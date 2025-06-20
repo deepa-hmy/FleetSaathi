@@ -1,0 +1,432 @@
+<div class="vms-scrollable-dialog create-dialog-box scrollable-dialog">
+    <!-- Header -->
+    <div class="title d-flex align-items-center justify-content-space-between">
+        <h4 class="mb-0" *ngIf="action === 'create'">New Document Renewal</h4>
+        <h4 class="mb-0" *ngIf="action === 'edit' && data.type != null">Edit Document Renewal</h4>
+        <h4 class="mb-0" *ngIf="data.action === 'edit' && data.type == null">Document Renewal</h4>
+        <h4 class="mb-0" *ngIf="action === 'view'">View Document Renewal</h4>
+        <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+            <i class="flaticon-close"></i>
+        </button>
+    </div>
+
+    <!-- Form -->
+    <form *ngIf="!showLoader; else loader" [formGroup]="docRenewalForm" (ngSubmit)="handleSubmit()">
+        <!-- Row 1 -->
+        <div class="row d-flex justify-content-center">
+            <!-- Vehicle Selection -->
+            <div class="col-lg-6 col-md-6 col-sm-1">
+                <div class="row">
+                    <!-- <h5 *ngIf="selectedVehicle === undefined || selectedVehicle === 'undefined'">
+                        Select Vehicle
+                    </h5>
+                    <h5 *ngIf="selectedVehicle !== undefined && selectedVehicle !== 'undefined'">
+                        Selected Vehicle
+                    </h5> -->
+                    <!-- <div class="col-lg-12 col-md-12 col-sm-12"
+                        *ngIf="data.action === 'create' && (selectedVehicle === undefined || selectedVehicle === 'undefined')">
+                        <div class="tagus-form-group">
+                            <mat-form-field appearance="fill">
+                                <i><span class="material-symbols-outlined">search</span></i>
+                                <mat-label>Search vehicle</mat-label>
+                                <input (keyup)="applyFilter($event, 'filterValue1')" matInput #filterValue1 #firstInput
+                                    (focus)="onInputFocus('filterValue1')" (blur)="onInputBlur('filterValue1')"
+                                    placeholder="Search vehicle" />
+                            </mat-form-field>
+                        </div>
+                    </div> -->
+
+                    <!-- <div class="col-lg-12 col-md-12 col-sm-12"
+                        *ngIf="data.action === 'create' && (selectedVehicle === undefined || selectedVehicle === 'undefined')">
+                        <div class="form-field-wrap">
+                            <label class="employe-label" for=""
+                                *ngIf="selectedVehicle === undefined || selectedVehicle === 'undefined'">Search vehicle
+                                <span class="text-red">*</span></label>
+                            <label class="employe-label" for=""
+                                *ngIf="selectedVehicle !== undefined && selectedVehicle !== 'undefined'">Search
+                                vehicle</label>
+                            <div class="input-control">
+                                <i><span class="material-symbols-outlined">search</span></i>
+                                <input (keyup)="applyFilter($event, 'filterValue1')" matInput #filterValue1 #firstInput
+                                    (focus)="onInputFocus('filterValue1')" (blur)="onInputBlur('filterValue1')"
+                                    placeholder="Search vehicle" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-12 col-md-12 col-sm-12">
+                        <mat-card class="mb-25 tagus-card" *ngIf="tempVehicleList && tempVehicleList.length && data.action === 'create' 
+                        && (selectedVehicle === undefined || selectedVehicle === 'undefined')">
+                            <mat-card-content>
+                                <div class="best-selling-products-table table-responsive">
+                                    <table class="table">
+                                        <tbody>
+                                            <tr *ngFor="let element of tempVehicleList" class="clickable">
+                                                <td class="gray-color" (click)="selectVehicle(element)">
+                                                    <a class="d-flex align-items-center main-color product-info">
+                                                        <img src="{{ element.vehicleImg ? element.vehicleImg : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'}}"
+                                                            alt="vehicle" />
+                                                        <div class="title">
+                                                            <span>{{ element.numberPlate }}</span>
+                                                            {{ element.yearOfManufacture }} -
+                                                            {{ element.make }} - {{ element.model }}
+                                                        </div>
+                                                    </a>
+                                                </td>
+                                                <td (click)="selectVehicle(element)">Sudan</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </mat-card-content>
+                        </mat-card>
+                        <mat-card class="mb-25 tagus-card"
+                            *ngIf="selectedVehicle !== undefined && selectedVehicle !== 'undefined'">
+                            <mat-card-content>
+                                <div class="best-selling-products-table table-responsive">
+                                    <table class="table">
+                                        <tbody>
+                                            <tr class="">
+                                                <td class="gray-color">
+                                                    <a
+                                                        class="d-flex align-items-center main-color product-info img-icon">
+                                                        <img src="{{ selectedVehicle.vehicleImg ? selectedVehicle.vehicleImg : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'}}"
+                                                            alt="product" />
+                                                        <div class="title option-list">
+                                                            <span>{{ selectedVehicle.numberPlate }}</span>
+                                                            <p class="text-size">
+                                                                {{ selectedVehicle.yearOfManufacture }} -
+                                                                {{ selectedVehicle.make }} -
+                                                                {{ selectedVehicle.model }}
+                                                            </p>
+                                                        </div>
+                                                    </a>
+                                                </td>
+                                                <td>
+                                                    <div class="action-icons" *ngIf="data.action === 'create'">
+                                                        <i class="ri-close-circle-line"
+                                                            (click)="deSelectVehicle(selectedVehicle)"></i>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </mat-card-content>
+                        </mat-card>
+                    </div> -->
+                    <app-vehicle-card [action]="action" [selectedVehicle]="selectedVehicle"
+                        (vehicleSelected)="selectVehicle($event)" (vehicleDeselected)="deSelectVehicle($event)"
+                        (filterApplied)="onFilterApplied($event)" (inputFocus)="onInputFocus($event)"
+                        (inputBlur)="onInputBlur($event)">
+                    </app-vehicle-card>
+                </div>
+            </div>
+
+            <!-- Document Master Selection -->
+
+            <!-- Document Type Selection -->
+            <!-- <div class="col-lg-4 col-md-4 col-sm-1">
+                <div class="tagus-form-group">
+                    <mat-form-field appearance="fill">
+                        <i><span class="material-symbols-outlined">store</span></i>
+                        <mat-label>Type</mat-label>
+                        <mat-select formControlName="type" required="true" placeholder="Select Document Type">
+                            <mat-option *ngFor="let type of documentTypes" [value]="type.value">
+                                {{ type.viewValue }}
+                            </mat-option>
+                        </mat-select>
+                    </mat-form-field>
+                </div>
+            </div> -->
+
+        </div>
+
+        <!-- Row 2 -->
+
+        <div class="row">
+            <div class="col-lg-4 col-md-4 col-sm-1">
+                <div class="form-field-wrap">
+                    <!-- <label class="employe-label" for=""
+                        *ngIf="selectedDocument === undefined || selectedDocument === 'undefined'">Search
+                        Document <span class="text-red">*</span></label>
+                    <label class="employe-label" for=""
+                        *ngIf="selectedDocument !== undefined && selectedDocument !== 'undefined'">Selected
+                        vehicle</label> -->
+
+                    <label>Search Document <span class="text-red">*</span></label>
+                    <div class="input-control">
+                        <i><span class="material-symbols-outlined">search</span></i>
+                        <!-- <input (keyup)="applyFilterDocument($event, ' <input type="text" placeholder="Select Vehicle Make" formControlName="makeListId" [matAutocomplete]="auto2"
+      class="example-input">')" matInput #filterValue2
+                            (focus)="onInputFocusDocument('filterValue2')"
+                            (blur)="onInputBlurDocument('filterValue2')" placeholder="Search Document" /> -->
+                        <input type="text" placeholder="Select Document" formControlName="docMasterId"
+                            [matAutocomplete]="auto2" class="example-input">
+                        <mat-autocomplete #auto2="matAutocomplete" (optionSelected)="onOptionSelected($event, 'make')">
+                            <ng-container *ngFor="let item of allDocumentTitles">
+                                <mat-option [value]="item['title']">{{item['title']}}</mat-option>
+                            </ng-container>
+                        </mat-autocomplete>
+                    </div>
+                    <div
+                        *ngIf="docRenewalForm.controls['docMasterId'].hasError('required') && docRenewalForm.controls['docMasterId'].touched">
+                        <span class="text-red">Document Name is Required</span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-4 col-md-4 col-sm-1">
+                <div class="form-field-wrap">
+                    <label class="employe-label" for="">Document Type <span class="text-red">*</span></label>
+                    <div class="input-control">
+                        <i><span class="material-symbols-outlined">store</span></i>
+                        <mat-select formControlName="type" required="true" placeholder="Select Document Type"
+                            [disabled]="true">
+                            <mat-option *ngFor="let type of documentTypes" [value]="type.value">
+                                {{ type.value }}
+                            </mat-option>
+                        </mat-select>
+                    </div>
+                </div>
+            </div>
+
+
+            <!-- Receipt Number -->
+            <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+                <div class="tagus-form-group without-icon">
+                    <mat-form-field appearance="fill">
+                        <mat-label>Receipt Number</mat-label>
+                        <input type="text" matInput placeholder="Enter Receipt Number" formControlName="receiptNumber">
+                    </mat-form-field>
+                </div>
+            </div> -->
+
+            <div class="col-lg-4 col-md-4 col-sm-1">
+                <div class="form-field-wrap">
+                    <label class="employe-label" for="">Receipt Number <span class="text-red">*</span></label>
+                    <div class="input-control">
+                        <i><span class="material-symbols-outlined">phone</span></i>
+                        <input type="text" matInput placeholder="Enter Receipt Number" formControlName="receiptNumber">
+                    </div>
+                    <div
+                        *ngIf="docRenewalForm.controls['receiptNumber'].hasError('required') && docRenewalForm.controls['receiptNumber'].touched">
+                        <span class="text-red">Receipt Number is Required</span>
+                    </div>
+                </div>
+            </div>
+
+
+            <!-- Receipt Date - Date Input -->
+            <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+                <div class="tagus-form-group">
+                    <mat-form-field appearance="fill">
+                        <i><span class="material-symbols-outlined">date_range</span></i>
+                        <mat-label>Receipt Date</mat-label>
+                        <input matInput [matDatepicker]="picker1" placeholder="Receipt Date"
+                            formControlName="receiptDate" required="true" [max]="maxDate" />
+                        <mat-datepicker-toggle matSuffix [for]="picker1"></mat-datepicker-toggle>
+                        <mat-datepicker #picker1></mat-datepicker>
+                    </mat-form-field>
+                </div>
+            </div> -->
+
+            <div class="col-lg-4 col-md-4 col-sm-1">
+                <div class="form-field-wrap">
+                    <label class="employe-label" for="">Receipt Date<span class="text-red">*</span></label>
+                    <div class="input-control">
+                        <i><span class="material-symbols-outlined">date_range</span></i>
+                        <input formControlName="receiptDate" [matDatepicker]="picker1" [max]="maxDate"
+                            placeholder="dd/mm/yyyy" (click)="picker1.open()">
+                        <mat-datepicker #picker1></mat-datepicker>
+                    </div>
+                    <div
+                        *ngIf="docRenewalForm.controls['receiptDate'].hasError('required') && docRenewalForm.controls['receiptDate'].touched">
+                        <span class="text-red">Receipt Date is Required</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Validity Period From Date -->
+            <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+                <div class="tagus-form-group">
+                    <mat-form-field appearance="fill">
+                        <i><span class="material-symbols-outlined">date_range</span></i>
+                        <mat-label>Validity Period From</mat-label>
+                        <input matInput [matDatepicker]="picker2" placeholder="Validity Period From"
+                            formControlName="validityPeriodFromDate" required="true"
+                            (dateChange)="changevalidityPeriodToDateValue()" />
+                        <mat-datepicker-toggle matSuffix [for]="picker2"></mat-datepicker-toggle>
+                        <mat-datepicker #picker2></mat-datepicker>
+                    </mat-form-field>
+                </div>
+            </div> -->
+
+            <div class="col-lg-4 col-md-4 col-sm-1">
+                <div class="form-field-wrap">
+                    <label class="employe-label" for="">Validity Period From<span class="text-red">*</span></label>
+                    <!-- <ng-template [ngClass]="{ 'disabled-input': !data.hasAuthortiyToUpdate}"> -->
+                    <div class="input-control">
+                        <i><span class="material-symbols-outlined">date_range</span></i>
+                        <input matInput [matDatepicker]="picker2" placeholder="dd/mm/yyyy"
+                            formControlName="validityPeriodFromDate" required="true"
+                            (dateChange)="changevalidityPeriodToDateValue()" (click)="picker2.open()"
+                            [ngClass]="{'disabled-input': !data.hasAuthortiyToUpdate}" />
+                        <mat-datepicker #picker2></mat-datepicker>
+                    </div>
+                    <!-- </ng-template> -->
+                    <div
+                        *ngIf="docRenewalForm.controls['validityPeriodFromDate'].hasError('required') && docRenewalForm.controls['validityPeriodFromDate'].touched">
+                        <span class="text-red">validity Period From is Required</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Validity Period To Date -->
+            <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+                <div class="tagus-form-group">
+                    <mat-form-field appearance="fill">
+                        <i><span class="material-symbols-outlined">date_range</span></i>
+                        <mat-label>Validity Period To</mat-label>
+                        <input matInput [matDatepicker]="picker3" placeholder="Validity Period To"
+                            formControlName="validityPeriodToDate" required="true" />
+                        <mat-datepicker-toggle matSuffix [for]="picker3"></mat-datepicker-toggle>
+                        <mat-datepicker #picker3></mat-datepicker>
+                    </mat-form-field>
+                </div>
+            </div> -->
+
+            <div class="col-lg-4 col-md-4 col-sm-1">
+                <div class="form-field-wrap">
+                    <label class="employe-label" for="">Validity Period To<span class="text-red">*</span></label>
+                    <div class="input-control" [ngClass]="{'disabled-input': true}">
+                        <i><span class="material-symbols-outlined">date_range</span></i>
+                        <input matInput [matDatepicker]="picker3" placeholder="dd/mm/yyyy"
+                            formControlName="validityPeriodToDate" required="true" (click)="picker3.open()"
+                            [ngClass]="{'disabled-input': !data.hasAuthortiyToUpdate}" />
+                        <mat-datepicker #picker3></mat-datepicker>
+                    </div>
+                    <div
+                        *ngIf="docRenewalForm.controls['validityPeriodToDate'].hasError('required') && docRenewalForm.controls['validityPeriodToDate'].touched">
+                        <span class="text-red">validity Period To is Required</span>
+                    </div>
+                </div>
+            </div>
+
+
+            <!-- Renewal Cost -->
+            <!-- <div class="col-lg-4 col-md-4 col-sm-1">
+                <div class="tagus-form-group without-icon">
+                    <mat-form-field appearance="fill">
+                        <mat-label>Renewal Cost</mat-label>
+                        <input type="number" matInput placeholder="Enter Renewal Cost" formControlName="renewalCost">
+                    </mat-form-field>
+                </div>
+            </div> -->
+
+
+
+
+            <!-- Other Charges -->
+            <!-- <div class="col-lg-4 col-md-4 col-sm-1">
+                <div class="tagus-form-group without-icon">
+                    <mat-form-field appearance="fill">
+                        <mat-label>Other Charges</mat-label>
+                        <input type="number" matInput placeholder="Enter Other Charges" formControlName="otherCharges">
+                    </mat-form-field>
+                </div>
+            </div> -->
+
+            <div class="col-lg-4 col-md-4 col-sm-1">
+                <div class="form-field-wrap">
+                    <label class="employe-label" for="">Renewal Cost<span class="text-red">*</span></label>
+                    <div class="input-control">
+                        <i><span class="material-symbols-outlined">date_range</span></i>
+                        <input type="number" matInput placeholder="Enter Renewal Cost" formControlName="renewalCost">
+                    </div>
+                    <div
+                        *ngIf="docRenewalForm.controls['renewalCost'].hasError('required') && docRenewalForm.controls['renewalCost'].touched">
+                        <span class="text-red">Renewal Cost is Required</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-4 col-md-4 col-sm-1">
+                <div class="form-field-wrap">
+                    <label class="employe-label" for="">Other Charges</label>
+                    <div class="input-control">
+                        <i><span class="material-symbols-outlined">credit_card</span></i>
+                        <input type="number" matInput placeholder="Enter Other Charges" formControlName="otherCharges">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Remark Section -->
+            <div class="col-lg-4 col-md-4 col-sm-1">
+                <div class="form-field-wrap">
+                    <label class="employe-label" for="">Remarks</label>
+                    <div class="input-control">
+                        <i><span class="material-symbols-outlined">credit_card</span></i>
+                        <textarea class="address-area" placeholder="Enter Remarks" type="text"
+                            formControlName="remarks"> </textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Row 3 -->
+
+        <div class="row" class="d-flex justify-content-space-between">
+            <!-- Document File - Image File Input -->
+            <div class="col-lg-4 col-md-4 col-sm-1">
+                <div class="tagus-form-group">
+                    <div *ngIf="action !== 'view' && docRenewalForm.controls['vehicleId'].value
+                                && docRenewalForm.controls['docMasterId'].value">
+                        <button type="button" (click)="triggerFileUpload()">
+                            <i class="ri-upload-2-fill"></i> Upload Files
+                        </button>
+                    </div>
+                    <div *ngIf="action === 'view'">
+                        <button type="button" (click)="triggerFileUpload()">
+                            <i class="ri-upload-2-fill"></i> View Files
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Remark Section -->
+            <!-- <div class="col-lg-4 col-md-4 col-sm-1">
+                <div class="tagus-form-group">
+                    <mat-form-field appearance="fill">
+                        <i><span class="material-symbols-outlined">credit_card</span></i>
+                        <mat-label>Remarks</mat-label>
+                        <textarea matInput formControlName="remarks" cols="50" rows="4"
+                            placeholder="Enter Remarks"></textarea>
+                    </mat-form-field>
+                </div>
+            </div> -->
+
+
+            <!-- Actions -->
+            <div class="text-end">
+                <button type="button" class="gray" (click)="close()">
+                    <i class="ri-close-fill"></i> Cancel
+                </button>
+                <button type="submit" *ngIf="action === 'create' && docRenewalForm.valid">
+                    <i class="ri-add-fill"></i> Create
+                </button>
+                <button type="submit" *ngIf="data.action === 'edit' && data.type == null && docRenewalForm.valid">
+                    <i class="ri-add-fill"></i> Create
+                </button>
+                <button type="submit" [disabled]="!docRenewalForm.valid"
+                    *ngIf="action === 'edit' && data.type != null && docRenewalForm.valid">
+                    <i class="ri-edit-fill"></i> Update
+                </button>
+            </div>
+        </div>
+    </form>
+
+    <!-- Loader Template -->
+    <ng-template #loader>
+        <div>Loading...</div>
+    </ng-template>
+</div>

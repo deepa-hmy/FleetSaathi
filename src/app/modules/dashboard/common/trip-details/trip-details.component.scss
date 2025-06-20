@@ -1,0 +1,46 @@
+.title {
+    background: none !important;
+}
+
+.teamMembersListTable {
+    display: flex;
+    flex-direction: column;
+    height: 310px;
+}
+
+/* Make only table content scrollable */
+.table {
+    flex-grow: 1;
+    max-height: 240px; /* Adjust based on available space */
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+/* Ensure mat-table remains block to allow scrolling inside */
+.table table {
+    display: block;
+    width: 100%;
+}
+
+/* Fix header at the top */
+.mat-table thead {
+    position: sticky;
+    top: 0;
+    background: white;
+    z-index: 3;
+}
+
+/* Ensure headers stay visible */
+.mat-table thead th {
+    border-bottom: 2px solid #ddd;
+    padding: 8px;
+    background: white; /* Needed to avoid transparency issues */
+}
+
+/* Keep paginator fixed at the bottom */
+mat-paginator {
+    position: sticky;
+    bottom: 0;
+    background: white;
+    z-index: 3;
+}

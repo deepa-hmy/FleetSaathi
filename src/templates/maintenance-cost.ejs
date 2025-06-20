@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title><%= data.header %></title>
+    <style>
+      body {
+        font-family: sans-serif;
+        padding: 20px;
+      }
+      table {
+        width: 90vw;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        border: 1px solid #ddd;
+        padding: 8px;
+        text-align: left;
+      }
+      th {
+        background-color: #f2f2f2;
+      }
+      .inactive {
+        background-color: #ffdddd;
+      }
+      .active {
+        background-color: #ddffdd;
+      }
+      #pieChart {
+        height: 200px !important;
+        width: 300px !important;
+        display: block;
+        margin: auto;
+      }
+      #barChart {
+        height: 400px !important;
+        width: 400px !important;
+        display: block;
+        margin: auto;
+      }
+    </style>
+    <% function formatCurrencyToDisplay(amount) { const numberAmount =
+    parseFloat(amount); if (isNaN(numberAmount)) { return "Invalid amount"; }
+    return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR",
+    minimumFractionDigits: 2, maximumFractionDigits: 2, }).format(numberAmount);
+    } %>
+  </head>
+  <body>
+    <div style="text-align: right;">
+      <div style="margin-bottom: 10px;">Report Date: <%= new Date().toLocaleDateString('en-GB') %></div>
+      <div>Maintenance Period: <%= data.duration.startDate %> - <%= data.duration.endDate %></div>
+    </div>
+    <h3>Report Summary</h3>
+    <table border="1">
+      <thead>
+        <tr>
+          <th style="text-align: center">Total Maintenance Costs</th>
+          <th style="text-align: center">Number of Serviced Vehicles</th>
+          <th style="text-align: center">Total Services Performed</th>
+          <th style="text-align: center">Parts Cost</th>
+          <th style="text-align: center">Labour Cost</th>
+        </tr>
+      </thead>
+      <tbody>      
+        <tr>
+          <td style="text-align: right"><%= formatCurrencyToDisplay(data.data.summary.totalCost) %></td>
+          <td style="text-align: center"><%= data.data.summary.totalUniqueVehicless %></td>
+          <td style="text-align: center">
+            <%= data.data.summary.totalServicesCount %>
+          </td>
+          <td style="text-align: right">
+            <%= formatCurrencyToDisplay(data.data.summary.totalPartCost) %>
+          </td>
+          <td style="text-align: right">
+            <%= formatCurrencyToDisplay(data.data.summary.totalLabourCost) %>
+          </td>
+        </tr>
+      </tbody>   
+    </table>
+    <table border="1" style="margin-top: 30px; padding-top: 30px;">
+      <thead>
+        <tr>
+          <th style="text-align: center">Category</th>
+          <th style="text-align: center">Total Cost</th>
+          <th style="text-align: center">% of Total</th>
+          <th style="text-align: center">Parts Cost</th>
+          <th style="text-align: center">Labour Cost</th>
+        </tr>
+      </thead>
+      <tbody>      
+        <% data.data.breakdownCategory.forEach(activity => { %>
+        <tr>
+          <td style="text-align: center"><%= activity.category %></td>
+          <td style="text-align: right"><%= formatCurrencyToDisplay(activity.total) %></td>
+          <td style="text-align: right">
+            <%= activity.percentage %> %
+          </td>
+          <td style="text-align: right">
+            <%= formatCurrencyToDisplay(activity.totalPartCost) %>
+          </td>
+          <td style="text-align: right">
+            <%= formatCurrencyToDisplay(activity.totalLabourCost) %>
+          </td>
+        </tr>
+        <% }); %>
+      </tbody>    
+      <tbody>
+        <tr>
+          <td style="text-align: center; font-weight: bold;">Total</td>
+          <%
+            const totalPartCost = data.data.breakdownCategory.reduce((total, activity) => total + activity.totalPartCost, 0);
+            const totalLabourCost = data.data.breakdownCategory.reduce((total, activity) => total + activity.totalLabourCost, 0);
+            const totalPer = data.data.breakdownCategory.reduce((total, activity) => total + activity.percentage, 0);
+            const total = data.data.breakdownCategory.reduce((total, activity) => total + activity.total, 0);
+          %>
+          <td style="text-align: right; font-weight: bold;"><%= formatCurrencyToDisplay(total) %></td>
+          <td style="text-align: right; font-weight: bold;">100.00 %</td> 
+          <td style="text-align: right; font-weight: bold;"><%= formatCurrencyToDisplay(totalPartCost) %></td>
+          <td style="text-align: right; font-weight: bold;"><%= formatCurrencyToDisplay(totalLabourCost) %></td>
+        </tr>
+      </tbody>     
+    </table>
+    <h3 style="margin-top: 30px; padding-top: 20px;">Breakdown by Vehicle</h3>
+    <table border="1">
+      <thead>
+        <tr>
+          <th style="text-align: center">Vehicle Name</th>
+          <th style="text-align: center">Total Cost (₹)</th>
+          <th style="text-align: center">% of Total Vehicle Cost</th>
+          <th style="text-align: center">Most Frequent Service Type</th>
+          <th style="text-align: center">Costliest Service (₹)</th>
+        </tr>
+      </thead>
+      <tbody>      
+        <% data.data.breakdownVehicle.forEach(activity => { %>
+        <tr>
+          <td style="text-align: center"><%= activity.numberPlate %></td>
+          <td style="text-align: right"><%= formatCurrencyToDisplay(activity.total) %></td>
+          <td style="text-align: right">
+            <%= activity.percentage %> %
+          </td>
+          <td style="text-align: center">
+            <%= activity.mostFrequentServices %>
+          </td>
+          <td style="text-align: right">
+            <%= formatCurrencyToDisplay(activity.costliestService) %>
+          </td>
+        </tr>
+        <% }); %>
+      </tbody>   
+      <tbody>   
+        <tr>
+          <td style="text-align: center; font-weight: bold;">Total</td>
+          <%         
+            const totalCost = data.data.breakdownVehicle.reduce((total, activity) => total + activity.total, 0);
+          %>
+          <td style="text-align: right; font-weight: bold;"> 
+          <%=                   
+            formatCurrencyToDisplay(totalCost)
+          %>           
+          </td>
+          <td style="text-align: right; font-weight: bold;">      
+            100.00 %
+          </td>
+          <td>            
+          </td>
+          <td>            
+          </td>
+        </tr>
+      </tbody>   
+    </table> 
+    <h3 style="margin-top: 30px; padding-top: 20px;">Breakdown by Service Type</h3>
+    <table border="1">
+      <thead>
+        <tr>
+          <th style="text-align: center">Category  Type</th>
+          <th style="text-align: center">Service Type</th>
+          <th style="text-align: center">No. of Services</th>
+          <th style="text-align: center">Total Cost (₹)</th>
+          <th style="text-align: center">Avg. Cost per Service (₹)</th>
+        </tr>
+      </thead>
+      <tbody>      
+        <% data.data.breakdownServiceFault.forEach(activity => { %>
+        <tr>
+          <td style="text-align: center"><%= activity.category %></td>
+          <td style="text-align: center">-</td>
+          <td style="text-align: center">
+            <%= activity.serviceCount %>
+          </td>
+          <td style="text-align: right">
+            <%= formatCurrencyToDisplay(activity.serviceTotal) %>
+          </td>
+          <td style="text-align: right">
+            <%= activity.serviceAvg %> %
+          </td>
+        </tr>
+        <% }); %>
+      </tbody>        
+    </table>
+    <h3 style="margin-top: 30px; padding-top: 20px;">Breakdown by Fault Type</h3>
+    <table border="1">
+      <thead>
+        <tr>
+          <th style="text-align: center">Category  Type</th>
+          <th style="text-align: center">Fault Type</th>
+          <th style="text-align: center">No. of Faults</th>
+          <th style="text-align: center">Total Cost (₹)</th>
+          <th style="text-align: center">Avg. Cost per Fault (₹)</th>
+        </tr>
+      </thead>
+      <tbody>      
+        <% data.data.breakdownServiceFault.forEach(activity => { %>
+        <tr>
+          <td style="text-align: center"><%= activity.category %></td>
+          <td style="text-align: center">-</td>
+          <td style="text-align: center">
+            <%= activity.faultCount %> 
+          </td>
+          <td style="text-align: right">
+            <%= formatCurrencyToDisplay(activity.faultTotal) %>
+          </td>
+          <td style="text-align: right">
+            <%= activity.faultAvg %> %
+          </td>
+        </tr>
+        <% }); %>
+      </tbody>      
+    </table>
+  </body>
+</html>

@@ -1,0 +1,61 @@
+<div class="create-dialog-box">
+    <div class="title d-flex align-items-center justify-content-space-between">
+      <h4 class="mb-0">Check Usage (For SMS & WhatsApp)</h4>
+      <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+        <i class="flaticon-close"></i>
+      </button>
+    </div>
+    <div class="check-usage" style="display:inline-block;" id="check-usage">
+      <div class="usage-summary">
+        <div class="progress-wrapper">
+          <div class="wrapper">
+            <div class="circle-out">
+              <div id="bar" class="circle"></div>
+              <span class="text">{{progress}}%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <table>
+        <tbody>
+          <tr>
+            <td>No. of Messages Sent</td>
+            <td><span id="messages-sent">100</span></td>
+          </tr>
+          <tr>
+            <td>Total Limit</td>
+            <td><span id="total-limit">500</span></td>
+          </tr>
+          <tr>
+            <td>Available limit</td>
+            <td><span id="available-limit">400</span></td>
+          </tr>
+        </tbody>
+      </table>
+      <div>
+        <form [formGroup]="usageForm" (ngSubmit)="updateUsageSettings()">
+          <div class="tagus-form-group">
+            <mat-checkbox formControlName="sendAlert" [disabled]="!accessRoles?.all && !accessRoles?.canEdit">Send SMS Usage Alert</mat-checkbox>
+          </div>
+          <div class="tagus-form-group without-icon">
+            <mat-form-field appearance="fill">
+              <mat-label>Usage threshold for Alert</mat-label>
+              <input matInput type="number" formControlName="usageThreshold" [disabled]="!accessRoles?.all && !accessRoles?.canEdit" />
+              <mat-error *ngIf="usageForm.get('usageThreshold')?.hasError('required')">Threshold is required</mat-error>
+              <mat-error *ngIf="usageForm.get('usageThreshold')?.hasError('min')">Threshold must be at least 1</mat-error>
+            </mat-form-field>
+          </div>
+          <div class="tagus-form-group without-icon">
+            <mat-form-field appearance="fill">
+              <mat-label>Send Alert to</mat-label>
+              <input matInput type="tel" formControlName="alertNumber" [disabled]="!accessRoles?.all && !accessRoles?.canEdit" />
+              <mat-error *ngIf="usageForm.get('alertNumber')?.hasError('required')">Alert number is required</mat-error>
+              <mat-error *ngIf="usageForm.get('alertNumber')?.hasError('pattern')">Invalid phone number</mat-error>
+            </mat-form-field>
+          </div>
+          <button mat-raised-button class="tagus fw-semibold" type="submit" [disabled]="!accessRoles?.all && !accessRoles?.canEdit">Update</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  

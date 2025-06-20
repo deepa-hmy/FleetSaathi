@@ -1,0 +1,62 @@
+.example-container {
+    border: 1px solid rgba(0, 0, 0, 0.5);
+    height: 100%;
+}
+
+.example-sidenav-content {
+    display: block;
+    justify-content: center;
+    flex: auto;
+    align-items: center;
+    overflow: hidden;
+    padding: 2rem;
+}
+
+.example-sidenav {
+    user-select: none;
+}
+
+.full-width {
+    width: fit-content;
+}
+
+.menu-button {
+    transition: 300ms ease-in-out;
+    transform: rotate(0deg);
+}
+
+.menu-button.rotated {
+    transform: rotate(180deg);
+}
+
+.submenu {
+    overflow-y: hidden;
+    transition: transform 300ms ease;
+    transform: scaleY(0);
+    transform-origin: top;
+    padding-left: 30px;
+}
+
+.submenu.expanded {
+    transform: scaleY(1);
+}
+
+.item-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    width: fit-content;
+    gap: 2rem;
+}
+
+.mat-card {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    width: 100%;
+    padding: 10px;
+    margin-bottom: 20px;
+    box-shadow: rgba(100, 100, 111, 0.2) 0px 7px 29px 0px;
+    gap: 10px;
+}

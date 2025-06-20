@@ -1,0 +1,290 @@
+<div class="create-dialog-box scrollable-dialog">
+  <div class="title d-flex align-items-center justify-content-space-between">
+    <h5 class="mb-0" *ngIf="action === 'create'">New Tyre Maintenance</h5>
+    <h5 class="mb-0" *ngIf="action === 'view' || action === 'edit'">
+      Tyre Retreading
+    </h5>
+    <button matToolTip="ActivityLog" mat-fab *ngIf="action === 'view' || action === 'edit'" (click)="
+          OpenActivityLog('200ms', '100ms', 'docId', 'Tyre Retreading')
+        ">
+      <i class="flaticon-search"></i>
+    </button>
+    <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+      <i class="flaticon-close"></i>
+    </button>
+  </div>
+  <form *ngIf="!showLoader;else loader" [formGroup]="TyreMaintenanceForm" (ngSubmit)="submitTyreRetreadingForm()">
+    <div class="row justify-content-end">
+      <div class="col-4">
+        <div class="form-field-wrap">
+          <p>Reference No :
+            {{TyreMaintenanceForm.controls['refId'].value?
+            TyreMaintenanceForm.controls['refId'].value:'-'}}
+          </p>
+        </div>
+      </div>
+
+    </div>
+    <div class="row d-flex justify-content-center align-items-center">
+
+      <div class="col-lg-6 col-md-4 col-sm-4">
+        <ng-container *ngIf="filteredTyreEntry">
+          <app-common [tyreData]="filteredTyreEntry" [canDelete]="data?.canDelete" [selectedTyre]="selectedTyre"
+            (tyreSelected)="tyreSelected($event)" (tyreDeSelected)="tyreDeSelect($event)" [type]="'tyre-card'"
+            [action]="data.page==='all'?'view':data.action"></app-common>
+        </ng-container>
+      </div>
+
+    </div>
+
+
+    <div class="row">
+      <h4>Maintenance Details</h4>
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <!-- <div class="tagus-form-group">
+            <mat-form-field appearance="fill">
+              <i><span class="material-symbols-outlined">date_range</span></i>
+              <mat-label>Retreading Out Date</mat-label>
+              <input
+                matInput
+                formControlName="retreadingDate"
+                placeholder="Select or Enter Retreading Out Date"
+                [matDatepicker]="dp1"
+                [max]="today" />
+              <mat-datepicker-toggle
+                matSuffix
+                [for]="dp1"></mat-datepicker-toggle>
+              <mat-datepicker #dp1 panelClass="example-month-picker">
+              </mat-datepicker>
+              <mat-hint class="mat-hint">Ex. DD/MM/YYYY</mat-hint>
+              <mat-error
+                *ngIf="
+                  TyreMaintenanceForm.get('retreadingDate')?.hasError(
+                    'required'
+                  ) && TyreMaintenanceForm.get('retreadingDate')?.touched
+                ">
+                {{ 'Retreading Out Date is required' }}</mat-error
+              >
+            </mat-form-field>
+          </div> -->
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Maintenance Date <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">date_range</span></i>
+            <input [matDatepicker]="picker" [max]="today" formControlName="maintenanceDate" #firstInput
+              placeholder="dd/mm/yyyy" (click)="picker.open()">
+            <mat-datepicker #picker></mat-datepicker>
+          </div>
+          <div
+            *ngIf="TyreMaintenanceForm.controls['maintenanceDate'].hasError('required') && TyreMaintenanceForm.controls['maintenanceDate'].touched">
+            <span class="text-red">Maintenance Date is Required</span>
+          </div>
+          <div
+            *ngIf="TyreMaintenanceForm.controls['maintenanceDate'].hasError('endDateInvalid') && TyreMaintenanceForm.controls['maintenanceDate'].touched">
+            <span class="text-red">Maintenance Date is Required</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-4">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Maintenance type <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">quiz</span></i>
+            <input type="text" placeholder="Choose reason" matInput formControlName="maintenanceType"
+              [matAutocomplete]="auto1" />
+            <mat-autocomplete #auto1="matAutocomplete">
+              <mat-option *ngFor="let option of maintenanceType" [value]="option.value">
+                {{ option.value }}
+              </mat-option>
+            </mat-autocomplete>
+          </div>
+          <div *ngIf="
+                TyreMaintenanceForm.controls['maintenanceType'].hasError(
+                  'required'
+                ) && TyreMaintenanceForm.controls['maintenanceType'].touched
+              ">
+            <span class="text-red">Maintenance type is required</span>
+          </div>
+          <div *ngIf="checkInvalidDepartment(TyreMaintenanceForm.controls['maintenanceType'].value,maintenanceType)">
+            <span class="text-red">Invalid Option. Please choose from the options.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-4 col-md-4 col-sm-6">
+        <div class="form-field-wrap">
+          <label class="employe-label">Service Provider <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">home_work</span></i>
+            <input required placeholder="Retread Vendor" formControlName="serviceProviderId"
+              [matAutocomplete]="auto4" />
+            <mat-autocomplete #auto4="matAutocomplete">
+              <mat-option *ngFor="let item of filteredServiceProvodes" [value]="item.vendorName||item.locationName">
+                {{ item.vendorName ||item.locationName}}
+              </mat-option>
+            </mat-autocomplete>
+          </div>
+          <mat-error *ngIf="
+                TyreMaintenanceForm.get('serviceProviderId')?.hasError('required') &&
+                TyreMaintenanceForm.get('serviceProviderId')?.touched
+              ">
+            {{ 'Service Provider is Required' }}</mat-error>
+          <div *ngIf="checkInvalidDepartment(TyreMaintenanceForm.controls['serviceProviderId'].value,vendors)">
+            <span class="text-red">Invalid Service Provider. Please choose from the options.</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <div class="row">
+
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Maintenance Cost(Rs) <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">currency_rupee</span></i>
+            <input type="number" min="0" maxlength="7" placeholder="Enter Retreading Cost"
+              formControlName="maintenanceCost">
+          </div>
+          <div
+            *ngIf="TyreMaintenanceForm.controls['maintenanceCost'].hasError('required') && TyreMaintenanceForm.controls['maintenanceCost'].touched">
+            <span class="text-red">Maintenance Cost is required</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-4 col-md-8 col-sm-4">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Remarks</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">credit_card</span></i>
+            <textarea class="address-area" formControlName="notes" cols="35" rows="1"
+              placeholder="Enter Notes"></textarea>
+          </div>
+
+        </div>
+      </div>
+      <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Retreading In Date <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">date_range</span></i>
+            <input [matDatepicker]="picker1" formControlName="retreadingInDate" #firstInput placeholder="dd/mm/yyyy"
+              (click)="picker1.open()">
+            <mat-datepicker #picker1></mat-datepicker>
+          </div>
+          <div
+            *ngIf="TyreMaintenanceForm.controls['retreadingInDate'].hasError('required') && TyreMaintenanceForm.controls['retreadingInDate'].touched">
+            <span class="text-red">Retreading In Date is Required</span>
+          </div>
+          <div *ngIf="TyreMaintenanceForm.errors?.['endDateInvalid']">
+            <span class="text-red">Retreading In Date cannot be earlier than Retreading Out Date</span>
+          </div>
+        </div>
+      </div> -->
+      <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Retread Manufacturer <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">electric_rickshaw</span></i>
+            <input type="text" placeholder="Select Retread Manufacturer" aria-label="retreadManufacturerId"
+              formControlName="retreadManufacturerId" [matAutocomplete]="auto4" />
+            <mat-autocomplete #auto4="matAutocomplete">
+              <mat-option *ngFor="let item of filteredServiceProvodes" [value]="item.vendorName">
+                {{ item.vendorName }}
+              </mat-option>
+            </mat-autocomplete>
+          </div>
+          <div
+            *ngIf="TyreMaintenanceForm.controls['retreadManufacturerId'].hasError('required') && TyreMaintenanceForm.controls['retreadManufacturerId'].touched">
+            <span class="text-red">Retread Manufacturer is Required</span>
+          </div>
+          <div *ngIf="checkInvalidDepartment(TyreMaintenanceForm.controls['retreadManufacturerId'].value,vendors)">
+            <span class="text-red">Invalid Manufacturer. Please choose from the options.</span>
+          </div>
+        </div>
+      </div> -->
+
+
+
+
+
+
+
+
+    </div>
+
+    <div class="row">
+      <h4>Tyre condition</h4>
+
+
+
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Tread Depth (MMs)</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">edit</span></i>
+            <input placeholder="Enter Retreaded Tread Depth" formControlName="treadDepth" type="number" />
+          </div>
+          <div
+            *ngIf="TyreMaintenanceForm.controls['treadDepth'].hasError('required') && TyreMaintenanceForm.controls['treadDepth'].touched">
+            <span class="text-red">Retreaded Tread Depth is Required</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="form-field-wrap">
+          <div class="d-flex">
+            <label class="employe-label" for="">Inflation pressure(psi) </label>
+          </div>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">badge</span></i>
+            <input #firstInput placeholder="Estimated life after retread(KMs)" type="number"
+              formControlName="inflationPressure">
+          </div>
+          <div
+            *ngIf="TyreMaintenanceForm.controls['inflationPressure'].hasError('required') && TyreMaintenanceForm.controls['inflationPressure'].touched">
+            <span class="text-red">Estimated life after retread is Required</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <div class="row">
+      <h4>Image Upload</h4>
+
+      <div *ngIf="
+      action !== 'view'
+    " class="col-lg-3 col-md-3 col-sm-1">
+        <button type="button" (click)="triggerFileUpload()">
+          <i class="ri-upload-2-line"></i> Upload Files
+        </button>
+      </div>
+      <div *ngIf="action === 'view'">
+        <button type="button" (click)="triggerFileUpload()">
+          <i class="ri-eye-line"></i> View Files
+        </button>
+      </div>
+    </div>
+
+    <div class="text-end">
+      <button type="button" class="gray" (click)="close()">
+        <i class="ri-close-fill"></i> Cancel
+      </button>
+      <button type="submit" [disabled]="!TyreMaintenanceForm.valid"
+        *ngIf="action === 'create' && TyreMaintenanceForm.valid">
+        <i class="ri-add-fill"></i> Create
+      </button>
+      <button type="submit" [disabled]="!TyreMaintenanceForm.valid"
+        *ngIf="action === 'edit' && TyreMaintenanceForm.valid">
+        <i class="ri-edit-fill"></i> Update
+      </button>
+    </div>
+
+
+  </form>
+  <ng-template #loader>
+    <div>Loading...</div>
+  </ng-template>
+</div>

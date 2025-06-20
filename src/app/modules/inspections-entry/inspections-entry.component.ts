@@ -1,0 +1,740 @@
+import { ScrollStrategy, ScrollStrategyOptions } from '@angular/cdk/overlay';
+import { Component, ElementRef, ViewChild } from '@angular/core';
+import {
+  MatDialog,
+  MatDialogRef,
+  MatDialogConfig,
+} from '@angular/material/dialog';
+import * as pdfMake from 'pdfmake/build/pdfmake';
+import * as XLSX from 'xlsx';
+import { CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
+import { MatPaginator } from '@angular/material/paginator';
+import { MatSort } from '@angular/material/sort';
+import { MatTableDataSource } from '@angular/material/table';
+import { ConfirmationDialogComponent } from 'src/app/shared/components/confirmation-dialog/confirmation-dialog.component';
+import { ColumnConfig } from 'src/app/shared/interfaces/column-config';
+import { PetroCardFormComponent } from '../petro-card/petro-card-form/petro-card-form.component';
+import { PetroCardService } from '../petro-card/petro-card.service';
+import { VendorMasterService } from '../vendor-master/vendor-master.service';
+import { InspectionsEntryFormComponent } from './inspections-entry-form/inspections-entry-form.component';
+import { FuelEntryMaster } from 'src/app/shared/interfaces/fuel-entry';
+import { InspectionsEntryService } from './inspections-entry.service';
+import { Timestamp } from '@angular/fire/firestore';
+import { VehicleRegisterService } from '../vehicle-register/vehicle-register.service';
+import { EmployeeMasterService } from '../employee-master/employee-master.service';
+// import { InspectionEntryService } from '../inspection-entry/inspection-entry.service';
+import { InspectionsEntry } from 'src/app/shared/interfaces/inspections-entry';
+import { InspectionTemplateService } from '../inspection-template/inspection-template.service';
+import { InspectionItemMasterService } from '../inspection-item-master/inspection-item-master.service';
+import { RolesBasedAuthService } from 'src/app/shared/components/roles-based-auth/roles-based-auth.service';
+import { AuthService } from 'src/app/shared/services/auth.service';
+import { ActivityLogDetailComponent } from 'src/app/shared/components/activitylog/activitylog-detail/activitylog-detail.component';
+@Component({
+  selector: 'app-inspections-entry',
+  templateUrl: './inspections-entry.component.html',
+  styleUrls: ['./inspections-entry.component.scss'],
+})
+export class InspectionsEntryComponent {
+  displayedColumns: string[] = [];
+  activeFilters: { column: string; values: string[] }[] = [];
+  columnFilteringEnabled = false;
+  scrollStrategy: ScrollStrategy;
+  dataSource = new MatTableDataSource<InspectionsEntry>();
+  filters: { [key: string]: string[] } = {};
+  filteredData = [];
+  originalData: InspectionsEntry[] = [];
+  searchValue = '';
+  // set table columns
+  columnConfigs: ColumnConfig[] = [];
+  vendorData: any[] = [];
+  vehicleList: any[] = [];
+  fuelStationList: any[] = [];
+  driverList: any[] = [];
+  petroCards: any[] = [];
+  templateList: any[] = [];
+  inspectionItemsList: any[] = [];
+
+  @ViewChild(MatPaginator) paginator: MatPaginator;
+  @ViewChild(MatSort) sort: MatSort;
+  @ViewChild('dataTable', { read: ElementRef }) table: ElementRef;
+
+  getAccessRole: any;
+  constructor(
+    public dialog: MatDialog,
+    private vendorMasterService: VendorMasterService,
+    private vehicleRegisterService: VehicleRegisterService,
+    private employeeMasterService: EmployeeMasterService,
+    private inspectionItems: InspectionItemMasterService,
+    private fuelEntrySerive: InspectionsEntryService,
+    private inspectionTemplateService: InspectionTemplateService,
+    private readonly scrollStrategyOptions: ScrollStrategyOptions,
+    public rolesBasedAuthService: RolesBasedAuthService,
+    public authService: AuthService,
+    public createFormDialogRef: MatDialogRef<PetroCardFormComponent>
+  ) {
+    this.scrollStrategy = this.scrollStrategyOptions.noop();
+    this.getTemplateList();
+    this.getInspectionItems();
+  }
+
+  //set table default columns
+  defaultColumns: string[] = [
+    'referenceNumber',
+    'inspectionDate',
+    'formType',
+    'inspectorName',
+    // 'inspector',
+    // 'vehicle',
+    'vehicleName',
+    // 'template',
+    'status',
+    'items',
+    'action',
+  ];
+
+  // eslint-disable-next-line @angular-eslint/use-lifecycle-interface
+  ngOnInit() {
+    this.getVehicleList();
+    this.getDriverList();
+    this.getAccessRoles()
+    this.getDatasource()
+    this.displayedColumns = this.defaultColumns.slice();
+    this.dataSource.paginator = this.paginator;
+    this.dataSource.sort = this.sort;
+
+    this.vendorMasterService
+      .getServiceCenterVendorMaster('fuel')
+      .then((data: any) => {
+        this.vendorData = data;
+      });
+    this.columnConfigs = [
+      {
+        columnDef: 'referenceNumber',
+        header: 'Reference Number',
+        cell: (element: InspectionsEntry) => `${element.referenceNumber}`,
+        sortable: true,
+        filterable: true,
+        width: '100px',
+      },
+      {
+        columnDef: 'inspectionDate',
+        header: 'Inspection Date',
+        cell: (element: InspectionsEntry) => {
+          const date: any = element.inspectionDate;
+          if (date && date instanceof Timestamp) {
+            return `${this.formatDate(date.toDate())}`;
+          } else return '-';
+        },
+        sortable: true,
+        filterable: true,
+        width: '100px',
+      },
+      // {
+      //   columnDef: 'vehicle',
+      //   header: 'Vehicle Number',
+      //   cell: (element: InspectionsEntry) => {
+      //     const matchingVehicle = this.vehicleList.find(
+      //       (x: any) => x.id === element.vehicle
+      //     );
+      //     return matchingVehicle ? matchingVehicle.numberPlate : '-';
+      //   },
+      //   sortable: true,
+      //   filterable: true,
+      //   width: '100px',
+      // },
+      {
+        columnDef: 'vehicleName',
+        header: 'Vehicle Number',
+        cell: (element: InspectionsEntry) => `${element.vehicleName}`,
+        sortable: true,
+        filterable: true,
+        width: '100px',
+      },
+      {
+        columnDef: 'formType',
+        header: 'Inspection Type',
+        cell: (element: InspectionsEntry) => {
+          if (element.formType === 'unschedule') return 'Unschedule';
+          if (element.formType === 'schedule') return 'Schedule';
+          return '-';
+        },
+        sortable: true,
+        filterable: true,
+        width: '100px',
+      },
+      {
+        columnDef: 'odometerReading',
+        header: 'Odometer Reading (km)',
+        cell: (element: InspectionsEntry) => `${element.odometerReading}`,
+        sortable: true,
+        filterable: true,
+        width: '100px',
+      },
+      {
+        columnDef: 'status',
+        header: 'Status',
+        cell: (element: InspectionsEntry) => `${element.status}`,
+        sortable: true,
+        filterable: true,
+        width: '100px',
+      },
+      // {
+      //   columnDef: 'inspector',
+      //   header: 'Inspector',
+      //   cell: (element: InspectionsEntry) => {
+      //     const fuelVal = this.driverList.find(
+      //       (x: any) => x.id === element.inspector
+      //     );
+      //     return fuelVal ? fuelVal.name : '-';
+      //   },
+      //   sortable: true,
+      //   filterable: true,
+      //   width: '100px',
+      // },
+      {
+        columnDef: 'inspectorName',
+        header: 'Inspector',
+        cell: (element: InspectionsEntry) => `${element.inspectorName}`,
+        sortable: true,
+        filterable: true,
+        width: '100px',
+      },
+      // {
+      //   columnDef: 'template',
+      //   header: 'Template',
+      //   cell: (element: InspectionsEntry) => {
+      //     const matchingVehicle = this.templateList.find(
+      //       (x: any) => x.id === element.template
+      //     );
+      //     return matchingVehicle ? matchingVehicle.templateName : '-';
+      //   },
+      //   sortable: true,
+      //   filterable: true,
+      //   width: '100px',
+      // },
+      {
+        columnDef: 'items',
+        header: 'Items',
+        cell: (element: InspectionsEntry) => {
+          const matchingItems = element.itemList.map((item: any) => {
+            const matchingItem = this.inspectionItemsList.find(
+              (x: any) => x.id === item.item
+            );
+            return {
+              item: matchingItem ? matchingItem.itemName : '-',
+            };
+          });
+          return matchingItems.length > 0
+            ? matchingItems.map(x => `${x.item}`).join(', ')
+            : '-';
+        },
+        sortable: true,
+        filterable: true,
+        width: '100px',
+      },
+    ];
+  }
+
+  getDatasource() {
+    this.fuelEntrySerive.getAllInspectionsEntry("both").subscribe((data: any) => {
+      let itemArray = data
+
+      itemArray.forEach((item: any) => {
+        const vehicle = this.vehicleList.find((x: any) => x.id === item.vehicle);
+        item['vehicleName'] = vehicle ? vehicle.numberPlate : null
+      })
+
+      itemArray.forEach((item: any) => {
+        const inspector = this.driverList.find((x: any) => x.id === item.inspector);
+        item['inspectorName'] = inspector ? inspector.name : null
+      })
+
+
+      console.log('data', data);
+      this.originalData = data as InspectionsEntry[];
+      this.dataSource.data = this.originalData;
+      this.applyFilters();
+    });
+  }
+  // eslint-disable-next-line @angular-eslint/use-lifecycle-interface
+  ngAfterViewInit() {
+    this.dataSource.paginator = this.paginator;
+    this.dataSource.sort = this.sort;
+  }
+
+  getTemplateList() {
+    this.inspectionTemplateService
+      .getAllInspectionTemplate()
+      .subscribe((data: any) => {
+        this.templateList = data;
+      });
+  }
+
+  async getAccessRoles() {
+    try {
+      console.log("this.authService.userSubject.getValue()?.uid", this.authService.userSubject.getValue()?.uid);
+
+      const data: any =
+        await this.rolesBasedAuthService.getRolesBasedAuthorization(
+          this.authService.userSubject.getValue()?.uid as string,
+          'Inspection',
+          'inspectionEntry',
+        );
+      this.getAccessRole = data[0];
+      console.log("roleBasedAuthData", data);
+    } catch (error) {
+      console.log('error while fetching data');
+    }
+  }
+
+  getPageSizeOptions(): number[] {
+    if (this.dataSource.data.length < 20) {
+      return [20];
+    } else if (
+      20 < this.dataSource.data.length &&
+      this.dataSource.data.length < 50
+    ) {
+      return [20, this.dataSource.data.length];
+    } else if (
+      50 < this.dataSource.data.length &&
+      this.dataSource.data.length < 100
+    ) {
+      return [20, 50, this.dataSource.data.length];
+    } else {
+      return [20, 50, 100, this.dataSource.data.length];
+    }
+  }
+
+  openActivityLog(
+    enterAnimationDuration: string,
+    exitAnimationDuration: string,
+    Page: string
+  ): void {
+    const dialogConfig = new MatDialogConfig();
+    dialogConfig.width = '80vw';
+    dialogConfig.maxWidth = '90vw';
+    dialogConfig.height = '90vh';
+    dialogConfig.maxHeight = '90vh';
+    dialogConfig.enterAnimationDuration = enterAnimationDuration;
+    dialogConfig.exitAnimationDuration = exitAnimationDuration;
+    dialogConfig.disableClose = true;
+    dialogConfig.data = {
+      action: 'ListPage',
+      Page: Page,
+    };
+    const dialogRef = this.dialog.open(
+      ActivityLogDetailComponent,
+      dialogConfig
+    );
+    dialogRef.afterClosed().subscribe(result => {
+      console.log(`ActivitylogDetail Dialog result: ${result}`);
+    });
+  }
+
+  getInspectionItems() {
+    this.inspectionItems.getAllItemMaster().subscribe((data: any) => {
+      this.inspectionItemsList = data;
+    });
+  }
+
+  numberWithCommas(x: any) {
+    const indianCurrencyFormatter = new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+    const formattedValue = indianCurrencyFormatter.format(x);
+    return formattedValue.replace('.00', '');
+  }
+
+  getVehicleList() {
+    this.vehicleRegisterService.getAllVehicleMaster().subscribe((data: any) => {
+      this.vehicleList = data;
+    });
+  }
+
+  deleteSingleRecord(id: string, element: any) {
+    //show confirmation dialog
+    const enterAnimationDuration = '225ms';
+    const exitAnimationDuration = '225ms';
+    const consfirmDialogRef = this.dialog.open(ConfirmationDialogComponent, {
+      width: '350px',
+      enterAnimationDuration,
+      exitAnimationDuration,
+      data: {
+        title: 'Are you sure?',
+        message: `Do you want to delete this record?`,
+        confirmButtonText: 'Yes',
+        cancelButtonText: 'No',
+      },
+    });
+    console.log('element', element);
+    consfirmDialogRef.afterClosed().subscribe(result => {
+      if (result) {
+        this.fuelEntrySerive
+          .getInspectionsEntry(id)
+          .then((success1: any) => {
+            console.log('success1', success1);
+            const filteredData = success1.itemList.filter(
+              (item: any) => item.uuid !== element.uuid
+            );
+            success1.itemList = filteredData;
+            this.fuelEntrySerive
+              .updateInspectionsEntry(id, success1)
+              .then((success2: any) => {
+                console.log('success2', success2);
+              })
+              .catch((err: any) => {
+                console.log('error', err);
+              });
+          })
+          .catch((err: any) => {
+            console.log('err', err);
+          });
+      }
+    });
+  }
+
+  getFuelStation() {
+    this.vendorMasterService
+      .getServiceCenterVendorMaster('fuel')
+      .then((data: any) => {
+        this.fuelStationList = data;
+        this.vendorData = data;
+      })
+      .catch((error: any) => {
+        console.log('error', error);
+      });
+  }
+
+  getDriverList() {
+    this.employeeMasterService.getAllEmployeeMaster().subscribe(data => {
+      this.driverList = data.filter(
+        (element: any) =>
+          element.status === 'Active' && element.type === 'employee'
+      );
+    });
+  }
+
+  openCreateFormDialog(
+    enterAnimationDuration: string,
+    exitAnimationDuration: string
+  ): void {
+    const dialogConfig = new MatDialogConfig();
+    dialogConfig.width = '90vw';
+    dialogConfig.maxWidth = '90vw';
+    dialogConfig.maxHeight = '90vh';
+    dialogConfig.enterAnimationDuration = enterAnimationDuration;
+    dialogConfig.exitAnimationDuration = exitAnimationDuration;
+    dialogConfig.disableClose = true;
+    dialogConfig.data = {
+      action: 'create',
+      title: 'entry',
+      canDelete: this.getAccessRole.canDelete
+    };
+    const dialogRef = this.dialog.open(
+      InspectionsEntryFormComponent,
+      dialogConfig
+    );
+    dialogRef.afterClosed().subscribe(result => {
+      console.log(`PetroCardForm Dialog result: ${result}`);
+    });
+  }
+
+  drop(event: CdkDragDrop<string[]>) {
+    moveItemInArray(
+      this.displayedColumns,
+      event.previousIndex,
+      event.currentIndex
+    );
+  }
+
+  openViewFormDialog(docId: string): void {
+    //if mobile then open router link instead of dialog
+    const dialogConfig = new MatDialogConfig();
+    dialogConfig.width = '90vw';
+    dialogConfig.maxWidth = '90vw';
+    dialogConfig.maxHeight = '90vh';
+    dialogConfig.enterAnimationDuration = '250ms';
+    dialogConfig.exitAnimationDuration = '250ms';
+    dialogConfig.disableClose = true;
+    dialogConfig.data = {
+      action: 'view',
+      id: docId,
+    };
+    const dialogRef = this.dialog.open(
+      InspectionsEntryFormComponent,
+      dialogConfig
+    );
+    dialogRef.afterClosed().subscribe(result => {
+      console.log(`InspectionsEntryFormComponent Dialog result: ${result}`);
+    });
+  }
+
+  openEditFormDialog(
+    enterAnimationDuration: string,
+    exitAnimationDuration: string,
+    docId: string
+  ): void {
+    const dialogConfig = new MatDialogConfig();
+    dialogConfig.width = '90vw';
+    dialogConfig.maxWidth = '90vw';
+    dialogConfig.maxHeight = '90vh';
+    dialogConfig.enterAnimationDuration = enterAnimationDuration;
+    dialogConfig.exitAnimationDuration = exitAnimationDuration;
+    dialogConfig.disableClose = true;
+    dialogConfig.data = {
+      action: 'edit',
+      id: docId,
+      title: 'entry',
+      canDelete: this.getAccessRole.canDelete
+    };
+
+    const dialogRef = this.dialog.open(
+      InspectionsEntryFormComponent,
+      dialogConfig
+    );
+
+    dialogRef.afterClosed().subscribe(result => {
+      console.log(`InspectionsEntryFormComponent Dialog result: ${result}`);
+    });
+  }
+
+  deleteRecord(id: string, element: any) {
+    //show confirmation dialog
+    const enterAnimationDuration = '225ms';
+    const exitAnimationDuration = '225ms';
+    const consfirmDialogRef = this.dialog.open(ConfirmationDialogComponent, {
+      width: '350px',
+      enterAnimationDuration,
+      exitAnimationDuration,
+      data: {
+        title: 'Are you sure?',
+        message: ` Do you want to delete this record?`,
+        confirmButtonText: 'Yes',
+        cancelButtonText: 'No',
+      },
+    });
+    consfirmDialogRef.afterClosed().subscribe(result => {
+      if (result)
+        // this.fuelEntrySerive.deleteInspectionsEntry(
+        this.fuelEntrySerive.deleteInspectionsEntryWithFlag(
+          id,
+          element
+        );
+    });
+  }
+
+  applySearch() {
+    const searchValue = this.searchValue.trim().toLowerCase();
+    if (searchValue !== '') {
+      const filteredData =
+        this.columnFilteringEnabled && this.activeFilters.length > 0
+          ? this.dataSource.filteredData
+          : this.originalData;
+
+      const filteredAndSearchedData = filteredData.filter(data =>
+        Object.values(data).some(value => {
+          if (value) {
+            return value.toString().toLowerCase().includes(searchValue);
+          }
+        })
+      );
+      this.dataSource.data = filteredAndSearchedData;
+    } else {
+      this.dataSource.data = this.originalData;
+    }
+  }
+
+  applyFilterOnEnter(event: KeyboardEvent, column: string) {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      const value = (event.target as HTMLInputElement).value;
+      if (value) {
+        if (!this.filters[column]) {
+          this.filters[column] = [];
+        }
+        this.filters[column].push(value);
+      }
+
+      this.applyFilters();
+      // Clear the filter input value
+      const inputElement = document.getElementById(
+        `filterInput_${column}`
+      ) as HTMLInputElement;
+      if (inputElement) {
+        inputElement.value = '';
+      }
+    }
+  }
+
+  applyFilters() {
+    const activeFilters = Object.entries(this.filters).reduce(
+      (acc, [column, values]) => {
+        if (values.length > 0) {
+          acc.push({ column, values });
+        }
+        return acc;
+      },
+      [] as { column: string; values: string[] }[]
+    );
+
+    this.activeFilters = activeFilters;
+
+    if (activeFilters.length === 0) {
+      this.dataSource.filter = '';
+      this.dataSource.data = this.originalData;
+      this.applySearch();
+      return;
+    }
+
+    this.dataSource.filterPredicate = (data: any, filter: string) => {
+      const filters = JSON.parse(filter) as {
+        column: string;
+        values: string[];
+      }[];
+
+      for (const filterItem of filters) {
+        const { column, values } = filterItem;
+        let found = false;
+        for (const value of values) {
+          if (data[column]?.toLowerCase().includes(value.toLowerCase())) {
+            found = true;
+            break;
+          }
+        }
+        if (!found) {
+          return false;
+        }
+      }
+      return true;
+    };
+
+    this.dataSource.filter = JSON.stringify(activeFilters);
+    const searchValue = this.searchValue.trim().toLowerCase();
+
+    if (!searchValue || searchValue === '') {
+      this.applySearch();
+    }
+  }
+
+  exportAsExcel() {
+    const ws: XLSX.WorkSheet = XLSX.utils.table_to_sheet(
+      this.table.nativeElement
+    ); //converts a DOM TABLE element to a worksheet
+    const wb: XLSX.WorkBook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+
+    /* save to file */
+    XLSX.writeFile(wb, 'FuelEntry.xlsx');
+  }
+
+  exportAsPDF() {
+    const ws: XLSX.WorkSheet = XLSX.utils.table_to_sheet(
+      this.table.nativeElement
+    ); //converts a DOM TABLE element to a worksheet
+    const wb: XLSX.WorkBook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+
+    /* save to file */
+    const json = XLSX.utils.sheet_to_json(ws);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const docDefinition: any = {
+      pageSize: 'A4',
+      content: [
+        { text: 'Fuel Entry', style: 'header' },
+        this._table(json, Object.getOwnPropertyNames(json[0])),
+      ],
+    };
+    pdfMake.createPdf(docDefinition).download('Fuel Entry' + '.pdf');
+  }
+
+  _buildTableBody(data: any[], cols: any[]) {
+    const body = [];
+    body.push(cols);
+    data.forEach(function (row: { [x: string]: { toString: () => any } }) {
+      // reg obj doesn't have forEach
+      const dataRow: any[] = [];
+      cols.forEach(function (column: string | number) {
+        dataRow.push(row[column].toString());
+      });
+      body.push(dataRow);
+    });
+    return body;
+  }
+
+  _table(data: any, cols: any) {
+    return {
+      table: {
+        headerRows: 1,
+        body: this._buildTableBody(data, cols),
+      },
+    };
+  }
+
+  getBadgeColor(cellValue: string) {
+    if (cellValue === 'Unschedule' || cellValue === 'Inactive') {
+      return 'text-soft-danger';
+    } else if (cellValue === 'Schedule' || cellValue === 'Active') {
+      return 'text-soft-success';
+    } else return;
+  }
+
+  toggleColumnFiltering() {
+    this.resetFilters();
+    this.columnFilteringEnabled = !this.columnFilteringEnabled;
+  }
+
+  formatDate(date: Date) {
+    const d = new Date(date);
+    let month = '' + (d.getMonth() + 1);
+    let day = '' + d.getDate();
+    const year = d.getFullYear();
+    if (month.length < 2) month = '0' + month;
+    if (day.length < 2) day = '0' + day;
+    return [day, month, year].join('/');
+  }
+
+  restoreDefaultColumns() {
+    this.displayedColumns = this.defaultColumns.slice();
+  }
+
+  selectColumn($event: MouseEvent, col: string) {
+    // prevent menu from closing
+    $event.stopPropagation();
+    $event.preventDefault();
+    // toggle selected state on clicked column
+    const index = this.displayedColumns.indexOf(col);
+    if (index > -1) {
+      // only splice array when item is found
+      this.displayedColumns.splice(index, 1); // 2nd parameter means remove one item only
+    } else {
+      this.displayedColumns.splice(this.displayedColumns.length - 1, 0, col);
+    }
+  }
+
+  removeFilter(column: string, value: string) {
+    if (this.filters[column]) {
+      const index = this.filters[column].indexOf(value);
+      if (index !== -1) {
+        this.filters[column].splice(index, 1);
+        if (this.filters[column].length === 0) {
+          delete this.filters[column];
+        }
+      }
+    }
+    this.applyFilters();
+  }
+
+  resetFilters() {
+    this.filters = {};
+    this.applyFilters();
+    const inputElements = document.getElementsByClassName(
+      'filter-input'
+    ) as HTMLCollectionOf<HTMLInputElement>;
+    for (let i = 0; i < inputElements.length; i++) {
+      inputElements[i].value = '';
+    }
+  }
+}

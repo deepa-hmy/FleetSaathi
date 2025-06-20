@@ -1,0 +1,96 @@
+<div
+  class="breadcrumb-card mb-25 d-md-flex align-items-center justify-content-space-between">
+  <h5 class="mb-0">Profile</h5>
+  <a
+    mat-flat-button
+    class="default-btn tagus small"
+    (click)="openEditFormDialog('200ms', '100ms')">
+    Edit Profile
+  </a>
+  <ol class="breadcrumb mb-0 ps-0">
+    <li class="breadcrumb-item">
+      <a routerLink="/">
+        <i class="ri-home-8-line"></i>
+        Dashboard
+      </a>
+    </li>
+    <li class="breadcrumb-item fw-semibold">Profile</li>
+  </ol>
+</div>
+
+<div
+  fxLayout="row"
+  fxLayout.xs="column"
+  fxLayout.sm="column"
+  fxLayout.md="column"
+  fxLayoutGap="25px"
+  fxLayoutGap.xs="0"
+  fxLayoutGap.sm="0"
+  fxLayoutGap.md="0">
+  <div
+    fxFlex="33%"
+    fxFlex.xs="100%"
+    fxFlex.sm="100%"
+    fxFlex.lg="33%"
+    fxFlex.md="100%"
+    class="col">
+    <div
+      class="profile-card-box border-radius bg-white box-shadow mb-25"
+      [class.component-dark-theme]="themeService.isDark()"
+      [class.card-borderd-theme]="themeService.isCardBorder()"
+      [class.card-border-radius]="themeService.isCardBorderRadius()"
+      [class.component-rtl-enabled]="themeService.isRTLEnabled()">
+      <div class="top border-top-radius position-relative">
+        <!-- <img src="assets/img/welcome.png" alt="welcome" /> -->
+        <!-- <h4 class="main-color">Welcome to Fleet Sathi !</h4> -->
+        <!-- <p class="main-color">
+          You have done 68% 😎 more sales today. Check new badge in profile.
+        </p> -->
+      </div>
+      <div class="bottom">
+        <div class="row">
+          <div class="col-6">
+            <app-personal-info [userData]="userData"></app-personal-info>
+          </div>
+          <div class="col-6">
+            <mat-card
+              class="mb-25 personal-info-card tagus-card"
+              style="height: 100%"
+              [class.component-dark-theme]="themeService.isDark()">
+              <mat-card-content>
+                <div class="profile-box position-relative">
+                  <img
+                    [src]="userData?.image || 'assets/img/gallery/gallery1.jpg'"
+                    style="width: 150px; height: 150px"
+                    class="rounded-circle"
+                    alt="user" />
+                  <h5 class="fw-semibold">{{ userData?.fullName }}</h5>
+                  <!-- <span class="d-block gray-color">{{ userData?.role }}</span> -->
+                  <!-- <span class="d-block fw-semibold mb-5">About Me:</span> -->
+                  <p>
+                    {{ userData?.description }}
+                  </p>
+                </div>
+              </mat-card-content>
+            </mat-card>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- <app-activity-timeline></app-activity-timeline> -->
+  </div>
+  <div
+    fxFlex="67%"
+    fxFlex.xs="100%"
+    fxFlex.sm="100%"
+    fxFlex.lg="67%"
+    fxFlex.md="100%"
+    class="col">
+    <!-- <app-stats></app-stats>
+
+    <app-overview></app-overview>
+
+    <app-tasks></app-tasks> -->
+  </div>
+</div>

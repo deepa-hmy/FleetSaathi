@@ -1,0 +1,2023 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "bodyTypes",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "value",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "bodyTypes",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "vehicleCategoryId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "value",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "documentMaster",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "nextRenewal",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "documentMaster",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "title",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "documentMaster",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "title",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "documentRenewal",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "docMasterId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "vehicleId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "receiptDate",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "documentRenewal",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "createdAt",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "documentRenewal",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "receiptDate",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "documentSchedule",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "nextRenewal",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "documentSchedule",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "nextRenewal",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "DocumentType",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "custom",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "value",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "emissionStandards",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "custom",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "value",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "emissionStandards",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "value",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "employeeDepartment",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "custom",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "value",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "employeeDesignation",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "custom",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "value",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "employeeMaster",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "name",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "employeeMaster",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "name",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "employeeMaster",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "type",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "name",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "employeeMaster",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "type",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "name",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "engineTypes",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "custom",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "value",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "engineTypes",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "value",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "fastTagMaster",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "fastTagId",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "fastTagMaster",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "fastTagId",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "faultItems",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "categoryId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "faultType",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "faultItems",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "categoryId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "value",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "faultItems",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "custom",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "faultType",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "faultItems",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "custom",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "value",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "faultItems",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "faultType",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "faultItems",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "categoryName",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "faultItems",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "faultType",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "faultItems",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "value",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "faultType",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "custom",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "value",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "faultType",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "id",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "value",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "faultType",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "optionFaultId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "value",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "faultType",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "value",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "fuelTypes",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "value",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "inspectionEntry",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "referenceNumber",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "inspectionItemMaster",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "itemName",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "inspectionItemMaster",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "itemName",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "inspectionTemplate",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "templateName",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "inspectionTemplate",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "templateName",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "labourJobMaster",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "jobName",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "labourJobMaster",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "jobName",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "locationMaster",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "locationName",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "locationMaster",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "locationType",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "locationName",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "locationMaster",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "locationName",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "locationMaster",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "locationType",
+          "arrayConfig": "CONTAINS"
+        },
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "locationName",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "locationMaster",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "locationType",
+          "arrayConfig": "CONTAINS"
+        },
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "locationName",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "logHistory",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "documentId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "page",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "timestamp",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "logHistory",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "page",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "timestamp",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "logHistory",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "page",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "timestamp",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "maintenanceSchedule",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "nextRenewal",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "maintenanceServiceEntry",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "refId",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "maintenanceServiceEntry",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "serviceDate",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "maintenanceServiceEntry",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "selectedVehicle",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "serviceDate",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "maintenanceTemplate",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "templateName",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "maintenanceTemplate",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "templateName",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "partMake",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "custom",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "partId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "value",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "partMake",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "custom",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "value",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "partMaterialMaster",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "partName",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "partMaterialMaster",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "partName",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "partModel",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "custom",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "makeId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "value",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "petroCardMaster",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "cardNumber",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "petroCardMaster",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "cardNumber",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "petroCardRecharge",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "referenceNumber",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "reasonMaster",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "custom",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "type",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "value",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "reasonMaster",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "value",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "rolesBasedAuthorization",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "featureId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "roleId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "featurePageId",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "serviceCategoryMaster",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "custom",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "value",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "serviceCategoryMaster",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "faults",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "categoryName",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "serviceCategoryMaster",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "categoryName",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "serviceCategoryMaster",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "service",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "categoryName",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "serviceCategoryMaster",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "categoryName",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "serviceItemMaster",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "itemName",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "serviceItemMaster",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "itemName",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "transmissionTypes",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "custom",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "value",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "transmissionTypes",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "value",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "tyreBrands",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "custom",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "value",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "tyreEntry",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isRemouldable",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "locationType",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "tyreId",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "tyreEntry",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isRemouldable",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "locationType",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "tyreId",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "tyreEntry",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "tyreId",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "tyreEntry",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "tyreStatus",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "tyreId",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "tyreEntry",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "locationType",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "tyreId",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "tyreEntry",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "locationType",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "tyreId",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "tyreEntry",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "tyreStatus",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "tyreId",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "tyreMaintenance",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "maintenanceDate",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "tyreMaintenance",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "refId",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "tyreModals",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "custom",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "tyreBrandId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "value",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "tyreModals",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "custom",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "value",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "tyreModals",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "tyreBrandId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "value",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "tyreSize",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "sizeCode",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "tyreSize",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "sizeCode",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "unitOfMeasurement",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "custom",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "value",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "vehicleCategories",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "custom",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "value",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "vehicleCategories",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "value",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "vehicleClass",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "custom",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "value",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "vehicleInTracker",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "refId",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "vehicleIssueEntry",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "refId",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "vehicleMake",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "custom",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "value",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "vehicleMaster",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "locationId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "numberPlate",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "vehicleMaster",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "locationId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "numberPlate",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "vehicleMaster",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "vehicleStatus",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "vehicleModel",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "custom",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "makeId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "value",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "vehicleModel",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "custom",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "value",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "vehicleModel",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "custom",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "vehicleCategoryId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "value",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "vehicleModel",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "makeId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "value",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "vehicleModel",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "value",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "vehicleOdometerTracking",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "vehicle",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "date",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "vehicleOdometerTracking",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "vehicle",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "value",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "vehicleOutTracker",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "inRefId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "refId",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "vehicleOutTracker",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "inRefId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "refId",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "vehicleTypeMaster",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "locationName",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "vehicleTypeMaster",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "make",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "model",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "vehicleTypeMaster",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "uid",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "make",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "model",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "vehicleTypeMaster",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "make",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "model",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "vehicleTyreRunningHistory",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "tyreId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "timestamp",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "vendorMaster",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "vendorName",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "vendorMaster",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "vendorService",
+          "arrayConfig": "CONTAINS"
+        },
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "vendorName",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "vendorMaster",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "vendorService",
+          "arrayConfig": "CONTAINS"
+        },
+        {
+          "fieldPath": "isSampleMode",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "vendorName",
+          "order": "ASCENDING"
+        }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}

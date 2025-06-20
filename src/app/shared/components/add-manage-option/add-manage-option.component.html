@@ -1,0 +1,55 @@
+<!-- <div class="input-control">
+    <i><span class="material-symbols-outlined">{{iconName}}</span></i>
+    <select #mySelect class="form-select" (change)="onOptionSelectedOption($event)" [formControl]="control ??  dummyControl">
+        <option *ngFor="let item of departmentOptions" [value]="item['value']||item['id']" [attr.data-id]="item['id']">{{ item['value'] ? item['value'] : item['categoryName'] }}</option>
+    </select>
+    <span class="material-symbols-outlined" mat-button [matMenuTriggerFor]="menu">more_vert</span>
+    <mat-menu #menu="matMenu">
+        <button mat-menu-item (click)="AddNewOption(addOptionText)">{{addOptionButtonText1}}</button>
+        <button mat-menu-item (click)="AddNewOption(addOptionButtonText2)">{{addOptionButtonText2}}</button>
+    </mat-menu>
+</div> -->
+
+
+
+<!-- <option *ngFor="let item of departmentOptions" [value]="item['id']">{{ item['value'] ? item['value'] : item['categoryName'] }}</option> -->
+
+
+<!-- Working Code Without Search Filter -->
+<!-- <div class="input-control">
+    <i><span class="material-symbols-outlined">{{iconName}}</span></i>
+    <select #mySelect class="form-select" (change)="onOptionSelectedOption($event)" [formControl]="control ??  dummyControl">
+         <option value=""> </option>
+        <option *ngFor="let item of departmentOptions" [value]="item['id']">{{ item['value'] ? item['value'] : item['categoryName'] }}</option>
+    </select>
+    <span class="material-symbols-outlined" mat-button [matMenuTriggerFor]="menu" [ngClass]="{'input-disabled': !canDelete}">more_vert</span>
+    <mat-menu #menu="matMenu">
+        <button mat-menu-item (click)="AddNewOption(addOptionText)">{{addOptionButtonText1}}</button>
+        <button mat-menu-item (click)="AddNewOption(addOptionButtonText2)">{{addOptionButtonText2}}</button>
+    </mat-menu>
+</div> -->
+
+
+<div class="input-control">
+  <i><span class="material-symbols-outlined">{{iconName}}</span></i>
+
+  <input #inputRef matInput (click)="selectInputValue(inputRef)" (blur)="onBlur($event)" placeholder="Select Options"
+    [formControl]="control ?? dummyControl" [matAutocomplete]="auto" />
+  <mat-autocomplete #auto="matAutocomplete" (optionSelected)="onOptionSelectedOption($event)">
+    <ng-container *ngIf="departmentOptions && departmentOptions.length > 0">
+      <mat-option *ngFor="let item of departmentOptions ?? []" [value]="item['id']">
+        <!-- {{ item['value'] ? item['value'] : item['categoryName'] | uppercase }} -->
+        {{ (item['value'] ?? item['categoryName'] ?? item['faultType']) }}
+
+      </mat-option>
+    </ng-container>
+  </mat-autocomplete>
+
+  <span [ngClass]="{'input-disabled': !canDelete}" class="material-symbols-outlined" mat-button
+    [matMenuTriggerFor]="menu">more_vert</span>
+
+  <mat-menu #menu="matMenu">
+    <button mat-menu-item (click)="AddNewOption(addOptionText)">{{addOptionButtonText1}}</button>
+    <button mat-menu-item (click)="AddNewOption(addOptionButtonText2)">{{addOptionButtonText2}}</button>
+  </mat-menu>
+</div>

@@ -1,0 +1,455 @@
+import { ChangeDetectorRef, Component } from '@angular/core';
+import { ReportsService } from '../report.service';
+import { MY_FORMATS } from '../../employee-master/employee-master.component';
+import {
+  MomentDateAdapter,
+  MAT_MOMENT_DATE_ADAPTER_OPTIONS,
+} from '@angular/material-moment-adapter';
+import {
+  MAT_DATE_LOCALE,
+  MAT_DATE_FORMATS,
+  DateAdapter,
+} from '@angular/material/core';
+import { ServiceItemMasterService } from '../../service-item-master/service-item-master.service';
+import { ServiceCategoryMasterService } from '../../service-category-master/service-category-master.service';
+import { ReportService } from 'src/app/shared/services/report.service';
+import * as moment from 'moment';
+import { DomSanitizer } from '@angular/platform-browser';
+import { VehicleTypeMasterService } from '../../vehicle-type-master/vehicle-type-master.service';
+import { VehicleRegisterService } from '../../vehicle-register/vehicle-register.service';
+import { firstValueFrom } from 'rxjs';
+import { ReportIssueEntryService } from '../../report-issue-entry/report-issue-entry.service';
+import { ToasterService } from 'src/app/shared/services/toaster.service';
+import { ValidationService } from 'src/app/shared/services/validation.service';
+
+@Component({
+  selector: 'app-maintenance-summary-report',
+  templateUrl: './maintenance-summary-report.component.html',
+  styleUrls: ['./maintenance-summary-report.component.scss'],
+  providers: [
+    {
+      provide: DateAdapter,
+      useClass: MomentDateAdapter,
+      deps: [MAT_DATE_LOCALE, MAT_MOMENT_DATE_ADAPTER_OPTIONS],
+    },
+    { provide: MAT_DATE_FORMATS, useValue: MY_FORMATS },
+  ],
+})
+export class MaintenanceSummaryReportComponent {
+  currentDate = new Date();
+  endDate: any = this.currentDate.toISOString().split('T')[0];
+  startDate: any = new Date(this.currentDate);
+  categoryItems: any = [];
+  categoryData: any = [];
+  vehicleCategory: any = [];
+  faultData: any = [];
+  overview: any;
+  breakdown: any;
+  trends: any;
+  vehicleBreakDown: any;
+  kpi: any = {
+    avgCost: null,
+    avgTime: null,
+    plannedPercentage: null,
+    unplannedPercentage: null,
+  };
+  pdfBlobUrl: any;
+  vehicleList: any[] = [];
+  vehicleTypeMasterData: any[] = [];
+  tempVehicleList: any[] = [];
+
+  constructor(
+    public reportNewService: ReportsService,
+    public reportService: ReportService,
+    public serviceItemMasterService: ServiceItemMasterService,
+    public categoryMasterService: ServiceCategoryMasterService,
+    public vtmService: VehicleTypeMasterService,
+    public vehicleRegisterService: VehicleRegisterService,
+    public reportIssueEntryService: ReportIssueEntryService,
+    public cdRef: ChangeDetectorRef,
+    private sanitizer: DomSanitizer,
+    public validationServices: ValidationService,
+    public toasterServices: ToasterService
+  ) {
+    this.vtmService.getVehicleCategories();
+    const endDate = new Date(
+      this.currentDate.getTime() - 180 * 24 * 60 * 60 * 1000
+    );
+    this.startDate = endDate.toISOString().split('T')[0];
+  }
+
+  // eslint-disable-next-line @angular-eslint/use-lifecycle-interface
+  async ngOnInit() {
+    const [vehicles, itemMasterData, categoryMasterData, faultData] =
+      await Promise.all([
+        this.getVehicles(),
+        firstValueFrom(this.serviceItemMasterService.getAllItemMasterForReports()),
+        firstValueFrom(this.categoryMasterService.getAllCategoryMasterForReports()),
+        firstValueFrom(this.reportIssueEntryService.getAllReportIssueEntryForReports()),
+      ]);
+    this.categoryItems = itemMasterData;
+    this.categoryData = categoryMasterData;
+    this.faultData = faultData;
+  }
+
+  ngAfterViewInit() {
+    this.vtmService.vehicleCategories$.subscribe(data => {
+      this.vehicleCategory = data;
+    })
+
+  }
+
+  getVehicles() {
+    this.vtmService.getAllVehicleTypeMaster().subscribe((data1: any) => {
+      this.vehicleRegisterService
+        .getAllVehicleMaster()
+        .subscribe((data2: any) => {
+          this.vehicleTypeMasterData = data1;
+          this.vehicleList = data2.filter((vehicle: any) => {
+            return vehicle.status==='Active' && data1.some((vtm: any) => {
+              return vtm.id === vehicle.vehicleTypeMaster;
+            });
+          });
+        });
+    });
+  }
+
+  exportAsPDF() {
+    this.validationServices.showLoader = true
+    console.log('generate pdf', this.startDate, this.endDate);
+    this.reportNewService
+      .getIssueEntryData(this.startDate, this.endDate)
+      .then(data => {
+        console.log('data', data);
+        const data1 = data.filter((res: any) => {
+         // Find the vehicle object in vehicleList by matching selectedVehicle
+         const vehicle = this.vehicleList.find((vehicle: any) => vehicle.id === res.selectedVehicle);
+                
+         return vehicle && vehicle.status==='Active' ;
+          });
+        
+        const promises = [
+          this.calculateTotal(data1),
+          this.activityBreakdown(data1),
+          this.calculateTrend(data1),
+          this.vehicleBreakdown(data1),
+          this.calculateKPI(data1),
+        ];
+        return Promise.all(promises);
+      })
+      .then(() => {
+        this.generatePDF();
+
+      })
+      .catch(error => {
+        console.log('error', error);
+        this.validationServices.showLoader = false
+        this.toasterServices.error('Error generating pdf...');
+      });
+  }
+
+  generatePDF() {
+    const company = this.reportService?.companyDetails[0];
+    const obj: any = {
+      header: 'Fleet Maintenance Summary Report',
+      layout: 'portrait',
+      companyName: company?.companyName ?? null,
+      companyLogo: company?.companyLogo ?? 'test',
+      tempalate: 'maintenance-summary',
+      duration: {
+        startDate: moment(this.startDate).format('DD-MM-YYYY'),
+        endDate: moment(this.endDate).format('DD-MM-YYYY'),
+      },
+    };
+    obj['data'] = {
+      overview: this.overview,
+      breakdown: this.breakdown,
+      trends: this.trends,
+      vehicleBreakDown: this.vehicleBreakDown,
+      kpi: this.kpi,
+    };
+    console.log('obj', obj);
+    console.log(
+      '          labels: data.data.breakdown.map((activity) => activity.category),',
+      obj.data.breakdown.map((activity: any) => activity.category)
+    );
+    this.reportService.exportAsPDF(obj).subscribe({
+      next: data => {
+        const dataArray: any = Object.values(data.data);
+        try {
+          console.log('data', dataArray);
+          const uint8Array = new Uint8Array(dataArray);
+          const blob = new Blob([uint8Array], {
+            type: 'application/pdf',
+          });
+          const url = window.URL.createObjectURL(blob);
+          const scale = 1.2;
+          const pdfUrlWithScale = `${url}#zoom=${scale * 100}`;
+          this.pdfBlobUrl =
+            this.sanitizer.bypassSecurityTrustResourceUrl(pdfUrlWithScale);
+          this.cdRef.detectChanges();
+          this.validationServices.showLoader = false
+          // const a = document.createElement('a');
+          // a.href = url;
+          // a.download = `maintenance.pdf`;
+          // a.style.display = 'none';
+          // document.body.appendChild(a);
+          // a.click();
+          // setTimeout(() => {
+          //   window.open(url, '_blank');
+          //   document.body.removeChild(a);
+          //   window.URL.revokeObjectURL(url);
+          // }, 0);
+        } catch (error) {
+          console.error('Error generating PDF:', error);
+
+          this.validationServices.showLoader = false
+          this.toasterServices.error('Error generating pdf...');
+        }
+      },
+    });
+  }
+
+  calculateTotal(data: any) {
+    const { totalUniqueVehicles, totalServicesCount, totalMaintenanceCost } =
+      data.reduce(
+        (acc: any, item: any) => {
+          if (!acc.totalUniqueVehicles.includes(item.selectedVehicle)) {
+            acc.totalUniqueVehicles.push(item.selectedVehicle);
+          }
+          if (Array.isArray(item.serviceList)) {
+            acc.totalServicesCount += item.serviceList.length;
+            acc.totalMaintenanceCost += item.serviceList.reduce(
+              (sum: any, service: any) => {
+                return sum + (service.total || 0);
+              },
+              0
+            );
+          }
+          return acc;
+        },
+        {
+          totalUniqueVehicles: [],
+          totalServicesCount: 0,
+          totalMaintenanceCost: 0,
+        }
+      );
+    const totalUniqueVehicless: any = totalUniqueVehicles.length;
+    const totalVehicles = this.vehicleList.length;
+    this.overview = {
+      totalVehicles,
+      totalUniqueVehicless,
+      totalServicesCount,
+      totalMaintenanceCost,
+    };
+  }
+
+  async activityBreakdown(data: any) {
+    console.log("this.categoryItems All Data", this.categoryItems);
+
+    const breakdown = await data.reduce(async (accPromise: any, item: any) => {
+      const acc = await accPromise;
+      if (Array.isArray(item.serviceList)) {
+        console.log("item.serviceList", item.serviceList);
+        const servicePromises = item.serviceList.map(async (service: any) => {
+          const { id, parts, labour, total } = service;
+          const categoryItem = this.categoryItems?.find(
+            (item: any) => item.id === service.desc
+          );
+          const categoryFault = this.faultData?.find(
+            (item: any) => item.id === service.id
+          );
+          const cat = this.categoryData.find(
+            (item: any) =>
+              (categoryItem && item.id === categoryItem.categoryId) ||
+              (categoryFault && item.id === categoryFault.issueType)
+          );
+          console.log("this.categoryData find Name", cat);
+
+          const category = cat ? cat?.categoryName : '-';
+          const existingService = acc.find(
+            (entry: any) => entry?.category === category
+          );
+
+          if (existingService) {
+            existingService.totalPartCost += parts;
+            existingService.totalLabourCost += labour;
+            existingService.total += total;
+            existingService.count += 1;
+          } else {
+            acc.push({
+              category,
+              totalPartCost: parts,
+              totalLabourCost: labour,
+              total: total,
+              count: 1,
+            });
+          }
+        });
+        await Promise.all(servicePromises);
+      }
+      return acc;
+    }, Promise.resolve([]));
+    this.breakdown = breakdown;
+    console.log('Maintenance Activity Breakdown', breakdown);
+  }
+
+  calculateTrend(data: any) {
+    const serviceSummary: any = {};
+    data.forEach((service: any) => {
+      if (service.serviceList) {
+        service.serviceList.forEach(async (item: any) => {
+          const categoryItem = this.categoryItems.find(
+            (catItem: any) => catItem.id === item.desc
+          );
+          const categoryFault = this.faultData?.find(
+            (item: any) => item.id === service.id
+          );
+          if (categoryItem || categoryFault) {
+            const category = this.categoryData.find(
+              (item: any) =>
+                (categoryItem && item.id === categoryItem.categoryId) ||
+                (categoryFault && item.id === categoryFault.issueType)
+            );
+            const categoryName = category
+              ? category.categoryName
+              : categoryItem.categoryId;
+            if (!serviceSummary[categoryName]) {
+              serviceSummary[categoryName] = {
+                totalCost: 0,
+                serviceCount: 0,
+                typeCount: {},
+                highestCostingService: { type: null, cost: 0 },
+              };
+            }
+            serviceSummary[categoryName].totalCost += item.total || 0;
+            serviceSummary[categoryName].serviceCount++;
+            const itemType = item.id;
+            if (itemType) {
+              serviceSummary[categoryName].typeCount[itemType] =
+                (serviceSummary[categoryName].typeCount[itemType] || 0) + 1;
+            }
+            if (
+              item.total >
+              serviceSummary[categoryName].highestCostingService.cost
+            ) {
+              serviceSummary[categoryName].highestCostingService = {
+                type: item.desc,
+                cost: item.total,
+              };
+            }
+          }
+        });
+      }
+    });
+    const result = Object.keys(serviceSummary)?.map(category => {
+      const { totalCost, serviceCount, typeCount, highestCostingService } =
+        serviceSummary[category];
+      const averageCost = serviceCount > 0 ? totalCost / serviceCount : 0;
+      console.log('typeCount',totalCost, serviceCount, typeCount, highestCostingService);
+      const mostFrequentServiceType = Object.keys(typeCount).reduce((a, b) =>
+        typeCount[a] > typeCount[b] ? a : b
+      );
+    //  console.log(mostFrequentServiceType,this.getItemName(mostFrequentServiceType),category )
+      return {
+        category: category,
+        avgCost: `${averageCost}`,
+        frequentService: this.getItemName(mostFrequentServiceType),
+        highestCostingService: this.getItemName(highestCostingService.type),
+      };
+    });
+   // console.log(result);
+    this.trends = result;
+  }
+
+  vehicleBreakdown(data: any) {
+    const result = Object.entries(
+      data.reduce((acc: any, element: any) => {
+
+        console.log("this.vehicleList", this.vehicleList);
+        const vehicle = this.vehicleList.find(
+          (x: any) => x.id === element?.selectedVehicle
+        );
+        console.log("vehicle Data", vehicle);
+        console.log("vehicleTypeMasterData", this.vehicleTypeMasterData);
+        const vtm = this.vehicleTypeMasterData.find(
+          (x: any) => x.id === vehicle?.vehicleTypeMaster
+        );
+        console.log("vtm Data", vtm);
+        let categoryFilterData = this.vehicleCategory.find((data: any) => data.id == vtm?.categoryId)
+        // const category = vtm?.categoryId;
+        const category = categoryFilterData?.value;
+        console.log("categoryName is", category);
+
+        if (!acc[category]) {
+          acc[category] = 0;
+        }
+        acc[category] += element.serviceList?.reduce(
+          (sum: any, service: any) => sum + (service.total || 0),
+          0
+        );
+        return acc;
+      }, {})
+    ).map(([category, totalCost]) => ({ category, totalCost }));
+    this.vehicleBreakDown = result;
+  }
+
+  calculateKPI(data: any) {
+    const result = data.reduce((acc: any, element: any) => {
+      const vehicle = this.vehicleList.find(
+        (x: any) => x.id === element?.selectedVehicle
+      );
+      if (!acc[vehicle?.numberPlate]) {
+        acc[vehicle?.numberPlate] = {
+          totalCost: 0,
+          count: 0,
+        };
+      }
+      acc[vehicle?.numberPlate].totalCost +=
+        element.serviceList &&
+        element.serviceList?.reduce(
+          (sum: any, service: any) => sum + (service.total || 0),
+          0
+        );
+      acc[vehicle?.numberPlate].count++;
+      return acc;
+    }, {});
+    const results: any = Object.entries(result).map(
+      ([key, value]: [string, any]) => ({
+        vehicleNumber: key,
+        averageCost: value.totalCost.toFixed(2),
+        // averageCost: (value.totalCost / value.count).toFixed(2),
+      })
+    );
+    const totalVehicles = Object.keys(result).length;
+    const totalCost = results
+      .reduce((sum: any, item: any) => sum + parseFloat(item.averageCost), 0)
+      .toString();
+    let plannedCount = 0;
+    let unplannedCount = 0;
+    data.forEach((entry: any) => {
+      if (entry.serviceList) {
+        entry.serviceList.forEach((service: any) => {
+          if (service.itemType === 'Schedule') {
+            plannedCount++;
+          } else {
+            // } else if (service.itemType === 'Unschedule Service') {
+            unplannedCount++;
+          }
+        });
+      }
+    });
+    const totalCount = plannedCount + unplannedCount;
+    const plannedPercentage =
+      totalCount > 0 ? ((plannedCount / totalCount) * 100).toFixed(2) : 0;
+    const unplannedPercentage =
+      totalCount > 0 ? ((unplannedCount / totalCount) * 100).toFixed(2) : 0;
+    this.kpi['plannedPercentage'] = plannedPercentage;
+    this.kpi['unplannedPercentage'] = unplannedPercentage;
+    this.kpi['avgCost'] = totalCost / totalVehicles;
+  }
+
+  getItemName(item: any) {
+    return this.categoryItems.find((x: any) => x.id === item)?.itemName??'';
+  }
+}

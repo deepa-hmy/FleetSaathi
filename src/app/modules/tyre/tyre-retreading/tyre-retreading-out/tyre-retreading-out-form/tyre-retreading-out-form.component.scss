@@ -1,0 +1,17 @@
+.current-life {
+    font-size: 12px;
+    color: #6767e1;
+    font-weight: 600;
+    text-align: end;
+}
+
+.details {
+    display: flex;
+    flex-flow: wrap;
+    justify-content: space-evenly;
+    gap: 0px 20px;
+}
+
+.w-max-content {
+    width: max-content;
+}

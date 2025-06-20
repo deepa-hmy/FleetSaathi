@@ -1,0 +1,2630 @@
+<!doctype html>
+<html class="no-js" lang="">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="x-ua-compatible" content="ie=edge">
+        <title>vms-dev documentation</title>
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+
+        <link rel="icon" type="image/x-icon" href="../images/favicon.ico">
+	   <link rel="stylesheet" href="../styles/style.css">
+        <link rel="stylesheet" href="../styles/dark.css">
+    </head>
+    <body>
+
+        <div class="navbar navbar-default navbar-fixed-top d-block d-sm-none">
+            <a href="../" class="navbar-brand">vms-dev documentation</a>
+            <button type="button" class="btn btn-default btn-menu ion-ios-menu" id="btn-menu"></button>
+        </div>
+
+        <div class="xs-menu menu" id="mobile-menu">
+                <div id="book-search-input" role="search"><input type="text" placeholder="Type to search"></div>            <compodoc-menu></compodoc-menu>
+        </div>
+
+        <div class="container-fluid main">
+           <div class="row main">
+               <div class="hidden-xs menu">
+                   <compodoc-menu mode="normal"></compodoc-menu>
+               </div>
+               <!-- START CONTENT -->
+               <div class="content component">
+                   <div class="content-data">
+
+
+
+
+<ol class="breadcrumb">
+  <li class="breadcrumb-item">Components</li>
+  <li class="breadcrumb-item"
+  >
+  DocumentMasterComponent</li>
+</ol>
+
+<ul class="nav nav-tabs" role="tablist">
+        <li class="nav-item">
+            <a href="#info" class="nav-link active"
+                role="tab" id="info-tab" data-bs-toggle="tab" data-link="info">Info</a>
+        </li>
+        <li class="nav-item">
+            <a href="#source" class="nav-link"
+                role="tab" id="source-tab" data-bs-toggle="tab" data-link="source">Source</a>
+        </li>
+        <li class="nav-item">
+            <a href="#templateData" class="nav-link"
+                role="tab" id="templateData-tab" data-bs-toggle="tab" data-link="template">Template</a>
+        </li>
+        <li class="nav-item">
+            <a href="#styleData" class="nav-link"
+                role="tab" id="styleData-tab" data-bs-toggle="tab" data-link="style">Styles</a>
+        </li>
+        <li class="nav-item">
+            <a href="#tree" class="nav-link"
+                role="tab" id="tree-tab" data-bs-toggle="tab" data-link="dom-tree">DOM Tree</a>
+        </li>
+</ul>
+
+<div class="tab-content">
+    <div class="tab-pane fade active in" id="info"><p class="comment">
+    <h3>File</h3>
+</p>
+<p class="comment">
+    <code>src/app/modules/document-master/document-master.component.ts</code>
+</p>
+
+
+
+
+
+
+<section data-compodoc="block-metadata">
+    <h3>Metadata</h3>
+    <table class="table table-sm table-hover metadata">
+        <tbody>
+
+
+
+
+
+
+
+
+
+
+
+
+            <tr>
+                <td class="col-md-3">selector</td>
+                <td class="col-md-9"><code>app-document-master</code></td>
+            </tr>
+
+
+
+            <tr>
+                <td class="col-md-3">styleUrls</td>
+                <td class="col-md-9"><code>./document-master.component.scss</code></td>
+            </tr>
+
+
+
+            <tr>
+                <td class="col-md-3">templateUrl</td>
+                <td class="col-md-9"><code>./document-master.component.html</code></td>
+            </tr>
+
+
+
+
+
+
+
+
+        </tbody>
+    </table>
+</section>
+
+    <section data-compodoc="block-index">
+    <h3 id="index">Index</h3>
+    <table class="table table-sm table-bordered index-table">
+        <tbody>
+                <tr>
+                    <td class="col-md-4">
+                        <h6><b>Properties</b></h6>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <ul class="index-list">
+                            <li>
+                                <a href="#activeFilters" >activeFilters</a>
+                            </li>
+                            <li>
+                                <a href="#allColumns" >allColumns</a>
+                            </li>
+                            <li>
+                                <a href="#columnConfigs" >columnConfigs</a>
+                            </li>
+                            <li>
+                                <a href="#columnFilteringEnabled" >columnFilteringEnabled</a>
+                            </li>
+                            <li>
+                                    <span class="modifier">Public</span>
+                                <a href="#createFormDialogRef" >createFormDialogRef</a>
+                            </li>
+                            <li>
+                                <a href="#dataSource" >dataSource</a>
+                            </li>
+                            <li>
+                                <a href="#defaultColumns" >defaultColumns</a>
+                            </li>
+                            <li>
+                                    <span class="modifier">Public</span>
+                                <a href="#dialog" >dialog</a>
+                            </li>
+                            <li>
+                                <a href="#displayedColumns" >displayedColumns</a>
+                            </li>
+                            <li>
+                                    <span class="modifier">Public</span>
+                                <a href="#documentService" >documentService</a>
+                            </li>
+                            <li>
+                                <a href="#filteredData" >filteredData</a>
+                            </li>
+                            <li>
+                                <a href="#filters" >filters</a>
+                            </li>
+                            <li>
+                                <a href="#originalData" >originalData</a>
+                            </li>
+                            <li>
+                                    <span class="modifier"></span>
+                                <a href="#paginator" >paginator</a>
+                            </li>
+                            <li>
+                                <a href="#scrollStrategy" >scrollStrategy</a>
+                            </li>
+                            <li>
+                                <a href="#searchValue" >searchValue</a>
+                            </li>
+                            <li>
+                                    <span class="modifier"></span>
+                                <a href="#sort" >sort</a>
+                            </li>
+                        </ul>
+                    </td>
+                </tr>
+
+                <tr>
+                    <td class="col-md-4">
+                        <h6><b>Methods</b></h6>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <ul class="index-list">
+                            <li>
+                                <a href="#applyFilterOnEnter" >applyFilterOnEnter</a>
+                            </li>
+                            <li>
+                                <a href="#applyFilters" >applyFilters</a>
+                            </li>
+                            <li>
+                                <a href="#applySearch" >applySearch</a>
+                            </li>
+                            <li>
+                                <a href="#deleteRecord" >deleteRecord</a>
+                            </li>
+                            <li>
+                                <a href="#drop" >drop</a>
+                            </li>
+                            <li>
+                                <a href="#ngAfterViewInit" >ngAfterViewInit</a>
+                            </li>
+                            <li>
+                                <a href="#ngOnInit" >ngOnInit</a>
+                            </li>
+                            <li>
+                                <a href="#openCreateFormDialog" >openCreateFormDialog</a>
+                            </li>
+                            <li>
+                                <a href="#openEditFormDialog" >openEditFormDialog</a>
+                            </li>
+                            <li>
+                                <a href="#openViewFormDialog" >openViewFormDialog</a>
+                            </li>
+                            <li>
+                                <a href="#removeFilter" >removeFilter</a>
+                            </li>
+                            <li>
+                                <a href="#resetFilters" >resetFilters</a>
+                            </li>
+                            <li>
+                                <a href="#restoreDefaultColumns" >restoreDefaultColumns</a>
+                            </li>
+                            <li>
+                                <a href="#selectColumn" >selectColumn</a>
+                            </li>
+                            <li>
+                                <a href="#toggleColumnFiltering" >toggleColumnFiltering</a>
+                            </li>
+                        </ul>
+                    </td>
+                </tr>
+
+
+
+
+
+        </tbody>
+    </table>
+</section>
+
+    <section data-compodoc="block-constructor">
+    <h3 id="constructor">Constructor</h3>
+        <table class="table table-sm table-bordered">
+            <tbody>
+                <tr>
+                    <td class="col-md-4">
+<code>constructor(dialog: MatDialog, scrollStrategyOptions: ScrollStrategyOptions, createFormDialogRef: <a href="../interfaces/DocumentMaster.html" target="_self">MatDialogRef&lt;DocumentMasterFormComponent&gt;</a>, documentService: <a href="../injectables/DocumentMasterService.html" target="_self">DocumentMasterService</a>, document: Document)</code>
+                    </td>
+                </tr>
+                        <tr>
+                            <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="205" class="link-to-prism">src/app/modules/document-master/document-master.component.ts:205</a></div>
+                            </td>
+                        </tr>
+
+                <tr>
+                    <td class="col-md-4">
+                            <div>
+                                    <b>Parameters :</b>
+                                    <table class="params">
+                                        <thead>
+                                            <tr>
+                                                <td>Name</td>
+                                                    <td>Type</td>
+                                                <td>Optional</td>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                                <tr>
+                                                        <td>dialog</td>
+                                                  
+                                                        <td>
+                                                                    <code>MatDialog</code>
+                                                        </td>
+                                                  
+                                                    <td>
+                                                            No
+                                                    </td>
+                                                    
+                                                </tr>
+                                                <tr>
+                                                        <td>scrollStrategyOptions</td>
+                                                  
+                                                        <td>
+                                                                    <code>ScrollStrategyOptions</code>
+                                                        </td>
+                                                  
+                                                    <td>
+                                                            No
+                                                    </td>
+                                                    
+                                                </tr>
+                                                <tr>
+                                                        <td>createFormDialogRef</td>
+                                                  
+                                                        <td>
+                                                                        <code><a href="../interfaces/DocumentMaster.html" target="_self" >MatDialogRef&lt;DocumentMasterFormComponent&gt;</a></code>
+                                                        </td>
+                                                  
+                                                    <td>
+                                                            No
+                                                    </td>
+                                                    
+                                                </tr>
+                                                <tr>
+                                                        <td>documentService</td>
+                                                  
+                                                        <td>
+                                                                        <code><a href="../injectables/DocumentMasterService.html" target="_self" >DocumentMasterService</a></code>
+                                                        </td>
+                                                  
+                                                    <td>
+                                                            No
+                                                    </td>
+                                                    
+                                                </tr>
+                                                <tr>
+                                                        <td>document</td>
+                                                  
+                                                        <td>
+                                                                    <code>Document</code>
+                                                        </td>
+                                                  
+                                                    <td>
+                                                            No
+                                                    </td>
+                                                    
+                                                </tr>
+                                        </tbody>
+                                    </table>
+                            </div>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+</section>
+
+
+
+
+
+    <section data-compodoc="block-methods">
+    
+    <h3 id="methods">
+        Methods
+    </h3>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="applyFilterOnEnter"></a>
+                    <span class="name">
+                        <span ><b>applyFilterOnEnter</b></span>
+                        <a href="#applyFilterOnEnter"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>applyFilterOnEnter(event: KeyboardEvent, column: <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank">string</a>)</code>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-line">Defined in <a href="" data-line="259"
+                            class="link-to-prism">src/app/modules/document-master/document-master.component.ts:259</a></div>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+
+                    <div class="io-description">
+                        <b>Parameters :</b>
+                        
+                        <table class="params">
+                            <thead>
+                                <tr>
+                                    <td>Name</td>
+                                    <td>Type</td>
+                                    <td>Optional</td>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>event</td>
+                                    <td>
+                                            <code>KeyboardEvent</code>
+                                    </td>
+
+                                    <td>
+                                        No
+                                    </td>
+
+
+                                </tr>
+                                <tr>
+                                    <td>column</td>
+                                    <td>
+                                                <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank" >string</a></code>
+                                    </td>
+
+                                    <td>
+                                        No
+                                    </td>
+
+
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div>
+                    </div>
+                    <div class="io-description">
+                        <b>Returns : </b>        <code><a href="https://www.typescriptlang.org/docs/handbook/basic-types.html" target="_blank" >void</a></code>
+
+                    </div>
+                    <div class="io-description">
+                        
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="applyFilters"></a>
+                    <span class="name">
+                        <span ><b>applyFilters</b></span>
+                        <a href="#applyFilters"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>applyFilters()</code>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-line">Defined in <a href="" data-line="308"
+                            class="link-to-prism">src/app/modules/document-master/document-master.component.ts:308</a></div>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+
+                    <div class="io-description">
+                        <b>Returns : </b>        <code><a href="https://www.typescriptlang.org/docs/handbook/basic-types.html" target="_blank" >void</a></code>
+
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="applySearch"></a>
+                    <span class="name">
+                        <span ><b>applySearch</b></span>
+                        <a href="#applySearch"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>applySearch()</code>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-line">Defined in <a href="" data-line="235"
+                            class="link-to-prism">src/app/modules/document-master/document-master.component.ts:235</a></div>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+
+                    <div class="io-description">
+                        <b>Returns : </b>        <code><a href="https://www.typescriptlang.org/docs/handbook/basic-types.html" target="_blank" >void</a></code>
+
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="deleteRecord"></a>
+                    <span class="name">
+                        <span ><b>deleteRecord</b></span>
+                        <a href="#deleteRecord"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>deleteRecord(id: <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank">string</a>)</code>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-line">Defined in <a href="" data-line="386"
+                            class="link-to-prism">src/app/modules/document-master/document-master.component.ts:386</a></div>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+
+                    <div class="io-description">
+                        <b>Parameters :</b>
+                        
+                        <table class="params">
+                            <thead>
+                                <tr>
+                                    <td>Name</td>
+                                    <td>Type</td>
+                                    <td>Optional</td>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>id</td>
+                                    <td>
+                                                <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank" >string</a></code>
+                                    </td>
+
+                                    <td>
+                                        No
+                                    </td>
+
+
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div>
+                    </div>
+                    <div class="io-description">
+                        <b>Returns : </b>        <code><a href="https://www.typescriptlang.org/docs/handbook/basic-types.html" target="_blank" >void</a></code>
+
+                    </div>
+                    <div class="io-description">
+                        
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="drop"></a>
+                    <span class="name">
+                        <span ><b>drop</b></span>
+                        <a href="#drop"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>drop(event: CdkDragDrop<string[]>)</code>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-line">Defined in <a href="" data-line="45"
+                            class="link-to-prism">src/app/modules/document-master/document-master.component.ts:45</a></div>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+
+                    <div class="io-description">
+                        <b>Parameters :</b>
+                        
+                        <table class="params">
+                            <thead>
+                                <tr>
+                                    <td>Name</td>
+                                    <td>Type</td>
+                                    <td>Optional</td>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>event</td>
+                                    <td>
+                                            <code>CdkDragDrop&lt;string[]&gt;</code>
+                                    </td>
+
+                                    <td>
+                                        No
+                                    </td>
+
+
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div>
+                    </div>
+                    <div class="io-description">
+                        <b>Returns : </b>        <code><a href="https://www.typescriptlang.org/docs/handbook/basic-types.html" target="_blank" >void</a></code>
+
+                    </div>
+                    <div class="io-description">
+                        
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="ngAfterViewInit"></a>
+                    <span class="name">
+                        <span ><b>ngAfterViewInit</b></span>
+                        <a href="#ngAfterViewInit"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>ngAfterViewInit()</code>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-line">Defined in <a href="" data-line="221"
+                            class="link-to-prism">src/app/modules/document-master/document-master.component.ts:221</a></div>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+
+                    <div class="io-description">
+                        <b>Returns : </b>        <code><a href="https://www.typescriptlang.org/docs/handbook/basic-types.html" target="_blank" >void</a></code>
+
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="ngOnInit"></a>
+                    <span class="name">
+                        <span ><b>ngOnInit</b></span>
+                        <a href="#ngOnInit"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>ngOnInit()</code>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-line">Defined in <a href="" data-line="217"
+                            class="link-to-prism">src/app/modules/document-master/document-master.component.ts:217</a></div>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+
+                    <div class="io-description">
+                        <b>Returns : </b>        <code><a href="https://www.typescriptlang.org/docs/handbook/basic-types.html" target="_blank" >void</a></code>
+
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="openCreateFormDialog"></a>
+                    <span class="name">
+                        <span ><b>openCreateFormDialog</b></span>
+                        <a href="#openCreateFormDialog"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>openCreateFormDialog(enterAnimationDuration: <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank">string</a>, exitAnimationDuration: <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank">string</a>)</code>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-line">Defined in <a href="" data-line="53"
+                            class="link-to-prism">src/app/modules/document-master/document-master.component.ts:53</a></div>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+
+                    <div class="io-description">
+                        <b>Parameters :</b>
+                        
+                        <table class="params">
+                            <thead>
+                                <tr>
+                                    <td>Name</td>
+                                    <td>Type</td>
+                                    <td>Optional</td>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>enterAnimationDuration</td>
+                                    <td>
+                                                <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank" >string</a></code>
+                                    </td>
+
+                                    <td>
+                                        No
+                                    </td>
+
+
+                                </tr>
+                                <tr>
+                                    <td>exitAnimationDuration</td>
+                                    <td>
+                                                <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank" >string</a></code>
+                                    </td>
+
+                                    <td>
+                                        No
+                                    </td>
+
+
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div>
+                    </div>
+                    <div class="io-description">
+                        <b>Returns : </b>        <code><a href="https://www.typescriptlang.org/docs/handbook/basic-types.html" target="_blank" >void</a></code>
+
+                    </div>
+                    <div class="io-description">
+                        
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="openEditFormDialog"></a>
+                    <span class="name">
+                        <span ><b>openEditFormDialog</b></span>
+                        <a href="#openEditFormDialog"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>openEditFormDialog(enterAnimationDuration: <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank">string</a>, exitAnimationDuration: <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank">string</a>, docId: <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank">string</a>)</code>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-line">Defined in <a href="" data-line="83"
+                            class="link-to-prism">src/app/modules/document-master/document-master.component.ts:83</a></div>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+
+                    <div class="io-description">
+                        <b>Parameters :</b>
+                        
+                        <table class="params">
+                            <thead>
+                                <tr>
+                                    <td>Name</td>
+                                    <td>Type</td>
+                                    <td>Optional</td>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>enterAnimationDuration</td>
+                                    <td>
+                                                <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank" >string</a></code>
+                                    </td>
+
+                                    <td>
+                                        No
+                                    </td>
+
+
+                                </tr>
+                                <tr>
+                                    <td>exitAnimationDuration</td>
+                                    <td>
+                                                <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank" >string</a></code>
+                                    </td>
+
+                                    <td>
+                                        No
+                                    </td>
+
+
+                                </tr>
+                                <tr>
+                                    <td>docId</td>
+                                    <td>
+                                                <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank" >string</a></code>
+                                    </td>
+
+                                    <td>
+                                        No
+                                    </td>
+
+
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div>
+                    </div>
+                    <div class="io-description">
+                        <b>Returns : </b>        <code><a href="https://www.typescriptlang.org/docs/handbook/basic-types.html" target="_blank" >void</a></code>
+
+                    </div>
+                    <div class="io-description">
+                        
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="openViewFormDialog"></a>
+                    <span class="name">
+                        <span ><b>openViewFormDialog</b></span>
+                        <a href="#openViewFormDialog"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>openViewFormDialog(docId: <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank">string</a>)</code>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-line">Defined in <a href="" data-line="409"
+                            class="link-to-prism">src/app/modules/document-master/document-master.component.ts:409</a></div>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+
+                    <div class="io-description">
+                        <b>Parameters :</b>
+                        
+                        <table class="params">
+                            <thead>
+                                <tr>
+                                    <td>Name</td>
+                                    <td>Type</td>
+                                    <td>Optional</td>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>docId</td>
+                                    <td>
+                                                <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank" >string</a></code>
+                                    </td>
+
+                                    <td>
+                                        No
+                                    </td>
+
+
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div>
+                    </div>
+                    <div class="io-description">
+                        <b>Returns : </b>        <code><a href="https://www.typescriptlang.org/docs/handbook/basic-types.html" target="_blank" >void</a></code>
+
+                    </div>
+                    <div class="io-description">
+                        
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="removeFilter"></a>
+                    <span class="name">
+                        <span ><b>removeFilter</b></span>
+                        <a href="#removeFilter"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>removeFilter(column: <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank">string</a>, value: <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank">string</a>)</code>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-line">Defined in <a href="" data-line="283"
+                            class="link-to-prism">src/app/modules/document-master/document-master.component.ts:283</a></div>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+
+                    <div class="io-description">
+                        <b>Parameters :</b>
+                        
+                        <table class="params">
+                            <thead>
+                                <tr>
+                                    <td>Name</td>
+                                    <td>Type</td>
+                                    <td>Optional</td>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>column</td>
+                                    <td>
+                                                <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank" >string</a></code>
+                                    </td>
+
+                                    <td>
+                                        No
+                                    </td>
+
+
+                                </tr>
+                                <tr>
+                                    <td>value</td>
+                                    <td>
+                                                <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank" >string</a></code>
+                                    </td>
+
+                                    <td>
+                                        No
+                                    </td>
+
+
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div>
+                    </div>
+                    <div class="io-description">
+                        <b>Returns : </b>        <code><a href="https://www.typescriptlang.org/docs/handbook/basic-types.html" target="_blank" >void</a></code>
+
+                    </div>
+                    <div class="io-description">
+                        
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="resetFilters"></a>
+                    <span class="name">
+                        <span ><b>resetFilters</b></span>
+                        <a href="#resetFilters"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>resetFilters()</code>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-line">Defined in <a href="" data-line="297"
+                            class="link-to-prism">src/app/modules/document-master/document-master.component.ts:297</a></div>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+
+                    <div class="io-description">
+                        <b>Returns : </b>        <code><a href="https://www.typescriptlang.org/docs/handbook/basic-types.html" target="_blank" >void</a></code>
+
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="restoreDefaultColumns"></a>
+                    <span class="name">
+                        <span ><b>restoreDefaultColumns</b></span>
+                        <a href="#restoreDefaultColumns"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>restoreDefaultColumns()</code>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-line">Defined in <a href="" data-line="231"
+                            class="link-to-prism">src/app/modules/document-master/document-master.component.ts:231</a></div>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+
+                    <div class="io-description">
+                        <b>Returns : </b>        <code><a href="https://www.typescriptlang.org/docs/handbook/basic-types.html" target="_blank" >void</a></code>
+
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="selectColumn"></a>
+                    <span class="name">
+                        <span ><b>selectColumn</b></span>
+                        <a href="#selectColumn"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>selectColumn($event: MouseEvent, col: <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank">string</a>)</code>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-line">Defined in <a href="" data-line="371"
+                            class="link-to-prism">src/app/modules/document-master/document-master.component.ts:371</a></div>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+
+                    <div class="io-description">
+                        <b>Parameters :</b>
+                        
+                        <table class="params">
+                            <thead>
+                                <tr>
+                                    <td>Name</td>
+                                    <td>Type</td>
+                                    <td>Optional</td>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>$event</td>
+                                    <td>
+                                            <code>MouseEvent</code>
+                                    </td>
+
+                                    <td>
+                                        No
+                                    </td>
+
+
+                                </tr>
+                                <tr>
+                                    <td>col</td>
+                                    <td>
+                                                <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank" >string</a></code>
+                                    </td>
+
+                                    <td>
+                                        No
+                                    </td>
+
+
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div>
+                    </div>
+                    <div class="io-description">
+                        <b>Returns : </b>        <code><a href="https://www.typescriptlang.org/docs/handbook/basic-types.html" target="_blank" >void</a></code>
+
+                    </div>
+                    <div class="io-description">
+                        
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="toggleColumnFiltering"></a>
+                    <span class="name">
+                        <span ><b>toggleColumnFiltering</b></span>
+                        <a href="#toggleColumnFiltering"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>toggleColumnFiltering()</code>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-line">Defined in <a href="" data-line="366"
+                            class="link-to-prism">src/app/modules/document-master/document-master.component.ts:366</a></div>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+
+                    <div class="io-description">
+                        <b>Returns : </b>        <code><a href="https://www.typescriptlang.org/docs/handbook/basic-types.html" target="_blank" >void</a></code>
+
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</section>
+    <section data-compodoc="block-properties">
+    
+    <h3 id="inputs">
+        Properties
+    </h3>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="activeFilters"></a>
+                    <span class="name">
+                        <span ><b>activeFilters</b></span>
+                        <a href="#activeFilters"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Type : </i>    <code>literal type[]</code>
+
+                    </td>
+                </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Default value : </i><code>[]</code>
+                    </td>
+                </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="198" class="link-to-prism">src/app/modules/document-master/document-master.component.ts:198</a></div>
+                        </td>
+                    </tr>
+
+
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="allColumns"></a>
+                    <span class="name">
+                        <span ><b>allColumns</b></span>
+                        <a href="#allColumns"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Type : </i>    <code>string[]</code>
+
+                    </td>
+                </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Default value : </i><code>[
+    &#x27;title&#x27;,
+    &#x27;type&#x27;,
+    &#x27;description&#x27;,
+    &#x27;renewalFrequency&#x27;,
+    &#x27;renewalPeriod&#x27;,
+    &#x27;reminderFrequency&#x27;,
+    &#x27;reminderPeriod&#x27;,
+    &#x27;action&#x27;,
+  ]</code>
+                    </td>
+                </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="116" class="link-to-prism">src/app/modules/document-master/document-master.component.ts:116</a></div>
+                        </td>
+                    </tr>
+
+
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="columnConfigs"></a>
+                    <span class="name">
+                        <span ><b>columnConfigs</b></span>
+                        <a href="#columnConfigs"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Type : </i>        <code><a href="../interfaces/ColumnConfig.html" target="_self" >ColumnConfig[]</a></code>
+
+                    </td>
+                </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Default value : </i><code>[
+    {
+      columnDef: &#x27;title&#x27;,
+      header: &#x27;Title&#x27;,
+      cell: (element: DocumentMaster) &#x3D;&gt; &#x60;${element.title}&#x60;,
+      sortable: true,
+      filterable: true,
+      width: &#x27;100px&#x27;,
+    },
+    {
+      columnDef: &#x27;type&#x27;,
+      header: &#x27;Type&#x27;,
+      cell: (element: DocumentMaster) &#x3D;&gt; &#x60;${element.type}&#x60;,
+      sortable: true,
+      filterable: true,
+      width: &#x27;100px&#x27;,
+    },
+    {
+      columnDef: &#x27;description&#x27;,
+      header: &#x27;Description&#x27;,
+      cell: (element: DocumentMaster) &#x3D;&gt; &#x60;${element.description}&#x60;,
+      sortable: true,
+      filterable: true,
+      width: &#x27;100px&#x27;,
+    },
+    {
+      columnDef: &#x27;renewalFrequency&#x27;,
+      header: &#x27;Renewal Frequency&#x27;,
+      cell: (element: DocumentMaster) &#x3D;&gt; &#x60;${element.renewalFrequency}&#x60;,
+      sortable: true,
+      filterable: true,
+      width: &#x27;100px&#x27;,
+    },
+    {
+      columnDef: &#x27;renewalPeriod&#x27;,
+      header: &#x27;Renewal Period&#x27;,
+      cell: (element: DocumentMaster) &#x3D;&gt; &#x60;${element.renewalPeriod}&#x60;,
+      sortable: true,
+      filterable: true,
+      width: &#x27;100px&#x27;,
+    },
+    {
+      columnDef: &#x27;reminderFrequency&#x27;,
+      header: &#x27;Reminder Frequency&#x27;,
+      cell: (element: DocumentMaster) &#x3D;&gt; &#x60;${element.reminderFrequency}&#x60;,
+      sortable: true,
+      filterable: true,
+      width: &#x27;100px&#x27;,
+    },
+    {
+      columnDef: &#x27;reminderPeriod&#x27;,
+      header: &#x27;Reminder Period&#x27;,
+      cell: (element: DocumentMaster) &#x3D;&gt; &#x60;${element.reminderPeriod}&#x60;,
+      sortable: true,
+      filterable: true,
+      width: &#x27;100px&#x27;,
+    },
+  ]</code>
+                    </td>
+                </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="131" class="link-to-prism">src/app/modules/document-master/document-master.component.ts:131</a></div>
+                        </td>
+                    </tr>
+
+
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="columnFilteringEnabled"></a>
+                    <span class="name">
+                        <span ><b>columnFilteringEnabled</b></span>
+                        <a href="#columnFilteringEnabled"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Default value : </i><code>false</code>
+                    </td>
+                </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="199" class="link-to-prism">src/app/modules/document-master/document-master.component.ts:199</a></div>
+                        </td>
+                    </tr>
+
+
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="createFormDialogRef"></a>
+                    <span class="name">
+                            <span class="modifier">Public</span>
+                        <span ><b>createFormDialogRef</b></span>
+                        <a href="#createFormDialogRef"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Type : </i>        <code><a href="../interfaces/DocumentMaster.html" target="_self" >MatDialogRef&lt;DocumentMasterFormComponent&gt;</a></code>
+
+                    </td>
+                </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="210" class="link-to-prism">src/app/modules/document-master/document-master.component.ts:210</a></div>
+                        </td>
+                    </tr>
+
+
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="dataSource"></a>
+                    <span class="name">
+                        <span ><b>dataSource</b></span>
+                        <a href="#dataSource"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Default value : </i><code>new MatTableDataSource&lt;DocumentMaster&gt;(ELEMENT_DATA)</code>
+                    </td>
+                </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="193" class="link-to-prism">src/app/modules/document-master/document-master.component.ts:193</a></div>
+                        </td>
+                    </tr>
+
+
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="defaultColumns"></a>
+                    <span class="name">
+                        <span ><b>defaultColumns</b></span>
+                        <a href="#defaultColumns"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Type : </i>    <code>string[]</code>
+
+                    </td>
+                </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Default value : </i><code>[&#x27;title&#x27;, &#x27;type&#x27;, &#x27;description&#x27;, &#x27;action&#x27;]</code>
+                    </td>
+                </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="128" class="link-to-prism">src/app/modules/document-master/document-master.component.ts:128</a></div>
+                        </td>
+                    </tr>
+
+
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="dialog"></a>
+                    <span class="name">
+                            <span class="modifier">Public</span>
+                        <span ><b>dialog</b></span>
+                        <a href="#dialog"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Type : </i>    <code>MatDialog</code>
+
+                    </td>
+                </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="208" class="link-to-prism">src/app/modules/document-master/document-master.component.ts:208</a></div>
+                        </td>
+                    </tr>
+
+
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="displayedColumns"></a>
+                    <span class="name">
+                        <span ><b>displayedColumns</b></span>
+                        <a href="#displayedColumns"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Type : </i>    <code>string[]</code>
+
+                    </td>
+                </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Default value : </i><code>[]</code>
+                    </td>
+                </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="191" class="link-to-prism">src/app/modules/document-master/document-master.component.ts:191</a></div>
+                        </td>
+                    </tr>
+
+
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="documentService"></a>
+                    <span class="name">
+                            <span class="modifier">Public</span>
+                        <span ><b>documentService</b></span>
+                        <a href="#documentService"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Type : </i>        <code><a href="../injectables/DocumentMasterService.html" target="_self" >DocumentMasterService</a></code>
+
+                    </td>
+                </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="211" class="link-to-prism">src/app/modules/document-master/document-master.component.ts:211</a></div>
+                        </td>
+                    </tr>
+
+
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="filteredData"></a>
+                    <span class="name">
+                        <span ><b>filteredData</b></span>
+                        <a href="#filteredData"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Type : </i>    <code>[]</code>
+
+                    </td>
+                </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Default value : </i><code>[]</code>
+                    </td>
+                </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="197" class="link-to-prism">src/app/modules/document-master/document-master.component.ts:197</a></div>
+                        </td>
+                    </tr>
+
+
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="filters"></a>
+                    <span class="name">
+                        <span ><b>filters</b></span>
+                        <a href="#filters"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Type : </i>    <code>literal type</code>
+
+                    </td>
+                </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Default value : </i><code>{}</code>
+                    </td>
+                </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="196" class="link-to-prism">src/app/modules/document-master/document-master.component.ts:196</a></div>
+                        </td>
+                    </tr>
+
+
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="originalData"></a>
+                    <span class="name">
+                        <span ><b>originalData</b></span>
+                        <a href="#originalData"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Type : </i>        <code><a href="../interfaces/DocumentMaster.html" target="_self" >DocumentMaster[]</a></code>
+
+                    </td>
+                </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Default value : </i><code>[]</code>
+                    </td>
+                </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="202" class="link-to-prism">src/app/modules/document-master/document-master.component.ts:202</a></div>
+                        </td>
+                    </tr>
+
+
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="paginator"></a>
+                    <span class="name">
+                            <span class="modifier"></span>
+                        <span ><b>paginator</b></span>
+                        <a href="#paginator"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Type : </i>    <code>MatPaginator</code>
+
+                    </td>
+                </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <b>Decorators : </b>
+                        <br />
+                        <code>
+                            @ViewChild(MatPaginator)<br />
+                        </code>
+                    </td>
+                </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="204" class="link-to-prism">src/app/modules/document-master/document-master.component.ts:204</a></div>
+                        </td>
+                    </tr>
+
+
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="scrollStrategy"></a>
+                    <span class="name">
+                        <span ><b>scrollStrategy</b></span>
+                        <a href="#scrollStrategy"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Type : </i>    <code>ScrollStrategy</code>
+
+                    </td>
+                </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="43" class="link-to-prism">src/app/modules/document-master/document-master.component.ts:43</a></div>
+                        </td>
+                    </tr>
+
+
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="searchValue"></a>
+                    <span class="name">
+                        <span ><b>searchValue</b></span>
+                        <a href="#searchValue"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Type : </i>        <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank" >string</a></code>
+
+                    </td>
+                </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Default value : </i><code>&#x27;&#x27;</code>
+                    </td>
+                </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="200" class="link-to-prism">src/app/modules/document-master/document-master.component.ts:200</a></div>
+                        </td>
+                    </tr>
+
+
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="sort"></a>
+                    <span class="name">
+                            <span class="modifier"></span>
+                        <span ><b>sort</b></span>
+                        <a href="#sort"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Type : </i>    <code>MatSort</code>
+
+                    </td>
+                </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <b>Decorators : </b>
+                        <br />
+                        <code>
+                            @ViewChild(MatSort)<br />
+                        </code>
+                    </td>
+                </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="205" class="link-to-prism">src/app/modules/document-master/document-master.component.ts:205</a></div>
+                        </td>
+                    </tr>
+
+
+        </tbody>
+    </table>
+</section>
+
+</div>
+
+
+    <div class="tab-pane fade  tab-source-code" id="source">
+        <pre class="line-numbers compodoc-sourcecode"><code class="language-typescript">import {
+  AfterViewInit,
+  Component,
+  Inject,
+  OnInit,
+  ViewChild,
+} from &#x27;@angular/core&#x27;;
+import { MatPaginator } from &#x27;@angular/material/paginator&#x27;;
+import { MatTableDataSource } from &#x27;@angular/material/table&#x27;;
+import {
+  MatDialog,
+  MatDialogConfig,
+  MatDialogRef,
+} from &#x27;@angular/material/dialog&#x27;;
+import {
+  NoopScrollStrategy,
+  ScrollStrategy,
+  ScrollStrategyOptions,
+} from &#x27;@angular/cdk/overlay&#x27;;
+import { V } from &#x27;@fullcalendar/core/internal-common&#x27;;
+import { doc } from &#x27;@angular/fire/firestore&#x27;;
+import { ConfirmationDialogComponent } from &#x27;../../shared/components/confirmation-dialog/confirmation-dialog.component&#x27;;
+import { MatSort } from &#x27;@angular/material/sort&#x27;;
+import {
+  CdkDragDrop,
+  CdkDrag,
+  CdkDropList,
+  moveItemInArray,
+} from &#x27;@angular/cdk/drag-drop&#x27;;
+import { FormControl } from &#x27;@angular/forms&#x27;;
+import { DOCUMENT } from &#x27;@angular/common&#x27;;
+import { ColumnConfig } from &#x27;src/app/shared/interfaces/column-config&#x27;;
+import { DocumentMasterFormComponent } from &#x27;./document-master-form/document-master-form.component&#x27;;
+import { DocumentMaster } from &#x27;src/app/shared/interfaces/document-master&#x27;;
+import { DocumentMasterService } from &#x27;./document-master.service&#x27;;
+@Component({
+  selector: &#x27;app-document-master&#x27;,
+  templateUrl: &#x27;./document-master.component.html&#x27;,
+  styleUrls: [&#x27;./document-master.component.scss&#x27;],
+})
+export class DocumentMasterComponent {
+  scrollStrategy: ScrollStrategy;
+
+  drop(event: CdkDragDrop&lt;string[]&gt;) {
+    moveItemInArray(
+      this.displayedColumns,
+      event.previousIndex,
+      event.currentIndex
+    );
+  }
+
+  openCreateFormDialog(
+    enterAnimationDuration: string,
+    exitAnimationDuration: string
+  ): void {
+    //open vehicly type master form dialog
+    //if mobile then open router link instead of dialog
+
+    const dialogConfig &#x3D; new MatDialogConfig();
+    // dialogConfig.scrollStrategy &#x3D; this.scrollStrategy;
+    // dialogConfig.width &#x3D; &#x27;90vw&#x27;;
+    // dialogConfig.height &#x3D; &#x27;100vh&#x27;;
+    // dialogConfig.maxWidth &#x3D; &#x27;90vw&#x27;;
+    // dialogConfig.maxHeight &#x3D; &#x27;100vh&#x27;;
+    dialogConfig.enterAnimationDuration &#x3D; enterAnimationDuration;
+    dialogConfig.exitAnimationDuration &#x3D; exitAnimationDuration;
+    dialogConfig.disableClose &#x3D; true;
+    dialogConfig.data &#x3D; {
+      action: &#x27;create&#x27;,
+    };
+
+    const dialogRef &#x3D; this.dialog.open(
+      DocumentMasterFormComponent,
+      dialogConfig
+    );
+
+    dialogRef.afterClosed().subscribe(result &#x3D;&gt; {
+      console.log(&#x60;DocumentMasterForm Dialog result: ${result}&#x60;);
+    });
+  }
+
+  openEditFormDialog(
+    enterAnimationDuration: string,
+    exitAnimationDuration: string,
+    docId: string
+  ): void {
+    //open vehicly type master form dialog
+    //if mobile then open router link instead of dialog
+
+    const dialogConfig &#x3D; new MatDialogConfig();
+    // dialogConfig.scrollStrategy &#x3D; this.scrollStrategy;
+    // dialogConfig.width &#x3D; &#x27;90vw&#x27;;
+    // dialogConfig.height &#x3D; &#x27;100vh&#x27;;
+    // dialogConfig.maxWidth &#x3D; &#x27;90vw&#x27;;
+    // dialogConfig.maxHeight &#x3D; &#x27;100vh&#x27;;
+    dialogConfig.enterAnimationDuration &#x3D; enterAnimationDuration;
+    dialogConfig.exitAnimationDuration &#x3D; exitAnimationDuration;
+    dialogConfig.disableClose &#x3D; true;
+    dialogConfig.data &#x3D; {
+      action: &#x27;edit&#x27;,
+      id: docId,
+    };
+
+    const dialogRef &#x3D; this.dialog.open(
+      DocumentMasterFormComponent,
+      dialogConfig
+    );
+
+    dialogRef.afterClosed().subscribe(result &#x3D;&gt; {
+      console.log(&#x60;DocumentMasterForm Dialog result: ${result}&#x60;);
+    });
+  }
+
+  //list of all columns based on DocumentMaster interface
+  allColumns: string[] &#x3D; [
+    &#x27;title&#x27;,
+    &#x27;type&#x27;,
+    &#x27;description&#x27;,
+    &#x27;renewalFrequency&#x27;,
+    &#x27;renewalPeriod&#x27;,
+    &#x27;reminderFrequency&#x27;,
+    &#x27;reminderPeriod&#x27;,
+    &#x27;action&#x27;,
+  ];
+
+  //set table columns
+  defaultColumns: string[] &#x3D; [&#x27;title&#x27;, &#x27;type&#x27;, &#x27;description&#x27;, &#x27;action&#x27;];
+
+  // set table columns
+  columnConfigs: ColumnConfig[] &#x3D; [
+    {
+      columnDef: &#x27;title&#x27;,
+      header: &#x27;Title&#x27;,
+      cell: (element: DocumentMaster) &#x3D;&gt; &#x60;${element.title}&#x60;,
+      sortable: true,
+      filterable: true,
+      width: &#x27;100px&#x27;,
+    },
+    {
+      columnDef: &#x27;type&#x27;,
+      header: &#x27;Type&#x27;,
+      cell: (element: DocumentMaster) &#x3D;&gt; &#x60;${element.type}&#x60;,
+      sortable: true,
+      filterable: true,
+      width: &#x27;100px&#x27;,
+    },
+    {
+      columnDef: &#x27;description&#x27;,
+      header: &#x27;Description&#x27;,
+      cell: (element: DocumentMaster) &#x3D;&gt; &#x60;${element.description}&#x60;,
+      sortable: true,
+      filterable: true,
+      width: &#x27;100px&#x27;,
+    },
+    {
+      columnDef: &#x27;renewalFrequency&#x27;,
+      header: &#x27;Renewal Frequency&#x27;,
+      cell: (element: DocumentMaster) &#x3D;&gt; &#x60;${element.renewalFrequency}&#x60;,
+      sortable: true,
+      filterable: true,
+      width: &#x27;100px&#x27;,
+    },
+    {
+      columnDef: &#x27;renewalPeriod&#x27;,
+      header: &#x27;Renewal Period&#x27;,
+      cell: (element: DocumentMaster) &#x3D;&gt; &#x60;${element.renewalPeriod}&#x60;,
+      sortable: true,
+      filterable: true,
+      width: &#x27;100px&#x27;,
+    },
+    {
+      columnDef: &#x27;reminderFrequency&#x27;,
+      header: &#x27;Reminder Frequency&#x27;,
+      cell: (element: DocumentMaster) &#x3D;&gt; &#x60;${element.reminderFrequency}&#x60;,
+      sortable: true,
+      filterable: true,
+      width: &#x27;100px&#x27;,
+    },
+    {
+      columnDef: &#x27;reminderPeriod&#x27;,
+      header: &#x27;Reminder Period&#x27;,
+      cell: (element: DocumentMaster) &#x3D;&gt; &#x60;${element.reminderPeriod}&#x60;,
+      sortable: true,
+      filterable: true,
+      width: &#x27;100px&#x27;,
+    },
+  ];
+
+  //set table columns
+  displayedColumns: string[] &#x3D; [];
+
+  dataSource &#x3D; new MatTableDataSource&lt;DocumentMaster&gt;(ELEMENT_DATA);
+
+  // filters: { [column: string]: string } &#x3D; {};
+  filters: { [key: string]: string[] } &#x3D; {};
+  filteredData &#x3D; [];
+  activeFilters: { column: string; values: string[] }[] &#x3D; [];
+  columnFilteringEnabled &#x3D; false;
+  searchValue &#x3D; &#x27;&#x27;;
+
+  originalData: DocumentMaster[] &#x3D; [];
+
+  @ViewChild(MatPaginator) paginator: MatPaginator;
+  @ViewChild(MatSort) sort: MatSort;
+
+  constructor(
+    public dialog: MatDialog,
+    private readonly scrollStrategyOptions: ScrollStrategyOptions,
+    public createFormDialogRef: MatDialogRef&lt;DocumentMasterFormComponent&gt;,
+    public documentService: DocumentMasterService,
+    @Inject(DOCUMENT) private document: Document
+  ) {
+    this.scrollStrategy &#x3D; this.scrollStrategyOptions.noop();
+  }
+
+  ngOnInit() {
+    this.displayedColumns &#x3D; this.defaultColumns.slice();
+  }
+
+  ngAfterViewInit() {
+    this.dataSource.paginator &#x3D; this.paginator;
+    this.dataSource.sort &#x3D; this.sort;
+    this.documentService.getAllDocumentMaster().subscribe(data &#x3D;&gt; {
+      this.originalData &#x3D; data as DocumentMaster[];
+      this.dataSource.data &#x3D; data as DocumentMaster[];
+      this.applyFilters();
+    });
+  }
+
+  restoreDefaultColumns() {
+    this.displayedColumns &#x3D; this.defaultColumns.slice();
+  }
+
+  applySearch() {
+    const searchValue &#x3D; this.searchValue.trim().toLowerCase();
+
+    if (searchValue !&#x3D;&#x3D; &#x27;&#x27;) {
+      // this.dataSource.data &#x3D; this.originalData;
+      // return;
+
+      const filteredData &#x3D;
+        this.columnFilteringEnabled &amp;&amp; this.activeFilters.length &gt; 0
+          ? this.dataSource.filteredData
+          : this.originalData;
+
+      const filteredAndSearchedData &#x3D; filteredData.filter(data &#x3D;&gt;
+        Object.values(data).some(value &#x3D;&gt;
+          value.toString().toLowerCase().includes(searchValue)
+        )
+      );
+
+      this.dataSource.data &#x3D; filteredAndSearchedData;
+    } else {
+      this.dataSource.data &#x3D; this.originalData;
+    }
+  }
+
+  applyFilterOnEnter(event: KeyboardEvent, column: string) {
+    if (event.key &#x3D;&#x3D;&#x3D; &#x27;Enter&#x27;) {
+      event.preventDefault();
+      const value &#x3D; (event.target as HTMLInputElement).value;
+      console.log(&#x27;value&#x27;, value);
+
+      if (value) {
+        if (!this.filters[column]) {
+          this.filters[column] &#x3D; [];
+        }
+        this.filters[column].push(value);
+      }
+
+      this.applyFilters();
+      // Clear the filter input value
+      const inputElement &#x3D; document.getElementById(
+        &#x60;filterInput_${column}&#x60;
+      ) as HTMLInputElement;
+      if (inputElement) {
+        inputElement.value &#x3D; &#x27;&#x27;;
+      }
+    }
+  }
+
+  removeFilter(column: string, value: string) {
+    if (this.filters[column]) {
+      const index &#x3D; this.filters[column].indexOf(value);
+      if (index !&#x3D;&#x3D; -1) {
+        this.filters[column].splice(index, 1);
+        if (this.filters[column].length &#x3D;&#x3D;&#x3D; 0) {
+          delete this.filters[column];
+        }
+      }
+    }
+
+    this.applyFilters();
+  }
+
+  resetFilters() {
+    this.filters &#x3D; {};
+    this.applyFilters();
+    const inputElements &#x3D; document.getElementsByClassName(
+      &#x27;filter-input&#x27;
+    ) as HTMLCollectionOf&lt;HTMLInputElement&gt;;
+    for (let i &#x3D; 0; i &lt; inputElements.length; i++) {
+      inputElements[i].value &#x3D; &#x27;&#x27;;
+    }
+  }
+
+  applyFilters() {
+    const activeFilters &#x3D; Object.entries(this.filters).reduce(
+      (acc, [column, values]) &#x3D;&gt; {
+        if (values.length &gt; 0) {
+          acc.push({ column, values });
+        }
+        return acc;
+      },
+      [] as { column: string; values: string[] }[]
+    );
+
+    this.activeFilters &#x3D; activeFilters;
+
+    if (activeFilters.length &#x3D;&#x3D;&#x3D; 0) {
+      this.dataSource.filter &#x3D; &#x27;&#x27;;
+      this.dataSource.data &#x3D; this.originalData;
+      this.applySearch();
+      return;
+    }
+
+    this.dataSource.filterPredicate &#x3D; (data: any, filter: string) &#x3D;&gt; {
+      const filters &#x3D; JSON.parse(filter) as {
+        column: string;
+        values: string[];
+      }[];
+
+      for (const filterItem of filters) {
+        const { column, values } &#x3D; filterItem;
+        let found &#x3D; false;
+
+        for (const value of values) {
+          if (data[column].toLowerCase().includes(value.toLowerCase())) {
+            found &#x3D; true;
+            break;
+          }
+        }
+
+        if (!found) {
+          return false;
+        }
+      }
+
+      return true;
+    };
+
+    this.dataSource.filter &#x3D; JSON.stringify(activeFilters);
+    // this.vtmService.testQuery();
+    // this.vtmService.createFilterQuery(this.filters);
+
+    console.log(&#x27;activeFilters&#x27;, activeFilters);
+
+    const searchValue &#x3D; this.searchValue.trim().toLowerCase();
+
+    if (!searchValue || searchValue &#x3D;&#x3D;&#x3D; &#x27;&#x27;) {
+      this.applySearch();
+    }
+  }
+
+  toggleColumnFiltering() {
+    this.resetFilters();
+    this.columnFilteringEnabled &#x3D; !this.columnFilteringEnabled;
+  }
+
+  selectColumn($event: MouseEvent, col: string) {
+    // prevent menu from closing
+    $event.stopPropagation();
+    $event.preventDefault();
+    // toggle selected state on clicked column
+    const index &#x3D; this.displayedColumns.indexOf(col);
+    if (index &gt; -1) {
+      // only splice array when item is found
+      this.displayedColumns.splice(index, 1); // 2nd parameter means remove one item only
+    } else {
+      this.displayedColumns.splice(this.displayedColumns.length - 1, 0, col);
+      // this.displayedColumns.push(col);
+    }
+  }
+
+  deleteRecord(id: string) {
+    //show confirmation dialog
+    const enterAnimationDuration &#x3D; &#x27;225ms&#x27;;
+    const exitAnimationDuration &#x3D; &#x27;225ms&#x27;;
+    const consfirmDialogRef &#x3D; this.dialog.open(ConfirmationDialogComponent, {
+      width: &#x27;350px&#x27;,
+      enterAnimationDuration,
+      exitAnimationDuration,
+      data: {
+        title: &#x27;Are you sure?&#x27;,
+        message: &#x27;Do you want to delete the record?&#x27;,
+        confirmButtonText: &#x27;Yes&#x27;,
+        cancelButtonText: &#x27;No&#x27;,
+      },
+    });
+    consfirmDialogRef.afterClosed().subscribe(result &#x3D;&gt; {
+      console.log(&#x60;Dialog result: ${result}&#x60;);
+      if (result) {
+        this.documentService.deleteDocumentMaster(id);
+      }
+    });
+  }
+
+  openViewFormDialog(docId: string): void {
+    console.log(&#x27;ROW&#x27;, docId);
+    //open vehicly form dialog
+    //if mobile then open router link instead of dialog
+
+    const dialogConfig &#x3D; new MatDialogConfig();
+    // dialogConfig.scrollStrategy &#x3D; this.scrollStrategy;
+    dialogConfig.width &#x3D; &#x27;90vw&#x27;;
+    dialogConfig.height &#x3D; &#x27;100vh&#x27;;
+    dialogConfig.maxWidth &#x3D; &#x27;90vw&#x27;;
+    dialogConfig.maxHeight &#x3D; &#x27;100vh&#x27;;
+    dialogConfig.enterAnimationDuration &#x3D; &#x27;250ms&#x27;;
+    dialogConfig.exitAnimationDuration &#x3D; &#x27;250ms&#x27;;
+    dialogConfig.disableClose &#x3D; true;
+    dialogConfig.data &#x3D; {
+      action: &#x27;view&#x27;,
+      id: docId,
+    };
+
+    const dialogRef &#x3D; this.dialog.open(
+      DocumentMasterFormComponent,
+      dialogConfig
+    );
+
+    dialogRef.afterClosed().subscribe(result &#x3D;&gt; {
+      console.log(&#x60;DocumentMasterForm Dialog result: ${result}&#x60;);
+    });
+  }
+}
+
+// create dummy data accoding to DocumentMaster model
+const ELEMENT_DATA: DocumentMaster[] &#x3D; [
+  {
+    title: &#x27;Document 1&#x27;,
+    type: &#x27;Type 1&#x27;,
+    description: &#x27;Description 1&#x27;,
+    renewalFrequency: 1,
+    renewalPeriod: &#x27;Period 1&#x27;,
+    reminderFrequency: 1,
+    reminderPeriod: &#x27;Period 1&#x27;,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  },
+  {
+    title: &#x27;Document 2&#x27;,
+    type: &#x27;Type 2&#x27;,
+    description: &#x27;Description 2&#x27;,
+    renewalFrequency: 2,
+    renewalPeriod: &#x27;Period 2&#x27;,
+    reminderFrequency: 2,
+    reminderPeriod: &#x27;Period 2&#x27;,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  },
+];
+</code></pre>
+    </div>
+
+    <div class="tab-pane fade " id="templateData">
+        <pre class="line-numbers"><code class="language-html">&lt;mat-card class&#x3D;&quot;mb-25 tagus-card&quot;&gt;
+  &lt;mat-card-header&gt;
+    &lt;!-- &lt;h5 class&#x3D;&quot;mb-0&quot;&gt;Products&lt;/h5&gt; --&gt;
+    &lt;div class&#x3D;&quot;d-flex align-items-center flex-column&quot;&gt;
+      &lt;div class&#x3D;&quot;d-flex align-items-center w-100&quot;&gt;
+        &lt;a
+          mat-flat-button
+          class&#x3D;&quot;default-btn tagus small&quot;
+          (click)&#x3D;&quot;openCreateFormDialog(&#x27;200ms&#x27;, &#x27;100ms&#x27;)&quot;&gt;
+          &lt;i class&#x3D;&quot;ri-add-fill&quot;&gt;&lt;/i&gt; Create New
+        &lt;/a&gt;
+        &lt;!-- &lt;a
+            mat-flat-button
+            class&#x3D;&quot;default-btn tagus small&quot;
+            (click)&#x3D;&quot;openEditFormDialog(&#x27;200ms&#x27;, &#x27;100ms&#x27;, &#x27;qfqrolCVMG0TogjSjO4I&#x27;)&quot;&gt;
+            &lt;i class&#x3D;&quot;ri-add-fill&quot;&gt;&lt;/i&gt; Edit
+          &lt;/a&gt; --&gt;
+        &lt;form class&#x3D;&quot;search-box position-relative me-15 d-none d-md-block&quot;&gt;
+          &lt;input
+            matInput
+            type&#x3D;&quot;text&quot;
+            class&#x3D;&quot;input-search d-block&quot;
+            placeholder&#x3D;&quot;Search here..&quot;
+            name&#x3D;&quot;searchValue&quot;
+            [(ngModel)]&#x3D;&quot;searchValue&quot;
+            (keyup)&#x3D;&quot;applySearch()&quot; /&gt;
+          &lt;button type&#x3D;&quot;submit&quot;&gt;&lt;i class&#x3D;&quot;ri-search-line&quot;&gt;&lt;/i&gt;&lt;/button&gt;
+        &lt;/form&gt;
+        &lt;div class&#x3D;&quot;column-selection&quot;&gt;
+          &lt;button mat-fab [matMenuTriggerFor]&#x3D;&quot;columns_menu&quot;&gt;
+            &lt;mat-icon&gt;settings&lt;/mat-icon&gt;
+          &lt;/button&gt;
+          &lt;mat-menu #columns_menu&#x3D;&quot;matMenu&quot; class&#x3D;&quot;column-selection&quot;&gt;
+            &lt;h5 class&#x3D;&quot;p-5&quot;&gt;
+              Columns
+              &lt;button
+                mat-icon-button
+                matTooltip&#x3D;&quot;Reset Default&quot;
+                type&#x3D;&quot;button&quot;
+                (click)&#x3D;&quot;restoreDefaultColumns()&quot;&gt;
+                &lt;i class&#x3D;&quot;ri-refresh-line&quot;&gt;&lt;/i&gt;
+              &lt;/button&gt;
+            &lt;/h5&gt;
+
+            &lt;!-- &lt;mat-form-field&gt;
+                &lt;mat-label&gt;Toppings&lt;/mat-label&gt;
+                &lt;input
+                  matInput
+                  type&#x3D;&quot;text&quot;
+                  class&#x3D;&quot;input-search d-block&quot;
+                  placeholder&#x3D;&quot;Search here..&quot;
+                  (keyup)&#x3D;&quot;applyFilter($event)&quot; /&gt;
+              &lt;/mat-form-field&gt; --&gt;
+            &lt;mat-divider&gt;&lt;/mat-divider&gt;
+            &lt;button
+              mat-menu-item
+              *ngFor&#x3D;&quot;let column of allColumns&quot;
+              (click)&#x3D;&quot;selectColumn($event, column)&quot;&gt;
+              &lt;mat-icon
+                color&#x3D;&quot;{{ displayedColumns.includes(column) ? &#x27;primary&#x27; : &#x27;&#x27; }}&quot;
+                &gt;{{
+                  displayedColumns.includes(column)
+                    ? &#x27;check_box&#x27;
+                    : &#x27;check_box_outline_blank&#x27;
+                }}&lt;/mat-icon
+              &gt;{{ column }}
+            &lt;/button&gt;
+            &lt;!-- &lt;button mat-menu-item&gt;
+                &lt;mat-icon&gt;dialpad&lt;/mat-icon&gt;
+                &lt;span&gt;Redial&lt;/span&gt;
+              &lt;/button&gt; --&gt;
+          &lt;/mat-menu&gt;
+        &lt;/div&gt;
+        &lt;!-- &lt;div class&#x3D;&quot;filter-toggle&quot; (click)&#x3D;&quot;toggleFilter()&quot;&gt;
+            &lt;button mat-fab&gt;
+              &lt;mat-icon&gt;filter_list&lt;/mat-icon&gt;
+            &lt;/button&gt;
+          &lt;/div&gt; --&gt;
+        &lt;button mat-fab (click)&#x3D;&quot;toggleColumnFiltering()&quot;&gt;
+          &lt;!-- Toggle Column Filtering: {{ columnFilteringEnabled ? &#x27;On&#x27; : &#x27;Off&#x27; }} --&gt;
+          &lt;mat-icon&gt;filter_list&lt;/mat-icon&gt;
+        &lt;/button&gt;
+      &lt;/div&gt;
+      &lt;div
+        class&#x3D;&quot;d-flex align-items-center w-100&quot;
+        *ngIf&#x3D;&quot;activeFilters.length &gt; 0&quot;&gt;
+        &lt;!-- &lt;mat-chip-listbox&gt;
+              &lt;button mat-fab extended (click)&#x3D;&quot;resetFilters()&quot;&gt;
+                &lt;mat-icon&gt;clear_all&lt;/mat-icon&gt;
+                Clear Filters
+              &lt;/button&gt;
+              &lt;mat-chip
+                *ngFor&#x3D;&quot;let filter of activeFilters&quot;
+                (removed)&#x3D;&quot;removeFilter(filter)&quot;&gt;
+                {{ filter.column }}: {{ filter.value }}
+                &lt;mat-icon matChipRemove&gt;cancel&lt;/mat-icon&gt;
+              &lt;/mat-chip&gt;
+            &lt;/mat-chip-listbox&gt; --&gt;
+        &lt;mat-chip-listbox&gt;
+          &lt;button mat-fab extended (click)&#x3D;&quot;resetFilters()&quot;&gt;
+            &lt;mat-icon&gt;clear_all&lt;/mat-icon&gt;
+            Clear Filters
+          &lt;/button&gt;
+          &lt;ng-container *ngFor&#x3D;&quot;let filter of activeFilters&quot;&gt;
+            &lt;ng-container *ngFor&#x3D;&quot;let value of filter.values&quot;&gt;
+              &lt;mat-chip (removed)&#x3D;&quot;removeFilter(filter.column, value)&quot;&gt;
+                {{ filter.column }}: {{ value }}
+                &lt;mat-icon matChipRemove&gt;cancel&lt;/mat-icon&gt;
+              &lt;/mat-chip&gt;
+            &lt;/ng-container&gt;
+          &lt;/ng-container&gt;
+        &lt;/mat-chip-listbox&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/mat-card-header&gt;
+  &lt;mat-card-content&gt;
+    &lt;div class&#x3D;&quot;mat-elevation-z8 tagus-mat-table&quot;&gt;
+      &lt;table
+        mat-table
+        [dataSource]&#x3D;&quot;dataSource&quot;
+        matSort
+        cdkDropList
+        cdkDropListOrientation&#x3D;&quot;horizontal&quot;
+        (cdkDropListDropped)&#x3D;&quot;drop($event)&quot;&gt;
+        &lt;!-- Data Columns --&gt;
+        &lt;ng-container
+          *ngFor&#x3D;&quot;let column of columnConfigs&quot;
+          [matColumnDef]&#x3D;&quot;column.columnDef&quot;&gt;
+          &lt;th
+            mat-header-cell
+            *matHeaderCellDef
+            mat-sort-header
+            [disabled]&#x3D;&quot;!column.sortable&quot;&gt;
+            &lt;div class&#x3D;&quot;header-cell-container&quot;&gt;
+              &lt;ng-container *ngIf&#x3D;&quot;columnFilteringEnabled &amp;&amp; column.filterable&quot;&gt;
+                &lt;div class&#x3D;&quot;filter-container d-flex flex-column&quot;&gt;
+                  {{ column.header }}
+                  &lt;input
+                    id&#x3D;&quot;filterInput_{{ column.columnDef }}&quot;
+                    class&#x3D;&quot;filter-input&quot;
+                    matInput
+                    (click)&#x3D;&quot;$event.stopPropagation()&quot;
+                    (keyup)&#x3D;&quot;applyFilterOnEnter($event, column.columnDef)&quot;
+                    (keydown.enter)&#x3D;&quot;$event.stopPropagation()&quot;
+                    placeholder&#x3D;&quot;Filter&quot; /&gt;
+                &lt;/div&gt;
+              &lt;/ng-container&gt;
+              &lt;ng-container
+                *ngIf&#x3D;&quot;!columnFilteringEnabled || !column.filterable&quot;&gt;
+                {{ column.header }}
+              &lt;/ng-container&gt;
+            &lt;/div&gt;
+          &lt;/th&gt;
+          &lt;td mat-cell *matCellDef&#x3D;&quot;let element&quot;&gt;{{ column.cell(element) }}&lt;/td&gt;
+        &lt;/ng-container&gt;
+
+        &lt;!-- Action Column --&gt;
+        &lt;ng-container matColumnDef&#x3D;&quot;action&quot; stickyEnd&gt;
+          &lt;th mat-header-cell *matHeaderCellDef aria-label&#x3D;&quot;row actions&quot;&gt;
+            &amp;nbsp;
+          &lt;/th&gt;
+          &lt;td mat-cell *matCellDef&#x3D;&quot;let element&quot;&gt;
+            &lt;!-- &lt;button
+                  type&#x3D;&quot;button&quot;
+                  mat-button
+                  class&#x3D;&quot;position-relative dot-btn p-0 bg-transparent border-none&quot;
+                  [matMenuTriggerFor]&#x3D;&quot;actionMenu&quot;&gt;
+                  &lt;i class&#x3D;&quot;ri-more-fill&quot;&gt;&lt;/i&gt;
+                &lt;/button&gt; --&gt;
+            &lt;!-- &lt;mat-menu
+                  #actionMenu&#x3D;&quot;matMenu&quot;
+                  class&#x3D;&quot;dotMenu two monthMenu&quot;
+                  xPosition&#x3D;&quot;before&quot;&gt; --&gt;
+            &lt;button
+              matTooltip&#x3D;&quot;View&quot;
+              type&#x3D;&quot;button&quot;
+              class&#x3D;&quot;bg-transparent border-none position-relative&quot;
+              (click)&#x3D;&quot;openViewFormDialog(element.id)&quot;&gt;
+              &lt;i class&#x3D;&quot;ri-eye-line&quot;&gt;&lt;/i&gt;
+            &lt;/button&gt;
+            &lt;button
+              matTooltip&#x3D;&quot;Edit&quot;
+              type&#x3D;&quot;button&quot;
+              class&#x3D;&quot;bg-transparent border-none position-relative&quot;
+              (click)&#x3D;&quot;openEditFormDialog(&#x27;200ms&#x27;, &#x27;100ms&#x27;, element.id)&quot;&gt;
+              &lt;i class&#x3D;&quot;ri-edit-line&quot;&gt;&lt;/i&gt;
+            &lt;/button&gt;
+            &lt;button
+              matTooltip&#x3D;&quot;Remove&quot;
+              type&#x3D;&quot;button&quot;
+              class&#x3D;&quot;bg-transparent border-none position-relative&quot;
+              (click)&#x3D;&quot;deleteRecord(element.id)&quot;&gt;
+              &lt;i class&#x3D;&quot;ri-delete-bin-line&quot;&gt;&lt;/i&gt;
+            &lt;/button&gt;
+            &lt;!-- &lt;/mat-menu&gt; --&gt;
+          &lt;/td&gt;
+        &lt;/ng-container&gt;
+
+        &lt;tr mat-header-row *matHeaderRowDef&#x3D;&quot;displayedColumns&quot;&gt;&lt;/tr&gt;
+        &lt;tr mat-row *matRowDef&#x3D;&quot;let row; columns: displayedColumns&quot;&gt;&lt;/tr&gt;
+        &lt;!-- &lt;tr
+              mat-row
+              *matRowDef&#x3D;&quot;let row; columns: displayedColumns&quot;
+              (click)&#x3D;&quot;openViewFormDialog(row.id)&quot;&gt;&lt;/tr&gt; --&gt;
+      &lt;/table&gt;
+      &lt;mat-paginator [pageSizeOptions]&#x3D;&quot;[10, 15, 20]&quot; showFirstLastButtons&gt;
+      &lt;/mat-paginator&gt;
+    &lt;/div&gt;
+  &lt;/mat-card-content&gt;
+&lt;/mat-card&gt;
+</code></pre>
+    </div>
+
+    <div class="tab-pane fade " id="styleData">
+                <p class="comment">
+                    <code>./document-master.component.scss</code>
+                </p>
+                <pre class="line-numbers"><code class="language-scss"></code></pre>
+    </div>
+
+    <div class="tab-pane fade " id="tree">
+        <div id="tree-container"></div>
+        <div class="tree-legend">
+            <div class="title">
+                <b>Legend</b>
+            </div>
+            <div>
+                <div class="color htmlelement"></div><span>Html element</span>
+            </div>
+            <div>
+                <div class="color component"></div><span>Component</span>
+            </div>
+            <div>
+                <div class="color directive"></div><span>Html element with directive</span>
+            </div>
+        </div>
+    </div>
+
+    
+</div>
+
+<script src="../js/libs/vis.min.js"></script>
+<script src="../js/libs/htmlparser.js"></script>
+<script src="../js/libs/deep-iterator.js"></script>
+<script>
+        var COMPONENT_TEMPLATE = '<div><mat-card class="mb-25 tagus-card">  <mat-card-header>    <!-- <h5 class="mb-0">Products</h5> -->    <div class="d-flex align-items-center flex-column">      <div class="d-flex align-items-center w-100">        <a          mat-flat-button          class="default-btn tagus small"          (click)="openCreateFormDialog(\'200ms\', \'100ms\')">          <i class="ri-add-fill"></i> Create New        </a>        <!-- <a            mat-flat-button            class="default-btn tagus small"            (click)="openEditFormDialog(\'200ms\', \'100ms\', \'qfqrolCVMG0TogjSjO4I\')">            <i class="ri-add-fill"></i> Edit          </a> -->        <form class="search-box position-relative me-15 d-none d-md-block">          <input            matInput            type="text"            class="input-search d-block"            placeholder="Search here.."            name="searchValue"            [(ngModel)]="searchValue"            (keyup)="applySearch()" />          <button type="submit"><i class="ri-search-line"></i></button>        </form>        <div class="column-selection">          <button mat-fab [matMenuTriggerFor]="columns_menu">            <mat-icon>settings</mat-icon>          </button>          <mat-menu #columns_menu="matMenu" class="column-selection">            <h5 class="p-5">              Columns              <button                mat-icon-button                matTooltip="Reset Default"                type="button"                (click)="restoreDefaultColumns()">                <i class="ri-refresh-line"></i>              </button>            </h5>            <!-- <mat-form-field>                <mat-label>Toppings</mat-label>                <input                  matInput                  type="text"                  class="input-search d-block"                  placeholder="Search here.."                  (keyup)="applyFilter($event)" />              </mat-form-field> -->            <mat-divider></mat-divider>            <button              mat-menu-item              *ngFor="let column of allColumns"              (click)="selectColumn($event, column)">              <mat-icon                color="{{ displayedColumns.includes(column) ? \'primary\' : \'\' }}"                >{{                  displayedColumns.includes(column)                    ? \'check_box\'                    : \'check_box_outline_blank\'                }}</mat-icon              >{{ column }}            </button>            <!-- <button mat-menu-item>                <mat-icon>dialpad</mat-icon>                <span>Redial</span>              </button> -->          </mat-menu>        </div>        <!-- <div class="filter-toggle" (click)="toggleFilter()">            <button mat-fab>              <mat-icon>filter_list</mat-icon>            </button>          </div> -->        <button mat-fab (click)="toggleColumnFiltering()">          <!-- Toggle Column Filtering: {{ columnFilteringEnabled ? \'On\' : \'Off\' }} -->          <mat-icon>filter_list</mat-icon>        </button>      </div>      <div        class="d-flex align-items-center w-100"        *ngIf="activeFilters.length > 0">        <!-- <mat-chip-listbox>              <button mat-fab extended (click)="resetFilters()">                <mat-icon>clear_all</mat-icon>                Clear Filters              </button>              <mat-chip                *ngFor="let filter of activeFilters"                (removed)="removeFilter(filter)">                {{ filter.column }}: {{ filter.value }}                <mat-icon matChipRemove>cancel</mat-icon>              </mat-chip>            </mat-chip-listbox> -->        <mat-chip-listbox>          <button mat-fab extended (click)="resetFilters()">            <mat-icon>clear_all</mat-icon>            Clear Filters          </button>          <ng-container *ngFor="let filter of activeFilters">            <ng-container *ngFor="let value of filter.values">              <mat-chip (removed)="removeFilter(filter.column, value)">                {{ filter.column }}: {{ value }}                <mat-icon matChipRemove>cancel</mat-icon>              </mat-chip>            </ng-container>          </ng-container>        </mat-chip-listbox>      </div>    </div>  </mat-card-header>  <mat-card-content>    <div class="mat-elevation-z8 tagus-mat-table">      <table        mat-table        [dataSource]="dataSource"        matSort        cdkDropList        cdkDropListOrientation="horizontal"        (cdkDropListDropped)="drop($event)">        <!-- Data Columns -->        <ng-container          *ngFor="let column of columnConfigs"          [matColumnDef]="column.columnDef">          <th            mat-header-cell            *matHeaderCellDef            mat-sort-header            [disabled]="!column.sortable">            <div class="header-cell-container">              <ng-container *ngIf="columnFilteringEnabled && column.filterable">                <div class="filter-container d-flex flex-column">                  {{ column.header }}                  <input                    id="filterInput_{{ column.columnDef }}"                    class="filter-input"                    matInput                    (click)="$event.stopPropagation()"                    (keyup)="applyFilterOnEnter($event, column.columnDef)"                    (keydown.enter)="$event.stopPropagation()"                    placeholder="Filter" />                </div>              </ng-container>              <ng-container                *ngIf="!columnFilteringEnabled || !column.filterable">                {{ column.header }}              </ng-container>            </div>          </th>          <td mat-cell *matCellDef="let element">{{ column.cell(element) }}</td>        </ng-container>        <!-- Action Column -->        <ng-container matColumnDef="action" stickyEnd>          <th mat-header-cell *matHeaderCellDef aria-label="row actions">            &nbsp;          </th>          <td mat-cell *matCellDef="let element">            <!-- <button                  type="button"                  mat-button                  class="position-relative dot-btn p-0 bg-transparent border-none"                  [matMenuTriggerFor]="actionMenu">                  <i class="ri-more-fill"></i>                </button> -->            <!-- <mat-menu                  #actionMenu="matMenu"                  class="dotMenu two monthMenu"                  xPosition="before"> -->            <button              matTooltip="View"              type="button"              class="bg-transparent border-none position-relative"              (click)="openViewFormDialog(element.id)">              <i class="ri-eye-line"></i>            </button>            <button              matTooltip="Edit"              type="button"              class="bg-transparent border-none position-relative"              (click)="openEditFormDialog(\'200ms\', \'100ms\', element.id)">              <i class="ri-edit-line"></i>            </button>            <button              matTooltip="Remove"              type="button"              class="bg-transparent border-none position-relative"              (click)="deleteRecord(element.id)">              <i class="ri-delete-bin-line"></i>            </button>            <!-- </mat-menu> -->          </td>        </ng-container>        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>        <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>        <!-- <tr              mat-row              *matRowDef="let row; columns: displayedColumns"              (click)="openViewFormDialog(row.id)"></tr> -->      </table>      <mat-paginator [pageSizeOptions]="[10, 15, 20]" showFirstLastButtons>      </mat-paginator>    </div>  </mat-card-content></mat-card></div>'
+    var COMPONENTS = [{'name': 'AcAudienceOverviewComponent', 'selector': 'app-ac-audience-overview'},{'name': 'AccordionComponent', 'selector': 'app-accordion'},{'name': 'AccordionTogglesComponent', 'selector': 'app-accordion-toggles'},{'name': 'AccountComponent', 'selector': 'app-account'},{'name': 'AcStatusComponent', 'selector': 'app-ac-status'},{'name': 'ActivityTimelineComponent', 'selector': 'app-activity-timeline'},{'name': 'AddEventDialogBox', 'selector': 'add-event-dialog'},{'name': 'AddEventDialogBox', 'selector': 'add-event-dialog'},{'name': 'AddRemoveArrayBasedDatasourceTableComponent', 'selector': 'app-add-remove-array-based-datasource-table'},{'name': 'AddRemoveObservableBasedDatasourceTableComponent', 'selector': 'app-add-remove-observable-based-datasource-table'},{'name': 'AddTaskDialogBox', 'selector': 'add-task-dialog'},{'name': 'AdvancedFormComponent', 'selector': 'app-advanced-form'},{'name': 'AlertsComponent', 'selector': 'app-alerts'},{'name': 'AnalyticsActivityComponent', 'selector': 'app-analytics-activity'},{'name': 'AnalyticsAudienceOverviewComponent', 'selector': 'app-analytics-audience-overview'},{'name': 'AnalyticsComponent', 'selector': 'app-analytics'},{'name': 'AnalyticsCustomersComponent', 'selector': 'app-analytics-customers'},{'name': 'AnalyticsGenderComponent', 'selector': 'app-analytics-gender'},{'name': 'AnalyticsLanguageComponent', 'selector': 'app-analytics-language'},{'name': 'AnalyticsReportsComponent', 'selector': 'app-analytics-reports'},{'name': 'AnalyticsStatsComponent', 'selector': 'app-analytics-stats'},{'name': 'AnalyticsStatusComponent', 'selector': 'app-analytics-status'},{'name': 'AnalyticsTotalRevenueComponent', 'selector': 'app-analytics-total-revenue'},{'name': 'ApexchartsComponent', 'selector': 'app-apexcharts'},{'name': 'AppComponent', 'selector': 'app-root'},{'name': 'AppsComponent', 'selector': 'app-apps'},{'name': 'ArAverageReportComponent', 'selector': 'app-ar-average-report'},{'name': 'ArBrowserUsedTrafficReportsComponent', 'selector': 'app-ar-browser-used-traffic-reports'},{'name': 'ArRevenueReportComponent', 'selector': 'app-ar-revenue-report'},{'name': 'ArSessionsComponent', 'selector': 'app-ar-sessions'},{'name': 'AudienceOverviewComponent', 'selector': 'app-audience-overview'},{'name': 'AuthenticationComponent', 'selector': 'app-authentication'},{'name': 'AutocompleteComponent', 'selector': 'app-autocomplete'},{'name': 'AutocompleteOverviewComponent', 'selector': 'app-autocomplete-overview'},{'name': 'AvatarsComponent', 'selector': 'app-avatars'},{'name': 'BadgesComponent', 'selector': 'app-badges'},{'name': 'BarChartjsComponent', 'selector': 'app-bar-chartjs'},{'name': 'BasicAreaChartComponent', 'selector': 'app-basic-area-chart'},{'name': 'BasicBoxplotChartComponent', 'selector': 'app-basic-boxplot-chart'},{'name': 'BasicBubbleChartComponent', 'selector': 'app-basic-bubble-chart'},{'name': 'BasicCandlestickChartComponent', 'selector': 'app-basic-candlestick-chart'},{'name': 'BasicColumnChartComponent', 'selector': 'app-basic-column-chart'},{'name': 'BasicDateRangeComponent', 'selector': 'app-basic-date-range'},{'name': 'BasicFormComponent', 'selector': 'app-basic-form'},{'name': 'BasicHeatmapChartComponent', 'selector': 'app-basic-heatmap-chart'},{'name': 'BasicLineChartComponent', 'selector': 'app-basic-line-chart'},{'name': 'BasicPieChartComponent', 'selector': 'app-basic-pie-chart'},{'name': 'BasicPolarChartComponent', 'selector': 'app-basic-polar-chart'},{'name': 'BasicRadarChartComponent', 'selector': 'app-basic-radar-chart'},{'name': 'BasicRadialbarChartComponent', 'selector': 'app-basic-radialbar-chart'},{'name': 'BasicRangeAreaChartComponent', 'selector': 'app-basic-range-area-chart'},{'name': 'BasicScatterChartComponent', 'selector': 'app-basic-scatter-chart'},{'name': 'BasicTableComponent', 'selector': 'app-basic-table'},{'name': 'BasicTimelineChartComponent', 'selector': 'app-basic-timeline-chart'},{'name': 'BasicTreemapChartComponent', 'selector': 'app-basic-treemap-chart'},{'name': 'BestSellingProductsComponent', 'selector': 'app-best-selling-products'},{'name': 'BigFormDialogComponent', 'selector': 'app-big-form-dialog'},{'name': 'BlankPageComponent', 'selector': 'app-blank-page'},{'name': 'BreadcrumbComponent', 'selector': 'app-breadcrumb'},{'name': 'BrowserUsedTrafficReportsComponent', 'selector': 'app-browser-used-traffic-reports'},{'name': 'BrushLineChartComponent', 'selector': 'app-brush-line-chart'},{'name': 'BubbleChartjsComponent', 'selector': 'app-bubble-chartjs'},{'name': 'ButtonsComponent', 'selector': 'app-buttons'},{'name': 'ButtonToggleComponent', 'selector': 'app-button-toggle'},{'name': 'CalendarComponent', 'selector': 'app-calendar'},{'name': 'CardsComponent', 'selector': 'app-cards'},{'name': 'CarouselsComponent', 'selector': 'app-carousels'},{'name': 'ChartjsComponent', 'selector': 'app-chartjs'},{'name': 'ChatComponent', 'selector': 'app-chat'},{'name': 'ChatSidebarComponent', 'selector': 'app-chat-sidebar'},{'name': 'CheckboxComponent', 'selector': 'app-checkbox'},{'name': 'ChipsAutocompleteComponent', 'selector': 'app-chips-autocomplete'},{'name': 'ChipsComponent', 'selector': 'app-chips'},{'name': 'ChipsDadComponent', 'selector': 'app-chips-dad'},{'name': 'ChipsWithFcComponent', 'selector': 'app-chips-with-fc'},{'name': 'ChipsWithInputComponent', 'selector': 'app-chips-with-input'},{'name': 'CircleRadialbarChartComponent', 'selector': 'app-circle-radialbar-chart'},{'name': 'CircularRadialbarChartComponent', 'selector': 'app-circular-radialbar-chart'},{'name': 'ColorPickerComponent', 'selector': 'app-color-picker'},{'name': 'CompletedTasksComponent', 'selector': 'app-completed-tasks'},{'name': 'ComposeEmailComponent', 'selector': 'app-compose-email'},{'name': 'ConfirmationDialogComponent', 'selector': 'app-confirmation-dialog'},{'name': 'ConfirmMailComponent', 'selector': 'app-confirm-mail'},{'name': 'ConnectedSortingDdComponent', 'selector': 'app-connected-sorting-dd'},{'name': 'ConnectionsComponent', 'selector': 'app-connections'},{'name': 'ContactListComponent', 'selector': 'app-contact-list'},{'name': 'ContactsComponent', 'selector': 'app-contacts'},{'name': 'CourseDetailsComponent', 'selector': 'app-course-details'},{'name': 'CoursesComponent', 'selector': 'app-courses'},{'name': 'CreatedCoursesComponent', 'selector': 'app-created-courses'},{'name': 'CreateDocumentDialogBox', 'selector': 'create-document-dialog-box'},{'name': 'CreateDocumentDialogBox', 'selector': 'create-document-dialog-box'},{'name': 'CreateFileDialogBox', 'selector': 'create-file-dialog-box'},{'name': 'CreateFolderDialogBox', 'selector': 'create-folder-dialog-box'},{'name': 'CreateProductComponent', 'selector': 'app-create-product'},{'name': 'CreateUserDialogBox', 'selector': 'create-user-dialog'},{'name': 'CreateUserDialogBox', 'selector': 'create-user-dialog'},{'name': 'CreateUserDialogBox', 'selector': 'create-user-dialog'},{'name': 'CreateVideoDialogBox', 'selector': 'video-dialog'},{'name': 'CreateVideoDialogBox', 'selector': 'video-dialog'},{'name': 'CustomizerSettingsComponent', 'selector': 'app-customizer-settings'},{'name': 'DashboardComponent', 'selector': 'app-dashboard'},{'name': 'DashedLineChartComponent', 'selector': 'app-dashed-line-chart'},{'name': 'DatalabelsColumnChartComponent', 'selector': 'app-datalabels-column-chart'},{'name': 'DataTableComponent', 'selector': 'app-data-table'},{'name': 'DatepickerComponent', 'selector': 'app-datepicker'},{'name': 'DatepickerCustomIconComponent', 'selector': 'app-datepicker-custom-icon'},{'name': 'DatepickerInlineCalendarComponent', 'selector': 'app-datepicker-inline-calendar'},{'name': 'DatepickerPcComponent', 'selector': 'app-datepicker-pc'},{'name': 'DatepickerSvComponent', 'selector': 'app-datepicker-sv'},{'name': 'DatepickerYmPickerComponent', 'selector': 'app-datepicker-ym-picker'},{'name': 'DateRangePcrComponent', 'selector': 'app-date-range-pcr'},{'name': 'DateRangePfiComponent', 'selector': 'app-date-range-pfi'},{'name': 'DatetimeAreaChartComponent', 'selector': 'app-datetime-area-chart'},{'name': 'DialogComponent', 'selector': 'app-dialog'},{'name': 'DialogElementsExampleDialog', 'selector': 'dialog-elements-example-dialog'},{'name': 'DialogFromMenuExampleDialog', 'selector': 'dialog-from-menu-dialog'},{'name': 'DisabledDatepickerComponent', 'selector': 'app-disabled-datepicker'},{'name': 'DistributedColumnChartComponent', 'selector': 'app-distributed-column-chart'},{'name': 'DividerComponent', 'selector': 'app-divider'},{'name': 'DocumentMasterComponent', 'selector': 'app-document-master'},{'name': 'DocumentMasterFormComponent', 'selector': 'app-document-master-form'},{'name': 'DoughnutChartjsComponent', 'selector': 'app-doughnut-chartjs'},{'name': 'DpActionButtonComponent', 'selector': 'app-dp-action-button'},{'name': 'DpOpenMethodComponent', 'selector': 'app-dp-open-method'},{'name': 'DragDropComponent', 'selector': 'app-drag-drop'},{'name': 'DrawerEbsComponent', 'selector': 'app-drawer-ebs'},{'name': 'DsAutocompleteComponent', 'selector': 'app-ds-autocomplete'},{'name': 'DtTasksComponent', 'selector': 'app-dt-tasks'},{'name': 'DtTeamMembersComponent', 'selector': 'app-dt-team-members'},{'name': 'EchartsComponent', 'selector': 'app-echarts'},{'name': 'EcommerceActivityTimelineComponent', 'selector': 'app-ecommerce-activity-timeline'},{'name': 'EcommerceComponent', 'selector': 'app-ecommerce'},{'name': 'EcommerceImpressionsComponent', 'selector': 'app-ecommerce-impressions'},{'name': 'EcommerceRatingsComponent', 'selector': 'app-ecommerce-ratings'},{'name': 'EcommerceStatsComponent', 'selector': 'app-ecommerce-stats'},{'name': 'EditorsComponent', 'selector': 'app-editors'},{'name': 'EmailComponent', 'selector': 'app-email'},{'name': 'EmailSidebarComponent', 'selector': 'app-email-sidebar'},{'name': 'EnrolledCoursesComponent', 'selector': 'app-enrolled-courses'},{'name': 'EventsEchartComponent', 'selector': 'app-events-echart'},{'name': 'ExpandableRowsTableComponent', 'selector': 'app-expandable-rows-table'},{'name': 'ExpansionComponent', 'selector': 'app-expansion'},{'name': 'FaqComponent', 'selector': 'app-faq'},{'name': 'FfWithLabelComponent', 'selector': 'app-ff-with-label'},{'name': 'FileManagerComponent', 'selector': 'app-file-manager'},{'name': 'FileUploaderComponent', 'selector': 'app-file-uploader'},{'name': 'FilterAutocompleteComponent', 'selector': 'app-filter-autocomplete'},{'name': 'FilteringTableComponent', 'selector': 'app-filtering-table'},{'name': 'FlaticonComponent', 'selector': 'app-flaticon'},{'name': 'FmAssetsComponent', 'selector': 'app-fm-assets'},{'name': 'FmDocumentsComponent', 'selector': 'app-fm-documents'},{'name': 'FmMediaComponent', 'selector': 'app-fm-media'},{'name': 'FmPersonalComponent', 'selector': 'app-fm-personal'},{'name': 'FmProjectsComponent', 'selector': 'app-fm-projects'},{'name': 'FmRecentFilesComponent', 'selector': 'app-fm-recent-files'},{'name': 'FmSidebarComponent', 'selector': 'app-fm-sidebar'},{'name': 'FmTemplatesComponent', 'selector': 'app-fm-templates'},{'name': 'FooterComponent', 'selector': 'app-footer'},{'name': 'FooterRowTableComponent', 'selector': 'app-footer-row-table'},{'name': 'ForgotPasswordComponent', 'selector': 'app-forgot-password'},{'name': 'FormDialogComponent', 'selector': 'app-form-dialog'},{'name': 'FormFieldComponent', 'selector': 'app-form-field'},{'name': 'GalleryComponent', 'selector': 'app-gallery'},{'name': 'GaugeComponent', 'selector': 'app-gauge'},{'name': 'GithubAreaChartComponent', 'selector': 'app-github-area-chart'},{'name': 'GradientLineChartComponent', 'selector': 'app-gradient-line-chart'},{'name': 'GradientRadialbarChartComponent', 'selector': 'app-gradient-radialbar-chart'},{'name': 'GridComponent', 'selector': 'app-grid'},{'name': 'HeaderComponent', 'selector': 'app-header'},{'name': 'ImagesComponent', 'selector': 'app-images'},{'name': 'InitOptsEchartComponent', 'selector': 'app-init-opts-echart'},{'name': 'InputComponent', 'selector': 'app-input'},{'name': 'InstanceEchartComponent', 'selector': 'app-instance-echart'},{'name': 'InternalErrorComponent', 'selector': 'app-internal-error'},{'name': 'InvoiceComponent', 'selector': 'app-invoice'},{'name': 'InvoiceDetailsComponent', 'selector': 'app-invoice-details'},{'name': 'IssuesSummaryComponent', 'selector': 'app-issues-summary'},{'name': 'LessonPreviewComponent', 'selector': 'app-lesson-preview'},{'name': 'LineAreaChartComponent', 'selector': 'app-line-area-chart'},{'name': 'LineColumnAreaChartComponent', 'selector': 'app-line-column-area-chart'},{'name': 'LineColumnChartComponent', 'selector': 'app-line-column-chart'},{'name': 'ListboxComponent', 'selector': 'app-listbox'},{'name': 'ListComponent', 'selector': 'app-list'},{'name': 'LiveVisitsOnOurSiteComponent', 'selector': 'app-live-visits-on-our-site'},{'name': 'LmsActiveCourseComponent', 'selector': 'app-lms-active-course'},{'name': 'LmsCourseCompletionComponent', 'selector': 'app-lms-course-completion'},{'name': 'LmsCoursesComponent', 'selector': 'app-lms-courses'},{'name': 'LmsCreatedComponent', 'selector': 'app-lms-created'},{'name': 'LmsCurrentCoursesComponent', 'selector': 'app-lms-current-courses'},{'name': 'LmsEnrolledComponent', 'selector': 'app-lms-enrolled'},{'name': 'LmsEnrolledCreatedComponent', 'selector': 'app-lms-enrolled-created'},{'name': 'LmsExperienceComponent', 'selector': 'app-lms-experience'},{'name': 'LmsHoursSpentComponent', 'selector': 'app-lms-hours-spent'},{'name': 'LmsInstructorsComponent', 'selector': 'app-lms-instructors'},{'name': 'LmsMessagesComponent', 'selector': 'app-lms-messages'},{'name': 'LmsPlanningComponent', 'selector': 'app-lms-planning'},{'name': 'LmsProgressComponent', 'selector': 'app-lms-progress'},{'name': 'LmsStatsComponent', 'selector': 'app-lms-stats'},{'name': 'LmsStatusComponent', 'selector': 'app-lms-status'},{'name': 'LmsStudentsComponent', 'selector': 'app-lms-students'},{'name': 'LoadingEchartComponent', 'selector': 'app-loading-echart'},{'name': 'LockScreenComponent', 'selector': 'app-lock-screen'},{'name': 'LoginComponent', 'selector': 'app-login'},{'name': 'LoginComponent', 'selector': 'app-login'},{'name': 'LogoutComponent', 'selector': 'app-logout'},{'name': 'MapsComponent', 'selector': 'app-maps'},{'name': 'MaterialIconsComponent', 'selector': 'app-material-icons'},{'name': 'MaterialSymbolsComponent', 'selector': 'app-material-symbols'},{'name': 'MemberProfileComponent', 'selector': 'app-member-profile'},{'name': 'MembersGrid2Component', 'selector': 'app-members-grid2'},{'name': 'MembersGridComponent', 'selector': 'app-members-grid'},{'name': 'MembersListComponent', 'selector': 'app-members-list'},{'name': 'MenuDialogComponent', 'selector': 'app-menu-dialog'},{'name': 'MenusComponent', 'selector': 'app-menus'},{'name': 'MergeEchartComponent', 'selector': 'app-merge-echart'},{'name': 'MissingAreaChartComponent', 'selector': 'app-missing-area-chart'},{'name': 'MonochromePolarChartComponent', 'selector': 'app-monochrome-polar-chart'},{'name': 'MpActivityTimelineComponent', 'selector': 'app-mp-activity-timeline'},{'name': 'MpMyTasksComponent', 'selector': 'app-mp-my-tasks'},{'name': 'MpOverviewComponent', 'selector': 'app-mp-overview'},{'name': 'MpPersonalInfoComponent', 'selector': 'app-mp-personal-info'},{'name': 'MpStatsComponent', 'selector': 'app-mp-stats'},{'name': 'MultipleHeaderFooterTableComponent', 'selector': 'app-multiple-header-footer-table'},{'name': 'MultipleRadarChartComponent', 'selector': 'app-multiple-radar-chart'},{'name': 'MultipleRadialbarChartComponent', 'selector': 'app-multiple-radialbar-chart'},{'name': 'MultipleYaxisChartComponent', 'selector': 'app-multiple-yaxis-chart'},{'name': 'MyTasksComponent', 'selector': 'app-my-tasks'},{'name': 'NegativeAreaChartComponent', 'selector': 'app-negative-area-chart'},{'name': 'NewCustomersComponent', 'selector': 'app-new-customers'},{'name': 'NewVsReturingComponent', 'selector': 'app-new-vs-returing'},{'name': 'NotFoundComponent', 'selector': 'app-not-found'},{'name': 'NotificationsComponent', 'selector': 'app-notifications'},{'name': 'OgAutocompleteComponent', 'selector': 'app-og-autocomplete'},{'name': 'OverviewComponent', 'selector': 'app-overview'},{'name': 'PaginationComponent', 'selector': 'app-pagination'},{'name': 'PaginationTableComponent', 'selector': 'app-pagination-table'},{'name': 'PClientsComponent', 'selector': 'app-p-clients'},{'name': 'PersonalInfoComponent', 'selector': 'app-personal-info'},{'name': 'PiAutocompleteComponent', 'selector': 'app-pi-autocomplete'},{'name': 'PieChartjsComponent', 'selector': 'app-pie-chartjs'},{'name': 'PieDonutChartComponent', 'selector': 'app-pie-donut-chart'},{'name': 'PieMonochromeChartComponent', 'selector': 'app-pie-monochrome-chart'},{'name': 'PizzaPartyAnnotatedComponent', 'selector': 'snack-bar-annotated-component-example-snack'},{'name': 'PKanbanBoardComponent', 'selector': 'app-p-kanban-board'},{'name': 'PmActivityTimelineComponent', 'selector': 'app-pm-activity-timeline'},{'name': 'PmAllProjectsComponent', 'selector': 'app-pm-all-projects'},{'name': 'PmStatsComponent', 'selector': 'app-pm-stats'},{'name': 'PmTeamMembersComponent', 'selector': 'app-pm-team-members'},{'name': 'PmTotalUsersComponent', 'selector': 'app-pm-total-users'},{'name': 'PolarChartjsComponent', 'selector': 'app-polar-chartjs'},{'name': 'PolygonRadarChartComponent', 'selector': 'app-polygon-radar-chart'},{'name': 'PoStatsComponent', 'selector': 'app-po-stats'},{'name': 'PricingComponent', 'selector': 'app-pricing'},{'name': 'PrivacyPolicyComponent', 'selector': 'app-privacy-policy'},{'name': 'ProductDetailsComponent', 'selector': 'app-product-details'},{'name': 'ProductsCartComponent', 'selector': 'app-products-cart'},{'name': 'ProductsCheckoutComponent', 'selector': 'app-products-checkout'},{'name': 'ProductsComponent', 'selector': 'app-products'},{'name': 'ProductsCustomersComponent', 'selector': 'app-products-customers'},{'name': 'ProductSellersComponent', 'selector': 'app-product-sellers'},{'name': 'ProductsOrderDetailsComponent', 'selector': 'app-products-order-details'},{'name': 'ProductsOrdersComponent', 'selector': 'app-products-orders'},{'name': 'ProfileComponent', 'selector': 'app-profile'},{'name': 'ProgressBarComponent', 'selector': 'app-progress-bar'},{'name': 'ProjectCreateComponent', 'selector': 'app-project-create'},{'name': 'ProjectManagementComponent', 'selector': 'app-project-management'},{'name': 'ProjectsComponent', 'selector': 'app-projects'},{'name': 'PTasksComponent', 'selector': 'app-p-tasks'},{'name': 'PtCompletedComponent', 'selector': 'app-pt-completed'},{'name': 'PTeamComponent', 'selector': 'app-p-team'},{'name': 'PtOverviewComponent', 'selector': 'app-pt-overview'},{'name': 'PtPerformanceComponent', 'selector': 'app-pt-performance'},{'name': 'PUsersComponent', 'selector': 'app-p-users'},{'name': 'RadarChartjsComponent', 'selector': 'app-radar-chartjs'},{'name': 'RadioComponent', 'selector': 'app-radio'},{'name': 'RangeColumnChartComponent', 'selector': 'app-range-column-chart'},{'name': 'ReadEmailComponent', 'selector': 'app-read-email'},{'name': 'RecentOrdersComponent', 'selector': 'app-recent-orders'},{'name': 'RegisterComponent', 'selector': 'app-register'},{'name': 'RemixiconComponent', 'selector': 'app-remixicon'},{'name': 'ResetPasswordComponent', 'selector': 'app-reset-password'},{'name': 'RetrievingDataHttpTableComponent', 'selector': 'app-retrieving-data-http-table'},{'name': 'RevenueReportComponent', 'selector': 'app-revenue-report'},{'name': 'RevenueStatusComponent', 'selector': 'app-revenue-status'},{'name': 'RippleTableComponent', 'selector': 'app-ripple-table'},{'name': 'RotatedLabelsColumnChartComponent', 'selector': 'app-rotated-labels-column-chart'},{'name': 'SalesAnalyticsComponent', 'selector': 'app-sales-analytics'},{'name': 'SalesByLocationsComponent', 'selector': 'app-sales-by-locations'},{'name': 'ScatterChartjsComponent', 'selector': 'app-scatter-chartjs'},{'name': 'SearchComponent', 'selector': 'app-search'},{'name': 'SecurityComponent', 'selector': 'app-security'},{'name': 'SelectComponent', 'selector': 'app-select'},{'name': 'SelectionTableComponent', 'selector': 'app-selection-table'},{'name': 'SessionsByCountriesComponent', 'selector': 'app-sessions-by-countries'},{'name': 'SessionsDeviceComponent', 'selector': 'app-sessions-device'},{'name': 'SidebarComponent', 'selector': 'app-sidebar'},{'name': 'SidenavComponent', 'selector': 'app-sidenav'},{'name': 'SigninSignupComponent', 'selector': 'app-signin-signup'},{'name': 'SimpleAutocompleteComponent', 'selector': 'app-simple-autocomplete'},{'name': 'SimpleEchartComponent', 'selector': 'app-simple-echart'},{'name': 'SliderComponent', 'selector': 'app-slider'},{'name': 'SlideToggleComponent', 'selector': 'app-slide-toggle'},{'name': 'SnackbarComponent', 'selector': 'app-snackbar'},{'name': 'SnackbarWithCcComponent', 'selector': 'app-snackbar-with-cc'},{'name': 'SnackbarWithCpComponent', 'selector': 'app-snackbar-with-cp'},{'name': 'SortingPaginationFilteringTableComponent', 'selector': 'app-sorting-pagination-filtering-table'},{'name': 'SortingTableComponent', 'selector': 'app-sorting-table'},{'name': 'SpacingComponent', 'selector': 'app-spacing'},{'name': 'SplineAreaChartComponent', 'selector': 'app-spline-area-chart'},{'name': 'StackedAreaChartComponent', 'selector': 'app-stacked-area-chart'},{'name': 'StackedChipsComponent', 'selector': 'app-stacked-chips'},{'name': 'StackedColumnChartComponent', 'selector': 'app-stacked-column-chart'},{'name': 'StatsComponent', 'selector': 'app-stats'},{'name': 'SteplineLineChartComponent', 'selector': 'app-stepline-line-chart'},{'name': 'StepperComponent', 'selector': 'app-stepper'},{'name': 'StepperResponsiveComponent', 'selector': 'app-stepper-responsive'},{'name': 'StickyColumnsTableComponent', 'selector': 'app-sticky-columns-table'},{'name': 'StickyFooterTableComponent', 'selector': 'app-sticky-footer-table'},{'name': 'StickyHeaderTableComponent', 'selector': 'app-sticky-header-table'},{'name': 'StrokedRadialbarChartComponent', 'selector': 'app-stroked-radialbar-chart'},{'name': 'StylingColumnsTableComponent', 'selector': 'app-styling-columns-table'},{'name': 'SyncingLineChartComponent', 'selector': 'app-syncing-line-chart'},{'name': 'TableComponent', 'selector': 'app-table'},{'name': 'TableDynamicallyColumnsDisplayedComponent', 'selector': 'app-table-dynamically-columns-displayed'},{'name': 'TabsComponent', 'selector': 'app-tabs'},{'name': 'TaskDetailsComponent', 'selector': 'app-task-details'},{'name': 'TaskDistributionComponent', 'selector': 'app-task-distribution'},{'name': 'TasksComponent', 'selector': 'app-tasks'},{'name': 'TasksPerformanceComponent', 'selector': 'app-tasks-performance'},{'name': 'TeamMembersListComponent', 'selector': 'app-team-members-list'},{'name': 'TerminalsComponent', 'selector': 'app-terminals'},{'name': 'TermsConditionsComponent', 'selector': 'app-terms-conditions'},{'name': 'TestimonialsComponent', 'selector': 'app-testimonials'},{'name': 'ThemeEchartComponent', 'selector': 'app-theme-echart'},{'name': 'TimelineComponent', 'selector': 'app-timeline'},{'name': 'ToDoListComponent', 'selector': 'app-to-do-list'},{'name': 'ToolbarComponent', 'selector': 'app-toolbar'},{'name': 'TooltipComponent', 'selector': 'app-tooltip'},{'name': 'TooltipShowHideDelayComponent', 'selector': 'app-tooltip-show-hide-delay'},{'name': 'TotalTransactionsComponent', 'selector': 'app-total-transactions'},{'name': 'TreeComponent', 'selector': 'app-tree'},{'name': 'TreeWithCheckboxComponent', 'selector': 'app-tree-with-checkbox'},{'name': 'TreeWithDdComponent', 'selector': 'app-tree-with-dd'},{'name': 'TreeWithPldComponent', 'selector': 'app-tree-with-pld'},{'name': 'TypographyComponent', 'selector': 'app-typography'},{'name': 'VehicleFormComponent', 'selector': 'app-vehicle-form'},{'name': 'VehicleRegisterComponent', 'selector': 'app-vehicle-register'},{'name': 'VehicleTypeMasterComponent', 'selector': 'app-vehicle-type-master'},{'name': 'VehicleTypeMasterFormComponent', 'selector': 'app-vehicle-type-master-form'},{'name': 'VideosComponent', 'selector': 'app-videos'},{'name': 'VimeoPopupComponent', 'selector': 'app-vimeo-popup'},{'name': 'VisitorsAgeComponent', 'selector': 'app-visitors-age'},{'name': 'VisitsByDayComponent', 'selector': 'app-visits-by-day'},{'name': 'WelcomeDashboardComponent', 'selector': 'app-welcome-dashboard'},{'name': 'WizardFormComponent', 'selector': 'app-wizard-form'},{'name': 'YoutubePopupComponent', 'selector': 'app-youtube-popup'},{'name': 'ZoomableLineChartComponent', 'selector': 'app-zoomable-line-chart'}];
+    var DIRECTIVES = [];
+    var ACTUAL_COMPONENT = {'name': 'DocumentMasterComponent'};
+</script>
+<script src="../js/tree.js"></script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                   </div><div class="search-results">
+    <div class="has-results">
+        <h1 class="search-results-title"><span class='search-results-count'></span> results matching "<span class='search-query'></span>"</h1>
+        <ul class="search-results-list"></ul>
+    </div>
+    <div class="no-results">
+        <h1 class="search-results-title">No results matching "<span class='search-query'></span>"</h1>
+    </div>
+</div>
+</div>
+               <!-- END CONTENT -->
+           </div>
+       </div>
+
+          <label class="dark-mode-switch">
+               <input type="checkbox">
+               <span class="slider">
+                    <svg class="slider-icon" viewBox="0 0 24 24" fill="none" height="20" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" width="20" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"></path>
+                    </svg>
+               </span>
+          </label>
+
+       <script>
+            var COMPODOC_CURRENT_PAGE_DEPTH = 1;
+            var COMPODOC_CURRENT_PAGE_CONTEXT = 'component';
+            var COMPODOC_CURRENT_PAGE_URL = 'DocumentMasterComponent.html';
+            var MAX_SEARCH_RESULTS = 15;
+       </script>
+
+       <script src="../js/libs/custom-elements.min.js"></script>
+       <script src="../js/libs/lit-html.js"></script>
+
+       <script src="../js/menu-wc.js" defer></script>
+       <script nomodule src="../js/menu-wc_es5.js" defer></script>
+
+       <script src="../js/libs/bootstrap-native.js"></script>
+
+       <script src="../js/libs/es6-shim.min.js"></script>
+       <script src="../js/libs/EventDispatcher.js"></script>
+       <script src="../js/libs/promise.min.js"></script>
+       <script src="../js/libs/zepto.min.js"></script>
+
+       <script src="../js/compodoc.js"></script>
+
+       <script src="../js/tabs.js"></script>
+       <script src="../js/menu.js"></script>
+       <script src="../js/libs/clipboard.min.js"></script>
+       <script src="../js/libs/prism.js"></script>
+       <script src="../js/sourceCode.js"></script>
+          <script src="../js/search/search.js"></script>
+          <script src="../js/search/lunr.min.js"></script>
+          <script src="../js/search/search-lunr.js"></script>
+          <script src="../js/search/search_index.js"></script>
+       <script src="../js/lazy-load-graphs.js"></script>
+
+
+    </body>
+</html>

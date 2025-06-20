@@ -1,0 +1,79 @@
+.example-container {
+  display: inline-block;
+  vertical-align: top;
+  margin-inline: -15px;
+}
+
+.example-boundary {
+  width: 50px;
+  max-width: 100%;
+  border: dotted #ccc 2px;
+}
+
+.tyreAxleSpacing {
+  margin: 0px 0px 0px 37px;
+}
+
+.mat-elevation-z8 {
+  width: 178%;
+}
+
+.make-gold {
+  background-color: #b4d9ff !important;
+}
+
+.text-smaller {
+  font-size: smaller;
+  display: block;
+}
+
+.display-flex {
+  display: flex;
+}
+.tyre-drag-preview {
+  border: 2px dotted #000;
+  box-sizing: border-box;
+  padding: 5px;
+  opacity: 0.8;
+  z-index:1000;
+}
+.dragging {
+  cursor:move;
+
+}
+.cdk-drop-target{
+  border: 2px dotted #000;
+transition: background-color 0.25s, border 0.2s;
+}
+
+
+.drag-preview {
+  border: 2px dotted #000;  /* Dotted border for the dragged image */
+  box-sizing: border-box;
+  opacity: 0.8;              /* Optional: make the dragged image slightly transparent */
+  z-index: 1000;             /* Ensure the image appears above other elements */
+}
+
+/* Dotted border for the droppable area when dragging */
+.droppable-hover {
+  border: 2px dotted #000;  /* Dotted border when dragging over the droppable area */
+}
+
+/* Optional: style the area that will accept the dropped item */
+.tyremount-area {
+ 
+  border: 1px solid blue; /* Default border */
+  position:relative;
+}
+.tyreunmount-area {
+ 
+  border: 1px solid orangered; /* Default border */
+  position:relative;
+  display: inline-block;
+}
+.example-containerForFronRear{
+
+vertical-align: bottom;
+margin-inline: 20px;}
+
+

@@ -1,0 +1,16 @@
+{
+  "projects": {
+    "default": "fs-test-14f54",
+    "dev": "fs-test-14f54"
+  },
+  "targets": {
+    "vms-dev": {
+      "hosting": {
+        "vms-dev": [
+          "fs-test-14f54"
+        ]
+      }
+    }
+  },
+  "etags": {}
+}

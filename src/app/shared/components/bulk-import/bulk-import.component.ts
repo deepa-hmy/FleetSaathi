@@ -1,0 +1,1361 @@
+import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, Inject, OnInit, ViewChild } from '@angular/core';
+import { FormBuilder,FormGroup,Validators } from '@angular/forms';
+import { ToasterService } from '../../services/toaster.service';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { BulkImportService } from './bulk-import.service';
+import { BreakpointObserver } from '@angular/cdk/layout';
+import { MatStepper, StepperOrientation } from '@angular/material/stepper';
+import { Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
+import { CustomizerSettingsService } from 'src/app/components/customizer-settings/customizer-settings.service';
+import * as XLSX from 'xlsx';
+import { HttpClient, HttpClientModule } from '@angular/common/http';
+import { MatTableDataSource } from '@angular/material/table';
+import { MatSort } from '@angular/material/sort';
+import { MatPaginator } from '@angular/material/paginator';
+import { number } from 'echarts';
+import { ConfirmationDialogComponent } from '../confirmation-dialog/confirmation-dialog.component';
+import { VehicleTypeMasterService } from 'src/app/modules/vehicle-type-master/vehicle-type-master.service';
+import { ValidationService } from '../../services/validation.service';
+import { VendorMasterRoutingModule } from 'src/app/modules/vendor-master/vendor-master-routing.module';
+import { BackendService } from '../../services/backend.service';
+import { where } from '@angular/fire/firestore';
+
+
+interface ValidationRule {
+  condition: any;
+  pattern: boolean;
+  required: boolean;
+  dataType: 'string' | 'email' | 'date' | 'number' | 'Array';
+  maxLength: string;
+  minLength: string;
+  fieldType: any;//check key
+  fieldName: any;
+  saveAsId: boolean;
+}
+
+type ValidationRules = {
+  [key: string]: ValidationRule;
+};
+
+@Component({
+  selector: 'app-bulk-import',
+  templateUrl: './bulk-import.component.html',
+  styleUrls: ['./bulk-import.component.scss']
+})
+export class BulkImportComponent implements OnInit,AfterViewInit {
+  
+@ViewChild('paginator') paginator: MatPaginator;
+@ViewChild('paginator2') paginator2: MatPaginator;
+
+@ViewChild(MatStepper) stepper: MatStepper;
+@ViewChild('dataTable', { read: MatSort, static: true }) sort: MatSort;
+@ViewChild('dataTable2', { read: MatSort, static: true }) sort2: MatSort;
+@ViewChild('dataTable', { read: ElementRef }) dataTable: ElementRef;
+@ViewChild('dataTable2', { read: ElementRef }) dataTable2: ElementRef;
+stepperOrientation: Observable<StepperOrientation>;
+firstFormGroup = this._formBuilder.group({
+  firstCtrl: ['', Validators.required],
+});
+secondFormGroup = this._formBuilder.group({
+  secondCtrl: ['', Validators.required],
+});
+thirdFormGroup = this._formBuilder.group({
+  thirdCtrl: ['', Validators.required],
+});
+form:FormGroup;
+validationRules:any;
+
+  files: File[] = [];
+  exceldata: any;
+  headers: any;
+  dataSource = new MatTableDataSource();
+  displayedColumns: any;
+  finalDisplayColumns: any = [];
+  key: any;
+  arrayBuffer: any;
+  file: any;
+  filelist: any;
+  sampledata: any;
+  validationList: any;
+  toggle: false;
+  errorlist: any;
+  valrules: any;
+  showErrorRows: boolean = false;
+  delete = false;
+  rules: ValidationRules | undefined;
+  deletedRows: Set<any> = new Set<any>(); // Track deleted rows
+  isEditKey: { [key: string]: boolean } = {};
+  vehicleMakeList: any = [];
+  vehicleModelList: any = [];
+  finalImportData: any = [];
+  finalImportDataSource = new MatTableDataSource();
+  private idCache = new Map();
+private customFieldCache: Map<string, any> = new Map();
+private processingCustomFields: Map<string, Promise<any>> = new Map();
+showLoader:boolean=false;
+  constructor(
+    private fb: FormBuilder,
+    public toasterService: ToasterService,
+    public dialogRef: MatDialogRef<BulkImportComponent>,
+    public dialog: MatDialog,
+    @Inject(MAT_DIALOG_DATA) public data: any,
+    private cdRef: ChangeDetectorRef,
+    private backendService: BackendService,
+    private bulkimportService: BulkImportService,
+    breakpointObserver: BreakpointObserver,
+    private _formBuilder: FormBuilder,
+    public themeService: CustomizerSettingsService,
+    private httpClient: HttpClient,
+    public vtmService: VehicleTypeMasterService,
+    private validationService: ValidationService,
+  ) {
+    console.log("data", this.data);
+
+    //getValidation Rules
+
+    this.bulkimportService.getValidation('validations').subscribe(res => {
+      //console.log(res, 'data');
+      if (this.data.pageName) {
+        const response = res.find((res: any) => res.id === this.data.pageName + 'Validations');
+        if (response) {
+           console.log(response);
+          this.valrules = response;
+        }
+        else {
+          console.log('No records found! ');
+        }
+      }
+    })
+    this.stepperOrientation = breakpointObserver
+      .observe('(min-width: 800px)')
+      .pipe(map(({ matches }) => (matches ? 'horizontal' : 'vertical')));
+
+  }
+  ngAfterViewInit(): void {
+    if(this.finalImportDataSource){
+      this.finalImportDataSource.paginator=this.paginator2;
+      this.finalImportDataSource.sort=this.sort2;
+    }
+   
+  }
+  async ngOnInit() {
+
+    // //to update any field in validation collection---this required only when the any changes in field 
+    //also in bulk import service add pages and values as per requirement
+    // this.bulkimportService.updateValidation(this.data.pageName + "Validations").then((success: any) => {
+    //   if (success) {
+    //     console.log("validation Update")
+    //   }
+    // })
+    //   .catch(() => {
+    //     console.log("Error while updating")
+    //   });
+    await this.bulkimportService.Initialize();
+    this.dataSource.sort = this.sort;
+    this.dataSource.paginator = this.paginator;
+    // this.finalImportDataSource.paginator=this.paginator2;
+    // this.finalImportDataSource.sort=this.sort2;
+  }
+
+  
+
+
+  onSelect(event: any) {
+    // console.log(event);
+    if (this.files && this.files.length >= 2) {
+      this.onRemove(this.files[0]);
+    }
+    this.files = event.addedFiles;
+    this.file = event.addedFiles[0];
+    // console.log(event.addedFiles[0]) ;    
+    let fileReader = new FileReader();
+    fileReader.readAsArrayBuffer(this.file);
+    // console.log(this.file)    
+    fileReader.onload = (e) => {
+      this.arrayBuffer = fileReader.result;
+      var data = new Uint8Array(this.arrayBuffer);
+      var arr = new Array();
+      for (var i = 0; i != data.length; ++i) arr[i] = String.fromCharCode(data[i]);
+      var bstr = arr.join("");
+      var workbook = XLSX.read(bstr, { type: "binary", cellDates: true });
+      //template 
+      var first_sheet_name = workbook.SheetNames[0];
+      // console.log( first_sheet_name);  
+      var worksheet = workbook.Sheets[first_sheet_name];
+      var array = XLSX.utils.sheet_to_json(worksheet, { raw: true });
+      this.headers = XLSX.utils.sheet_to_json(worksheet, { header: 1 }).shift();
+      // Read the data with raw values
+      const jsonData: any = XLSX.utils.sheet_to_json(worksheet, { header: 1, raw: true });
+      if (jsonData.length > 0) {
+        // Set headers from the first row
+        this.headers = jsonData[0].map((header: any) => header.endsWith('*') ? header.slice(0, -1) : header || `empty_${Math.random()}`);
+        // Process the rows
+        this.filelist = jsonData.slice(1).map((row: any) => {
+          let result: any = {};
+          this.headers.forEach((header: any, index: any) => {
+            // Replace empty fields with null or undefined 
+            result[header] = row[index] === "" ? null : row[index];
+          });
+          return result;
+        });
+      }
+      //   console.log("excel Data",this.filelist); 
+      let displaycolumns = [];
+      console.log("headers", this.headers);
+
+      displaycolumns = this.checkRequiredColumns(this.headers, this.valrules);
+      this.displayedColumns = ["isValid", ...displaycolumns, "delete"];
+      this.finalDisplayColumns = [...displaycolumns];
+      this.filelist = this.transformData(this.filelist);
+      //  this.filelist =this.filelist?.some((res:any)=>res!=null && res!=undefined && res!="")??[];
+      //  console.log(this.filelist,"filelist") 
+      // this.applyValidation();    
+
+    }
+
+  }
+  onRemove(event: any) {
+    this.files.splice(this.files.indexOf(event), 1);
+    this.file = null;
+  }
+  toggleTheme() {
+    this.themeService.toggleTheme();
+  }
+
+
+
+  close(status?: string) {
+    this.dialogRef.close(status);
+
+  }
+
+  downloadTemplate() {
+ //console.log(this.data.template);
+  
+  if(this.data.template!="" ){
+//     this.httpClient.get("/"+this.data.pageName+".xlsx",{responseType:'text'}).subscribe(res=>{
+// console.log(res);
+//     })
+   window.open("../assets/"+this.data.template+ ".xlsx");
+
+    if (this.data.template != "") {
+      //     this.httpClient.get("/"+this.data.pageName+".xlsx",{responseType:'text'}).subscribe(res=>{
+      // console.log(res);
+      //     })
+      window.open("../assets/" + this.data.template + ".xlsx");
+
+    }
+  }
+}
+async applyValidation(){
+  this.showErrorRows =true;
+  if (!this.valrules) {
+    console.error('Validation rules are not defined.');
+    return;
+  }
+
+
+  this.exceldata= this.filelist.filter((row: any) => row.delete !== false).map((row:any,index:any) => {
+    let isValid=true;    
+    // console.log("row",row);
+    // const validationRule =this.valrules;
+    for (const [key, rule] of Object.entries(this.valrules)) {    
+      const value = row[key]; 
+      if(key!="id"){
+     // console.log('val' ,value)
+     // const validationRule = rule as ValidationRule;
+      const {isError ,errorMessage}=this.validateAndGetError(value,key,row)
+      //console.log(isError,errorMessage)
+      if(isError ){
+        isValid =false;
+        break;
+      }
+    
+    }
+  }
+//  console.log('errormsg',errorMessage);
+    return { ...row, isValid  };
+  }); 
+    // Debugging: Log filtered exceldata
+//console.log('Excel Data:', this.exceldata);
+
+
+
+  
+}
+
+  setTyreSizeCode(row: any, index: any) {
+    const tyreConstructionType =
+      row['Tyre construction'] == 'radial'
+        ? 'R'
+        : row['Tyre construction'] == 'bias'
+          ? 'B'
+          : '';
+   // console.log("tyreConstruction", row['Tyre construction']);
+    const sizecode = `${row['Tyre width']}/${row['Aspect ratio']
+      } ${tyreConstructionType}${row['Tyre diameter']
+      } ${row['Load index']
+      }${row['Speed rating']?.toUpperCase()}`;
+
+    return sizecode;
+  }
+checkRequiredColumns(columns: any, valrules: any) {
+  let displaycolumns: any = [];
+
+  // Iterate over the original headers and filter based on validation rules
+  for (const column of columns) {
+    const validationRule = valrules[column]; // Fetch the validation rule for this column
+
+    // If the column exists in valrules and is required, add it to displaycolumns
+    if (validationRule && validationRule.required) {
+      displaycolumns.push(column);
+    }
+  }
+
+ // console.log(displaycolumns, 'displaycolumns');
+  return displaycolumns;
+}
+
+
+  loadExceldata() {
+    try {
+
+      //load Excel data 
+      if (this.files.length > 0) {
+        this.applyValidation();
+        // this.exceldata= this.filelist;
+        this.exceldata = this.exceldata?.filter((row: any) => !row?.delete);
+        this.dataSource.data = this.exceldata?.filter((row: any) => !row?.delete);
+        console.log('load Excel data', this.dataSource.data)
+      }
+      else {
+        this.filelist = null;
+        this.exceldata = null;
+        this.dataSource.data = this.exceldata;
+
+      }
+      this.dataSource.sort = this.sort;
+      this.dataSource.paginator = this.paginator;
+
+
+    }
+    catch (error) {
+      console.error('Error loading Excel file:', error);
+    }
+
+  }
+
+  private isValidPattern(value: any, pattern: any): boolean {  
+    //vehicle valid No:MH12AB1238
+    //vehicle Invalid No:MH ,MH12 etc 
+   
+    const cleanedValue = String(value).trim();   
+    const correctedPattern = pattern.replace(/\\\\/g, '\\'); // Fix extra escaping     
+    const regex = new RegExp(correctedPattern);
+    //console.log(value,pattern)
+    return regex.test(cleanedValue);
+  
+  }
+
+  private isValidEmail(value: any): boolean {
+   // const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+    const regex = new RegExp(emailRegex);
+    // console.log("emailRegex.test(value) value", emailRegex.test(value))
+    return regex.test(value);
+  }
+
+  private isValidDate(value: any): boolean {
+    const dateregex = /^\d{2}-\d{2}-\d{4}$/;
+    if (!dateregex.test(value)) {
+      return false;
+    }
+    ///console.log(value.split('-').map(Number))
+    const [day, month, year] = value.split('-').map(Number);
+    const date = new Date(year, month - 1, day);
+    return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
+
+  }
+  //check valid number field
+  private isValidNumber(value: any): boolean {
+   return !isNaN(Number(value));
+    // return numberField ? true : false;
+  }
+
+  //for the emp birth date and join date  diff 18 used this condition ..
+  //use this function for this type on conditions 
+  private isValidCondition(validationRulecondition: any, value: any, disCol: any, row: any, dataType: any): boolean {
+    // console.log(validationRulecondition);
+
+    validationRulecondition.forEach((element: any) => {
+      var conditionField = "", conditionValue = "", FieldValue1 = "", FieldValue2 = "";
+      if (element.conditionField.startsWith('[') && element.conditionField.endsWith(']')) {
+        conditionField = element.conditionField.substring(1, element.conditionField.length - 1);
+        FieldValue1 = row[conditionField];
+      }
+      else {
+        conditionField = element.conditionField;
+        FieldValue1 = conditionField;
+      }
+      if (element.conditionValue.startsWith('[') && element.conditionValue.endsWith(']')) {
+        conditionValue = element.conditionValue.substring(1, element.conditionValue.length - 1);
+        FieldValue2 = row[conditionValue];
+
+      }
+      else {
+        conditionValue = element.conditionValue;
+        FieldValue2 = conditionValue;
+      }
+
+
+
+
+
+
+    });
+    return true;
+  }
+
+
+  //to check foreign keys ref for specified filed
+  private isValidFieldType(validationRuleCondition: any, value: any, disCol: any, row: any, dataType: any) {
+    // Check if the condition involves a foreign key validation
+    let controllingValue:any="";
+    let { foreignKeyRefCollection, collectionRef, type ,controllingField} = validationRuleCondition;
+ const checkValidity = (valueToCheck: string, collectionToValidate: any[],fieldName:any) => {
+        const isValid = this.bulkimportService.checkInvalidData(valueToCheck, collectionToValidate,fieldName);
+        return !isValid;
+      };
+
+      const checkValidArray = (arrayToCheck: string[], validValues: string[]) => {
+        // console.log("arrayToCheck", arrayToCheck, "validatingArray", validatingArray);
+
+        const isValid = arrayToCheck.every(item => validValues.includes(item?.toLowerCase()))
+        return isValid
+
+      }
+      
+    if (typeof foreignKeyRefCollection === 'object' && controllingField) {
+      if (row?.[controllingField]) {
+         controllingValue = row?.[controllingField].toLowerCase();  
+        collectionRef = foreignKeyRefCollection?.[controllingValue];
+      }
+      else {
+        return false;
+      }
+    } 
+   
+      //check the validation here    
+     
+      // Handle specific foreign key reference collections
+   if (validationRuleCondition?.type === 'Foreign Key' && collectionRef) {
+      switch (collectionRef) {
+        case 'vehicleMake':
+          const makeListData = [...new Map(this.bulkimportService.vehicleTypeMaster?.map((item: any) => [item['makeId']?.toUpperCase(), item])).values()];
+          const vehicleMakesListData = this.bulkimportService.vehicleMake;
+          const vehicleMakeId = vehicleMakesListData.find((res: any) => res.value === value.trim())?.id ?? '';
+          this.vehicleMakeList = vehicleMakesListData?.filter((vehicleMake: any) =>
+            makeListData.some((make: any) => make['makeId'] === vehicleMake['id'])
+          );
+          // console.log('vehicleMake',vehicleMakeId,value)
+          return checkValidity(value, this.vehicleMakeList,"value");
+
+        case 'vehicleModel':
+          const vehicleMakeIdForModel = this.bulkimportService.vehicleMake?.find((res: any) => res.value === row['Make'])?.id ?? '';
+          const filteredModels = this.bulkimportService.vehicleTypeMaster?.filter(item => item.makeId === vehicleMakeIdForModel
+            && item.status === 'Active');
+          // console.log("filteredModels", filteredModels, vehicleMakeIdForModel);
+
+          this.vehicleModelList = this.bulkimportService.vehicleModel?.filter((vehicle: any) =>
+            filteredModels.some(model => vehicle.id === model.modelId)
+          );
+          // console.log('vehicleModel', this.vehicleModelList, this.bulkimportService.vehicleModel)
+          return checkValidity(value.trim(), this.vehicleModelList,"value");
+
+        case 'location': 
+           let locationMasterData:any=[];  
+             if(this.valrules?.id === "tyreEntryValidations") {
+              if(controllingValue==='warehouse'){
+              locationMasterData=this.bulkimportService.filteredLoactionMaster;
+              }
+             }
+             else{
+              locationMasterData=this.bulkimportService.loactionMaster;
+             }    
+          return checkValidity(value.trim(), locationMasterData,"locationName");
+        case 'vehicleCategories':
+          //  console.log('value',checkValidity(value.trim(), this.bulkimportService.loactionMaster))
+          return checkValidity(value.trim(), this.bulkimportService.vehicleCategories,"categoryName");
+        case 'fuelTypes':
+          //  console.log('value',checkValidity(value.trim(), this.bulkimportService.loactionMaster))
+          return checkValidity(value.trim(), this.bulkimportService.fuelTypes,"value");
+        case 'axleConfigurations':        
+          return checkValidity(value.trim()?.toString().toLowerCase(), this.bulkimportService.axleConfigurations,"value");
+      
+        case 'transmissionTypes':        
+          return checkValidity(value.trim(), this.bulkimportService.transmissionTypes,"value");
+      
+        case 'tyreSize':        
+           return checkValidity(value.trim(), this.bulkimportService.tyreSizes,"sizeCode");           
+      
+        case 'vendorServices':
+          const services = value.split(',')
+          const validValues = this.bulkimportService.vendorServices.map((item: any) => item?.key?.toLowerCase())
+          return checkValidArray(services, validValues);
+          break;
+          case 'cityStateLists':
+          let isValid: boolean = true;
+          const cityStateKeyPair = [{
+            citykey: "Parmenent City", stateKey: "Parmenent State"
+          }, { citykey: "Correspondence City", stateKey: "Correspondence State" },
+            , { citykey: "City", stateKey: "State" },
+          ]
+          let stateFieldname=cityStateKeyPair.find(res=>res?.citykey===disCol)?.stateKey??'';
+          const state = value?.toString().toLowerCase().trim();
+          const city = row[stateFieldname]?.toString().toLowerCase().trim();
+          if (city && state) {
+            let data = this.bulkimportService.cityStateLists.find((res: any) => 
+            res.state.toLowerCase().trim() === state
+            && res.city.toLowerCase().trim() === city) ?? [];
+            if (data && !Array.isArray(data)) {
+              isValid = true;
+            }
+            else {
+              isValid = false
+            }
+          }
+          return isValid;
+          break;
+        case 'vehicleMaster':
+          let vehicleMasterData:any=[];
+          if(this.valrules?.id === "tyreEntryValidations") {
+            if(controllingValue==='vehicle'){
+              vehicleMasterData=this.bulkimportService.vehicleMasterData;
+            }
+          }
+          return checkValidity(value.trim(), vehicleMasterData,"numberPlate");
+          break; 
+          case 'vendorMaster':        
+          return checkValidity(value.trim(), this.bulkimportService.vendorMasterData,"vendorName");         
+            
+        default:
+          return true; // If the foreign key reference collection is not recognized, return true (invalid)
+      }
+    }
+    else if (validationRuleCondition?.type === 'Unique Key' && validationRuleCondition?.collectionRef) {
+      // Handle specific unique key reference collections
+      switch (disCol) {
+        case 'Licence Plate Number': {
+          const vehicleMasterData = this.bulkimportService.vehicleMasterData;
+          // Filter out active vehicles and ensure 'numberPlate' is defined
+          const activeVehicles = vehicleMasterData?.filter((x: any) => x['status'] === 'Active' && x['numberPlate'] !== undefined && x['numberPlate'] !== null) || [];
+
+          const isUniqueInVehicleMasterData = !activeVehicles.some((item: any) => item['numberPlate'] === value);
+          let NumberPlateInRow: any;
+          let isUniqueInFileList: boolean = true;
+
+          const matchingRowsInFile = this.exceldata?.filter((file: any) => file['Licence Plate Number'] === value);
+          //  console.log(matchingRowsInFile, 'matchingRowsInFile');
+
+          if (matchingRowsInFile?.length > 1) {
+            isUniqueInFileList = false;
+          }
+
+          // console.log(isUniqueInFileList, 'isUniqueInFileList');
+
+
+          const isUnique = isUniqueInVehicleMasterData && isUniqueInFileList;
+
+          return isUnique;
+        }
+
+          break;
+        case 'Vendor Name': {
+          const vendorMasterData = this.bulkimportService.vendorMasterData;
+          // Filter out active vehicles and ensure 'numberPlate' is defined
+          // const activeVehicles = vehicleMasterData?.filter((x: any) => x['status'] === 'Active' && x['numberPlate'] !== undefined && x['numberPlate'] !== null) || [];
+
+          const isUniqueInVendorMasterData = !vendorMasterData.some((item: any) => item['vendorName']?.toString().trim() === value);
+          let NumberPlateInRow: any;
+          let isUniqueInFileList: boolean = true;
+
+          const matchingRowsInFile = this.exceldata?.filter((file: any) => file['Vendor Name']?.toString() === value);
+          //  console.log(matchingRowsInFile, 'matchingRowsInFile');
+
+          if (matchingRowsInFile?.length > 1) {
+            isUniqueInFileList = false;
+          }
+
+          // console.log(isUniqueInFileList, 'isUniqueInFileList');
+
+
+          const isUnique = isUniqueInVendorMasterData && isUniqueInFileList;
+
+          return isUnique;
+        }
+
+          break;
+        case 'Driver Name': {
+          const driverData = this.bulkimportService.driverData;
+          // Filter out active vehicles and ensure 'numberPlate' is defined
+          // const activeVehicles = vehicleMasterData?.filter((x: any) => x['status'] === 'Active' && x['numberPlate'] !== undefined && x['numberPlate'] !== null) || [];
+
+          const isUniqueIndriverData = !driverData.some((item: any) => item['name'].toString()?.toLowerCase() === value.toString().toLowerCase());
+          let NumberPlateInRow: any;
+          let isUniqueInFileList: boolean = true;
+
+          const matchingRowsInFile = this.exceldata?.filter((file: any) => file['Driver Name']?.toString().toLowerCase() === value.toString().toLowerCase());
+          //  console.log(matchingRowsInFile, 'matchingRowsInFile');
+
+          if (matchingRowsInFile?.length > 1) {
+            isUniqueInFileList = false;
+          }
+
+          // console.log(isUniqueInFileList, 'isUniqueInFileList');
+
+
+          const isUnique = isUniqueIndriverData && isUniqueInFileList;
+
+          return isUnique;
+        }
+
+          break;
+        case 'Driver Code': {
+          const driverData = this.bulkimportService.driverData;
+          // Filter out active vehicles and ensure 'numberPlate' is defined
+          // const activeVehicles = vehicleMasterData?.filter((x: any) => x['status'] === 'Active' && x['numberPlate'] !== undefined && x['numberPlate'] !== null) || [];
+
+          const isUniqueIndriverData = !driverData.some((item: any) => item['employeeCode']?.toString().toLowerCase() === value.toString().toLowerCase());
+          let NumberPlateInRow: any;
+          let isUniqueInFileList: boolean = true;
+
+          const matchingRowsInFile = this.exceldata?.filter((file: any) => file['Driver Code']?.toString().toLowerCase() === value.toString().toLowerCase());
+          //  console.log(matchingRowsInFile, 'matchingRowsInFile');
+
+          if (matchingRowsInFile?.length > 1) {
+            isUniqueInFileList = false;
+          }
+
+          // console.log(isUniqueInFileList, 'isUniqueInFileList');
+
+
+          const isUnique = isUniqueIndriverData && isUniqueInFileList;
+
+          return isUnique;
+        }
+
+          break;
+        case 'Licence Number': {
+          const driverData = this.bulkimportService.driverData;
+          // Filter out active vehicles and ensure 'numberPlate' is defined
+          // const activeVehicles = vehicleMasterData?.filter((x: any) => x['status'] === 'Active' && x['numberPlate'] !== undefined && x['numberPlate'] !== null) || [];
+
+          const isUniqueIndriverData = !driverData.some((item: any) => item['licenceNo'] === value);
+          let NumberPlateInRow: any;
+          let isUniqueInFileList: boolean = true;
+
+          const matchingRowsInFile = this.exceldata?.filter((file: any) => file['Licence Number'] === value);
+          //  console.log(matchingRowsInFile, 'matchingRowsInFile');
+
+          if (matchingRowsInFile?.length > 1) {
+            isUniqueInFileList = false;
+          }
+
+          // console.log(isUniqueInFileList, 'isUniqueInFileList');
+
+
+          const isUnique = isUniqueIndriverData && isUniqueInFileList;
+
+          return isUnique;
+        }
+
+          break;
+
+          case 'Tyre Id':
+            const tyreEntryData = this.bulkimportService.tyreEntryData;  
+            //check in collection if exist or not      
+            const isUniquetyreEntryData = !tyreEntryData.some((item: any) => item['tyreId'] === value);           
+            let isUniqueInFileList: boolean = true;  
+            //check in rows if any other row contains same data or not
+            const matchingRowsInFile = this.exceldata?.filter((file: any) => file['Tyre Id'] === value);
+            
+            if (matchingRowsInFile?.length > 1) {
+              isUniqueInFileList = false;
+            }        
+  
+            const isUnique = isUniquetyreEntryData && isUniqueInFileList;
+  
+            return isUnique;
+         
+  
+            break;
+            
+        case 'Size code': {
+          const tyreSizes = this.bulkimportService.tyreSizes;        
+          const isUniqueIndriverData = !tyreSizes.some((item: any) => item['sizeCode']?.toString().toLowerCase() === value.toLowerCase());
+          let NumberPlateInRow: any;
+          let isUniqueInFileList: boolean = true;
+
+          const matchingRowsInFile = this.exceldata?.filter((file: any) => file['Size code']?.toString().toLowerCase() === value.toLowerCase());
+          //  console.log(matchingRowsInFile, 'matchingRowsInFile');
+
+          if (matchingRowsInFile?.length > 1) {
+            isUniqueInFileList = false;
+          }
+
+          // console.log(isUniqueInFileList, 'isUniqueInFileList');
+
+
+          const isUnique = isUniqueIndriverData && isUniqueInFileList;
+
+          return isUnique;
+        }
+
+          break;
+
+          case 'Employee Code': {
+            const empData = this.bulkimportService.empData;           
+            const isUniqueIndriverData = !empData.some((item: any) => item['employeeCode']?.toString().trim().toLowerCase() === value.toString().trim().toLowerCase());
+            let NumberPlateInRow: any;
+            let isUniqueInFileList: boolean = true;
+  
+            const matchingRowsInFile = this.exceldata?.filter((file: any) => file['Employee Code']?.toString().trim().toLowerCase() === value.toString().trim().toLowerCase());
+           
+            if (matchingRowsInFile?.length > 1) {
+              isUniqueInFileList = false;
+            }
+  
+            const isUnique = isUniqueIndriverData && isUniqueInFileList;
+  
+            return isUnique;
+          }
+  
+            break;
+  
+
+        default:
+          return true; // If the foreign key reference collection is not recognized, return true (valid)
+      }
+    }
+    else if (validationRuleCondition?.type === 'static') {
+      return this.isValidStaticDropdown(value, disCol, row);
+    }  
+
+
+    return true
+  }
+
+
+  private isValidStaticDropdown(value: any, disCol: any, row: any) {
+    let isValid: boolean = true; let ownerShipData: any = []; let tyreLocationTypeData: any = [];let tyreConstruction: any=[];
+    if (disCol === 'Ownership Type') {
+      ownerShipData = this.bulkimportService.ownershipTypes.find(res => res.viewValue.toLowerCase() === value.toLowerCase()) ?? [];
+      if (ownerShipData.length === 0) {
+        isValid = false;
+      }
+    }
+    else if (disCol === "Location Type") {
+      tyreLocationTypeData = this.bulkimportService.tyreLoationType.find(res => res.value.toLowerCase() === value.toLowerCase()) ?? [];
+      if (Array.isArray(tyreLocationTypeData)) {
+        isValid = false;
+      }
+    }
+     else if (disCol === "Tyre construction") {
+        tyreConstruction = this.bulkimportService.tyreConstruction.find(res => res.value.toLowerCase() === value.toLowerCase()) ?? [];
+        if (Array.isArray(tyreConstruction)) {
+          isValid = false;
+        }
+
+    }
+    return isValid
+  }
+
+
+  getIconName(isValid: boolean): string {
+    return isValid === false ? 'highlight_off' : 'check_circle';
+  }
+  deleteRow(row: any): void {
+    // Show confirmation dialog
+    const enterAnimationDuration = '225ms';
+    const exitAnimationDuration = '225ms';
+    const consfirmDialogRef = this.dialog.open(ConfirmationDialogComponent, {
+      width: '350px',
+      enterAnimationDuration,
+      exitAnimationDuration,
+      data: {
+        title: 'Are you sure?',
+        message: 'Do you want to delete the record?',
+        confirmButtonText: 'Yes',
+        cancelButtonText: 'No',
+      },
+    });
+    consfirmDialogRef.afterClosed().subscribe(result => {
+      if (result) {
+
+        this.deletedRows.add(row);
+        this.exceldata?.forEach((element: any) => {
+          if (row === element) {
+            element.delete = true;
+          }
+        });
+
+        this.filelist = this.exceldata;
+        //bind datasource
+        this.dataSource.data = this.dataSource.data.filter(item => item !== row); // Remove from dataSource
+        this.dataSource.sort = this.sort;
+        this.dataSource.paginator = this.paginator;
+        //console.log( this.dataSource.data)
+
+      }
+    });
+  }
+
+
+
+  // validation method with error msg
+  validateAndGetError(value: any, disCol: any, element: any): { isError: boolean, errorMessage: any } {
+   // console.log(this.valrules?.id)
+    // console.log("value: any, disCol: any, element: any", value, disCol, element)
+    let hasError = false; // Custom validation logic
+    let hasErrorForPage = false; 
+    const errorMessage = [];
+    let dataType: 'string' | 'email' | 'date' | 'number' | 'Array';
+
+    // if (this.valrules?.id === "vehicleTypeMasterValidations") {
+    //   return false
+    // }
+    for (const [key, rule] of Object.entries(this.valrules)) {
+      const validationRule = rule as ValidationRule;
+      if (disCol === key) {
+        dataType = validationRule.dataType;
+        if (validationRule.required && (value === null || value === undefined || value === '')) {
+          errorMessage.push(key + ' is required');
+        }
+       
+        if (this.valrules?.id === "vehicleTypeMasterValidations" || key === "Category" || key === "Make" || key === "Model") {
+           const category = element['Category'] ? element['Category']?.toString() : '';
+           const make = element['Make'] ? element['Make']?.toString() : '';
+           const model = element['Model'] ? element['Model']?.toString() : '';
+          
+           if (key === "Category" || key === "Make" || key === "Model") {
+            const catId = this.bulkimportService.vehicleCategories?.find((x:any) => x.value?.toString()?.toUpperCase()?.trim() === category?.toString().toUpperCase()?.trim());
+            const makeId = this.bulkimportService.vehicleMake?.find((x:any) => x.value?.toString().toUpperCase()?.trim() === make?.toString().toUpperCase()?.trim());
+            const modelId = this.bulkimportService.vehicleModel?.find((x:any) => x.value?.toString().toUpperCase()?.trim() === model?.toString().toUpperCase()?.trim()
+             && x?.makeId == makeId?.id);
+          
+            const fieldExists = this.bulkimportService.vehicleTypeMaster?.find(x =>
+             x?.makeId === makeId?.id &&
+             x?.modelId === modelId?.id &&
+             x?.categoryId === catId?.id
+            );
+          
+            const matchingRowsInFile = this.exceldata?.filter((file: any) =>
+             file['Category']?.toString().toUpperCase().trim() === category.toUpperCase().trim() &&
+             file['Make']?.toString().toUpperCase().trim() === make.toUpperCase().trim() &&
+             file['Model']?.toString().toUpperCase().trim() === model.toUpperCase().trim()
+            );
+          
+            const isDuplicateInFile = matchingRowsInFile && matchingRowsInFile.length > 1;
+          
+            if (fieldExists || isDuplicateInFile) {
+             errorMessage.push("Duplicate Vehicle Type");
+            }
+           }
+          }
+         if (this.valrules?.id === "tyreEntryValidations" && key === "Location Type") {
+          let type = element[key];
+          let make = element['Make'];
+          let model = element['Model'];         
+          if (type !== "vehicle" && type !== 'warehouse') {
+            errorMessage.push("Invalid Location type");
+           
+          }       
+        }
+        //for tyre size
+        if(this.valrules?.id==="tyreSizeEntryValidation" && key){
+         let sizeCode = this.setTyreSizeCode(element,"");
+         if(sizeCode.toLowerCase().trim()!= element['size code'].toLowerCase().trim()){
+          errorMessage.push('Invalid Tyre Size code');
+       
+         }
+        }
+
+
+        if(this.valrules?.id==="driverMasterValidations" && key){
+          const driverCode = element['Driver Code'] ? element['Driver Code']?.toString().toLowerCase() : '';
+           const licenceNumber = element['Licence Number'] ? element['Licence Number']?.toString().toLowerCase() : '';         
+          
+           if (key === "Driver Code" || key === "Licence Number") {
+           
+            const fieldExists = this.bulkimportService.driverData?.find((x:any) =>
+             x?.employeeCode.toLowerCase() === driverCode &&
+             x?.licenceNo.toLowerCase() ===licenceNumber            
+            );
+          
+            const matchingRowsInFile = this.exceldata?.filter((file: any) =>
+             file['Driver Code']?.toString().toLowerCase().trim() === driverCode &&
+             file['Licence Number']?.toString().toLowerCase().trim() === licenceNumber
+           
+            );
+          
+            const isDuplicateInFile = matchingRowsInFile && matchingRowsInFile.length > 1;
+          
+            if (fieldExists || isDuplicateInFile) {
+             errorMessage.push("Duplicate Driver Code And Licence Number");
+            }
+           }
+         }
+
+        if (this.valrules?.id === "driverMasterValidations" && key && key ==='Issuing Authority' ) {
+          let licenceNumber = element['Licence Number']?.toString().toLowerCase().trim();
+          let issuingAuthority = element['Issuing Authority']?.toString().toLowerCase().trim();
+          if (issuingAuthority != licenceNumber.substring(0, 4)) {
+            errorMessage.push('Invalid IssuingAuthority. IssuingAuthority must be starting four characters of licenceNumber');
+
+          }
+        }
+        if (this.valrules?.id === "vehicleTypeMasterValidations" && key === 'Tyre Size') {
+          const tyreSizes = this.bulkimportService.tyreSizes || [];
+          const validSizeCodes = tyreSizes.map((x: any) => x.sizeCode?.toLowerCase().trim());        
+          const values = value?.toString().split(',').map((v: string) => v.trim().toLowerCase()) || [];
+          const invalidValues = values.filter((v:any) => !validSizeCodes.includes(v));
+        
+          if (invalidValues.length > 0) {
+            errorMessage.push(`Invalid Tyre Size(s): ${invalidValues.join(', ')}`);
+          }
+        }
+     
+
+      
+        if (value === null || value === undefined || value === '') {
+
+        }
+        else {
+          if (validationRule.dataType === 'email' && !this.isValidEmail(value)) {
+            errorMessage.push('Email must be in the format xxx@xxx.xxx');
+          }
+          if (validationRule.dataType && validationRule.dataType === 'date' && !this.isValidDate(value)) {
+
+            errorMessage.push('This is not valid date format');
+          }
+          if (validationRule.pattern && !this.isValidPattern(value, validationRule.pattern)) {
+
+            errorMessage.push('This is not valid format');
+          }
+          if (validationRule.dataType === 'number' && !this.isValidNumber(value)) {
+
+            errorMessage.push('Please enter valid number format');
+          }
+
+          if (validationRule.minLength && value?.length < parseInt(validationRule.minLength)) {
+            errorMessage.push('Minimum length is ' + validationRule.minLength);
+
+          }
+          if (validationRule.maxLength && value?.length > parseInt(validationRule.maxLength)) {
+            errorMessage.push('Maximum character limit (' + validationRule.maxLength + ') exceeded ');
+
+          }
+          if (validationRule.condition && !this.isValidCondition(validationRule.condition, value, disCol, element, dataType)) {
+            if (this.valrules?.id === "employeeMasterValidations" && disCol==="Join Date") {
+              errorMessage.push('Join Date must be greater than Birth Date');
+            }
+          }
+          //dont check for vehicleTypeMaster tyreSize
+          if (validationRule.fieldType && dataType!=="Array"  && !this.isValidFieldType(validationRule.fieldType, value?.toString().trim(), disCol, element, dataType)) {
+            if (validationRule.fieldType.type === 'Foreign Key') {
+              errorMessage.push('Invalid ' + value + "." + disCol + " not found");
+            }
+            else if (validationRule?.fieldType?.type === 'Unique Key') {
+              errorMessage.push(value + " already exists in " + validationRule?.fieldType?.collectionRef+' or some other row also contains the same value');
+            }
+            else if (validationRule?.fieldType?.type === 'static') {
+              errorMessage.push('Invalid ' + value + "." + disCol + " not found");
+            }
+       
+
+          }
+         
+        }
+
+      }
+    }
+    if (errorMessage.length > 0 ) {
+      return { isError: !hasError, errorMessage };
+
+    }
+
+    return { isError: hasError, errorMessage };
+  }
+
+
+
+
+  // Function to detect and transform date fields
+  transformData(data: any[]): any[] {
+    return data.filter(item => {
+      // Check if any of the values in the item are not undefined
+      const rowEmpty = Object.values(item).every((res: any) => res === undefined);
+
+      if (!rowEmpty) {
+        // If the row is not empty, transform it
+        let transformedItem: any = { ...item };
+        for (const key in item) {
+          if (item.hasOwnProperty(key) && key != "") {
+            const value = item[key];
+            // If the value is a valid date, transform it
+            if (typeof value === 'object' && !isNaN(Date.parse(value))) {
+              transformedItem[key] = this.transformDate(value);
+            }
+          }
+        }
+        //  console.log(transformedItem);
+        return true;
+      }
+
+      return false;
+    });
+  }
+
+
+  // Function to convert date to ddmmyy format
+  transformDate(dateString: string): string {
+    const date = new Date(dateString);
+    const day = String(date.getDate()).padStart(2, '0');
+    const month = String(date.getMonth() + 1).padStart(2, '0'); // Months are zero-based
+    const year = String(date.getFullYear()); // Get last two digits of year
+    return `${day}-${month}-${year}`;
+  }
+
+
+  isSaveDisabled(): boolean {
+    // Check if any row has an error
+    let data: any = [];
+    data = this.dataSource.data;
+    return data.every((row: any) => row.isValid === false) || data.length === 0;
+  }
+
+  toggleErrorRows() {
+    this.showErrorRows = !this.showErrorRows
+    // console.log(this.showErrorRows)  
+    if (!this.showErrorRows) {
+      const filteredData = this.exceldata?.filter((row: any) => row.isValid === this.showErrorRows && !row.delete);
+      this.dataSource = new MatTableDataSource(filteredData);
+    }
+    else {
+      const filteredData = this.exceldata?.filter((row: any) => !row.delete);
+      this.dataSource = new MatTableDataSource(filteredData);
+    }
+    this.dataSource.sort = this.sort;
+    this.dataSource.paginator = this.paginator;
+  }
+
+  truncateTitle(title: string, maxLength: number) {
+    //console.log("title", title);
+
+    return title?.length > maxLength ? title?.substring(0, maxLength) + '...' : title;
+
+  }
+
+  getGlobalIndex(index: number): number {
+    const pageIndex = this.paginator?.pageIndex ?? 0;
+    const pageSize = this.paginator?.pageSize ?? this.dataSource.data.length;
+    return index + pageIndex * pageSize;
+  }
+  
+   
+
+  editRow(element: any, index: any) {
+    const actualIndex = this.getGlobalIndex(index);
+    // console.log(element, index, "Column Index")
+    for (let column in element) {
+      if (column != "isValid") {
+        // console.log(column)
+        // this.isEditing(index,column);
+        const key = `${actualIndex}-${column}`;
+        //console.log("start1",key,this.isEditKey[key]);     
+        this.isEditKey[key] = true;
+
+      }
+
+
+    }
+
+  }
+
+
+
+  onEditStart(index: any, rowdata: any, specificFields: any, column: any) {
+    const actualIndex = this.getGlobalIndex(index);
+    const key = `${actualIndex}-${column}`;
+    // console.log("start",key,this.isEditKey);
+    this.isEditKey[key] = true;
+  }
+
+  isEditing(index: any, column: any) {
+   
+    const actualIndex = this.getGlobalIndex(index);
+    const key = `${actualIndex}-${column}`;
+    //console.log("start1",key,this.isEditKey[key]); 
+    if(this.data.pageName==="tyreSize"){
+      if(column==="Size code"){
+        return this.isEditKey.hasOwnProperty(key) ? false : false;
+      }
+    }    
+    return this.isEditKey.hasOwnProperty(key) ? this.isEditKey[key] : false;
+
+  }
+
+  onEditEnd(index: any, element: any, column: any) {
+    const actualIndex = this.getGlobalIndex(index);
+    //console.log(`${index}-${column}`)
+    const key = `${actualIndex}-${column}`;
+    if (this.isEditKey.hasOwnProperty(key)) {
+      this.isEditKey[key] = false;
+      //  const rowindex=this.exceldata.find((item:any)=>);
+      //  if(rowindex!=-1){
+      this.filelist[actualIndex][column] = element[column];//update data
+      if(this.data.pageName==="tyreSize"){
+       const sizecode= this.setTyreSizeCode(element,index);
+       this.filelist[actualIndex]['Size code'] =sizecode;
+      } 
+      this.applyValidation();//apply vaidation
+      this.exceldata = this.exceldata?.filter((row: any) => !row.delete);
+      this.dataSource.data = this.exceldata;//update datasource
+      this.dataSource._updateChangeSubscription();
+      //  }
+    }
+
+  }
+
+
+  loadFinalImportdata() {
+    try {
+
+
+      //load Final data  to Import
+      if (this.exceldata?.length > 0) {
+        const enterAnimationDuration = '225ms';
+        const exitAnimationDuration = '225ms';
+        const consfirmDialogRef = this.dialog.open(ConfirmationDialogComponent, {
+          width: '350px',
+          enterAnimationDuration,
+          exitAnimationDuration,
+          data: {
+            title: 'Are you sure?',
+            message: 'Do you want to import only valid data?',
+            confirmButtonText: 'Yes',
+            cancelButtonText: 'No',
+          },
+        });
+        consfirmDialogRef.afterClosed().subscribe(result => {
+          if (result) {
+            this.stepper.next();
+              
+        // this.exceldata= this.filelist;
+        this.finalImportData=this.exceldata;
+        this.finalImportData = this.finalImportData.filter((row: any) => !row.delete && row.isValid);
+        this.finalImportDataSource.data =this.finalImportData;
+        //console.log('load Excel data', this.finalImportDataSource.data)
+       setTimeout(()=>{
+        this.finalImportDataSource.paginator = this.paginator2;
+        this.finalImportDataSource.sort = this.sort2;
+  
+       });
+       
+     
+      }
+      
+      else {
+        this.finalImportData=null;
+        this.finalImportDataSource.data = [];  
+          }
+        })
+      };
+
+    }
+    catch (error) {
+      console.error('Error loading Excel file:', error);
+    }
+
+  }
+
+
+async importData() {
+  try {
+    if (this.finalImportData.length === 0) return;
+
+    const pageName = this.data.pageName;
+    this.toasterService.showLoader('Importing...');
+    this.showLoader=true;
+
+    console.log("this.finalImportData", this.finalImportData);
+    const transformedData = await this.mapDataToFieldNames(this.finalImportData);
+    console.log("transformedData", transformedData);
+    
+    const saveSuccess = await this.bulkimportService.saveDataAsPerPageName(pageName, transformedData);
+
+    this.toasterService.closeLoader();
+    this.showLoader=false;
+    if (saveSuccess) {
+      this.dialogRef.close();
+      this.toasterService.success("Data Saved Successfully");
+      this.showLoader=false;
+    } else {
+      this.toasterService.showToaster("Error occurred while saving data");
+      this.showLoader=false;
+    }
+  } catch (error) {
+    this.toasterService.closeLoader();
+    console.error('Error while importing data:', error);
+    this.toasterService.showToaster("An error occurred while importing the data");
+    this.showLoader=false;
+  }
+}
+
+async mapDataToFieldNames(data: any[]) {
+  return await Promise.all(data.map(row => this.mapSingleRow(row)));
+}
+
+
+
+
+async mapSingleRow(row: any): Promise<any> {
+  const rowMappedData: any = {};
+
+  for (const [key, rule] of Object.entries(this.valrules)) {
+    const validationRule = rule as any;
+    const fieldName = validationRule.fieldName;
+
+    if (!key || key === 'id') continue;
+    const value = row[key];
+    let validationFieldType: any = [];
+
+    // Get foreign key collection if applicable
+    if (typeof validationRule?.fieldType?.foreignKeyRefCollection === 'object') {
+      const controllingValue = this.data.pageName === "tyreEntry" ? row['Location Type']?.toLowerCase() : '';
+      validationFieldType = {
+        fieldName: validationRule.fieldName,
+        collectionRef: validationRule.fieldType.foreignKeyRefCollection?.[controllingValue],
+        foreignKeyRefCollection: validationRule.fieldType.foreignKeyRefCollection?.[controllingValue]
+      };
+    } else {
+      validationFieldType = validationRule?.fieldType;
+    }
+
+    // Handle array type
+    // if (validationRule?.dataType === "Array") {
+    //   rowMappedData[fieldName] = row[key];
+    // }
+    if (validationRule?.dataType === "Array") {
+      if (validationRule?.saveAsId === true ) {
+        const mappedIds = []; 
+        const val=  row[key]?.toString().trim() ||'' ;
+       console.log(val);
+        const values = val.split(',').map((v: any) => v.trim());
+        for (const val of values) {
+          if (val) {
+            const id = await this.getCachedId(val?.toString().trim().toLowerCase(), validationFieldType, this.data.pageName);
+            if (id) mappedIds.push(id);
+          }
+        }
+        rowMappedData[fieldName] = mappedIds;
+      } else {    
+        rowMappedData[fieldName] = row[key];
+      }
+    }
+
+    // Handle custom fields
+    else if (validationRule?.fieldType?.type === 'custom' && value) {
+      const collection = validationRule.fieldType.collectionRef;
+      const valueKey = value?.toString().trim().toUpperCase();
+      let cacheKey ='';
+     // if() pending add condtion for vehicle model 
+      cacheKey= `${collection}:${valueKey}`;
+
+      // Check cache
+      let cachedRecord = this.customFieldCache.get(cacheKey);
+
+      if (!cachedRecord) {
+        // If someone is already creating this value, wait for them
+        if (!this.processingCustomFields.has(cacheKey)) {
+          const processingPromise = (async () => {
+            const existing = await this.bulkimportService.getDataByValue(valueKey, collection,row,fieldName);
+            if (existing && existing.length > 0) return existing[0];
+
+            const created = await this.bulkimportService.createCustomField(valueKey, collection, row,fieldName);
+            if (created && created.id) {
+              this.customFieldCache.set(cacheKey, created);
+              this.processingCustomFields.delete(cacheKey);
+              return created;
+            } else {
+              this.processingCustomFields.delete(cacheKey);
+              return null;
+            }
+          })();
+
+          this.processingCustomFields.set(cacheKey, processingPromise);
+        }
+
+        cachedRecord = await this.processingCustomFields.get(cacheKey);
+        if (cachedRecord) {
+          this.customFieldCache.set(cacheKey, cachedRecord);
+        } else {
+        //  rowMappedData[fieldName + "_Exist"] = false;
+          rowMappedData[fieldName] = null;
+          continue;
+        }
+      }
+
+    //  rowMappedData[fieldName + "_Exist"] = true;
+      rowMappedData[fieldName] = validationRule.saveAsId === true ? cachedRecord.id : valueKey;
+    }
+
+    // Handle normal FK lookup
+    else if (validationRule?.saveAsId === true  && value && validationRule?.dataType!='Array' ) {
+      rowMappedData[fieldName] = await this.getCachedId(value?.toString().trim().toLowerCase(), validationFieldType, this.data.pageName);
+    }
+
+    // Regular fields
+    else {
+      rowMappedData[fieldName] = value ?? null;
+    }
+  }  
+
+  return rowMappedData;
+}
+
+
+  async getCachedId(value: string, type: any, pageName: string) {
+    const key = `${type?.collectionRef}:${value}`;
+    if (this.idCache.has(key)) return this.idCache.get(key);
+  
+    const id = await this.bulkimportService.getIdByValue(value?.toString().toLowerCase(), type, pageName);
+    this.idCache.set(key, id);
+    return id;
+  }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+}

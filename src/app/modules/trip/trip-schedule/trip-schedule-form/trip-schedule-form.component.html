@@ -1,0 +1,1274 @@
+<div class="create-dialog-box scrollable-dialog">
+  <div class="heading-title d-flex align-items-center justify-content-space-between">
+    <!-- <h4 class="mb-0">Add/Edit Trip Schedule</h4> -->
+    <h4 class="mb-0">{{pageTitle}}</h4>
+    <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+      <i class="flaticon-close"></i>
+    </button>
+  </div>
+
+  <form *ngIf="!showLoader; else loader" [formGroup]="tripScheduleForm">
+
+    <div class="row d-flex justify-content-end mb-2">
+      <div class="col-lg-4 col-md-4 col-sm-1 vehicleCard" *ngIf="pageTitle =='Plan Trip'">
+        <app-vehicle-card [action]="action" [selectedVehicle]="selectedVehicle"
+          (vehicleSelected)="selectVehicle($event)" (vehicleDeselected)="deSelectVehicle($event)"
+          (filterApplied)="onFilterApplied($event)" (inputFocus)="onInputFocus($event)"
+          (inputBlur)="onInputBlur($event)">
+        </app-vehicle-card>
+      </div>
+      <div class="col-lg-4 col-md-4 col-sm-1 vehicleCard" *ngIf="pageTitle==='Add Trip'">
+        <app-vehicle-card [action]="action" [selectedVehicle]="selectedVehicle" [vehicleList]="AvailableVehicles"
+          (vehicleSelected)="selectVehicle($event)" (vehicleDeselected)="deSelectVehicle($event)"
+          (filterApplied)="onFilterApplied($event)" (inputFocus)="onInputFocus($event)"
+          (inputBlur)="onInputBlur($event)">
+        </app-vehicle-card>
+      </div>
+      <!-- class="d-flex align-items-center flex-wrap default-btn tagus small me-3" -->
+      <div class="col-lg-4 col-md-4 col-sm-1 text-end">
+        <button class="select-btn me-3" type="button" mat-flat-button (click)="openTripPopup()">
+          <i class="ri-map-pin-line mt--3px mr-5px"></i>Copy Trip
+        </button>
+        <button class="select-btn" type="button" mat-flat-button (click)="openRoutePopup()">
+          <i class="ri-route-line mt--3px mr-5px"></i>Copy Route
+        </button>
+      </div>
+    </div>
+
+    <mat-divider></mat-divider>
+    <div class="container general-information m-10">
+      <div class="general-information-header">
+        <h5>General Information</h5>
+      </div>
+      <div class="row mt-15px">
+        <div class="col-9">
+          <div class="row">
+            <div
+              [ngClass]="(this.tripType === 'tripCompleted') ? 'col-2' : (this.tripType === 'tripActual' ? 'col-3' : 'col-4')">
+              <div class="form-field-wrap">
+                <label>Trip Id</label>
+                <div class="input-control">
+                  <i><span class="material-symbols-outlined">credit_card</span></i>
+                  <input matInput class="disabled-input" placeholder="Enter Trip Id" formControlName="tripId"
+                    [disabled]="true" readonly />
+                </div>
+              </div>
+            </div>
+            <div [ngClass]="this?.tripType==='tripActual'||this?.tripType==='tripCompleted'? 'col-3':'col-4'">
+              <div class="form-field-wrap">
+                <label>Trip Title <span class="text-red">*</span></label>
+                <div class="input-control">
+                  <i><span class="material-symbols-outlined">credit_card</span></i>
+                  <input required matInput placeholder="Enter Title" formControlName="title" />
+                </div>
+                <div *ngIf=" tripScheduleForm && tripScheduleForm?.get('title')?.hasError('required') &&
+                    tripScheduleForm?.get('title')?.touched
+                  ">
+                  {{ 'Title is required' }}</div>
+              </div>
+            </div>
+            <div [ngClass]="this?.tripType==='tripActual'||this?.tripType==='tripCompleted'? 'col-3':'col-4'">
+              <!-- <div class="form-field-wrap">
+                <label>Select Driver</label>
+                <div class="input-control">
+                  <i><span class="material-symbols-outlined">interactive_space</span></i>
+                  <mat-select formControlName="driverId" required (closed)="onDropdownClosed()">
+                    <mat-option *ngFor="let element of tempDriverList" [value]="element.id">
+                      <div class="best-selling-products-table table-responsive">
+                        <span class="title-emp"> {{ element.name }} </span>
+                      </div>
+                    </mat-option>
+                  </mat-select>
+                </div>
+              </div> -->
+              <div class="form-field-wrap">
+                <label>Select Driver <span class="text-red">*</span></label>
+                <div class="input-control">
+                  <i><span class="material-symbols-outlined">interactive_space</span></i>
+                  <input type="text" placeholder="Select Driver" formControlName="driverId" [matAutocomplete]="auto"
+                    class="example-input">
+                  <mat-autocomplete #auto="matAutocomplete">
+                    <ng-container *ngFor="let item of tempDriverList">
+                      <!-- <mat-option [value]="item['id']">{{item['value']}}</mat-option> -->
+                      <mat-option [value]="item['name']">{{item['name']}}</mat-option>
+                    </ng-container>
+                  </mat-autocomplete>
+                </div>
+                <!-- <div *ngIf="checkInvalidCategory(tripScheduleForm.controls['driverId']?.value,modelData)"> -->
+                <div *ngIf="checkInvalidCategory(tripScheduleForm.controls['driverId']?.value,tempDriverList)">
+                  <span class="text-red">'Invalid Driver. Please choose from the options.</span>
+                </div>
+                <mat-error *ngIf="
+            this.tripScheduleForm && this.tripScheduleForm.get('driverId')?.hasError('required') &&
+            this.tripScheduleForm.get('driverId')?.touched
+            ">
+                  {{ 'Driver is Required' }}</mat-error>
+              </div>
+            </div>
+            <div [ngClass]="this.tripType==='tripActual' ? 'col-3':'col-2'"
+              *ngIf="this.tripType==='tripActual' || this.tripType==='tripCompleted' ">
+              <app-odometer [vehicleList]="vehicleList" [requiredLabel]='getOdometerLable()'
+                [Title]='startTripOdometerTitle'
+                [ngClass]="!selectedVehicle || this.tripType==='tripCompleted' ? 'disabled-input':''" [form]=""
+                [vehicleNo]="this.selectedVehicleId" [fuelDate]="tripScheduleForm.controls['startDate'].value"
+                [control]="tripStartOdometerReading"></app-odometer>
+            </div>
+            <div [ngClass]="this.tripType==='tripActual' ? 'col-3':'col-2'" *ngIf="this.tripType==='tripCompleted' ">
+              <app-odometer [vehicleList]="vehicleList" [requiredLabel]='false' [Title]='endTripOdometerTitle'
+                [ngClass]="!selectedVehicle || this.tripType==='tripCompleted' ? 'disabled-input':''" [form]=""
+                [vehicleNo]="this.selectedVehicleId" [fuelDate]="tripScheduleForm.controls['endDate'].value"
+                [control]="tripEndOdometerReading"></app-odometer>
+            </div>
+            <div class="col-3">
+              <div class="form-field-wrap">
+                <label>Start Date <span class="text-red">*</span></label>
+                <div class="input-control">
+                  <!-- <i><span class="material-symbols-outlined">date_range</span></i>
+                  <input matInput required *ngIf="action !== 'create' " formControlName="" [matDatepicker]="dp1"
+                  [max]="today" />
+                  <input matInput required *ngIf="action === 'create'" formControlName="startDate" [matDatepicker]="dp1"
+                    [min]="fiftyYearsAgo" [max]="today" />
+                  <mat-datepicker-toggle matSuffix [for]="dp1"></mat-datepicker-toggle>
+                  <mat-datepicker #dp1 startView="multi-year" panelClass="example-month-picker">
+                  </mat-datepicker> -->
+
+                  <i><span class="material-symbols-outlined">date_range</span></i>
+                  <input *ngIf="action !== 'create' " [matDatepicker]="dp1"
+                    [ngClass]="this.tripType==='tripActual'? 'disabled-input':''" formControlName="startDate"
+                    placeholder="dd/mm/yyyy" (click)="dp1.open()" [max]="today">
+                  <input matInput required *ngIf="action === 'create'" formControlName="startDate"
+                    placeholder="dd/mm/yyyy" [matDatepicker]="dp1" (click)="dp1.open()" />
+                  <!-- [max]="today" -->
+                  <mat-datepicker #dp1></mat-datepicker>
+
+                </div>
+
+                <mat-error *ngIf="
+                        this.tripScheduleForm && tripScheduleForm.get('startDate')?.hasError('pattern') &&
+                        tripScheduleForm.get('startDate')?.touched
+                      ">
+                  {{ 'Start Date is Invalid' }}</mat-error>
+              </div>
+            </div>
+            <div class="col-3">
+              <div class="form-field-wrap">
+                <label>Start Time <span class="text-red">*</span></label>
+                <div class="input-control">
+                  <input matInput formControlName="startTime"
+                    [ngClass]="this.tripType==='tripActual'? 'disabled-input':''" [ngxMatTimepicker]="pickerA" readonly
+                    [format]="24" />
+                  <mat-icon matSuffix (click)="pickerA.open()">watch_later</mat-icon>
+                </div>
+                <ngx-mat-timepicker #pickerA></ngx-mat-timepicker>
+                <mat-error *ngIf="tripScheduleForm &&  tripScheduleForm.get('startTime')?.hasError('required')">
+                  Schedule Time is required
+                </mat-error>
+              </div>
+            </div>
+
+            <div class="col-3"
+              *ngIf="pageTitle!='Add Trip' || this.tripType==='tripCompleted' || this.tripType==='tripPlanned'">
+              <div class="form-field-wrap">
+                <label>End Date <span class="text-red">*</span></label>
+                <div class="input-control">
+                  <i><span class="material-symbols-outlined">date_range</span></i>
+                  <!-- <input matInput formControlName="endDate" [matDatepicker]="dp2" [min]="fiftyYearsAgo" required />
+                  <mat-datepicker-toggle matSuffix [for]="dp2"></mat-datepicker-toggle>
+                  <mat-datepicker #dp2 startView="multi-year" panelClass="example-month-picker"></mat-datepicker> -->
+
+                  <input [matDatepicker]="dp2" formControlName="endDate" placeholder="dd/mm/yyyy" (click)="dp2.open()"
+                    [min]="fiftyYearsAgo" [ngClass]="this.pageTitle==='Add Trip'? 'disabled-input':''">
+                  <mat-datepicker #dp2></mat-datepicker>
+                </div>
+                <mat-error
+                  *ngIf="tripScheduleForm &&  tripScheduleForm.get('endDate')?.hasError('pattern') && tripScheduleForm.get('endDate')?.touched">
+                  End Date is Invalid
+                </mat-error>
+                <mat-error *ngIf="tripScheduleForm &&  tripScheduleForm.hasError('dateInvalid')">
+                  End Date & Time should not be earlier than Start Date & Time
+                </mat-error>
+              </div>
+            </div>
+
+            <div class="col-3"
+              *ngIf="pageTitle!=='Add Trip' || this.tripType==='tripCompleted' || this.tripType==='tripPlanned'">
+              <div class="form-field-wrap">
+                <label>End Time <span class="text-red">*</span></label>
+                <div class="input-control">
+                  <input matInput formControlName="endTime" [ngxMatTimepicker]="pickerB" readonly [format]="24"
+                    [ngClass]="this.pageTitle==='Add Trip'? 'disabled-input':''" />
+                  <mat-icon matSuffix (click)="pickerB.open()">watch_later</mat-icon>
+                </div>
+                <ngx-mat-timepicker #pickerB></ngx-mat-timepicker>
+              </div>
+              <mat-error *ngIf="tripScheduleForm &&  tripScheduleForm.get('endTime')?.hasError('required')">
+                End Time is required
+              </mat-error>
+              <mat-error *ngIf="tripScheduleForm &&  tripScheduleForm.hasError('dateInvalid')">
+                End Date & Time should not be earlier than Start Date & Time
+              </mat-error>
+            </div>
+            <!-- <div class="d-flex total-Km">
+              <p class="">
+                Total Running Km:{{getTotalKm()}}
+              </p>          
+            </div> -->
+            <div class="d-flex " *ngIf="this.tripType==='tripCompleted' ">
+              <p class="finance-label text-18px bg-trasparent ">Total Running Km:</p>
+              <div class="totalRunningKmValue">
+                {{getTotalKm()}} km
+              </div>
+            </div>
+          </div>
+        </div>
+
+
+        <div class="col-3">
+          <div class="form-field-wrap">
+            <label>Trip Notes</label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">credit_card</span></i>
+              <textarea class="address-area" matInput formControlName="notes" cols="50" rows="5"
+                placeholder="Enter Notes"></textarea>
+            </div>
+          </div>
+        </div>
+        <!-- <div class="col-lg-4 col-md-4 col-sm-1">
+        <div class="row">
+          <h5 *ngIf="
+            selectedVehicle === undefined || selectedVehicle === 'undefined'
+          ">
+            Select Vehicle
+          </h5>
+          <div class="col-lg-12 col-md-12 col-sm-12" *ngIf="
+            action !== 'view' &&  action !== 'edit'&&
+            (selectedVehicle === undefined || selectedVehicle === 'undefined')
+          ">
+            <div class="tagus-form-group">
+              <mat-form-field appearance="fill">
+                <i><span class="material-symbols-outlined">search</span></i>
+                <mat-label>Search vehicle</mat-label>
+                <input (keyup)="applyFilter($event, 'filterValue1')" matInput #filterValue1 #firstInput
+                  (focus)="onInputFocus('filterValue1')" (blur)="onInputBlur('filterValue1')"
+                  placeholder="Search vehicle"  [ngClass]="{ 'disabled-input': isFuelEntryDone  }" />
+              </mat-form-field>
+            </div>
+          </div>
+          <div class="col-lg-12 col-md-12 col-sm-12">
+            <mat-card class="mb-25 tagus-card" *ngIf="
+              tempVehicleList &&
+              tempVehicleList.length &&
+              action !== 'view' &&
+              (selectedVehicle === undefined ||
+                selectedVehicle === 'undefined')
+            ">
+              <mat-card-content>
+                <div class="best-selling-products-table table-responsive">
+                  <table class="table">
+                    <tbody  [ngClass]="{ 'disabled-input': isFuelEntryDone  }">
+                      <tr *ngFor="let element of tempVehicleList" class="clickable">
+                        <td class="gray-color" (click)="selectVehicle(element)">
+                          <a class="d-flex align-items-center main-color product-info">
+                            <img src="{{
+                              element.vehicleImg
+                                ? element.vehicleImg
+                                : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'
+                            }}" alt="vehicle" />
+                            <div class="title">
+                              <span>{{ element.numberPlate }}</span>
+                             {{ getValueById(element.makeListId,'vehicleMake') }} -
+                              {{ getValueById(element.driverId,'vehicleModel') }} - {{ element.yearOfManufacture }} 
+                            </div>
+                          </a>
+                        </td>
+                        <td (click)="selectVehicle(element)">Sudan</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </mat-card-content>
+            </mat-card>
+            <mat-card class="mb-25 tagus-card" *ngIf="
+              selectedVehicle !== undefined && selectedVehicle !== 'undefined'
+            ">
+              <mat-card-content>
+                <div class="best-selling-products-table table-responsive">
+                  <table class="table">
+                    <tbody  [ngClass]="{ 'disabled-input': isFuelEntryDone  }">
+                      <tr class="">
+                        <td class="gray-color">
+                          <a class="d-flex align-items-center main-color product-info img-icon">
+                            <img src="{{
+                              selectedVehicle.vehicleImg
+                                ? selectedVehicle.vehicleImg
+                                : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'
+                            }}" alt="product" />
+                            <div class="title option-list">
+                              <span>{{ selectedVehicle?.numberPlate }}</span>
+                              <p class="text-size">                             
+                                {{getValueById( selectedVehicle?.makeListId,'vehicleMake')}} -
+                                {{getValueById( selectedVehicle?.driverId,'vehicleModel')}}-
+                                {{ selectedVehicle?.yearOfManufacture }} 
+                              </p>
+                            </div>
+                          </a>
+                        </td>
+                        <td>
+                          <div class="action-icons" *ngIf="action !== 'view'">
+                            <i class="ri-close-circle-line" (click)="deSelectVehicle(selectedVehicle)"></i>
+                          </div>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </mat-card-content>
+            </mat-card>
+          </div>
+        </div>
+      </div> -->
+      </div>
+    </div>
+
+    <!-- <mat-divider class="mt-10 mb-10"></mat-divider> -->
+    <!-- <app-vms-map [routeInfoForm]="routeDetails"></app-vms-map> -->
+    <div *ngIf="isDataLoaded" class="m-10px border-t-b-1px">
+      <app-vms-map [routeInfoForm]="routeDetails"></app-vms-map>
+    </div>
+    <!-- <mat-divider class="mt-10 mb-10"></mat-divider> -->
+    <!-- <h5>Trip Details</h5> -->
+    <!-- <div class="">
+
+      <div class="col-lg-4 col-md-4 col-sm-4 tagus-form-group">
+        <mat-label>Details Type</mat-label>
+        <mat-radio-group aria-label="Select an option" formControlName="detailTypes" [value]="detailTypes">
+          <mat-radio-button id="radio_1" value="Passenger">Passenger</mat-radio-button>
+          <mat-radio-button id="radio_2" value="Cargo">Cargo</mat-radio-button>
+        </mat-radio-group>
+      </div>
+      <div>
+        <div *ngIf="tripScheduleForm.get('detailTypes')?.value == 'Passenger'">
+          <div class="row">
+            <h4>List of Passengers</h4>
+          </div>
+          <br />
+          <div>
+            <button type="button" (click)="openPassengerAddEditPopup(undefined, undefined)"
+              style="margin-bottom:10px;"><i class="ri-add-fill"></i> Add
+              Passenger</button>
+            <div style="text-align: right; font-weight: bold;">No Of Passengers: {{
+              passengerDetailDataSource.data.length }}</div>
+          </div>
+          <div class="container" *ngIf="passengerDetailDataSource.data.length > 0">
+            <table mat-table [dataSource]="passengerDetailDataSource" class="mat-elevation-z8">
+              <ng-container matColumnDef="passenegerName">
+                <th mat-header-cell *matHeaderCellDef>Passenger Name</th>
+                <td mat-cell *matCellDef="let element">{{element.passenegerName}}</td>
+                <td mat-footer-cell *matFooterCellDef></td>
+              </ng-container>
+
+              <ng-container matColumnDef="contactNo">
+                <th mat-header-cell *matHeaderCellDef>Contact No.</th>
+                <td mat-cell *matCellDef="let element">{{element.contactNo}}</td>
+                <td mat-footer-cell *matFooterCellDef></td>
+              </ng-container>
+
+              <ng-container matColumnDef="emailId">
+                <th mat-header-cell *matHeaderCellDef>Email</th>
+                <td mat-cell *matCellDef="let element">{{element.emailId}}</td>
+                <td mat-footer-cell *matFooterCellDef></td>
+              </ng-container>
+
+              <ng-container matColumnDef="pickUpLocation">
+                <th mat-header-cell *matHeaderCellDef>Pick Up Location</th>
+                <td mat-cell *matCellDef="let element">{{element.pickUpLocation}}</td>
+                <td mat-footer-cell *matFooterCellDef></td>
+              </ng-container>
+
+              <ng-container matColumnDef="dropOffLocation">
+                <th mat-header-cell *matHeaderCellDef>Drop Off Location</th>
+                <td mat-cell *matCellDef="let element">{{element.dropOffLocation}}</td>
+                <td mat-footer-cell *matFooterCellDef></td>
+              </ng-container>
+
+              <ng-container matColumnDef="charges">
+                <th mat-header-cell *matHeaderCellDef>Charges</th>
+                <td mat-cell *matCellDef="let element">{{element.charges}}</td>
+                <td mat-footer-cell *matFooterCellDef class="total-cell">
+                  Total Charges: <strong>{{getTotalCharges()}}</strong>
+                </td>
+              </ng-container>
+
+              <ng-container matColumnDef="actions">
+                <th mat-header-cell *matHeaderCellDef>Actions</th>
+                <td mat-cell *matCellDef="let element; let i = index">
+                  <div class="d-flex justify-content-space-between">
+                    <button mat-icon-button (click)="openPassengerAddEditPopup(element, i)">
+                      <mat-icon>edit</mat-icon>
+                    </button>
+                    <button mat-icon-button color="warn" (click)="deletePassenger(i)">
+                      <mat-icon>delete</mat-icon>
+                    </button>
+                  </div>
+                </td>
+                <td mat-footer-cell *matFooterCellDef></td>
+              </ng-container>
+
+              <tr mat-header-row *matHeaderRowDef="displayedColumnsForPassenger"></tr>
+              <tr mat-row *matRowDef="let row; columns: displayedColumnsForPassenger;"></tr>
+              <tr mat-footer-row *matFooterRowDef="displayedColumnsForPassenger"></tr>
+            </table>
+          </div>
+        </div>
+
+         <div *ngIf="tripScheduleForm.get('detailTypes')?.value == 'Cargo'">
+          <div class="row">
+            <h4>List of Cargos</h4>
+          </div>
+          <br />
+          <div>
+            <button type="button" (click)="openCargoAddEditPopup(undefined, undefined)" style="margin-bottom:10px;">
+              <i class="ri-add-fill"> </i> Add Cargo
+            </button>
+            <div style="text-align: right; font-weight: bold;">No Of Cargo: {{
+              cargoDetailDataSource.data.length }}</div>
+          </div>
+          <div class="container" *ngIf="cargoDetailDataSource.data.length > 0">
+            <table mat-table [dataSource]="cargoDetailDataSource" class="mat-elevation-z8">
+              <ng-container matColumnDef="consignorName">
+                <th mat-header-cell *matHeaderCellDef>Consignor Name</th>
+                <td mat-cell *matCellDef="let element">{{element.consignorName}}</td>
+                <td mat-footer-cell *matFooterCellDef></td>
+              </ng-container>
+
+              <ng-container matColumnDef="consignorContactNo">
+                <th mat-header-cell *matHeaderCellDef>Consignor Contact No.</th>
+                <td mat-cell *matCellDef="let element">{{element.consignorContactNo}}</td>
+                <td mat-footer-cell *matFooterCellDef></td>
+              </ng-container>
+
+              <ng-container matColumnDef="consigneeName">
+                <th mat-header-cell *matHeaderCellDef>Consignee Name</th>
+                <td mat-cell *matCellDef="let element">{{element.consigneeName}}</td>
+                <td mat-footer-cell *matFooterCellDef></td>
+              </ng-container>
+
+              <ng-container matColumnDef="consigneeContactNo">
+                <th mat-header-cell *matHeaderCellDef>Consignee Contact No.</th>
+                <td mat-cell *matCellDef="let element">{{element.consigneeContactNo}}</td>
+                <td mat-footer-cell *matFooterCellDef></td>
+              </ng-container>
+
+              <ng-container matColumnDef="cargoDescription">
+                <th mat-header-cell *matHeaderCellDef>Cargo Description</th>
+                <td mat-cell *matCellDef="let element">{{element.cargoDescription}}</td>
+                <td mat-footer-cell *matFooterCellDef></td>
+              </ng-container>
+
+              <ng-container matColumnDef="weight">
+                <th mat-header-cell *matHeaderCellDef>Weight</th>
+                <td mat-cell *matCellDef="let element">{{element.weight}}</td>
+                <td mat-footer-cell *matFooterCellDef></td>
+              </ng-container>
+
+              <ng-container matColumnDef="cargoPickUpLocation">
+                <th mat-header-cell *matHeaderCellDef>Pick Up Location</th>
+                <td mat-cell *matCellDef="let element">{{element.cargoPickUpLocation}}</td>
+                <td mat-footer-cell *matFooterCellDef></td>
+              </ng-container>
+
+              <ng-container matColumnDef="cargoDropOffLocation">
+                <th mat-header-cell *matHeaderCellDef>Drop Off Location</th>
+                <td mat-cell *matCellDef="let element">{{element.cargoDropOffLocation}}</td>
+                <td mat-footer-cell *matFooterCellDef></td>
+              </ng-container>
+
+              <ng-container matColumnDef="cargoCharges">
+                <th mat-header-cell *matHeaderCellDef>Charges</th>
+                <td mat-cell *matCellDef="let element">{{element.cargoCharges}}</td>
+                <td mat-footer-cell *matFooterCellDef class="total-cell">
+                  Total Charges: <strong>{{getTotalCargoCharges()}}</strong>
+                </td>
+              </ng-container>
+
+              <ng-container matColumnDef="actions">
+                <th mat-header-cell *matHeaderCellDef>Actions</th>
+                <td mat-cell *matCellDef="let element; let i = index">
+                  <div class="d-flex justify-content-space-between">
+                    <button mat-icon-button (click)="openCargoAddEditPopup(element, i)">
+                      <mat-icon>edit</mat-icon>
+                    </button>
+                    <button mat-icon-button color="warn" (click)="deleteCargo(i)">
+                      <mat-icon>delete</mat-icon>
+                    </button>
+                  </div>
+                </td>
+                <td mat-footer-cell *matFooterCellDef></td>
+              </ng-container>
+
+              <tr mat-header-row *matHeaderRowDef="displayedColumnsForCargo"></tr>
+              <tr mat-row *matRowDef="let row; columns: displayedColumnsForCargo;"></tr>
+              <tr mat-footer-row
+                *matFooterRowDef="['consignorName', 'consignorContactNo', 'consigneeName', 'consigneeContactNo', 'cargoDescription', 'weight', 'cargoPickUpLocation', 'cargoDropOffLocation', 'cargoCharges', 'actions']">
+              </tr>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div> -->
+
+
+    <mat-accordion class="mt-10 mb-10">
+      <mat-expansion-panel class="mt-15px">
+        <mat-expansion-panel-header (click)="togglePanel()">
+          <mat-panel-title>
+            <h5>Trip Details</h5>
+          </mat-panel-title>
+          <mat-panel-description>
+          </mat-panel-description>
+        </mat-expansion-panel-header>
+
+        <div class="row mb-3">
+          <div class="d-flex details-type">
+
+            <div class="col-lg-6 col-md-4-sol-sm-12">
+              <mat-label class="radio-label">Details Type</mat-label>
+              <mat-radio-group aria-label="Select an option" formControlName="detailTypes" [value]="detailTypes">
+                <mat-radio-button id="radio_1" value="Passenger" class="radio-label">Passenger</mat-radio-button>
+                <mat-radio-button id="radio_2" value="Cargo" class="radio-label">Cargo</mat-radio-button>
+              </mat-radio-group>
+            </div>
+            <div class="col-lg-6 col-md-4-sol-sm-12 d-flex justify-content-end">
+              <ng-container *ngIf="tripScheduleForm.get('detailTypes')?.value == 'Passenger'">
+                <button type="button" (click)="openPassengerAddEditPopup(undefined, undefined)" class="add-btn"
+                  style="margin-bottom:10px;"><i class="ri-add-fill"></i> Add Passenger</button>
+              </ng-container>
+
+              <ng-container *ngIf="tripScheduleForm.get('detailTypes')?.value == 'Cargo'">
+                <button class="add-btn" type="button" (click)="openCargoAddEditPopup(undefined, undefined)"
+                  style="margin-bottom:10px;">
+                  <i class="ri-add-fill"> </i> Add Cargo
+                </button>
+              </ng-container>
+            </div>
+          </div>
+
+          <ng-container *ngIf="tripScheduleForm.get('detailTypes')?.value == 'Passenger'">
+            <div class="col-12 mb-2">
+              <h4 class="list-header">List of Passengers</h4>
+            </div>
+
+            <div class="col-12">
+              <ng-container *ngIf="passengerDetailDataSource.data.length > 0">
+                <!-- <table mat-table [dataSource]="passengerDetailDataSource" class="mat-elevation-z8">
+                  <ng-container matColumnDef="passenegerName" style="width: 20%;">
+                    <th mat-header-cell *matHeaderCellDef>Name</th>
+                    <td mat-cell *matCellDef="let element">{{element.passenegerName}}</td>
+                    <td mat-footer-cell *matFooterCellDef></td>
+                  </ng-container>
+
+                  <ng-container matColumnDef="contactNo" style="min-width: 25%;">
+                    <th mat-header-cell *matHeaderCellDef>Contact No.</th>
+                    <td mat-cell *matCellDef="let element">{{element.contactNo}}</td>
+                    <td mat-footer-cell *matFooterCellDef></td>
+                  </ng-container>
+
+                  <ng-container matColumnDef="emailId">
+                    <th mat-header-cell *matHeaderCellDef>Email</th>
+                    <td mat-cell *matCellDef="let element">{{element.emailId}}</td>
+                    <td mat-footer-cell *matFooterCellDef></td>
+                  </ng-container>
+
+                  <ng-container matColumnDef="pickUpLocation">
+                    <th mat-header-cell *matHeaderCellDef>Pick Up Location</th>
+                    <td mat-cell *matCellDef="let element">
+                      <p matTooltip="{{element.pickUpLocation}}">
+                        {{truncateTitle(element.pickUpLocation)}}
+                      </p>
+                    </td>
+                    <td mat-footer-cell *matFooterCellDef></td>
+                  </ng-container>
+
+                  <ng-container matColumnDef="dropOffLocation">
+                    <th mat-header-cell *matHeaderCellDef>Drop Off Location</th>
+                    <td mat-cell *matCellDef="let element">
+                      <p matTooltip="{{element.dropOffLocation}}">
+                        {{truncateTitle(element.dropOffLocation)}}
+                      </p>
+                    </td>
+                    <td mat-footer-cell *matFooterCellDef class="text-center text-soft-success bg-trasparent">
+                      <strong>
+                        Total
+                      </strong>
+                    </td>
+
+                  </ng-container>
+
+                  <ng-container matColumnDef="charges">
+                    <th mat-header-cell *matHeaderCellDef class="text-center">Charges</th>
+                    <td mat-cell *matCellDef="let element" class="text-center">{{element.charges}}</td>
+                    <td mat-footer-cell *matFooterCellDef class="text-center text-soft-success bg-trasparent">
+                      <strong>{{getTotalCharges()}}</strong>
+                    </td>
+
+
+                  </ng-container>
+
+                  <ng-container matColumnDef="actions">
+                    <th mat-header-cell *matHeaderCellDef>Actions</th>
+                    <td mat-cell *matCellDef="let element; let i = index">
+                      <div class="d-flex justify-content-center ">
+                      
+                        <button (click)="openPassengerAddEditPopup(element, i)" class="action-btns">
+                          <mat-icon>edit</mat-icon>
+                        </button>
+                        <button mat-icon-button color="warn" (click)="deletePassenger(i)" class="action-btns">
+                          <mat-icon>delete</mat-icon>
+                        </button>
+                      </div>
+                    </td>
+                    <td mat-footer-cell *matFooterCellDef></td>
+
+                  </ng-container>
+
+                  <tr mat-header-row *matHeaderRowDef="displayedColumnsForPassenger"></tr>
+                  <tr mat-row *matRowDef="let row; columns: displayedColumnsForPassenger;"></tr>
+                  <tr mat-footer-row *matFooterRowDef="displayedColumnsForPassenger"></tr>
+                </table> -->
+
+                <table mat-table [dataSource]="passengerDetailDataSource" class="mat-elevation-z8">
+                  <!-- Passenger Name Column -->
+                  <ng-container matColumnDef="passenegerName" style="width: 100px;">
+                    <th mat-header-cell *matHeaderCellDef>Passenger Name</th>
+                    <td mat-cell *matCellDef="let element" class="font-600" matTooltip="{{element.passenegerName}}">
+                      <!-- {{element.passenegerName}} -->
+                      {{truncateTitle(element.passenegerName)}}
+                    </td>
+                    <td mat-footer-cell *matFooterCellDef class="text-center text-heraBlue border-none footer-cell">
+                      <strong>Number of Passengers : {{passengerDetailDataSource.data.length}}</strong>
+                    </td>
+
+                  </ng-container>
+
+                  <!-- Contact No Column -->
+                  <ng-container matColumnDef="contactNo" style="min-width: 25%;">
+                    <th mat-header-cell *matHeaderCellDef>Contact No.</th>
+                    <td mat-cell *matCellDef="let element" class="font-600">{{element.contactNo}}</td>
+                    <td mat-footer-cell *matFooterCellDef></td>
+                  </ng-container>
+
+                  <!-- Email Column -->
+                  <ng-container matColumnDef="emailId">
+                    <th mat-header-cell *matHeaderCellDef>Email</th>
+                    <td mat-cell *matCellDef="let element" class="font-600" matTooltip="{{element.emailId}}">
+                      <!-- {{element.emailId}} -->
+                      {{truncateTitle(element.emailId)}}
+                    </td>
+                    <td mat-footer-cell *matFooterCellDef></td>
+                  </ng-container>
+
+                  <!-- Pick Up Location Column -->
+                  <ng-container matColumnDef="pickUpLocation">
+                    <th mat-header-cell *matHeaderCellDef>Pick Up Location</th>
+                    <td mat-cell *matCellDef="let element" class="font-600">
+                      <p matTooltip="{{element.pickUpLocation}}" class="text-14px">
+                        {{truncateTitle(element.pickUpLocation)}}
+                      </p>
+                    </td>
+                    <td mat-footer-cell *matFooterCellDef></td>
+                  </ng-container>
+
+                  <!-- Drop Off Location Column -->
+                  <ng-container matColumnDef="dropOffLocation">
+                    <th mat-header-cell *matHeaderCellDef>Drop Off Location</th>
+                    <td mat-cell *matCellDef="let element" class="font-600">
+                      <p matTooltip="{{element.dropOffLocation}}" class="text-14px">
+                        {{truncateTitle(element.dropOffLocation)}}
+                      </p>
+                    </td>
+                    <td mat-footer-cell *matFooterCellDef
+                      class="text-center text-soft-success bg-trasparent border-none">
+                      <strong>Total</strong>
+                    </td>
+                  </ng-container>
+
+                  <!-- Charges Column -->
+                  <ng-container matColumnDef="charges">
+                    <th mat-header-cell *matHeaderCellDef class="text-center">Charges</th>
+                    <td mat-cell *matCellDef="let element" class="text-center" class="font-600">{{element.charges}}</td>
+                    <td mat-footer-cell *matFooterCellDef
+                      class="text-center text-soft-success bg-trasparent border-none">
+                      <strong>{{getTotalCharges()}}</strong>
+                    </td>
+                  </ng-container>
+
+                  <!-- Actions Column -->
+                  <ng-container matColumnDef="actions">
+                    <th mat-header-cell *matHeaderCellDef>Actions</th>
+                    <td mat-cell *matCellDef="let element; let i = index">
+                      <div class="d-flex justify-content-space-evenly specific-icon-container">
+                        <button class="action-btns">
+                          <mat-icon (click)="openPassengerAddEditPopup(element, i)">edit</mat-icon>
+                        </button>
+                        <button mat-icon-button color="warn" class="action-btns">
+                          <mat-icon (click)="deletePassenger(i)">delete</mat-icon>
+                        </button>
+                      </div>
+                    </td>
+                    <td mat-footer-cell *matFooterCellDef></td>
+                  </ng-container>
+
+                  <!-- Table Header Row -->
+                  <tr mat-header-row *matHeaderRowDef="displayedColumnsForPassenger"></tr>
+
+                  <!-- Table Data Row -->
+                  <tr mat-row *matRowDef="let row; columns: displayedColumnsForPassenger;"></tr>
+
+                  <!-- Table Footer Row -->
+                  <tr mat-footer-row *matFooterRowDef="displayedColumnsForPassenger"></tr>
+                </table>
+
+                <!-- <table mat-table #dataTable [dataSource]="passengerDetailDataSource" matSort cdkDropList
+                  cdkDropListOrientation="horizontal">
+                  <ng-container *ngFor="let column of columnConfigs" [matColumnDef]="column.columnDef">
+                    <th mat-header-cell cdkDrag *matHeaderCellDef mat-sort-header [disabled]="!column.sortable">
+                      <div class="header-cell-container">
+                        <div class="filter-container d-flex flex-column">
+                          {{ column.header }}
+                        </div>
+                      </div>
+                    </th>
+
+                    <td mat-cell *matCellDef="let element">
+                      <ng-container *ngIf="
+                      column.cell(element) !== 'undefined' &&
+                      column.cell(element) !== 'null' &&
+                      column.cell(element) !== 'Active' &&
+                      column.cell(element) !== 'Inactive'
+                    ">
+                        <span matTooltip="{{column.cell(element)}}">
+                          {{ column.cell(element)}}
+                        </span>
+                      </ng-container>
+
+                      <ng-container *ngIf="
+                      column.cell(element) === 'undefined' ||
+                      column.cell(element) === 'null'
+                    ">
+                        <p> </p>
+                      </ng-container>
+                    </td>
+                  </ng-container>
+
+                  <ng-container matColumnDef="action" stickyEnd>
+                    <th mat-header-cell *matHeaderCellDef aria-label="row actions">
+                      &nbsp;
+                    </th>
+                    <td mat-cell *matCellDef="let element">
+                      <button mat-icon-button (click)="openPassengerAddEditPopup(element, i)">
+                        <mat-icon>edit</mat-icon>
+                      </button>
+                      <button mat-icon-button color="warn" (click)="deletePassenger(i)">
+                        <mat-icon>delete</mat-icon>
+                      </button>
+                    </td>
+                  </ng-container>
+
+                  <tr mat-header-row *matHeaderRowDef="displayedColumnsForPassenger"></tr>
+                  <tr mat-row *matRowDef="let row; columns: displayedColumnsForPassenger"></tr>
+                </table> -->
+
+              </ng-container>
+            </div>
+          </ng-container>
+
+          <ng-container *ngIf="tripScheduleForm.get('detailTypes')?.value == 'Cargo'">
+            <div class="col-12 mb-2">
+              <h4 class="list-header">List of Cargo</h4>
+            </div>
+            <div class="col-12">
+              <ng-container *ngIf="cargoDetailDataSource.data.length > 0">
+
+                <table mat-table [dataSource]="cargoDetailDataSource" class="mat-elevation-z8">
+                  <ng-container matColumnDef="consignorName" style="width: 20%;">
+                    <th mat-header-cell *matHeaderCellDef>Consignor Name</th>
+                    <td mat-cell *matCellDef="let element" class="font-600" matTooltip="{{element.consignorName}}">
+                      {{truncateTitle(element.consignorName)}}
+                    </td>
+                    <td mat-footer-cell *matFooterCellDef class="text-center text-heraBlue border-none footer-cell">
+                      <strong>Number of Corgos : {{cargoDetailDataSource.data.length}}</strong>
+                    </td>
+
+                  </ng-container>
+
+                  <ng-container matColumnDef="consignorContactNo" style="min-width: 25%;">
+                    <th mat-header-cell *matHeaderCellDef>Consignor Contact No.</th>
+                    <td mat-cell *matCellDef="let element" class="font-600">{{element.consignorContactNo}}</td>
+                    <td mat-footer-cell *matFooterCellDef></td>
+                  </ng-container>
+                  <ng-container matColumnDef="consigneeName" style="width: 20%;">
+                    <th mat-header-cell *matHeaderCellDef>Consignee Name</th>
+                    <td mat-cell *matCellDef="let element" class="font-600" matTooltip="{{element.consigneeName}}">
+                      {{truncateTitle(element.consigneeName)}}
+                    </td>
+                    <td mat-footer-cell *matFooterCellDef></td>
+                  </ng-container>
+
+                  <ng-container matColumnDef="consigneeContactNo" style="min-width: 25%;">
+                    <th mat-header-cell *matHeaderCellDef>Consignee Contact No.</th>
+                    <td mat-cell *matCellDef="let element" class="font-600">{{element.consigneeContactNo}}</td>
+                    <td mat-footer-cell *matFooterCellDef></td>
+                  </ng-container>
+                  <ng-container matColumnDef="cargoPickUpLocation">
+                    <th mat-header-cell *matHeaderCellDef>Pick Up Location</th>
+                    <td mat-cell *matCellDef="let element" class="font-600">
+                      <p matTooltip="{{element.cargoPickUpLocation}}" class="text-14px">
+                        {{truncateTitle(element.cargoPickUpLocation)}}
+                      </p>
+                    </td>
+                    <td mat-footer-cell *matFooterCellDef></td>
+                  </ng-container>
+
+                  <ng-container matColumnDef="cargoDropOffLocation">
+                    <th mat-header-cell *matHeaderCellDef>Drop Off Location</th>
+                    <td mat-cell *matCellDef="let element" class="font-600">
+                      <p matTooltip="{{element.cargoDropOffLocation}}" class="text-14px">
+                        {{truncateTitle(element.cargoDropOffLocation)}}
+                      </p>
+                    </td>
+                    <td mat-footer-cell *matFooterCellDef
+                      class="text-center text-soft-success bg-trasparent border-none">
+                      <strong>Total</strong>
+                    </td>
+                  </ng-container>
+
+                  <ng-container matColumnDef="cargoCharges">
+                    <th mat-header-cell *matHeaderCellDef class="text-center">Charges</th>
+                    <td mat-cell *matCellDef="let element" class="text-center" class="font-600">{{element.cargoCharges}}
+                    </td>
+                    <td mat-footer-cell *matFooterCellDef
+                      class="text-center text-soft-success bg-trasparent border-none">
+                      <strong>{{getTotalCargoCharges()}}</strong>
+                    </td>
+                  </ng-container>
+                  <ng-container matColumnDef="cargoWeight">
+                    <th mat-header-cell *matHeaderCellDef class="text-center">Weight</th>
+                    <td mat-cell *matCellDef="let element" class="text-center" class="font-600">{{element.weight}}
+                    </td>
+                    <td mat-footer-cell *matFooterCellDef
+                      class="text-center text-soft-success bg-trasparent border-none">
+                      <strong>{{getTotalCargoCharges()}}</strong>
+                    </td>
+                  </ng-container>
+
+                  <ng-container matColumnDef="cargoDescription">
+                    <th mat-header-cell *matHeaderCellDef>Description</th>
+                    <td mat-cell *matCellDef="let element" class="font-600" matTooltip="{{element.cargoDescription}}">
+                      {{truncateTitle(element.cargoDescription)}}
+                    </td>
+                    <td mat-footer-cell *matFooterCellDef></td>
+                  </ng-container>
+
+                  <ng-container matColumnDef="actions">
+                    <th mat-header-cell *matHeaderCellDef>Actions</th>
+                    <td mat-cell *matCellDef="let element; let i = index">
+                      <div class="d-flex justify-content-space-evenly specific-icon-container">
+                        <button class="action-btns">
+                          <mat-icon (click)="openCargoAddEditPopup(element, i)">edit</mat-icon>
+                        </button>
+                        <button mat-icon-button color="warn" class="action-btns" (click)="deleteCargo(i)">
+                          <mat-icon >delete</mat-icon>
+                        </button>
+                      </div>
+                    </td>
+                    <td mat-footer-cell *matFooterCellDef></td>
+                  </ng-container>
+
+                  <tr mat-header-row *matHeaderRowDef="displayedColumnsForCargo"></tr>
+
+                  <tr mat-row *matRowDef="let row; columns: displayedColumnsForCargo;"></tr>
+
+                  <tr mat-footer-row *matFooterRowDef="displayedColumnsForCargo"></tr>
+                </table>
+
+              </ng-container>
+            </div>
+          </ng-container>
+
+        </div>
+      </mat-expansion-panel>
+    </mat-accordion>
+
+    <!-- <mat-divider class="mt-10 mb-10"></mat-divider> -->
+
+
+
+
+
+
+
+    <mat-accordion class="mt-10 mb-10">
+      <mat-expansion-panel class="mt-15px">
+        <mat-expansion-panel-header (click)="togglePanel()">
+          <mat-panel-title>
+            <h5>
+              Trip Financials
+            </h5>
+          </mat-panel-title>
+          <!-- <mat-panel-description>
+                This is a summary of the content
+              </mat-panel-description> -->
+        </mat-expansion-panel-header>
+        <div class="row">
+
+          <section class="m-10px-30px">
+            <!-- <div class="d-flex justify-content-space-between" style="margin-bottom: 5px;">
+              <h4>Trip Financials</h4>
+            </div> -->
+            <div class="row w-60p">
+              <!-- <div class="col-lg-4 col-md-4 col-sm-6">
+                <div class="tagus-form-group">
+                  <mat-form-field appearance="fill">
+                    <i><span class="material-symbols-outlined">credit_card</span></i>
+                    <mat-label>Expected Trip Earning</mat-label>
+                    <input matInput placeholder="Expected Earnings" formControlName="expectedEarning" type="number" />
+                    <mat-error
+                      *ngIf="tripScheduleForm.get('expectedEarning')?.hasError('required') && tripScheduleForm.get('expectedEarning')?.touched">
+                      {{ 'Expected Earning is required' }}
+                    </mat-error>
+                  </mat-form-field>
+                </div>
+              </div> -->
+              <div class="d-flex justify-content-space-between">
+                <p class="finance-label text-18px bg-trasparent text-soft-success">Total Earnings</p>
+                <div class="pr-37px">
+                  <input matInput placeholder="0" formControlName="expectedEarning" type="number"
+                    class="finance-input2 text-15px text-soft-success bg-trasparent" />
+                  <mat-error
+                    *ngIf="tripScheduleForm &&  tripScheduleForm.get('expectedEarning')?.hasError('required') && tripScheduleForm.get('expectedEarning')?.touched">
+                    {{ 'Expected Earning is required' }}
+                  </mat-error>
+                </div>
+              </div>
+              <div [formGroup]="fixedExpense">
+                <!-- <div class="row g-10px"> -->
+                <div class="row">
+                  <div class="col-lg-3 col-md-3 col-sm-3">
+                    <p *ngIf="this.tripType==='tripActual'||this.tripType==='tripCompleted'">
+                      <!-- <a [routerLink]="['/fuel-entry']"  routerLinkActive="active">Add Fuel Entry</a> -->
+                      <!-- <button type="button" (click)="openCreateFormDialog('200ms', '100ms')" 
+              style="margin-bottom:10px;"><i class="ri-add-fill"></i> Add Fuel Entry</button> -->
+                      <a *ngIf=!this.fuelEntryId style="color: blue;" (click)="openCreateFormDialog('200ms', '100ms' )"
+                        routerLinkActive="active">Add Fuel Entry</a>
+                      <a *ngIf=this.fuelEntryId style="color: blue;"
+                        (click)=" openEditFormDialog('200ms', '100ms',this.fuelEntryId)"
+                        routerLinkActive="active">Update
+                        Fuel
+                        Entry</a>
+
+                    </p>
+                  </div>
+                  <!-- <div class="col-lg-3 col-md-3 col-sm-3"> -->
+                  <div>
+                    <div class="d-flex justify-content-space-between g-10px">
+                      <!-- <mat-form-field appearance="fill"> -->
+                      <p class="finance-label text-15px">Fuel Cost</p>
+
+                      <div class="pr-37px">
+                        <!-- <i><span class="material-symbols-outlined">credit_card</span></i> -->
+                        <!-- <mat-label>Fuel Cost</mat-label> -->
+                        <input matInput formControlName="fuelCost" type="number" placeholder="0"
+                          class="finance-input2" [disabled]="isFuelEntryDone"
+                          [ngClass]="{ 'disabled-input': isFuelEntryDone  }" [readonly]="isFuelEntryDone" />
+                        <mat-error
+                          *ngIf="tripScheduleForm &&  fixedExpense.get('fuelCost')?.hasError('required') && fixedExpense.get('fuelCost')?.touched">
+                          {{ 'fuelCost is required' }}
+                        </mat-error>
+                      </div>
+
+                    </div>
+                  </div>
+                  <!-- <div class="col-lg-3 col-md-3 col-sm-3"> -->
+                  <div>
+                    <!-- <div class="tagus-form-group"> -->
+                    <div class="d-flex justify-content-space-between">
+                      <p class="finance-label text-15px">Toll Charges</p>
+                      <!-- <mat-form-field appearance="fill"> -->
+                      <div class="pr-37px">
+                        <!-- <i><span class="material-symbols-outlined">credit_card</span></i> -->
+                        <!-- <mat-label>Toll Charges</mat-label> -->
+                        <input matInput formControlName="tollCharge" type="number" placeholder="0"
+                          class="finance-input2" />
+                        <mat-error
+                          *ngIf="tripScheduleForm &&  fixedExpense.get('tollCharge')?.hasError('required') && fixedExpense.get('tollCharge')?.touched">
+                          {{ 'tollCharge is required' }}
+                        </mat-error>
+                      </div>
+                    </div>
+                  </div>
+                  <!-- <div class="col-lg-3 col-md-3 col-sm-3"> -->
+                  <div>
+                    <!-- <div class="tagus-form-group"> -->
+                    <div class="d-flex justify-content-space-between">
+                      <!-- <mat-form-field appearance="fill"> -->
+                      <p class="finance-label text-15px">Driver Incentives</p>
+                      <div class="pr-37px">
+                        <!-- <i><span class="material-symbols-outlined">credit_card</span></i> -->
+                        <!-- <mat-label>Driver Salary</mat-label> -->
+                        <input matInput formControlName="driverSalary" type="number" placeholder="0"
+                          class="finance-input2" />
+                        <mat-error
+                          *ngIf="tripScheduleForm &&  fixedExpense.get('driverSalary')?.hasError('required') && fixedExpense.get('driverSalary')?.touched">
+                          {{ 'fieldValue is required' }}
+                        </mat-error>
+                      </div>
+                    </div>
+                  </div>
+
+
+
+                </div>
+
+              </div>
+              <div formArrayName="expenseFieldDetails">
+                <div *ngFor="let item of expenseFieldDetails.controls;let i = index" [formGroupName]="i">
+                  <div>
+                    <!-- <div class="tagus-form-group"> -->
+                    <div class="d-flex justify-content-space-between">
+                      <!-- <mat-form-field appearance="fill"> -->
+                      <p class="finance-label text-15px">{{item.get('fieldLabel')?.value}}</p>
+                      <div class="d-flex g-10px">
+                        <div>
+                          <!-- <i><span class="material-symbols-outlined">credit_card</span></i> -->
+                          <!-- <mat-label>Driver Salary</mat-label> -->
+                          <input matInput type="number" placeholder="0" formControlName="fieldValue"
+                            class="finance-input2" />
+
+                          <mat-error
+                            *ngIf="tripScheduleForm &&  item.get('fieldValue')?.hasError('required') && item.get('fieldValue')?.touched">
+                            {{ 'fieldValue is required' }}
+                          </mat-error>
+                        </div>
+                        <!-- <div>
+                        <button (click)="removeFieldSet(i)" class="add-cat-btn"><i
+                            class="ri-close-line"></i></button>
+                      </div> -->
+                        <div class="col-lg-1 col-md-1 col-sm-1 mb-2 add-stop-container">
+                          <button (click)="removeFieldSet(i)"><i style="top: 4px !important;left:-1px !important"
+                              class="ri-close-line"></i></button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+
+            </div>
+
+
+            <!-- <div class="d-flex justify-content-space-between" style="margin-bottom: 5px;">
+              <h5>Fixed Trip Expenses</h5>
+            </div> -->
+
+          </section>
+          <div class="d-flex justify-content-space-between w-60p">
+            <div class="d-flex justify-content-space-between w-60p pl-15px">
+              <div class="d-flex justify-content-space-evenly">
+                <p class="finance-label text-15px">Add Other Expenses</p>
+                <div class="col-lg-8 col-md-6 col-sm-6" style="margin-top: -10px;">
+                  <!-- <div class="form-field-wrap">
+                     <div class="input-control">
+                      <i><span class="material-symbols-outlined">settings</span></i>
+                      <input type="text" placeholder="Select Category" formControlName="fieldLabel"
+                        [matAutocomplete]="auto2" class="example-input">
+                      <mat-autocomplete #auto2="matAutocomplete" (optionSelected)="addFieldSet($event)">
+                        <ng-container *ngFor="let item of expenseCategories">
+                          <mat-option [value]="item?.category">{{item?.category}}</mat-option>
+                        </ng-container>
+                      </mat-autocomplete>
+                    </div>
+                  </div> -->
+                  <div class="form-field-wrap">
+                    <!-- <label class="employe-label" for="">Add Other Expenses <span class="text-red">*</span></label> -->
+                    <!-- <div class="input-control select-from-input">
+                      <i><span class="material-symbols-outlined">category</span></i>
+                      <select class="form-select" formControlName="category" aria-label="Default select example" (change)="AddNewOption($event)">
+                        <option value="Vehicle Category">Add New Option</option>
+                        <option value="Manage Vehicle Type">Manage Body Type</option>
+                        <option *ngFor="let item of vtmService.vehicleCategories$ | async" [value]="item['value']">
+                          {{item['value']}}</option>
+                      </select>
+                    </div> -->
+                    <ng-container *ngIf="expenseCategories">
+                      <app-add-manage-option #firstInput [departmentOptions]="expenseCategories" [action]='action'
+                        [iconName]="'category'" [addOptionText]="'Expense Category'"
+                        [addOptionButtonText1]="'Add Expense Category'"
+                        [addOptionButtonText2]="'Manage Expense Category'"
+                        [collectionNameOption]="'tripFinancialCategories'" [control]="otherExpense"
+                        (optionId)="addFieldSet($event)" [canDelete]="data.canDelete"
+                        [focusElement]="'focus'"></app-add-manage-option>
+                    </ng-container>
+
+                    <!-- Display validation message if 'category' is required and has been touched -->
+                    <!-- <div *ngIf="checkInvalidCategory(vtmForm.controls['categoryId']?.value,vehicleCategory,vtmForm.controls['categoryId'])">
+                      <span class="text-red">'Invalid Category. Please choose from the options.</span>
+                    </div>
+                    <div *ngIf="vtmForm.controls['categoryId'].hasError('required') && vtmForm.controls['categoryId'].touched">
+                      <span class="text-red">Vehicle category is required</span>
+                    </div> -->
+                  </div>
+                </div>
+                <!-- <div class="col-lg-1 col-md-1 col-sm-1 mb-2 add-stop-container">
+                 <button (click)="openAddExpenseCategoryPopup()"><i style="top: 4px !important;left:-1px !important"
+                      class="ri-add-fill"></i></button>
+                </div> -->
+              </div>
+
+              <!-- <div class="d-flex">
+                <p>Add Other Expenses</p>
+                <button class="add-cat-btn" (click)="addFieldSet()"><i class="ri-add-fill"></i></button>
+              </div> -->
+              <!-- <div>
+                <button (click)="openAddExpenseCategoryPopup()"><i class="ri-add-fill"></i>Add Expense Category</button>
+              </div> -->
+            </div>
+            <div class="d-flex flex-column">
+
+              <div class="hr-line">
+                <!-- <hr /> -->
+              </div>
+              <div class="d-flex total-exp">
+                <p class="">
+                  Total Expenses :
+                </p>
+                <input class="border-none total-expenses" matInput placeholder="Total Trip Expense"
+                  formControlName="totalTripExpense" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- <div formArrayName="expenseFieldDetails">
+          <div *ngFor="let expenseFieldForm of expenseFieldDetails.controls; let i = index" [formGroupName]="i"
+            class="row">
+            <div class="col-lg-4 col-md-4 col-sm-6">
+              <div class="tagus-form-group">
+                <mat-form-field appearance="fill">
+                  <i class="ri-list-check"></i>
+                  <mat-label>Expense Category</mat-label>
+                  <mat-select formControlName="fieldLabel">
+                    <mat-option *ngFor="let expenseCategory of expenseCategories" [value]="expenseCategory">
+                      {{ expenseCategory }}
+                    </mat-option>
+                  </mat-select>
+                </mat-form-field>
+              </div>
+            </div>
+            <div class="col-lg-4 col-md-4 col-sm-6">
+              <div class="tagus-form-group">
+                <mat-form-field appearance="fill" class="without-icon">
+                  <i><span class="material-symbols-outlined">credit_card</span></i>
+                  <mat-label>{{ expenseFieldForm.get('fieldLabel')?.value }}</mat-label>
+                  <input required matInput placeholder="Enter {{ expenseFieldForm.get('fieldLabel')?.value }}"
+                    formControlName="fieldValue" type="number" />
+                  <mat-error
+                    *ngIf="expenseFieldForm.get('fieldValue')?.hasError('required') && tripScheduleForm.get('fieldValue')?.touched">
+                    {{ 'fieldValue is required' }}
+                  </mat-error>
+                </mat-form-field>
+              </div>
+            </div>
+            <div class="col-lg-1 col-md-1 col-sm-1">
+              <button (click)="removeFieldSet(i)"><i class="ri-close-line"></i>Delete</button>
+            </div>
+          </div>
+        </div> -->
+      </mat-expansion-panel>
+    </mat-accordion>
+
+    <!-- <div class="mt-10 mb-10"></div> -->
+
+    <!-- <div class="row">
+      <div class="col-lg-4 col-md-4 col-sm-6">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">credit_card</span></i>
+            <mat-label>Total Trip Expense</mat-label>
+            <input matInput placeholder="Total Trip Expense" formControlName="totalTripExpense" />
+          </mat-form-field>
+        </div>
+      </div>
+    </div> -->
+
+    <!-- <mat-divider class="mt-10 mb-10"></mat-divider> -->
+
+    <!-- <mat-accordion class="mt-10 mb-10">
+      <mat-expansion-panel class="mb-15px">
+        <mat-expansion-panel-header (click)="togglePanel()">
+          <mat-panel-title>
+            <h5>Scheduling</h5>
+          </mat-panel-title>
+          <mat-panel-description>
+          </mat-panel-description>
+        </mat-expansion-panel-header>
+        <div class="m-30">
+
+          <div class="row" formGroupName="scheduleInformation">
+            <div class="col-lg-3 col-md-3 col-sm-1 h-60px freq-dropdown">
+              <div class="tagus-form-group">
+                <mat-form-field appearance="fill">
+                  <mat-label>Select Frequency</mat-label>
+                  <mat-select placeholder="Select Frequency" formControlName="frequencyType">
+                    <mat-option *ngFor="let item of tripFrequency" [value]="item" (change)="frequencyChange($event)">
+                      {{item}}
+                    </mat-option>
+                  </mat-select>
+                </mat-form-field>
+              </div>
+            </div>
+            <div class="col-lg-3 col-md-3 col-sm-1" *ngIf="scheduleInformation.get('frequencyType')?.value == 'Weekly'">
+              <div class="tagus-form-group">
+                <mat-form-field appearance="fill">
+                  <mat-label>Select Day</mat-label>
+                  <mat-select multiple formControlName="dayFrequency">
+                    <mat-option *ngFor="let day of days" [value]="day">{{ day }}</mat-option>
+                  </mat-select>
+                </mat-form-field>
+              </div>
+            </div>
+            <div class="col-lg-3 col-md-3 col-sm-1"
+              *ngIf="scheduleInformation.get('frequencyType')?.value == 'Monthly'">
+              <mat-form-field appearance="fill">
+                <mat-label>Enter a date range</mat-label>
+                <mat-date-range-input [rangePicker]="picker" (click)="picker.open()"
+                  (dateChange)="onDateRangeChange($event)">
+                  <input matStartDate placeholder="Start date">
+                  <input matEndDate placeholder="End date">
+                </mat-date-range-input>
+                <mat-date-range-picker #picker></mat-date-range-picker>
+              </mat-form-field>
+            </div>
+          </div>
+        </div>
+      </mat-expansion-panel>
+    </mat-accordion> -->
+
+
+    <div class="text-end mt-10 mb-10">
+      <button type="button" class="gray" (click)="close()">
+        <i class="ri-close-fill"></i> Cancel
+      </button>
+      <button type="submit" *ngIf="action === 'create'&&tripScheduleForm.valid" (click)="submitripScheduleForm()">
+        <i class="ri-add-fill"></i> Save
+      </button>
+      <button type="submit" *ngIf="action === 'edit'&&tripScheduleForm.valid" (click)="submitripScheduleForm()">
+        <i class="ri-edit-fill"></i> Update
+      </button>
+    </div>
+  </form>
+  <ng-template #loader>
+    <div>Loading...</div>
+  </ng-template>
+</div>

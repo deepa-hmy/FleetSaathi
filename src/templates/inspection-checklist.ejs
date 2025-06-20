@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title><%= data.header %></title>
+    <style>
+      body {
+        font-family: sans-serif;
+        padding: 20px;
+      }
+      table {
+        width: 90vw;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        border: 1px solid #ddd;
+        padding: 8px;
+        text-align: left;
+      }
+      th {
+        background-color: #f2f2f2;
+        text-align: center;
+      }
+      .full-width-underscore {
+        width: 100%;
+        text-align: center;
+        font-family: monospace;
+      }
+      .underscore {
+        display: inline-block;
+        width: 100%;
+        border-bottom: 1px solid #ddd;
+        height: 1px;
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div style="text-align: right;">
+      <div style="margin-bottom: 10px;">Generated On: <%= new Date().toLocaleDateString('en-GB') %></div>    
+    </div>
+    <table style="width: 60% !important; border: none !important; border-collapse: collapse;">
+      <tr>
+        <td style="border: none !important;">Vehicle ID:</td>
+        <td style="border: none !important; color: #ddd;">_____________________________________</td>
+      </tr>
+      <tr>
+        <td style="border: none !important;">Inspector Name:</td>
+        <td style="border: none !important; color: #ddd;">_____________________________________</td>
+      </tr>
+      <tr>
+        <td style="border: none !important;">Date:</td>
+        <td style="border: none !important; color: #ddd;">_____________________________________</td>
+      </tr>
+    </table>
+    <h3 style="margin-top: 30px; padding-top: 20px">Inspection Checklist</h3>
+    <table border="1" style="width: 100%">
+      <thead>
+        <tr>
+          <th>Category</th>
+          <th>Item</th>
+          <th>Status</th>
+          <th style="width: 40%">Comments</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% data.data.forEach(category => { %> <% category.items.forEach((item,
+        index) => { %>
+        <tr>
+          <% if (index === 0) { %>
+          <td rowspan="<%= category.items.length %>">
+            <%= category.category %>
+          </td>
+          <% } %>
+          <td><%= item.item %></td>
+          <td style="text-align: center">
+            ☐ Pass<span style="padding: 0 5px"></span> ☐ Fail
+            <span style="padding: 0 5px"></span>
+            ☐ N/A
+          </td>
+          <td></td>
+        </tr>
+        <% }); %> <% }); %>
+      </tbody>      
+    </table>
+    <h3 style="margin-top: 30px; padding-top: 20px">Inspection Remarks:</h3>
+    <br />
+    <div class="full-width-underscore">
+      <span class="underscore"></span>
+    </div>
+    <br /><br />
+    <div class="full-width-underscore">
+      <span class="underscore"></span>
+    </div>
+    <h3 style="margin-top: 50px; padding-top: 20px">Inspection Result:</h3>
+    <br />
+    <div class="full-width-underscore">
+      <span class="underscore"></span>
+    </div>
+    <h3 style="margin-top: 50px; padding-top: 20px; display: inline-block">
+      Inspector Signature:
+    </h3>
+    <span style="display: inline-block; color: #ddd;">_________________________</span>
+  </body>
+</html>

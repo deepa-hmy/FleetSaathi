@@ -1,0 +1,40 @@
+.mat-mdc-card.tagus-card .mat-mdc-card-content .tagus-mat-table .mat-mdc-table .mdc-data-table__header-row .mdc-data-table__header-cell {
+    // white-space: break-spaces;
+    text-align: center;
+}
+
+.mat-mdc-card.tagus-card .mat-mdc-card-content .tagus-mat-table .mat-mdc-table .mdc-data-table__header-row .mdc-data-table__header-cell {
+    text-align: center;
+    font-weight: 600;
+    overflow: unset;
+    border: none;
+    padding-top: 10px;
+    padding-bottom: 10px;
+}
+
+.mat-mdc-card.tagus-card .mat-mdc-card-content .tagus-mat-table .mat-mdc-table .mdc-data-table__content .mdc-data-table__row .mdc-data-table__cell {
+    text-align: center;
+    overflow: unset;
+    padding: 0px 0px 0px 0px !important;
+    white-space: nowrap;
+    color: var(--paragraphColor);
+    border-bottom-color: #f7faff;
+}
+
+.mat-mdc-table .mdc-data-table__row .mdc-data-table__cell{
+    text-align: center;
+    padding: 8px 5px;
+    color: var(--paragraphColor);
+    border-bottom-color: #eeeeee;
+}
+
+.mat-mdc-table .mdc-data-table__header-row .mdc-data-table__header-cell{
+    text-align: center;
+    color: var(--blackColor);
+    border-bottom: none;
+    padding: 15px 10px;
+    position: relative;
+}
+// .mat-mdc-card.tagus-card .mat-mdc-card-content .tagus-mat-table .mat-mdc-table .mdc-data-table__content .mdc-data-table__row .mdc-data-table__cell {
+//     // padding: 0;
+// }

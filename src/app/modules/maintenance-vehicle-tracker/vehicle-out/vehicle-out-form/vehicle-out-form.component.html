@@ -1,0 +1,410 @@
+<div class="title d-flex align-items-center justify-content-space-between mb-12">
+    <h5 class="mb-0 new-employe-master-title" *ngIf="action === 'create'">
+        New Vehicle Out
+    </h5>
+    <h5 class="mb-0 radio-btn-group" *ngIf="
+        (action === 'edit' || action === 'view')
+      ">
+        Vehicle Out
+    </h5>
+    <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+        <i class="flaticon-close"></i>
+    </button>
+</div>
+<form [formGroup]="vehicleOutForm" (ngSubmit)="submitForm()">
+    <div class="row justify-content-end">
+        <div class="col-4">
+            <div class="form-field-wrap">
+                <p>Reference No :
+                    {{vehicleOutForm.controls['refId'].value?
+                    vehicleOutForm.controls['refId'].value:'-'}}
+                </p>
+            </div>
+        </div>
+
+    </div>
+    <div class="row justify-content-center">
+        <div class="col-6">
+            <div class="form-field-wrap ">
+                <app-vehicle-card [action]="action" [selectedVehicle]="selectedVehicleData"
+                    [vehicleList]="AvailableVehicles" (vehicleSelected)="selectVehicle($event)"
+                    (vehicleDeselected)="deSelectVehicle($event)" (filterApplied)="onFilterApplied($event)"
+                    (inputFocus)="onInputFocus($event)" (inputBlur)="onInputBlur($event)">
+                </app-vehicle-card>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-4">
+            <div class="form-field-wrap">
+                <label class="employe-label" for="">Sent By <span class="text-red">*</span></label>
+                <div class="input-control">
+                    <i><span class="material-symbols-outlined">group</span></i>
+                    <input #firstInput type="text" placeholder="Choose sent by" matInput formControlName="assignedBy"
+                        #assignedBy (focus)="selectAllText('assignedBy')" [matAutocomplete]="assignedby" />
+                    <mat-autocomplete #assignedby="matAutocomplete" (optionSelected)="onOptionSelected($event)">
+                        <mat-option *ngFor="let option of Employees" [value]="option.name">
+                            {{ option.name }}
+                        </mat-option>
+                    </mat-autocomplete>
+                </div>
+                <div *ngIf="
+                    vehicleOutForm.controls['assignedBy'].hasError(
+                      'required'
+                    ) && vehicleOutForm.controls['assignedBy'].touched
+                  ">
+                    <span class="text-red">Sent By is required</span>
+                </div>
+                <div *ngIf="checkInvalidDepartment(vehicleOutForm.controls['assignedBy'].value,Employees)">
+                    <span class="text-red">Invalid Option. Please choose from the options.</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-4">
+            <div class="form-field-wrap">
+                <label class="employe-label" for="">Vehicle Out Date <span class="text-red">*</span></label>
+                <div class="input-control">
+                    <i><span class="material-symbols-outlined">date_range</span></i>
+                    <input formControlName="sentDate" [matDatepicker]="dp1" placeholder="dd/mm/yyyy"
+                        (click)="dp1.open()" (dateChange)="onDateChange($event)"/>
+                    <mat-datepicker #dp1 panelClass="example-month-picker"></mat-datepicker>
+                </div>
+                <div *ngIf="
+                    vehicleOutForm.get('sentDate')?.hasError('required') &&
+                    vehicleOutForm.get('sentDate')?.touched
+                  ">
+                    <span class="text-red">Sent date is required</span>
+                </div>
+                <div *ngIf="
+                    vehicleOutForm.get('sentDate')?.hasError('invalidDate') &&
+                    vehicleOutForm.get('sentDate')?.touched
+                  ">
+                    <span class="text-red">Sent date is invalid</span>
+                </div>
+            </div>
+
+        </div>
+        <div class="col-4">
+            <div class="form-field-wrap">
+                <label class="employe-label">Vehicle Out time<span class="text-red">*</span></label>
+                <div class="input-control">
+                    <input matInput formControlName="sentTime" [ngxMatTimepicker]="pickerB" />
+                    <mat-icon matSuffix (click)="pickerB.open()">watch_later</mat-icon>
+                    <ngx-mat-timepicker #pickerB></ngx-mat-timepicker>
+                </div>
+                <div *ngIf="
+                 vehicleOutForm.controls['sentTime'].hasError('required') &&
+                 vehicleOutForm.controls['sentTime'].touched
+                 ">
+                    <span class="text-red">Sent time is required</span>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- <div class="col-4">
+            <div class="form-field-wrap">
+                <label class="employe-label" for="">
+                    Vehicle Sent Date & Time <span class="text-red">*</span>
+                </label>
+                <div class="input-control">
+                    <i><span class="material-symbols-outlined">date_range</span></i>
+                    <input matInput formControlName="sentDateTime" (dateInput)="onDateTimeChange($event)"
+                        [ngxMatDatetimePicker]="dateTimePicker" placeholder="dd/mm/yyyy hh:mm"
+                        (click)="dateTimePicker.open()" required />
+                    <ngx-mat-datetime-picker #dateTimePicker type="datetime" openOnFocus
+                        timeInterval="5"></ngx-mat-datetime-picker>
+                </div>
+                <div *ngIf="
+                  vehicleOutForm.get('sentDateTime')?.hasError('required') &&
+                  vehicleOutForm.get('sentDateTime')?.touched
+                ">
+                    <span class="text-red">Sent Date & Time is required</span>
+                </div>
+                <div *ngIf="
+                  vehicleOutForm.get('sentDateTime')?.hasError('invalidDateTime') &&
+                  vehicleOutForm.get('sentDateTime')?.touched
+                ">
+                    <span class="text-red">Sent Date & Time is invalid</span>
+                </div>
+            </div>
+        </div> -->
+        <div class="row">
+            <div class="col-lg-4">
+                <div class="form-field-wrap">
+                    <label class="employe-label" for="">Sent To <span class="text-red">*</span></label>
+                    <div class="input-control">
+                        <i><span class="material-symbols-outlined">contact_emergency</span></i>
+                        <input #firstInput type="text" placeholder="Choose service center" matInput
+                            formControlName="assignedTo" #assignedTo (focus)="selectAllText('assignedTo')"
+                            [matAutocomplete]="assignedto" />
+                        <mat-autocomplete #assignedto="matAutocomplete" (optionSelected)="onOptionSelected($event)">
+                            <mat-option *ngFor="let option of serviceCenters"
+                                [value]="option.vendorName?option.vendorName:option.locationName">
+                                {{ option.vendorName?option.vendorName:option.locationName }}
+                                <span class="badge" [ngClass]="getBgColor(option)">
+                                    {{option.locationType?"Garage":"Service Center"}}
+                                </span>
+                            </mat-option>
+                        </mat-autocomplete>
+                    </div>
+                    <div *ngIf="
+                        vehicleOutForm.controls['assignedTo'].hasError(
+                          'required'
+                        ) && vehicleOutForm.controls['assignedTo'].touched
+                      ">
+                        <span class="text-red">Sent To is required</span>
+                    </div>
+                    <div *ngIf="checkInvalidDepartment(vehicleOutForm.controls['assignedTo'].value,serviceCenters)">
+                        <span class="text-red">Invalid Option. Please choose from the options.</span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-4">
+                <div class="form-field-wrap" [ngClass]="{'disabled-input': !vehicleOutForm.get!('sentDate')?.value}">
+                    <label class="employe-label" for="">Expected Return Date
+                        <span class="text-red">*</span>
+                    </label>
+                    <div class="input-control">
+                        <i><span class="material-symbols-outlined">date_range</span></i>
+                        <input formControlName="expReturnDate" [matDatepicker]="dp" placeholder="dd/mm/yyyy"
+                            (click)="dp.open()" [min]="this.vehicleOutForm.get!('sentDate')?.value" />
+                        <mat-datepicker #dp panelClass="example-month-picker"></mat-datepicker>
+                    </div>
+                    <div *ngIf="
+                        vehicleOutForm.get('expReturnDate')?.hasError('required') &&
+                        vehicleOutForm.get('expReturnDate')?.touched
+                      ">
+                        <span class="text-red">Return Date is required</span>
+                    </div>
+                    <div *ngIf="
+                        vehicleOutForm.get('expReturnDate')?.hasError('invalidDate') &&
+                        vehicleOutForm.get('expReturnDate')?.touched
+                      ">
+                        <span class="text-red">Return Date is invalid</span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-4">
+                <app-odometer [vehicleList]="vehicleList" [form]="vehicleOutForm"
+                    [vehicleNo]="vehicleOutForm.controls['selectedVehicle'].value"
+                    [fuelDate]="vehicleOutForm.controls['sentDate'].value"
+                    [control]="odometerReadingControl"></app-odometer>
+                <!-- <app-odometer [vehicleList]="vehicleList" [form]="vehicleOutForm"
+                [vehicleNo]="vehicleOutForm.controls['selectedVehicle'].value"
+                [fuelDate]="vehicleOutForm.controls['sentDateTime'].value"
+                [control]="odometerReadingControl"></app-odometer> -->
+            </div>
+        </div>
+
+    </div>
+
+    <div class="row">
+        <div class="col-4">
+            <div class="form-field-wrap">
+                <label class="employe-label" for="">Reason <span class="text-red">*</span></label>
+                <div class="input-control">
+                    <i><span class="material-symbols-outlined">quiz</span></i>
+                    <input #firstInput type="text" placeholder="Choose reason" matInput formControlName="reason"
+                        #autoInput1 (focus)="selectAllText('autoInput1')" [matAutocomplete]=" auto1" />
+                    <mat-autocomplete #auto1="matAutocomplete" (optionSelected)="onOptionSelected($event)">
+                        <mat-option *ngFor="let option of Reasons" [value]="option.value">
+                            {{ option.value }}
+                        </mat-option>
+                    </mat-autocomplete>
+                </div>
+                <div *ngIf="
+                    vehicleOutForm.controls['reason'].hasError(
+                      'required'
+                    ) && vehicleOutForm.controls['reason'].touched
+                  ">
+                    <span class="text-red">Reason is required</span>
+                </div>
+                <div *ngIf="checkInvalidDepartment(vehicleOutForm.controls['reason'].value,Reasons)">
+                    <span class="text-red">Invalid Option. Please choose from the options.</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-4">
+            <div class="form-field-wrap">
+                <label class="employe-label">Contact person</label>
+                <div class="input-control">
+                    <i><span class="material-symbols-outlined">corporate_fare</span></i>
+                    <input matInput formControlName="contactPersons" placeholder="Enter contact person" />
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="form-field-wrap">
+                <label class="employe-label" for="">Driver
+                    <!-- <span class="text-red">*</span> -->
+                </label>
+                <div class="input-control">
+                    <i><span class="material-symbols-outlined">group</span></i>
+                    <input #firstInput type="text" placeholder="Choose a driver" matInput #sentDriverId
+                        (focus)="selectAllText('sentDriverId')" formControlName="sentDriverId"
+                        [matAutocomplete]="driverId" />
+                    <mat-autocomplete #driverId="matAutocomplete" (optionSelected)="onOptionSelected($event)">
+                        <mat-option *ngFor="let option of Drivers" [value]="option.name">
+                            {{ option.name }}
+                        </mat-option>
+                    </mat-autocomplete>
+                </div>
+                <!-- <div *ngIf="
+                    vehicleOutForm.controls['driverId'].hasError(
+                      'required'
+                    ) && vehicleOutForm.controls['driverId' ].touched
+                  ">
+                    <span class="text-red">Charging station is required</span>
+                </div>
+                <div *ngIf="
+                    vehicleOutForm.controls['driverId']?.hasError(
+                      'invalidIssueType'
+                    ) &&
+                    vehicleOutForm.controls['driverId'].value !==
+                    vehicleOutForm.controls['driverId'].value
+                  ">
+                    <span class="text-red">Invalid charging station. Please choose from the options.</span>
+                </div> -->
+                <div *ngIf="checkInvalidDepartment(vehicleOutForm.controls['sentDriverId'].value,Drivers)">
+                    <span class="text-red">Invalid Driver. Please choose from the options.</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- <div class="col-4">
+            <div class="form-field-wrap">
+                <label class="employe-label" for="">Vehicle Drop-off Date & Time <span class="text-red">*</span></label>
+                <div class="input-control">
+                    <i><span class="material-symbols-outlined">date_range</span></i>
+                    <input matInput formControlName="dropOffDateTime" [ngxMatDatetimePicker]="dateTimePicker"
+                        placeholder="dd/mm/yyyy hh:mm" (click)="dateTimePicker.open()"
+                        (dateChange)="onDateTimeChange($event)" />
+
+                    <ngx-mat-datetime-picker #dateTimePicker [showSpinners]="true" [stepHour]="1" [stepMinute]="5"
+                        [touchUi]="true">
+                    </ngx-mat-datetime-picker>
+                </div>
+                <div *ngIf="
+                    vehicleOutForm.get('dropOffDateTime')?.hasError('required') &&
+                    vehicleOutForm.get('dropOffDateTime')?.touched
+                ">
+                    <span class="text-red">Reference date and time is required</span>
+                </div>
+                <div *ngIf="
+                    vehicleOutForm.get('dropOffDateTime')?.hasError('invalidDateTime') &&
+                    vehicleOutForm.get('dropOffDateTime')?.touched
+                ">
+                    <span class="text-red">Reference date and time is invalid</span>
+                </div>
+            </div>
+        </div> -->
+        <!-- <div class="col-4">
+            <div class="form-field-wrap">
+                <label class="employe-label" for="">Vehicle Drop-off Date & Time <span class="text-red">*</span></label>
+                <div class="input-control">
+                    <i><span class="material-symbols-outlined">date_range</span></i>
+                    <input matInput formControlName="dropOffDateTime" [MatDatetimePicker]="dateTimePicker"
+                        placeholder="dd/mm/yyyy hh:mm" (click)="dateTimePicker.open()"
+                        (dateInput)="onDateTimeChange($event)" />
+                    <mat-datetimepicker #dateTimePicker [showSpinners]="true" [stepHour]="1" [stepMinute]="5"
+                            [touchUi]="true">
+                        </mat-datetimepicker>
+                    <mat-datetimepicker-toggle [for]="entranceDateTimePicker" matSuffix></mat-datetimepicker-toggle>
+                    <mat-datetimepicker #entranceDateTimePicker type="datetime" openOnFocus
+                        timeInterval="5"></mat-datetimepicker>
+                    <input matInput [matDatetimepicker]="entranceDateTimePicker" required autocomplete="false" />
+                </div>
+                <div *ngIf="
+                    vehicleOutForm.get('dropOffDateTime')?.hasError('required') &&
+                    vehicleOutForm.get('dropOffDateTime')?.touched
+                ">
+                    <span class="text-red">Reference date and time is required</span>
+                </div>
+                <div *ngIf="
+                    vehicleOutForm.get('dropOffDateTime')?.hasError('invalidDateTime') &&
+                    vehicleOutForm.get('dropOffDateTime')?.touched
+                ">
+                    <span class="text-red">Reference date and time is invalid</span>
+                </div>
+            </div>
+        </div> -->
+
+
+    </div>
+
+    <div class="row">
+
+
+        <div class="col-4">
+
+            <div class="form-field-wrap">
+                <label class="employe-label" for="">Remarks</label>
+                <div class="input-control">
+                    <i><span class="material-symbols-outlined">credit_card</span></i>
+                    <textarea class="address-area" placeholder="Enter Correspondence Address" type="text"
+                        formControlName="remarks"> </textarea>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- <div class="col-4">
+            <div class="form-field-wrap">
+                <label class="employe-label">Expected return time
+                    <span class="text-red">*</span>
+                </label>
+                <div class="input-control">
+                    <input matInput formControlName="expReturnTime" [ngxMatTimepicker]="pickerA" />
+                    <mat-icon matSuffix (click)="pickerA.open()">watch_later</mat-icon>
+                    <ngx-mat-timepicker #pickerA></ngx-mat-timepicker>
+                </div>
+                <div *ngIf="
+                 vehicleOutForm.controls['returnTime'].hasError('required') &&
+                 vehicleOutForm.controls['returnTime'].touched
+                 ">
+                    <span class="text-red">End time is required</span>
+                </div>
+            </div>
+        </div> -->
+    </div>
+    <div class="row">
+
+
+        <!-- <div class="col-4">
+            <div class="form-field-wrap">
+                <label class="employe-label" for="">Remarks</label>
+                <div class="input-control">
+                    <i><span class="material-symbols-outlined">credit_card</span></i>
+                    <textarea class="address-area" placeholder="Enter Correspondence Address" type="text"
+                        formControlName="remarks"> </textarea>
+                </div>
+            </div>
+        </div> -->
+    </div>
+
+    <!-- Buttons -->
+    <!-- <div class="row">
+        <div class="col-6">
+            <button type="submit">
+                <i class="ri-add-fill"></i> Create
+            </button>
+        </div>
+    </div> -->
+    <div class="row">
+        <div class="text-end m-2">
+            <button type="button" class="gray" (click)="close()">
+                <i class="ri-close-fill"></i> Cancel
+            </button>
+            <button type="submit" *ngIf="action === 'create' && vehicleOutForm.valid">
+                <i class="ri-add-fill"></i> Create
+            </button>
+            <button type="submit" [disabled]="!vehicleOutForm.valid" *ngIf="action === 'edit' && vehicleOutForm.valid">
+                <i class="ri-edit-fill"></i> Update
+            </button>
+        </div>
+    </div>
+
+</form>

@@ -1,0 +1,858 @@
+<!-- <div class="create-dialog-box scrollable-dialog">
+  <div class="d-flex align-items-center justify-content-space-between">
+    <h4 class="mb-0">Company Master</h4>
+  </div>
+  <form
+    *ngIf="!showLoader; else loader"
+    [formGroup]="cmForm"
+    (ngSubmit)="submitForm()">
+    <mat-divider class="mt-10 mb-10"></mat-divider>
+    <h5>Company Details</h5>
+    <div class="row">
+      <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">corporate_fare</span></i>
+            <mat-label>Company Name<span>*</span></mat-label>
+            <input
+              matInput
+              #firstInput
+              placeholder="Enter company name"
+              oninput="let p=this.selectionStart;this.value=this.value.toUpperCase();this.setSelectionRange(p, p);"
+              formControlName="companyName" />
+            <mat-error
+              *ngIf="
+                this.cmForm.get('companyName')?.hasError('required') &&
+                this.cmForm.get('companyName')?.touched
+              ">
+              {{ 'Company name is required' }}</mat-error
+            >
+            <mat-error
+              *ngIf="this.cmForm.get('companyName')?.hasError('maxlength')">
+              {{ 'Maximum character limit (50) exceeded' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div>
+      <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">store</span></i>
+            <mat-label>Printing Name</mat-label>
+            <input
+              matInput
+              placeholder="Enter company name"
+              formControlName="printingName" />
+            <mat-error
+              *ngIf="
+                this.cmForm.get('printingName')?.hasError('required') &&
+                this.cmForm.get('printingName')?.touched
+              ">
+              {{ 'Printing name is required' }}</mat-error
+            >
+            <mat-error
+              *ngIf="this.cmForm.get('printingName')?.hasError('maxlength')">
+              {{ 'Maximum character limit (50) exceeded' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="col-lg-8 col-md-8 col-sm-1">
+        <div class="row">
+          <div class="tagus-form-group">
+            <mat-form-field appearance="fill">
+              <i><span class="material-symbols-outlined">home</span></i>
+              <mat-label>Registered Address<span>*</span></mat-label>
+              <input
+                matInput
+                placeholder="Enter registered address"
+                formControlName="address" />
+              <mat-error
+                *ngIf="
+                  cmForm.get('address')?.hasError('required') &&
+                  cmForm.get('address')?.touched
+                ">
+                {{ 'Address is required' }}</mat-error
+              >
+              <mat-error
+                *ngIf="this.cmForm.get('address')?.hasError('maxlength')">
+                {{ 'Maximum character limit (200) exceeded' }}</mat-error
+              >
+            </mat-form-field>
+          </div>
+        </div>
+        <div class="row">
+          <div class="col-lg-4 col-md-4 col-sm-4">
+            <div class="tagus-form-group">
+              <mat-form-field appearance="fill">
+                <i
+                  ><span class="material-symbols-outlined">location_on</span></i
+                >
+                <mat-label>Pincode<span>*</span></mat-label>
+                <input
+                  matInput
+                  placeholder="Enter pincode"
+                  maxlength="6"
+                  (input)="onlyNumericInput($event)"
+                  formControlName="pincode" />
+                <mat-error
+                  *ngIf="
+                    this.cmForm.get('pincode')?.hasError('required') &&
+                    this.cmForm.get('pincode')?.touched
+                  ">
+                  {{ 'Pincode is required' }}</mat-error
+                >
+                <mat-error
+                  *ngIf="this.cmForm.get('pincode')?.hasError('pattern')">
+                  {{ 'Pincode must be six digits in length' }}</mat-error
+                >
+              </mat-form-field>
+            </div>
+          </div>
+          <div class="col-lg-4 col-md-4 col-sm-4">
+            <div class="tagus-form-group">
+              <mat-form-field appearance="fill">
+                <i
+                  ><span class="material-symbols-outlined"
+                    >location_city</span
+                  ></i
+                >
+                <mat-label>City</mat-label>
+                <input
+                  type="text"
+                  placeholder="Select city"
+                  aria-label="
+                  City"
+                  matInput
+                  formControlName="city"
+                  [matAutocomplete]="auto1" />
+                <mat-autocomplete
+                  #auto1="matAutocomplete"
+                  (optionSelected)="onOptionSelected($event)">
+                  <mat-option
+                    *ngFor="let option of options"
+                    [value]="option['city']">
+                    {{ option['city'] }}
+                  </mat-option>
+                </mat-autocomplete>
+                <mat-error
+                  *ngIf="
+                    cmForm.get('city')?.hasError('required') &&
+                    cmForm.get('city')?.touched
+                  ">
+                  {{ 'City is required' }}</mat-error
+                >
+                <mat-error
+                  *ngIf="
+                    cmForm.get('city')?.hasError('invalidCity') &&
+                    cmForm.get('city')?.value
+                  ">
+                  {{ 'Invalid city. Please choose from the options.' }}
+                </mat-error>
+              </mat-form-field>
+            </div>
+          </div>
+          <div class="col-lg-4 col-md-4 col-sm-4">
+            <div class="tagus-form-group disabled-input">
+              <mat-form-field appearance="fill">
+                <i><span class="material-symbols-outlined">apartment</span></i>
+                <mat-label>State<span>*</span></mat-label>
+                <input
+                  [attr.disabled]="true"
+                  [attr.tabindex]="-1"
+                  matInput
+                  placeholder="Enter state"
+                  formControlName="state" />
+                <mat-error
+                  *ngIf="
+                    this.cmForm.get('state')?.hasError('required') &&
+                    this.cmForm.get('state')?.touched
+                  ">
+                  {{ 'State is required' }}</mat-error
+                >
+              </mat-form-field>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-4 col-md-4 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-label>Company Logo <span class="text-red">*</span></mat-label>
+          <app-image-cropper
+            [isRequired]="true"
+            [action]="'edit'"
+            [value]="cmForm.value.companyLogo"
+            (cropImage)="getCropImage($event)"></app-image-cropper>
+        </div>
+      </div>
+    </div>
+    <mat-divider class="mt-10 mb-10"></mat-divider>
+    <h5>Contact Details</h5>
+    <div class="row">
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">call</span></i>
+            <mat-label>Primary Contact Number<span>*</span></mat-label>
+            <input
+              matInput
+              type="tel"
+              placeholder="Enter primary contact number"
+              (input)="onlyNumericInput($event)"
+              formControlName="primaryContactNumber" />
+            <mat-error
+              *ngIf="
+                cmForm.get('primaryContactNumber')?.hasError('required') &&
+                cmForm.get('primaryContactNumber')?.touched
+              ">
+              {{ 'Primary contact number is required' }}</mat-error
+            >
+            <mat-error
+              *ngIf="cmForm.get('primaryContactNumber')?.hasError('pattern')">
+              {{
+                'Primary contact number must be at least ten digits in length'
+              }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div>
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">mail</span></i>
+            <mat-label>Registered Email<span>*</span></mat-label>
+            <input
+              matInput
+              placeholder="Enter registered email id"
+              formControlName="registeredEmailId" />
+            <mat-error
+              *ngIf="
+                cmForm.get('registeredEmailId')?.hasError('required') &&
+                cmForm.get('registeredEmailId')?.touched
+              ">
+              {{ 'Registered email id is required' }}</mat-error
+            >
+            <mat-error
+              *ngIf="cmForm.get('registeredEmailId')?.hasError('pattern')">
+              {{
+                'Registered email must be in the format xxx@xxx.xxx'
+              }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div>
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">link</span></i>
+            <mat-label>Website</mat-label>
+            <input
+              matInput
+              placeholder="Enter website link"
+              formControlName="website" />
+            <mat-error *ngIf="cmForm.get('website')?.hasError('pattern')">
+              {{ 'Website is invalid' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">call</span></i>
+            <mat-label>Alternate Contact Number </mat-label>
+            <input
+              matInput
+              type="tel"
+              placeholder="Enter alternate contact number"
+              (input)="onlyNumericInput($event)"
+              formControlName="alternateContactNumber" />
+            <mat-error
+              *ngIf="cmForm.get('alternateContactNumber')?.hasError('pattern')">
+              {{
+                'Alternate contact number must be at least ten digits in length'
+              }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div>
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">mail</span></i>
+            <mat-label>Alternate Email Id</mat-label>
+            <input
+              matInput
+              placeholder="Enter alternate email id"
+              formControlName="alternateEmailId" />
+            <mat-error
+              *ngIf="cmForm.get('alternateEmailId')?.hasError('pattern')">
+              {{ 'Email must be in the format xxx@xxx.xxx' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div>
+    </div>
+    <mat-divider class="mt-10 mb-10"></mat-divider>
+    <h5>GST Details</h5>
+    <div class="row">
+      <div class="col-lg-6 col-md-6 col-sm-6">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i
+              ><span class="material-symbols-outlined"
+                >grouped_bar_chart</span
+              ></i
+            >
+            <mat-label>GST Number</mat-label>
+            <input
+              matInput
+              placeholder="Enter GST number"
+              (input)="preventSpecialCharacter($event)"
+              oninput="let p=this.selectionStart;this.value=this.value.toUpperCase();this.setSelectionRange(p, p);"
+              formControlName="gstNumber" />
+            <mat-hint class="mat-hint">Ex. 22AAAAA0000A1Z5</mat-hint>
+            <mat-error *ngIf="cmForm.get('gstNumber')?.hasError('pattern')">
+              {{ 'Invalid GST Number format. Ex. 00XXXXX0000XXZ0' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div>
+      <div class="col-lg-6 col-md-6 col-sm-6">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">date_range</span></i>
+            <mat-label>GST W.E.F.</mat-label>
+            <input
+              matInput
+              formControlName="gstWEF"
+              [matDatepicker]="dp1"
+              (dateChange)="onDateChange($event)"
+              placeholder="Enter GST effective date" />
+            <mat-datepicker-toggle
+              matSuffix
+              [for]="dp1"></mat-datepicker-toggle>
+            <mat-datepicker
+              #dp1
+              startView="multi-year"
+              panelClass="example-month-picker">
+            </mat-datepicker>
+            <mat-hint class="mat-hint">Ex. DD/MM/YYYY</mat-hint>
+            <mat-error *ngIf="cmForm.get('gstWEF')?.hasError('invalidDate')">
+              {{ 'GST effective date is invalid' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">person_book</span></i>
+            <mat-label>PAN Number</mat-label>
+            <input
+              matInput
+              placeholder="Enter PAN number"
+              (input)="preventSpecialCharacter($event)"
+              oninput="let p=this.selectionStart;this.value=this.value.toUpperCase();this.setSelectionRange(p, p);"
+              formControlName="panNumber" />
+            <mat-hint class="mat-hint">Ex. ABCTY1234D</mat-hint>
+            <mat-error *ngIf="cmForm.get('panNumber')?.hasError('pattern')">
+              {{ 'Invalid PAN Number format. Ex. XXXXX0000X' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div>
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">account_circle</span></i>
+            <mat-label>TAN Number</mat-label>
+            <input
+              matInput
+              placeholder="Enter TAN number"
+              (input)="preventSpecialCharacter($event)"
+              oninput="let p=this.selectionStart;this.value=this.value.toUpperCase();this.setSelectionRange(p, p);"
+              formControlName="tanNumber" />
+            <mat-hint class="mat-hint">Ex. PDES03028F</mat-hint>
+            <mat-error *ngIf="cmForm.get('tanNumber')?.hasError('pattern')">
+              {{ 'Invalid TAN Number format. Ex. XXXX00000X' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div>
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i
+              ><span class="material-symbols-outlined"
+                >align_vertical_bottom
+              </span></i
+            >
+            <mat-label>Professional Tax Number</mat-label>
+            <input
+              matInput
+              placeholder="Enter professional tax number"
+              (input)="preventSpecialCharacter($event)"
+              oninput="let p=this.selectionStart;this.value=this.value.toUpperCase();this.setSelectionRange(p, p);"
+              formControlName="professionalTaxNumber" />
+            <mat-hint class="mat-hint">Ex. 02226734756P</mat-hint>
+            <mat-error
+              *ngIf="cmForm.get('professionalTaxNumber')?.hasError('pattern')">
+              {{
+                'Invalid Professional Tax Number format. Ex. 00000000000P'
+              }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="col-lg-6 col-md-6 col-sm-6">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i
+              ><span class="material-symbols-outlined">account_balance</span></i
+            >
+            <mat-label>CIN Number</mat-label>
+            <input
+              matInput
+              placeholder="Enter CIN number"
+              (input)="preventSpecialCharacter($event)"
+              oninput="let p=this.selectionStart;this.value=this.value.toUpperCase();this.setSelectionRange(p, p);"
+              formControlName="cinNumber" />
+            <mat-hint class="mat-hint">Ex. U12345FF5021FQR456123</mat-hint>
+            <mat-error *ngIf="cmForm.get('cinNumber')?.hasError('pattern')">
+              {{
+                'Invalid CIN Number format. Ex. U00000XX0000XXX000000'
+              }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div>
+      <div class="col-lg-6 col-md-6 col-sm-6">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">crowdsource</span></i>
+            <mat-label>Provident Fund Number</mat-label>
+            <input
+              matInput
+              placeholder="Enter provident fund number"
+              oninput="let p=this.selectionStart;this.value=this.value.toUpperCase();this.setSelectionRange(p, p);"
+              formControlName="providentFundNumber" />
+            <mat-hint class="mat-hint">Ex. TN MAS 054110 000 0054321</mat-hint>
+            <mat-error
+              *ngIf="cmForm.get('providentFundNumber')?.hasError('pattern')">
+              {{
+                'Invalid Provident Fund Number format. Ex. XX XXX 0000000 000 0000000 OR XX/XXX/0000000/000/0000000'
+              }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="col-lg-6 col-md-6 col-sm-6">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">safety_check</span></i>
+            <mat-label>ESIC 1</mat-label>
+            <input
+              matInput
+              placeholder="Enter ESIC number"
+              formControlName="esicNumber1" />
+            <mat-hint class="mat-hint">Ex. 31–00–123456–000–0001</mat-hint>
+            <mat-error *ngIf="cmForm.get('esicNumber1')?.hasError('pattern')">
+              {{
+                'Invalid ESIC Number format. Ex. 00-00-000000-000-0000'
+              }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div>
+      <div class="col-lg-6 col-md-6 col-sm-6">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">safety_check</span></i>
+            <mat-label>ESIC 2</mat-label>
+            <input
+              matInput
+              placeholder="Enter ESIC number"
+              formControlName="esicNumber2" />
+            <mat-hint class="mat-hint">Ex. 31–00–123456–000–0001</mat-hint>
+            <mat-error *ngIf="cmForm.get('esicNumber2')?.hasError('pattern')">
+              {{
+                'Invalid ESIC Number format. Ex. 00-00-000000-000-0000'
+              }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div>
+    </div>
+    <div class="text-end">
+      <button
+        type="submit"
+        [disabled]="!cmForm.valid"
+        [ngStyle]="{ cursor: !cmForm.valid ? 'not-allowed' : 'pointer' }">
+        <i class="ri-add-fill"></i> Save
+      </button>
+    </div>
+  </form>
+  <ng-template #loader>
+    <div>Loading...</div>
+  </ng-template>
+</div> -->
+
+
+<div class="company-master-Form scrollable-dialog">
+  <div class="d-flex align-items-center justify-content-space-between">
+    <h4 class="mb-5">Company Master</h4>
+  </div>
+  <hr>
+  <form class="employe-master-form" *ngIf="!showLoader; else loader" [formGroup]="cmForm" (ngSubmit)="submitForm()">
+    <!-- <h5 class="mb-0">Company Details</h5> -->
+    <!-- <mat-divider class="mt-10 mb-10"></mat-divider> -->
+    <div class="row">
+      <div class="d-flex justify-content-center">
+        <div class="tagus-form-group employe-profile">
+          <mat-label>Company Logo</mat-label>
+          <app-image-cropper [isRequired]="true" [action]="'edit'" [value]="cmForm?.value?.companyLogo"
+            (cropImage)="getCropImage($event)"></app-image-cropper>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-6">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Company Name <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">corporate_fare</span></i>
+            <input #firstInput placeholder="Enter Name" type="text" formControlName="companyName"
+              (input)="onChange($event)">
+          </div>
+          <div *ngIf="cmForm.controls['companyName'].hasError('required') && cmForm.controls['companyName'].touched">
+            <span class="text-red">Company Name is required</span>
+          </div>
+          <div *ngIf="this.cmForm.get('companyName')?.hasError('maxlength')">
+            <span class="text-red">'Maximum character limit (50) exceeded'</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-6">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Printing Name <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">store</span></i>
+            <input placeholder="Enter Name" type="text" formControlName="printingName">
+          </div>
+          <div *ngIf="cmForm.controls['printingName'].hasError('required') && cmForm.controls['printingName'].touched">
+            <span class="text-red">Printing Name is required</span>
+          </div>
+          <div *ngIf="this.cmForm.get('printingName')?.hasError('maxlength')">
+            <span class="text-red">'Maximum character limit (50) exceeded'</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-6">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Registered Address <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">home</span></i>
+            <textarea class="address-area" placeholder="Registered Address" type="text"
+              formControlName="address"> </textarea>
+          </div>
+          <div *ngIf="cmForm.controls['address'].hasError('required') && cmForm.controls['address'].touched">
+            <span class="text-red">Registered Address is Required</span>
+          </div>
+          <div *ngIf="cmForm.controls['address'].hasError('maxlength') && cmForm.controls['address'].touched">
+            <span class="text-red">Maximum character limit (200) exceeded</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-6">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">City <span class="text-red">*</span></label>
+          <!-- <select formControlName="city" class="form-select" (change)="onOptionSelected($event)">
+              <option *ngFor="let item of options" [value]="item['city']" >{{ item['city'] }}</option>
+            </select> -->
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">location_city</span></i>
+            <input type="text" placeholder="Search for a street" formControlName="city" [matAutocomplete]="auto"
+              class="example-input">
+            <mat-autocomplete #auto="matAutocomplete" (optionSelected)="onOptionSelected($event)">
+              <ng-container *ngFor="let item of options">
+                <mat-option [value]="item['city']">{{item['city']}}</mat-option>
+              </ng-container>
+            </mat-autocomplete>
+          </div>
+          <div *ngIf="cmForm.controls['city'].hasError('required') && cmForm.controls['city'].touched">
+            <span class="text-red">City is Required</span>
+          </div>
+          <!-- <div
+            *ngIf="cmForm.controls['city']?.hasError('invalidCity') && cmForm.controls['city'].value">
+            <span class="text-red">'Invalid city. Please choose from the options.</span>
+          </div> -->
+          <div *ngIf="checkInvalidCategory(cmForm.controls['city']?.value,options)">
+            <span class="text-red">'Invalid Category. Please choose from the options.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-6">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">State <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">apartment</span></i>
+            <input placeholder="Enter Name" [attr.disabled]="true" [attr.tabindex]="-1" type="text"
+              formControlName="state" readOnly>
+          </div>
+          <div *ngIf="cmForm.controls['state'].hasError('required') && cmForm.controls['state'].touched">
+            <span class="text-red">state Name is required</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-6">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Pincode <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">location_on</span></i>
+            <input placeholder="Enter Name" type="text" formControlName="pincode"
+              (input)="onlyNumericInput($event)">
+          </div>
+          <div *ngIf="cmForm.controls['pincode'].hasError('required') && cmForm.controls['pincode'].touched">
+            <span class="text-red">Pincode is required</span>
+          </div>
+          <div *ngIf="this.cmForm.get('pincode')?.hasError('maxlength')">
+            <span class="text-red">'Maximum character limit (50) exceeded'</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <mat-divider class="mt-10 mb-10"></mat-divider>
+    <h5>Contact Details</h5>
+
+    <div class="row">
+      <div class="col-6">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Primary Contact Number <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">call</span></i>
+            <input placeholder="Enter Primary Contact Number" type="tel" formControlName="primaryContactNumber"
+              (input)="onlyNumericInput($event)" />
+          </div>
+          <div
+            *ngIf="cmForm.controls['primaryContactNumber'].hasError('required') && cmForm.controls['primaryContactNumber'].touched">
+            <span class="text-red">Primary Contact Number is Required</span>
+          </div>
+        </div>
+
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Registered Email <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">mail</span></i>
+            <input placeholder="Enter registered email id" type="tel" formControlName="registeredEmailId" />
+          </div>
+          <div
+            *ngIf="cmForm.controls['registeredEmailId'].hasError('required') && cmForm.controls['registeredEmailId'].touched">
+            <span class="text-red">Registered email id is required</span>
+          </div>
+          <div *ngIf="cmForm.controls['registeredEmailId'].hasError('pattern')">
+            <span class="text-red">Registered email must be in the format xxx@xxx.xxx</span>
+          </div>
+        </div>
+
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Website</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">corporate_fare</span></i>
+            <input placeholder="Enter website link" formControlName="website" type="text">
+          </div>
+          <div *ngIf="cmForm.controls['website'].hasError('pattern') && cmForm.controls['website'].touched">
+            <span class="text-red">Website is Invalid</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-6">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Alternate Contact Number</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">call</span></i>
+            <input placeholder="Alternate Contact Number" type="tel" placeholder="Enter alternate contact number"
+              (input)="onlyNumericInput($event)" formControlName="alternateContactNumber">
+          </div>
+          <div
+            *ngIf="cmForm.controls['alternateContactNumber'].hasError('pattern') && cmForm.controls['alternateContactNumber'].touched">
+            <span class="text-red">Alternate Contact number must be at least ten digits in length</span>
+          </div>
+        </div>
+
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Alternate Email Id </label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">mail</span></i>
+            <input placeholder="Enter alternate email id" type="tel" formControlName="alternateEmailId" />
+          </div>
+          <div *ngIf="cmForm.controls['alternateEmailId'].hasError('pattern')">
+            <span class="text-red">Email must be in the format xxx@xxx.xxx</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+    <mat-divider class="mt-10 mb-10"></mat-divider>
+    <div class="row">
+      <div class="col-lg-12 col-md-12 col-sm-1">
+        <h5>GST Details</h5>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-6">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">GST Number </label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">grouped_bar_chart</span></i>
+            <input type="text" placeholder="Enter GST number" (input)="preventSpecialCharacter($event)"
+              formControlName="gstNumber">
+          </div>
+          <div *ngIf="cmForm.controls['gstNumber'].hasError('pattern') && cmForm.controls['gstNumber'].touched">
+            <span class="text-red">Invalid GST Number format. Ex. 00XXXXX0000XXZ0</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-6">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">GST W.E.F. </label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">date_range</span></i>
+            <input matInput [matDatepicker]="picker" formControlName="gstWEF" placeholder="dd/mm/yyyy"
+              (click)="picker.open()" (dateChange)="onDateChange($event)">
+            <mat-datepicker #picker></mat-datepicker>
+          </div>
+          <div *ngIf="cmForm.controls['gstWEF'].hasError('invalidDate')">
+            <span class="text-red">GST effective date is invalid</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-6">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">PAN Number</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">person_book</span></i>
+            <input placeholder="Enter PAN number Ex.ABCTY1234D" type="text" (input)="preventSpecialCharacter($event)"
+              formControlName="panNumber">
+          </div>
+          <div *ngIf="cmForm.controls['panNumber'].hasError('pattern')">
+            <span class="text-red">Invalid PAN Number format. Ex. XXXXX0000X</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-6">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">TAN Number </label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">account_circle</span></i>
+            <input placeholder="Enter TAN number Ex. XXXX00000X" type="text" (input)="preventSpecialCharacter($event)"
+              formControlName="tanNumber">
+          </div>
+          <div *ngIf="cmForm.controls['tanNumber'].hasError('pattern')">
+            <span class="text-red">Invalid TAN Number format. Ex. XXXX00000X</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- <div class="col-4">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Professional Tax Number </label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">align_vertical_bottom</span></i>
+            <input placeholder="Enter Professional Tax number Ex. 02226734756P" type="tel"
+              (input)="preventSpecialCharacter($event)" formControlName="professionalTaxNumber">
+          </div>
+          <div *ngIf="cmForm.controls['professionalTaxNumber'].hasError('pattern')">
+            <span class="text-red">Invalid Professional Tax Number format. Ex. 00000000000P</span>
+          </div>
+        </div>
+      </div> -->
+
+      <div class="col-6">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">CIN Number</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">account_balance</span></i>
+            <input placeholder="Enter Professional Tax number Ex. U12345FF5021FQR456123" type="text"
+              (input)="preventSpecialCharacter($event)" formControlName="cinNumber">
+          </div>
+          <div *ngIf="cmForm.controls['cinNumber'].hasError('pattern')">
+            <span class="text-red">Invalid CIN Number format. Ex. U00000XX0000XXX000000</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- <div class="col-6">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Provident Fund Number</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">crowdsource</span></i>
+            <input placeholder="Enter provident fund number Ex. TN MAS 054110 000 0054321" type="text"
+              formControlName="providentFundNumber">
+          </div>
+          <div *ngIf="cmForm.controls['providentFundNumber'].hasError('pattern')">
+            <span class="text-red">Invalid Provident Fund Number format. Ex. XX XXX 0000000 000 0000000 OR
+              XX/XXX/0000000/000/0000000</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-6">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">ESIC 1</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">safety_check</span></i>
+            <input placeholder="Enter ESIC Number Ex. 31–00–123456–000–0001" type="tel" formControlName="esicNumber1">
+          </div>
+          <div *ngIf="cmForm.controls['esicNumber1'].hasError('pattern')">
+            <span class="text-red">Invalid ESIC Number format. Ex. 00-00-000000-000-0000</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-6">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">ESIC 2</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">safety_check</span></i>
+            <input placeholder="Enter ESIC Number Ex. 31–00–123456–000–0001" type="tel" formControlName="esicNumber2">
+          </div>
+          <div *ngIf="cmForm.controls['esicNumber2'].hasError('pattern')">
+            <span class="text-red">Invalid ESIC Number format. Ex. 00-00-000000-000-0000</span>
+          </div>
+        </div>
+      </div> -->
+      <div class="col-6">
+        <div class="text-end">
+          <button type="submit">
+            <i class="ri-add-fill"></i> Save
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </form>
+  <ng-template #loader>
+    <div>Loading...</div>
+  </ng-template>
+</div>

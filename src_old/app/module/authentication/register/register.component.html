@@ -1,0 +1,297 @@
+<div class="page-wrapper">
+  <div class="registration-header">
+    <img class="logo" alt="company logo" src="../../assets/logo.jpeg" />
+    <!-- <h1>Registration</h1> -->
+  </div>
+  <div class="page-body form-wrapper">
+    <form
+      *ngIf="!this.formSubmitted"
+      [formGroup]="registrationForm"
+      (ngSubmit)="submitRegistrationForm(registrationForm)">
+      <div>
+        <!-- <h2>Profile</h2> -->
+        <p style="text-align: center">Let's get your basic details</p>
+      </div>
+
+      <div class="form-group profile" formGroupName="profile">
+        <div class="column">
+          <div class="row">
+            <mat-form-field class="form-field">
+              <mat-label>First Name</mat-label>
+              <input
+                matInput
+                placeholder="Enter Your First Name"
+                formControlName="firstName"
+                autocomplete="given-name" />
+              <mat-error
+                *ngIf="
+                  this.registrationForm
+                    .get('profile.firstName')
+                    ?.hasError('required') &&
+                  this.registrationForm.get('profile.firstName')?.touched
+                ">
+                {{ 'First Name is Required' }}</mat-error
+              >
+            </mat-form-field>
+            <mat-form-field class="form-field">
+              <mat-label>Last Name</mat-label>
+              <input
+                matInput
+                placeholder="Enter Your Last Name"
+                formControlName="lastName"
+                autocomplete="family-name" />
+              <mat-error
+                *ngIf="
+                  this.registrationForm
+                    .get('profile.lastName')
+                    ?.hasError('required') &&
+                  this.registrationForm.get('profile.lastName')?.touched
+                ">
+                {{ 'Last Name is Required' }}</mat-error
+              >
+            </mat-form-field>
+          </div>
+          <mat-form-field class="form-field">
+            <mat-label>Mobile Number</mat-label>
+            <span matPrefix>+91 &nbsp;</span>
+            <input
+              matInput
+              type="tel"
+              maxlength="10"
+              placeholder="Enter Your Contact Number"
+              formControlName="phone"
+              autocomplete="tel-national" />
+            <mat-error
+              *ngIf="
+                this.registrationForm.get('profile.phone')?.hasError('required')
+              ">
+              {{ 'Contact number is required' }}</mat-error
+            >
+            <mat-error
+              *ngIf="
+                this.registrationForm.get('profile.phone')?.hasError('pattern')
+              ">
+              {{ 'Enter your 10 digit mobile number' }}</mat-error
+            >
+            <mat-hint
+              *ngIf="
+                this.registrationForm.get('profile.phone')?.untouched &&
+                this.registrationForm.get('profile.phone')?.dirty &&
+                this.registrationForm.get('profile.phone')?.invalid
+              ">
+              {{ 'Enter your 10 digit mobile' }}
+            </mat-hint>
+          </mat-form-field>
+          <!-- <mat-form-field class="form-field">
+                        <mat-label>Email Address</mat-label>
+                        <input matInput placeholder="Email Address" formControlName="email">
+                        <mat-error *ngIf="this.registrationForm.get('profile.email')?.hasError('required') && this.registrationForm.get('profile.email')?.touched">
+                            {{'Email Address is Required'}}</mat-error>
+                        <mat-error *ngIf="this.registrationForm.get('profile.email')?.hasError('pattern') && this.registrationForm.get('profile.email')?.touched">
+                            {{'Email Address is Invalid'}}</mat-error>
+                    </mat-form-field> -->
+          <!-- <mat-label>Description</mat-label>
+                    <mat-form-field class="form-field" >
+                        <textarea matInput placeholder="Tell us more about you..." formControlName="description"></textarea>
+                    </mat-form-field> -->
+        </div>
+        <div class="column">
+          <!-- <mat-form-field class="form-field">
+                        <mat-label>Date Of Birth</mat-label>
+                        <input matInput placeholder="MM/DD/YYYY" formControlName="dob" [matDatepicker]="dp1" [min]="twoCenturiesAgo" [max]="today">
+                        <mat-datepicker-toggle matSuffix [for]="dp1"></mat-datepicker-toggle>
+                        <mat-datepicker #dp1 startView="multi-year">
+                        </mat-datepicker>
+                    </mat-form-field> -->
+          <!-- <mat-form-field class="form-field">
+                        <mat-label>Gender</mat-label>
+                        <mat-select placeholder="Choose Your Gender" formControlName="gender">
+                            <mat-option *ngFor="let gen of ['Male','Female','Other']" [value]="gen">
+                                {{gen}}
+                            </mat-option>
+                        </mat-select>
+                    </mat-form-field> -->
+          <mat-autocomplete #auto="matAutocomplete">
+            <mat-option
+              *ngFor="let option of filteredDistricts | async"
+              [value]="option">
+              {{ option }}
+            </mat-option>
+          </mat-autocomplete>
+          <mat-form-field class="form-field">
+            <mat-label>District</mat-label>
+            <input
+              matInput
+              placeholder="Enter Your Last Name"
+              formControlName="district"
+              [matAutocomplete]="auto" />
+            <mat-error
+              *ngIf="
+                this.registrationForm
+                  .get('profile.district')
+                  ?.hasError('required')
+              ">
+              {{ 'District is required' }}</mat-error
+            >
+            <mat-error
+              *ngIf="
+                this.registrationForm
+                  .get('profile.district')
+                  ?.hasError('requireMatch')
+              "
+              >Choose a district
+            </mat-error>
+          </mat-form-field>
+
+          <!-- <mat-label>Password</mat-label>
+                    <mat-form-field class="form-field" >
+                        <mat-icon matPrefix>lock</mat-icon>
+                        <input matInput type="password" placeholder="Create A Password" formControlName="password">
+                        <mat-error *ngIf="this.registrationForm.get('profile.password')?.hasError('required') && this.registrationForm.get('profile.password')?.touched">
+                            {{'Password should be more than 5 characters'}}</mat-error>
+                    </mat-form-field> -->
+        </div>
+      </div>
+      <!-- 
+            <div *ngIf="this.showContactsForm" class="section-header">
+                <h2>Gifters</h2>
+                <div class="row">
+                    <p>Let's make a list of your family, relative, friends, well-wishers and admirers <br> that you would like to receive gifts from</p>
+                    <button type="button" class="text-button" (click)="skipContacts()">Skip</button>
+                </div>
+            </div>
+
+            <div *ngIf="this.showContactsForm">
+                <ng-container formArrayName="contacts" *ngFor="let c of contacts.controls; let i = index">
+                    <ng-container formGroupName="{{i}}">
+                        <div class="form-group contacts">
+                            <div class="column">
+                                <mat-label>Name</mat-label>
+                                <div class="row">
+                                    <mat-form-field class="form-field" >
+                                        <input matInput placeholder="Type Your Gifter's First Name" formControlName="firstName">
+                                        <mat-error *ngIf="c.get('firstName')?.hasError('required') && c.get('firstName')?.touched">
+                                            {{'First Name is Required'}}</mat-error>
+                                    </mat-form-field>
+                                    <mat-form-field class="form-field" >
+                                        <input matInput placeholder="Type Your Gifter's Last Name" formControlName="lastName">
+                                        <mat-error *ngIf="c.get('lastName')?.hasError('required') && c.get('lastName')?.touched">
+                                            {{'Last Name is Required'}}</mat-error>
+                                    </mat-form-field>
+                                </div>
+                                <mat-label>Phone</mat-label>
+                                <mat-form-field class="form-field" >
+                                    <input matInput placeholder="Enter Your Gifer's Number" formControlName="phone">
+                                    <mat-error *ngIf="c.get('phone')?.hasError('required')">
+                                        {{'Contact number is required'}}</mat-error>
+                                    <mat-error *ngIf="c.get('phone')?.hasError('pattern')">
+                                        {{'Enter a 10 digit number: mobile number or areacode and phone number'}}</mat-error>
+                                    <mat-hint *ngIf="c.get('profile.phone')?.untouched 
+                                && c.get('phone')?.dirty 
+                                && c.get('phone')?.invalid ">
+                                        {{'Enter a 10 digit number: mobile number or areacode and phone number'}}
+                                    </mat-hint>
+                                </mat-form-field>
+                            </div>
+                            <div class="column">
+                                <mat-label>Email Address</mat-label>
+                                <mat-form-field class="form-field" >
+                                    <input matInput placeholder="Enter Your Gifter's Email Address" formControlName="email">
+                                    <mat-error *ngIf="c.get('email')?.hasError('required') && c.get('email')?.touched">
+                                        {{'Email Address is Required'}}</mat-error>
+                                    <mat-error *ngIf="c.get('email')?.hasError('pattern') && c.get('email')?.touched">
+                                        {{'Email Address is Invalid'}}</mat-error>
+                                </mat-form-field>
+                                <div *ngIf="i>0" class="remove-button-container">
+                                    <button type="button" mat-mini-fab aria-label="Remove Contact" (click)="removeContact(i)">
+                                          <mat-icon>close</mat-icon>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </ng-container>
+                </ng-container>
+
+                <div class="add-button-container">
+                    <button type="button" mat-mini-fab aria-label="Add contact" (click)="addContact()">
+                          <mat-icon>add</mat-icon>
+                    </button>
+                </div>
+            </div> -->
+      <!-- 
+            <div *ngIf="this.showEventsForm" class="section-header">
+                <h2>Events</h2>
+                <div class="row">
+                    <p>Add Your Special Dates</p>
+                    <button type="button" class="text-button" (click)="skipEvents()">Skip</button>
+                </div>
+            </div> -->
+      <!-- <div *ngIf="this.showEventsForm">
+                <ng-container formArrayName="events" *ngFor="let e of events.controls; let i = index">
+                    <ng-container formGroupName="{{i}}">
+                        <div class="form-group events">
+                            <div class="column">
+                                <mat-label>Event</mat-label>
+                                <div class="row">
+                                    <mat-form-field class="form-field" >
+                                        <input matInput placeholder="Type Event Name" formControlName="name">
+                                        <mat-error *ngIf="e.get('name')?.hasError('required') && e.get('name')?.touched">
+                                            {{'Event Name is Required'}}</mat-error>
+                                    </mat-form-field>
+                                </div>
+                            </div>
+                            <div class="column">
+                                <mat-label>Event Date</mat-label>
+                                <div class="row">
+                                    <mat-form-field class="form-field" >
+                                        <input matInput placeholder="Select Date of Event" formControlName="date" [matDatepicker]="dp1" [min]="twoCenturiesAgo">
+                                        <mat-datepicker-toggle matSuffix [for]="dp1"></mat-datepicker-toggle>
+                                        <mat-datepicker #dp1 startView="multi-year">
+                                        </mat-datepicker>
+                                    </mat-form-field>
+                                    <div *ngIf="i>0" class="remove-button-container">
+                                        <button type="button" mat-mini-fab aria-label="Remove Event" (click)="removeEvent(i)">
+                                          <mat-icon>close</mat-icon>
+                                    </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </ng-container>
+                </ng-container>
+
+                <div class="add-button-container">
+                    <button type="button" mat-mini-fab aria-label="Add Event" (click)="addEvent()">
+                        <mat-icon>add</mat-icon>
+                        </button>
+                </div>
+            </div> -->
+
+      <!-- <input type="file" accept="image/*" (change)="uploadImage($event)" #fileUpload style="display: none;">
+            <div *ngIf="!this.imageUploaded" class="upload-image-container">
+                <div class="upload-image-button" (click)="fileUpload.click()">
+                    <div class="icon-container">
+                        <mat-icon>add_photo_alternate</mat-icon>
+                    </div>
+                    <p>Add Profile Image</p>
+                </div>
+            </div> -->
+      <!-- <div *ngIf="this.imageUploaded" class="profile-image">
+                <img (click)="fileUpload.click()" [src]="this.registrationForm.get('profile.image')?.value" height="100" alt="slidewhow image">
+            </div> -->
+      <div class="form-group footer">
+        <button
+          mat-raised-button
+          class="primary-btn login-btn"
+          color="primary"
+          type="submit"
+          [disabled]="!registrationForm.valid">
+          Submit
+        </button>
+      </div>
+    </form>
+    <app-verify-mobile
+      *ngIf="this.formSubmitted"
+      [verificationId]="verificationId"></app-verify-mobile>
+  </div>
+</div>

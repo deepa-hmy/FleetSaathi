@@ -1,0 +1,234 @@
+.example-box {
+  cursor: move;
+  width: 150px;
+  height: 150px;
+  z-index: 2221;
+  display: flex;
+  text-align: center;
+  border-radius: 4px;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  border: solid 1px #cccccc;
+  color: #000000de;
+  background: var(--whiteColor);
+  transition: box-shadow 0.2s cubic-bezier(0, 0, 0.2, 1);
+  box-shadow: 0 3px 1px -2px #0003, 0 2px 2px #00000024, 0 1px 5px #0000001f;
+}
+
+.remove-btn {
+  color: inherit !important;
+  font-weight: inherit;
+}
+
+.link {
+  color: #7580ef;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.disbale-config {
+  pointer-events: none;
+  opacity: 0.5;
+}
+
+.disabled-input {
+  pointer-events: none;
+  opacity: 0.5;
+}
+.best-selling-products-table {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+
+  table,
+  .table {
+    border-collapse: collapse;
+    width: 100%;
+
+    tbody {
+      tr {
+        td {
+          border-bottom: 1px solid #f7faff;
+          vertical-align: middle;
+          white-space: nowrap;
+
+          .product-info {
+            font-size: 14px;
+
+            img {
+              border-radius: 10px;
+              width: 50px;
+            }
+            .title {
+              // margin-left: 12px;
+
+              span {
+                display: block;
+                margin-bottom: 5px;
+                color: var(--blackColor);
+                transition: var(--transition);
+                font: {
+                  size: 15px;
+                  weight: 600;
+                  family: var(--headingFontFamily);
+                }
+              }
+            }
+            &:hover {
+              .title {
+                span {
+                  color: var(--heraBlueColor);
+                }
+              }
+            }
+          }
+          &.stock-number {
+            span {
+              font-size: 14px;
+            }
+          }
+          &:first-child {
+            text-align: start;
+            padding: {
+              left: 0;
+              right: 60px;
+            }
+          }
+          &:last-child {
+            padding-right: 0;
+          }
+        }
+        &:first-child {
+          td {
+            border-top: 1px solid #eef0f7;
+          }
+        }
+        &:last-child {
+          td {
+            border-bottom-color: #eef0f7;
+          }
+        }
+      }
+    }
+  }
+  &::-webkit-scrollbar {
+    -webkit-appearance: none;
+  }
+  &::-webkit-scrollbar:vertical {
+    width: 10px;
+  }
+  &::-webkit-scrollbar:horizontal {
+    height: 10px;
+  }
+  &::-webkit-scrollbar-thumb {
+    border-radius: 10px;
+    border: 2px solid var(--whiteColor);
+    background-color: rgba(0, 0, 0, 0.2);
+  }
+  &::-webkit-scrollbar-track {
+    border-radius: 10px;
+    background-color: var(--whiteColor);
+  }
+}
+
+.title {
+  // margin-left: 12px;
+
+  span {
+    display: block;
+    margin-bottom: 5px;
+    color: var(--blackColor);
+    transition: var(--transition);
+    font-size: 15px;
+    font-weight: 600;
+    font-family: var(--headingFontFamily);
+  }
+}
+
+.table-width {
+  width: 190px;
+}
+
+.small-width {
+  padding: 0px 5px;
+  width: 150px;
+}
+
+.tagus-mat-table {
+  overflow-x: unset;
+}
+
+.dialog-padding {
+  padding: 25px;
+}
+
+mat-card-content.mat-mdc-card-content {
+  max-height: 25vh;
+  overflow-y: auto;
+}
+
+.clickable {
+  cursor: pointer;
+}
+
+// .create-dialog-box .title {
+//   // background: white;
+// }
+
+.mdc-button {
+ 
+  padding: 10px 20px !important;
+}
+
+.action-icons {
+  display: flex;
+  justify-content: space-around;
+  cursor: pointer;
+}
+
+
+
+/* Dotted border for the dragged image */
+.drag-preview img {
+  border: 2px dotted #000;  /* Dotted border for the dragged image */
+  box-sizing: border-box;
+  opacity: 0.8;              /* Optional: make the dragged image slightly transparent */
+  z-index: 1000;             /* Ensure the image appears above other elements */
+}
+
+/* Droppable area border when dragging */
+.cdk-drop-list-dragging {
+  border: 2px dotted #000;  /* Dotted border for the droppable area */
+}
+
+/* Optional: style the area that will accept the dropped item */
+.cdk-drop-list {
+  padding: 10px;
+  min-height: 100px;
+  border: 1px solid #ccc; /* Default border */
+}
+
+.cdk-drop-list.cdk-drop-list-dragging {
+  border: 2px dotted #000; /* Dotted border when dragging over */
+}
+
+
+.drag-preview {
+  
+  border: 2px dotted #000;  /* Dotted border for the dragged image */
+  box-sizing: border-box;
+  opacity: 0.8;              /* Optional: make the dragged image slightly transparent */
+  z-index: 1000;             /* Ensure the image appears above other elements */
+}
+
+/* Dotted border for the droppable area when dragging */
+.droppable-hover {
+  border: 2px dotted #000;  /* Dotted border when dragging over the droppable area */
+}
+
+/* Optional: style the area that will accept the dropped item */
+.droppable-area {
+  width:60px;height:60px;
+  border: 1px solid blue; /* Default border */
+}
+

@@ -1,0 +1,16 @@
+
+<div style="background-color: green;"
+class="alert alert-bg-success d-flex justify-content-space-between align-items-center"
+role="alert" *ngFor="let message of messages"
+>
+{{ message }}
+<button
+  type="button"
+  class="close bg-transparent p-0 border-none"
+  data-dismiss="alert"
+  aria-label="Close"
+  (click)="removeMessage(message)">
+  <i class="ri-close-line"></i>
+</button>
+</div>
+

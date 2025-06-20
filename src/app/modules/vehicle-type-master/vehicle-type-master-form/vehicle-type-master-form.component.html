@@ -1,0 +1,1003 @@
+<div class="create-dialog-box scrollable-dialog">
+  <div class="title d-flex align-items-center justify-content-space-between">
+    <h4 class="mb-0">New Vehicle Type Master</h4>
+    <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+      <i class="flaticon-close"></i>
+    </button>
+  </div>
+  <form *ngIf="!showLoader; else loader" [formGroup]="vtmForm" (ngSubmit)="submitVtmForm()">
+    <div class="row">
+      <!-- Vehicle Category Selection -->
+      <!-- <div class="col-lg-6 col-md-6 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">category</span></i>
+            <mat-label>Vehicle Category</mat-label>
+            <mat-select placeholder="Select A Vehicle Category" formControlName="category" required="true">
+              <mat-option *ngFor="let item of vtmService.vehicleCategories$ | async" [value]="item['value']">
+                {{ item['value'] }}
+              </mat-option>
+            </mat-select>
+            <mat-error *ngIf="
+                this.vtmForm.get('category')?.hasError('required') &&
+                this.vtmForm.get('category')?.touched
+              ">
+              {{ 'Vehicle Category is Required' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+      <div class="col-lg-6 col-md-6 col-sm-4">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Vehicle Category <span class="text-red">*</span></label>
+          <!-- <div class="input-control select-from-input">
+            <i><span class="material-symbols-outlined">category</span></i>
+            <select class="form-select" formControlName="category" aria-label="Default select example" (change)="AddNewOption($event)">
+              <option value="Vehicle Category">Add New Option</option>
+              <option value="Manage Vehicle Type">Manage Body Type</option>
+              <option *ngFor="let item of vtmService.vehicleCategories$ | async" [value]="item['value']">
+                {{item['value']}}</option>
+            </select>
+          </div> -->
+          <ng-container *ngIf="vehicleCategory">
+            <app-add-manage-option #firstInput [departmentOptions]="vehicleCategory" [action]='action'
+              [iconName]="'category'" [addOptionText]="'Vehicle Category'" [addOptionButtonText1]="'Add Vehicle'"
+              [addOptionButtonText2]="'Manage Vehicle Type'" [collectionNameOption]="'vehicleCategories'"
+              [control]="categorycontrol" (optionId)="getOptionId($event)" [canDelete]="data.canDelete"
+              [focusElement]="'focus'"></app-add-manage-option>
+          </ng-container>
+
+          <!-- Display validation message if 'category' is required and has been touched -->
+          <div *ngIf="checkInvalidCategory(vtmForm.controls['categoryId']?.value,vehicleCategory,vtmForm.controls['categoryId'])">
+            <span class="text-red">'Invalid Category. Please choose from the options.</span>
+          </div>
+          <div *ngIf="vtmForm.controls['categoryId'].hasError('required') && vtmForm.controls['categoryId'].touched">
+            <span class="text-red">Vehicle category is required</span>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- Vehicle Make - Text Input -->
+      <!-- <label class="d-block mb-12 fw-semibold gray-color">Make</label> -->
+      <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">store</span></i>
+            <mat-label>Make</mat-label>
+            <input
+              matInput
+              placeholder="Enter Vehicle Make"
+              formControlName="make"
+              required="true"
+              oninput="this.value = this.value.toUpperCase()" />
+            <mat-error
+              *ngIf="
+                this.vtmForm.get('make')?.hasError('required') &&
+                this.vtmForm.get('make')?.touched
+              ">
+              {{ 'Make is Required' }}</mat-error
+            >
+            <mat-error
+              *ngIf="
+                this.vtmForm.get('make')?.hasError('pattern') &&
+                this.vtmForm.get('make')?.touched
+              ">
+              {{ 'Make is Invalid' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div> -->
+      <div class="col-lg-6 col-md-6 col-sm-4">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Vehicle Make <span class="text-red">*</span></label>
+          <ng-container *ngIf="vehicleMake">
+            <app-add-manage-option [departmentOptions]="vehicleMake" [iconName]="'store'"
+              [addOptionText]="'Vehicle Make'" [addOptionButtonText1]="'Add Vehicle Make'"
+              [addOptionButtonText2]="'Manage Vehicle Make'" [collectionNameOption]="'vehicleMake'"
+              [control]="makecontrol" (optionId)="getOptionIdMake($event)"
+              [canDelete]="data.canDelete"></app-add-manage-option>
+          </ng-container>
+          <div *ngIf="checkInvalidCategory(vtmForm.controls['makeId']?.value,vehicleMake,vtmForm.controls['makeId'])">
+            <span class="text-red">'Invalid Make. Please choose from the options.</span>
+          </div>
+          <div *ngIf="vtmForm.controls['makeId'].hasError('required') && vtmForm.controls['makeId'].touched">
+            <span class="text-red">Vehicle Make is required</span>
+          </div>
+        </div>
+      </div>
+      <!-- Vehicle Model - Text Input -->
+      <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">local_taxi</span></i>
+            <mat-label>Model</mat-label>
+            <input matInput placeholder="Enter Vehicle Model" formControlName="model" required="true"
+              oninput="this.value = this.value.toUpperCase()" />
+            <mat-error *ngIf="
+                this.vtmForm.get('model')?.hasError('required') &&
+                this.vtmForm.get('model')?.touched
+              ">
+              {{ 'Model is Required' }}</mat-error>
+            <mat-error *ngIf="
+                this.vtmForm.get('model')?.hasError('pattern') &&
+                this.vtmForm.get('model')?.touched
+              ">
+              {{ 'Model is Invalid' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+      <!-- [ngClass]="{'read-only': makeId == '' && !this.vtmForm.controls['makeId'].value }" -->
+      <!-- *ngIf="vehicleModel" -->
+      <div class="col-lg-6 col-md-6 col-sm-4">
+        <div class="form-field-wrap" [ngClass]="{'read-only': makeId == '' && !this.vtmForm.controls['modelId'].value }">
+          <label class="employe-label" for="">Vehicle Model <span class="text-red">*</span></label>
+          <ng-container>
+            <app-add-manage-option [departmentOptions]="vehicleModel" [iconName]="'store'"
+              [addOptionText]="'Vehicle Model'" [addOptionButtonText1]="'Add Vehicle Model'"
+              [addOptionButtonText2]="'Manage Vehicle Model'" [collectionNameOption]="'vehicleModel'"
+              [control]="modelcontrol" [makeId]="makeId" [canDelete]="data.canDelete" (optionId)="getOptionIdModel($event)"></app-add-manage-option>
+          </ng-container>
+          <!-- <div class="input-control">
+            <i><span class="material-symbols-outlined">local_taxi</span></i>
+            <input placeholder="Enter Vehicle Model" formControlName="model" type="text">
+          </div> -->
+          <!-- Display validation message if 'model' is required and has been touched -->
+          <div *ngIf="checkInvalidCategory(vtmForm.controls['modelId']?.value,vehicleModel,vtmForm.controls['modelId'])">
+            <span class="text-red">'Invalid Model. Please choose from the options.</span>
+          </div>
+          <div *ngIf="vtmForm.controls['modelId'].hasError('required') && vtmForm.controls['modelId'].touched">
+            <span class="text-red">Vehicle Model is required</span>
+          </div>
+        </div>
+      </div>
+
+
+      <div class="col-lg-6 col-md-6 col-sm-4">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Vehicle Description</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">edit</span></i>
+            <textarea class="address-area" placeholder="Enter Vehicle Description" formControlName="description"
+              type="text"></textarea>
+          </div>
+          <!-- Display validation message if 'description' is required and has been touched -->
+          <div *ngIf="vtmForm.controls['description'].hasError('required') && vtmForm.controls['description'].touched">
+            <span class="text-red">Vehicle description is required</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- <div class="row">
+      <div class="col-lg-8 col-md-8 col-sm-8">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">edit</span></i>
+            <mat-label>Description</mat-label>
+            <textarea matInput rows="3" cols="3" placeholder="Enter Vehicle Description" formControlName="description"
+              maxlength="1000"></textarea>
+            <mat-error *ngIf="
+                this.vtmForm.get('description')?.hasError('required') &&
+                this.vtmForm.get('description')?.touched
+              ">
+              {{ 'Description is Required' }}</mat-error>
+            <mat-error *ngIf="
+                this.vtmForm.get('description')?.hasError('pattern') &&
+                this.vtmForm.get('description')?.touched
+              ">
+              {{ 'Description is Invalid' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div>
+    </div> -->
+    <mat-divider class="mt-10 mb-10"></mat-divider>
+    <h5>Specifications</h5>
+    <div class="row">
+      <!-- Vehicle Body Type Selection-->
+      <!-- <div class="col-lg-4 col-md-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">commute</span></i>
+            <mat-label>Body Type</mat-label>
+            <mat-select placeholder="Select Body Type" formControlName="bodyType" required="true">
+              <mat-option *ngFor="let item of vtmService.bodyTypes$ | async" [value]="item['value']">
+                {{ item['value'] }}
+              </mat-option>
+            </mat-select>
+            <mat-error *ngIf="
+                this.vtmForm.get('bodyType')?.hasError('required') &&
+                this.vtmForm.get('bodyType')?.touched
+              ">
+              {{ 'Body Type is Required' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+
+      <!-- <div class="col-lg-6 col-md-6 col-sm-4">
+        <div class="form-field-wrap"
+          [ngClass]="{'read-only': optionId == '' && !this.vtmForm.controls['bodyType'].value }">
+          <label class="employe-label" for="">Select Body Type <span class="text-red">*</span></label> -->
+
+      <!-- <div class="input-control ">
+            <i><span class="material-symbols-outlined">commute</span></i>
+            <select formControlName="bodyType" class="form-select" aria-label="Default select example" (change)="AddNewOption($event)" >
+              <option value="Body Type">Add New Option</option>
+              <option value="Manage Body Type">Manage Body Type</option>
+              <option *ngFor="let item of vtmService.bodyTypes$ | async" [value]="item['value']">{{item['value']}}
+              </option>
+            </select>
+          </div> -->
+
+      <!-- <ng-container *ngIf="vtmService.bodyTypes$">
+            <app-add-manage-option [departmentOptions]="bodyTypes" [iconName]="'commute'" [addOptionText]="'Body Type'"
+              [addOptionButtonText1]="'Add Body Type'" [addOptionButtonText2]="'Manage Body Type'"
+              [collectionNameOption]="'bodyTypes'" [control]="bodyTypecontrol"
+              [vehicleCategoryId]="optionId" [canDelete]="data.canDelete"></app-add-manage-option>
+          </ng-container>
+          <div *ngIf="checkInvalidCategory(vtmForm.controls['bodyType']?.value,bodyTypes)">
+            <span class="text-red">'Invalid BodyType. Please choose from the options.</span>
+          </div>
+          <div *ngIf="vtmForm.controls['bodyType'].hasError('required') && vtmForm.controls['bodyType'].touched">
+            <span class="text-red">Vehicle body Type is required</span>
+          </div>
+        </div> 
+      </div> -->
+
+      <!-- Vehicle Engine Type Selection-->
+      <!-- <div class="col-lg-4 col-md-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">settings</span></i>
+            <mat-label>Engine Type</mat-label>
+            <mat-select placeholder="Select Engine Type" formControlName="engineType">
+              <mat-option *ngFor="let item of vtmService.engineTypes$ | async" [value]="item['value']">
+                {{ item['value'] }}
+              </mat-option>
+            </mat-select>
+            <mat-error *ngIf="
+                this.vtmForm.get('engineType')?.hasError('required') &&
+                this.vtmForm.get('engineType')?.touched
+              ">
+              {{ 'Engine Type is Required' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+
+      <div class="col-lg-6 col-md-6 col-sm-4">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Select Engine Type</label>
+          <ng-container *ngIf="engineType">
+            <app-add-manage-option [departmentOptions]="engineType" [iconName]="'settings'"
+              [addOptionText]="'Engine Type'" [addOptionButtonText1]="'Add Engine Type'"
+              [addOptionButtonText2]="'Manage Engine Type'" [collectionNameOption]="'engineTypes'"
+              [control]="engineTypecontrol" [canDelete]="data.canDelete"></app-add-manage-option>
+          </ng-container>
+          <!-- Display validation message if 'category' is required and has been touched -->
+          <div *ngIf="checkInvalidCategory(vtmForm.controls['engineTypeId']?.value,engineType,vtmForm.controls['engineTypeId'])">
+            <span class="text-red">'Invalid EngineType. Please choose from the options.</span>
+          </div>
+          <div
+            *ngIf="vtmForm.controls['engineTypeId'].hasError('required') && vtmForm.controls['engineTypeId'].touched">
+            <span class="text-red">Vehicle Engine Type is required</span>
+          </div>
+        </div>
+      </div>
+      <!-- <div class="row"> -->
+      <!-- Vehicle Transmission Type Selection -->
+      <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">dynamic_form</span></i>
+            <mat-label>Transmission Type</mat-label>
+            <mat-select placeholder="Select Transmission Type" formControlName="transmissionType">
+              <mat-option *ngFor="let item of vtmService.transmissionTypes$ | async" [value]="item['value']">
+                {{ item['value'] }}
+              </mat-option>
+            </mat-select>
+            <mat-error *ngIf="
+            this.vtmForm.get('transmissionType')?.hasError('required') &&
+            this.vtmForm.get('transmissionType')?.touched
+              ">
+              {{ 'Transmission Type is Required' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+
+      <div class="col-lg-6 col-md-6 col-sm-4">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Select Transmission Type <span class="text-red">*</span></label>
+          <!-- <div class="input-control">
+            <i><span class="material-symbols-outlined">dynamic_form</span></i>
+            <select formControlName="transmissionType" class="form-select" aria-label="Default select example" (change)="AddNewOption($event)">
+              <option value="Transmission Type">Add New Option</option>
+              <option value="Manage Transmission Type">Manage Body Type</option>
+              <option *ngFor="let item of vtmService.transmissionTypes$ | async" [value]="item['value']">
+                {{item['value']}}</option>
+            </select>
+          </div> -->
+          <ng-container *ngIf="transmissionType">
+            <app-add-manage-option [departmentOptions]="transmissionType" [iconName]="'dynamic_form'"
+              [addOptionText]="'Transmission Type'" [addOptionButtonText1]="'Add Transmission Type'"
+              [addOptionButtonText2]="'Manage Transmission Type'" [collectionNameOption]="'transmissionTypes'"
+              [control]="transmissionTypecontrol" [canDelete]="data.canDelete"></app-add-manage-option>
+          </ng-container>
+          <!-- Display validation message if 'category' is required and has been touched -->
+          <div *ngIf="checkInvalidCategory(vtmForm.controls['transmissionTypeId']?.value,transmissionType,vtmForm.controls['transmissionTypeId'])">
+            <span class="text-red">'Invalid Transmission Types choose from the options.</span>
+          </div>
+          <div
+            *ngIf="vtmForm.controls['transmissionTypeId'].hasError('required') && vtmForm.controls['transmissionTypeId'].touched">
+            <span class="text-red">Vehicle Transmission Type is required</span>
+          </div>
+        </div>
+      </div>
+      <!-- Vehicle Emission Standard Selection -->
+      <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">vaping_rooms</span></i>
+            <mat-label>Emission Standard</mat-label>
+            <mat-select placeholder="Select Emission Standard" formControlName="emissionStandard">
+              <mat-option *ngFor="let item of vtmService.emissionStandards$ | async" [value]="item['value']">
+                {{ item['value'] }}
+              </mat-option>
+            </mat-select>
+            <mat-error *ngIf="
+                this.vtmForm.get('emissionStandard')?.hasError('required') &&
+                this.vtmForm.get('emissionStandard')?.touched
+              ">
+              {{ 'Emission Standard is Required' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+      <div class="col-lg-6 col-md-6 col-sm-4">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Select Emission Standard Type</label>
+          <ng-container *ngIf="emissionStandard">
+            <app-add-manage-option [departmentOptions]="emissionStandard" [iconName]="'vaping_rooms'"
+              [addOptionText]="'Emission Type'" [addOptionButtonText1]="'Add Emission Type'"
+              [addOptionButtonText2]="'Manage Emission Type'" [collectionNameOption]="'emissionStandards'"
+              [control]="emissionStandardcontrol" [canDelete]="data.canDelete"></app-add-manage-option>
+          </ng-container>
+          <!-- Display validation message if 'category' is required and has been touched -->
+          <div *ngIf="checkInvalidCategory(vtmForm.controls['emissionStandardId']?.value,emissionStandard,vtmForm.controls['emissionStandardId'])">
+            <span class="text-red">'Invalid Emission Standard. Please choose from the options.</span>
+          </div>
+          <div
+            *ngIf="vtmForm.controls['emissionStandardId'].hasError('required') && vtmForm.controls['emissionStandardId'].touched">
+            <span class="text-red">Vehicle Emission Type is required</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- </div> -->
+    <mat-divider class="mt-10 mb-10"></mat-divider>
+    <h5>Fuel</h5>
+    <div class="row">
+      <!-- Vehicle Fuel Type Selection-->
+      <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">ev_station</span></i>
+            <mat-label>Fuel Type</mat-label>
+            <mat-select placeholder="Select Fuel Type" formControlName="fuelType" required="true">
+              <mat-option *ngFor="let item of vtmService.fuelTypes$ | async" [value]="item['value']">
+                {{ item['value'] }}
+              </mat-option>
+            </mat-select>
+            <mat-error *ngIf="
+                this.vtmForm.get('fuelType')?.hasError('required') &&
+                this.vtmForm.get('fuelType')?.touched
+              ">
+              {{ 'Fuel Type is Required' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+
+      <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="form-field-wrap">
+          <label class="employe-label" for=""> Fuel Type</label>
+          <ng-container *ngIf="fuelType">
+            <app-add-manage-option [departmentOptions]="fuelType" [iconName]="'ev_station'"
+              [addOptionText]="'Fuel Type'" [addOptionButtonText1]="'Add Fuel Type'"
+              [addOptionButtonText2]="'Manage Fuel Type'" [collectionNameOption]="'fuelTypes'"
+              [control]="fuelTypecontrol" (optionValue)="optionValueData($event)" [canDelete]="data.canDelete"></app-add-manage-option>
+          </ng-container>
+          <div *ngIf="checkInvalidCategory(vtmForm.controls['fuelTypeId']?.value,fuelType)">
+            <span class="text-red">'Invalid fuelType. Please choose from the options.</span>
+          </div>
+          <div *ngIf="vtmForm.controls['fuelTypeId'].hasError('required') && vtmForm.controls['fuelTypeId'].touched">
+            <span class="text-red">Fuel Type is required</span>
+          </div>
+        </div>
+      </div> -->
+
+      <div class="col-lg-6 col-md-6 col-sm-6">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Fuel Type <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">motorcycle</span></i>
+            <input type="text" placeholder="Select Fuel Type" formControlName="fuelTypeId" [matAutocomplete]="auto8"
+              class="example-input">
+            <mat-autocomplete #auto8="matAutocomplete" (optionSelected)="onOptionSelected($event.option.value)">
+              <ng-container *ngFor="let item of fuelType">
+                <mat-option [value]="item['id']">{{item['value']}}</mat-option>
+              </ng-container>
+            </mat-autocomplete>
+          </div>
+          <div *ngIf="checkInvalidCategory(vtmForm.controls['fuelTypeId']?.value,fuelType,vtmForm.controls['fuelTypeId'])">
+            <span class="text-red">'Invalid fuelType. Please choose from the options.</span>
+          </div>
+          <div *ngIf="vtmForm.controls['fuelTypeId'].hasError('required') && vtmForm.controls['fuelTypeId'].touched">
+            <span class="text-red">Fuel Type is required</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Vehicle Fuel Capacity - Numeric Input -->
+      <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">electric_rickshaw</span></i>
+            <mat-label>Fuel Capacity</mat-label>
+            <input matNativeControl type="number" placeholder="Enter Fuel Capacity" formControlName="fuelCapacity" />
+            <span class="p-10" matSuffix>
+              {{ this.vtmForm.get('fuelCapacityUnit')?.value }}
+            </span>
+            <mat-error *ngIf="
+                this.vtmForm.get('fuelCapacity')?.hasError('required') &&
+                this.vtmForm.get('fuelCapacity')?.touched
+              ">
+              {{ 'Fuel Capacity is Required' }}</mat-error>
+            <mat-error *ngIf="
+                this.vtmForm.get('fuelCapacity')?.hasError('pattern') &&
+                this.vtmForm.get('fuelCapacity')?.touched
+              ">
+              {{ 'Fuel Capacity is Invalid' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="form-field-wrap">
+          <label class="employe-label" for=""> {{ optionValue ? 'Battery capacity' : 'Fuel Capacity' }}</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">electric_rickshaw</span></i>
+            <input formControlName="fuelCapacity"
+              [placeholder]="optionValue ? 'Enter Battery capacity' : 'Enter Fuel Capacity'" type="number">
+          </div>
+          <div
+            *ngIf="vtmForm.controls['fuelCapacity'].hasError('required') && vtmForm.controls['fuelCapacity'].touched">
+            <span class="text-red">Fuel Capacity is required</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-2 col-md-2 col-sm-2 d-flex align-items-center mt-4">
+        <div class="form-field-wrap">
+          <p class="fw-bold fs-5" for="" >{{vehicleFuelType}}</p>
+        </div>
+      </div>
+
+      <!-- Vehicle Average - Numeric Input -->
+      <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">avg_time</span></i>
+            <mat-label>Average</mat-label>
+            <input matNativeControl type="number" placeholder="Enter Average" formControlName="average" />
+            <span class="p-10" matSuffix>
+              {{ this.vtmForm.get('avgUnit')?.value }}
+            </span>
+            <mat-error *ngIf="
+                this.vtmForm.get('average')?.hasError('required') &&
+                this.vtmForm.get('average')?.touched
+              ">
+              {{ 'Average is Required' }}</mat-error>
+            <mat-error *ngIf="
+                this.vtmForm.get('average')?.hasError('pattern') &&
+                this.vtmForm.get('average')?.touched
+              ">
+              {{ 'Average is Invalid' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Average</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">avg_time</span></i>
+            <input formControlName="average" placeholder="Enter Average" type="number">
+          </div>
+          <div *ngIf="vtmForm.controls['average'].hasError('required') && vtmForm.controls['average'].touched">
+            <span class="text-red">Average is required</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-2 col-md-2 col-sm-2 d-flex align-items-center mt-4">
+        <div class="form-field-wrap">
+          <p class="fw-bold fs-5" for="">Km</p>
+        </div>
+      </div>
+    </div>
+    <mat-divider class="mt-10 mb-10"></mat-divider>
+    <h5>Dimensions</h5>
+    <div class="row">
+      <!-- Vehicle Length -  Numeric Input -->
+      <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">straighten</span></i>
+            <mat-label>Length</mat-label>
+            <input matNativeControl type="number" placeholder="Enter Length" formControlName="length" />
+            <mat-error *ngIf="
+                this.vtmForm.get('length')?.hasError('required') &&
+                this.vtmForm.get('length')?.touched
+              ">
+              {{ 'Length is Required' }}</mat-error>
+            <mat-error *ngIf="
+                this.vtmForm.get('length')?.hasError('pattern') &&
+                this.vtmForm.get('length')?.touched
+              ">
+              {{ 'Length is Invalid' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+      <div class="col-lg-3 col-md-3 col-sm-3">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Length</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">straighten</span></i>
+            <input formControlName="length" placeholder="Enter Length" type="number">
+          </div>
+          <div *ngIf="vtmForm.controls['length'].hasError('required') && vtmForm.controls['length'].touched">
+            <span class="text-red">Length is required</span>
+          </div>
+        </div>
+      </div>
+      <!-- Vehicle Length Unit Selection -->
+      <!-- <div class="col-lg-1 col-md-1 col-sm-1">
+        <div class="tagus-form-group without-icon">
+          <mat-form-field appearance="fill">
+            <mat-select formControlName="lengthUnit">
+              <mat-option value="ft">ft</mat-option>
+              <mat-option value="m">m</mat-option>
+              <mat-option value="cm">cm</mat-option>
+              <mat-option value="inch">inch</mat-option>
+              <mat-option value="mm">mm</mat-option>
+            </mat-select>
+            <mat-error
+              *ngIf="
+                this.vtmForm.get('lengthUnit')?.hasError('required') &&
+                this.vtmForm.get('lengthUnit')?.touched
+              ">
+              {{ 'Length Unit is Required' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div> -->
+
+      <!-- Vehicle Width -  Numeric Input -->
+      <!-- <div class="col-lg-3 col-md-3 col-sm-3">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">width</span></i>
+            <mat-label>Width</mat-label>
+            <input matNativeControl type="number" placeholder="Enter Width" formControlName="width" />
+            <mat-error *ngIf="
+                this.vtmForm.get('width')?.hasError('required') &&
+                this.vtmForm.get('width')?.touched
+              ">
+              {{ 'Width is Required' }}</mat-error>
+            <mat-error *ngIf="
+                this.vtmForm.get('width')?.hasError('pattern') &&
+                this.vtmForm.get('width')?.touched
+              ">
+              {{ 'Width is Invalid' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+      <div class="col-lg-3 col-md-3 col-sm-3">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Width</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">width</span></i>
+            <input formControlName="width" placeholder="Enter width" type="number">
+          </div>
+          <div *ngIf="vtmForm.controls['width'].hasError('required') && vtmForm.controls['width'].touched">
+            <span class="text-red">width is required</span>
+          </div>
+        </div>
+      </div>
+      <!-- Vehicle Width Unit Selection -->
+      <!-- <div class="col-lg-1 col-md-1 col-sm-1">
+        <div class="tagus-form-group without-icon">
+          <mat-form-field appearance="fill">
+            <mat-select formControlName="widthUnit">
+              <mat-option value="ft">ft</mat-option>
+              <mat-option value="m">m</mat-option>
+              <mat-option value="cm">cm</mat-option>
+              <mat-option value="inch">inch</mat-option>
+              <mat-option value="mm">mm</mat-option>
+            </mat-select>
+            <mat-error
+              *ngIf="
+                this.vtmForm.get('widthUnit')?.hasError('required') &&
+                this.vtmForm.get('widthUnit')?.touched
+              ">
+              {{ 'Width Unit is Required' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div> -->
+      <!-- Vehicle Height -  Numeric Input -->
+      <!-- <div class="col-lg-3 col-md-3 col-sm-3">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">height</span></i>
+            <mat-label>Height</mat-label>
+            <input matNativeControl type="number" placeholder="Enter Height" formControlName="height" />
+            <mat-error *ngIf="
+                this.vtmForm.get('height')?.hasError('required') &&
+                this.vtmForm.get('height')?.touched
+              ">
+              {{ 'Height is Required' }}</mat-error>
+            <mat-error *ngIf="
+                this.vtmForm.get('height')?.hasError('pattern') &&
+                this.vtmForm.get('height')?.touched
+              ">
+              {{ 'Height is Invalid' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+      <div class="col-lg-3 col-md-3 col-sm-3">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Height</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">Height</span></i>
+            <input formControlName="height" placeholder="Enter height" type="number">
+          </div>
+          <div *ngIf="vtmForm.controls['height'].hasError('required') && vtmForm.controls['height'].touched">
+            <span class="text-red">height is required</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group without-icon">
+          <mat-form-field appearance="fill">
+            <mat-select formControlName="heightUnit" (selectionChange)="unitChanged($event)">
+              <mat-option value="ft">ft</mat-option>
+              <mat-option value="m">m</mat-option>
+              <mat-option value="cm">cm</mat-option>
+              <mat-option value="inch">inch</mat-option>
+              <mat-option value="mm">mm</mat-option>
+            </mat-select>
+            <mat-error *ngIf="
+                this.vtmForm.get('heightUnit')?.hasError('required') &&
+                this.vtmForm.get('heightUnit')?.touched
+              ">
+              {{ 'Height Unit is Required' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+
+      <div class="col-lg-3 col-md-3 col-sm-3">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Height Unit</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">height</span></i>
+            <select formControlName="heightUnit" class="form-select" (selectionChange)="unitChanged($event)">
+              <option value="cm">cm</option>
+              <option value="ft">ft</option>
+              <option value="inch">inch</option>
+              <option value="m">m</option>
+              <option value="mm">mm</option>
+            </select>
+          </div>
+          <!-- Display validation message if 'category' is required and has been touched -->
+          <div *ngIf="vtmForm.controls['heightUnit'].hasError('required') && vtmForm.controls['heightUnit'].touched">
+            <span class="text-red">Height Unit is required</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Vehicle Height Unit Selection -->
+    </div>
+    <div class="row">
+      <!-- Vehicle Seating Capacity - Numeric Input -->
+      <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">groups_2</span></i>
+            <mat-label>Seating Capacity</mat-label>
+            <input matNativeControl type="number" placeholder="Enter Seating Capacity"
+              formControlName="seatingCapacity" />
+            <mat-error *ngIf="
+                this.vtmForm.get('seatingCapacity')?.hasError('required') &&
+                this.vtmForm.get('seatingCapacity')?.touched
+              ">
+              {{ 'Seating Capacity is Required' }}</mat-error>
+            <mat-error *ngIf="
+                this.vtmForm.get('seatingCapacity')?.hasError('pattern') &&
+                this.vtmForm.get('seatingCapacity')?.touched
+              ">
+              {{ 'Seating Capacity is Invalid' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Vehicle Seating Capacity</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">groups_2</span></i>
+            <input formControlName="seatingCapacity" placeholder="Enter Seating Capacity" type="number">
+          </div>
+          <div
+            *ngIf="vtmForm.controls['seatingCapacity'].hasError('required') && vtmForm.controls['seatingCapacity'].touched">
+            <span class="text-red">Seating Capacity is required</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Vehicle Loading Capacity -  Numeric Input -->
+      <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">local_shipping</span></i>
+            <mat-label>Loading Capacity</mat-label>
+            <input matNativeControl type="number" placeholder="Enter Loading Capacity"
+              formControlName="loadingCapacity" />
+            <mat-error *ngIf="
+                this.vtmForm.get('loadingCapacity')?.hasError('required') &&
+                this.vtmForm.get('loadingCapacity')?.touched
+              ">
+              {{ 'Loading Capacity is Required' }}</mat-error>
+            <mat-error *ngIf="
+                this.vtmForm.get('loadingCapacity')?.hasError('pattern') &&
+                this.vtmForm.get('loadingCapacity')?.touched
+              ">
+              {{ 'Loading Capacity is Invalid' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+
+
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Vehicle Loading Capacity</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">local_shipping</span></i>
+            <input formControlName="loadingCapacity" placeholder="Enter Loading Capacity" type="number">
+          </div>
+          <div
+            *ngIf="vtmForm.controls['loadingCapacity'].hasError('required') && vtmForm.controls['loadingCapacity'].touched">
+            <span class="text-red">Loading Capacity is required</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Loading Capacity Unit</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">ev_station</span></i>
+            <select formControlName="loadingCapacityUnit" class="form-select" aria-label="Default select example">
+              <option value="Kg">Kg</option>
+              <option value="Quintal">Quintal</option>
+              <option value="Tonne">Tonne</option>
+            </select>
+          </div>
+          <!-- Display validation message if 'loadingCapacityUnit' is required and has been touched -->
+          <div
+            *ngIf="vtmForm.controls['loadingCapacityUnit'].hasError('required') && vtmForm.controls['loadingCapacityUnit'].touched">
+            <span class="text-red">Loading Capacity Unit is required</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Vehicle Weight</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">local_shipping</span></i>
+            <input formControlName="vehicleWeight" placeholder="Enter Loading Capacity" type="number">
+          </div>
+          <div
+            *ngIf="vtmForm.controls['vehicleWeight'].hasError('required') && vtmForm.controls['vehicleWeight'].touched">
+            <span class="text-red">Vehicle Weight is required</span>
+          </div>
+        </div>
+      </div>
+      <!-- Vehicle Loading Capacity Unit Selection -->
+      <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group without-icon">
+          <mat-form-field appearance="fill">
+            <mat-select formControlName="loadingCapacityUnit">
+              <mat-option value="Tonne">Tonne</mat-option>
+              <mat-option value="Quintal">Quintal</mat-option>
+              <mat-option value="Kg">Kg</mat-option>
+            </mat-select>
+            <mat-error *ngIf="
+                this.vtmForm.get('loadingCapacityUnit')?.hasError('required') &&
+                this.vtmForm.get('loadingCapacityUnit')?.touched
+              ">
+              {{ 'Loading Capacity Unit is Required' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Vehicle Weight Unit</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">ev_station</span></i>
+            <select formControlName="vehicleWeightyUnit" class="form-select" aria-label="Default select example">
+              <option value="Kg">Kg</option>
+              <option value="Quintal">Quintal</option>
+              <option value="Tonne">Tonne</option>
+            </select>
+          </div>
+          <!-- Display validation message if 'vehicleWeightyUnit' is required and has been touched -->
+          <div
+            *ngIf="vtmForm.controls['vehicleWeightyUnit'].hasError('required') && vtmForm.controls['vehicleWeightyUnit'].touched">
+            <span class="text-red">Vehicle Weight Unit</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <mat-divider class="mt-10 mb-10"></mat-divider>
+    <h5>Axle Configuration</h5>
+    <div class="row">
+      <div class="col-6">
+        <!-- Vehicle Axle configuration Selection -->
+        <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">motorcycle</span></i>
+            <mat-label>Axle Configuration</mat-label>
+            <mat-select placeholder="Select Axle Configuration" formControlName="axleConfiguration" required="true">
+              <mat-option *ngFor="let item of vtmService.axleConfigurations$ | async" [value]="item['value']">
+                {{ item['value'] }}
+              </mat-option>
+            </mat-select>
+            <mat-error *ngIf="
+                this.vtmForm.get('axleConfiguration')?.hasError('required') &&
+                this.vtmForm.get('axleConfiguration')?.touched
+              ">
+              {{ 'Axle Configuration is Required' }}</mat-error>
+          </mat-form-field>
+          </div>
+          </div> -->
+        <div class="col-lg-6 col-md-6 col-sm-6">
+          <div class="form-field-wrap" [ngClass]="{'disabled': action === 'edit' && disableAxle == true }">
+            <label class="employe-label" for="">Vehicle Axle Configuration <span class="text-red">*</span></label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">motorcycle</span></i>
+              <!-- <mat-select placeholder="Select Axle Configuration" formControlName="axleConfiguration" required="true"
+                (selectionChange)="getAxleOPtion($event.value)">
+                <mat-option [value]="item['value']" *ngFor="let item of axleConfiguration">
+                  {{ item['value'] }}</mat-option>
+              </mat-select> -->
+              <input type="text" placeholder="Select Axle Configuration" formControlName="axleConfiguration"
+                [matAutocomplete]="auto4" class="example-input">
+              <mat-autocomplete #auto4="matAutocomplete" (optionSelected)="getAxleOPtion($event.option.value)">
+                <ng-container *ngFor="let item of axleConfiguration">
+                  <mat-option [value]="item['value']">{{item['value']}}</mat-option>
+                </ng-container>
+              </mat-autocomplete>
+            </div>
+            <div
+              *ngIf="checkInvalidCategory(vtmForm.controls['axleConfiguration']?.value?.toUpperCase(),axleConfiguration,vtmForm.controls['axleConfiguration'])">
+              <span class="text-red">'Invalid AxleConfiguration. Please choose from the options.</span>
+            </div>
+            <div
+              *ngIf="vtmForm.controls['axleConfiguration'].hasError('required') && vtmForm.controls['axleConfiguration'].touched">
+              <span class="text-red">Axle Configuration is Required</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Vehicle Spare Count -  Numeric Input -->
+        <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+       <div class="tagus-form-group">
+        <mat-form-field appearance="fill">
+          <i><span class="material-symbols-outlined">tire_repair</span></i>
+          <mat-label>Spare Count</mat-label>
+          <input matNativeControl type="number" placeholder="Enter Spare Count" formControlName="spareCount" />
+          <mat-error *ngIf="
+              this.vtmForm.get('spareCount')?.hasError('required') &&
+              this.vtmForm.get('spareCount')?.touched
+            ">
+            {{ 'Spare Count is Required' }}</mat-error>
+          <mat-error *ngIf="
+              this.vtmForm.get('spareCount')?.hasError('pattern') &&
+              this.vtmForm.get('spareCount')?.touched
+            ">
+            {{ 'Spare Count is Invalid' }}</mat-error>
+        </mat-form-field>
+          </div>
+          </div> -->
+        <div class="col-lg-6 col-md-6 col-sm-6">
+          <div class="form-field-wrap">
+            <label class="employe-label" for="">Drive Axle <span class="text-red">*</span> </label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">tire_repair</span></i>
+              <mat-select multiple placeholder="Select Drive Axle" formControlName="driverAxle" required="true">
+                <mat-option *ngFor="let axleOption of axleData?.axle" [value]="axleOption">
+                  {{ axleOption }}</mat-option>
+              </mat-select>
+            </div>
+            <div *ngIf="vtmForm.controls['driverAxle'].hasError('required') && vtmForm.controls['driverAxle'].touched">
+              <span class="text-red">Vehicle Drive Axle is required</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-6 col-md-6 col-sm-6">
+          <div class="form-field-wrap">
+            <label class="employe-label" for="">Tyre Size <span class="text-red">*</span> </label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">category</span></i>
+              <mat-select multiple placeholder="Select Tyre Size" formControlName="tyreSize" required="true">
+                <mat-option *ngFor="let tyreSize of tyreSizeDataList" [value]="tyreSize['id']">
+                  {{ tyreSize['sizeCode'] }}</mat-option>
+              </mat-select>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-6 col-md-6 col-sm-6">
+          <div class="form-field-wrap">
+            <label class="employe-label" for="">Spare Tyre Count</label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">tire_repair</span></i>
+              <input formControlName="spareCount" placeholder="Enter Spare Count" type="number">
+            </div>
+            <div *ngIf="vtmForm.controls['spareCount'].hasError('required') && vtmForm.controls['spareCount'].touched">
+              <span class="text-red">Spare Count is required</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-12 col-md-12 col-sm-1">
+          <div class="tagus-form-group">
+            <mat-label>Status: </mat-label>
+            <mat-radio-group aria-label="Select an option" formControlName="status">
+              <mat-radio-button value="Active">Active</mat-radio-button>
+              <mat-radio-button value="Inactive">Inactive</mat-radio-button>
+            </mat-radio-group>
+          </div>
+        </div>
+
+      </div>
+      <div class="col-6 axle-image">
+        <img src="{{axleImage ? axleImage : 'assets/img/Axle-Image/ax001-reduce.png' }}" alt="Vehicle Image"
+          class="axleimage img-fluid" />
+      </div>
+    </div>
+
+    <div class="row">
+      <div *ngIf="this.vtmForm.get('axleConfiguration')?.value === '4x2'" class="col-lg-4 col-md-4 col-sm-4">
+        <img src="assets/img/axle-configs/4x2.png" alt="Vehicle Image" class="img-fluid" />
+      </div>
+      <div class="col-lg-4 col-md-4 col-sm-4"></div>
+
+      <div class="col-lg-4 col-md-4 col-sm-4"></div>
+    </div>
+    <div class="text-end">
+      <button type="button" class="gray" (click)="close()">
+        <i class="ri-close-fill"></i> Cancel
+      </button>
+      <button type="submit" [disabled]="!vtmForm.valid" *ngIf="action === 'create' && vtmForm.valid">
+        <i class="ri-add-fill"></i> Create
+      </button>
+      <button type="submit" [disabled]="!vtmForm.valid" *ngIf="action === 'edit' && vtmForm.valid">
+        <i class="ri-edit-fill"></i> Update
+      </button>
+    </div>
+  </form>
+  <ng-template #loader>
+    <div>Loading...</div>
+  </ng-template>
+</div>

@@ -1,0 +1,203 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// .employe-label {
+//     padding-bottom: 10px;
+// }
+
+// .form-field-wrap {
+//     margin-bottom: 20px;
+// }
+
+
+// .input-control {
+//     width: 100%;
+//     border: 1px solid #B1B5C3;
+//     padding: 5px 10px;
+//     border-radius: 5px;
+//     margin-top: 10px;
+//     display: flex;
+//     gap: 7px;
+//     // height: 38px;
+//     input {
+//         border: none;
+//     }
+
+//     input:focus {
+//         border: none;
+//         outline: none;
+//     }
+
+//     i {
+//         line-height: 1;
+//         color: #B1B5C3;
+//     }
+//     .address-area{
+//         height: 60px;
+//         overflow: auto;
+//         border: 0;
+//         width: 100%;
+//         outline: none;
+//     }
+//     .form-select{
+//         width: 100%;
+//         border: 0;
+//         outline: none;
+//         padding: 0;
+//     }
+// }
+
+// .select-from-input{
+//     height: 39px !important;
+// }
+
+
+
+
+
+
+
+
+// // .mat-elevation-z8{
+// //     height: 100vh;
+// // }
+
+
+// .employ-master-serch-box{
+//     margin: 0 !important;
+// }
+
+// // .tagus-card.employe-list-wrapper{
+// //     padding-left: 23px;
+// //     padding-right: 23px;
+// //     padding-top: 22px;
+// //     padding-bottom: 0;
+// //     box-shadow: none;
+// //     margin-bottom: 0px !important;
+// // }
+
+// .employe-list-content .employe-list-btn{
+//     height: 41px;
+//     width: 41px;
+//     border-radius: 5px;
+//     box-shadow: none;
+//     background-color: #f5f5f5;
+//     flex-shrink: 0 !important;
+//     --mat-mdc-button-persistent-ripple-color:transparent !important;
+//     .text-nowrap{
+//         text-wrap: nowrap;
+//     }
+// }
+// .employe-list-content .employe-list-btn:hover{
+//     --mat-mdc-button-persistent-ripple-color:transparent !important;
+//     background-color: #757fef;
+//     color:white;
+// }
+
+// .employe-list-content{
+//     gap:10px !important;
+//     display: flex;
+//     flex-direction: row;
+//     align-items: center;
+//     .header-btn-gap{
+//         gap: 10px;
+//         display: flex;
+//     }
+// }
+
+// .employe-flex-fill{
+//     flex: 1 1 auto;
+// }
+
+// .employe-create-btn{
+//    flex-shrink: 0;
+// //    min-width:140px;
+// }
+
+// .employe-btn-group{
+//     gap:10px !important;
+//     display: flex;
+//     flex-direction: row;
+//     align-items: center;
+// }
+
+// .profile-img.employe-table{
+//     height: 30px;
+//     width: 30px;
+// }
+
+// .decrease-padding{
+//     padding: 8px 15px !important;
+// }
+// .employe-master-table-paginator{
+//     .mat-mdc-paginator-container{
+//         justify-content:space-between !important;
+//     } 
+// } 
+
+// .employe-custom-style {
+
+//     .mat-mdc-table-sticky-border-elem-right{
+//         border-left: none;
+//     }
+// }
+
+// @media (max-width:1344px) {
+//     .employe-create-btn{
+//         min-width: 122px;
+//     }
+// }
+
+// @media (max-width:768px) {
+//     .employ-master-serch-box {
+//         width: 100% !important;
+//         margin: 0 0 10px 0 !important;
+//     }
+
+//     .employe-list-content{
+//         gap:10px !important;
+//         display: flex;
+//         flex-direction:column-reverse !important;
+//         align-items: normal !important;
+//         .header-btn-gap{
+//             gap: 10px;
+//             display: flex;
+//             flex-wrap: wrap;
+//             justify-content: space-between
+//         }
+//     }
+  
+// }
+// @media (max-width:568px) {
+//     .employe-btn-group{
+//         gap:10px !important;
+//         display: flex;
+//         align-items:normal;
+//     }
+// .employe-master-table-paginator .mat-mdc-paginator-container{
+//     justify-content: center !important;
+// }
+// }
+// @media (max-width:455px) {
+//     .header-btn-gap{
+//         flex-direction: column-reverse;
+//     }
+//     .employe-create-btn .default-btn{
+//        width: 100% !important;
+//      }
+// }

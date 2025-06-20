@@ -1,0 +1,201 @@
+<div class="vms-scrollable-dialog create-dialog-box scrollable-dialog">
+  <div class="title d-flex align-items-center justify-content-space-between">
+    <h4 class="mb-0">Add User</h4>
+    <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+      <i class="flaticon-close"></i>
+    </button>
+  </div>
+  <form
+    *ngIf="!showLoader; else loader"
+    [formGroup]="dataForm"
+    (ngSubmit)="submitForm()">
+    <div class="row">
+      <!-- User Full Name - Text Input -->
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">store</span></i>
+            <mat-label>Full Name</mat-label>
+            <input
+              matInput
+              placeholder="Enter Full Name"
+              formControlName="fullName"
+              required="true" />
+            <mat-error
+              *ngIf="
+                this.dataForm.get('fullName')?.hasError('required') &&
+                this.dataForm.get('fullName')?.touched
+              ">
+              {{ 'Name is Required' }}</mat-error
+            >
+            <mat-error
+              *ngIf="
+                this.dataForm.get('fullName')?.hasError('pattern') &&
+                this.dataForm.get('fullName')?.touched
+              ">
+              {{ 'Name is Invalid' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div>
+      <!-- Email - Text Input -->
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">store</span></i>
+            <mat-label>Email</mat-label>
+            <input
+              matInput
+              placeholder="Enter Email"
+              formControlName="email"
+              required="true" />
+            <mat-error
+              *ngIf="
+                this.dataForm.get('email')?.hasError('required') &&
+                this.dataForm.get('email')?.touched
+              ">
+              {{ 'Email is Required' }}</mat-error
+            >
+            <mat-error
+              *ngIf="
+                this.dataForm.get('email')?.hasError('pattern') &&
+                this.dataForm.get('email')?.touched
+              ">
+              {{ 'Email is Invalid' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div>
+      <!-- Mobile - Numeric Input -->
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">phone</span></i>
+            <mat-label>Mobile Number</mat-label>
+            <input
+              matNativeControl
+              minlength="12"
+              maxlength="15"
+              placeholder="Enter Moble No."
+              formControlName="mobile"
+              required="true" />
+            <mat-error
+              *ngIf="
+                this.dataForm.get('mobile')?.hasError('required') &&
+                this.dataForm.get('mobile')?.touched
+              ">
+              {{ 'Moble No. is Required' }}</mat-error
+            >
+            <mat-error
+              *ngIf="
+                this.dataForm.get('mobile')?.hasError('minLength') &&
+                this.dataForm.get('mobile')?.touched
+              ">
+              {{ 'Moble No. is Invalid' }}</mat-error
+            >
+            <mat-error
+              *ngIf="
+                this.dataForm.get('mobile')?.hasError('maxLength') &&
+                this.dataForm.get('mobile')?.touched
+              ">
+              {{ 'Moble No. is Invalid' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div>
+    </div>
+    <div class="row">
+      <!-- Role Type Selection-->
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">groups_2</span></i>
+            <mat-label>Role</mat-label>
+            <mat-select formControlName="role" required="true">
+              <mat-option *ngFor="let role of roles" [value]="role.value">
+                {{ role.viewValue }}
+              </mat-option>
+            </mat-select>
+            <mat-error
+              *ngIf="
+                this.dataForm.get('role')?.hasError('required') &&
+                this.dataForm.get('role')?.touched
+              ">
+              {{ 'Role is Required' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div>
+      <!-- Gender Type Selection-->
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">groups_2</span></i>
+            <mat-label>Gender</mat-label>
+            <mat-select formControlName="gender">
+              <mat-option *ngFor="let gender of genders" [value]="gender.value">
+                {{ gender.viewValue }}
+              </mat-option>
+            </mat-select>
+            <mat-error
+              *ngIf="
+                this.dataForm.get('gender')?.hasError('required') &&
+                this.dataForm.get('gender')?.touched
+              ">
+              {{ 'Gender is Required' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div>
+      <!-- Date Of Birth - Date Input -->
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">date_range</span></i>
+            <mat-label>D.O.B</mat-label>
+            <input
+              matInput
+              formControlName="dob"
+              [matDatepicker]="dp1"
+              [min]="fiftyYearsAgo"
+              [max]="today" />
+            <mat-datepicker-toggle
+              matSuffix
+              [for]="dp1"></mat-datepicker-toggle>
+            <mat-datepicker
+              #dp1
+              startView="multi-year"
+              panelClass="example-month-picker">
+            </mat-datepicker>
+            <mat-error
+              *ngIf="
+                this.dataForm.get('dob')?.hasError('pattern') &&
+                this.dataForm.get('dob')?.touched
+              ">
+              {{ 'Date is Invalid' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div>
+    </div>
+
+    <div class="text-end">
+      <button type="button" class="gray" (click)="close()">
+        <i class="ri-close-fill"></i> Cancel
+      </button>
+      <button type="submit" *ngIf="action === 'create' && dataForm.valid">
+        <i class="ri-add-fill"></i> Create
+      </button>
+      <button
+        type="submit"
+        [disabled]="!dataForm.valid"
+        *ngIf="action === 'edit' && dataForm.valid">
+        <i class="ri-edit-fill"></i> Update
+      </button>
+    </div>
+  </form>
+
+  <ng-template #loader>
+    <div>Loading...</div>
+  </ng-template>
+</div>

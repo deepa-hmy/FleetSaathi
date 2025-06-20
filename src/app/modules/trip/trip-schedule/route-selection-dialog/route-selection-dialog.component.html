@@ -1,0 +1,67 @@
+<div class="create-dialog-box scrollable-dialog" style="padding:2px;">
+    <div class="title d-flex align-items-center justify-content-space-between">
+        <h4 class="mb-0">Select a Route</h4>
+        <button class="close-btn bg-transparent p-0 border-none" (click)="closeDialog()">
+            <i class="flaticon-close"></i>
+        </button>
+    </div>
+    <div class="w-100 employe-list-content">
+        <!-- <a
+          mat-flat-button
+          class="default-btn tagus small"
+          (click)="openCreateFormDialog('200ms', '100ms')">
+          <i class="ri-add-fill"></i> Create New
+        </a> -->
+        <form class="search-box position-relative me-15 d-block 
+        employ-master-serch-box employe-flex-fill">
+            <input matInput type="text" class="input-search d-block" placeholder="Search here.." name="searchValue"
+                [(ngModel)]="searchValue" (keyup)="applySearch()" />
+            <button type="submit"><i class="ri-search-line"></i></button>
+        </form>
+    </div>
+    <div style="overflow-y: auto;max-height: 85vh;">
+        <table mat-table [dataSource]="allRouteData" matSort>
+
+            <ng-container matColumnDef="origin">
+                <th mat-header-cell *matHeaderCellDef mat-sort-header> Origin </th>
+                <!-- <td mat-cell *matCellDef="let route" matTooltip="{{ route?.routeDetails?.origin?.placeName }}">
+                    {{truncateTitle(route?.routeDetails?.origin?.placeName) }} </td> -->
+                <td mat-cell *matCellDef="let route" matTooltip="{{ route?.origin?.placeName }}">
+                    {{truncateTitle(route?.origin?.placeName) }} </td>
+            </ng-container>
+            <ng-container matColumnDef="destination">
+                <th mat-header-cell *matHeaderCellDef mat-sort-header> Destination </th>
+                <!-- <td mat-cell *matCellDef="let route" matTooltip="{{route?.routeDetails?.destination?.placeName}}"> {{
+                    truncateTitle(route?.routeDetails?.destination.placeName) }}
+                </td> -->
+                <td mat-cell *matCellDef="let route" matTooltip="{{route?.destination?.placeName}}"> {{
+                    truncateTitle(route?.destination.placeName) }}
+                </td>
+            </ng-container>
+            <ng-container matColumnDef="stops">
+                <th mat-header-cell *matHeaderCellDef mat-sort-header> Stops</th>
+                <!-- <td mat-cell *matCellDef="let route"
+                    matTooltip="{{getCommaSeparatedPlaceNames(route?.routeDetails?.stops)}}">
+                    {{ truncateTitle(getCommaSeparatedPlaceNames(route?.routeDetails?.stops)) }}
+                </td> -->
+                <td mat-cell *matCellDef="let route"
+                    matTooltip="{{getCommaSeparatedPlaceNames(route?.stops)}}">
+                    {{ truncateTitle(getCommaSeparatedPlaceNames(route?.stops)) }}
+                </td>
+            </ng-container>
+
+            <ng-container matColumnDef="actions">
+                <th mat-header-cell *matHeaderCellDef> Actions </th>
+                <td mat-cell *matCellDef="let route">
+                    <button mat-icon-button (click)="selectTrip(route)">
+                        <mat-icon *ngIf="isSelected(route)">check_circle</mat-icon>
+                        <mat-icon *ngIf="!isSelected(route)">radio_button_unchecked</mat-icon>
+                    </button>
+                </td>
+            </ng-container>
+
+            <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+            <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+        </table>
+    </div>
+</div>

@@ -1,0 +1,44 @@
+Steps
+------
+
+1. Update Project Config 
+
+environment.ts -----> enter firebase project config 
+environment.prod.ts -----> enter firebase project config 
+
+2. Replace Project ID
+
+firebaserc --------> replace projectID
+
+3. Run below command to install all the packages defined in packages.json
+
+npm install
+
+3. login into firebase using following command 
+
+firebase login
+
+4. npm run build
+
+5. firebase deploy --only hosting
+
+5. Set firebase project for the first time using following command
+
+firebase use fs-ziance
+
+5. deploy into firebase
+
+firebase deploy -- only hosting
+
+6. Under Firestore Database -> Rules 
+
+Replace
+
+	allow read, write: if false;
+
+with
+
+	allow read, write: if request.auth!=null;
+
+
+

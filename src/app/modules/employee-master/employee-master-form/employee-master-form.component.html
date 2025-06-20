@@ -1,0 +1,50 @@
+<div class="create-dialog-box scrollable-dialog">
+  <div class="title d-flex align-items-center justify-content-space-between mb-12">
+    <h5 class="mb-0 new-employe-master-title" *ngIf="action === 'create' && formType === 'employee'">
+      New Employee Master
+    </h5>
+    <h5
+      class="mb-0 radio-btn-group"
+      *ngIf="
+        (action === 'edit' || action === 'view') && formType === 'employee'
+      ">
+      Employee Master
+    </h5>
+    <h5 class="mb-0 new-employe-master-title" *ngIf="action === 'create' && formType === 'driver'">
+      New Driver Master
+    </h5>
+    <h4
+      class="mb-0"
+      *ngIf="(action === 'edit' || action === 'view') && formType === 'driver'">
+      Driver Master
+    </h4>
+    <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+      <i class="flaticon-close"></i>
+    </button>
+  </div>
+  
+  <div class="d-flex align-items-center employe-master-radio-wrapper">
+    <h4>
+      <mat-radio-group
+        aria-label="Select an option"
+        [(ngModel)]="formType"
+        (change)="changeFormType($event)"
+        [disabled]="action === 'edit' || action === 'view'">
+        <mat-radio-button class="employe-radio-btn" value="employee"><p>Employee</p></mat-radio-button>
+        <mat-radio-button class="employe-driver-btn" value="driver"><p>Driver</p></mat-radio-button>
+      </mat-radio-group>
+    </h4>
+  </div>
+  <div *ngIf="formType === 'employee'">
+    <app-employee-form
+      [inputData]="data"
+      (formData)="getFormData($event)"
+      [modelData]="modelData"></app-employee-form>
+  </div>
+  <div *ngIf="formType === 'driver'">
+    <app-driver-form
+      [inputData]="data"
+      (formData)="getFormData($event)"
+      [modelData]="modelData"></app-driver-form>
+  </div>
+</div>

@@ -1,0 +1,159 @@
+<mat-card class="mb-25 tagus-card employe-list-wrapper">
+  <mat-card-header>
+    <!-- <h5 class="mb-0">Products</h5> -->
+    <div class="d-flex align-items-center flex-column w-100">
+      <div class="w-100 employe-list-content">
+        <form class="search-box position-relative me-15 d-block employ-master-serch-box employe-flex-fill">
+          <input matInput type="text" class="input-search d-block" placeholder="Search here.." name="searchValue"
+            [(ngModel)]="searchValue" (keyup)="applySearch()" />
+          <button type="submit"><i class="ri-search-line"></i></button>
+        </form>
+        <div class="header-btn-gap">
+          <div class="employe-btn-group">
+            <div class="column-selection">
+              <button class="employe-list-btn" mat-fab [matMenuTriggerFor]="columns_menu">
+                <mat-icon>view_column</mat-icon>
+              </button>
+              <mat-menu #columns_menu="matMenu" class="column-selection">
+                <h5 class="p-5">
+                  Columns
+                  <button mat-icon-button matTooltip="Reset Default" type="button" (click)="restoreDefaultColumns()">
+                    <i class="ri-refresh-line"></i>
+                  </button>
+                </h5>
+                <mat-divider></mat-divider>
+                <button mat-menu-item *ngFor="let column of columnConfigs"
+                  (click)="selectColumn($event, column.columnDef)">
+                  <mat-icon color="{{
+                    displayedColumns.includes(column.columnDef) ? 'primary' : ''
+                  }}">{{
+                    displayedColumns.includes(column.columnDef)
+                    ? 'check_box'
+                    : 'check_box_outline_blank'
+                    }}</mat-icon>{{ column.header }}
+                </button>
+              </mat-menu>
+            </div>
+            <!-- <div class="filter-toggle" (click)="toggleFilter()">
+              <button mat-fab>
+                <mat-icon>filter_list</mat-icon>
+              </button>
+            </div> -->
+            <button class="employe-list-btn" mat-fab (click)="toggleColumnFiltering()">
+              <!-- Toggle Column Filtering: {{ columnFilteringEnabled ? 'On' : 'Off' }} -->
+              <mat-icon>filter_list</mat-icon>
+            </button>
+            <button class="employe-list-btn" mat-fab (click)="exportAsExcel()"
+              [disabled]="!accessRoles?.all && !accessRoles?.canExport">
+              <mat-icon>description</mat-icon>
+            </button>
+            <button class="employe-list-btn" mat-fab (click)="exportAsPDF()"
+              [disabled]="!accessRoles?.all && !accessRoles?.canPrint">
+              <mat-icon>picture_as_pdf</mat-icon>
+            </button>
+            <button class="employe-list-btn" mat-fab (click)="OpenActivityLog('200ms', '100ms', 'Tyre Sale')">
+              <span class="material-symbols-outlined">manage_search</span>
+            </button>
+          </div>
+          <div class="d-flex align-items-center employe-create-btn">
+            <a [disabled]="!accessRoles?.all && !accessRoles?.canAdd" mat-flat-button class="default-btn tagus small"
+              (click)="openCreateFormDialog('200ms', '100ms')">
+              <i class="ri-add-fill"></i> Create New
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="d-flex align-items-center w-100" *ngIf="activeFilters.length > 0">
+        <!-- <mat-chip-listbox>
+                <button mat-fab extended (click)="resetFilters()">
+                  <mat-icon>clear_all</mat-icon>
+                  Clear Filters
+                </button>
+                <mat-chip
+                  *ngFor="let filter of activeFilters"
+                  (removed)="removeFilter(filter)">
+                  {{ filter.column }}: {{ filter.value }}
+                  <mat-icon matChipRemove>cancel</mat-icon>
+                </mat-chip>
+              </mat-chip-listbox> -->
+        <mat-chip-listbox>
+          <button mat-fab extended (click)="resetFilters()">
+            <mat-icon>clear_all</mat-icon>
+            Clear Filters
+          </button>
+          <ng-container *ngFor="let filter of activeFilters">
+            <ng-container *ngFor="let value of filter.values">
+              <mat-chip (removed)="removeFilter(filter.column, value)">
+                {{ filter.column }}: {{ value }}
+                <mat-icon matChipRemove>cancel</mat-icon>
+              </mat-chip>
+            </ng-container>
+          </ng-container>
+        </mat-chip-listbox>
+      </div>
+    </div>
+  </mat-card-header>
+  <mat-card-content>
+    <div class="mat-elevation-z8 tagus-mat-table">
+      <table #dataTable mat-table [dataSource]="dataSource" matSort cdkDropList cdkDropListOrientation="horizontal"
+        (cdkDropListDropped)="drop($event)">
+        <!-- Category Column -->
+        <ng-container *ngFor="let column of columnConfigs" [matColumnDef]="column.columnDef">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header [disabled]="!column.sortable">
+            <div class="header-cell-container">
+              <ng-container *ngIf="columnFilteringEnabled && column.filterable">
+                <div class="filter-container d-flex flex-column">
+                  {{ column.header }}
+                  <input id="filterInput_{{ column.columnDef }}" class="filter-input" matInput
+                    (click)="$event.stopPropagation()" (keyup)="applyFilterOnEnter($event, column.columnDef)"
+                    (keydown.enter)="$event.stopPropagation()" placeholder="Filter" />
+                </div>
+              </ng-container>
+              <ng-container *ngIf="!columnFilteringEnabled || !column.filterable">
+                {{ column.header }}
+              </ng-container>
+            </div>
+          </th>
+          <td mat-cell *matCellDef="let element">
+            <ng-container *ngIf="column.columnDef!=='notes'">
+              {{ column.cell(element) }}
+            </ng-container>
+            <ng-container *ngIf="column.columnDef==='notes'">
+              <span matTooltip="{{ column.cell(element) }}">
+                {{ truncateTitle(column.cell(element)) }}
+              </span>
+            </ng-container>
+          </td>
+        </ng-container>
+
+        <!-- Action Column -->
+        <ng-container matColumnDef="action" stickyEnd>
+          <th mat-header-cell *matHeaderCellDef aria-label="row actions">
+            &nbsp;
+          </th>
+          <td mat-cell *matCellDef="let element">
+            <button [disabled]="!accessRoles?.all && !accessRoles?.canView" matTooltip="View" type="button"
+              class="bg-transparent border-none position-relative" (click)="openViewFormDialog(element.id)">
+              <i class="ri-eye-line"></i>
+            </button>
+            <button [disabled]="!accessRoles?.all && !accessRoles?.canEdit" matTooltip="Edit" type="button"
+              class="bg-transparent border-none position-relative"
+              (click)="openEditFormDialog('200ms', '100ms', element.id)">
+              <i class="ri-edit-line"></i>
+            </button>
+            <button [disabled]="!accessRoles?.all && !accessRoles?.canDelete" matTooltip="Remove" type="button"
+              class="bg-transparent border-none position-relative" (click)="deleteRecord(element.id, element)">
+              <i class="ri-delete-bin-line"></i>
+            </button>
+            <!-- </mat-menu> -->
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+      </table>
+      <mat-paginator [pageSizeOptions]="[10, 15, 20]" showFirstLastButtons>
+      </mat-paginator>
+    </div>
+  </mat-card-content>
+</mat-card>

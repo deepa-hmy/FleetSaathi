@@ -1,0 +1,66 @@
+#vms-dev
+
+# Angular Firebase Recipe
+
+
+I. Setup
+
+A. App
+
+node 16.15.1
+https://github.com/angular/angularfire/blob/master/docs/install-and-setup.md
+1. Create New Angular Project
+# Installing the tooling directly
+npm install -g @angular/cli
+ng new <project-name>
+*Select SCSS stylesheet format*
+
+cd <project-name>
+2. Setup env configs `ng g environments`
+3. Install Angular Fire and Firebase packages: `ng add @angular/fire`
+4. Intialize firebase `firebase init` (Typescript)
+    -- Set public directory to angular dist folder
+
+5. Run emulators 'npm run emulate' OR  'firebase emulators:start --import=./test-data --export-on-exit=./test-data'
+6. Set enviornment configs
+7. Update App Module
+8. Create Shared Module `ng g module shared`
+9. Add Material packages `ng add @angular/material`
+10. Create Material module `ng g module shared/material`
+11. Setup Material module with all componenets and import in shared module. Add imports, exports and providers.
+12. Enable auth types in firebase console
+10. Create Auth Service `ng g service shared/services/auth`
+
+
+Add Module:
+ng g module Authentication --module app --route auth --routing --routing-scope Child
+
+
+Firebase recaptcha
+https://stackoverflow.com/questions/44607414/google-firebase-recaptcha-not-working-with-angular
+npm install @types/grecaptcha --save
+
+B. Hosting
+1. Install Firebase CLI tools `npm install -g firebase-tools`
+2. firebase login
+3. firebase init
+4. Set config in firebase.json
+
+{
+  "hosting": {
+    "site": "giftly-pwa",
+
+    "public": "public",
+    ...
+  }
+}
+
+5. Deploy: firebase deploy --only hosting:giftly-pwa
+
+Fix Lint errors: npm run lint -- --fix
+
+II. Documentation Generation
+
+1. Compdoc - Angular Documentation: https://github.com/compodoc/compodoc
+2. TsDoc - https://github.com/microsoft/tsdoc
+3. TypeDoc - https://github.com/TypeStrong/typedoc

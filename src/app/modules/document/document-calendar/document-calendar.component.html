@@ -1,0 +1,270 @@
+<mat-card class="mb-25 tagus-card">
+    <mat-card-header>
+        <div class="goToTop" *ngIf="showButton" (click)="scrollToTop()">
+            <i><span class="material-symbols-outlined">arrow_upward</span></i>
+        </div>
+        <div class="d-flex align-items-center flex-column w-100">
+            <div class="d-flex align-items-center row w-100" style="margin-top: 10px;">
+
+                <!-- <div class="row tagus-form-group w-100"> -->
+                <!-- Vehicle Selection -->
+                <div class="col-lg-3 col-md-3 col-sm-3">
+                    <!-- <mat-form-field appearance="fill"> -->
+                    <div class="form-field-wrap">
+                        <label>Select Vehicle</label>
+                        <div class="input-control">
+                            <i><span class="material-symbols-outlined">groups</span></i>
+                            <mat-select [(ngModel)]="selectedVehicle" (ngModelChange)="filterCalendar()" multiple>
+                                <mat-form-field appearance="fill" style="width: 100%;">
+                                    <input matInput #vehicleInput (keyup)="findVehicle(vehicleInput.value)"
+                                        placeholder="Search Vehicle">
+                                    <mat-icon matSuffix>search</mat-icon>
+                                </mat-form-field>
+                                <mat-option *ngFor="let element of tempVehicleList" [value]="element.id">
+                                    <!-- <mat-option *ngFor="let element of userVehicles" [value]="element.id"> -->
+                                    <table>
+                                        <tr>
+                                            <td>
+                                                <span class="d-flex align-items-center product-info gray-color">
+                                                    <ng-container>
+                                                        <img class="vehicle-pic"
+                                                            src="{{element.vehicleImg ? element.vehicleImg : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'}}"
+                                                            alt="vehicle" />
+                                                        <div class="title">
+                                                            <span>{{ element.numberPlate }}</span>
+                                                            {{ element.yearOfManufacture }} -
+                                                            {{ element.make }} - {{ element.model }}
+                                                        </div>
+                                                    </ng-container>
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </mat-option>
+                            </mat-select>
+                        </div>
+                        <!-- </mat-form-field> -->
+                    </div>
+
+
+                </div>
+
+                <!-- Document Title Selection -->
+                <div class="col-lg-3 col-md-3 col-sm-3">
+                    <!-- <mat-form-field appearance="fill"> -->
+                    <div class="form-field-wrap">
+                        <label>Select Document Title</label>
+                        <div class="input-control">
+                            <i><span class="material-symbols-outlined">groups</span></i>
+                            <mat-select [(ngModel)]="selectedDocumentTitle" (ngModelChange)="filterCalendar()" multiple>
+                                <mat-form-field appearance="fill" style="width: 100%;">
+                                    <input matInput #titleInput (keyup)="findDocumentTitle(titleInput.value)"
+                                        placeholder="Search Document Title">
+                                    <mat-icon matSuffix>search</mat-icon>
+                                </mat-form-field>
+                                <mat-option *ngFor="let element of tempDocumentTitlesList" [value]="element.id">
+                                    <div class="best-selling-products-table table-responsive">
+                                        <span class="title-emp"> {{ element.title }} </span>
+                                    </div>
+                                </mat-option>
+                            </mat-select>
+                        </div>
+                    </div>
+                    <!-- </mat-form-field> -->
+                </div>
+
+                <!-- Document Status Selection -->
+                <div class="col-lg-3 col-md-3 col-sm-3">
+                    <!-- <mat-form-field appearance="fill"> -->
+                    <div class="form-field-wrap">
+                        <label>Select Status</label>
+                        <div class="input-control">
+                            <i><span class="material-symbols-outlined">interactive_space</span></i>
+                            <mat-select [(ngModel)]="selectedStatuses" (ngModelChange)="filterCalendarData()" multiple>
+                                <mat-form-field appearance="fill" style="width: 100%;">
+                                    <input matInput #statusInput (keyup)="findDocumentStatus(statusInput.value)"
+                                        placeholder="Search Status">
+                                    <mat-icon matSuffix>search</mat-icon>
+                                </mat-form-field>
+                                <mat-option *ngFor="let element of tempDocumentStatuses" [value]="element.viewValue">
+                                    <div class="best-selling-products-table table-responsive">
+                                        <span class="title-emp"> {{ element.viewValue }} </span>
+                                    </div>
+                                </mat-option>
+                            </mat-select>
+                        </div>
+                    </div>
+                    <!-- </mat-form-field> -->
+                </div>
+
+                <!-- Date Range -->
+                <!-- <div class="col-lg-3 col-md-3 col-sm-3">
+                    <div class="form-field-wrap">
+                        <label for="">Date Range</label>
+                        <div class="input-control without-icon relative">
+                            <input [value]="selectedDateRange.startDate +' - '+ selectedDateRange.endDate"
+                                class="report-date" matInput />
+                            <input (click)="$event.preventDefault(); $event.stopPropagation(); toggleDateSelector()"
+                                placeholder="select Date" type="text" ngxDaterangepickerMd id="dateSelector"
+                                formControlName="selectedDateRange" [customRangeDirection]="true"
+                                [showWeekNumbers]="true" [showCustomRangeLabel]="true" [linkedCalendars]="true"
+                                [ranges]="ranges" applyLabel="Apply" [alwaysShowCalendars]="true"
+                                [locale]="{ applyLabel: 'ok', format: 'DD/MM/YYYY' }"
+                                (datesUpdated)="datesUpdated($event)"
+                                class="form-control rangeDateInput datepickerInput" />
+                        </div>
+                    </div>
+                </div> -->
+                <!-- </div> -->
+                <!-- <div class="row tagus-form-group w-100"> -->
+                <!-- Document Type Selection -->
+                <div class="col-lg-3 col-md-3 col-sm-3">
+                    <!-- <mat-form-field appearance="fill"> -->
+                    <div class="form-field-wrap">
+                        <label>Select Type</label>
+                        <div class="input-control">
+                            <i><span class="material-symbols-outlined">interactive_space</span></i>
+                            <mat-select [(ngModel)]="selectedTypes" (ngModelChange)="filterCalendar()" multiple>
+                                <mat-form-field appearance="fill" style="width: 100%;">
+                                    <input matInput #typeInput (keyup)="findDocumentType(typeInput.value)"
+                                        placeholder="Search Type">
+                                    <mat-icon matSuffix>search</mat-icon>
+                                </mat-form-field>
+                                <mat-option *ngFor="let element of tempDocumentTypes" [value]="element.id">
+                                    <div class="best-selling-products-table table-responsive">
+                                        <span class="title-emp"> {{ element.value }} </span>
+                                    </div>
+                                </mat-option>
+                            </mat-select>
+                        </div>
+                    </div>
+                    <!-- </mat-form-field> -->
+                </div>
+
+                <!-- </div> -->
+                <!-- <div class="d-flex row" style="margin-bottom: 20px;padding: 3px;">
+                    <div fxLayoutGap="25px" class="w-100 d-flex align-items-start flex-wrap">
+                        <form class="search-box position-relative me-15 d-none d-md-block">
+                            <input matInput type="text" class="input-search d-block" placeholder="Search here.."
+                                name="searchValue" [(ngModel)]="searchValue" (ngModelChange)="filterCalendar()" />
+                            <button type="submit"><i class="ri-search-line"></i></button>
+                        </form>
+                    </div>
+                </div> -->
+
+
+            </div>
+        </div>
+
+    </mat-card-header>
+
+    <mat-card-content class="calendar-content">
+        <!-- <div class="search-bar"> -->
+        <!-- <form class="search-box position-relative d-none d-md-block"> -->
+        <!-- <div class="w-1"> -->
+        <!-- <div class="input-control w-50">
+                <input matInput type="text" class="input-search" placeholder="Search here.." name="searchValue"
+                    [(ngModel)]="searchValue" (ngModelChange)="filterCalendar()" />
+                <mat-icon matSuffix>search</mat-icon>
+            </div> -->
+        <!-- </div> -->
+        <!-- </form> -->
+        <!-- </div> -->
+        <full-calendar #calendar [options]="calendarOptions"></full-calendar>
+        <div class="container d-flex justify-content-end">
+            <!-- <div class="legends">
+                <div class="legend" *ngFor="let color of legends | keyvalue">
+                    <div class="indicator" [ngStyle]="{background: color.key}" style="height: 10px;"></div>
+                    <div class="label">{{color.value}}--</div>
+                </div>
+            </div> -->
+            <div class="summary">
+                <div class="summaryDetails" (click)="filterGridDataByStatus('Expired')">
+                    <div class="indicator" style="color: red;">{{countOfExpiredDocuments}}</div>
+                    <div class="summaryLabel">Documents expired</div>
+                </div>
+                <div class="summaryDetails" (click)="filterGridDataByStatus('Pending')">
+                    <div class="indicator" style="color: orange;">{{countOfDueDocuments}}</div>
+                    <div class="summaryLabel">Documents due for renewal</div>
+                </div>
+            </div>
+        </div>
+    </mat-card-content>
+</mat-card>
+
+<mat-card class="mt-20" id="calendar-table">
+    <mat-card-header class="mb-20">
+        <h2 *ngIf="selectedDate">Documents on {{selectedDate | date:'dd-MM-yyyy'}}</h2>
+        <!-- <h2 *ngIf="!selectedDate">Documents on {{currentMonth}}</h2> -->
+    </mat-card-header>
+    <mat-card-content>
+        <div class="mat-elevation-z8 tagus-mat-table">
+            <table mat-table #dataTable [dataSource]="dataSource" matSort>
+                <!-- Data Columns -->
+                <ng-container *ngFor="let column of columnConfigs" [matColumnDef]="column.columnDef">
+                    <th mat-header-cell cdkDrag *matHeaderCellDef mat-sort-header [disabled]="!column.sortable">
+                        <div class="header-cell-container">
+                            <ng-container>
+                                {{ column.header }}
+                            </ng-container>
+                        </div>
+                    </th>
+                    <td mat-cell *matCellDef="let element">
+                        <ng-container *ngIf="column.columnDef == 'status'">
+                            <span class="badge" [ngClass]="getBgColor(column.cell(element))">
+                                {{ column.cell(element) }}
+                            </span>
+                        </ng-container>
+                        <ng-container *ngIf="column.columnDef !== 'status'">
+                            {{ column.cell(element) }}
+                        </ng-container>
+                    </td>
+                </ng-container>
+
+                <!-- Action Column -->
+                <ng-container matColumnDef="action" stickyEnd>
+                    <th mat-header-cell *matHeaderCellDef aria-label="row actions">
+                        Actions
+                    </th>
+                    <td mat-cell *matCellDef="let element">
+                        <!-- [disabled]="!accessRoles?.all && !accessRoles?.canEdit" -->
+                         <ng-container *ngIf="element.status==='COMPLETED'">
+                             <button matTooltip="Edit" type="button" class="bg-transparent border-none position-relative"
+                                 (click)="changeDocumentData('200ms', '100ms', 'edit', element)" *ngIf="chekFirstDocumentOfVehicle(element.vehicleId,element.receiptDate)">
+                                 <i class="ri-edit-line"></i>
+                             </button>
+                         </ng-container>
+                        <button matTooltip="View" type="button"
+                            class="bg-transparent text-dark border-none position-relative p-1"
+                            (click)="changeDocumentData('200ms', '100ms', 'view', element)">
+                            <i class="ri-eye-line"></i>
+                        </button>
+                        <button matTooltip="Renew" type="button"
+                            class="bg-transparent text-dark border-none position-relative p-1"
+                            (click)="changeDocumentData('200ms', '100ms', 'edit', element, true)"
+                            *ngIf="element.status !== 'COMPLETED'">
+                            <span class="material-symbols-outlined">
+                                autorenew
+                            </span>
+                        </button>
+
+                        <!-- <button class="Renew"
+                            (click)="changeDocumentData('200ms', '100ms', 'edit', element, true)">
+                        </button> -->
+
+                        <!-- <button [disabled]="!accessRoles?.all && !accessRoles?.canView"
+                            *ngIf="element.renewalCost != null" matTooltip="View Details" type="button"
+                            class="bg-transparent border-none position-relative"
+                            (click)="changeDocumentData('200ms', '100ms', 'view', element)">
+                            <i class="ri-eye-line"></i>
+                        </button> -->
+                    </td>
+                </ng-container>
+                <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+                <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+            </table>
+            <mat-paginator [pageSizeOptions]="[10, 15, 20]" showFirstLastButtons>
+            </mat-paginator>
+        </div>
+    </mat-card-content>
+</mat-card>

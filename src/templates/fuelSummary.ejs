@@ -1,0 +1,168 @@
+
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title><%= data.header %></title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+      body {
+        font-family: sans-serif;
+        padding: 20px;
+      }
+      table {
+        width: 90vw;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        border: 1px solid #ddd;
+        padding: 8px;
+        text-align: left;
+      }
+      th {
+        background-color: #f2f2f2;
+      }
+      .inactive {
+        background-color: #ffdddd;
+      }
+      .active {
+        background-color: #ddffdd;
+      }
+      #pieChart {
+        height: 200px !important;
+        width: 300px !important;
+        display: block;
+        margin: auto;
+      }
+      #barChart {
+        height: 400px !important;
+        width: 400px !important;
+        display: block;
+        margin: auto;
+      }
+    </style> 
+     <!-- <script src="https://cdn.jsdelivr.net/npm/chart.js"></script> -->
+    <% function formatCurrencyToDisplay(amount) { const numberAmount =
+    parseFloat(amount); if (isNaN(numberAmount)) { return "Invalid amount"; }
+    return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR",
+    minimumFractionDigits: 2, maximumFractionDigits: 2, }).format(numberAmount);
+    } %>	
+ 
+  </head>
+  <body>
+    <%  if (data.data.length===0) {%>
+   <div style="display:flex; justify-content:center; align-item:center;">	
+   <h3> No Data Found</h3>
+   </div>
+   <%  } else{ %>
+    <table >
+      <thead>
+        <tr>
+          <td colspan="<%= data.data && data.data.length ? Math.ceil(Object.keys(data.data[0]).length / 2) : 0 %>" style="text-align: left; border: none;">           
+          </td>
+          <td colspan="<%= data.data && data.data.length ? Math.ceil(Object.keys(data.data[0]).length / 2) : 0 %>" style="text-align: right; border: none;">
+            <!-- <div>Report Date: <%= new Date().toLocaleDateString('en-GB') %></div> -->
+            <td style="text-align: right; border: none;" colspan="2">
+              <div style="margin-bottom: 10px;">Report Date: <%= new Date().toLocaleDateString('en-GB') %></div>
+              <div>Fuel Summary Report Period: <%= data.duration.startDate %> - <%= data.duration.endDate %></div>
+			  <div><%= data.filterString %></div>
+            </td>
+          </td>
+        </tr>
+      </thead>
+    </table>
+   
+     
+  <table style="margin-top: 30px;">   
+      <thead>
+        <tr>
+          <% Object.keys(data.data[0]).forEach(key => { %>
+            <th>
+              <% const columnHeader = data.columns.find(column => column.columnDef === key); %>
+			 <%   if (['Fuel Amount'].includes(key)) {      %>                
+                     <%= columnHeader ? columnHeader.header  : '' %> (₹)
+                      <%
+                    } else {
+                      %>
+                      <%= columnHeader ? columnHeader.header : '' %>
+                      <%
+                     } %>            
+            </th>
+          <% }); %>
+        </tr>
+      </thead>
+      <tbody>
+        <% data.data.forEach(row => { %>        
+              <tr>
+                <% Object.entries(row).forEach(([key, cell]) => {
+                  if (cell && cell.seconds) {
+                    const date = new Date(cell.seconds * 1000 + (cell.nanoseconds ? cell.nanoseconds : 0));
+                    const formattedDate = `${date.getDate()}/${date.getMonth() + 1}/${date.getFullYear()}`;
+                    %>
+                    <td><%= formattedDate %></td>
+                    <%
+                  } else {
+                    if (['Fuel Quantity', 'Fuel Amount','No Of Times Refuel'].includes(key)) {
+                      %>
+                      <td style="text-align: right"><%= cell %></td>
+                      <%
+                    } else {
+                      %>
+                      <td><%= cell %></td>
+                      <%
+                    }
+                  }
+                }); %>
+              </tr>
+        <% }); %>
+      </tbody>
+     <tbody>
+  <tr>
+    <!-- Display the 'Total' label, spanning all columns except the last 3 -->
+    <td colspan="<%= data.data[0] ? Object.keys(data.data[0]).length - 3 : 0 %>" style="text-align: right; font-weight: bold;">Total</td>
+   
+    <%
+    // Get the last three columns in the data
+    const lastColumns = data.data[0] ? Object.keys(data.data[0]).slice(-3) : [];
+    lastColumns.forEach(key => {
+    %>
+      <%
+      // Calculate the total for each last column (summing the values)
+      const total = data.data.reduce((total, row) => {
+        const value = row[key];
+        // If the value is a string, convert it to a number
+        return total + (typeof value === 'string' ? Number.parseFloat(value) : value || 0);
+      }, 0);
+      %>
+      <td style="text-align: right; font-weight: bold;">
+        <%
+        // If the column is 'Fuel Amount', format it as currency
+        if (['Fuel Amount'].includes(key)) {
+        %>
+          <%= formatCurrencyToDisplay(total) %>
+        <% } else {
+          // If the total is a decimal, format it to two decimal places
+          const formattedTotal = (typeof total === 'number' && !isNaN(total)) ? total.toFixed(2) : total;
+        %>
+          <%= formattedTotal %>
+        <% } %>
+      </td>
+    <% }); %>
+  </tr>
+</tbody>
+	 
+	  
+    </table>
+    <% } %>
+  </body>
+</html>
+
+
+
+
+
+
+

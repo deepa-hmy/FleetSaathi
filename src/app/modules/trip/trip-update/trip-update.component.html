@@ -1,0 +1,134 @@
+<div class="create-dialog-box scrollable-dialog">
+  <div class="title d-flex align-items-center justify-content-space-between" >
+    <h5 class="mb-0">Trip Start</h5>
+    <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+      <i class="flaticon-close"></i>
+    </button>
+  </div>
+<!-- <h2 mat-dialog-title>Trip Start</h2> -->
+<mat-dialog-content>
+  <form [formGroup]="startTripForm">
+
+    <!-- Start Trip Date/Time -->
+    <div class="row">
+    <div class="col-lg-6 col-md-6 col-sm-6">
+      <div class="form-field-wrap">
+        <label class="employe-label" >Start Date<span class="text-red">*</span></label >
+         <div class="input-control">      
+          <input  required formControlName="startDate" [matDatepicker]="dp1" placeholder="dd/mm/yyyy"  [value]="today" [max]="today" (click)="dp1.open()" />
+           <mat-datepicker  #dp1  panelClass="example-month-picker"></mat-datepicker>
+        </div>       
+        <div *ngIf="startTripForm.get('startDate')?.hasError('invalidDate') &&  startTripForm.get('startDate')?.touched && this.data.title!='Resume Trip' ">
+          <span class="text-red">Start Date is invalid</span>
+        </div>
+        <div *ngIf="startTripForm.get('startDate')?.invalid && startTripForm.get('startDate')?.touched && this.data.title==='Resume Trip'">
+          <div *ngIf="startTripForm.get('startDate')?.errors?.['required']">
+            <span class="text-red">Start Date is required.</span>
+          </div>
+        </div>
+          <div *ngIf="startTripForm.get('startDate')?.errors?.['isValid'] && !startTripForm.get('startDate')?.errors?.['required'] && this.data.title==='Resume Trip'">
+            <span class="text-red">Start Date must be greater than Trip Pause date.</span>
+          </div>
+          <div *ngIf="startTripForm.get('startDate')?.errors?.['invalidDate'] && !startTripForm.get('startDate')?.errors?.['required'] && this.data.title==='Resume Trip'">
+            <span class="text-red">Start Date is invalid.</span>
+          </div>
+     
+      </div>
+    </div>
+       <div class="col-lg-6 col-md-6 col-sm-6">
+        <div class="form-field-wrap">
+          <label class="employe-label" >Start Time<span class="text-red">*</span></label >
+           <div class="input-control">                  
+            <input matInput formControlName="startTime" [ngxMatTimepicker]="pickerA" readonly  />
+            <mat-icon matSuffix (click)="pickerA.open()">watch_later</mat-icon>
+            <ngx-mat-timepicker #pickerA></ngx-mat-timepicker>
+           </div>
+           <div
+           *ngIf="
+           startTripForm.controls['startTime'].hasError('required') &&
+           startTripForm.controls['startTime'].touched
+           ">
+           <span class="text-red">Start time is required</span>
+         </div>
+        </div>
+      </div>    
+      
+    </div>
+
+    <div class="row">
+    <div class="col-lg-12 col-md-6 col-sm-6">
+      <app-odometer [vehicleList]="vehicleList" 
+      [form]="data.form" [vehicleNo]="this.vehicleId" [Title]='odometerTitle' [fuelDate]="startTripForm.controls['startDate'].value" [control]="odometerReadingControl"></app-odometer>
+        <div
+            *ngIf="
+            startTripForm.controls['tripStartOdometerReading'].hasError('required') &&
+            startTripForm.controls['tripStartOdometerReading'].touched
+            ">
+            <span class="text-red">Odometer reading is required</span>
+          </div>
+
+    </div>
+    </div>
+  </form>
+</mat-dialog-content>
+<mat-dialog-actions>
+  <button  mat-button (click)="onCancel()"> Cancel</button>
+  <button mat-button (click)="onConfirm()" [disabled]="startTripForm.invalid"> Confirm</button>   
+</mat-dialog-actions>
+</div>
+
+      <!-- <div class="col-lg-6 col-md-6 col-sm-6">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">date_range</span></i>
+            <mat-label>Actual Start Date</mat-label>
+            <input matInput required formControlName="startDate" [matDatepicker]="dp1" [max]="today" [value]="today" />
+            <mat-datepicker-toggle matSuffix [for]="dp1"></mat-datepicker-toggle>
+            <mat-datepicker #dp1 startView="multi-year" panelClass="example-month-picker">
+            </mat-datepicker>
+            <mat-error *ngIf="
+                        startTripForm.get('startDate')?.hasError('invalidDate') &&
+                        startTripForm.get('startDate')?.touched
+                      ">
+              Start Date is Invalid
+            </mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+
+    <!-- End Trip Date/Time -->
+    <!-- <div class="row">
+      <div class="col-lg-6 col-md-6 col-sm-6">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">date_range</span></i>
+            <mat-label>Actual End Date</mat-label>
+            <input matInput required formControlName="endDate" [matDatepicker]="dp2" [max]="today" [value]="today" />
+            <mat-datepicker-toggle matSuffix [for]="dp2"></mat-datepicker-toggle>
+            <mat-datepicker #dp2 startView="multi-year" panelClass="example-month-picker">
+            </mat-datepicker>
+            <mat-error *ngIf="
+                                  startTripForm.get('endDate')?.hasError('invalidDate') &&
+                                  startTripForm.get('endDate')?.touched
+                                ">
+              End Date is Invalid
+            </mat-error>
+          </mat-form-field>
+        </div>
+      </div>
+      <div class="col-lg-6 col-md-6 col-sm-6">
+        <div class="tagus-form-group without-icon">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">date_range</span></i>
+            <mat-label>Actual End Time</mat-label>
+            <input matInput formControlName="endTime" [ngxMatTimepicker]="pickerB" readonly [format]="24" />
+            <mat-icon matSuffix (click)="pickerB.open()">watch_later</mat-icon>
+          </mat-form-field>
+          <ngx-mat-timepicker #pickerB></ngx-mat-timepicker>
+          <mat-error *ngIf="startTripForm.get('endTime')?.hasError('required')">
+            End Time is required
+          </mat-error>
+        </div>
+      </div>
+    </div> -->
+

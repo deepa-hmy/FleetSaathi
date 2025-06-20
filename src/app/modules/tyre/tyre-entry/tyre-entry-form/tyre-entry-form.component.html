@@ -1,0 +1,1048 @@
+<div class="create-dialog-box scrollable-dialog">
+  <div class="title d-flex justify-content-between tems-center">
+    <h5 class="mb-0" *ngIf="action === 'create'">New Tyre Entry</h5>
+    <h5 class="mb-0" *ngIf="action === 'view' || action === 'edit'">
+      Tyre Entry
+    </h5>
+    <div class="icon-group">
+      <button *ngIf="action === 'create'" matTooltip="Copy Data" class="close-btn bg-transparent p-0 border-none mx-2">
+        <i class="flaticon-copy" (click)="openCopyDataModal('200ms', '100ms')"></i>
+      </button>
+
+      <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+        <i class="flaticon-close"></i>
+      </button>
+    </div>
+  </div>
+  <form *ngIf="!showLoader; else loader" [formGroup]="tyreEntryForm" (ngSubmit)="submittyreEntryForm()">
+    <div class="d-flex justify-content-center">
+      <!-- <div class="d-flex justify-content-center text-aligns-center"> -->
+      <!-- <div class="tagus-form-group employe-profile">
+          <div class="tagus-form-group">
+            <mat-form-field appearance="fill">
+              <mat-label>Tyre Photo</mat-label>
+              <img *ngIf="tyreEntryForm.controls['tyreImg'].value" [src]="tyreEntryForm.controls['tyreImg'].value"
+                height="200" width="200" alt="Tyre Image" />
+              <input #fileInput style="display: none" type="file" accept="image/*"
+                (change)="uploadImage($event, 'tyreImg')" />
+              <br />
+              <button mat-raised-button type="button" *ngIf="enableCreateButton" color="red"
+                (click)="triggerFile(fileInput)">
+                <span>{{ 'UPLOAD IMAGE' }}</span>
+              </button>
+              <input matInput style="display: none" placeholder="Enter Tyre Image" formControlName="tyreImg" />
+              <mat-error *ngIf="
+                this.tyreEntryForm.get('tyreImg')?.hasError('required') &&
+                this.tyreEntryForm.get('tyreImg')?.touched
+              ">
+                {{ 'Vehicle Image is Required' }}</mat-error>
+              <mat-error *ngIf="
+                this.tyreEntryForm.get('tyreImg')?.hasError('pattern') &&
+                this.tyreEntryForm.get('tyreImg')?.touched
+              ">
+                {{ 'Tyre Image is Invalid' }}</mat-error>
+            </mat-form-field>
+          </div>
+        </div> -->
+
+      <!-- <div class="tagus-form-group">
+          <label for="vehicle-images">Tyre Image</label>
+          <div class="vehicle-image">
+            <img [src]="tyreEntryForm.controls['tyreImg'].value || 'assets/img/tyre/unmount.png'" alt="Tyre Image" />
+
+            <input #fileInput style="display: none" type="file" accept="image/*"
+              (change)="uploadImage($event, 'tyreImg')" />
+            <div class="upload-button">
+              <button mat-raised-button type="button" class="button-margin" *ngIf="enableCreateButton" color="red"
+                (click)="triggerFile(fileInput)">
+                <span>{{ 'UPLOAD IMAGE' }}</span>
+              </button>
+
+              <input matInput style="display: none" placeholder="Enter Tyre Image" formControlName="tyreImg" />
+              <mat-error
+                *ngIf="tyreEntryForm.get('tyreImg')?.hasError('required') && tyreEntryForm.get('tyreImg')?.touched">
+                {{ 'Vehicle Image is Required' }}
+              </mat-error>
+
+              <mat-error
+                *ngIf="tyreEntryForm.get('tyreImg')?.hasError('pattern') && tyreEntryForm.get('tyreImg')?.touched">
+              </mat-error>
+            </div>
+          </div>
+        </div> -->
+
+      <div class="col-4 d-flex justify-content-center align-items-center upload-box mx-4">
+        <div class="tagus-form-group employe-profile">
+          <!-- <mat-label>Tyre Image</mat-label> -->
+          <app-image-cropper [isRequired]="true" [action]="data.action"
+            [value]="this.tyreEntryForm.controls['tyreImg'].value" [defaultImage]="'assets/img/tyre/unmount.png'"
+            (cropImage)="getCropImage($event)"></app-image-cropper>
+        </div>
+      </div>
+
+      <!-- </div> -->
+      <!-- 
+      <div class="row">
+    
+
+      </div> -->
+
+      <div class="row">
+        <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">electric_rickshaw</span></i>
+            <mat-label>Tyre ID</mat-label>
+            <input matInput required placeholder="Enter Tyre ID" formControlName="tyreId" />
+            <mat-error *ngIf="
+                this.tyreEntryForm.get('tyreId')?.hasError('required') &&
+                this.tyreEntryForm.get('tyreId')?.touched
+              ">
+              {{ 'Tyre ID is Required' }}</mat-error>
+            <mat-error *ngIf="
+                this.tyreEntryForm.get('tyreId')?.hasError('pattern') &&
+                this.tyreEntryForm.get('tyreId')?.touched
+              ">
+              {{ 'Tyre ID is Invalid' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+
+        <div class="col-lg-12 col-md-12 col-sm-12" *ngIf="action==='create'">
+          <div class="tagus-form-group">
+            <label>Entry Type <span class="text-red">*</span></label>
+            <mat-radio-group aria-label="Select an option" (change)="changeEntryType($event)"
+              formControlName="entryType" [value]="entryType" [disabled]=" action!='create' ">
+              <mat-radio-button id="radio_single" value="single">Single</mat-radio-button>
+              <mat-radio-button id="radio_bulk" value="bulk">Bulk</mat-radio-button>
+            </mat-radio-group>
+          </div>
+        </div>
+
+        <div class="col-lg-6 col-md-6 col-sm-4">
+          <div class="form-field-wrap">
+            <label>Tyre ID <span class="text-red">*</span></label>
+            <div class="input-control" *ngIf="entryType==='single'">
+              <i><span class="material-symbols-outlined">electric_rickshaw</span></i>
+              <input (blur)="ValidateTyreId()" #firstInput matInput required placeholder="Enter Tyre ID"
+                formControlName="tyreId" />
+            </div>
+            <div class="input-control" *ngIf="entryType!='single'">
+
+              <!-- <mat-form-field class="w-100 example-chip-list"> -->
+              <!-- <mat-label>Tyre Id</mat-label> -->
+              <mat-chip-grid #chipGrid>
+                <!-- <mat-chip-row *ngFor="let tyreId of tyreIdsForBulk" (removed)="remove(tyreId )" [editable]="true" (edited)="edit(tyreId , $event)"
+                    [aria-description]="'press enter to edit ' + tyreId ">
+                    {{ tyreId  }}
+                    <button class="buttonChipGrid"  matChipRemove [attr.aria-label]="'remove ' + tyreId ">
+                      <mat-icon>cancel</mat-icon>
+                    </button>
+                  </mat-chip-row> -->
+                <input placeholder="Add Tyre ids" [matChipInputFor]="chipGrid" formControlName="tyreId"
+                  [matChipInputSeparatorKeyCodes]="separatorKeysCodes" [matChipInputAddOnBlur]="addOnBlur"
+                  (matChipInputTokenEnd)="add($event)" class="w-100" />
+              </mat-chip-grid>
+              <!-- </mat-form-field> -->
+
+            </div>
+            <ng-container *ngIf="tyreIdsForBulk.length>0">
+              <mat-chip-listbox>
+                <!-- <button mat-fab extended (click)="resetFilters()">
+                  <mat-icon>clear_all</mat-icon>
+                  Clear Filters
+                </button> -->
+                <ng-container *ngFor="let id of tyreIdsForBulk;let i = index">
+                  <!-- <ng-container *ngFor="let value of filter.values"> -->
+                  <mat-chip (removed)="remove(id)" (edited)="edit(id , $event)">
+                    {{ id }}
+                    <mat-icon matChipRemove>cancel</mat-icon>
+                  </mat-chip>
+                </ng-container>
+                <!-- </ng-container> -->
+              </mat-chip-listbox>
+            </ng-container>
+            <mat-error *ngIf="
+                this.tyreEntryForm.get('tyreId')?.hasError('required') &&
+                this.tyreEntryForm.get('tyreId')?.touched && tyreIds.length<=0
+              ">
+              {{ 'Tyre ID is Required' }}</mat-error>
+            <!-- <mat-error *ngIf="
+                this.tyreEntryForm.get('tyreId')?.hasError('required') &&
+                this.tyreEntryForm.get('tyreId')?.touched
+              ">
+              {{ 'Tyre ID is Required' }}</mat-error> -->
+            <mat-error *ngIf="
+                this.tyreEntryForm.get('tyreId')?.hasError('pattern') &&
+                this.tyreEntryForm.get('tyreId')?.touched
+              ">
+              {{ 'Tyre ID is Invalid' }}</mat-error>
+
+            <div
+              *ngIf="tyreEntryForm.get('tyreId')?.errors?.['invalidTyreId'] && !tyreEntryForm.get('tyreId')?.errors?.['required']">
+              <span class="text-red">Tyre Id already exist</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">category</span></i>
+            <mat-label>Brand</mat-label>
+            <input type="text" placeholder="Select brand" aria-label="Brand" matInput required formControlName="brandId"
+              #autoInput1 (keypress)="filtereBrands($event)" (focus)="selectAllText('autoInput1')"
+              [matAutocomplete]="auto" />
+            <mat-autocomplete #auto="matAutocomplete" (optionSelected)="onOptionSelected($event, 'brandId')">
+              <mat-option *ngFor="let item of filteredBrands" [value]="item['viewValue']">
+                {{ item['viewValue'] }}
+              </mat-option>
+            </mat-autocomplete>
+            <mat-error *ngIf="
+                this.tyreEntryForm.get('brandId')?.hasError('required') &&
+                this.tyreEntryForm.get('brandId')?.touched
+              ">
+              {{ 'Brand is Required' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+        <div class="col-lg-6 col-md-6 col-sm-4">
+          <div class="form-field-wrap">
+            <label>Brand <span class="text-red">*</span></label>
+            <!-- <div class="input-control">
+              <i><span class="material-symbols-outlined">category</span></i>
+              <input #autoInput1 type="text" placeholder="Select Brand" formControlName="brandId"
+                [matAutocomplete]="auto9" class="example-input" (focus)="selectAllText('autoInput1')" />
+              <mat-autocomplete #auto9="matAutocomplete" (optionSelected)="onOptionSelected($event, 'brandId')">
+                <ng-container *ngFor="let item of tyreBrands">
+                  <mat-option [value]="item['id']">{{ item['value'] }}</mat-option>
+                </ng-container>
+              </mat-autocomplete>
+            </div> -->
+
+            <ng-container *ngIf="tyreBrands">
+              <app-add-manage-option [departmentOptions]="tyreBrands"
+                (optionSelected)="onOptionSelectedData($event, 'brandId')" [iconName]="'home_work'"
+                [addOptionText]="'Tyre Brands'" [addOptionButtonText1]="'Add Tyre Brand'"
+                [addOptionButtonText2]="'Manage Tyre Brand'" [collectionNameOption]="'tyreBrands'"
+                [control]="brandIdControl" [canDelete]="data?.canDelete"></app-add-manage-option>
+            </ng-container>
+
+            <div *ngIf="checkInvalidCategory(tyreEntryForm.controls['brandId']?.value,tyreBrands)">
+              <span class="text-red">'Invalid Brand. Please choose from the options.</span>
+            </div>
+            <mat-error *ngIf="
+                this.tyreEntryForm.get('brandId')?.hasError('required') &&
+                this.tyreEntryForm.get('brandId')?.touched
+              ">
+              {{ 'Brand is Required' }}</mat-error>
+          </div>
+        </div>
+
+        <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">electric_rickshaw</span></i>
+            <mat-label>Model</mat-label>
+            <input matInput required placeholder="Select model" formControlName="model"
+              (input)="filterTyreModel($event)" [matAutocomplete]="auto6" #autoInput6 />
+            <mat-autocomplete #auto6="matAutocomplete" (optionSelected)="onOptionSelected($event, 'model')">
+              <mat-option *ngFor="let item of filteredModel" [value]="item['model']">
+                {{ item['model'] }}
+              </mat-option>
+            </mat-autocomplete>
+            <mat-error *ngIf="
+                this.tyreEntryForm.get('model')?.hasError('required') &&
+                this.tyreEntryForm.get('model')?.touched
+              ">
+              {{ 'Model is Required' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+        <div class="col-lg-6 col-md-6 col-sm-4">
+          <div class="form-field-wrap" [ngClass]="{'read-only': tyreBrandId == '' }">
+            <label>Model <span class="text-red">*</span></label>
+            <!-- <div class="input-control">
+              <i><span class="material-symbols-outlined">electric_rickshaw</span></i>
+              <input matInput required placeholder="Select model" formControlName="modelId"
+                (input)="filterTyreModel($event)" [matAutocomplete]="auto6" #autoInput3
+                (focus)="selectAllText('autoInput3')" />
+              <mat-autocomplete #auto6="matAutocomplete" (optionSelected)="onOptionSelected($event, 'model')">
+                <mat-option *ngFor="let item of tyreModals" [value]="item['id']">
+                  {{ item['value'] }}
+                </mat-option>
+              </mat-autocomplete>
+            </div> -->
+
+            <ng-container *ngIf="tyreModals">
+              <app-add-manage-option [departmentOptions]="tyreModals"
+                (optionSelected)="onOptionSelectedData($event, 'modal')" [iconName]="'home_work'"
+                [addOptionText]="'Tyre Modals'" [addOptionButtonText1]="'Add Tyre Modals'"
+                [addOptionButtonText2]="'Manage Tyre Modals'" [collectionNameOption]="'tyreModals'"
+                [control]="modelIdControl" [tyreBrandId]="tyreBrandId"
+                [canDelete]="data?.canDelete"></app-add-manage-option>
+            </ng-container>
+
+            <div *ngIf="checkInvalidCategory(tyreEntryForm.controls['modelId']?.value,allModal)">
+              <span class="text-red">'Invalid Model. Please choose from the options.</span>
+            </div>
+            <mat-error *ngIf="
+                this.tyreEntryForm.get('modelId')?.hasError('required') &&
+                this.tyreEntryForm.get('modelId')?.touched
+              ">
+              {{ 'Model is Required' }}</mat-error>
+          </div>
+        </div>
+        <!-- formControlName="mountedTyre" -->
+
+        <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">category</span></i>
+            <mat-label>Size</mat-label>
+            <input type="text" placeholder="Select size" matInput formControlName="size" [matAutocomplete]="auto5"
+              #autoInput5 />
+            <mat-autocomplete #auto5="matAutocomplete" (optionSelected)="onOptionSelected($event, 'size')">
+              <mat-option *ngFor="let item of filteredSize | async" [value]="item['id']">
+                {{ item['sizeCode'] }}
+              </mat-option>
+            </mat-autocomplete>
+            <mat-error *ngIf="
+                this.tyreEntryForm.get('size')?.hasError('required') &&
+                this.tyreEntryForm.get('size')?.touched
+              ">
+              {{ 'Size is Required' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+        <div class="col-lg-6 col-md-6 col-sm-4">
+          <div class="form-field-wrap">
+            <label>Size <span class="text-red">*</span></label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">category</span></i>
+              <input type="text" placeholder="Select size" matInput formControlName="size" [matAutocomplete]="auto5"
+                #autoInput5 />
+              <mat-autocomplete #auto5="matAutocomplete" (optionSelected)="onOptionSelected($event, 'size')">
+                <mat-option *ngFor="let item of filteredSize | async" [value]="item['id']">
+                  {{ item['sizeCode'] }}
+                </mat-option>
+              </mat-autocomplete>
+            </div>
+            <div
+              *ngIf="checkInvalidCategory((tyreEntryForm.controls['size']?.value)?.toLowerCase(),(filteredSize | async) || [])">
+              <span class="text-red">'Invalid Size. Please choose from the options.</span>
+            </div>
+            <mat-error *ngIf="
+                this.tyreEntryForm.get('size')?.hasError('required') &&
+                this.tyreEntryForm.get('size')?.touched
+              ">
+              {{ 'Size is Required' }}</mat-error>
+          </div>
+        </div>
+
+        <div class="col-lg-6 col-md-6 col-sm-4" [ngClass]="{'disbale-config' : data?.action !='create' && tyreEntryForm.get('locationType')?.value =='vehicle'}">
+          <div class="tagus-form-group">
+            <label>Tyre Location <span class="text-red">*</span></label>
+            <mat-radio-group aria-label="Select an option" (change)="changeLocation($event)"
+              formControlName="locationType" [value]="locationType">
+              <mat-radio-button id="radio_1" value="warehouse">Warehouse</mat-radio-button>
+              <mat-radio-button id="radio_2" value="vehicle">Vehicle</mat-radio-button>
+            </mat-radio-group>
+          </div>
+
+          <div class="form-field-wrap">
+            <!-- <mat-form-field appearance="fill" *ngIf="locationType == 'warehouse'"> -->
+            <div class="input-control" *ngIf="locationType == 'warehouse'">
+              <i><span class="material-symbols-outlined">category</span></i>
+              <input type="text" placeholder="Select Warehouse location" matInput formControlName="tyreLocation"
+                [matAutocomplete]="auto4" #autoInput6 (focus)="selectAllText('autoInput6')" />
+              <mat-autocomplete #auto4="matAutocomplete" (optionSelected)="onOptionSelected($event, 'tyreLocation')">
+                <mat-option *ngFor="let item of filteredLocations | async" [value]="item['id']">
+                  <!-- <mat-option *ngFor="let item of locationData" [value]="item['id']"> -->
+                  {{ item['locationName'] }}
+                </mat-option>
+              </mat-autocomplete>
+            </div>
+            <!-- </mat-form-field> -->
+
+
+            <!-- <mat-form-field appearance="fill" *ngIf="locationType == 'vehicle'"> -->
+            <div *ngIf="locationType == 'vehicle'">
+
+              <div class="input-control">
+                <i><span class="material-symbols-outlined">category</span></i>
+                <input type="text" placeholder="Select Vehicle location" matInput formControlName="tyreLocation"
+                  [matAutocomplete]="auto4" #autoInput7 (focus)="selectAllText('autoInput7')" />
+                <mat-autocomplete #auto4="matAutocomplete" (optionSelected)="onOptionSelected($event, 'tyreLocation')">
+                  <mat-option *ngFor="let item of filteredLocations | async" [value]="item['id']">
+                    {{ item['numberPlate'] }}
+                  </mat-option>
+                </mat-autocomplete>
+              </div>
+              <!-- <div class="input-control">
+                <i><span class="material-symbols-outlined">category</span></i>
+                <input type="text" placeholder="Select Vehicle location" matInput />
+                <mat-autocomplete #auto4="matAutocomplete">
+                  <mat-option *ngFor="let item of AxleTyresPosition" [value]="item['id']">
+                    {{ item['axle'] }}
+                  </mat-option>
+                </mat-autocomplete>
+              </div> -->
+              <mat-label *ngIf="!this.tyreEntryForm.get('tyreLocation')?.hasError('required')">
+                <div class="link" (click)="openCurrentConfig('200ms', '100ms')" aria-label="Previous">Show current
+                  axle
+                  configuration</div>
+              </mat-label>
+
+            </div>
+            <!-- *ngIf="checkInvalidCategory((tyreEntryForm.controls['tyreLocation']?.value)?.toLowerCase(),(filteredLocations | async) || [])"> -->
+            <div
+              *ngIf="checkInvalidCategory(tyreEntryForm.controls['tyreLocation']?.value,(filteredLocations | async) || [])">
+              <span class="text-red">'Invalid Tyre Location. Please choose from the options.</span>
+            </div>
+            <mat-error *ngIf="
+                this.tyreEntryForm.get('tyreLocation')?.hasError('required') &&
+                this.tyreEntryForm.get('tyreLocation')?.touched
+              ">
+              {{ 'Location is Required' }}</mat-error>
+            <!-- </mat-form-field> -->
+          </div>
+        </div>
+
+        <!-- <div class="col-6"
+          *ngIf="locationType == 'vehicle' && !this.tyreEntryForm.get('tyreLocation')?.hasError('required')">
+          <div class="form-field-wrap">
+            <label for="">Select Mount Tyre Position</label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">category</span></i>
+              <input type="text" placeholder="Select Mount Tyre Position" matInput [matAutocomplete]="auto4" #autoInput8
+                (focus)="selectAllText('autoInput8')" />
+              <mat-autocomplete #auto4="matAutocomplete">
+                <mat-option *ngFor="let item of this.UnmountTyreData" >
+                  {{ item['axle'] + ' ' +item['position'] }}
+                </mat-option>
+              </mat-autocomplete>
+            </div>
+          </div>
+        </div> -->
+        <div class="col-lg-6 col-md-6 col-sm-6" [ngClass]="{'disbale-config' : action!='create'}"
+          *ngIf=" locationType == 'vehicle'  && !this.tyreEntryForm.get('tyreLocation')?.hasError('required')">
+          <div class="form-field-wrap">
+            <label class="employe-label" for="">Select Mount Tyre Position <span class="text-red">*</span> </label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">category</span></i>
+              <mat-select multiple placeholder="Select Mount Tyre Position" formControlName="axleTyresPosition"
+                required="true" (selectionChange)="mountTyre($event)">
+                <mat-option *ngFor="let item of UnmountTyreData" [value]="item" [disabled]="isSelectedPosition(item)">
+                  {{item['axle'] + ' ' + item['position'] }}</mat-option>
+              </mat-select>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <mat-divider class="mt-10 mb-10"></mat-divider>
+    <h5>Purchase Information</h5>
+
+    <div class="row">
+      <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">date_range</span></i>
+            <mat-label>Purchase Date</mat-label>
+            <input matInput formControlName="purchaseDate" placeholder="Select or Enter Purchase Date"
+              [matDatepicker]="dp1" [max]="today" />
+            <mat-datepicker-toggle matSuffix [for]="dp1"></mat-datepicker-toggle>
+            <mat-datepicker #dp1 panelClass="example-month-picker">
+            </mat-datepicker>
+            <mat-hint class="mat-hint">Ex. DD/MM/YYYY</mat-hint>
+            <mat-error *ngIf="
+                tyreEntryForm.get('purchaseDate')?.hasError('required') &&
+                tyreEntryForm.get('purchaseDate')?.touched
+              ">
+              {{ 'Purchase date is required' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+      <div class="col-lg-3 col-md-3 col-sm-1">
+        <div class="form-field-wrap">
+          <label>Purchase Date</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">date_range</span></i>
+            <input [matDatepicker]="dp1" formControlName="purchaseDate" placeholder="dd/mm/yyyy" [min]="fiftyYearsAgo"
+              (click)="dp1.open()" [max]="today">
+            <mat-datepicker #dp1></mat-datepicker>
+          </div>
+          <mat-hint class="mat-hint">Ex. DD/MM/YYYY</mat-hint>
+          <mat-error *ngIf="
+                tyreEntryForm.get('purchaseDate')?.hasError('required') &&
+                tyreEntryForm.get('purchaseDate')?.touched
+              ">
+            {{ 'Purchase date is required' }}</mat-error>
+        </div>
+      </div>
+      <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">category</span></i>
+            <mat-label>Supplier</mat-label>
+            <input type="text" placeholder="Select supplier" aria-label="Supplier" matInput required
+              formControlName="supplier" #autoInput2 (input)="filtereSuppliers($event)"
+              (focus)="selectAllText('autoInput2')" [matAutocomplete]="auto1" />
+            <mat-autocomplete #auto1="matAutocomplete" (optionSelected)="onOptionSelected($event, 'supplier')">
+              <mat-option *ngFor="let vendor of filteredSuppliers" [value]="vendor.id">
+                {{ vendor.vendorName }}
+              </mat-option>
+            </mat-autocomplete>
+            <mat-error *ngIf="
+                this.tyreEntryForm.get('supplier')?.hasError('required') &&
+                this.tyreEntryForm.get('supplier')?.touched
+              ">
+              {{ 'Supplier is Required' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+      <div class="col-lg-3 col-md-3 col-sm-1">
+        <div class="form-field-wrap">
+          <label>Supplier <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">category</span></i>
+            <input type="text" placeholder="Select supplier" aria-label="Supplier" matInput required
+              formControlName="supplier" #autoInput2 (input)="filtereSuppliers($event)"
+              (focus)="selectAllText('autoInput2')" [matAutocomplete]="auto1" />
+            <mat-autocomplete #auto1="matAutocomplete" (optionSelected)="onOptionSelected($event, 'supplier')">
+              <mat-option *ngFor="let vendor of filteredSuppliers" [value]="vendor.id">
+                {{ vendor.vendorName }}
+              </mat-option>
+            </mat-autocomplete>
+          </div>
+          <!-- *ngIf="checkInvalidCategory((tyreEntryForm.controls['supplier']?.value),filteredSuppliers)"> -->
+          <div *ngIf="checkInvalidCategory(tyreEntryForm.controls['supplier']?.value,filteredSuppliers)">
+            <span class="text-red">'Invalid Supplier. Please choose from the options.</span>
+          </div>
+          <mat-error *ngIf="
+                this.tyreEntryForm.get('supplier')?.hasError('required') &&
+                this.tyreEntryForm.get('supplier')?.touched
+              ">
+            {{ 'Supplier is Required' }}</mat-error>
+        </div>
+      </div>
+      <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">category</span></i>
+            <mat-label>Purchase Type</mat-label>
+            <mat-select formControlName="purchaseType" (selectionChange)="changePurchaseTyre($event)">
+              <mat-option *ngFor="let purchaseType of purchaseTypes" [value]="purchaseType.value">
+                {{ purchaseType.viewValue }}
+              </mat-option>
+            </mat-select>
+            <mat-error *ngIf="
+                this.tyreEntryForm.get('purchaseType')?.hasError('required') &&
+                this.tyreEntryForm.get('purchaseType')?.touched
+              ">
+              {{ 'Purchase Type is Required' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+      <div class="col-lg-3 col-md-3 col-sm-1">
+        <div class="form-field-wrap">
+          <label>Purchase Type</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">category</span></i>
+            <mat-select formControlName="purchaseType" (selectionChange)="changePurchaseTyre($event)">
+              <mat-option *ngFor="let purchaseType of purchaseTypes" [value]="purchaseType.value">
+                {{ purchaseType.viewValue }}
+              </mat-option>
+            </mat-select>
+          </div>
+          <mat-error *ngIf="
+                this.tyreEntryForm.get('purchaseType')?.hasError('required') &&
+                this.tyreEntryForm.get('purchaseType')?.touched
+              ">
+            {{ 'Purchase Type is Required' }}</mat-error>
+        </div>
+      </div>
+      <div class="col-lg-3 col-md-3 col-sm-1">
+        <div class="form-field-wrap">
+          <label>Cost </label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">currency_rupee</span></i>
+            <!-- <input [maxlength]="7" placeholder="Enter Cost" (input)="onlyNumericInput($event)" formControlName="cost" /> -->
+            <input [maxlength]="9" placeholder="Enter Cost" (input)="onlyNumericInput($event)" formControlName="cost" />
+          </div>
+          <i *ngIf="entryType == 'bulk'" class="text-red text-end"> <u>each tyre price</u></i>
+          <div *ngIf="
+                this.tyreEntryForm.get('cost')?.hasError('required') &&
+                this.tyreEntryForm.get('cost')?.touched
+              ">
+            {{ 'Cost is Required' }}</div>
+          <div *ngIf="
+                this.tyreEntryForm.get('cost')?.hasError('min') &&
+                this.tyreEntryForm.get('cost')?.touched
+              ">
+            {{ 'Cost is Invalid' }}</div>
+        </div>
+      </div>
+      <!-- <div class="col-lg-4 col-md-4 col-sm-4" *ngIf="this.tyreEntryForm.get('purchaseType')?.value == 'used'">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">electric_rickshaw</span></i>
+            <mat-label>Purchase Mileage(KMs)</mat-label>
+            <input required matNativeControl type="number" min="0" placeholder="Enter Purchase Mileage"
+              formControlName="purchaseMileage" />
+            <mat-error *ngIf="
+                this.tyreEntryForm
+                  .get('purchaseMileage')
+                  ?.hasError('required') &&
+                this.tyreEntryForm.get('purchaseMileage')?.touched
+              ">
+              {{ 'Purchase Mileage is Required' }}</mat-error>
+            <mat-error *ngIf="
+                this.tyreEntryForm.get('purchaseMileage')?.hasError('min') &&
+                this.tyreEntryForm.get('purchaseMileage')?.touched
+              ">
+              {{ 'Purchase Mileage is Invalid' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+      <div class="col-lg-4 col-md-4 col-sm-4" *ngIf="this.tyreEntryForm.get('purchaseType')?.value == 'used'">
+        <div class="form-field-wrap">
+          <label>Purchase Mileage(KMs)</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">electric_rickshaw</span></i>
+            <input required matNativeControl type="number" min="0" placeholder="Enter Purchase Mileage"
+              formControlName="purchaseMileage" />
+          </div>
+          <mat-error *ngIf="
+                this.tyreEntryForm
+                  .get('purchaseMileage')
+                  ?.hasError('required') &&
+                this.tyreEntryForm.get('purchaseMileage')?.touched
+              ">
+            {{ 'Purchase Mileage is Required' }}</mat-error>
+          <mat-error *ngIf="
+                this.tyreEntryForm.get('purchaseMileage')?.hasError('min') &&
+                this.tyreEntryForm.get('purchaseMileage')?.touched
+              ">
+            {{ 'Purchase Mileage is Invalid' }}</mat-error>
+        </div>
+      </div>
+      <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-checkbox (change)="onChange($event)" color="primary" formControlName="isRemouldable">
+            Is Remould-able?
+          </mat-checkbox>
+          <mat-form-field appearance="fill" *ngIf="this.tyreEntryForm.get('isRemouldable')?.value == true">
+            <i><span class="material-symbols-outlined">electric_rickshaw</span></i>
+            <mat-label>Estimated life after retread(KMs):</mat-label>
+            <input matNativeControl type="number" min="0" placeholder="Enter Estimated life after retread"
+              formControlName="estimatedLife" />
+            <mat-error *ngIf="
+                this.tyreEntryForm.get('estimatedLife')?.hasError('required') &&
+                this.tyreEntryForm.get('estimatedLife')?.touched
+              ">
+              {{ 'Estimated life after retread is Required' }}</mat-error>
+            <mat-error *ngIf="
+                this.tyreEntryForm.get('estimatedLife')?.hasError('min') &&
+                this.tyreEntryForm.get('estimatedLife')?.touched
+              ">
+              {{ 'Estimated life after retread is Invalid' }}</mat-error>
+          </mat-form-field>
+
+          <mat-form-field appearance="fill" *ngIf="this.tyreEntryForm.get('isRemouldable')?.value == true">
+            <i><span class="material-symbols-outlined">electric_rickshaw</span></i>
+            <mat-label>Tread/Retread warning at(KMs):</mat-label>
+            <input matNativeControl type="number" max="20" min="0" placeholder="Enter Tread/Retread warning"
+              formControlName="treadWarning" />
+            <mat-error *ngIf="
+                this.tyreEntryForm.get('treadWarning')?.hasError('required') &&
+                this.tyreEntryForm.get('treadWarning')?.touched
+              ">
+              {{ 'Tread/Retread warning is Required' }}</mat-error>
+            <mat-error *ngIf="
+                tyreEntryForm.get('treadWarning')?.hasError('valueComparison')
+              ">
+              Tread/Retread warning should not be more than the Estimated life
+              after retread.
+            </mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+      <div class="col-lg-8 col-md-8 col-sm-8">
+        <div class="tagus-form-group">
+          <mat-checkbox (change)="onChange($event)" color="primary" formControlName="isRemouldable">
+            Is Remould-able?
+          </mat-checkbox>
+          <div class="row">
+            <div class="col-6 form-field-wrap" *ngIf="this.tyreEntryForm.get('isRemouldable')?.value == true">
+              <label>Estimated life after retread(KMs):</label>
+              <div class="input-control">
+                <i><span class="material-symbols-outlined">electric_rickshaw</span></i>
+                <input matNativeControl type="number" min="0" placeholder="Enter Estimated life after retread"
+                  formControlName="estimatedLife" />
+                <mat-error *ngIf="
+                this.tyreEntryForm.get('estimatedLife')?.hasError('required') &&
+                this.tyreEntryForm.get('estimatedLife')?.touched
+              ">
+                  {{ 'Estimated life after retread is Required' }}</mat-error>
+                <mat-error *ngIf="
+                this.tyreEntryForm.get('estimatedLife')?.hasError('min') &&
+                this.tyreEntryForm.get('estimatedLife')?.touched
+              ">
+                  {{ 'Estimated life after retread is Invalid' }}</mat-error>
+              </div>
+            </div>
+            <div class="col-6 form-field-wrap" *ngIf="this.tyreEntryForm.get('isRemouldable')?.value == true">
+              <label>Tread/Retread warning at(KMs):</label>
+              <div class="input-control">
+                <i><span class="material-symbols-outlined">electric_rickshaw</span></i>
+                <input matNativeControl type="number" max="20" min="0" placeholder="Enter Tread/Retread warning"
+                  formControlName="treadWarning" />
+                <mat-error *ngIf="
+                this.tyreEntryForm.get('treadWarning')?.hasError('required') &&
+                this.tyreEntryForm.get('treadWarning')?.touched
+              ">
+                  {{ 'Tread/Retread warning is Required' }}</mat-error>
+                <mat-error *ngIf="
+                tyreEntryForm.get('treadWarning')?.hasError('valueComparison')
+              ">
+                  Tread/Retread warning should not be more than the Estimated life
+                  after retread.
+                </mat-error>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <mat-divider class="mt-10 mb-10"></mat-divider>
+    <h5>Initial Condition & Life Expectancy</h5>
+
+    <div class="row">
+      <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">attach_money</span></i>
+            <mat-label>Tread Depth (Kms)</mat-label>
+            <input matNativeControl type="number" min="0" placeholder="Enter Tread Depth"
+              formControlName="treadDepth" />
+            <mat-error *ngIf="
+                this.tyreEntryForm.get('treadDepth')?.hasError('required') &&
+                this.tyreEntryForm.get('treadDepth')?.touched
+              ">
+              {{ 'Tread Depth is Required' }}</mat-error>
+            <mat-error *ngIf="
+                this.tyreEntryForm.get('treadDepth')?.hasError('min') &&
+                this.tyreEntryForm.get('treadDepth')?.touched
+              ">
+              {{ 'Tread Depth is Invalid' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="form-field-wrap">
+          <label>Tread Depth (mm/kms)</label>
+          <div class="input-control">
+            <mat-icon> local_taxi</mat-icon>
+            <input matNativeControl type="number" min="0" placeholder="Enter Tread Depth"
+              formControlName="treadDepth" />
+          </div>
+          <mat-error *ngIf="
+                this.tyreEntryForm.get('treadDepth')?.hasError('required') &&
+                this.tyreEntryForm.get('treadDepth')?.touched
+              ">
+            {{ 'Tread Depth is Required' }}</mat-error>
+          <mat-error *ngIf="
+                this.tyreEntryForm.get('treadDepth')?.hasError('min') &&
+                this.tyreEntryForm.get('treadDepth')?.touched
+              ">
+            {{ 'Tread Depth is Invalid' }}</mat-error>
+        </div>
+      </div>
+      <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">electric_rickshaw</span></i>
+            <mat-label>Inflation Pressure (PSI):</mat-label>
+            <input matNativeControl type="number" min="0" placeholder="Enter Inflation Pressure"
+              formControlName="inflationPressure" />
+            <mat-error *ngIf="
+                this.tyreEntryForm
+                  .get('inflationPressure')
+                  ?.hasError('required') &&
+                this.tyreEntryForm.get('inflationPressure')?.touched
+              ">
+              {{ 'Inflation Pressure is Required' }}</mat-error>
+            <mat-error *ngIf="
+                this.tyreEntryForm.get('inflationPressure')?.hasError('min') &&
+                this.tyreEntryForm.get('inflationPressure')?.touched
+              ">
+              {{ 'Inflation Pressure is Invalid' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="form-field-wrap">
+          <label>Inflation Pressure (PSI):</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">electric_rickshaw</span></i>
+            <input matNativeControl type="number" min="0" placeholder="Enter Inflation Pressure"
+              formControlName="inflationPressure" />
+          </div>
+          <mat-error *ngIf="
+                this.tyreEntryForm
+                  .get('inflationPressure')
+                  ?.hasError('required') &&
+                this.tyreEntryForm.get('inflationPressure')?.touched
+              ">
+            {{ 'Inflation Pressure is Required' }}</mat-error>
+          <mat-error *ngIf="
+                this.tyreEntryForm.get('inflationPressure')?.hasError('min') &&
+                this.tyreEntryForm.get('inflationPressure')?.touched
+              ">
+            {{ 'Inflation Pressure is Invalid' }}</mat-error>
+        </div>
+      </div>
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="form-field-wrap">
+          <label>Other Notes:</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">electric_rickshaw</span></i>
+            <textarea class="address-area" matInput formControlName="notes" cols="35" rows="1"
+              placeholder="Enter Notes"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">attach_money</span></i>
+            <mat-label>Projected Life (mm)</mat-label>
+            <input matNativeControl required type="number" min="0" placeholder="Enter Projected Life"
+              formControlName="projectedLife" />
+            <mat-error *ngIf="
+                this.tyreEntryForm.get('projectedLife')?.hasError('required') &&
+                this.tyreEntryForm.get('projectedLife')?.touched
+              ">
+              {{ 'Projected Life is Required' }}</mat-error>
+            <mat-error *ngIf="
+                this.tyreEntryForm.get('projectedLife')?.hasError('min') &&
+                this.tyreEntryForm.get('projectedLife')?.touched
+              ">
+              {{ 'Projected Life is Invalid' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+      <div class="col-lg-3 col-md-3 col-sm-1">
+        <div class="form-field-wrap">
+          <label>Projected Life (Kms) <span class="text-red">*</span></label>
+          <div class="input-control">
+            <!-- <i><span class="material-symbols-outlined">attach_money</span></i> -->
+            <i><span class="material-symbols-outlined">straighten</span></i>
+            <input matNativeControl required type="number" min="0" placeholder="Enter Projected Life"
+              formControlName="projectedLife" />
+          </div>
+          <mat-error *ngIf="
+                this.tyreEntryForm.get('projectedLife')?.hasError('required') &&
+                this.tyreEntryForm.get('projectedLife')?.touched
+              ">
+            {{ 'Projected Life is Required' }}</mat-error>
+          <mat-error *ngIf="
+                this.tyreEntryForm.get('projectedLife')?.hasError('min') &&
+                this.tyreEntryForm.get('projectedLife')?.touched
+              ">
+            {{ 'Projected Life is Invalid' }}</mat-error>
+        </div>
+      </div>
+
+      <!-- <div class="col-lg-4 col-md-4 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">date_range</span></i>
+            <mat-label>Warranty in Period :</mat-label>
+            <input matInput [maxlength]="4" (keypress)="onKeyPress($event)" placeholder="Enter warranty period"
+              formControlName="warrantyPeriod" />
+          </mat-form-field>
+        </div>
+      </div> -->
+      <div class="col-lg-3 col-md-3 col-sm-1">
+        <div class="form-field-wrap">
+          <label>Warranty in Period :</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">date_range</span></i>
+            <input matInput [maxlength]="4" (keypress)="onKeyPress($event)" placeholder="Enter warranty period"
+              formControlName="warrantyPeriod" />
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-3 col-md-3 col-sm-1">
+        <div class="form-field-wrap">
+          <label>Select Period</label>
+          <div class="input-control">
+            <mat-select formControlName="warrantyPeriodType">
+              <mat-option value="Days"> Days </mat-option>
+              <mat-option value="Months"> Months </mat-option>
+              <mat-option value="Years"> Years </mat-option>
+            </mat-select>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-3 col-md-3 col-sm-1">
+        <div class="form-field-wrap">
+          <label>Warranty in KMs :</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">electric_rickshaw</span></i>
+            <input matNativeControl type="number" min="0" placeholder="Enter Warranty KMs"
+              formControlName="warrantyKm" />
+          </div>
+        </div>
+      </div>
+    </div>
+    <mat-divider class="mt-10 mb-10"></mat-divider>
+    <h5>Upload Documents or Photos</h5>
+
+
+    <div class="row">
+      <!-- <div class="col-lg-6 col-md-6 col-sm-6">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <mat-label>Upload Photo</mat-label>
+            <img
+              *ngIf="tyreEntryForm.controls['photo'].value"
+              [src]="
+                tyreEntryForm.controls['photo'].value ||
+                'assets/img/gallery/gallery1.jpg'
+              "
+              height="auto"
+              alt="photo" />
+            <input
+              #fileInput
+              style="display: none"
+              type="file"
+              accept="image/*"
+              (change)="uploadImage($event, 'photo')" />
+            <br />
+            <button
+              mat-raised-button
+              type="button"
+              *ngIf="enableCreateButton"
+              color="red"
+              (click)="triggerFile(fileInput)">
+              <span>{{ 'UPLOAD PHOTO' }}</span>
+            </button>
+            <input
+              matInput
+              style="display: none"
+              placeholder="Enter Photo"
+              formControlName="photo" />
+            <mat-error
+              *ngIf="
+                this.tyreEntryForm.get('photo')?.hasError('required') &&
+                this.tyreEntryForm.get('photo')?.touched
+              ">
+              {{ 'Photo is Required' }}</mat-error
+            >
+            <mat-error
+              *ngIf="
+                this.tyreEntryForm.get('photo')?.hasError('pattern') &&
+                this.tyreEntryForm.get('photo')?.touched
+              ">
+              {{ 'Photo is Invalid' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div>
+      <div class="col-lg-6 col-md-6 col-sm-6">
+        <div class="tagus-form-group">
+            <mat-label>Upload Purchase Receipt</mat-label>
+            <img
+              *ngIf="tyreEntryForm.controls['receipt'].value"
+              [src]="
+                tyreEntryForm.controls['receipt'].value ||
+                'assets/img/gallery/gallery1.jpg'
+              "
+              height="auto"
+              alt="Purchase Receipt" />
+            <input
+              #fileInput
+              style="display: none"
+              type="file"
+              accept="image/*"
+              (change)="uploadImage($event, 'receipt')" />
+            <br />
+            <button
+              mat-raised-button
+              type="button"
+              *ngIf="enableCreateButton"
+              color="red"
+              (click)="triggerFile(fileInput)">
+              <span>{{ 'UPLOAD RECEIPT' }}</span>
+            </button>
+            <input
+              matInput
+              style="display: none"
+              placeholder="Upload Purchase Receipt"
+              formControlName="receipt" />
+            <mat-error
+              *ngIf="
+                this.tyreEntryForm.get('receipt')?.hasError('required') &&
+                this.tyreEntryForm.get('receipt')?.touched
+              ">
+              {{ 'Receipt is Required' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div> -->
+      <div *ngIf="
+          action !== 'view' &&
+          tyreEntryForm.get('tyreId')?.value &&
+          tyreEntryForm.get('brandId')?.value &&
+          tyreEntryForm.get('size')?.value
+        ">
+        <button type="button" (click)="triggerFileUpload()">
+          <i class="ri-upload-2-fill"></i> Upload Files
+        </button>
+      </div>
+      <div *ngIf="action === 'view'">
+        <button type="button" (click)="triggerFileUpload()">
+          <i class="ri-upload-2-fill"></i> View Files
+        </button>
+      </div>
+    </div>
+    <div class="col-lg-12 col-md-12 col-sm-1">
+      <div class="tagus-form-group">
+        <mat-label>Status: </mat-label>
+        <mat-radio-group aria-label="Select an option" formControlName="tyreStatus">
+          <mat-radio-button value="Active">Active</mat-radio-button>
+          <mat-radio-button value="Inactive">Inactive</mat-radio-button>
+        </mat-radio-group>
+      </div>
+    </div>
+    <div class="text-end">
+      <button type="button" class="gray" (click)="close()">
+        <i class="ri-close-fill"></i> Cancel
+      </button>
+      <!-- <button type="submit" [disabled]="!tyreEntryForm.valid && tyreIds.length<=0"
+        *ngIf="action === 'create' && tyreEntryForm.valid && tyreIds.length>0">
+        <i class="ri-add-fill"></i> Create
+      </button> -->
+      <button type="submit" [disabled]="!tyreEntryForm.valid" *ngIf="action === 'create' && tyreEntryForm.valid">
+        <i class="ri-add-fill"></i> Create
+      </button>
+      <button type="submit" [disabled]="!tyreEntryForm.valid" *ngIf="action === 'edit' && tyreEntryForm.valid">
+        <i class="ri-edit-fill"></i> Update
+      </button>
+    </div>
+  </form>
+  <ng-template #loader>
+    <div>Loading...</div>
+  </ng-template>
+</div>

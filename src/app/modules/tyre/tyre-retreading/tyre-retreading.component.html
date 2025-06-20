@@ -1,0 +1,23 @@
+<!-- <p>tyre-retreading-out works!</p> -->
+<mat-card class="mb-25 tagus-card employ-master-wrapper">
+  <mat-card-content>
+    <!-- <mat-tab-group dynamicHeight (selectedTabChange)="onTabSelectionChange($event)"> -->
+    <mat-tab-group dynamicHeight (selectedTabChange)="onTabSelectionChange($event)">
+      <mat-tab label="Retread Out Tyre">
+        <ng-container *ngIf="selectedTabIndex === 0">
+          <app-tyre-retreading-out></app-tyre-retreading-out>
+        </ng-container>
+      </mat-tab>
+      <mat-tab label="Retread In Tyre">
+        <ng-container *ngIf="selectedTabIndex === 1">
+          <app-tyre-retreading-in></app-tyre-retreading-in>
+        </ng-container>
+      </mat-tab>
+      <mat-tab label="All Retread Tyres">
+        <ng-container *ngIf="selectedTabIndex === 2">
+          <app-tyre-retreading-all></app-tyre-retreading-all>
+        </ng-container>
+      </mat-tab>
+    </mat-tab-group>
+  </mat-card-content>
+</mat-card>

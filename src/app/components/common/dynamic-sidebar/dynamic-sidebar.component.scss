@@ -1,0 +1,119 @@
+.sidebar-sub-menu {
+    list-style: none;
+    padding: 0;
+}
+.sidemenu-item {
+    margin-bottom: 10px;
+}
+.submenu{
+    display: flex;
+    align-items: center;
+    text-decoration: none;
+    color: #000;
+}
+.submenuAnchor{
+    padding-left: 50px !important;
+    padding-right: 30px !important;
+    color: var(--heraBlueColor) !important ;
+}
+.submenuAnchor:hover{
+    background-color: var(--heraBlueColor) !important;
+    color: var(--whiteColor) !important;
+}
+a.sidebar-menu-link.submenuAnchor.active{
+    background-color: var(--heraBlueColor) !important;
+    color: var(--whiteColor) !important;
+}
+.sidebar-menu-link i {
+    margin-right: 10px;
+}
+.submenuIcon{
+    font-size: 20px !important;
+}
+.title {
+    flex: 1;
+}
+
+.search-box {
+    width: 350px;
+    height: 50px;
+
+    .input-search {
+        background-color: #f5F7fa;
+        padding: 0 20px 2px 20px;
+        color: var(--blackColor);
+        outline: 0 !important;
+        border-radius: 30px;
+        height: 45px;
+        width: 60%;
+        border: 0;
+        
+        &::placeholder {
+            color: #a9a9c8;
+            transition: var(--transition);
+        }
+        &:focus {
+            &::placeholder {
+                color: transparent;
+            }
+        }
+    }
+    button {
+        position: relative;
+        top: 17px;
+        padding: 0;
+        left: -10%;
+        padding: 0;
+        border: none;
+        line-height: 1;
+        cursor: pointer;
+        font-size: 22px !important;
+        transform: translateY(-50%);
+        color: var(--heraBlueColor);
+        background-color: transparent;
+        transition: var(--transition);
+
+        &:hover {
+            color: var(--blackColor);
+        }
+    }
+    span{
+        padding: 10px;
+        margin: -17px;
+        border-radius: 5px !important;
+        background-color: #f5f5f5;
+
+    }
+    span:hover{
+        // --mat-mdc-button-persistent-ripple-color:transparent !important;
+        background-color: #757fef;
+        color:white;
+      }
+
+}
+
+.search-list{
+    width: 200px;
+    height: 100vh;
+    li{
+        list-style: none;
+        padding: 10px;
+        font-size: 17px;
+        width: 250px;
+    }
+    .select-data:hover{
+        background-color: rgb(122, 178, 241);
+        color: #000 !important;
+        cursor: pointer;
+    }
+}
+.sidebar-area .logo {
+    position: unset !important;
+
+    a{
+        span{
+            font-size: 28px;
+        }
+    }
+}
+.sidebar-area .sidebar-inner{padding-top: 0px !important;}

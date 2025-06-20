@@ -1,0 +1,329 @@
+<div class="create-dialog-box scrollable-dialog">
+  <div class="title d-flex align-items-center justify-content-space-between">
+    <h4 class="mb-0" *ngIf="action === 'create'">Add Outward Parts</h4>
+    <h4 class="mb-0" *ngIf="action === 'view' || action === 'edit'">
+      Outward Parts
+    </h4>
+    <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+      <i class="flaticon-close"></i>
+    </button>
+  </div>
+  <form *ngIf="!showLoader; else loader" [formGroup]="partsForm" (ngSubmit)="submitForm()">
+    <div class="row">
+      <div class="col-lg-4 col-md-4 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Part <span class="text-red">*</span></label>
+          <!-- <div class="input-control">
+            <mat-select
+              formControlName="part"
+              required
+              [placeholder]="'Select part*'"
+              (selectionChange)="onPartSelect($event)">
+              <mat-option *ngFor="let part of partList" [value]="part?.id">{{
+                part?.partName
+              }}</mat-option>
+            </mat-select>
+          </div> -->
+          <div class="input-control">
+            <input type="text" placeholder="Select parts" formControlName="part" [matAutocomplete]="auto1"
+              class="example-input" (blur)="touchPart($event)" />
+            <mat-autocomplete #auto1="matAutocomplete" (optionSelected)="onOptionSelected($event)">
+              <ng-container *ngFor="let part of partList">
+                <mat-option [value]="part?.partName">{{
+                  part?.partName
+                  }}</mat-option>
+              </ng-container>
+            </mat-autocomplete>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-4 col-md-4 col-sm-1">
+        <div class="form-field-wrap" *ngIf="action !== 'view'">
+          <label class="employe-label" for="">Make</label>
+          <!-- <app-add-manage-option
+            [departmentOptions]="makeList"
+            [action]="'create'"
+            [addOptionText]="'Make'"
+            [addOptionButtonText1]="'Add Make'"
+            [addOptionButtonText2]="'Manage Make Type'"
+            [collectionNameOption]="'partMake'"
+            [control]="makeControl"
+            (optionId)="getOptionId($event)"
+            [canDelete]="true"></app-add-manage-option> -->
+          <div class="input-control">
+            <input type="text" placeholder="Select make" formControlName="make" [matAutocomplete]="auto2"
+              class="example-input" (blur)="touchMake($event)" />
+            <mat-autocomplete #auto2="matAutocomplete" (optionSelected)="getOptionId($event, 'make')">
+              <ng-container *ngFor="let item of makeList">
+                <mat-option [value]="item?.value">{{ item?.value }}</mat-option>
+              </ng-container>
+            </mat-autocomplete>
+          </div>
+          <div *ngIf="
+              checkInvalidCategory(partsForm.controls['make']?.value, makeList)
+            ">
+            <span class="text-red">Invalid Make. Please choose from the options.</span>
+          </div>
+        </div>
+        <div class="form-field-wrap" *ngIf="action === 'view'">
+          <label class="employe-label" for="">Make</label>
+          <div class="input-control">
+            <input matInput formControlName="make" />
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-4 col-md-4 col-sm-1">
+        <div class="form-field-wrap" *ngIf="action !== 'view'">
+          <label class="employe-label" for="">Model</label>
+          <!-- <app-add-manage-option
+            [departmentOptions]="modelList"
+            [action]="'create'"
+            [addOptionText]="'Model'"
+            [addOptionButtonText1]="'Add Model'"
+            [addOptionButtonText2]="'Manage Model Type'"
+            [collectionNameOption]="'partModel'"
+            [control]="modelControl"
+            [makeId]="makeId"
+            [canDelete]="true"></app-add-manage-option> -->
+
+          <div class="input-control">
+            <input type="text" placeholder="Select model" formControlName="model" [matAutocomplete]="auto3"
+              class="example-input" (blur)="touchModel($event)" />
+            <mat-autocomplete #auto3="matAutocomplete" (optionSelected)="getOptionId($event, 'model')">
+              <ng-container *ngFor="let item of modelList">
+                <mat-option [value]="item?.value">{{ item?.value }}</mat-option>
+              </ng-container>
+            </mat-autocomplete>
+          </div>
+
+          <div *ngIf="
+              checkInvalidCategory(
+                partsForm.controls['model']?.value,
+                modelList
+              )
+            ">
+            <span class="text-red">Invalid Model. Please choose from the options.</span>
+          </div>
+        </div>
+        <div class="form-field-wrap" *ngIf="action === 'view'">
+          <label class="employe-label" for="">Model</label>
+          <div class="input-control">
+            <input matInput formControlName="model" />
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Outward Quantity <span class="text-red">*</span></label>
+          <div class="input-control">
+            <input type="number" (input)="validateQty($event)" required formControlName="issuedQty"
+              placeholder="Enter quantity outward" />
+          </div>
+          <div *ngIf="
+              partsForm.controls['issuedQty'].value &&
+              partsForm.controls['issuedQty'].invalid
+            ">
+            <span class="text-red">Issued quantity should not exceed available quantity.</span>
+          </div>
+          <div class="refrence-group">
+            <p class="refrenceId cursor-pointer" (click)="openPartsBreakUpModal('200ms','300ms')">
+              <!-- <i>
+                Available Quantity :
+                {{ partsForm.controls['availableQty'].value || '0' }}
+              </i> -->
+              <i>
+                Available Quantity :
+                {{ totalPartsQty ?? 0 }}
+              </i>
+            </p>
+          </div>
+        </div>
+      </div>
+      
+      <!-- <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Serial Number</label>
+          <div class="input-control">
+            <input matInput placeholder="Add new serial number..." [matChipInputFor]="chipGrid"
+              [matChipInputSeparatorKeyCodes]="separatorKeysCodes" [matChipInputAddOnBlur]="addOnBlur"
+              (matChipInputTokenEnd)="add($event)" />
+          </div>
+          <div style="max-height: 130px; overflow-y: auto" class="w-100 example-chip-list">
+            <mat-chip-grid #chipGrid>
+              <mat-chip-row *ngFor="let serial of serialNumbers" (removed)="remove(serial)" [editable]="true"
+                (edited)="edit(serial, $event)" [ngClass]="{ 'chip-red': existingArray.includes(serial) }"
+                [aria-description]="'press enter to edit ' + serial">
+                {{ serial }}
+                <button matChipRemove [attr.aria-label]="'remove ' + serial" class="chip-btn">
+                  <mat-icon>cancel</mat-icon>
+                </button>
+              </mat-chip-row>
+            </mat-chip-grid>
+          </div>
+        </div>
+      </div> -->
+      
+      <div class="col-lg-6 col-md-6 col-sm-4">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Serial Numbers <span class="text-red">*</span></label>
+          <!-- <input type="text" placeholder="Select Location" formControlName="locationType" class="example-input"> -->
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">store</span></i>
+            <mat-select multiple placeholder="Select Location type" formControlName="partSerialNumber">
+              <mat-option *ngFor="let item of serialNumberData" [value]="item['serialNumber']">
+                {{ item['serialNumber'] }}
+              </mat-option>
+            </mat-select>
+          </div>        
+        </div>
+      </div>
+      <!-- <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="refrence-group">
+          <p class="refrenceId">
+            <i>
+              Available Quantity :
+              {{ partsForm.controls['availableQty'].value || '0' }}
+            </i>
+          </p>
+        </div>
+      </div> -->
+      <!-- <div class="col-lg-6 col-md-6 col-sm-1" *ngIf="type === 'Quantity Outward'">
+        <div class="form-field-wrap">
+          <div class="input-control">
+            <input
+              formControlName="unitPrice"
+              required
+              placeholder="Enter unit price*" />
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="form-field-wrap">
+          <div class="input-control">
+            <input
+              formControlName="totalValue"
+              placeholder="Enter total value" />
+          </div>
+        </div>
+      </div> -->
+      <!-- <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="form-field-wrap">
+          <div class="input-control">
+            <mat-select
+              formControlName="conditionOfStock"
+              placeholder="Select condition of stock">
+              <mat-option
+                *ngFor="let model of stockCondition"
+                [value]="model"
+                >{{ model }}</mat-option
+              >
+            </mat-select>
+          </div>
+        </div>
+      </div> -->
+      <!-- <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="form-field-wrap">
+          <div class="input-control">
+            <input
+              formControlName="partNumber"
+              placeholder="Enter Rack/Slot/Beam number" />
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-12 col-md-12 col-sm-1">
+        <div class="tagus-form-group">
+          <i><span class="material-symbols-outlined">store</span></i>
+          <div class="form-check">
+            <input
+              class="form-check-input"
+              type="checkbox"
+              formControlName="inWarranty" />
+            <label class="form-check-label">In Warranty?</label>
+          </div>
+        </div>
+      </div> -->
+      <!-- <div
+        class="col-lg-4 col-md-4 col-sm-1"
+        *ngIf="partsForm.get('inWarranty')?.value">
+        <div class="form-field-wrap">
+          <div class="input-control">
+            <input
+              placeholder="Enter warrenty period"
+              type="number"
+              min="0"
+              formControlName="warrantyPeriod" />
+          </div>
+        </div>
+      </div>
+      <div
+        class="col-lg-2 col-md-2 col-sm-1"
+        *ngIf="partsForm.get('inWarranty')?.value">
+        <div class="form-field-wrap">
+          <div class="input-control">
+            <mat-select
+              formControlName="warrantyPeriodType"
+              placeholder="days/months/years">
+              <mat-option value="Days">Days</mat-option>
+              <mat-option value="Months">Months</mat-option>
+              <mat-option value="Years">Years</mat-option>
+            </mat-select>
+          </div>
+        </div>
+      </div> -->
+      <!-- <div
+        class="col-lg-6 col-md-6 col-sm-1"
+        *ngIf="partsForm.get('inWarranty')?.value">
+        <div class="form-field-wrap">
+          <div class="input-control">
+            <input
+              formControlName="warrantyStartDate"
+              [matDatepicker]="dp1"
+              placeholder="Select warranty start date"
+              (click)="dp1.open()" />
+            <mat-datepicker
+              #dp1
+              panelClass="example-month-picker"></mat-datepicker>
+          </div>
+        </div>
+      </div>
+      <div
+        class="col-lg-6 col-md-6 col-sm-1"
+        *ngIf="partsForm.get('inWarranty')?.value">
+        <div class="form-field-wrap">
+          <div class="input-control">
+            <input
+              formControlName="warrantyExpiryDate"
+              [matDatepicker]="dp2"
+              placeholder="Select warranty expiry date"
+              (click)="dp2.open()" />
+            <mat-datepicker
+              #dp2
+              panelClass="example-month-picker"></mat-datepicker>
+          </div>
+        </div>
+      </div> -->
+      <div class="col-lg-12 col-md-12 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Remarks</label>
+          <div class="input-control">
+            <textarea class="address-area" placeholder="Enter remarks" formControlName="remarks"></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="text-end">
+      <button type="button" class="gray" (click)="close()">
+        <i class="ri-close-fill"></i> Cancel
+      </button>
+      <button type="submit" [disabled]="!partsForm.valid" *ngIf="action === 'create' && partsForm.valid">
+        <i class="ri-add-fill"></i> Create
+      </button>
+      <button type="submit" [disabled]="!partsForm.valid" *ngIf="action === 'edit' && partsForm.valid">
+        <i class="ri-edit-fill"></i> Update
+      </button>
+    </div>
+  </form>
+  <ng-template #loader>
+    <div>Loading...</div>
+  </ng-template>
+</div>

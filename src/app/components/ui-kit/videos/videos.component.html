@@ -1,0 +1,66 @@
+<div
+  class="breadcrumb-card mb-25 d-md-flex align-items-center justify-content-space-between">
+  <h5 class="mb-0">Videos</h5>
+  <ol class="breadcrumb mb-0 ps-0">
+    <li class="breadcrumb-item">
+      <a routerLink="/">
+        <i class="ri-home-8-line"></i>
+        Dashboard
+      </a>
+    </li>
+    <li class="breadcrumb-item gray-color">UI Kit</li>
+    <li class="breadcrumb-item fw-semibold">Videos</li>
+  </ol>
+</div>
+
+<div class="row">
+  <div class="col-lg-6 col-md-6">
+    <mat-card class="mb-25 tagus-card">
+      <mat-card-header class="border-bottom">
+        <h5 class="mb-0">YouTube Video</h5>
+      </mat-card-header>
+      <mat-card-content>
+        <iframe
+          src="https://www.youtube.com/embed/Sr04SU0qBWs"
+          title="Edon - Angular Education LMS Template Installation"
+          frameborder="0"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowfullscreen></iframe>
+      </mat-card-content>
+    </mat-card>
+  </div>
+  <div class="col-lg-6 col-md-6">
+    <mat-card class="mb-25 tagus-card">
+      <mat-card-header class="border-bottom">
+        <h5 class="mb-0">Vimeo Video</h5>
+      </mat-card-header>
+      <mat-card-content>
+        <iframe
+          src="https://player.vimeo.com/video/45830194?h=2c5541d8bc&color=ffffff&title=0&byline=0&portrait=0&badge=0"
+          frameborder="0"
+          allow="autoplay; fullscreen; picture-in-picture"
+          allowfullscreen></iframe>
+      </mat-card-content>
+    </mat-card>
+  </div>
+  <div class="col-lg-6 col-md-6">
+    <mat-card class="mb-25 tagus-card">
+      <mat-card-header class="border-bottom">
+        <h5 class="mb-0">YouTube Popup Video</h5>
+      </mat-card-header>
+      <mat-card-content>
+        <app-youtube-popup></app-youtube-popup>
+      </mat-card-content>
+    </mat-card>
+  </div>
+  <div class="col-lg-6 col-md-6">
+    <mat-card class="mb-25 tagus-card">
+      <mat-card-header class="border-bottom">
+        <h5 class="mb-0">Vimeo Popup Video</h5>
+      </mat-card-header>
+      <mat-card-content>
+        <app-vimeo-popup></app-vimeo-popup>
+      </mat-card-content>
+    </mat-card>
+  </div>
+</div>

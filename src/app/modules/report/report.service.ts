@@ -1,0 +1,4656 @@
+import { inject, Injectable, OnInit } from '@angular/core';
+import { BehaviorSubject, Observable, first, firstValueFrom, from, map, skip, switchMap } from 'rxjs';
+import { BackendService } from '../../shared/services/backend.service';
+import { ToasterService } from '../../shared/services/toaster.service';
+import { DocumentReference, Timestamp, where } from '@angular/fire/firestore';
+import { collection, collectionData, Firestore, getDocs } from '@angular/fire/firestore';
+import { VehicleMaster } from 'src/app/shared/interfaces/vehicle-master';
+import * as XLSX from 'xlsx';
+import * as pdfMake from 'pdfmake/build/pdfmake';
+import * as pdfFonts from 'pdfmake/build/vfs_fonts';
+import { VehicleTypeMaster } from '../../shared/interfaces/vehicle-type-master';
+(pdfMake as any).vfs = pdfFonts.pdfMake.vfs;
+import { HttpClient } from '@angular/common/http';
+import html2canvas from 'html2canvas';
+import { AuthService } from 'src/app/shared/services/auth.service';
+import { User } from '@angular/fire/auth/firebase';
+import * as moment from 'moment';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
+import { EmployeeMaster } from 'src/app/shared/interfaces/employee-master';
+import { TripSchedule } from 'src/app/shared/interfaces/trip-schedule';
+import { CompanyMaster } from 'src/app/shared/interfaces/company-master';
+import { DocumentSchedule } from 'src/app/shared/interfaces/document-schedule';
+import { DocumentRenewal } from 'src/app/shared/interfaces/document-renewal';
+import { VehicleRegisterService } from '../vehicle-register/vehicle-register.service';
+import { DocumentMasterService } from '../document-master/document-master.service';
+import { AnyKindOfDictionary, forEach } from 'lodash';
+import { LocationMasterService } from '../location-master/location-master.service';
+import { VendorMasterService } from '../vendor-master/vendor-master.service';
+import { group } from '@angular/animations';
+import { ReportIssueEntryService } from '../report-issue-entry/report-issue-entry.service';
+import { ServiceCategoryMasterService } from '../service-category-master/service-category-master.service';
+import { ServiceItemMasterService } from '../service-item-master/service-item-master.service';
+import { ReportNewService } from './report-new.service';
+import { object } from '@angular/fire/database';
+import { CompanyMasterService } from '../company-master/company-master.service';
+import { DocumentService } from '../document/document.service';
+import { PetroCardService } from '../petro-card/petro-card.service';
+
+var _ = require('lodash');
+
+@Injectable({
+  providedIn: 'root',
+})
+export class ReportsService {
+  [x: string]: any;
+  exportHtmlTemplate: string = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Report Filters and Info</title></head><body><header style="text-align:center;padding:10px;border-bottom:1px solid #000">{{ReportHeader}}</header><div style="display:flex;width:100%;padding:10px 0;border-top:1px solid #000;border-bottom:1px solid #000"><div style="width:60%;padding:20px;box-sizing:border-box">{{ActiveFilters}}</div><div style="width:40%;padding:20px;box-sizing:border-box;border-left:1px solid #ccc">{{ExportedByInformation}}</div></div><div style="width:100%;padding:20px;box-sizing:border-box">{{ReportBody}}</div><footer style="text-align:center;padding:10px;border-top:1px solid #000;border-bottom:none">{{ReportFooter}}</footer></body></html>`;
+  private documents$: Observable<any[]>;
+  private reportsData$: Observable<any[]>;
+  htmlToPdfmake = require('html-to-pdfmake');
+  allColumnData: any[];
+  selectedColumns: any[];
+  defaultColumns: any[];
+  activeFilters: any[];// for the table filter and search 
+  externalActiveFilters: any[];//for the  external filters like in fuel summary report  payment mode,and fuel station
+  selectedModuleName: any;
+  selectModule: any;
+  groupbyColumn: any;
+  markAsFav: boolean;
+  reportName: any;
+  reportDes: any;
+  selectedUser: any;
+  selectedFilter: any = 'and';
+  reportId: any;
+  reportType: any;
+  moduleTitle: string;
+  frequencyType: any;
+  frequencyTime: any;
+  frequencyDay: any;
+  frequencyDate: any;
+  scheduleType: any;
+  scheduleUsers: any;
+  reportHeader: string;
+  reportFooter: string;
+  userInfo: User | null = null;
+  allVehicles: any[] = [];
+  moduleName: any = '';
+  employeeDetails: EmployeeMaster[] = [];
+  companyDetails: any;
+  vehicleMake: any;
+  vehicleModel: any;
+  documentMaster: any;
+  showDateFilter: boolean;
+  reportModuleName: any;
+  serviceProviderData: any;
+  vendorMastereData: any;
+  locationMastereData: any;
+  partData: any;
+  partMake: any;
+  partModel: any;
+  groupByListColumns: any;
+  isCommonView: true;
+  path: any;
+  dateFilterField: any;
+  templateName: string;
+  categoryItems: any = [];
+  categoryData: any = [];
+  faultData: any = [];
+  printReport: true;
+  selectedDate: { startDate: any; endDate: any; };
+  vehicleMasterData: any = [];
+  documentRenewalData: any = [];
+  documentType: any = [];
+  petroCards: any = [];
+  fuelStationList: any = [];
+  isShowSelectColumns: boolean = true;
+  firestore: Firestore = inject(Firestore); // inject Cloud Firestore
+  locationData: any;
+  stockInwardData: any = [];
+  availableStockData: any;
+
+  paymentModeList: string[] = ['Cash', 'Card', 'UPI', 'Net Banking', 'Credit Card']
+    .sort((a, b) => a.localeCompare(b));
+  paymentModeStatusList: any[] = [
+    { key: 'Cash', value: 'cash' },
+    { key: 'Card', value: 'card' },
+    { key: 'Credit Card', value: 'credit' },
+    { key: 'UPI', value: 'upi' },
+    { key: 'Net Banking', value: 'netBanking' },
+  ];
+
+  constructor(
+    public backendService: BackendService,
+    private toasterService: ToasterService,
+    private authService: AuthService,
+    public vehicleService: VehicleRegisterService,
+    public documentMasterService: DocumentMasterService,
+    public locationMasterService: LocationMasterService,
+    public vendorMasterService: VendorMasterService,
+    public reportIssueEntryService: ReportIssueEntryService,
+    public categoryMasterService: ServiceCategoryMasterService,
+    public serviceItemMasterService: ServiceItemMasterService,
+    public reportNewService: ReportNewService,
+    public companyMasterService: CompanyMasterService,
+    private documentService: DocumentService,
+    private petroCardService: PetroCardService,
+  ) {
+    this.setUserInfo();
+    // this.getCompanyDetails();
+    this.getVehiclesDetails();
+    this.getEmployeeDetails();
+    this.getServiceProviderData();
+    this.Initialize();
+
+  }
+
+
+  async getServiceProviderData() {
+    const data1 = await this.locationMasterService.getGarageLocationMaster(
+      'Garage'
+    );
+    const data2 = await this.vendorMasterService.getServiceCenterVendorMaster(
+      'serviceCenter'
+    );
+    // console.log("data2", data2);
+
+
+    const tempArray = [...data1, ...data2];
+    this.serviceProviderData = tempArray.sort((a: any, b: any) =>
+      (a.locationName || a.vendorName)
+        .toUpperCase()
+        .localeCompare((b.locationName || b.vendorName).toUpperCase())
+    );
+    return this.serviceProviderData;
+  }
+
+  async getServiceProviderParts() {
+    console.log("getServiceProviderParts Called");
+    const data = await this.vendorMasterService.getServiceCenterVendorMaster(
+      'parts'
+    );
+    console.log("getServiceCenterVendorMaster data", data);
+
+    this.vendorMastereData = data;
+    return this.vendorMastereData;
+  }
+
+
+  async getServiceProviderLocation() {
+    console.log("getServiceProviderLocation Called");
+    const data = await this.locationMasterService.getGarageLocationMaster(
+      'Warehouse'
+    );
+    console.log("getGarageLocationMaster data", data);
+    this.locationMastereData = data;
+  }
+
+  async getStocksPartMakeModel() {
+    this.partData = await firstValueFrom(this.backendService.getCollection('partMaterialMaster'))
+    this.partMake = await firstValueFrom(this.backendService.getCollection('partMake'))
+    this.partModel = await firstValueFrom(this.backendService.getCollection('partModel'))
+    console.log("firstValueFrom all stock data", this.partData, this.partMake, this.partModel);
+  }
+
+  async getAvailableStockData() {
+    this.availableStockData = []; // ✅ Ensure it's initialized
+    this.locationData = await this.locationMasterService.getGarageLocationMaster('Warehouse');
+    let locationIds = this.locationData.map((data: any) => data.id);
+    console.log("locationIds", locationIds);
+
+    for (const warehouseId of locationIds) {
+      const availableStockData: any = await firstValueFrom(this.getAvailableStockDataFromId(warehouseId));
+      console.log("availableStockData", availableStockData);
+      if (availableStockData?.length > 0) {
+        const updatedStockData = availableStockData.map((item: any) => ({
+          ...item,
+          warehouseId: warehouseId
+        }));
+        this.availableStockData?.push(...updatedStockData);
+      }
+    }
+  }
+
+  async getStockInwardData() {
+    this.stockInwardData = await firstValueFrom(this.backendService.getCollection('stockInwardEntry'));
+  }
+
+  getAvailableStockDataFromId(warehouseId: string) {
+    const AID = localStorage.getItem('AID');
+    let collectionPath = 'accounts/' + AID + '/' + 'availableStock';
+
+    const stockItemsRef = collection(this.firestore, `${collectionPath}/${warehouseId}/stockItems`);
+    return collectionData(stockItemsRef, { idField: 'id' });
+  }
+
+
+  async Initialize() {
+
+    try {
+      const [vehicleMakes, vehicleModels, documentMaster, itemMasterData,
+        categoryMasterData, faultData, companyDetails, vehicleMasterData,
+        documentRenewal, documentType, petroCards] =
+        await Promise.all([
+          firstValueFrom(this.vehicleService.vehicleMakes()),
+          firstValueFrom(this.vehicleService.vehicleModels()),
+          firstValueFrom(this.documentMasterService.getAllDocumentMaster()),
+          firstValueFrom(this.serviceItemMasterService.getAllItemMasterForReports()),
+          firstValueFrom(this.categoryMasterService.getAllCategoryMasterForReports()),
+          firstValueFrom(this.reportIssueEntryService.getAllReportIssueEntryForReports()),
+          firstValueFrom(this.companyMasterService.getCompanyMasterData()),
+          firstValueFrom(this.vehicleService.getAllVehicleMaster()),
+          firstValueFrom(this.documentService.getAllDocumentRenewals()),
+          firstValueFrom(this.documentMasterService.getAllDocumentTypes()),
+          firstValueFrom(this.petroCardService.getAllPetroCard()),
+          this.getFuelStation(),
+        ]);
+      this.vehicleMake = vehicleMakes;
+      this.vehicleModel = vehicleModels;
+      this.documentMaster = documentMaster;
+      this.categoryItems = itemMasterData;
+      this.categoryData = categoryMasterData;
+      this.faultData = faultData;
+      this.companyDetails = companyDetails;
+      this.vehicleMasterData = vehicleMasterData;
+      this.documentRenewalData = documentRenewal;
+      this.documentType = documentType;
+      this.petroCards = petroCards;
+
+
+
+
+    } catch (error) {
+      console.error('Error during initialization:', error);
+    }
+  }
+
+  setUserInfo() {
+    this.authService.user$.subscribe(user => {
+      this.userInfo = user;
+    });
+  }
+  getFuelStation() {
+    this.vendorMasterService
+      .getServiceCenterVendorMaster('fuel')
+      .then((data: any) => {
+        this.fuelStationList = data;
+
+      })
+      .catch((error: any) => {
+        console.log('error', error);
+      });
+  }
+
+  private triggerOnInitSubject = new BehaviorSubject<boolean>(false);
+  triggerOnInit$: Observable<boolean> =
+    this.triggerOnInitSubject.asObservable();
+  getAllDocument(collectionName: string) {
+    this.documents$ = this.backendService.getCollection(collectionName);
+    return this.documents$;
+  }
+
+
+
+
+  // getReportsData(collectionName: string, selectedModuleName: any, startDate: Date, endDate: Date) {
+  //   this.reportsData$ = this.backendService.getCollection(collectionName);
+
+  //   return this.reportsData$.pipe(
+  //     map((documents: any[]) => {
+  //       let filteredDocuments = documents;
+
+  //       if (this.showDateFilter && startDate && endDate) {
+  //         // Apply date range filtering if date filter is enabled
+  //         filteredDocuments = this.getDataAsPerDateRange(filteredDocuments,selectedModuleName,collectionName, startDate, endDate);
+  //       }
+
+  //       // Apply report-specific logic 
+  //       if (selectedModuleName === 'Fuel Register') {
+  //         return filteredDocuments
+  //           .map(doc => this.getFuelRegisterReport(selectedModuleName, collectionName, doc)).flat()
+  //           .filter(report => report !== undefined);
+  //       } else if (selectedModuleName === 'Fuel Summary') {
+  //         return filteredDocuments
+  //           .map(doc => this.getFuelSummaryReport(selectedModuleName, collectionName, doc)).flat()
+  //           .filter(report => report !== undefined);
+  //       } else {
+  //         return filteredDocuments;
+  //       }
+  //     })
+  //   );
+  // }
+
+  getReportsData(collectionName: string, selectedModuleName: any, startDate: Date, endDate: Date) {
+    console.log("collectionName", collectionName);
+    console.log("selectedModuleName", selectedModuleName);
+    console.log("startDate", startDate);
+    console.log("endDate", endDate);
+
+    this.reportsData$ = this.backendService.getCollection(collectionName);
+
+    // return this.reportsData$.pipe(
+    // map(async (documents: any[]) => {
+    return this.reportsData$.pipe(
+      switchMap((documents: any[]) => {
+        return from((async () => {
+          let filteredDocuments = documents;
+          console.log("filteredDocuments", filteredDocuments);
+          console.log("this.showDateFilter", this.showDateFilter);
+
+          // Apply date range filtering if date filter is enabled
+          if (this.showDateFilter && startDate && endDate) {
+            filteredDocuments = this.getDataAsPerDateRange(filteredDocuments, selectedModuleName, collectionName, startDate, endDate);
+          }
+          console.log("Apply date range filteredDocuments", filteredDocuments);
+
+          // Apply report-specific logic
+          if (selectedModuleName === 'Fuel Register') {
+            return filteredDocuments
+              .map(doc => this.getFuelRegisterReport(selectedModuleName, collectionName, doc)).flat()
+              .filter(report => report !== undefined);
+          } else if (selectedModuleName === 'Fuel Summary') {
+            // Combine data from all documents using getFuelSummaryReport function
+            const allFuelData = filteredDocuments
+              .map(doc => this.getFuelSummaryReport(selectedModuleName, collectionName, doc)).flat();
+            let summarizedData: any = [];
+            // Summarize and combine all vehicle data
+            summarizedData = allFuelData.reduce((acc: any, curr: any) => {
+              const vehicleId = curr.vehicleId;
+              if (!acc[vehicleId]) {
+                acc[vehicleId] = {
+                  vehicleId,
+                  totalFuelQty: 0,
+                  totalFuelAmount: 0,
+                  refuelCount: 0,
+                  id: vehicleId
+                };
+              }
+
+              // Accumulate the fuelQty and fuelAmount for each vehicleId
+              acc[vehicleId].totalFuelQty += this.getFormatedAmount(curr.totalFuelQty);
+              acc[vehicleId].totalFuelAmount += this.getFormatedAmount(curr.totalFuelAmount);
+              acc[vehicleId].refuelCount += curr.refuelCount;
+
+              return acc;
+            }, {});
+
+            // Return the summarized result as an array
+            return Object.values(summarizedData);
+          }
+          else if (selectedModuleName === 'Stock Inward Register') {
+            console.log("inside the stock inward register");
+            return filteredDocuments
+              .map(doc => this.getStockInwardRegister(selectedModuleName, collectionName, doc)).flat()
+              .filter(report => report !== undefined);
+          }
+          else if (selectedModuleName === 'Stock Inward Register (Detailed)') {
+            console.log("inside the Stock Inward Register (Detailed)");
+            return filteredDocuments
+              .map(doc => this.getStockInwardRegisterDeatiled(selectedModuleName, collectionName, doc)).flat()
+              .filter(report => report !== undefined);
+          }
+          else if (selectedModuleName === 'Stock Outward Register') {
+            console.log("inside the Stock Inward Register (Detailed)");
+            return filteredDocuments
+              .map(doc => this.getStockOutwardRegister(selectedModuleName, collectionName, doc)).flat()
+              .filter(report => report !== undefined);
+          }
+          else if (selectedModuleName === "Warehouse-wise Stock Movement Report") {
+            console.log("Warehouse-wise Stock Movement Report");
+            const report = await this.getWarehousewiseStockMovementReport(
+              selectedModuleName, collectionName, filteredDocuments, startDate, endDate
+            );
+            console.log("Report received:", report);
+            return report;
+          }
+          else {
+            return filteredDocuments;
+          }
+        })())
+      })
+    );
+  }
+
+
+
+  getVehicles() {
+    return this.backendService.getCollection<VehicleMaster>('vehicleMaster');
+  }
+
+  getAllEmployees(): Observable<EmployeeMaster[]> {
+    return this.backendService.getCollection<EmployeeMaster>('employeeMaster');
+  }
+
+  getVehiclesDetails() {
+    this.getVehicles().subscribe((vehicles: any) => {
+      this.allVehicles = vehicles;
+      // console.log( this.allVehicles);
+    });
+  }
+
+  // getCompanyDetails() {
+  //   this.backendService
+  //     .getCollection<CompanyMaster>('companyMaster')
+  //     .subscribe(data => {
+  //       this.companyDetails = data;
+  //     });
+  // }
+
+  getEmployeeDetails() {
+    this.getAllEmployees().subscribe((emp: any) => {
+      this.employeeDetails = emp;
+    });
+  }
+
+  saveCustomReport(formData: any) {
+    this.toasterService.showLoader('Creating...');
+    //console.log('formData', formData);
+    const activityObj = {
+      module: 'report',
+      page: 'reportViewerPage',
+      action: 'create',
+      title: formData.id,
+    };
+    return this.backendService
+      .addDocumentNew(REPORT_COLLECTION_NAME, formData, activityObj)
+      .then((documentReference: DocumentReference) => {
+        // the documentReference provides access to the newly created document
+        this.toasterService.closeLoader();
+        this.toasterService.success('Custom Report Save Successfully');
+        return true;
+      })
+      .catch(error => {
+        console.error('creatVehicleTypeMaster error', error);
+        this.toasterService.showToasterWithAction(
+          'Custom Report Creation Failed',
+          'Ok'
+        );
+        return false;
+      });
+  }
+
+  updateReport(id: string, formData: any, updateField: any) {
+    this.toasterService.showLoader('Updating...');
+    let collectionName = '';
+    const activityObj = {
+      module: 'reports',
+      page: 'reportViewerPage',
+      action: 'update',
+      title: formData.reportName,
+      documentId: id,
+    };
+    if (formData.type === 'system') {
+      collectionName = 'systemReport';
+    } else if (formData.type === 'custom') {
+      collectionName = 'customReport';
+    }
+    return this.backendService
+      .updateDocumentNew(collectionName, id, formData, activityObj)
+      .then(() => {
+        this.toasterService.closeLoader();
+        if (updateField === 'favorite') {
+          if (formData?.markAsFav === true) {
+            this.toasterService.success('Report Add to Favorites');
+          }
+          else {
+            this.toasterService.success('Report Removed From Favorites');
+          }
+
+        }
+        else if (updateField === 'restore') {
+          this.toasterService.success('Report Restore Successfully');
+        }
+        else {
+          this.toasterService.success('Report Update Successfully');
+        }
+        return true;
+      })
+      .catch(error => {
+        this.toasterService.showToasterWithAction('Report update failed', 'Ok');
+        return false;
+      });
+  }
+  shareReport(id: string, formData: any) {
+    this.toasterService.showLoader('Updating...');
+    return this.backendService
+      .updateDocument(REPORT_COLLECTION_NAME, id, formData)
+      .then(() => {
+        this.toasterService.closeLoader();
+        this.toasterService.success('Report Share Successfully');
+        return true;
+      })
+      .catch(error => {
+        this.toasterService.showToasterWithAction('Report Shared failed', 'Ok');
+        return false;
+      });
+  }
+
+  scheduleReport(formData: any) {
+    this.toasterService.showLoader('Creating...');
+    return this.backendService
+      .addDocument('scheduleReports', formData)
+      .then((documentReference: DocumentReference) => {
+        // the documentReference provides access to the newly created document
+        this.toasterService.closeLoader();
+        this.toasterService.success('Report scheduled Successfully');
+        return true;
+      })
+      .catch(error => {
+        console.error(
+          'creatVehicleTypeMaster error',
+          error,
+          error.getMessage()
+        );
+        this.toasterService.showToasterWithAction(
+          'Report scheduled Failed',
+          'Ok'
+        );
+        return false;
+      });
+  }
+
+  async deleteCustomReport(id: any, name: string) {
+    this.toasterService.showLoader('Deleting...');
+    const activityObj: any = {
+      module: 'reports',
+      page: 'reportViewerPage',
+      action: 'delete',
+      title: name,
+      documentId: id,
+    };
+    try {
+      await this.backendService.deleteDocumentNew(
+        REPORT_COLLECTION_NAME,
+        id,
+        activityObj
+      );
+      this.toasterService.closeLoader();
+      this.toasterService.success('Custom Report Deleted');
+      return true;
+    } catch (error) {
+      this.toasterService.showToasterWithAction(
+        'Custom Report Delete Failed',
+        'Ok'
+      );
+      return false;
+    }
+  }
+
+  formatDate(date: Date) {
+    const d = new Date(date);
+    let month = '' + (d.getMonth() + 1);
+    let day = '' + d.getDate();
+    const year = d.getFullYear();
+
+    if (month.length < 2) month = '0' + month;
+    if (day.length < 2) day = '0' + day;
+
+    return [day, month, year].join('/');
+  }
+
+  getTableData(exportOption: ExportOption, startDate: any, endDate: any) {
+    this.getReportsData(this.selectModule, this.selectedModuleName, startDate, endDate).subscribe(
+      (data: any) => {
+        let reportData = [];
+        reportData = data;
+        // if(this.showDateFilter && startDate && endDate){
+        //   reportData=this.getDataAsPerDateRange( data, this.selectedModuleName, this.selectModule, startDate,endDate)
+        // }
+        // else{
+        //   reportData=data;
+        // }
+
+        this.preloadCellValues(reportData);
+        // this.originalData = data;
+        // this.dataSource.data = data;
+        if (this.activeFilters.length > 0 && this.activeFilters) {
+          reportData = this.applyActiveFilters(reportData);
+        }
+        if (this.groupbyColumn != '') {
+          reportData = this.filterGroup(this.groupbyColumn, reportData);
+        }
+        if (exportOption == ExportOption.CSV) {
+          this.exportAsExcel(reportData);
+        } else if (exportOption == ExportOption.PDF) {
+          this.exportAsPDF(reportData, 'landscape');
+        }
+      },
+      error => {
+        console.log('error');
+      }
+    );
+  }
+
+  getReportData(exportOption: ExportOption, startDate: any, endDate: any): Observable<any> {
+    return new Observable(obs => {
+      this.getReportsData(this.selectModule, this.selectedModuleName, startDate, endDate).subscribe(
+        (data: any) => {
+          let reportData = [];
+          reportData = data;
+          // if(this.showDateFilter && startDate && endDate){
+          //   reportData=this.getDataAsPerDateRange( data, this.selectedModuleName, this.selectModule, startDate,endDate)
+          // }
+          // else{
+          //   reportData=data;
+          // }
+
+          this.preloadCellValues(reportData);
+          if (this.activeFilters && this.activeFilters.length > 0) {
+            reportData = this.applyActiveFilters(reportData);
+          }
+          obs.next(reportData);
+          obs.complete();
+
+        },
+        error => {
+          console.log('error');
+          obs.error(error);
+        }
+      );
+    });
+  }
+
+
+
+
+
+
+  getVehicleIssueEntryData(vehicle: any, startDate: any, endDate: any) {
+    const queries = [
+      where('selectedVehicle', '==', vehicle.id),
+      where('serviceDate', '>=', Timestamp.fromDate(new Date(startDate))),
+      where('serviceDate', '<=', Timestamp.fromDate(new Date(endDate))),
+      where('isSampleMode', '==', this.backendService.isSampleMode.value.isSampleMode)
+    ];
+    return this.backendService
+      .getDocumentsWithQuery('maintenanceServiceEntry', queries)
+      .then(documents => {
+        console.log('Documents retrieved:', documents);
+        return documents;
+      })
+      .catch(error => {
+        console.error('Error getting documents:', error);
+        throw error;
+      });
+  }
+
+
+  filterGroup(groupbyColumn: any, json_data: any): any {
+    this.groupbyColumn = groupbyColumn;
+    const i = this.selectedColumns.findIndex(
+      (res: any) => res == groupbyColumn
+    );
+    this.selectedColumns.splice(i, 1);
+    this.selectedColumns.unshift(groupbyColumn);
+    // this.displayedColumns = this.selectedColumns;
+    const prepareData: { [key: string]: any } = {};
+    json_data.forEach((e: any) => {
+      prepareData[e[groupbyColumn]] = prepareData[e[groupbyColumn]]
+        ? [...prepareData[e[groupbyColumn]], e]
+        : [e];
+    });
+    return Object.values(prepareData)
+      .map((e: any) =>
+        e.map((f: any, i: number) => ({
+          ...f,
+          groupLength: i === 0 ? e.length ?? 1 : -1,
+        }))
+      )
+      .flat(Infinity);
+  }
+
+  //#region export
+  exportAsExcel(data: any) {
+    let selectedRowData = data.map((item: any) => {
+      return Object.fromEntries(Object.entries(item).filter(([key]) => this.selectedColumns.includes(key)));
+    });
+
+    if (selectedRowData) {
+
+      // console.log('selectedRowData',selectedRowData);
+      const ws: XLSX.WorkSheet = XLSX.utils.json_to_sheet(selectedRowData);
+      const wb: XLSX.WorkBook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+
+      /* save to file */
+      XLSX.writeFile(wb, `${this.reportName}.xlsx`);
+    }
+  }
+
+  // async exportAsPDF(data: any, orientation: 'portrait' | 'landscape' = 'landscape') {
+  //   try {
+  //     // Define the HTML template as a string
+  //     let htmlTemplate = `
+  //       <!DOCTYPE html>
+  //       <html lang="en">
+  //         <head>
+  //           <meta charset="UTF-8">
+  //           <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  //           <style>
+  //             body {
+  //               font-family: Arial, sans-serif;
+  //               padding: 20px;
+  //             }
+  //             header {
+  //               text-align: center;
+  //               padding: 10px;
+  //               margin-bottom: 20px;
+  //             }
+  //             .filters-info {
+  //               display: flex;
+  //               width: 100%;
+  //               padding: 10px 0;
+  //               border-top: 1px solid #000;
+  //               border-bottom: 1px solid #000;
+  //             }
+  //             .filters {
+  //               width: 60%;
+  //               padding: 20px;
+  //               box-sizing: border-box;
+  //             }
+  //             .filters h2 {
+  //               margin-top: 0;
+  //             }
+  //             .report-info {
+  //               width: 40%;
+  //               padding: 20px;
+  //               box-sizing: border-box;
+  //             }
+  //             table {
+  //               width: 100%;
+  //               border-collapse: collapse;
+  //               margin-top: 20px;
+  //             }
+  //             th, td {
+  //               border: 1px solid #ccc;
+  //               padding: 8px;
+  //             }
+  //             footer {
+  //               text-align: center;
+  //               padding: 10px;
+  //               border-top: 1px solid #000;
+  //               margin-top: 20px;
+  //             }
+  //           </style>
+  //         </head>
+  //         <body id="reportPage">
+  //           <header>{{ReportHeader}}</header>
+  //           <div class="filters-info">
+  //             <div class="filters">
+  //               <h2>Active Filters:</h2>
+  //               {{ActiveFilters}}
+  //             </div>
+  //             <div class="filters">
+  //               {{ExportedByInformation}}
+  //             </div>
+  //           </div>
+  //           {{ReportBody}}
+  //           <footer>{{ReportFooter}}</footer>
+  //         </body>
+  //       </html>
+  //     `;
+
+  //     // Replace placeholders with dynamic content
+  //     const reportInfo = { exportedBy: this.userInfo?.displayName ?? this.userInfo?.email ?? 'Unknown', exportTime: new Date().toLocaleString() };
+  //     htmlTemplate = htmlTemplate
+  //       .replace('{{ActiveFilters}}', this.generateFiltersHtmlString(this.activeFilters))
+  //       .replace('{{ExportedByInformation}}', this.generateReportInfoHtmlString(reportInfo))
+  //       .replace('{{ReportBody}}', this.generateDynamicTable(data))
+  //       .replace('{{ReportHeader}}', this.reportHeader ?? '')
+  //       .replace('{{ReportFooter}}', this.reportFooter ?? '');
+
+  //     // Create a temporary container and append the HTML content to it
+  //     const tempContainer = document.createElement('div');
+  //     tempContainer.style.position = 'absolute';
+  //     tempContainer.style.top = '-9999px';
+  //     tempContainer.innerHTML = htmlTemplate;
+  //     document.body.appendChild(tempContainer);
+
+  //     // Use html2canvas to render the HTML content as a canvas
+  //     const canvas = await html2canvas(tempContainer, { scale: 2 });
+
+  //     // Calculate dimensions and adjust for PDF rendering
+  //     const imgWidth = orientation === 'landscape' ? 297 : 210; // A4 width in mm
+  //     const imgHeightMM = canvas.height * (imgWidth / canvas.width);
+  //     const imgHeightPt = imgHeightMM * 2.83; // Convert mm to pt (1mm = 2.83pt)
+  //     const pdf = new jsPDF({
+  //       orientation: orientation,
+  //       unit: 'mm',
+  //       format: 'a4'
+  //     });
+
+  //     // Draw the canvas content on the PDF
+  //     const imgData = canvas.toDataURL('image/png');
+  //     pdf.addImage(imgData, 'PNG', 0, 0, imgWidth, imgHeightMM);
+
+  //     // Remove the temporary container from the body
+  //     document.body.removeChild(tempContainer);
+
+  //     // Save the PDF
+  //     pdf.save(`${this.reportName}.pdf`);
+  //     console.log('PDF saved successfully');
+  //   } catch (error) {
+  //     console.error('Error generating report PDF:', error);
+  //   }
+  // }
+
+
+
+
+  //   async exportAsPDF(
+  //     data: any[],
+  //     orientation: 'portrait' | 'landscape' = 'portrait'
+  //   ): Promise<void> {
+  //     try {
+  //       console.log(data);
+  //       let headerHTMLString =
+  //         this.reportHeader ||
+  //         '<div style="text-align: center; font-size: 14px;">Default Header</div>';
+  //       let footerHTMLString =
+  //         this.reportFooter ||
+  //         '<div style="text-align: center; font-size: 10px;">Page {pageNum}</div>';
+  //       let customHTMLString = this.generateFiltersHtmlString(this.activeFilters);
+
+  //       const pdf = new jsPDF({
+  //         orientation: orientation,
+  //         unit: 'pt',
+  //         format: 'a4',
+  //       });
+
+  //       // this.preloadCellValues(data);    
+  //       let selectedRowData = data
+  //         .map((item:any) => this.getValuesByPropertyNames(item, this.selectedColumns))
+  //         .filter((rowData:any) => rowData.length > 0 && rowData.some((value:any) => value !== "" && value !== null));
+  //         console.log('selectedRowData',selectedRowData);
+
+  //       const {
+  //         image: headerImg,
+  //         width: headerWidth,
+  //         height: headerHeight,
+  //       } = await this.getHtml2Canvas(headerHTMLString);
+  //       const {
+  //         image: footerImg,
+  //         width: footerWidth,
+  //         height: footerHeight,
+  //       } = await this.getHtml2Canvas(footerHTMLString);
+  //       let customImg: string | undefined;
+  //       let customWidth: number | undefined;
+  //       let customHeight: number | undefined;
+
+  //       if (customHTMLString) {
+  //         const customCanvas = await this.getHtml2Canvas(customHTMLString);
+  //         customImg = customCanvas.image;
+  //         customWidth = customCanvas.width;
+  //         customHeight = customCanvas.height;
+  //       }
+  //       let reportName = this.reportName;
+
+  //       this.selectedColumns.forEach(x => {
+  //         x = this.capitalize(x);
+  //       });
+
+
+  //       let costColumnIndex = this.selectedColumns.indexOf("Renewal Cost");
+  //       let costTotal: number = 0;
+
+  //       if (costColumnIndex > -1) {
+  //         selectedRowData.forEach((row: any) => {
+  //           let costValue = row[costColumnIndex];
+  //           // Parse the value as a number before adding to costTotal
+  //           costTotal += parseFloat(costValue) || 0; // This handles NaN if the value is not a valid number
+  //         });
+  //       }
+
+  //       // Prepare the table footer (this is where the totals will go)
+  //       let footer: any = [];
+  //       this.selectedColumns.forEach((col, index) => {
+  //         if (col === "Renewal Cost") {
+  //           // If it's the "Cost" column, add the total value
+  //           footer.push(costTotal);
+  //         } else {
+  //           // Otherwise, leave the cell empty
+  //           footer.push('');
+  //         }
+  //       });
+
+
+  //       autoTable(pdf, {
+  //         head: [this.selectedColumns],
+  //         body: selectedRowData,
+  //         // foot: [footer], 
+  //         didDrawPage: function (data) {
+  //           // Header
+  //           pdf.setFontSize(20);
+  //           pdf.setTextColor(40);
+  //           pdf.text(reportName, data.settings.margin.left, 22);
+  // //console.log(pdf.internal.pages.length);
+  //           // Footer
+  //           var str = 'Page ' + (pdf.internal.pages.length-1);
+
+  //           pdf.setFontSize(10);
+
+  //           // jsPDF 1.4+ uses getWidth, <1.4 uses .width
+  //           var pageSize = pdf.internal.pageSize;
+  //           var pageHeight = pageSize.height
+  //             ? pageSize.height
+  //             : pageSize.getHeight();
+  //           pdf.text(str, data.settings.margin.left, pageHeight - 10);
+  //         },
+  //       });
+
+  //       pdf.save(`${this.reportName}.pdf`);
+  //     } catch (error) {
+  //       console.error('Error generating report PDF:', error);
+  //     }
+  //   }
+
+  async exportAsPDF(
+    data: any[],
+    orientation: 'portrait' | 'landscape' = 'portrait'): Promise<void> {
+    try {
+      let headerHTMLString =
+        this.reportHeader ||
+        '<div style="text-align: center; font-size: 14px;">Default Header</div>';
+      let footerHTMLString =
+        this.reportFooter ||
+        '<div style="text-align: center; font-size: 10px;">Page {pageNum}</div>';
+      let customHTMLString = this.generateFiltersHtmlString(this.activeFilters);
+
+      const pdf = new jsPDF({
+        orientation: orientation,
+        unit: 'pt',
+        format: 'a4',
+      });
+
+      // this.preloadCellValues(data);
+
+      // Select rows based on the selected columns
+      let selectedRowData = data
+        ?.map((item: any) => this.getValuesByPropertyNames(item, this?.selectedColumns))
+        .filter((rowData: any) => rowData.length > 0 && rowData.some((value: any) => value !== "" && value !== null));
+
+      const { image: headerImg, width: headerWidth, height: headerHeight } = await this.getHtml2Canvas(headerHTMLString);
+      const { image: footerImg, width: footerWidth, height: footerHeight } = await this.getHtml2Canvas(footerHTMLString);
+
+      let customImg: string | undefined;
+      let customWidth: number | undefined;
+      let customHeight: number | undefined;
+      if (customHTMLString) {
+        const customCanvas = await this.getHtml2Canvas(customHTMLString);
+        customImg = customCanvas.image;
+        customWidth = customCanvas.width;
+        customHeight = customCanvas.height;
+      }
+
+      let reportName = this.reportName;
+      this.selectedColumns.forEach(x => {
+        x = this.capitalize(x);
+      });
+
+      // let costColumnIndex = this.selectedColumns.indexOf("Renewal Cost");
+      // let costTotal: number = 0;
+
+      // if (costColumnIndex > -1) {
+      //   selectedRowData.forEach((row: any) => {
+      //     let costValue = row[costColumnIndex];
+      //     costTotal += parseFloat(costValue) || 0;
+      //   });
+
+      //   let footer: any = [];
+      //   this.selectedColumns.forEach((col, index) => {
+      //     if (col === "Renewal Cost") {
+      //       footer.push(costTotal);
+      //     } else {
+      //       footer.push('');
+      //     }
+      //   });
+      // }
+
+
+      // If grouping is enabled, group rows by the selected column
+      if (this.groupbyColumn) {
+        // Grouping rows by the groupByColumn
+        const groupedData: { [key: string]: any[] } = {};
+        selectedRowData.forEach((row: any) => {
+          const groupValue = row[this.selectedColumns.indexOf(this.groupbyColumn)];
+          if (!groupedData[groupValue]) {
+            groupedData[groupValue] = [];
+          }
+          groupedData[groupValue].push(row);
+        });
+        let currentyPosition = 50;
+        let lastGroupName = '';
+
+        // Add the grouped data to the PDF
+        for (const groupName in groupedData) {
+          const groupRows = groupedData[groupName];
+
+          const pageHeight = pdf.internal.pageSize.height;
+          const availableSpace = pageHeight - currentyPosition;
+          //  console.log("availableSpace",availableSpace);
+          //  console.log("groupName",groupName);
+          if (availableSpace < 25) {
+            // console.log(availableSpace);       
+            pdf.addPage();
+            currentyPosition = 50;
+          }
+          lastGroupName = groupName;
+          pdf.setFontSize(12);
+          pdf.text(`${groupName}`, pdf.internal.pageSize.width / 2, currentyPosition, { align: 'center' });
+          currentyPosition += 10;
+          // Add the table for this group
+          autoTable(pdf, {
+            head: [this.selectedColumns],
+            body: groupRows,
+            startY: currentyPosition,
+            didDrawPage: function (data) {
+              if (data.cursor) {
+                currentyPosition = data.cursor.y + 40
+              }
+              // Header
+              pdf.setFontSize(20);
+              pdf.setTextColor(40);
+              pdf.text(reportName, data.settings.margin.left, 22);
+
+              // Footer
+              var str = 'Page ' + (pdf.internal.pages.length - 1);
+              pdf.setFontSize(10);
+              var pageSize = pdf.internal.pageSize;
+              var pageHeight = pageSize.height ? pageSize.height : pageSize.getHeight();
+              pdf.text(str, data.settings.margin.left, pageHeight - 10);
+            },
+          });
+          // currentyPosition += 10; 
+
+
+          // pdf.addPage();
+        }
+      } else {
+        // If no grouping, just render the whole table
+        autoTable(pdf, {
+          head: [this.selectedColumns],
+          body: selectedRowData,
+          didDrawPage: function (data) {
+            // Header
+            pdf.setFontSize(20);
+            pdf.setTextColor(40);
+            pdf.text(reportName, data.settings.margin.left, 22);
+
+            // Footer
+            var str = 'Page ' + (pdf.internal.pages.length - 1);
+            pdf.setFontSize(10);
+            var pageSize = pdf.internal.pageSize;
+            var pageHeight = pageSize.height ? pageSize.height : pageSize.getHeight();
+            pdf.text(str, data.settings.margin.left, pageHeight - 10);
+          },
+        });
+      }
+
+      pdf.save(`${this.reportName}.pdf`);
+    } catch (error) {
+      console.error('Error generating report PDF:', error);
+    }
+  }
+
+  // async exportAsPDF(
+  //   data: any[],
+  //   orientation: 'portrait' | 'landscape' = 'portrait'
+  // ): Promise<void> {
+  //   try {   
+
+  //     let headerHTMLString =
+  //       this.reportHeader ||
+  //       '<div style="text-align: center; font-size: 14px;">Default Header</div>';
+  //     let footerHTMLString =
+  //       this.reportFooter ||
+  //       '<div style="text-align: center; font-size: 10px;">Page {pageNum}</div>';
+  //     let customHTMLString = this.generateFiltersHtmlString(this.activeFilters);
+
+  //     const pdf = new jsPDF({
+  //       orientation: orientation,
+  //       unit: 'pt',
+  //       format: 'a4',
+  //     });
+  //     let reportName = this.reportName;
+  //     const groupedData = this.groupDataByColumn(data, this.groupbyColumn);
+
+  //     let currentYPosition = 30; 
+
+  //     for (const groupName in groupedData) {
+  //       const groupRows = groupedData[groupName];
+
+  //       // Add the group name (as a header)
+  //       pdf.setFontSize(12);
+  //       pdf.text(`${groupName}`, 70, currentYPosition);
+  //       currentYPosition += 20;  // Move down after the group name
+
+  //       // Add the table for the current group
+  //       autoTable(pdf, {
+  //         head: [this.selectedColumns],
+  //         body: groupRows.map((row: any) =>
+  //           this.selectedColumns.map((col: string) => row[col])
+  //         ), // Ensure the table rows are in the selected column order
+  //         startY: currentYPosition,  // Start the table below the group name
+  //         didDrawPage: function (data) {
+  //           // Header
+  //           pdf.setFontSize(20);
+  //           pdf.setTextColor(40);
+  //           pdf.text(reportName, data.settings.margin.left, 22);
+
+  //           // Footer
+  //           var str = 'Page ' + (pdf.internal.pages.length - 1);
+  //           pdf.setFontSize(10);
+  //           var pageSize = pdf.internal.pageSize;
+  //           var pageHeight = pageSize.height ? pageSize.height : pageSize.getHeight();
+  //           pdf.text(str, data.settings.margin.left, pageHeight - 10);
+  //         },
+  //       });
+
+  //       // Update the Y position for the next group
+  //       currentYPosition =  20;  // Add some space after the table before the next group
+  //     }
+
+  //     pdf.save(`${this.reportName}.pdf`);
+  //   } catch (error) {
+  //     console.error('Error generating report PDF:', error);
+  //   }
+  // }
+
+  private async getHtml2Canvas(
+    htmlContent: string
+  ): Promise<{ image: string; width: number; height: number }> {
+    const tempContainer = document.createElement('div');
+    tempContainer.style.position = 'absolute';
+    tempContainer.style.top = '-9999px';
+    tempContainer.innerHTML = htmlContent;
+    document.body.appendChild(tempContainer);
+
+    const canvas = await html2canvas(tempContainer, { scale: 2 });
+    document.body.removeChild(tempContainer);
+
+    return {
+      image: canvas.toDataURL('image/png'),
+      width: canvas.width,
+      height: canvas.height,
+    };
+  }
+
+
+
+  groupDataByColumn(data: any[], column: string): { [groupName: string]: any[] } {
+    const groupedData: { [groupName: string]: any[] } = {};
+
+    data.forEach((row) => {
+      const groupName = row[column];
+      if (!groupedData[groupName]) {
+        groupedData[groupName] = [];
+      }
+      groupedData[groupName].push(row);
+    });
+
+    return groupedData;
+  }
+
+  getValuesByPropertyNames(
+    jsonObject: any,
+    propertyNames: string[]
+  ): (string | number | boolean | null)[] {
+    const result: (string | number | boolean | null)[] = [];
+    // console.log(jsonObject);
+    // console.log(propertyNames);
+    function search(jsonObj: any) {
+      if (Array.isArray(jsonObj)) {
+        for (const item of jsonObj) {
+          if (typeof item === 'object' && item !== null) {
+            search(item);
+          }
+        }
+      } else {
+        for (const key in jsonObj) {
+          if (propertyNames.includes(key)) {
+            let value = jsonObj[key];
+
+            // Convert timestamp to datetime string if the value is a number (assumed to be a timestamp)
+            if (
+              typeof value === 'object' &&
+              value !== null &&
+              'seconds' in value &&
+              !isNaN(value.seconds)
+            ) {
+              value = moment(value.toDate()).format('DD/MM/YYYY'); // Convert seconds to datetime string
+            }
+
+            // Store the value in the result array
+            result[propertyNames.indexOf(key)] = value as
+              | string
+              | number
+              | boolean
+              | null;
+          }
+
+          // Recursively search nested objects
+          const nestedValue = jsonObj[key];
+          if (typeof nestedValue === 'object' && nestedValue !== null) {
+            search(nestedValue);
+          }
+        }
+      }
+    }
+
+    search(jsonObject);
+
+    // Ensure the result has the same length as propertyNames array, filling missing values with null
+    return propertyNames.map((_, index) =>
+      result[index] !== undefined ? result[index] : null
+    );
+  }
+
+  generateDynamicTable(data: any[]) {
+    if (!Array.isArray(data) || data.length === 0) {
+      return '<p>No data available</p>';
+    }
+
+    let html = '<table border="1" id="table-data">';
+    html += '<thead><tr>';
+
+    // Extract column names dynamically
+    const columns = Object.keys(data[0]);
+    columns.forEach(column => {
+      if (this.selectedColumns.includes(column)) {
+        html += `<th>${this.capitalize(column)}</th>`;
+      }
+    });
+
+    html += '</tr></thead>';
+    html += '<tbody>';
+
+    // Populate table rows with data
+    data.forEach(item => {
+      html += '<tr>';
+      columns.forEach(column => {
+        if (this.selectedColumns.includes(column)) {
+          html += `<td>${item[column]}</td>`;
+        }
+      });
+      html += '</tr>';
+    });
+
+    html += '</tbody></table>';
+    return html;
+  }
+
+
+
+  generateReportInfoHtmlString(reportInfo: {
+    exportedBy: string;
+    exportTime: string;
+  }): string {
+    // <h2 style="margin-top: 0;">Report Information:</h2>
+    return `
+<div style="padding: 20px;">
+  <ul style="list-style-type: none; padding: 0;">
+    <li style="margin-bottom: 10px;">Generated By: ${reportInfo.exportedBy}</li>
+    <li style="margin-bottom: 10px;">Generated On: ${reportInfo.exportTime}</li>
+  </ul>
+</div>`;
+
+    // let htmlString = `
+    // <div>
+    //   <ul style="list-style-type: none; padding: 0;">`;
+    //   filters.forEach((filter, index) => {
+    //     htmlString += `<li style="margin-bottom: 10px;">${this.capitalize(filter.column)}: ${filter.values.join(', ')}</li>`;
+    //   });
+
+    //   htmlString += `
+    //   </ul>
+    // </div>`;
+
+    //   return htmlString;
+  }
+
+  _table(data: any, cols: any) {
+    return {
+      table: {
+        headerRows: 1,
+        body: this._buildTableBody(data, cols),
+      },
+    };
+  }
+
+  _buildTableBody(data: any[], cols: any[]) {
+    const body = [];
+    body.push(cols);
+
+    data.forEach(function (row: { [x: string]: { toString: () => any } }) {
+      // reg obj doesn't have forEach
+      const dataRow: any[] = [];
+
+      cols.forEach(function (column: string | number) {
+        if (row[column] !== undefined && row[column] !== null) {
+          dataRow.push(row[column].toString());
+        } else {
+          // If cell value is undefined or null, push an empty string
+          dataRow.push('');
+        }
+      });
+
+      body.push(dataRow);
+    });
+
+    return body;
+  }
+
+  generateFiltersHtmlString(filters: Filter[]): string {
+    // <h2 style="margin-top: 0;">Active Filters:</h2>
+    let htmlString = '';
+    if (filters.length > 0 && !this.isEmptyObject(filters[0])) {
+      htmlString = `
+      <div>
+        <ul style="list-style-type: none; padding: 0;">`;
+      filters.forEach((filter, index) => {
+        htmlString += `<li style="margin-bottom: 10px;">${this.capitalize(
+          filter.column
+        )}: ${filter.values.join(', ')}</li>`;
+      });
+
+      htmlString += `
+        </ul>
+      </div>`;
+    }
+
+    return htmlString;
+  }
+
+  capitalize(text: string): string {
+    if (text) {
+      return text.charAt(0).toUpperCase() + text.slice(1);
+    }
+    return '';
+  }
+
+  //#endregion
+
+  //#region Data
+  // Define your moduleList with the ModuleConfig type
+  moduleList: ModuleConfig[] = [
+    {
+      name: 'Trip Summary',
+      collectionName: 'tripSchedule',
+      selectedColumns: [
+        'Trip ID',
+        'Origin',
+        'Destination',
+        'Start Date',
+        'End Date',
+        'Driver',
+        'Vehicle',
+        'Distance Travelled',
+        'Duration',
+        'Fuel consumption',
+      ],
+      allColumns: [
+        {
+          columnDef: 'Trip ID',
+          header: 'Trip ID',
+          cell: (element: any) => `${element.tripId}`,
+          sortable: true,
+          filterable: true,
+          width: '100px',
+          total: false
+        },
+        {
+          columnDef: 'Origin',
+          header: 'Origin',
+          cell: (element: any) =>
+            //`${element.routeDetails.origin.placeName??''}`,
+            `${element.routeDetails.origin.placeName ? element.routeDetails.origin.placeName.split(',')[0] : ''}`,
+          sortable: true,
+          filterable: true,
+          width: '200px',
+          total: false
+        },
+        {
+          columnDef: 'Destination',
+          header: 'Destination',
+          cell: (element: any) =>
+            `${element.routeDetails.destination.placeName ? element.routeDetails.destination.placeName.split(',')[0] : ''}`,
+          sortable: true,
+          filterable: true,
+          width: '200px',
+          total: false
+        },
+        {
+          columnDef: 'Start Date',
+          header: 'Start Date',
+          cell: (element: any) => `${this.getDateTimeForTrip(element.startDate, element.startTime)}`,
+          // `${this.formatDate((element.startDate as Timestamp).toDate())}`,
+          sortable: true,
+          filterable: false,
+          width: '100px',
+          total: false
+        },
+        {
+          columnDef: 'End Date',
+          header: 'End Date',
+          cell: (element: any) => `${this.getDateTimeForTrip(element.endDate, element.endTime)}`,
+          // element.endDate !=null ? `${this.formatDate((element.endDate as Timestamp).toDate())}`:'',
+          sortable: true,
+          filterable: false,
+          width: '100px',
+          total: false
+        },
+        {
+          columnDef: 'Driver',
+          header: 'Driver',
+          cell: (element: any) => {
+            const driverInfo = this.employeeDetails.find(
+              (x: any) => x.id === element.driverId
+            );
+            return driverInfo ? driverInfo.name : '';
+          },
+          sortable: true,
+          filterable: true,
+          width: '200px',
+          total: false
+        },
+
+        {
+          columnDef: 'Vehicle',
+          header: 'Vehicle',
+          cell: (element: any) => {
+            const matchingVehicle = this.allVehicles.find(
+              (x: any) => x.id === element.vehicleId
+            );
+            return matchingVehicle ? matchingVehicle.numberPlate : '';
+          },
+          sortable: true,
+          filterable: true,
+          width: '100px',
+          total: false
+        },
+        {
+          columnDef: 'Distance Travelled',
+          header: 'Distance Travelled (km)',
+          cell: (element: any) => `${this.getTripTotalDistanceTravelled(element.tripStartOdometerReading, element.tripEndOdometerReading)}`,
+          sortable: true,
+          filterable: false,
+          width: '100px',
+          total: true,
+        },
+        {
+          columnDef: 'Duration',
+          header: 'Duration (hrs)',
+          cell: (element: any) => `${this.getTripDuration(element)}`,
+          // `${element.routeDetails.duration}`,
+          sortable: true,
+          filterable: false,
+          width: '100px',
+          total: true,
+        },
+        {
+          columnDef: 'Fuel consumption',
+          header: 'Fuel consumption',
+          cell: (element: any) => '',//`${element.fixedExpense.fuelCost}`,
+          sortable: true,
+          filterable: false,
+          width: '100px',
+          total: true,
+        },
+
+
+        {
+          columnDef: 'Title',
+          header: 'Title',
+          cell: (element: any) => `${element.title}`,
+          sortable: true,
+          filterable: true,
+          width: '100px',
+          total: false
+        },
+
+        {
+          columnDef: 'Driver Salary',
+          header: 'Driver Salary',
+          cell: (element: any) => `${this.getFormatedAmount(element.fixedExpense.driverSalary ?? 0)}`,
+          sortable: true,
+          filterable: true,
+          width: '100px',
+          total: false
+        },
+
+        {
+          columnDef: 'Toll Charge',
+          header: 'Toll Charge',
+          cell: (element: any) => `${this.getFormatedAmount(element.fixedExpense.tollCharge ?? 0)}`,
+          sortable: true,
+          filterable: true,
+          width: '100px',
+          total: false
+        },
+        {
+          columnDef: 'Total Trip Expense',
+          header: 'Total Trip Expense',
+          cell: (element: any) => `${this.getFormatedAmount(element.totalTripExpense)}`,
+          sortable: true,
+          filterable: true,
+          width: '100px',
+          total: false
+        },
+        {
+          columnDef: 'Vehicle Id',
+          header: 'Vehicle Id',
+          cell: (element: any) => `${element.vehicleId}`,
+          sortable: true,
+          filterable: true,
+          width: '200px',
+          total: false
+        },
+        {
+          columnDef: 'Driver Id',
+          header: 'Driver Id',
+          cell: (element: any) => `${element.driverId}`,
+          sortable: true,
+          filterable: true,
+          width: '200px',
+          total: false
+        },
+        {
+          columnDef: 'Route Latitude',
+          header: 'Route Latitude',
+          cell: (element: any) =>
+            `${element.routeDetails.destination.latitude}`,
+          sortable: true,
+          filterable: true,
+          width: '200px',
+          total: false
+        },
+        {
+          columnDef: 'Route Longitude',
+          header: 'Route Longitude',
+          cell: (element: any) =>
+            `${element.routeDetails.destination.longitude}`,
+          sortable: true,
+          filterable: true,
+          width: '200px',
+          total: false
+        },
+        {
+          columnDef: 'Route Place',
+          header: 'Route Place',
+          cell: (element: any) =>
+            `${element.routeDetails.destination.placeName}`,
+          sortable: true,
+          filterable: true,
+          width: '200px',
+          total: false
+        },
+      ],
+    },
+    {
+      name: 'Trip Details',
+      collectionName: 'tripSchedule',
+      selectedColumns: [
+        'Title',
+        'TripID',
+        'Vehicle',
+        'Driver',
+        'Start Date',
+        'End Date',
+        'Origin',
+        'Destination',
+        'Stops Made',
+        'Distance travelled(kms)',
+        'Fuel used(L)',
+        'Trip Purpose',
+        'Total Earnings',
+        'Total Expenses',
+      ],
+      allColumns: [
+        {
+          columnDef: 'Total Expenses',
+          header: 'Total Expenses',
+          cell: (element: any) => `${this.getFormatedAmount(element.totalTripExpense ?? 0)}`,
+          sortable: true,
+          filterable: true,
+          width: '100px',
+        },
+        {
+          columnDef: 'Trip Purpose',
+          header: 'Trip Purpose',
+          cell: (element: any) => `${element.reportDes ?? ''}`,
+          sortable: true,
+          filterable: true,
+          width: '100px',
+        },
+        {
+          columnDef: 'Total Earnings',
+          header: 'Total Earnings',
+          cell: (element: any) => `${this.getFormatedAmount(element.expectedEarning ?? 0)}`,
+          sortable: true,
+          filterable: true,
+          width: '100px',
+        },
+        {
+          columnDef: 'TripID',
+          header: 'TripID',
+          cell: (element: any) => `${element.tripId}`,
+          sortable: true,
+          filterable: true,
+          width: '100px',
+        },
+        {
+          columnDef: 'Vehicle',
+          header: 'Vehicle',
+          cell: (element: any) => {
+            const matchingVehicle = this.allVehicles.find(
+              (x: any) => x.id === element.vehicleId
+            );
+            return matchingVehicle ? matchingVehicle.numberPlate : '';
+          },
+          sortable: true,
+          filterable: true,
+          width: '100px',
+        },
+        {
+          columnDef: 'Driver',
+          header: 'Driver',
+          cell: (element: any) => {
+            const driverInfo = this.employeeDetails.find(
+              (x: any) => x.id === element.driverId
+            );
+            return driverInfo ? driverInfo.name : '';
+          },
+          sortable: true,
+          filterable: true,
+          width: '200px',
+        },
+        {
+          columnDef: 'Title',
+          header: 'Title',
+          cell: (element: any) => `${element.title ?? ''}`,
+          sortable: true,
+          filterable: true,
+          width: '100px',
+        },
+        {
+          columnDef: 'Start Date',
+          header: 'Start Date',
+          cell: (element: any) =>
+            `${this.formatDate((element.startDate as Timestamp).toDate())}`,
+          sortable: true,
+          filterable: true,
+          width: '100px',
+        },
+        {
+          columnDef: 'End Date',
+          header: 'End Date',
+          cell: (element: any) =>
+            element.endDate != null ? `${this.formatDate((element.endDate as Timestamp).toDate())}` : '',
+          sortable: true,
+          filterable: true,
+          width: '100px',
+        },
+        {
+          columnDef: 'Start Time',
+          header: 'Start Time',
+          cell: (element: any) =>
+            `${element.startTime ?? ''}`,
+          sortable: true,
+          filterable: true,
+          width: '100px',
+        },
+        {
+          columnDef: 'End Time',
+          header: 'End Time',
+          cell: (element: any) =>
+            `${element.endTime ?? ''}`,
+          sortable: true,
+          filterable: true,
+          width: '100px',
+        },
+        {
+          columnDef: 'Distance travelled(kms)',
+          header: 'Distance travelled(kms)',
+          cell: (element: any) =>
+            // `${this.convertToKMs(element.routeDetails.distance)}`,
+            `${this.getTripTotalDistanceTravelled(element.tripStartOdometerReading, element.tripEndOdometerReading)} Km`,
+          sortable: true,
+          filterable: true,
+          width: '100px',
+        },
+        {
+          columnDef: 'Trip Duration',
+          header: 'Trip Duration',
+          cell: (element: any) => `${this.getTripDuration(element)}`,
+          //`${element.routeDetails.duration}`,
+          sortable: true,
+          filterable: true,
+          width: '100px',
+        },
+        {
+          columnDef: 'Driver Salary',
+          header: 'Driver Salary',
+          cell: (element: any) => `${this.getFormatedAmount(element.fixedExpense.driverSalary ?? 0)}`,
+          sortable: true,
+          filterable: true,
+          width: '100px',
+        },
+        {
+          columnDef: 'Fuel used(L)',
+          header: 'Fuel used(L)',
+          cell: (element: any) =>
+            `${this.convertToLtrs(element.fixedExpense.fuelCost)}`,
+          sortable: true,
+          filterable: true,
+          width: '100px',
+        },
+        {
+          columnDef: 'Toll Charge',
+          header: 'Toll Charge',
+          cell: (element: any) => `${this.getFormatedAmount(element.fixedExpense.tollCharge ?? 0)}`,
+          sortable: true,
+          filterable: true,
+          width: '100px',
+        },
+        {
+          columnDef: 'Vehicle Id',
+          header: 'Vehicle Id',
+          cell: (element: any) => `${element.vehicleId}`,
+          sortable: true,
+          filterable: true,
+          width: '200px',
+        },
+        {
+          columnDef: 'Driver Id',
+          header: 'Driver Id',
+          cell: (element: any) => `${element.driverId}`,
+          sortable: true,
+          filterable: true,
+          width: '200px',
+        },
+        {
+          columnDef: 'Route Latitude',
+          header: 'Route Latitude',
+          cell: (element: any) =>
+            `${element.routeDetails.destination.latitude ?? ''}`,
+          sortable: true,
+          filterable: true,
+          width: '200px',
+        },
+        {
+          columnDef: 'Route Longitude',
+          header: 'Route Longitude',
+          cell: (element: any) =>
+            `${element.routeDetails.destination.longitude ?? ''}`,
+          sortable: true,
+          filterable: true,
+          width: '200px',
+        },
+        {
+          columnDef: 'Origin',
+          header: 'Origin',
+          cell: (element: any) => `${element.routeDetails.origin.placeName ? element.routeDetails.origin.placeName.split(',')[0] : ''}`,
+          //`${element.routeDetails.origin.placeName??''}`,
+          sortable: true,
+          filterable: true,
+          width: '200px',
+        },
+        {
+          columnDef: 'Destination',
+          header: 'Destination',
+          cell: (element: any) => `${element.routeDetails.destination.placeName ? element.routeDetails.destination.placeName.split(',')[0] : ''}`,
+          // `${element.routeDetails.destination.placeName??''}`,
+          sortable: true,
+          filterable: true,
+          width: '200px',
+        },
+        {
+          columnDef: 'Stops Made',
+          header: 'Stops Made',
+          cell: (element: any) => {
+            this.getStopsCountForTrip(element);
+          },
+          sortable: true,
+          filterable: true,
+          width: '100px',
+        },
+      ],
+    },
+    {
+      name: 'Missing / Expired Document',
+      collectionName: 'documentSchedule',
+      selectedColumns: [
+        ' Title',
+        'Vehicle',
+        'Year',
+        'Make',
+        'Model',
+        'Document Type',
+        'Expiry Date'
+      ],
+      allColumns: [
+        {
+          columnDef: 'Title',
+          header: 'Title',
+          cell: (element: any) => {
+            const matchingDocumentTitle = this.documentMaster.find(
+              (x: any) => x.id === element.docMasterId
+            );
+            return matchingDocumentTitle ? matchingDocumentTitle.title : '';
+          },
+          sortable: true,
+          filterable: true,
+          width: '100px',
+        },
+        {
+          columnDef: 'Vehicle',
+          header: 'Vehicle',
+          cell: (element: any) => {
+            const matchingVehicle = this.allVehicles.find(
+              (x: any) => x.id === element.vehicleId
+            );
+            return matchingVehicle ? matchingVehicle.numberPlate : '';
+          },
+          sortable: true,
+          filterable: true,
+          width: '100px',
+        },
+        {
+          columnDef: 'Year',
+          header: 'Year',
+          cell: (element: any) => {
+            const matchingVehicle = this.allVehicles.find(
+              (x: any) => x.id === element.vehicleId
+            );
+            return matchingVehicle ? matchingVehicle.yearOfManufacture : '';
+          },
+          sortable: true,
+          filterable: true,
+          width: '100px',
+        },
+        {
+          columnDef: 'Make',
+          header: 'Make',
+          cell: (element: any) => {
+            const vehicleMakeListId = this.allVehicles?.find((x: any) => x.id === element.vehicleId)?.makeListId ?? '';
+            const matchingMake = this.vehicleMake?.find((make: any) => make.id === vehicleMakeListId);
+            return matchingMake ? matchingMake.value : '';
+          },
+          sortable: true,
+          filterable: true,
+          width: '100px',
+        },
+        {
+          columnDef: 'Model',
+          header: 'Model',
+          cell: (element: any) => {
+            const vehicleModelListId = this.allVehicles?.find((x: any) => x.id === element.vehicleId)?.modelListId ?? '';
+            const matchingModel = this.vehicleModel?.find((model: any) => model.id === vehicleModelListId);
+            return matchingModel ? matchingModel.value : '';
+          },
+          sortable: true,
+          filterable: true,
+          width: '100px',
+        },
+        {
+          columnDef: 'Document Type',
+          header: 'Document Type',
+          cell: (element: any) => {
+            const documentType = this.documentType.find(
+              (x: any) => x.id === element.type
+            );
+            return documentType ? documentType.value ?? '' : '';
+          },
+          sortable: true,
+          filterable: true,
+          width: '100px',
+        },
+        {
+          columnDef: 'Expiry Date',
+          header: 'Expiry Date',
+          cell: (element: any) =>
+            element.lastRenewal != undefined || null ? `${this.formatDate((element.lastRenewal as Timestamp).toDate())}` : '',
+          sortable: true,
+          filterable: true,
+          width: '100px',
+        },
+      ],
+    },
+    {
+      name: 'Document Expiry Tracker',
+      collectionName: 'documentSchedule',
+      selectedColumns: [
+        'Title',
+        'Vehicle',
+        'Year',
+        'Make',
+        'Model',
+        'Document Type',
+        'Days Remaining',
+      ],
+      allColumns: [
+        {
+          columnDef: 'Title',
+          header: 'Title',
+          cell: (element: any) => {
+            const matchingDocumentTitle = this.documentMaster.find(
+              (x: any) => x.id === element.docMasterId
+            );
+            return matchingDocumentTitle ? matchingDocumentTitle.title : '';
+          },
+          sortable: true,
+          filterable: true,
+          width: '100px',
+        },
+        {
+          columnDef: 'Vehicle',
+          header: 'Vehicle',
+          cell: (element: any) => {
+            const matchingVehicle = this.allVehicles.find(
+              (x: any) => x.id === element.vehicleId
+            );
+            return matchingVehicle ? matchingVehicle.numberPlate : '';
+          },
+          sortable: true,
+          filterable: true,
+          width: '100px',
+        },
+        {
+          columnDef: 'Year',
+          header: 'Year',
+          cell: (element: any) => {
+            const matchingVehicle = this.allVehicles.find(
+              (x: any) => x.id === element.vehicleId
+            );
+            return matchingVehicle ? matchingVehicle.yearOfManufacture : '';
+          },
+          sortable: true,
+          filterable: true,
+          width: '100px',
+        },
+        {
+          columnDef: 'Make',
+          header: 'Make',
+          cell: (element: any) => {
+            const vehicleMakeListId = this.allVehicles?.find((x: any) => x.id === element.vehicleId)?.makeListId ?? '';
+            const matchingMake = this.vehicleMake?.find((make: any) => make.id === vehicleMakeListId);
+            return matchingMake ? matchingMake.value : '';
+          },
+          sortable: true,
+          filterable: true,
+          width: '100px',
+        },
+        {
+          columnDef: 'Model',
+          header: 'Model',
+          cell: (element: any) => {
+            const vehicleModelListId = this.allVehicles?.find((x: any) => x.id === element.vehicleId)?.modelListId ?? '';
+            const matchingModel = this.vehicleModel?.find((model: any) => model.id === vehicleModelListId);
+            return matchingModel ? matchingModel.value : '';
+          },
+          sortable: true,
+          filterable: true,
+          width: '100px',
+        },
+        {
+          columnDef: 'Document Type',
+          header: 'Document Type',
+          cell: (element: any) => {
+            const documentType = this.documentType.find(
+              (x: any) => x.id === element.type
+            );
+            return documentType ? documentType.value ?? '' : '';
+          },
+          sortable: true,
+          filterable: true,
+          width: '100px',
+        },
+        {
+          columnDef: 'Days Remaining',
+          header: 'Days Remaining',
+          cell: (element: any) =>
+            `${this.calculateRemainingTime(element.nextRenewal)}`,
+          sortable: true,
+          filterable: true,
+          width: '100px',
+        },
+        {
+          columnDef: 'Expiry Date',
+          header: 'Expiry Date',
+          cell: (element: any) =>
+            element.nextRenewal != undefined || null ? `${this.formatDate((element.nextRenewal as Timestamp).toDate())}` : '',
+          sortable: true,
+          filterable: true,
+          width: '100px',
+        },
+      ],
+    },
+    {
+      name: 'Document Inventory',
+      collectionName: 'documentSchedule',
+      selectedColumns: [
+        'Title',
+        'Vehicle',
+        'Year',
+        'Make',
+        'Model',
+        'Document Type',
+        'Expiry Date'
+      ],
+      allColumns: [
+        {
+          columnDef: 'Title',
+          header: 'Title',
+          cell: (element: any) => {
+            const matchingDocumentTitle = this.documentMaster.find(
+              (x: any) => x.id === element.docMasterId
+            );
+            return matchingDocumentTitle ? matchingDocumentTitle.title : '';
+          },
+          sortable: true,
+          filterable: true,
+          width: '100px',
+        },
+        {
+          columnDef: 'Vehicle',
+          header: 'Vehicle',
+          cell: (element: any) => {
+            const matchingVehicle = this.allVehicles.find(
+              (x: any) => x.id === element.vehicleId
+            );
+            return matchingVehicle ? matchingVehicle.numberPlate : '';
+          },
+          sortable: true,
+          filterable: true,
+          width: '100px',
+        },
+        {
+          columnDef: 'Year',
+          header: 'Year',
+          cell: (element: any) => {
+            const matchingVehicle = this.allVehicles.find(
+              (x: any) => x.id === element.vehicleId
+            );
+            return matchingVehicle ? matchingVehicle.yearOfManufacture : '';
+          },
+          sortable: true,
+          filterable: true,
+          width: '100px',
+        },
+        {
+          columnDef: 'Make',
+          header: 'Make',
+          cell: (element: any) => {
+            const vehicleMakeListId = this.allVehicles?.find((x: any) => x.id === element.vehicleId)?.makeListId ?? '';
+            const matchingMake = this.vehicleMake?.find((make: any) => make.id === vehicleMakeListId);
+            return matchingMake ? matchingMake.value : '';
+          },
+          sortable: true,
+          filterable: true,
+          width: '100px',
+        },
+        {
+          columnDef: 'Model',
+          header: 'Model',
+          cell: (element: any) => {
+            const vehicleModelListId = this.allVehicles?.find((x: any) => x.id === element.vehicleId)?.modelListId ?? '';
+            const matchingModel = this.vehicleModel?.find((model: any) => model.id === vehicleModelListId);
+            return matchingModel ? matchingModel.value : '';
+          },
+          sortable: true,
+          filterable: true,
+          width: '100px',
+        },
+        {
+          columnDef: 'Document Type',
+          header: 'Document Type',
+          cell: (element: any) => {
+            const documentType = this.documentType.find(
+              (x: any) => x.id === element.type
+            );
+            return documentType ? documentType.value ?? '' : '';
+          },
+          sortable: true,
+          filterable: true,
+          width: '100px',
+        },
+        {
+          columnDef: 'Days Remaining',
+          header: 'Days Remaining',
+          cell: (element: any) =>
+            `${this.calculateRemainingTime(element.lastRenewal)}`,
+          sortable: true,
+          filterable: true,
+          width: '100px',
+        },
+        {
+          columnDef: 'Next Renewal',
+          header: 'Next Renewal',
+          cell: (element: any) =>
+            `${this.formatDate((element.nextRenewal as Timestamp).toDate())}`,
+          sortable: true,
+          filterable: true,
+          width: '100px',
+        },
+        {
+          columnDef: 'Expiry Date',
+          header: 'Expiry Date',
+          cell: (element: any) =>
+            element.lastRenewal != undefined || null ? `${this.formatDate((element.lastRenewal as Timestamp).toDate())}` : '',
+          sortable: true,
+          filterable: true,
+          width: '100px',
+        },
+      ],
+    },
+
+    {
+      name: 'Document Renewal Register',
+      collectionName: 'documentRenewal',
+      selectedColumns: [
+        'Vehicle Number',
+        'Document Name',
+        'Receipt No',
+        'Receipt Date',
+        'From Period',
+        'To Period',
+        'Renewal Cost',
+        'Other Charges',
+        'Remarks'
+      ],
+      allColumns: [
+        {
+          columnDef: 'Vehicle Number',
+          header: 'Vehicle Number',
+          cell: (element: any) => {
+            const matchingVehicle = this.allVehicles.find(
+              (x: any) => x.id === element.vehicleId
+            );
+            return matchingVehicle ? matchingVehicle.numberPlate : '';
+          },
+          sortable: true,
+          filterable: true,
+          width: '100px',
+          total: false,
+        },
+        {
+          columnDef: 'Document Name',
+          header: 'Document Name',
+          cell: (element: any) => {
+            const matchingDocumentTitle = this.documentMaster?.find(
+              (x: any) => x.id === element.docMasterId
+            );
+            return matchingDocumentTitle ? matchingDocumentTitle.title : '';
+          },
+          sortable: true,
+          filterable: true,
+          width: '200px',
+          total: false,
+        },
+        {
+          columnDef: 'Receipt No',
+          header: 'Receipt No',
+          cell: (element: any) => `${element.receiptNumber ?? ''}`,
+          sortable: true,
+          filterable: false,
+          width: '100px',
+          total: false,
+
+        },
+        {
+          columnDef: 'Receipt Date',
+          header: 'Receipt Date',
+          cell: (element: any) => `${this.formatDate((element.receiptDate as Timestamp).toDate())}`,
+          sortable: true,
+          filterable: false,
+          width: '100px',
+          total: false,
+        },
+        {
+          columnDef: 'From Period',
+          header: 'From Period',
+          cell: (element: any) => `${this.formatDate((element.validityPeriodFromDate as Timestamp).toDate())}`,
+          sortable: true,
+          filterable: false,
+          width: '100px',
+          total: false,
+        },
+        {
+          columnDef: 'To Period',
+          header: 'To Period',
+          cell: (element: any) => `${this.formatDate((element.validityPeriodToDate as Timestamp).toDate())}`,
+          sortable: true,
+          filterable: false,
+          width: '100px',
+          total: false,
+        },
+        {
+          columnDef: 'Renewal Cost',
+          header: 'Renewal Cost',
+          cell: (element: any) => `${this.getFormatedAmount(element.renewalCost ?? 0)}`,
+          sortable: true,
+          filterable: false,
+          width: '100px',
+          total: true,
+        },
+        {
+          columnDef: 'Other Charges',
+          header: 'Other Charges',
+          cell: (element: any) => `${this.getFormatedAmount(element.otherCharges ?? 0)}`,
+          sortable: true,
+          filterable: false,
+          width: '100px',
+          total: true,
+        },
+        {
+          columnDef: 'Remarks',
+          header: 'Remarks',
+          cell: (element: any) => `${element.remarks ?? ''}`,
+          sortable: true,
+          filterable: false,
+          width: '100px',
+          total: false,
+        },
+
+      ],
+    },
+
+    {
+      name: 'Maintenance Register',
+      collectionName: 'maintenanceServiceEntry',
+      selectedColumns: [
+        'Ref No',
+        'Service Date',
+        'Vehicle No',
+        'Odometer Reading',
+        'Service Provider',
+        // 'Time',
+        'Labour Cost',
+        'Part Cost',
+        'Tax Amount',
+        'Total'
+      ],
+      allColumns: [
+        {
+          columnDef: 'Ref No',
+          header: 'Ref No',
+          cell: (element: any) => `${element.refId ?? ''}`,
+          sortable: true,
+          filterable: false,
+          width: '100px',
+        },
+        {
+          columnDef: 'Service Date',
+          header: 'Service Date',
+          cell: (element: any) => `${this.formatDate((element.serviceDate as Timestamp).toDate())}`,
+          sortable: true,
+          filterable: false,
+          width: '100px',
+        },
+        {
+          columnDef: 'Odometer Reading',
+          header: 'Odometer Reading',
+          cell: (element: any) => `${element.odometerReading} km`,
+          sortable: true,
+          filterable: false,
+          width: '100px',
+        },
+        {
+          columnDef: 'Vehicle No',
+          header: 'Vehicle No',
+          cell: (element: any) => {
+            const matchingVehicle = this.allVehicles.find(
+              (x: any) => x.id === element.selectedVehicle
+            );
+            return matchingVehicle ? matchingVehicle.numberPlate : '';
+          },
+          sortable: true,
+          filterable: true,
+          width: '100px',
+        },
+        {
+          columnDef: 'Service Provider',
+          header: 'Service Provider',
+          cell: (element: any) => {
+            const matchingServiceProvider = this.serviceProviderData.find(
+              (x: any) => x.id === element.serviceProvider
+            );
+            return matchingServiceProvider &&
+              (matchingServiceProvider?.locationName || matchingServiceProvider?.vendorName)
+              ? matchingServiceProvider?.vendorName || matchingServiceProvider?.locationName
+              : '-';
+          },
+          sortable: true,
+          filterable: true,
+          width: '200px',
+        },
+        {
+          columnDef: 'Time',
+          header: 'Time',
+          cell: (element: any) => `${this.calculateTotalTime(element)}`,
+          sortable: true,
+          filterable: false,
+          width: '100px',
+        },
+        {
+          columnDef: 'Labour Cost',
+          header: 'Labour Cost',
+          cell: (element: any) => `${this.calculateTotalForServiceEntry(element, 'labour cost')}`,
+          sortable: true,
+          filterable: false,
+          width: '100px',
+        },
+        {
+          columnDef: 'Part Cost',
+          header: 'Part Cost',
+          cell: (element: any) => `${this.calculateTotalForServiceEntry(element, 'part cost')}`,
+          sortable: true,
+          filterable: false,
+          width: '100px',
+        },
+        {
+          columnDef: 'Tax Amount',
+          header: 'Tax Amount',
+          cell: (element: any) => `${this.calculateTotalForServiceEntry(element, 'taxAmount')}`,
+          sortable: true,
+          filterable: false,
+          width: '100px',
+        },
+        {
+          columnDef: 'Total',
+          header: 'Total',
+          cell: (element: any) => `${this.calculateTotalForServiceEntry(element, 'totalAmount')}`,
+          sortable: true,
+          filterable: false,
+          width: '100px',
+        },
+
+      ],
+    },
+    {
+      name: 'Fuel Register',
+      collectionName: 'fuelEntryMaster',
+      selectedColumns: [
+        'Vehicle No',
+        'Fuel Date',
+        'Fuel Station Name',
+        'Receipt Number',
+        'Fuel Qty',
+        'Fuel Rate',
+        'Fuel Amount',
+        'Payment Mode',
+        'Driver Name'
+
+      ],
+      allColumns: [
+        {
+          columnDef: 'Vehicle No',
+          header: 'Vehicle No',
+          cell: (element: any) => {
+            const matchingVehicle = this.allVehicles.find(
+              (x: any) => x.id === element.vehicleId
+            );
+            return matchingVehicle ? matchingVehicle.numberPlate : '';
+          },
+          sortable: true,
+          filterable: true,
+          width: '100px',
+          total: false
+        },
+
+        {
+          columnDef: 'Fuel Date',
+          header: 'Fuel Date',
+          cell: (element: any) => ` ${element.fuelDate != undefined ? this.formatDate((element.fuelDate as Timestamp).toDate()) : ''} `,
+          sortable: true,
+          filterable: false,
+          width: '100px',
+          total: false
+        },
+
+
+        {
+          columnDef: 'Fuel Station Name',
+          header: 'Fuel Station Name',
+          cell: (element: any) => {
+            const fuelVal = this.fuelStationList?.find(
+              (x: any) => x.id === element.fuelStationId
+            );
+            return fuelVal ? fuelVal.vendorName : '-';
+          },
+          sortable: true,
+          filterable: true,
+          width: '200px',
+          total: false
+        },
+        {
+          columnDef: 'Receipt Number',
+          header: 'Receipt Number',
+          cell: (element: any) => `${element.receiptNumber}`,
+          sortable: true,
+          filterable: false,
+          width: '100px',
+          total: false
+        },
+        {
+          columnDef: 'Fuel Qty',
+          header: 'Fuel Qty',
+          cell: (element: any) => `${this.getFormatedAmount(element.fuelQty)}`,
+          sortable: true,
+          filterable: false,
+          width: '100px',
+          total: true
+        },
+        {
+          columnDef: 'Fuel Rate',
+          header: 'Fuel Rate',
+          cell: (element: any) => `${this.getFormatedAmount(element.fuelRate)}`,
+          sortable: true,
+          filterable: false,
+          width: '100px',
+          total: true
+        },
+        {
+          columnDef: 'Fuel Amount',
+          header: 'Fuel Amount',
+          cell: (element: any) => element.fuelAmount
+            ? `${this.getFormatedAmount(element.fuelAmount)}`
+            : '-',
+          sortable: true,
+          filterable: false,
+          width: '100px',
+          total: true
+        },
+        {
+          columnDef: 'Payment Mode',
+          header: 'Payment Mode',
+          cell: (element: any) => element?.paymentMode
+            ? this.getPaymentMode(element?.paymentMode)
+            : '-',
+          sortable: true,
+          filterable: false,
+          width: '100px',
+          total: false
+        },
+        {
+          columnDef: 'Driver Name',
+          header: 'Driver Name',
+          cell: (element: any) => {
+            const driverInfo = this.employeeDetails.find(
+              (x: any) => x.id === element.driverId
+            );
+            return driverInfo ? driverInfo.name : '';
+          },
+          sortable: true,
+          filterable: false,
+          width: '100px',
+          total: false
+        },
+
+      ],
+    },
+    {
+      name: 'Fuel Summary',
+      collectionName: 'fuelEntryMaster',
+      selectedColumns: [
+        'Vehicle No',
+        'No Of Times Refuel',
+        'Fuel Quantity',
+        'Fuel Amount',
+      ],
+      allColumns: [
+        {
+          columnDef: 'Vehicle No',
+          header: 'Vehicle No',
+          cell: (element: any) => {
+            const matchingVehicle = this.allVehicles.find(
+              (x: any) => x.id === element.vehicleId
+            );
+            return matchingVehicle ? matchingVehicle.numberPlate : '';
+          },
+          sortable: true,
+          filterable: true,
+          width: '100px',
+          total: false
+        },
+
+        {
+          columnDef: 'No Of Times Refuel',
+          header: 'No Of Times Refuel',
+          cell: (element: any) => ` ${element.refuelCount}`,
+          sortable: true,
+          filterable: false,
+          width: '100px',
+          total: true
+        },
+
+
+        {
+          columnDef: 'Fuel Quantity',
+          header: 'Fuel Quantity',
+          cell: (element: any) => `${this.getFormatedAmount(element.totalFuelQty)}`,
+          sortable: true,
+          filterable: false,
+          width: '100px',
+          total: true
+        },
+
+        {
+          columnDef: 'Fuel Amount',
+          header: 'Fuel Amount',
+          cell: (element: any) => element.totalFuelAmount
+            ? `${this.getFormatedAmount(element.totalFuelAmount)}`
+            : 0,
+          sortable: true,
+          filterable: false,
+          width: '100px',
+          total: true
+        }
+
+      ],
+    },
+    {
+      name: 'Stock Inward Register',
+      collectionName: 'stockInwardEntry',
+      selectedColumns: [
+        'Inward Entry ID',
+        'Inward Date',
+        'Inward Type',
+        'Supplier Name',
+        'Source Warehouse (for Transfers)',
+        'Received By',
+        'Total Items',
+        'Total Value'
+      ],
+      allColumns: [
+        {
+          columnDef: 'Inward Entry ID',
+          header: 'Inward Entry ID',
+          cell: (element: any) => ` ${element.refId}`,
+          sortable: true,
+          filterable: true,
+          width: '100px',
+          total: false
+        },
+        {
+          columnDef: 'Inward Date',
+          header: 'Inward Date',
+          cell: (element: any) =>
+            `${this.formatDate(
+              element?.inwardDate instanceof Timestamp
+                ? element?.inwardDate.toDate()
+                : element?.inwardDate
+            )}`,
+          sortable: true,
+          filterable: true,
+          width: '100px',
+          total: false
+        },
+        {
+          columnDef: 'Inward Type',
+          header: 'Inward Type',
+          cell: (element: any) => `${element.inwardType}`,
+          sortable: true,
+          filterable: true,
+          width: '100px',
+          total: false
+        },
+        {
+          columnDef: 'Supplier Name',
+          header: 'Supplier Name',
+          cell: (element: any) => `${element.supplierName}`,
+          sortable: true,
+          filterable: true,
+          width: '100px',
+          total: false
+        },
+        {
+          columnDef: 'Source Warehouse (for Transfers)',
+          header: 'Source Warehouse (for Transfers)',
+          cell: (element: any) => `${element.warehouse}`,
+          sortable: true,
+          filterable: true,
+          width: '100px',
+          total: false
+        },
+        {
+          columnDef: 'Received By',
+          header: 'Received By',
+          cell: (element: any) => `${element.receivedBy}`,
+          sortable: true,
+          filterable: true,
+          width: '100px',
+          total: false
+        },
+        {
+          columnDef: 'Total Items',
+          header: 'Total Items',
+          cell: (element: any) => `${element.qtyReceived}`,
+          sortable: true,
+          filterable: true,
+          width: '100px',
+          total: true
+        },
+        {
+          columnDef: 'Total Value',
+          header: 'Total Value',
+          cell: (element: any) => `${element.totalValue}`,
+          sortable: true,
+          filterable: true,
+          width: '100px',
+          total: true
+        }
+      ],
+    },
+    {
+      name: 'Stock Inward Register (Detailed)',
+      collectionName: 'stockInwardEntry',
+      selectedColumns: [
+        "Inward Entry ID",
+        "Inward Date",
+        "Inward Type",
+        "Supplier Name",
+        "Party Ref. No",
+        "Party Ref. Date",
+        "Linked Stock Outward Entry ID",
+        "Source Warehouse",
+        "Receiving Warehouse",
+        "Part Name",
+        "Make",
+        "Model",
+        "Condition",
+        "Rack/Slot/Beam",
+        "In Warranty",
+        "Warranty Period",
+        "Warranty Start Date",
+        "Warranty Expiry Date",
+        "Part Serial Number(s)",
+        "Faulty Part Replacement Action",
+        "Received By",
+        "Notes/Remarks",
+        "Qty Received",
+        "Unit Price",
+        "Total Value"
+      ],
+      allColumns: [
+        {
+          columnDef: 'Inward Entry ID',
+          header: 'Inward Entry ID',
+          cell: (element: any) => ` ${element?.refId}`,
+          sortable: true,
+          filterable: true,
+          width: '250px',
+          total: false
+        },
+        {
+          columnDef: 'Inward Date',
+          header: 'Inward Date',
+          cell: (element: any) => ` ${this.formatDate(
+            element?.inwardDate instanceof Timestamp ? element?.inwardDate.toDate() : element?.inwardDate
+          )}`,
+          sortable: true,
+          filterable: true,
+          width: '250px',
+          total: false
+        },
+        {
+          columnDef: 'Inward Type',
+          header: 'Inward Type',
+          cell: (element: any) => ` ${element?.inwardType}`,
+          sortable: true,
+          filterable: true,
+          width: '250px',
+          total: false
+        },
+        {
+          columnDef: 'Supplier Name',
+          header: 'Supplier Name',
+          cell: (element: any) => ` ${element?.supplierName}`,
+          sortable: true,
+          filterable: true,
+          width: '250px',
+          total: false
+        },
+        {
+          columnDef: 'Party Ref. No',
+          header: 'Party Ref. No',
+          cell: (element: any) => ` ${element?.partyRefNumber}`,
+          sortable: true,
+          filterable: true,
+          width: '250px',
+          total: false
+        },
+        {
+          columnDef: 'Party Ref. Date',
+          header: 'Party Ref. Date',
+          cell: (element: any) => ` ${this.formatDate(
+            element?.partyRefDate instanceof Timestamp ? element?.partyRefDate.toDate() : element?.partyRefDate
+          )}`,
+          sortable: true,
+          filterable: true,
+          width: '250px',
+          total: false
+        },
+        {
+          columnDef: 'Linked Stock Outward Entry ID',
+          header: 'Linked Stock Outward Entry ID',
+          cell: (element: any) => ` ${element?.linkStockOEI}`,
+          sortable: true,
+          filterable: true,
+          width: '250px',
+          total: false
+        },
+        {
+          columnDef: 'Source Warehouse',
+          header: 'Source Warehouse',
+          cell: (element: any) => ` ${element?.sourceWarehouse}`,
+          sortable: true,
+          filterable: true,
+          width: '250px',
+          total: false
+        },
+        {
+          columnDef: 'Receiving Warehouse',
+          header: 'Receiving Warehouse',
+          cell: (element: any) => ` ${element?.warehouse}`,
+          sortable: true,
+          filterable: true,
+          width: '250px',
+          total: false
+        },
+        {
+          columnDef: 'Part Name',
+          header: 'Part Name',
+          cell: (element: any) => ` ${element?.part}`,
+          sortable: true,
+          filterable: true,
+          width: '250px',
+          total: false
+        },
+        {
+          columnDef: 'Make',
+          header: 'Make',
+          cell: (element: any) => ` ${element?.make}`,
+          sortable: true,
+          filterable: true,
+          width: '250px',
+          total: false
+        },
+        {
+          columnDef: 'Model',
+          header: 'Model',
+          cell: (element: any) => ` ${element?.model}`,
+          sortable: true,
+          filterable: true,
+          width: '250px',
+          total: false
+        },
+        {
+          columnDef: 'Condition',
+          header: 'Condition',
+          cell: (element: any) => ` ${element?.conditionOfStock}`,
+          sortable: true,
+          filterable: true,
+          width: '250px',
+          total: false
+        },
+        {
+          columnDef: 'Rack/Slot/Beam',
+          header: 'Rack/Slot/Beam',
+          cell: (element: any) => ` ${element?.partNumber}`,
+          sortable: true,
+          filterable: true,
+          width: '250px',
+          total: false
+        },
+        {
+          columnDef: 'In Warranty',
+          header: 'In Warranty',
+          cell: (element: any) => ` ${element?.inWarranty}`,
+          sortable: true,
+          filterable: true,
+          width: '250px',
+          total: false
+        },
+        {
+          columnDef: 'Warranty Period',
+          header: 'Warranty Period',
+          cell: (element: any) => ` ${element?.warrantyPeriod}`,
+          sortable: true,
+          filterable: true,
+          width: '250px',
+          total: false
+        },
+        {
+          columnDef: 'Warranty Start Date',
+          header: 'Warranty Start Date',
+          cell: (element: any) => ` ${this.formatDate(
+            element?.warrantyStartDate instanceof Timestamp ? element?.warrantyStartDate.toDate() : element?.warrantyStartDate
+          )}`,
+          sortable: true,
+          filterable: true,
+          width: '250px',
+          total: false
+        },
+        {
+          columnDef: 'Warranty Expiry Date',
+          header: 'Warranty Expiry Date',
+          cell: (element: any) => ` ${this.formatDate(
+            element?.warrantyExpiryDate instanceof Timestamp ? element?.warrantyExpiryDate.toDate() : element?.warrantyExpiryDate
+          )}`,
+          sortable: true,
+          filterable: true,
+          width: '250px',
+          total: false
+        },
+        {
+          columnDef: 'Part Serial Number(s)',
+          header: 'Part Serial Number(s)',
+          cell: (element: any) => ` ${element?.partSerialNumber}`,
+          sortable: true,
+          filterable: true,
+          width: '250px',
+          total: false
+        },
+        {
+          columnDef: 'Faulty Part Replacement Action',
+          header: 'Faulty Part Replacement Action',
+          cell: (element: any) => ` ${element?.faultyPartReplace}`,
+          sortable: true,
+          filterable: true,
+          width: '250px',
+          total: false
+        },
+        {
+          columnDef: 'Received By',
+          header: 'Received By',
+          cell: (element: any) => ` ${element?.receivedBy}`,
+          sortable: true,
+          filterable: true,
+          width: '250px',
+          total: false
+        },
+        {
+          columnDef: 'Notes/Remarks',
+          header: 'Notes/Remarks',
+          cell: (element: any) => ` ${element?.remarks}`,
+          sortable: true,
+          filterable: true,
+          width: '250px',
+          total: false
+        },
+        {
+          columnDef: 'Qty Received',
+          header: 'Qty Received',
+          cell: (element: any) => ` ${element?.qtyReceived}`,
+          sortable: true,
+          filterable: true,
+          width: '250px',
+          total: true
+        },
+        {
+          columnDef: 'Unit Price',
+          header: 'Unit Price',
+          cell: (element: any) => ` ${element?.unitPrice}`,
+          sortable: true,
+          filterable: true,
+          width: '250px',
+          total: true
+        },
+        {
+          columnDef: 'Total Value',
+          header: 'Total Value',
+          cell: (element: any) => ` ${element?.totalValue}`,
+          sortable: true,
+          filterable: true,
+          width: '250px',
+          total: true
+        }
+      ]
+
+    },
+    {
+      name: 'Stock Outward Register',
+      collectionName: 'stockOutwardEntry',
+      selectedColumns: [
+        "Outward Entry ID",
+        "Outward Date",
+        "Outward Type",
+        "Destination (Warehouse/Vehicle)",
+        "Source Warehouse",
+        "Part Name",
+        "Make",
+        "Model",
+        "Condition",
+        "Serial Numbers",
+        "Issued By",
+        "Remarks",
+        "Qty Outward",
+        "Unit Price",
+        "Total Cost"
+      ],
+      allColumns: [
+        {
+          columnDef: 'Outward Entry ID',
+          header: 'Outward Entry ID',
+          cell: (element: any) => `${element.refId}`,
+          sortable: true,
+          filterable: true,
+          width: '120px',
+          total: false
+        },
+        {
+          columnDef: 'Outward Date',
+          header: 'Outward Date',
+          cell: (element: any) =>
+            `${this.formatDate(element.outwardDate instanceof Timestamp ? element.outwardDate.toDate() : element.outwardDate)}`,
+          sortable: true,
+          filterable: true,
+          width: '130px',
+          total: false
+        },
+        {
+          columnDef: 'Outward Type',
+          header: 'Outward Type',
+          cell: (element: any) => `${element.outwardType}`,
+          sortable: true,
+          filterable: true,
+          width: '140px',
+          total: false
+        },
+        {
+          columnDef: 'Destination (Warehouse/Vehicle)',
+          header: 'Destination (Warehouse/Vehicle)',
+          cell: (element: any) => `${element.destinationWarehouse}`,
+          sortable: true,
+          filterable: true,
+          width: '200px',
+          total: false
+        },
+        {
+          columnDef: 'Source Warehouse',
+          header: 'Source Warehouse',
+          cell: (element: any) => `${element.warehouse}`,
+          sortable: true,
+          filterable: true,
+          width: '140px',
+          total: false
+        },
+        {
+          columnDef: 'Part Name',
+          header: 'Part Name',
+          cell: (element: any) => `${element.part}`,
+          sortable: true,
+          filterable: true,
+          width: '120px',
+          total: false
+        },
+        {
+          columnDef: 'Make',
+          header: 'Make',
+          cell: (element: any) => `${element.make}`,
+          sortable: true,
+          filterable: true,
+          width: '120px',
+          total: false
+        },
+        {
+          columnDef: 'Model',
+          header: 'Model',
+          cell: (element: any) => `${element.model}`,
+          sortable: true,
+          filterable: true,
+          width: '120px',
+          total: false
+        },
+        {
+          columnDef: 'Condition',
+          header: 'Condition',
+          cell: (element: any) => `${element.conditionOfStock}`,
+          sortable: true,
+          filterable: true,
+          width: '160px',
+          total: false
+        },
+        {
+          columnDef: 'Serial Numbers',
+          header: 'Serial Numbers',
+          cell: (element: any) => `${element.partSerialNumber}`,
+          sortable: true,
+          filterable: true,
+          width: '180px',
+          total: false
+        },
+        {
+          columnDef: 'Issued By',
+          header: 'Issued By',
+          cell: (element: any) => `${element.issuedBy}`,
+          sortable: true,
+          filterable: true,
+          width: '140px',
+          total: false
+        },
+        {
+          columnDef: 'Remarks',
+          header: 'Remarks',
+          cell: (element: any) => `${element.remarks}`,
+          sortable: true,
+          filterable: true,
+          width: '180px',
+          total: false
+        },
+        {
+          columnDef: 'Qty Outward',
+          header: 'Qty Outward',
+          cell: (element: any) => `${element.issuedQty}`,
+          sortable: true,
+          filterable: true,
+          width: '120px',
+          total: true
+        },
+        {
+          columnDef: 'Unit Price',
+          header: 'Unit Price',
+          cell: (element: any) => `${element.unitPrice}`,
+          sortable: true,
+          filterable: true,
+          width: '120px',
+          total: true
+        },
+        {
+          columnDef: 'Total Cost',
+          header: 'Total Cost',
+          cell: (element: any) => `${element.totalCost}`,
+          sortable: true,
+          filterable: true,
+          width: '130px',
+          total: true
+        }
+      ]
+    },
+    {
+      name: 'Stock Balance Report',
+      collectionName: 'availableStock',
+      selectedColumns: [
+        "Part Name",
+        "Make",
+        "Model",
+        "Warehouse",
+        "Available Quantity",
+        "Unit Price",
+        "Total Value",
+        "Last Inward Date",
+        "Last Outward Date",
+        "Min Stock Level"
+      ],
+      allColumns: [
+        {
+          columnDef: 'Part Name',
+          header: 'Part Name',
+          cell: (element: any) => `${element?.part}`,
+          sortable: true,
+          filterable: true,
+          width: '150px',
+          total: false
+        },
+        {
+          columnDef: 'Make',
+          header: 'Make',
+          cell: (element: any) => `${element?.make}`,
+          sortable: true,
+          filterable: true,
+          width: '120px',
+          total: false
+        },
+        {
+          columnDef: 'Model',
+          header: 'Model',
+          cell: (element: any) => `${element?.model}`,
+          sortable: true,
+          filterable: true,
+          width: '120px',
+          total: false
+        },
+        {
+          columnDef: 'Warehouse',
+          header: 'Warehouse',
+          cell: (element: any) => `${element?.warehouse}`,
+          sortable: true,
+          filterable: true,
+          width: '160px',
+          total: false
+        },
+        {
+          columnDef: 'Available Quantity',
+          header: 'Available Quantity',
+          cell: (element: any) => `${element?.availableQty}`,
+          sortable: true,
+          filterable: true,
+          width: '130px',
+          total: true
+        },
+        {
+          columnDef: 'Unit Price',
+          header: 'Unit Price',
+          cell: (element: any) => `${element?.unitPrice}`,
+          sortable: true,
+          filterable: true,
+          width: '120px',
+          total: false
+        },
+        {
+          columnDef: 'Total Value',
+          header: 'Total Value',
+          cell: (element: any) => `${element?.totalCost}`,
+          sortable: true,
+          filterable: true,
+          width: '120px',
+          total: true
+        },
+        {
+          columnDef: 'Last Inward Date',
+          header: 'Last Inward Date',
+          cell: (element: any) => `${element?.lastInwardDate}`,
+          sortable: true,
+          filterable: true,
+          width: '160px',
+          total: false
+        },
+        {
+          columnDef: 'Last Outward Date',
+          header: 'Last Outward Date',
+          cell: (element: any) => `${element?.lastOutwardDate}`,
+          sortable: true,
+          filterable: true,
+          width: '160px',
+          total: false
+        },
+        {
+          columnDef: 'Min Stock Level',
+          header: 'Min Stock Level',
+          cell: (element: any) => `${element?.minStockLevel}`,
+          sortable: true,
+          filterable: true,
+          width: '140px',
+          total: false
+        }
+      ],
+
+
+    },
+    {
+      name: 'Low Stock Report',
+      collectionName: 'availableStock',
+      selectedColumns: [
+        "Part Name",
+        "Warehouse",
+        "Available Quantity",
+        "Minimum Stock Level"
+      ],
+      allColumns: [
+        {
+          columnDef: 'Part Name',
+          header: 'Part Name',
+          cell: (element: any) => `${element?.part}`,
+          sortable: true,
+          filterable: true,
+          width: '150px',
+          total: false
+        },
+        {
+          columnDef: 'Warehouse',
+          header: 'Warehouse',
+          cell: (element: any) => `${element?.warehouse}`,
+          sortable: true,
+          filterable: true,
+          width: '160px',
+          total: false
+        },
+        {
+          columnDef: 'Available Quantity',
+          header: 'Available Quantity',
+          cell: (element: any) => `${element?.availableQty}`,
+          sortable: true,
+          filterable: true,
+          width: '130px',
+          total: false
+        },
+        {
+          columnDef: 'Minimum Stock Level',
+          header: 'Minimum Stock Level',
+          cell: (element: any) => `${element?.minStockLevel}`,
+          sortable: true,
+          filterable: true,
+          width: '140px',
+          total: false
+        }
+      ],
+
+
+    },
+    {
+      name: 'Warehouse-wise Stock Movement Report',
+      collectionName: 'availableStock',
+      selectedColumns: [
+        "Part Name",
+        "Make",
+        "Model",
+        "Opening Stock",
+        "Inward Qty",
+        "Outward Qty",
+        "Net Movement",
+        "Closing Stock"
+      ],
+      allColumns: [
+        {
+          columnDef: 'Part Name',
+          header: 'Part Name',
+          cell: (element: any) => `${element?.part}`,
+          sortable: true,
+          filterable: true,
+          width: '150px',
+          total: false
+        },
+        {
+          columnDef: 'Make',
+          header: 'Make',
+          cell: (element: any) => `${element?.make}`,
+          sortable: true,
+          filterable: true,
+          width: '120px',
+          total: false
+        },
+        {
+          columnDef: 'Model',
+          header: 'Model',
+          cell: (element: any) => `${element?.model}`,
+          sortable: true,
+          filterable: true,
+          width: '120px',
+          total: false
+        },
+        {
+          columnDef: 'Opening Stock',
+          header: 'Opening Stock',
+          cell: (element: any) => `${element?.openingStock}`,
+          sortable: true,
+          filterable: true,
+          width: '160px',
+          total: true
+        },
+        {
+          columnDef: 'Inward Qty',
+          header: 'Inward Qty',
+          cell: (element: any) => `${element?.inwardQty}`,
+          sortable: true,
+          filterable: true,
+          width: '130px',
+          total: true
+        },
+        {
+          columnDef: 'Outward Qty',
+          header: 'Outward Qty',
+          cell: (element: any) => `${element?.outwardQty}`,
+          sortable: true,
+          filterable: true,
+          width: '140px',
+          total: true
+        },
+        {
+          columnDef: 'Net Movement',
+          header: 'Net Movement',
+          cell: (element: any) => `${element?.netMovement}`,
+          sortable: true,
+          filterable: true,
+          width: '140px',
+          total: true
+        },
+        {
+          columnDef: 'Closing Stock',
+          header: 'Closing Stock',
+          cell: (element: any) => `${element?.closingStock}`,
+          sortable: true,
+          filterable: true,
+          width: '140px',
+          total: true
+        },
+        {
+          columnDef: 'warehouse',
+          header: 'warehouse',
+          cell: (element: any) => `${element?.warehouse}`,
+          sortable: true,
+          filterable: true,
+          width: '140px',
+          total: true
+        },
+      ],
+
+
+    },
+
+    // Add more module configurations as needed
+  ];
+
+
+  // ReportData: ReportData[] = [
+
+  // ];
+
+
+  preloadCellValues(data: any) {
+    return [data]?.map((activityData: any) => {
+      const reportData = { ...activityData };
+      const allRows = [...data]; // Make a shallow copy to avoid modifying the original data
+      const columns = this.moduleList.find(
+        (res: any) => res.name == this.selectedModuleName
+      );
+
+      console.log('columns', columns);
+      if (columns) {
+        const columnConfigs = columns?.allColumns.filter((res: any) =>
+          this.selectedColumns.includes(res?.columnDef)
+        );
+
+        allRows.forEach((row: any, rowIndex: number) => {
+          //  console.log(`Processing row ${rowIndex}`, row);
+          columnConfigs.forEach((column: any) => {
+            this.getCellValue(column, row, data);
+          });
+          // console.log(`after Processing row ${rowIndex}`, row);
+        });
+      }
+      console.log('preloadData', reportData);
+      return reportData;
+    });
+  }
+
+
+
+  getCellValue(column: any, element: any, data: any) {
+    if (this.allColumnData.includes(column.columnDef)) {
+      const value = column?.cell ? column.cell(element) : '';
+      const actualValue =
+        value === undefined ||
+          value === null ||
+          value === 'undefined' ||
+          value === 'null' ||
+          value === ''
+          ? ''
+          : value;
+
+      // Fixing the findIndex problem by using a unique identifier (e.g., 'id')
+      const index = data.findIndex((item: any) => item.id === element.id); // Assuming each element has an 'id'
+      //console.log(index);
+      if (index !== -1) {
+        // Instead of mutating data directly, create a new array or object
+        data[index] = { ...data[index], [column.columnDef]: actualValue }; // Updating the specific column value
+      }
+
+      return actualValue;
+    }
+
+    const value = column?.cell ? column.cell(element) : '';
+    return value === undefined ||
+      value === null ||
+      value === 'undefined' ||
+      value === 'null' ||
+      value === ''
+      ? ''
+      : value;
+  }
+  calculateRemainingTime(expirationDateStr: any) {
+    // Parse the expiration date string into a Date object
+
+    const expirationDate = new Date(expirationDateStr?.seconds * 1000);
+
+    if (isNaN(expirationDate.getTime())) {
+      console.error('Invalid date format');
+      return NaN;
+    }
+
+    // Get the current date and time
+    const currentDate = new Date();
+
+    // Calculate the difference in milliseconds
+    const differenceInMs = expirationDate.getTime() - currentDate.getTime();
+
+    // Convert the difference from milliseconds to days
+    const remainingDays = Math.floor(differenceInMs / (1000 * 60 * 60 * 24));
+
+    return remainingDays;
+  }
+
+  triggerOnInit() {
+
+    this.triggerOnInitSubject.next(true);
+  }
+
+  isEmptyObject(obj: object): boolean {
+    return Object.keys(obj).length === 0;
+  }
+
+  convertToKMs(value: number | undefined) {
+    if (value != undefined && !isNaN(value)) {
+      return value / 1000;
+    } else {
+      return 0;
+    }
+  }
+
+  convertToLtrs(value: number | undefined) {
+    if (value != undefined && !isNaN(value)) {
+      return value / 1000;
+    } else {
+      return 0;
+    }
+  }
+
+  getStopsCountForTrip(trip: TripSchedule) {
+    if (trip && trip.routeDetails && trip.routeDetails.stops) {
+      return trip.routeDetails.stops.length;
+    }
+    return 0;
+  }
+
+
+  calculateTotalTime(seviceEntryData: any) {
+    let totalEstimationTime = 0;
+    if (seviceEntryData.serviceList) {
+      seviceEntryData.serviceList.forEach((serviceItem: any) => {
+        if (serviceItem.labourDetails && serviceItem.labourDetails.length > 0) {
+          serviceItem.labourDetails.forEach((labourDetails: any) => {
+            if (labourDetails.estimationTime > 0) {
+              totalEstimationTime += Number(labourDetails.estimationTime) || 0;
+            }
+          })
+        }
+
+      })
+    }
+    return totalEstimationTime > 0 ? totalEstimationTime + ' hr' : 0;
+
+  }
+
+
+  calculateTotalForServiceEntry(seviceEntryData: any, type: any): number {
+    let total = 0;
+
+    if (seviceEntryData.serviceList) {
+      seviceEntryData.serviceList.forEach((serviceItem: any) => {
+        if (type === 'labour cost') {
+          if (serviceItem.labour > 0) {
+            total += Number(serviceItem.labour) || 0;
+          }
+        }
+
+        else if (type === 'part cost') {
+          if (serviceItem.parts > 0) {
+            total += Number(serviceItem.parts) || 0;
+          }
+        }
+        else if (type === 'taxAmount') {
+          // if (serviceItem.totalTaxAmt > 0) {
+          //   total += Number(serviceItem.totalTaxAmt) || 0;
+          // }  
+          if (serviceItem.partDetails && serviceItem.partDetails.length > 0) {
+            serviceItem.partDetails.forEach((partDetails: any) => {
+              if (partDetails.taxAmount > 0) {
+                total += Number(partDetails.taxAmount) || 0;
+              }
+            })
+          }
+        }
+
+        else if (type === 'totalAmount') {
+          if (serviceItem.total > 0) {
+            total += Number(serviceItem.total) || 0;
+          }
+        }
+
+
+
+      })
+    }
+    return parseFloat(total.toFixed(2));
+
+  }
+
+  convertToDate(timestamp: { seconds: number; nanoseconds: number }): Date {
+    const date = new Date(timestamp.seconds * 1000); // Convert seconds to milliseconds
+    // console.log('Converted Timestamp:', timestamp, '=>', date);
+    return date;
+  }
+  parseDate(dateStr: string): Date {
+    // Split the date string in DD/MM/YYYY format and convert it to YYYY-MM-DD 
+    const [day, month, year] = dateStr.split('/');
+    return new Date(`${year}-${month}-${day}`);
+  }
+
+  normalizeDate(date: Date): Date {
+
+    const normalizedDate = new Date(date);
+    normalizedDate.setHours(0, 0, 0, 0); // Set the time to 00:00:00
+    return normalizedDate;
+  }
+
+
+  getDataAsPerDateRange(data: any, reportName: any, collectionName: any, startDate: any, endDate: any) {
+    let dateField = this.dateFilterField;
+    const start = this.normalizeDate(this.parseDate(startDate));
+    const end = this.normalizeDate(this.parseDate(endDate));
+    console.log("dateField:", dateField);
+    console.log("Start Date:", start, "End Date:", end);
+
+    const filteredData = data.filter((item: any) => {
+      // Select the date field based on reportName
+      if (!item[dateField]) {
+        // console.log(`No date found for field ${dateField} in item with refId ${item.refId}`);
+        return false;
+      }
+      // Convert the timestamp into a JavaScript Date object
+      const itemDate = this.convertToDate(item[dateField]);
+      const date = this.normalizeDate(itemDate);
+
+      console.log("Date:", date);
+
+      // Return true to include this item in the filtered array
+      return date >= start && date <= end;
+    });
+
+    // console.log('Filtered Data:', filteredData);
+
+    // Return the filtered data     
+    return filteredData;
+  }
+
+
+
+  getIssueEntryData(startDate: any, endDate: any) {
+    const queries = [
+      where('serviceDate', '>=', Timestamp.fromDate(new Date(startDate))),
+      where('serviceDate', '<=', Timestamp.fromDate(new Date(endDate))),
+      where('isSampleMode', '==', this.backendService.isSampleMode.value.isSampleMode)
+    ];
+    return this.backendService
+      .getDocumentsWithQuery('maintenanceServiceEntry', queries)
+      .then(documents => {
+        console.log('Documents retrieved:', documents);
+        return documents;
+      })
+      .catch(error => {
+        console.error('Error getting documents:', error);
+        throw error;
+      });
+  }
+
+
+  getdocumentScheduleDataAsPerDateRange(startDate: any, endDate: any) {
+
+    const queries = [
+      where('nextRenewal', '>=', Timestamp.fromDate(new Date(startDate))),
+      where('nextRenewal', '<=', Timestamp.fromDate(new Date(endDate))),]
+    where('isSampleMode', '==', this.backendService.isSampleMode.value.isSampleMode)
+    return this.backendService.getCollection<DocumentSchedule>('documentSchedule', queries);
+
+
+  }
+
+  getdocumentScheduleData() {
+    return this.backendService.getCollection<DocumentSchedule>('documentSchedule');
+  }
+  getdocumentRenewalDataAsPerDateRange(startDate: any, endDate: any) {
+
+    const queries = [where('receiptDate', '>=', Timestamp.fromDate(new Date(startDate))),
+    where('receiptDate', '<=', Timestamp.fromDate(new Date(endDate))),
+    where('isSampleMode', '==', this.backendService.isSampleMode.value.isSampleMode)]
+    return this.backendService.getCollection<DocumentRenewal>('documentRenewal', queries)
+
+
+
+  }
+
+
+  getColumnConfig() {
+    const columnArray = [
+      {
+        columnDef: 'Ref No',
+        header: 'Ref No',
+        total: false,
+        width: "100px"
+      },
+      {
+        columnDef: 'serviceDate',
+        header: 'Service Date',
+        total: false,
+        width: "100px"
+      },
+      {
+        columnDef: 'Vehicle No',
+        header: 'Vehicle No',
+        total: false,
+        width: "100px"
+      },
+      {
+        columnDef: 'Service Provider',
+        header: 'Service Provider',
+        total: false,
+        width: "200px"
+      },
+      {
+        columnDef: 'Service Performed',
+        header: 'Service Performed',
+        total: false,
+        width: "200px"
+      },
+      {
+        columnDef: 'Category',
+        header: 'Category',
+        total: false,
+        width: "100px"
+      },
+      {
+        columnDef: 'Service Type',
+        header: 'Service Type',
+        total: false,
+        width: "100px"
+      },
+      {
+        columnDef: 'Part Replaced',
+        header: 'Part Replaced',
+        total: false,
+        width: "100px"
+      },
+      {
+        columnDef: 'Labour Description',
+        header: 'Labour Description',
+        total: false,
+        width: "100px"
+      },
+      {
+        columnDef: 'Lbr Hrs',
+        header: 'Lbr Hrs (Hrs)',
+        total: true,
+        width: "100px"
+      },
+      {
+        columnDef: 'Part Cost',
+        header: 'Part Cost (₹)',
+        total: true,
+        width: "100px"
+      },
+      {
+        columnDef: 'Labour Cost',
+        header: 'Labour Cost (₹)',
+        total: true,
+        width: "100px"
+      },
+      {
+        columnDef: 'Total Cost',
+        header: 'Total Cost (₹)',
+        total: true,
+        width: "100px"
+      },
+
+    ];
+    return columnArray;
+
+  }
+
+  getFilterString(activeFilters: any, externalActiveFilters: any, reportName: string) {
+    let filterString = '';
+    let activeFiltersArray: any = [];
+    if (this.externalActiveFilters && this.externalActiveFilters.length > 0) {
+      activeFiltersArray = [...externalActiveFilters];
+    }
+    if (activeFilters && activeFilters.length > 0) {
+      activeFiltersArray = [...activeFilters];
+    }
+    console.log('activeFiltersArray', activeFiltersArray);
+    if (activeFiltersArray && activeFiltersArray.length > 0) {
+      filterString = activeFiltersArray.map((item: any) => {
+        //For Fuel Summary Fuel station filter
+        if (item.column === 'Fuel Station') {
+          let fuelstation = this.fuelStationList.find((res: any) => res.id === item.values[0])?.vendorName ?? '';
+          return `${item.column}- ${fuelstation}`;
+        }
+        //For Fuel Summary Payment Mode filter
+        if (item.column === 'Payment Mode') {
+          let paymentMode = this.getPaymentMode(item.values[0]);
+          return `${item.column}- ${paymentMode}`;
+        }
+        else {
+          return `${item.column}- ${item.values.join(' and ')}`
+        }
+      }).join(' and ');
+      filterString = `${reportName} For ${filterString}`;
+
+    }
+    return filterString;
+  }
+
+  createServiceItemRegister(element: any) {
+    console.log("service", element);
+    const serviceArray: any = [];
+
+    element.map(async (data: any) => {
+      data &&
+        data.serviceList &&
+        data.serviceList.forEach(async (service: any) => {
+          const serviceDateTime = new Date(data.serviceDate.seconds * 1000).toLocaleDateString('en-GB');
+          const serviceDate = new Date(this.normalizeDate(this.parseDate(serviceDateTime)));
+          console.log(this.categoryItems);
+
+          let item = this.categoryItems?.find((x: any) => x.id === service.desc);
+          console.log(service.desc, item);
+
+          const servicePerformed = item ? `${item.itemName}` : service.desc;
+          console.log('servicePerformed', servicePerformed);
+
+          const categoryItem = this.categoryItems?.find((item: any) => item.id === service.desc);
+          const categoryFault = this.faultData?.find((item: any) => item.id === service.desc);
+          const cat = this.categoryData.find((item: any) =>
+            (categoryItem && item.id === categoryItem.categoryId) ||
+            (categoryFault && item.id === categoryFault.issueType)
+          );
+          // console.log("filter Category ", cat, item.id);
+          const category = cat ? cat.categoryName : '-';
+          const serviceType = service?.itemType;
+          const partReplaced = service.partDetails?.map((part: any) => part.partName).join(', ') || '-';
+
+          let totalLabourHours = 0;
+          let totalLabourCost = 0;
+          let totalTaxPercentage = 0;
+          let totalLabourAmount = 0;
+          let taxPercentage = 0;
+          let taxAmount = 0;
+
+          const labourDescriptions: any = [];
+          service.labourDetails.forEach((labour: any) => {
+            totalLabourHours += labour.estimationTime || 0;
+            totalLabourCost += labour.labourCost || 0;
+            totalTaxPercentage += labour.taxPer || 0;
+            labourDescriptions.push(labour.jobName || '-');
+          });
+
+          let partCost = service.partDetails.reduce(
+            (total: any, part: any) => total + this.getFormatedAmount(part.cost || 0),
+            0
+          ) ?? 0;
+
+          taxPercentage = this.getFormatedAmount(totalTaxPercentage ?? 0);
+          taxAmount = taxPercentage ? (this.getFormatedAmount(totalLabourCost) * taxPercentage / 100) : 0;
+          totalLabourCost = taxAmount + totalLabourCost;
+
+          const combinedLabourDesc = labourDescriptions.join(', ') || '-';
+
+          if (
+            (totalLabourCost != 0 || this.getFormatedAmount(service.total ?? 0) != 0 || this.getFormatedAmount(partCost ?? 0) != 0)
+          ) {
+            serviceArray.push({
+              'Ref No': data.refId ?? '',
+              'serviceDate': serviceDateTime,// show date formated string 
+              serviceDateField: serviceDate,    //for sorting datewise 
+              'Vehicle No': data['Vehicle No'] ?? '',
+              'Service Provider': data['Service Provider'] ?? '',
+              'Service Performed': servicePerformed ?? '',
+              Category: category ?? '',
+              'Service Type': serviceType ?? '',
+              'Part Replaced': partReplaced ?? '',
+              'Labour Description': combinedLabourDesc ?? '',
+              'Lbr Hrs': this.getFormatedAmount(totalLabourHours ?? 0),
+              'Part Cost': this.getFormatedAmount(partCost ?? 0),
+              'Labour Cost': this.getFormatedAmount(totalLabourCost ?? 0),
+              'Total Cost': this.getFormatedAmount(service.total ?? 0)
+            });
+          }
+        });
+    });
+
+
+    serviceArray.sort((a: any, b: any) => {
+
+      const dateA = new Date(a.serviceDateField);
+      const dateB = new Date(b.serviceDateField);
+
+
+      if (isNaN(dateA.getTime())) {
+        // console.log(`Invalid date format for serviceDate: ${a.serviceDateField}`);
+        return 1;
+      }
+      else {
+        //console.log(`valid date format for serviceDate: ${a.serviceDateField}`);
+      }
+
+      if (isNaN(dateB.getTime())) {
+        //  console.log(`Invalid date format for serviceDate: ${b.serviceDateField}`);
+        return -1;
+      }
+      else {
+        //console.log(`valid date format for serviceDate: ${b.serviceDateField}`);
+      }
+
+
+      if (dateA > dateB) {
+        return -1;
+      }
+      if (dateA < dateB) {
+        return 1;
+      }
+      return 0;
+    });
+
+    console.log(serviceArray);
+    //remove SeriveDateField 
+    return serviceArray?.map((obj: any) => {
+      const { serviceDateField, ...rest } = obj;
+      return rest ? rest : [];
+    });
+  }
+
+
+  getFuelRegisterReport(selectedModuleName: any, collectionName: any, fuelReportData: any) {
+    const data = fuelReportData;
+    const dataArray: any = [];
+
+    if (data && data.itemList && data.itemList.length > 0) {
+      data.itemList.forEach((item: any, index: number) => {
+        dataArray.push({
+          'id': data.id + '-' + index,//get itemlist fuelentry id with index to check unique records
+          'fuelEntryId': data.id,
+          'referenceDate': data.referenceDate ?? '',
+          'vehicleId': data.formType === 'vehicle' ? data.vehicleValue : item.vehicleNo ?? '',
+          'fuelDate': item.fuelDate,
+          'fuelTime': item.fuelTime,
+          'fuelStationId': data.formType === 'vehicle' ? item.fuelStation : data.fuelValue ?? '',
+          'receiptNumber': item.receiptNumber ?? '',
+          'fuelQty': this.getFormatedAmount(item.fuelQty ?? 0),
+          'fuelRate': this.getFormatedAmount(item.fuelRate ?? 0),
+          'fuelAmount': this.getFormatedAmount(item.fuelAmount ?? 0),
+          'paymentMode': item.paymentMode ?? '',
+          'driverId': data.formType === 'vehicle' ? data.driverValue : item.driverName ?? '',
+
+        });
+      });
+
+      dataArray.sort((a: any, b: any) => {
+        const formatedDateA = new Date(a.fuelDate.seconds * 1000).toLocaleDateString('en-GB');
+        const formatedDateB = new Date(b.fuelDate.seconds * 1000).toLocaleDateString('en-GB');
+        const dateA = new Date(this.normalizeDate(this.parseDate(formatedDateA)));
+        const dateB = new Date(this.normalizeDate(this.parseDate(formatedDateB)));
+
+        if (isNaN(dateA.getTime())) {
+          // console.log(`Invalid date format for serviceDate: ${a.serviceDateField}`);
+          return 1;
+        }
+
+
+        if (isNaN(dateB.getTime())) {
+          //  console.log(`Invalid date format for serviceDate: ${b.serviceDateField}`);
+          return -1;
+        }
+
+
+
+        if (dateA > dateB) {
+          return -1;
+        }
+        if (dateA < dateB) {
+          return 1;
+        }
+        return 0;
+      });
+    }
+
+    console.log(dataArray);
+    return dataArray;
+
+  }
+
+  getStockInwardRegister(selectedModuleName: any, collectionName: any, stockInwardData: any) {
+    const data = stockInwardData;
+    const dataArray: any = [];
+
+    console.log("this.employeeDetails", this.employeeDetails);
+    console.log("this.vendorMastereData", this.vendorMastereData);
+    console.log("this.locationMastereData", this.locationMastereData);
+
+    if (data && data.parts && data.parts.length > 0) {
+      data.parts.forEach((item: any, index: number) => {
+        const supplierName = this.vendorMastereData.find((vendor: any) => vendor.id === data.supplierName)?.vendorName ?? '';
+        const receivingWarehouse = this.locationMastereData.find((warehouse: any) => warehouse.id === data.warehouse)?.locationName ?? '';
+        const receivedBy = this.employeeDetails.find((emp: any) => emp.id === data.receivedBy)?.name ?? '';
+        dataArray.push({
+          // 'id': data.id + '-' + index,//get itemlist fuelentry id with index to check unique records
+          // 'stockInwardId': data.id,
+          'refId': data.refId,
+          'id': data.id,
+          'inwardDate': data.inwardDate ?? '',
+          'inwardType': data.inwardType ?? '',
+          'supplierName': supplierName ?? '',
+          'warehouse': receivingWarehouse ?? '',
+          'receivedBy': receivedBy ?? '',
+          'qtyReceived': item.qtyReceived ?? '',
+          'totalValue': item.totalValue ?? '',
+        });
+      });
+
+      dataArray.sort((a: any, b: any) => {
+        const formatedDateA = new Date(a?.inwardDate?.seconds * 1000).toLocaleDateString('en-GB');
+        const formatedDateB = new Date(b?.inwardDate?.seconds * 1000).toLocaleDateString('en-GB');
+        const dateA = new Date(this.normalizeDate(this.parseDate(formatedDateA)));
+        const dateB = new Date(this.normalizeDate(this.parseDate(formatedDateB)));
+
+        if (isNaN(dateA.getTime())) {
+          // console.log(`Invalid date format for serviceDate: ${a.serviceDateField}`);
+          return 1;
+        }
+
+
+        if (isNaN(dateB.getTime())) {
+          //  console.log(`Invalid date format for serviceDate: ${b.serviceDateField}`);
+          return -1;
+        }
+
+
+
+        if (dateA > dateB) {
+          return -1;
+        }
+        if (dateA < dateB) {
+          return 1;
+        }
+        return 0;
+      });
+    }
+
+    console.log(dataArray);
+    return dataArray;
+  }
+
+  getStockOutwardRegister(selectedModuleName: any, collectionName: any, stockOutwardData: any) {
+    const data = stockOutwardData;
+    const dataArray: any = [];
+
+    console.log("this.availableStockData", this.availableStockData);
+    console.log("this.stockInwardData", this.stockInwardData);
+    console.log("this.employeeDetails", this.employeeDetails);
+    console.log("this.vendorMastereData", this.vendorMastereData);
+    console.log("this.locationMastereData", this.locationMastereData);
+
+    if (data && data.parts && data.parts.length > 0) {
+      data.parts.forEach((item: any, index: number) => {
+        const destinationWarehouse = this.locationMastereData.find((warehouse: any) => warehouse.id === data?.destinationWarehouse)?.locationName ?? '';
+        const receivingWarehouse = this.locationMastereData.find((warehouse: any) => warehouse.id === data?.warehouse)?.locationName ?? '';
+        const issuedBy = this.employeeDetails.find((emp: any) => emp.id === data?.issuedBy)?.name ?? '';
+        const availableStock = this.availableStockData.find((data: any) => data?.id === item?.sid);
+        const partName = this.partData.find((part: any) => part.id === availableStock?.part)?.partName ?? '';
+        const makeName = this.partMake.find((make: any) => make.id === availableStock?.make)?.value ?? '';
+        const modelName = this.partModel.find((model: any) => model.id === availableStock?.model)?.value ?? '';
+        let latestUnitPrice = 0;
+        for (let i = this.stockInwardData?.length - 1; i >= 0; i--) {
+          const data = this.stockInwardData?.[i];
+          const matchedPart = data.parts?.find((p: any) => p.sid === item.sid);
+          if (matchedPart) {
+            latestUnitPrice = matchedPart.unitPrice;
+            break;
+          }
+        }
+        const itemTotal = (item.issuedQty || 0) * (latestUnitPrice || 0);
+        console.log("itemTotal", itemTotal)
+        console.log("latestUnitPrice", latestUnitPrice)
+
+        dataArray.push({
+          refId: data.refId ?? '',
+          outwardDate: data.outwardDate ?? '',
+          outwardType: data.outwardType ?? '',
+          id: data.id ?? '',
+          destinationWarehouse: destinationWarehouse,
+          warehouse: receivingWarehouse,
+          part: partName,
+          make: makeName,
+          model: modelName,
+          issuedQty: item.issuedQty ?? 0,
+          unitPrice: latestUnitPrice ?? 0,
+          totalCost: itemTotal ?? 0,
+          conditionOfStock: item.conditionOfStock ?? '',
+          partSerialNumber: item.partSerialNumber ?? '',
+          issuedBy: issuedBy,
+          remarks: data.remarks ?? '',
+        });
+      });
+
+      dataArray.sort((a: any, b: any) => {
+        const formatedDateA = new Date(a?.inwardDate?.seconds * 1000).toLocaleDateString('en-GB');
+        const formatedDateB = new Date(b?.inwardDate?.seconds * 1000).toLocaleDateString('en-GB');
+        const dateA = new Date(this.normalizeDate(this.parseDate(formatedDateA)));
+        const dateB = new Date(this.normalizeDate(this.parseDate(formatedDateB)));
+
+        if (isNaN(dateA.getTime())) {
+          // console.log(`Invalid date format for serviceDate: ${a.serviceDateField}`);
+          return 1;
+        }
+
+
+        if (isNaN(dateB.getTime())) {
+          //  console.log(`Invalid date format for serviceDate: ${b.serviceDateField}`);
+          return -1;
+        }
+
+
+
+        if (dateA > dateB) {
+          return -1;
+        }
+        if (dateA < dateB) {
+          return 1;
+        }
+        return 0;
+      });
+    }
+
+    console.log(dataArray);
+    return dataArray;
+  }
+
+  getStockInwardRegisterDeatiled(selectedModuleName: any, collectionName: any, stockInwardData: any) {
+    const data = stockInwardData;
+    const dataArray: any = [];
+
+    console.log("this.employeeDetails", this.employeeDetails);
+    console.log("this.vendorMastereData", this.vendorMastereData);
+    console.log("this.locationMastereData", this.locationMastereData);
+
+    if (data && data.parts && data.parts.length > 0) {
+      data.parts.forEach((item: any, index: number) => {
+        const supplierName = this.vendorMastereData.find((vendor: any) => vendor.id === data?.supplierName)?.vendorName ?? '';
+        const sourceWarehouse = this.locationMastereData.find((warehouse: any) => warehouse.id === data?.sourceWarehouse)?.locationName ?? '';
+        const receivingWarehouse = this.locationMastereData.find((warehouse: any) => warehouse.id === data?.warehouse)?.locationName ?? '';
+        const receivedBy = this.employeeDetails.find((emp: any) => emp.id === data?.receivedBy)?.name ?? '';
+        const partName = this.partData.find((part: any) => part.id === item?.partId)?.partName ?? '';
+        const makeName = this.partMake.find((make: any) => make.id === item?.makeId)?.value ?? '';
+        const modelName = this.partModel.find((model: any) => model.id === item?.modelId)?.value ?? '';
+
+        dataArray.push({
+          refId: data.refId ?? '',
+          id: data.id ?? '',
+          inwardDate: data.inwardDate ?? '',
+          inwardType: data.inwardType ?? '',
+          supplierName: supplierName,
+          partyRefNumber: data.partyRefNumber ?? '',
+          partyRefDate: data.partyRefDate ?? '',
+          linkStockOEI: data.linkStockOEI ?? '',
+          sourceWarehouse: sourceWarehouse,
+          warehouse: receivingWarehouse,
+          part: partName ?? '',
+          make: makeName ?? '',
+          model: modelName ?? '',
+          qtyReceived: item.qtyReceived ?? '',
+          unitPrice: item.unitPrice ?? '',
+          totalValue: item.totalValue ?? '',
+          conditionOfStock: item.conditionOfStock ?? '',
+          partNumber: item.partNumber ?? '',
+          inWarranty: item.inWarranty ?? '',
+          warrantyPeriod: item.warrantyPeriod ?? '',
+          warrantyStartDate: item.warrantyStartDate ?? '',
+          warrantyExpiryDate: item.warrantyExpiryDate ?? '',
+          partSerialNumber: item.partSerialNumber ?? '',
+          faultyPartReplace: item.faultyPartReplace ?? '',
+          receivedBy: receivedBy,
+          remarks: item.remarks ?? ''
+        });
+      });
+
+      dataArray.sort((a: any, b: any) => {
+        const formatedDateA = new Date(a?.inwardDate?.seconds * 1000).toLocaleDateString('en-GB');
+        const formatedDateB = new Date(b?.inwardDate?.seconds * 1000).toLocaleDateString('en-GB');
+        const dateA = new Date(this.normalizeDate(this.parseDate(formatedDateA)));
+        const dateB = new Date(this.normalizeDate(this.parseDate(formatedDateB)));
+
+        if (isNaN(dateA.getTime())) {
+          // console.log(`Invalid date format for serviceDate: ${a.serviceDateField}`);
+          return 1;
+        }
+
+
+        if (isNaN(dateB.getTime())) {
+          //  console.log(`Invalid date format for serviceDate: ${b.serviceDateField}`);
+          return -1;
+        }
+
+
+
+        if (dateA > dateB) {
+          return -1;
+        }
+        if (dateA < dateB) {
+          return 1;
+        }
+        return 0;
+      });
+    }
+
+    console.log(dataArray);
+    return dataArray;
+  }
+
+  async getWarehousewiseStockMovementReport(selectedModuleName: any, collectionName: any, stockOutwardData: any, startDate: any, endDate: any) {
+    const data = this.availableStockData;
+    console.log("availableStockData",this.availableStockData);    
+    const dataArray: any = [];
+    let unitOfMeasurementData = await firstValueFrom(this.backendService.getCollection('unitOfMeasurement'));
+    const start = this.normalizeDate(this.parseDate(startDate));
+    const end = this.normalizeDate(this.parseDate(endDate));
+    console.log("startDate", start);
+    console.log("endDate", end);
+    const stockInwardData = this.stockInwardData.filter((item: any) => {
+      if (!item['inwardDate']) {
+        return false;
+      }
+      const itemDate = this.convertToDate(item['inwardDate']);
+      const date = this.normalizeDate(itemDate);
+      console.log("Date:", date);
+      return date >= start && date <= end;
+    });
+
+    if (data && data?.length > 0) {
+      data.forEach((item: any, index: number) => {
+        const part = this?.partData?.find((part: any) => part.id === item?.part) ?? '';
+        const makeName = this?.partMake?.find((make: any) => make.id === item?.make)?.value ?? '';
+        const modelName = this?.partModel?.find((model: any) => model.id === item?.model)?.value ?? '';
+        const uomName = unitOfMeasurementData?.find((uom: any) => uom.id === part?.uomId)?.['value'] ?? '';
+        let inwardQty = 0;
+        stockInwardData.forEach((inwardItem: any) => {
+          const matchedPart = inwardItem?.parts?.find((p: any) => p?.sid === item?.id);
+          if (matchedPart) {
+            inwardQty += matchedPart?.qtyReceived ?? 0;
+          }
+        })
+
+        let outwardQty = 0;
+        stockOutwardData.forEach((outwardItem: any) => {
+          const matchedPart = outwardItem?.parts?.find((p: any) => p?.sid === item?.id);
+          if (matchedPart) {
+            outwardQty += matchedPart?.issuedQty ?? 0;
+          }
+        })
+
+        let netMovement = inwardQty - outwardQty;
+        let closingStock = (item.receivedQty + inwardQty) - outwardQty;
+
+        dataArray.push({
+          id: item?.id,
+          part: part?.partName,
+          make: makeName,
+          model: modelName,
+          openingStock: item.receivedQty + " " + uomName,
+          inwardQty: inwardQty + " " + uomName,
+          outwardQty: outwardQty + " " + uomName,
+          netMovement: netMovement + " " + uomName,
+          closingStock: closingStock + " " + uomName,
+          warehouse : item.warehouseId
+          // openingStock: item.receivedQty,
+          // inwardQty: inwardQty,
+          // outwardQty: outwardQty,
+          // netMovement: netMovement,
+          // closingStock: closingStock
+        });
+      });
+    }
+
+    console.log("dataArray", dataArray);
+    return dataArray;
+  }
+
+  // Fuel Summary Report Function
+  getFuelSummaryReport(selectedModuleName: any, collectionName: any, data: any) {
+    let fuelReportData = data;
+
+    // Apply external filters
+    if (this.externalActiveFilters && this.externalActiveFilters.length > 0) {
+      fuelReportData.itemList = fuelReportData?.itemList.filter((item: any) => {
+        let isMatch = true; // Initialize to true, we'll set it to false if a condition fails
+
+        // Apply all filters
+        this.externalActiveFilters.forEach((filter: any) => {
+          const { column, values } = filter;
+
+          // Check conditions for each filter
+          if (column === 'Payment Mode' && !values.includes(item?.paymentMode)) isMatch = false;
+          if (column === 'Fuel Station' && fuelReportData.formType === 'vehicle' && !values.includes(item.fuelStation)) isMatch = false;
+          if (column === 'Fuel Station' && fuelReportData.formType !== 'vehicle' && !values.includes(fuelReportData.fuelValue)) isMatch = false;
+        });
+
+        return isMatch; // Only include item if all filters pass
+      });
+    }
+
+    // Map filtered data with a unique ID for each item
+    const dataArray = fuelReportData.itemList?.map((item: any) => ({
+      vehicleId: fuelReportData.formType === 'vehicle' ? fuelReportData.vehicleValue : item.vehicleNo ?? '',
+      fuelQty: this.getFormatedAmount(item.fuelQty ?? 0),
+      fuelAmount: this.getFormatedAmount(item.fuelAmount ?? 0),
+
+    })) || [];
+
+    // Group by vehicleId and summarize, and add unique ID to each grouped entry
+    const groupedData = dataArray.reduce((acc: any, curr: any) => {
+      const vehicleId = curr.vehicleId;
+      if (!acc[vehicleId]) {
+        acc[vehicleId] = {
+          vehicleId,
+          totalFuelQty: 0,
+          totalFuelAmount: 0,
+          refuelCount: 0,
+          id: vehicleId,
+        };
+      }
+      acc[vehicleId].totalFuelQty += this.getFormatedAmount(curr.fuelQty);
+      acc[vehicleId].totalFuelAmount += this.getFormatedAmount(curr.fuelAmount);
+      acc[vehicleId].refuelCount++;
+      return acc;
+    }, {});
+
+    // Return summarized data with unique IDs for each grouped entry
+    return Object.values(groupedData);
+  }
+
+
+
+
+  getFormatedAmount(amount: any) {
+    return amount % 1 === 0 ? parseFloat(amount) : parseFloat(amount.toFixed(2));
+  }
+
+
+
+  printPdf(data: any, startDate: any, endDate: any) {
+    let filteredData: any = [];
+    let columnConfig: any = [];
+    let templateName = '';
+    let vehicle: any = []; let filterString = '';
+    let showTotal: boolean = true;
+    showTotal = this.getShowTotalFlag(this.selectedModuleName);
+
+
+    if (this.selectedModuleName === 'Maintenance Register') {
+      columnConfig = this.getColumnConfig();
+      filteredData = this.createServiceItemRegister(data);
+      showTotal = true;
+    }
+
+    else if (this.selectedModuleName === 'Document Expiration Report'
+      || this.selectedModuleName === 'Document Renewal Cost Analysis' ||
+      this.selectedModuleName === 'Renewal Frequency Analysis Report'
+      || this.selectedModuleName === 'Maintenance Cost Report' ||
+      this.selectedModuleName === 'Maintenance Summary Report' ||
+      this.selectedModuleName === 'Trip Cost Analysis Report') {
+      filteredData = data
+    }
+    else if (this.selectedModuleName === 'Stock Inward Register' || this.selectedModuleName === 'Stock Outward Register' || this.selectedModuleName === 'Stock Inward Register (Detailed)' || this.selectedModuleName === 'Stock Balance Report' || this.selectedModuleName === 'Warehouse-wise Stock Movement Report') {
+      showTotal = true;
+      filteredData = data
+      const columns = this.moduleList.find(
+        (res: any) => res.name == this.selectedModuleName
+      );
+      console.log('columns 3310', columns);
+      if (columns) {
+        columnConfig = columns?.allColumns.filter((res: any) =>
+          this.selectedColumns?.includes(res?.columnDef)
+        );
+        console.log("columnConfig", columnConfig);
+      }
+      const i = this.moduleList?.findIndex(
+        (res: any) => res.name == this.selectedModuleName
+      );
+      console.log("i 3320", i);
+      let columnDefinitions = this.moduleList[
+        i
+      ]?.allColumns.reduce<ColumnDefinitions>(
+        (acc, col) => {
+          acc[col.columnDef] = col;
+          return acc;
+        },
+        {} as ColumnDefinitions // Ensure the initial value is of type ColumnDefinitions
+      );
+      console.log("columnDefinitions", columnDefinitions);
+
+
+      filteredData = data?.map((obj: any) => {
+        const newObj: any = {};
+        this.selectedColumns?.forEach((column: string) => {
+          if (columnDefinitions[column]) {
+            newObj[column] = columnDefinitions[column]?.cell(obj);
+          }
+        });
+        return newObj;
+      });
+    }
+    else {
+      // this.selectedModuleName === 'Stock Inward Register' ||
+      filteredData = data
+      const columns = this.moduleList.find(
+        (res: any) => res.name == this.selectedModuleName
+      );
+      console.log('columns 3310', columns);
+      if (columns) {
+        columnConfig = columns?.allColumns.filter((res: any) =>
+          this.selectedColumns?.includes(res?.columnDef)
+        );
+        console.log("columnConfig", columnConfig);
+      }
+      const i = this.moduleList?.findIndex(
+        (res: any) => res.name == this.selectedModuleName
+      );
+      console.log("i 3320", i);
+      let columnDefinitions = this.moduleList[
+        i
+      ]?.allColumns.reduce<ColumnDefinitions>(
+        (acc, col) => {
+          acc[col.columnDef] = col;
+          return acc;
+        },
+        {} as ColumnDefinitions // Ensure the initial value is of type ColumnDefinitions
+      );
+      console.log("columnDefinitions", columnDefinitions);
+
+
+      filteredData = data?.map((obj: any) => {
+        const newObj: any = {};
+        this.selectedColumns?.forEach((column: string) => {
+          if (columnDefinitions[column]) {
+            newObj[column] = columnDefinitions[column]?.cell(obj);
+          }
+        });
+        return newObj;
+      });
+
+
+    }
+    console.log("this.companyDetails", this.companyDetails);
+    const company = this.companyDetails?.[0] ?? [];
+    filterString = this.getFilterString(this.activeFilters, this.externalActiveFilters, this.reportName);
+    const obj: any = {
+      // data: filteredData,
+      columns: columnConfig,
+      name: this.reportName,
+      description: this.reportDes,
+      header: this.reportName,
+      footer: this.reportFooter,
+      layout: 'landscape',
+      companyName: company?.companyName ?? '',
+      companyLogo: company?.companyLogo ?? '',
+      tempalate: this.templateName ?? '',
+      duration: {
+        startDate: startDate,
+        endDate: endDate,
+      },
+      filterString: filterString ?? '',
+      showTotal: showTotal,
+      preparedBy: localStorage.getItem('loginUserName') != "undefined" ? localStorage.getItem('loginUserName') : '',
+      Timeframe: this.getFinancialYear()
+    };
+
+    if (this.groupbyColumn) {
+      const groupByDynamicKey = (filteredData: any[], key: string) => {
+        return filteredData.reduce((acc, item) => {
+          const groupKey = item[key];
+          if (!acc[groupKey]) {
+            acc[groupKey] = [];
+          }
+          acc[groupKey].push(item);
+          return acc;
+        }, {});
+      };
+      const groupedByModel = groupByDynamicKey(
+        filteredData,
+        this.groupbyColumn
+      );
+      const dynamicArrays = Object.keys(groupedByModel).map(key => ({
+        key,
+        data: groupedByModel[key],
+      }));
+      console.log('groupedByModel', groupedByModel);
+      console.log('dynamicArrays', dynamicArrays);
+      obj['groupBy'] = this.groupbyColumn;
+      obj['data'] = dynamicArrays;
+    } else {
+      obj['data'] = filteredData;
+    }
+    if (
+      this.activeFilters &&
+      this.activeFilters.length
+    ) {
+      obj['filter'] = this.activeFilters;
+    }
+    console.log('obj', obj);
+    this.reportNewService.exportAsPDF(obj).subscribe({
+      next: data => {
+        console.log('data----->', data);
+        const dataArray: any = Object.values(data.data);
+        try {
+          const uint8Array = new Uint8Array(dataArray);
+          const blob = new Blob([uint8Array], {
+            type: 'application/pdf',
+          });
+          const url = window.URL.createObjectURL(blob);
+          window.open(url, '_blank');
+          const a = document.createElement('a');
+          a.href = url;
+          // a.download = `${this.reportName}.pdf`;
+
+          a.style.display = 'none';
+          document.body.appendChild(a);
+          //a.click();
+          setTimeout(() => {
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+          }, 0);
+        } catch (error) {
+          console.error('Error generating PDF:', error);
+        }
+      },
+      error: error => {
+        console.log('this error form server message', error);
+      },
+    });
+  }
+
+
+  applyActiveFilters(data: any) {
+    let selectedFilter = 'and';
+    let filterPredicate = (data: any, filter: string) => {
+      const filters = JSON.parse(filter) as {
+        column: string;
+        values: string[];
+      }[];
+
+      if (selectedFilter == 'or') {
+        return filters.some(filterItem => {
+          const { column, values } = filterItem;
+          return values.some(value =>
+            data[column]?.toLowerCase().includes(value.trim().toLowerCase())
+          );
+        });
+      } else {
+        for (const filterItem of filters) {
+          const { column, values } = filterItem;
+          let found = false;
+
+          for (const value of values) {
+            if (
+              data[column]?.toLowerCase().includes(value.trim().toLowerCase())
+            ) {
+              found = true;
+              break;
+            }
+          }
+          if (!found) {
+            return false;
+          }
+        }
+      }
+
+      // If all filters pass, return true (AND operation)
+      return true;
+    };
+    data = data?.filter((item: any) => {
+      return filterPredicate(item, JSON.stringify(this.activeFilters))
+    }
+
+    )
+    return data ?? [];
+
+  }
+  getFinancialYear(): string {
+    let currentDate: Date = new Date()
+    const year = currentDate.getFullYear();
+    const startYear = currentDate.getMonth() < 3 ? year - 1 : year; // Starts from April
+    const endYear = startYear + 1;
+    return `${startYear}-${endYear}`;
+  }
+
+  getPaymentMode(data: any) {
+    switch (data) {
+      case 'cash':
+        return 'Cash';
+      case 'card':
+        return 'Card';
+      case 'credit':
+        return 'Credit';
+      case 'upi':
+        return 'UPI';
+      case 'netBanking':
+        return 'Net Banking';
+      default:
+        return this.petroCards.find((e: any) => e.id === data)?.cardName;
+    }
+  }
+
+
+
+  numberWithCommas(x: any) {
+    const indianCurrencyFormatter = new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+    const formattedValue = indianCurrencyFormatter.format(x);
+    return formattedValue.replace('.00', '');
+  }
+
+  getShowTotalFlag(selectedModuleName: any) {
+    let showTotalFlag = false;
+    if (selectedModuleName === 'Fuel Register' || selectedModuleName === 'Fuel Summary'
+      || selectedModuleName === 'Document Renewal Register' || selectedModuleName === 'Trip Summary') {
+      showTotalFlag = true;
+    }
+    return showTotalFlag;
+  }
+
+  //get total distance travelled
+  getTripTotalDistanceTravelled(startOdometerReading: any, endOdometerReading: any): number {
+    let totalDistancetravlled = 0;
+    let startOdometerReadingValue = 0;
+    let endOdometerReadingValue = 0;
+    let totalDistancetravlledValue = '';
+    startOdometerReadingValue = startOdometerReading ?? 0;
+    endOdometerReadingValue = endOdometerReading ?? 0;
+    if (!startOdometerReadingValue || !endOdometerReadingValue) {
+      return 0;
+    }
+    totalDistancetravlled = endOdometerReadingValue - startOdometerReadingValue;
+
+    return totalDistancetravlled;
+  }
+
+  getTripDuration(element: any) {
+    let startDate = '', endDate = '', startTime = '', endTime = '';
+    startDate = element.startDate ?? '';
+    endDate = element.endDate ?? '';
+    startTime = element.startTime ?? '';
+    endTime = element.endTime ?? '';
+    if (!startDate || !startTime || !endDate || !endTime) {
+      return '';
+    }
+
+    const startDateTime = element.startDate.toDate();
+    const [startHour, startMinute] = startTime.split(':').map(Number);
+    startDateTime.setHours(startHour, startMinute, 0, 0);
+
+    const endDateTime = element.endDate.toDate();
+    const [endHour, endMinute] = endTime.split(':').map(Number);
+    endDateTime.setHours(endHour, endMinute, 0, 0);
+
+    console.log('dates', startDateTime, endDateTime);
+    let daydiff = endDateTime.getTime() - startDateTime.getTime();
+    const hrs = Math.floor(daydiff / (1000 * 60 * 60));
+
+    return hrs;
+    // `${hrs} hr${hrs >1?'s':''}`;
+  }
+
+  getDateTimeForTrip(Date: any, Time: any) {
+    if (!Date || !Time) {
+      return '';
+    }
+    const DateTime = Date.toDate();
+    const [Hour, Minute] = Time.split(':').map(Number);
+    DateTime.setHours(Hour, Minute, 0, 0);
+
+    return `${DateTime.toLocaleDateString()} ${DateTime.toLocaleTimeString([],
+      { hour: '2-digit', minute: '2-digit', hour12: true })}`;
+  }
+
+
+  getDataFromCollection(collectionName: any) {
+    return this.backendService.getCollection(collectionName)
+  }
+
+}
+
+
+
+
+
+
+
+export enum ExportOption {
+  CSV,
+  PDF,
+}
+
+export interface Filter {
+  values: string[];
+  column: string;
+}
+
+export interface ModuleConfig {
+  name: string;
+  collectionName: string;
+  selectedColumns: string[];
+  allColumns: ColumnDefinition[];
+}
+
+export interface ReportData {
+  name: string;
+  collectionName: string;
+  data: any;
+}
+
+export interface ColumnDefinition {
+  columnDef: string;
+  header: string;
+  cell: (element: any) => string | number | Date;
+  sortable?: boolean;
+  filterable?: boolean;
+  width?: string;
+  total?: boolean;
+}
+
+export interface ColumnDefinitions {
+  [key: string]: ColumnDefinition;
+}
+
+export const REPORT_COLLECTION_NAME = 'customReport';
+export const SystemReport_Collection = 'systemReports';

@@ -1,0 +1,528 @@
+import {
+  ChangeDetectorRef,
+  Component,
+  ElementRef,
+  Inject,
+  ViewChild,
+} from '@angular/core';
+import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import {
+  MAT_DIALOG_DATA,
+  MatDialog,
+  MatDialogRef,
+} from '@angular/material/dialog';
+import { LocationMasterService } from '../../location-master/location-master.service';
+import { VendorMasterService } from '../../vendor-master/vendor-master.service';
+import { MatSelectChange } from '@angular/material/select';
+import { EmployeeMasterService } from '../../employee-master/employee-master.service';
+import { PartMasterService } from '../../part-master/part-master.service';
+import { MY_FORMATS } from '../../employee-master/employee-master.component';
+import {
+  MomentDateAdapter,
+  MAT_MOMENT_DATE_ADAPTER_OPTIONS,
+} from '@angular/material-moment-adapter';
+import {
+  MAT_DATE_LOCALE,
+  MAT_DATE_FORMATS,
+  DateAdapter,
+} from '@angular/material/core';
+import { MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
+import { AuthService } from 'src/app/shared/services/auth.service';
+import * as moment from 'moment';
+
+@Component({
+  selector: 'app-issue-status',
+  templateUrl: './issue-status.component.html',
+  styleUrls: ['./issue-status.component.scss'],
+  providers: [
+    {
+      provide: DateAdapter,
+      useClass: MomentDateAdapter,
+      deps: [MAT_DATE_LOCALE, MAT_MOMENT_DATE_ADAPTER_OPTIONS],
+    },
+    { provide: MAT_DATE_FORMATS, useValue: MY_FORMATS },
+  ],
+})
+export class IssueStatusComponent {
+  @ViewChild('autoInput1') autoInput1: ElementRef;
+  @ViewChild('autoInput2') autoInput2: ElementRef;
+  action: any;
+  assignStatusForm: FormGroup;
+  awaitingApprovalForm: FormGroup;
+  awaitingPartForm: FormGroup;
+  inprogressForm: FormGroup;
+  reslovedForm: FormGroup;
+  closedForm: FormGroup;
+  tempEmpList: any = [];
+  empEmpList: any = [];
+  // empData: any = [];
+  serviceData: any = [];
+  partData: any = [];
+  vendorData: any = [];
+  maintenanceData: any;
+  serviceProvider: any;
+  isDropdownClosed = false;
+  currentUser: any = 'qU9porQEhUh6H90OBzt276dH1iI2';
+  constructor(
+    public cdRef: ChangeDetectorRef,
+    private fb: FormBuilder,
+    public dialogRef: MatDialogRef<IssueStatusComponent>,
+    public empMasterService: EmployeeMasterService,
+    public partMasterService: PartMasterService,
+    public locationMasterService: LocationMasterService,
+    public vendorMasterService: VendorMasterService,
+    public dialog: MatDialog,
+    public authService: AuthService,
+    @Inject(MAT_DIALOG_DATA) public data: any
+  ) {
+    console.log('data get in model', data);
+    this.empMasterService.getAllEmployeeMaster().subscribe(async data => {
+      this.tempEmpList = await data;
+      this.empEmpList = this.tempEmpList.filter((data: any) => data.type == "employee")
+      // this.empData = this.tempEmpList.filter((data: any) => data.type == "employee")
+      console.log("this.empEmpList", this.empEmpList);
+
+
+      const userId = this.authService.userSubject.getValue()?.uid;
+      console.log("this.empEmpList", this.empEmpList);
+      let filterData = this.empEmpList.filter((data: any) => data.uid == userId)
+      console.log("filterData", filterData);
+
+      if (filterData.length > 0) {
+        console.log("filterData[0].name", filterData[0].name);
+
+        // this.assignStatusForm.controls['assignedBy'].setValue(filterData[0].id)
+        this.assignStatusForm.controls['assignedBy'].setValue(filterData[0].id)
+      }
+    });
+    this.maintenanceData = this.data && this.data?.maintenanceData;
+
+
+
+    this.getAssignData();
+    this.getPartData();
+    this.getVendorData();
+    this.action = data.action;
+  }
+
+  // eslint-disable-next-line @angular-eslint/use-lifecycle-interface
+  ngOnInit() {
+
+
+    this.assignStatusForm = this.fb.group({
+      assignTo: [
+        (this.data && this.data?.content && this.data?.content.assignTo) ??
+        null,
+        Validators.compose([Validators.required]),
+      ],
+      assignedBy: [
+        (this.data && this.data?.content && this.data?.content.assignedBy) ??
+        null,
+        Validators.required,
+      ],
+      assignedDate: [
+        (this.data && this.data?.content && this.data?.content.assignedDate) ??
+        new Date(),
+        Validators.compose([Validators.required]),
+      ],
+      assignedTime: [
+        (this.data && this.data?.content && this.data?.content.assignedTime) ?? this.getCurrentTime(),
+        Validators.compose([]),
+      ],
+      etcDate: [
+        (this.data && this.data?.content && this.data?.content.etcDate) ?? null,
+        Validators.compose(null),
+      ],
+      contactPersons: [
+        (this.data &&
+          this.data?.content &&
+          this.data?.content.contactPersons) ??
+        null,
+        Validators.compose(null),
+      ],
+      mobile: [
+        (this.data && this.data?.content && this.data?.content.mobile) ?? null,
+        Validators.compose(null),
+      ],
+    });
+    this.awaitingApprovalForm = this.fb.group({
+      approvalFrom: [
+        (this.data && this.data?.content && this.data?.content.approvalFrom) ??
+        null,
+        Validators.compose(null),
+      ],
+      approvalDate: [
+        (this.data && this.data?.content && this.data?.content?.approvalDate) ??
+        new Date(),
+        Validators.compose([Validators.required]),
+      ],
+      estimatedCost: [
+        (this.data && this.data?.content && this.data?.content.estimatedCost) ??
+        null,
+        Validators.compose(null),
+      ],
+      notes: [
+        (this.data && this.data?.content && this.data?.content.notes) ?? null,
+        Validators.compose(null),
+      ],
+    });
+    this.awaitingPartForm = this.fb.group({
+      partName: [
+        (this.data && this.data?.content && this.data?.content.partName) ??
+        null,
+        Validators.compose(null),
+      ],
+      vendorName: [
+        (this.data && this.data?.content && this.data?.content.vendorName) ??
+        null,
+        Validators.compose(null),
+      ],
+      expectedDate: [
+        (this.data && this.data?.content && this.data?.content?.expectedDate) ??
+        new Date(),
+        Validators.compose([Validators.required]),
+      ],
+      notes: [
+        (this.data && this.data?.content && this.data?.content.notes) ?? null,
+        Validators.compose(null),
+      ],
+    });
+    this.inprogressForm = this.fb.group({
+      expectedDate: [
+        (this.data && this.data?.content && this.data?.content?.expectedDate) ??
+        new Date(),
+        Validators.compose([Validators.required]),
+      ],
+      notes: [
+        (this.data && this.data?.content && this.data?.content.notes) ?? null,
+        Validators.compose(null),
+      ],
+    });
+    this.reslovedForm = this.fb.group({
+      against: [
+        (this.data && this.data?.content && this.data?.content.against) ?? null,
+        Validators.compose([Validators.required]),
+      ],
+      notes: [
+        (this.data && this.data?.content && this.data?.content.notes) ?? null,
+        Validators.compose(null),
+      ],
+      resolvedDate: [
+        (this.data && this.data?.content && this.data?.content?.resolvedDate) ??
+        new Date(),
+        Validators.compose([Validators.required]),
+      ],
+    });
+    this.closedForm = this.fb.group({
+      date: [
+        (this.data && this.data?.content && this.data?.content?.date) ??
+        new Date(),
+        Validators.compose([Validators.required]),
+      ],
+      closedBy: [
+        (this.data && this.data?.content && this.data?.content.closedBy) ??
+        null,
+        Validators.compose([Validators.required]),
+      ],
+      reason: [
+        (this.data && this.data?.content && this.data?.content.reason) ?? null,
+        Validators.compose(null),
+      ],
+      notes: [
+        (this.data && this.data?.content && this.data?.content.notes) ?? null,
+        Validators.compose(null),
+      ],
+    });
+
+
+    if (this.assignStatusForm) {
+      const assignTo = this.assignStatusForm.get('assignTo')
+      const assignedBy = this.assignStatusForm.get('assignedBy')
+      // const 
+
+      if (assignTo) {
+        assignTo.valueChanges.subscribe(item => {
+          this.serviceData = this.filterOptions(this.data.serviceData, item, 'assignTo')
+        })
+      }
+      if (assignedBy) {
+        assignedBy.valueChanges.subscribe(item => {
+          this.empEmpList = this.filterOptions(this.data.empData, item, 'assignedBy')
+        })
+      }
+
+    }
+  }
+
+  filterOptions(options: any[], value: string, control: string): any[] {
+    // console.log("options", options);
+    // console.log("value", value);
+    // console.log("control", control);
+    const filterValue = value ? value?.toLowerCase() : null;
+
+    // Check if value is null and control is 'model'
+    // if (value === null && control === 'model') {
+    //   console.log("copyModels", options);
+    //   return this.copyModels;
+    // }
+    if (value === null || value === '' || value === undefined) {
+      return options;
+    }
+
+    console.log("filterValue", filterValue);
+
+    if (control === 'assignTo') {
+      return options.filter((option: { [x: string]: string; }) =>
+        option['vendorName']?.toLowerCase()?.includes(filterValue!.toLowerCase()) || option['locationName']?.toLowerCase()?.includes(filterValue!.toLowerCase())
+      );
+    }
+    if (control === 'assignedBy') {
+      return options.filter((option: { [x: string]: string; }) =>
+        option['name']?.toLowerCase()?.includes(filterValue!.toLowerCase())
+      );
+    }
+
+    if (control === 'location') {
+      return options.filter((option: { [x: string]: string; }) =>
+        option['locationName']?.toLowerCase()?.includes(filterValue!.toLowerCase())
+      );
+    }
+
+    if (control === 'model') {
+      console.log("inside modle", options);
+      return options.filter(option =>
+        option['value']?.toLowerCase()?.includes(filterValue) // Ensure filterValue is also normalized
+      );
+    }
+    if (control === 'insuranceProviders') {
+      return options.filter((option: { [x: string]: string; }) =>
+        option['value']?.toLowerCase()?.includes(filterValue!.toLowerCase())
+      );
+    }
+    if (control === 'financeProvider') {
+      return options.filter((option: { [x: string]: string; }) =>
+        option['value']?.toLowerCase()?.includes(filterValue!.toLowerCase())
+      );
+    }
+    else return [];
+  }
+
+  getCurrentTime() {
+    const now = new Date(new Date().toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
+    const hours = now.getHours() % 12 || 12;
+    const minutes = String(now.getMinutes()).padStart(2, '0');
+    return `${String(hours).padStart(2, '0')}:${minutes} ${now.getHours() >= 12 ? 'PM' : 'AM'}`;
+  };
+
+
+
+  ngAfterViewInit() {
+    if (this?.data?.serviceData) {
+      // console.log("this?.data?.serviceData", this?.data?.serviceData);
+      // console.log("this.data.content.assignTo", this.data.content.assignTo);
+
+      let filterData = this.data.serviceData.filter((item: any) => item.id === this.data.content.assignTo)
+      console.log("filterData assignTo", filterData);
+      this.assignStatusForm?.controls['assignTo']?.setValue(filterData[0]?.vendorName)
+    }
+    if (this?.data?.empData) {
+      // console.log("this?.data?.serviceData", this?.data?.serviceData);
+      // console.log("this.data.content.assignTo", this.data.content.assignTo);
+
+      let filterData = this.data.empData.find((item: any) => item.id === this.data.content.assignedBy)
+      console.log("filterData assignedBy", filterData);
+      this.assignStatusForm?.controls['assignedBy']?.setValue(filterData?.name)
+
+
+      let empName = this.data.empData.find((item: any) => item.id === this.data.content.approvalFrom)
+      console.log("filterData approvalFrom", empName);
+      this.awaitingApprovalForm?.controls['approvalFrom']?.setValue(empName?.name)
+    }
+    if (this?.data?.empData) {
+      // console.log("this?.data?.serviceData", this?.data?.serviceData);
+      // console.log("this.data.content.assignTo", this.data.content.assignTo);
+
+
+    }
+    if (this.data.value == "Assign") {
+      // this.assignStatusForm.patchValue(this.data.content)
+      // let empName = this.empEmpList.find((emp: any) => emp.id === this.data.content.assignedBy)
+      // console.log("empName", empName);
+      // console.log("this.data.content.assignedBy", this.data.content.assignedBy);
+
+      // this.assignStatusForm?.controls['assignedBy']?.setValue(empName?.name)
+
+      // let assignTo = this.assignStatusForm.controls['assignTo'].value
+      // let assignToValue = this.serviceData.find((item: any) => item.id === assignTo)
+      // this.assignStatusForm.controls['assignTo'].setValue(assignToValue?.vendorName)
+    }
+  }
+
+  selectAllText(control: string) {
+    if (control === 'autoInput1') this.autoInput1.nativeElement.select();
+    if (control === 'autoInput2') this.autoInput2.nativeElement.select();
+  }
+
+  onOptionSelected(event: MatAutocompleteSelectedEvent): void {
+    const tempValue = event.option.value;
+    console.log("tempValue", tempValue);
+    console.log("serviceData", this.serviceData);
+    let serviceFilterData = this.serviceData.find((data: any) => data.id == tempValue)
+    console.log("serviceFilterData", serviceFilterData);
+    const serviceProvider = serviceFilterData?.vendorName || serviceFilterData?.locationName
+    // this.assignStatusForm.controls['assignTo'].setValue(serviceProvider)
+    this.assignStatusForm.controls['contactPersons'].setValue(serviceFilterData?.contactPerson)
+    this.assignStatusForm.controls['mobile'].setValue(serviceFilterData?.primaryContactNumber)
+    // this.assignStatusForm.patchValue({ assignTo: tempValue });
+  }
+
+  onOptionSelectedBy(event: MatAutocompleteSelectedEvent): void {
+    const tempValue = event.option.value;
+    console.log("tempValue", tempValue);
+    this.assignStatusForm.patchValue({ assignedBy: tempValue });
+  }
+
+  // getUserValue(id: any): any {
+  //   const userId = this.authService.userSubject.getValue()?.uid;
+  //   console.log("this.tempEmpList",this.tempEmpList);
+  //   console.log("his.currentUser",userId);
+  //   // const user = id ?? this.currentUser;
+  //   // let matchEmp: any | undefined;
+  //   // if (this.tempEmpList) {
+  //   //   matchEmp = this.tempEmpList.find(
+  //   //     (tempEmp: any) => tempEmp?.uid === user
+  //   //   );
+  //   // }
+  //   // return matchEmp ? matchEmp.name : null;
+  // }
+
+  async getAssignData() {
+    const data1 = await this.locationMasterService.getGarageLocationMaster(
+      'Garage'
+    );
+    const data2 = await this.vendorMasterService.getServiceCenterVendorMaster(
+      'serviceCenter'
+    );
+    const tempArray = [...data1, ...data2];
+    this.serviceData = tempArray.sort((a: any, b: any) =>
+      (a.locationName || a.vendorName)
+        .toUpperCase()
+        .localeCompare((b.locationName || b.vendorName).toUpperCase())
+    );
+    this.serviceProvider = this.serviceData.filter((x: any) => {
+      return this.maintenanceData.some((y: any) => y.serviceProvider === x.id)
+        ? x
+        : null;
+    });
+
+    console.log("this.serviceProvider", this.serviceProvider);
+    // this.assignStatusForm.controls['serviceProvider'].setValue(this.serviceProvider.vendorName || this.serviceProvider.locationName)
+
+
+    this.cdRef.detectChanges();
+  }
+
+  onDropdownClosed() {
+    this.isDropdownClosed = true;
+  }
+
+  getServiceProvider(issueId: any, flag: any) {
+    const item = this.serviceData.find((x: any) => x.id === issueId);
+    if (flag === 'title') return (item && item.vendorName) ?? item.locationName;
+    else return item && item.vendorName ? 'Service Center' : 'Garage';
+  }
+
+  getPartData() {
+    this.partMasterService.getAllPartMaterialMaster().subscribe(async data => {
+      const newData = this.data.data ? this.data.data : [];
+      if (newData && newData.length)
+        data = data.filter(
+          (x: any) => !newData.some((y: any) => y.id === x.id)
+        );
+      this.partData = await data;
+    });
+  }
+
+  getVendorData() {
+    this.vendorMasterService.getAllVendorMaster("Active").subscribe(async data => {
+      this.vendorData = await data;
+    });
+  }
+
+  onServiceProviderChange(event: MatSelectChange) {
+    console.log('event', event);
+    if (event && event.value) {
+      const foundElement = this.serviceData.find(
+        (element: any) => element.id === event.value
+      );
+      if (foundElement.locationName) {
+        this.assignStatusForm.patchValue({
+          mobile: foundElement.primaryContactNumber,
+        });
+        this.assignStatusForm.patchValue({
+          contactPersons: null,
+        });
+      } else {
+        this.assignStatusForm.patchValue({
+          mobile: foundElement.primaryContactNumber,
+        });
+        this.assignStatusForm.patchValue({
+          contactPersons: foundElement.contactPerson,
+        });
+      }
+    }
+  }
+
+  close(status?: string) {
+    this.dialogRef.close(status);
+  }
+
+  submitForm(form: any) {
+    console.log('form', form);
+    // const assignToValue = this.assignStatusForm.controls['assignTo'].value
+    if (form.assignTo) {
+
+      const assignToValue = form.assignTo
+      let serviceFilterData = this.serviceData.filter((item: any) =>
+        item.vendorName === assignToValue || item.locationName === assignToValue
+      );
+      console.log('assignToValue', serviceFilterData[0]?.id)
+      // this.assignStatusForm.controls['assignTo'].setValue(serviceFilterData[0]?.id)
+      // this.assignStatusForm.controls['assignTo'].setValue(serviceFilterData[0]?.id)
+      form['assignTo'] = serviceFilterData[0]?.id
+    }
+    if (form.assignedBy) {
+
+      const assignedByValue = form.assignedBy
+      let serviceFilterData = this.empEmpList.filter((item: any) =>
+        item.name === assignedByValue
+      );
+      console.log('assignedByValue', serviceFilterData[0]?.id)
+      // this.assignStatusForm.controls['assignTo'].setValue(serviceFilterData[0]?.id)
+      // this.assignStatusForm.controls['assignTo'].setValue(serviceFilterData[0]?.id)
+      form['assignedBy'] = serviceFilterData[0]?.id
+    }
+
+    if (form?.approvalFrom) {
+      console.log("tempEmpList", this.tempEmpList);
+      console.log("approvalFrom", form?.approvalFrom);
+
+      const approvalFrom = form?.approvalFrom
+      let serviceFilterData = this.tempEmpList.filter((item: any) =>
+        item.name === approvalFrom
+      );
+      console.log('approvalFrom', serviceFilterData[0]?.id)
+      // this.assignStatusForm.controls['assignTo'].setValue(serviceFilterData[0]?.id)
+      // this.assignStatusForm.controls['assignTo'].setValue(serviceFilterData[0]?.id)
+      form['approvalFrom'] = serviceFilterData ? serviceFilterData[0]?.id : null;
+    }
+
+    if (form?.assignedDate) {
+      if (moment.isMoment(form.assignedDate)) {
+        form.assignedDate = form.assignedDate.toDate();
+      }
+    }
+
+    this.dialogRef.close(form);
+  }
+}

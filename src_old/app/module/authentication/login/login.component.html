@@ -1,0 +1,44 @@
+<div fxLayout="column" fxLayoutAlign="center center">
+  <mat-card>
+    <mat-card-title>Login</mat-card-title>
+    <mat-card-content>
+      <form #loginForm>
+        <!-- <mat-form-field>
+                    <input matInput placeholder="Email" [(ngModel)]="email" name="email">
+                </mat-form-field> -->
+        <!-- <mat-form-field>
+                    <input matInput placeholder="Password" [(ngModel)]="password" name="password" type="password">
+                </mat-form-field> -->
+        <!-- <button mat-raised-button color="primary" (click)="loginWithEmail()">Login with Email</button> -->
+        <hr />
+        <mat-form-field>
+          <input
+            matInput
+            placeholder="Mobile Number"
+            [(ngModel)]="phoneNumber"
+            name="phoneNumber" />
+        </mat-form-field>
+        <button
+          id="sign-in-button"
+          mat-raised-button
+          color="primary"
+          (click)="loginWithMobile()">
+          Send OTP
+        </button>
+        <mat-form-field>
+          <input
+            matInput
+            placeholder="OTP"
+            [(ngModel)]="verificationCode"
+            name="verificationCode" />
+        </mat-form-field>
+        <button mat-raised-button color="primary" (click)="verifyMobileOTP()">
+          Verify OTP
+        </button>
+        <hr />
+        <!-- <button mat-raised-button color="primary" (click)="loginWithGoogle()">Login with Google</button>
+                <button mat-raised-button color="primary" (click)="loginWithFacebook()">Login with Facebook</button> -->
+      </form>
+    </mat-card-content>
+  </mat-card>
+</div>

@@ -1,0 +1,142 @@
+<mat-card class="mb-25 tagus-card employe-list-wrapper">
+  <mat-card-header>
+    <div class="d-flex align-items-center flex-column w-100">
+      <div class="employe-list-content w-100">
+        <form class="search-box position-relative me-15 d-block employ-master-serch-box employe-flex-fill">
+          <input matInput type="text" class="input-search d-block" placeholder="Search here.." name="searchValue"
+            [(ngModel)]="searchValue" (keyup)="applySearch()" />
+          <button type="submit"><i class="ri-search-line"></i></button>
+        </form>
+        <div class="header-btn-gap">
+          <div class="employe-btn-group">
+            <div class="column-selection">
+              <button class="employe-list-btn" mat-fab [matMenuTriggerFor]="columns_menu">
+                <mat-icon>settings</mat-icon>
+              </button>
+              <mat-menu #columns_menu="matMenu" class="column-selection">
+                <h5 class="p-5">
+                  Columns
+                  <button mat-icon-button matTooltip="Reset Default" type="button" (click)="restoreDefaultColumns()">
+                    <i class="ri-refresh-line"></i>
+                  </button>
+                </h5>
+                <mat-divider></mat-divider>
+                <button mat-menu-item *ngFor="let column of columnConfigs"
+                  (click)="selectColumn($event, column.columnDef)">
+                  <mat-icon color="{{
+                      displayedColumns.includes(column.columnDef)
+                        ? 'primary'
+                        : ''
+                    }}">{{
+                    displayedColumns.includes(column.columnDef)
+                    ? 'check_box'
+                    : 'check_box_outline_blank'
+                    }}</mat-icon>{{ column.header }}
+                </button>
+              </mat-menu>
+            </div>
+            <button class="employe-list-btn" mat-fab (click)="toggleColumnFiltering()">
+              <mat-icon>filter_list</mat-icon>
+            </button>
+            <button class="employe-list-btn" [disabled]="!getAccessRole?.all && !getAccessRole?.canExport" mat-fab
+              (click)="exportAsExcel()">
+              <mat-icon>description</mat-icon>
+            </button>
+            <button class="employe-list-btn" mat-fab [disabled]="!getAccessRole?.all && !getAccessRole?.canExport"
+              (click)="exportAsPDF()">
+              <mat-icon>picture_as_pdf</mat-icon>
+            </button>
+            <button class="employe-list-btn" mat-fab (click)="openActivityLog('200ms', '100ms', 'vehicleIssueEntry')">
+              <span class="material-symbols-outlined">manage_search</span>
+            </button>
+          </div>
+          <div class="d-flex align-items-center employe-create-btn">
+            <a mat-flat-button [disabled]="!getAccessRole?.all && !getAccessRole?.canAdd"
+              class="default-btn tagus small text-nowrap" (click)="openCreateFormDialog('200ms', '100ms')">
+              <i class="ri-add-fill"></i> Create New
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="d-flex align-items-center w-100" *ngIf="activeFilters.length > 0">
+        <mat-chip-listbox>
+          <button mat-fab extended (click)="resetFilters()">
+            <mat-icon>clear_all</mat-icon>
+            Clear Filters
+          </button>
+          <ng-container *ngFor="let filter of activeFilters">
+            <ng-container *ngFor="let value of filter.values">
+              <mat-chip (removed)="removeFilter(filter.column, value)">
+                {{ filter.column }}: {{ value }}
+                <mat-icon matChipRemove>cancel</mat-icon>
+              </mat-chip>
+            </ng-container>
+          </ng-container>
+        </mat-chip-listbox>
+      </div>
+    </div>
+  </mat-card-header>
+  <mat-card-content>
+    <div class="mat-elevation-z8 tagus-mat-table">
+      <table mat-table #dataTable [dataSource]="dataSource" matSort cdkDropList cdkDropListOrientation="horizontal"
+        (cdkDropListDropped)="drop($event)">
+        <!-- Data Columns -->
+        <ng-container *ngFor="let column of columnConfigs" [matColumnDef]="column.columnDef">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header [disabled]="!column.sortable">
+            <div class="header-cell-container">
+              <ng-container *ngIf="columnFilteringEnabled && column.filterable">
+                <div class="filter-container d-flex flex-column">
+                  {{ column.header }}
+                  <input id="filterInput_{{ column.columnDef }}" class="filter-input" matInput
+                    (click)="$event.stopPropagation()" (keyup)="applyFilterOnEnter($event, column.columnDef)"
+                    (keydown.enter)="$event.stopPropagation()" placeholder="Filter" />
+                </div>
+              </ng-container>
+              <ng-container *ngIf="!columnFilteringEnabled || !column.filterable">
+                {{ column.header }}
+              </ng-container>
+            </div>
+          </th>
+          <td mat-cell *matCellDef="let element">
+            {{
+            column.cell(element) !== 'undefined' &&
+            column.cell(element) !== 'null'
+            ? column.cell(element)
+            : '-'
+            }}
+          </td>
+        </ng-container>
+
+        <!-- Action Column -->
+        <ng-container matColumnDef="action" stickyEnd>
+          <th mat-header-cell *matHeaderCellDef aria-label="row actions">
+            &nbsp;
+          </th>
+          <td mat-cell *matCellDef="let element">
+            <button matTooltip="View" type="button" [disabled]="!getAccessRole?.all && !getAccessRole?.canView"
+              class="bg-transparent border-none position-relative"
+              (click)="openViewFormDialog(element.id, element.refId)">
+              <i class="ri-eye-line"></i>
+            </button>
+            <button matTooltip="Edit" type="button" [disabled]="!getAccessRole?.all && !getAccessRole?.canEdit"
+              class="bg-transparent border-none position-relative"
+              (click)="openEditFormDialog('200ms', '100ms', element.id)">
+              <i class="ri-edit-line"></i>
+            </button>
+            <button matTooltip="Remove" type="button" [disabled]="!getAccessRole?.all && !getAccessRole?.canDelete"
+              class="bg-transparent border-none position-relative"
+              (click)="deleteRecord(element.id, element.selectedVehicle)">
+              <i class="ri-delete-bin-line"></i>
+            </button>
+            <!-- </mat-menu> -->
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+      </table>
+      <mat-paginator [pageSizeOptions]="[10, 15, 20]" showFirstLastButtons>
+      </mat-paginator>
+    </div>
+  </mat-card-content>
+</mat-card>

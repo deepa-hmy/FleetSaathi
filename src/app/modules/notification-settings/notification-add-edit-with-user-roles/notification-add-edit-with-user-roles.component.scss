@@ -1,0 +1,14 @@
+.center-align {
+    display: flex;
+    align-items: center;
+    // justify-content: center;
+}
+
+.user-select-container {
+    display: flex;
+    /* Enable flexbox layout */
+    align-items: center;
+    /* Align content vertically */
+    justify-content: center;
+    /* Align content horizontally */
+}

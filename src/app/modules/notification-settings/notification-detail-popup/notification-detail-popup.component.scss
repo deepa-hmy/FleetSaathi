@@ -1,0 +1,21 @@
+// Define a mixin to set padding to 0 for all sides
+@mixin padding-zero {
+    padding: 0 !important;
+}
+
+// Apply the mixin to all child elements and nested elements of .parent-selector
+::ng-deep .padding-zero {
+    >* {
+        @include padding-zero;
+    }
+
+    >* {
+        & * {
+            @include padding-zero;
+        }
+    }
+}
+
+// ::ng-deep button {
+//     @include padding-zero;
+// }

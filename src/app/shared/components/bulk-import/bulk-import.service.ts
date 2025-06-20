@@ -1,0 +1,1723 @@
+import { inject, Injectable } from '@angular/core';
+import { collection, doc, DocumentData, documentId, DocumentReference, Firestore, getDocs, query, Timestamp, updateDoc, where } from '@angular/fire/firestore';
+import { Observable,  firstValueFrom, map } from 'rxjs';
+import { BackendService } from 'src/app/shared/services/backend.service';
+import { ToasterService } from 'src/app/shared/services/toaster.service';
+import { UserRolesAssociation } from '../../interfaces/user-roles-association';
+import { VehicleRegisterService } from 'src/app/modules/vehicle-register/vehicle-register.service';
+import { VehicleTypeMasterService } from 'src/app/modules/vehicle-type-master/vehicle-type-master.service';
+import { LocationMasterService } from 'src/app/modules/location-master/location-master.service';
+import { VehicleMaster } from '../../interfaces/vehicle-master';
+import { VendorMasterService } from 'src/app/modules/vendor-master/vendor-master.service';
+import { EmployeeMasterService } from 'src/app/modules/employee-master/employee-master.service';
+import { number } from 'echarts';
+import { TyreSizeService } from 'src/app/modules/tyre/tyre-size/tyre-size.service';
+import { TyreEntryService } from 'src/app/modules/tyre/tyre-entry/tyre-entry.service';
+export interface ValidationConfig {
+  fieldName?: string;
+  fieldType?: any;
+  required?: boolean;
+  staticDropdown?: boolean;
+  dataType?: string;
+  saveAsId?: boolean;
+  pattern?: any;
+  condition?: any;
+  maxLength?: any;
+}
+
+export interface ValidationsConfig {
+  vehicleMasterValidations: {
+    [key: string]: ValidationConfig;
+  };
+}
+
+@Injectable({
+  providedIn: 'root'
+})
+
+export class BulkImportService {
+validationRules$: Observable<DocumentData[]>;
+private documents$: Observable<any[]>;
+vehicleClassForImport$: Observable<DocumentData[]>;
+cityStateListsForImport$:Observable<DocumentData[]>;
+vehicleMake:any=[];
+vehicleModel:any=[];
+vehicleTypeMaster:any[];
+vehicleCategories:any=[];
+loactionMaster:any=[];
+vehicleMasterData:any=[];
+ownershipTypes = [
+  { value: 'OWNED', viewValue: 'Owned' },
+  { value: 'ATTACHED', viewValue: 'Attached' },
+  { value: 'RENTED', viewValue: 'Rented' },
+];
+tyreLoationType=[ 
+  {value:'Vehicle',viewValue:'vehicle'},
+  {value:'Warehouse',viewValue:'Warehouse'}
+]
+
+tyreConstruction=[ 
+  {value:'Radial',viewValue:'radial'},
+  {value:'Bias',viewValue:'bias'}
+]
+
+  
+
+  issueAuths: any = [];
+  classOptions: any = [];
+  vendorServices: any = [];
+  cityStateLists: any = [];
+  driverData: any = [];
+  empData: any = [];
+  bodyTypes: any = [];
+  engineTypes: any = [];
+  fuelTypes: any = [];
+  transmissionTypes: any = [];
+  axleConfigurations: any = [];
+  tyreSizes: any = [];
+  emissionStandards: any = []; 
+  vendorMasterData:any=[];
+  tyreEntryData:any=[];
+  filteredLoactionMaster:any=[];
+  tyreModals: any = []
+  tyreBrands: any = [];
+
+  constructor(
+    private backendService: BackendService,
+    private toasterService: ToasterService,
+    public vehicleService: VehicleRegisterService,
+    public employeeMasterService: EmployeeMasterService,
+    public vtmService: VehicleTypeMasterService,
+    private tyreSizeService: TyreSizeService,
+    private vendorMasterService: VendorMasterService,
+    private locationMasterService: LocationMasterService,
+    private tyreEntryService:TyreEntryService,
+  ) {
+
+  }
+  getValidation(pageName: string) {
+    this.validationRules$ = this.backendService.getRootCollection(pageName);
+    return this.validationRules$;
+
+  }
+
+  async Initialize() {
+
+    try {
+      const [
+        vehicleMakes,
+        vehicleModels,
+        bodyTypes,
+        engineTypes,
+        emissionStandards,
+        transmissionTypes,
+        fuelTypes,
+        axleConfigurations,
+        tyreSizes,
+        vehicleTypeMaster,
+        vehicleCategories,
+        filteredLoactionMaster,
+        vehicleMasterData,
+        vendorServices,
+        vendorMasterData,
+        cityStateLists,
+        driverData,
+        classOption,
+        issueAuths,
+        empData,
+        tyreEntryData,
+        locationMasterData,
+        tyreBrands,
+        tyreModals
+       
+      ] =
+        await Promise.all([
+          firstValueFrom(this.vtmService.vehicleMakes$),
+          firstValueFrom(this.vtmService.vehicleModels$),
+          firstValueFrom(this.vtmService.bodyTypes$),
+          firstValueFrom(this.vtmService.engineTypes$),
+          firstValueFrom(this.vtmService.emissionStandards$),
+          firstValueFrom(this.vtmService.transmissionTypes$),
+          firstValueFrom(this.vtmService.fuelTypes$),
+          firstValueFrom(this.vtmService.axleConfigurations$),
+          firstValueFrom(this.tyreSizeService.getAllTyreSize()),
+          firstValueFrom(this.vtmService.getAllVehicleTypeMaster()),
+          firstValueFrom(this.vehicleService.getVehicleCategories()),
+          firstValueFrom(this.locationMasterService.getFilteredLocationMaster('Active')),
+          firstValueFrom(this.backendService?.getAllVehicleMasterOfLoggedInUser()),
+          firstValueFrom(this.vendorMasterService?.getVendorServices()),
+          firstValueFrom(this.vendorMasterService?.getAllVendorMaster("both")),
+          firstValueFrom(this.getCityStateLists()),
+          firstValueFrom(this.employeeMasterService?.getAllEmployeeMaster(undefined, "driver")),
+          firstValueFrom(this.getVehicleClassForImport()),
+          firstValueFrom(this.employeeMasterService.employeeIssueAuthority$),
+          firstValueFrom(this.employeeMasterService?.getAllEmployeeMaster(undefined, "employee")),
+          firstValueFrom(this.tyreEntryService.getAllTyreEntry()),
+          firstValueFrom(this.locationMasterService.getAllLocationMaster('Active')),
+          firstValueFrom(this.tyreEntryService?.getTyreBrands()),
+          firstValueFrom(this.tyreEntryService?.getModelsFromTyreEntry()),
+      
+
+        ]);
+      this.vehicleMake = vehicleMakes;
+      this.vehicleModel = vehicleModels;
+      this.bodyTypes = bodyTypes;
+      this.engineTypes = engineTypes;
+      this.emissionStandards = emissionStandards;
+	     this.transmissionTypes = transmissionTypes ; 
+      this.fuelTypes = fuelTypes;     
+      this.axleConfigurations = axleConfigurations
+      this.vehicleTypeMaster = vehicleTypeMaster;
+      this.vehicleCategories = vehicleCategories;
+      this.filteredLoactionMaster = filteredLoactionMaster;
+      this.vehicleMasterData = vehicleMasterData
+      this.vendorMasterData = vendorMasterData
+      this.vendorServices = vendorServices
+      this.cityStateLists = cityStateLists
+	   this.driverData = driverData
+      this.classOptions = classOption
+      this.issueAuths = issueAuths
+      this.empData = empData ;   
+      this.tyreSizes = tyreSizes;
+      this.tyreEntryData=tyreEntryData;
+      this.loactionMaster = locationMasterData; 
+      this.tyreBrands = tyreBrands
+      this.tyreModals = tyreModals
+  
+          
+
+    } catch (error) {
+      console.error('Error during initialization:', error);
+    }
+  }
+
+
+
+  getVehicleClassForImport() {
+   return this.vehicleClassForImport$ = this.backendService.getCollection('vehicleClass');
+   
+  }
+
+  getCityStateLists() {
+    return this.cityStateListsForImport$ = this.backendService
+      .getCollection('cityStateLists')
+      
+    
+
+
+  }
+  
+
+
+  async saveDataAsPerPageName(pageName: any, data: any) {
+    let collectionName = "";
+    let allSuccess = true;
+    const savePromises: Promise<boolean>[] = [];
+    const modelUpdates: { collection: string, id: string, data: any }[] = [];
+  
+    for (const row of data) {
+      let importData = { ...row };
+      let activityObj: any = {};
+  
+      switch (pageName) {
+        case 'vehicleMaster':
+          collectionName = 'vehicleMaster';
+          importData['status'] = importData['status'] ?? 'Active';
+          importData['vehicleStatus'] = importData['vehicleStatus'] ?? 'Idle';
+          importData['vehicleImg'] = "assets/img/vehicleImage.jpg";
+          importData['ownershipType'] = importData['ownershipType']?.toString().toUpperCase();
+          importData['numberPlate'] = importData['numberPlate']?.replace(/\s/g, '')?.toString().toUpperCase();
+          importData['axleConfiguration'] = importData['axleConfiguration']?.toString().toLowerCase()?? null;
+          importData['financeEndDate'] = importData['financeEndDate'] ? this.convertToTimestamp(importData['financeEndDate']):null;
+          importData['financeStartDate'] = importData['financeStartDate'] ? this.convertToTimestamp(importData['financeStartDate']):null;
+          importData['installmentDate'] = importData['installmentDate'] ? this.convertToTimestamp(importData['installmentDate']):null;
+          importData['policyEndDate'] = importData['policyEndDate']?this.convertToTimestamp(importData['policyEndDate']):null;
+          importData['policyStartDate'] = importData['policyStartDate']?this.convertToTimestamp(importData['policyStartDate']):null;
+          importData['registrationDate'] = importData['registrationDate']?this.convertToTimestamp(importData['registrationDate']):null;
+          importData['registrationEndDate'] = importData['registrationEndDate']?this.convertToTimestamp(importData['registrationEndDate']):null;
+               
+          const vehicleMasterData = this.getVehicleTypeMaster(importData['makeListId'], importData['modelListId']);
+          if (vehicleMasterData) {
+            importData['vehicleTypeMaster'] = vehicleMasterData.id ?? null;
+            importData['vehicleTypeMasterCategory'] = this.getValueById(vehicleMasterData.categoryId, 'vehicleCategory');
+          }
+  
+          activityObj = {
+            module: 'master',
+            page: 'vehicleMaster',
+            action: 'create',
+            title: importData.numberPlate,
+          };
+          break;
+  
+        case 'vendorMaster':
+          collectionName = 'vendorMaster';
+          importData['status'] = importData['status'] ?? 'Active';
+          importData['vendorName'] = importData['vendorName']?.toString().toUpperCase();        
+          activityObj = {
+            module: 'master',
+            page: 'vendorMaster',
+            action: 'create',
+            title: importData.vendorName,
+          };
+          break;
+  
+        case 'employeeMaster':
+          collectionName = 'employeeMaster';
+          importData['status'] = importData['status'] ?? 'Active';
+          importData['name'] = importData['employeeName']?.toString().trim().toUpperCase();
+          importData['employeeCode'] = importData['employeeCode']?.toString().trim().toUpperCase();
+          importData['differentAddress'] = importData['differentAddress'] ?? false;
+          importData['type'] = 'employee';
+          importData['birthDate'] = importData['birthDate']?this.convertToTimestamp(importData['birthDate']):null;
+          importData['joinDate'] = importData['joinDate']?this.convertToTimestamp(importData['joinDate']):null;
+          importData['profileImg'] = "../assets/img/user/anonymous.png";
+          importData['city1'] = importData['city1']?.toString().toUpperCase().trim();
+          importData['state1'] = importData['state1']?.toString().toUpperCase().trim();
+          importData['city2'] = importData['city2']?.toString().toUpperCase().trim();
+          importData['state2'] = importData['state2']?.toString().toUpperCase().trim();
+          if (importData['differentAddress'] === true) {
+            importData['city2'] = importData['city1']?.toString().toUpperCase().trim();
+            importData['state2'] = importData['state1']?.toString().toUpperCase().trim();
+            importData['correspondenceAddress'] = importData['permanentAddress'];
+            importData['pincode1'] = importData['pincode2'];
+          }
+  
+          activityObj = {
+            module: 'master',
+            page: 'employeeMaster',
+            action: 'create',
+            title: importData.name,
+          };
+          break;
+  
+        case 'driverMaster':
+          collectionName = 'employeeMaster';
+          importData['status'] = importData['status'] ?? 'Active';
+          importData['name'] = importData['driverName']?.toString().trim().toUpperCase();
+          importData['employeeCode'] = importData['employeeCode']?.toString().toUpperCase();
+          importData['differentAddress'] = importData['differentAddress'] ?? false;
+          importData['type'] = 'driver';         
+          importData['birthDate'] =importData['birthDate']? this.convertToTimestamp(importData['birthDate']):null;
+          importData['joinDate'] = importData['joinDate']?this.convertToTimestamp(importData['joinDate']):null;
+          importData['validTill'] = importData['validTill']?this.convertToTimestamp(importData['validTill']):null;
+          importData['issueDate'] = importData['issueDate']?this.convertToTimestamp(importData['issueDate']):null;
+          importData['profileImg'] = "../assets/img/user/anonymous.png";  
+          importData['city1'] = importData['city1']?.toString().toUpperCase().trim();
+          importData['state1'] = importData['state1']?.toString().toUpperCase().trim();
+          importData['city2'] = importData['city2']?.toString().toUpperCase().trim();
+          importData['state2'] = importData['state2']?.toString().toUpperCase().trim();
+          if (importData['differentAddress'] === true) {
+            importData['city2'] = importData['city1']?.toString().toUpperCase().trim();
+            importData['state2'] = importData['state1']?.toString().toUpperCase().trim();
+            importData['correspondenceAddress'] = importData['permanentAddress'];
+            importData['pincode1'] = importData['pincode2'];
+          }
+  
+          activityObj = {
+            module: 'master',
+            page: 'employeeMaster',
+            action: 'create',
+            title: importData.name,
+          };
+          break;
+  
+        case 'vehicleTypeMaster':
+          collectionName = 'vehicleTypeMaster';
+          importData['status'] = importData['status'] ?? 'Active';
+          importData['driverAxle'] = typeof importData['driverAxle'] === 'string'
+            ? importData['driverAxle'].split(',').map(item => item.trim())
+            : [];
+          
+  
+          if (importData['vehicleFuelType'] === null) {
+            const fuelType = this.fuelTypes.find((x: any) => x.id === importData['fuelTypeId'])?.value ?? '';
+            importData['vehicleFuelType'] = ['Diesel', 'Petrol'].includes(fuelType) ? 'Ltr' :
+                                            fuelType === 'CNG' ? 'Kg' :
+                                            fuelType === 'Electric' ? 'Kw' : '';
+          }
+  
+        
+            modelUpdates.push({
+              collection: 'vehicleModel',
+              id: row['modelId'],
+              data: { makeId: row['makeId'] }
+            });
+        
+  
+          delete importData['modelId_Exist'];
+  
+          activityObj = {
+            module: 'master',
+            page: 'vehicleTypeMaster',
+            action: 'create',
+            title: 'vehicleTypeMaster',
+          };
+          break;
+  
+        case 'tyreEntry':
+          collectionName = 'tyreEntry';
+          importData['status'] = importData['locationType'] === 'warehouse' ? "InStock" : "Mounted";
+          importData['tyreStatus'] = importData['tyreStatus'] ?? 'Active';
+          importData['tyreImg'] = "assets/img/tyre/unmount.png";
+          importData['purchaseDate'] = importData['purchaseDate']?this.convertToTimestamp(importData['purchaseDate']):null;
+          importData['tyreId'] = importData['tyreId'].toString();
+          delete importData['entryType'];
+  
+        //  if (row['modelId_Exist'] === false) {
+            modelUpdates.push({
+              collection: 'tyreModals',
+              id: row['modelId'],
+              data: { tyreBrandId: row['brandId'] }
+            });
+        //  }
+  
+          delete importData['modelId_Exist'];
+  
+          activityObj = {
+            module: 'master',
+            page: 'tyreEntry',
+            action: 'create',
+            title: importData.tyreId,
+          };
+          break;
+  
+        case 'tyreSize':
+          collectionName = 'tyreSize';
+          importData['status'] = importData['status'] ?? 'Active';
+          importData['tyreConstruction'] = importData['tyreConstruction']?.toLowerCase();
+  
+          activityObj = {
+            module: 'master',
+            page: 'tyreSize',
+            action: 'create',
+            title: importData['sizeCode'],
+          };
+          break;
+      }
+  
+      savePromises.push(
+        this.bulkImportSave(importData, activityObj, collectionName)
+          .then(success => {
+            if (!success) allSuccess = false;
+            return success;
+          })
+          .catch(err => {
+            console.error("Save failed:", err);
+            allSuccess = false;
+            return false;
+          })
+      );
+    }
+  
+    await Promise.all(savePromises);
+  
+    //  Perform batch update for all modelIds (vehicleModel / tyreModals)
+    for (const update of modelUpdates) {
+      try {
+        await this.backendService.updateSpecificKey(update.collection, update.id, update.data);
+      } catch (err) {
+        console.error(`Update failed for ${update.collection} (${update.id}):`, err);
+        allSuccess = false;
+      }
+    }
+  
+    return allSuccess;
+  }
+
+
+
+convertToTimestamp(dateInput: string | Date): Timestamp {
+  let parsedDate: Date;
+
+  if (typeof dateInput === 'string') {
+    // Try to parse "dd/mm/yyyy"
+    if (dateInput.includes('/')) {
+      const [day, month, year] = dateInput.split('/');
+      parsedDate = new Date(`${year}-${month}-${day}`);
+    } else {
+      // Try parsing it as a full date string
+      parsedDate = new Date(dateInput);
+    }
+  } else if (dateInput instanceof Date) {
+    parsedDate = dateInput;
+  } else {
+    throw new Error('Invalid date format');
+  }
+
+  if (isNaN(parsedDate.getTime())) {
+    throw new Error('Invalid date value');
+  }
+
+  return Timestamp.fromDate(parsedDate);
+}
+ 
+
+  getIdByValue(value: any, fieldType: any,pageName:any) {
+    let documentId: any = null;
+    if (fieldType.collectionRef === 'vehicleMake' && value) {
+      documentId = this.vehicleMake.find((res: any) => res.value.trim().toLowerCase() === value.trim().toLowerCase())?.id ?? null
+      console.log('vehicleMake', documentId)
+    }
+    else if (fieldType.collectionRef === 'vehicleModel' && value) {
+      documentId = this.vehicleModel.find((res: any) => res.value.trim().toLowerCase()=== value.trim().toLowerCase())?.id ?? null
+      console.log('vehicleModel', documentId)
+    }
+    else if (fieldType.collectionRef === 'location' && value) {
+      if(pageName==="tyreEntry"){
+        documentId = this.filteredLoactionMaster.find((res: any) => res.locationName.toLowerCase().trim() === value.toLowerCase().trim())?.id ?? null
+    
+      }else{
+      documentId = this.loactionMaster.find((res: any) => res.locationName.toLowerCase().trim() === value.toLowerCase().trim())?.id ?? null
+    
+      }
+      console.log('location', documentId)
+    }
+    else if (fieldType === 'classOfVehicleId' && value) {
+      documentId = this.classOptions.find((res: any) => res?.value?.toLowerCase()?.trim() === value?.toLowerCase()?.trim())?.id ?? null
+      console.log('classOfVehicleId', documentId)
+    }
+    else if (fieldType === 'issueAuth' && value) {
+      documentId = this.issueAuths.find((res: any) => res?.value?.toLowerCase()?.trim() === value?.toLowerCase()?.trim())?.id ?? null
+      console.log('issueAuth', documentId)
+    }
+    else if (fieldType.collectionRef === 'tyreSize' && value) {
+      documentId = this.tyreSizes.find((res: any) => res?.sizeCode?.toLowerCase().trim() === value?.toLowerCase().trim())?.id ?? null
+   
+    }
+    else if (fieldType.collectionRef === 'vehicleMaster' && value ) {
+      if(pageName==="tyreEntry"){
+        documentId = this.vehicleMasterData.find((res: any) => res.numberPlate.toLowerCase().trim() === value.toLowerCase().trim())?.id ?? null
+    
+      }else{
+      documentId = this.vehicleMasterData.find((res: any) => res.numberPlate.toLowerCase().trim() === value.toLowerCase().trim())?.id ?? null
+    
+      }
+      console.log('location', documentId)
+    } 
+    else if(fieldType.collectionRef==="fuelTypes" && value) {
+      documentId= this.fuelTypes.find((x: any) => x.value?.toLowerCase()?.trim() === value?.toLowerCase()?.trim())?.id;
+    }
+    else if (fieldType.collectionRef === 'vendorMaster' && value) {
+      documentId = this.vendorMasterData.find((res: any) => res?.vendorName?.toLowerCase()?.trim() === value?.toLowerCase()?.trim())?.id ?? null
+      console.log('vendorMaster', documentId)
+    }
+    else if (fieldType.collectionRef === 'vendorServices' && value) {
+      documentId = this.vendorServices.find((res: any) => res?.key?.toLowerCase().trim() === value?.toLowerCase().trim())?.value ?? null
+    }
+    return documentId;
+  }
+
+  getVehicleTypeMaster(makeId: any, modelId: any) {
+    let data = this.vehicleTypeMaster.find((res: any) => res.makeId === makeId && res.modelId === modelId)
+    console.log(data, ':vehicleType', 'makeid:', makeId, 'modelId:', modelId)
+    return data
+  }
+
+  getValueById(id: any, filedType: any) {
+    let value: any = null;
+    if (filedType === 'vehicleCategory' && id) {
+      value = this.vehicleCategories.find((res: any) => res.id.trim() === id.trim())?.value ?? null
+      console.log('vehicleCategory', value)
+    }
+
+    return value;
+  }
+
+
+  // async createCustomField(value: string, collectionName: string,row:any,fieldName:any) {
+  //   let param: any = [];  
+  //   if(collectionName==="cityStateLists"){ 
+       
+  //     param = {collection:collectionName, state: row['Correspondence State'].toString().trim().toUpperCase()??'',
+  //       isSampleMode:'both' ,
+  //       city:row['Correspondence City'].toString().trim().toUpperCase()
+  //     };
+  //   }
+  //   else{
+  //     param = { collection:collectionName,value: value.toString().toUpperCase(),isSampleMode:'both' };
+  //   }
+  
+  //   let newField = await this.backendService.addOption( collectionName,param)
+  //   return newField;
+  // }
+
+  async createCustomField(value: string, collectionName: string, row: any, fieldName: string) {//,extraData:any
+    let param: any = {};
+    console.log(row);
+    if (collectionName === "cityStateLists") {
+      let state = '';
+      let city = '';
+
+      // Determine city/state based on the field name
+      if (fieldName === 'city1' ) {
+        city = row['Correspondence City']?.toString().trim().toUpperCase() || '';
+        state = row['Correspondence State']?.toString().trim().toUpperCase() || '';
+      } else if (fieldName === 'city2' ) {
+        city = row['Permanent City']?.toString().trim().toUpperCase() || '';
+        state = row['Permanent State']?.toString().trim().toUpperCase() || '';
+      } else if (fieldName === 'city' ) {
+        city = row['City']?.toString().trim().toUpperCase() || '';
+        state = row['State']?.toString().trim().toUpperCase() || '';
+      }
+
+      // If state is empty, skip creation
+      if (!state || !city ) {      
+        return null;
+      }
+
+      param = {
+        collection: collectionName,
+        state: state,
+        city: city,
+        isSampleMode: 'both'
+      };
+    }
+    //  else if(collectionName==='vehicleModel') {      
+    //   param = {
+    //     collection: collectionName,
+    //     value: value.toString().trim().toUpperCase(),
+    //     isSampleMode: 'both',
+    //     makeId: extraData['makeId']
+    //   };
+    // }
+    // else if(collectionName==='tyreModals'){
+    //   param = {
+    //     collection: collectionName,
+    //     value: value.toString().trim().toUpperCase(),
+    //     isSampleMode: 'both',
+    //     tyreBrandId: extraData['brandId']
+    //   };
+    // }
+    else{
+      param = {
+        collection: collectionName,
+        value: value.toString().trim().toUpperCase(),
+        isSampleMode: 'both'
+      };
+    }
+
+    const newField = await this.backendService.addOption(collectionName, param);
+    return newField;
+  }
+
+  async getDataByValue(value: string, collectionName: string,row:any,fieldName:any) {
+    console.log(fieldName,row,value);
+    let queries :any=[];
+    let state=''; let city='';
+    if(collectionName==='cityStateLists'){
+      if (fieldName === "city1") {
+        state = row['Correspondence State']?.toString().trim().toUpperCase() ?? '';
+        city=row['Correspondence City']?.toString().trim().toUpperCase() ?? '';
+      } else if (fieldName === 'city2' ) {
+        state = row['Permanent State']?.toString().trim().toUpperCase() ?? '';
+        city=row['Permanent City']?.toString().trim().toUpperCase() ?? '';
+      }
+      else if (fieldName === 'city' ) {
+        state = row['State']?.toString().trim().toUpperCase() ?? '';
+        city=row['City']?.toString().trim().toUpperCase() ?? '';
+      }
+      if(!state){
+        return [];
+      }
+      else{
+        queries = [where("city", "==", city)];
+      }
+   
+     
+    }
+    // else if(fieldName==='modelId' && collectionName==='vehicleModel'){
+    //  let make= row['Make']?.toString().toUpperCase().trim();
+    //  const makeDoc$ = this.backendService.getCollection('vehicleMake', [where("value", "==", make)]);
+    //  const makeDoc=await firstValueFrom(makeDoc$);
+    //  if(!makeDoc  || makeDoc.length===0){
+    //   return []
+    //  }
+    //  const makeId=makeDoc[0]?.['id'];
+    //   queries = [where("value", "==", value.toString().toUpperCase()),
+    //   where("makeId", "==", makeId)      
+    // ]; 
+      
+    // }
+    else {
+      queries = [where("value", "==", value.toString().toUpperCase())];  
+    }  
+    const documents$ = this.backendService.getCollection(collectionName, queries);
+    return await firstValueFrom(documents$); // Await as a Promise
+  }
+
+
+ 
+ 
+
+
+  async bulkImportSave(formData: any,activityObj:any,collectionName:string) {
+    console.log('ImportData', formData); 
+   // this.toasterService.showLoader('Creating...');
+
+    return this.backendService
+      .addDocumentNew(collectionName, formData, activityObj)
+      .then((documentReference: DocumentReference) => {
+        // the documentReference provides access to the newly created document
+        console.log('Data Import Success', documentReference);
+       // this.toasterService.closeLoader();
+       // this.toasterService.success('Import Data Successfully');
+        return true;
+      })
+      .catch(error => {
+        console.error('Error while importing data error', error);
+        this.toasterService.showToasterWithAction(
+          'Data Import Failed',
+          'Ok'
+        );
+        return false;
+      });
+  }
+
+  update(pageName: any) {
+
+
+
+  }
+
+
+  checkInvalidData(formValue: any, data: any[], fieldName: string): boolean {
+    if (formValue && fieldName) {
+      const normalizedInput = String(formValue).trim().toLowerCase();
+  
+      const result = !data.some((option: any) => {
+        const fieldValue = option?.[fieldName];
+        return (
+          fieldValue &&
+          String(fieldValue).trim().toLowerCase() === formValue.trim().toLowerCase()
+        );
+      });
+  
+      return result; // true = invalid, false = valid
+    }
+    return false;
+  }
+
+  async updateValidation(pageName: any) {
+    try {
+      let data: any = [];
+      data = this.dataObjs["vehicleTypeMasterValidations"];
+      //data= this.dataObjs["employeeMasterValidations"];
+//       driverMasterValidations
+// employeeMasterValidations
+// tyreEntryValidations
+// tyreSizeValidations
+// vehicleMasterValidations
+// vehicleTypeMasterValidations
+// vendorMasterValidations
+
+      await this.backendService
+        .updateImportValidationCollection("validations", "vehicleTypeMasterValidations", data);
+
+      return true;
+    } catch (error) {
+      console.error('error while updating', error);
+      return false;
+    }
+  }
+
+  dataObjs: { [key: string]: { [key: string]: ValidationConfig } } = {
+    // Vehicle Master Fields
+    "vehicleMasterValidations": {
+
+      "Licence Plate Number": {
+        fieldName: "numberPlate",
+        fieldType: {
+          collectionRef: "vehicleMaster",
+          type: "Unique Key"
+        },
+        required: true
+      },
+      "Location": {
+        fieldName: "locationId",
+        fieldType: {
+          collectionRef: "location",
+          foreignKeyRefCollection: "location",
+          type: "Foreign Key",
+
+        },
+        required: true,
+        saveAsId: true
+      },
+      "Make": {
+        fieldName: "makeListId",
+        fieldType: {
+          collectionRef: "vehicleMake",
+          foreignKeyRefCollection: "vehicleTypeMaster",
+          type: "Foreign Key",
+        }
+        , required: true,
+        saveAsId: true
+      },
+      "Model": {
+        fieldName: "modelListId",
+        fieldType: {
+          collectionRef: "vehicleModel",
+          foreignKeyRefCollection: "vehicleTypeMaster",
+          type: "Foreign Key",
+
+        },
+        required: true,
+        saveAsId: true
+      },
+      "Ownership Type": {
+        fieldName: "ownershipType",
+        fieldType: {
+          type: "static",
+        },
+        required: true,
+        staticDropdown: true
+      },
+      "Year of Manufacture": {
+        fieldName: "yearOfManufacture",
+        required: true,
+        dataType: "number"
+      },
+      "Color": {
+        fieldName: "color",
+      },
+      "Engine Number": {
+        fieldName: "engineNum",
+      },
+
+      "Finance Provider": {
+        fieldName: "financeProvider",
+        fieldType: {
+          collectionRef: "financeProviders",
+          type: "custom",
+
+        },
+        saveAsId: false
+      },
+      "Insurance Provider": {
+        fieldName: "insuranceProvider",
+        fieldType: {
+          collectionRef: "insuranceProvider",
+          type: "custom",
+
+        },
+        saveAsId: false
+      },
+
+
+      // Vehicle-related Additional Fields
+      "status": { fieldName: "status" },
+      "Vehicle Type": { fieldName: "vehicleTypeMaster" },
+      "Vehicle Status": { fieldName: "vehicleStatus" },
+      "Vehicle Image": { fieldName: "vehicleImg" },
+      "Chasis Number": { fieldName: "chasisNum" },
+      "Distance at Acquisition": { fieldName: "distAtAcquisition" },
+      "Down Payment": { fieldName: "downPayment" },
+      "Fast Tag Number": { fieldName: "fastTagNum" },
+      "Finance Cost": { fieldName: "financeCost" },
+      "Finance End Date": { fieldName: "financeEndDate" },
+      "Finance Start Date": { fieldName: "financeStartDate" },
+      "Installment Amount": { fieldName: "installmentAmt" },
+      "Installment Count": { fieldName: "installmentCount" },
+      "Installment Date": { fieldName: "installmentDate" },
+      "Insurance Agent": { fieldName: "insuranceAgent" },
+      "Insurance Agent Contact Number": { fieldName: "insuranceAgentNum" },
+      "Interest Rate": { fieldName: "interestRate" },
+      "Owner Address": { fieldName: "ownerAddr" },
+      "Owner Contact Number": { fieldName: "ownerContactNum" },
+      "Owner Name": { fieldName: "ownerName" },
+      "Policy End Date": { fieldName: "policyEndDate" },
+      "Insurance Policy Number": { fieldName: "policyNum" },
+      "Policy Premium ": { fieldName: "policyPremium" },
+      "Policy Start Date": { fieldName: "policyStartDate" },
+      "Purchase Cost": { fieldName: "purchaseCost" },
+      "Registration Date": { fieldName: "registrationDate" },
+      "Registration End Date": { fieldName: "registrationEndDate" },
+      "Registration Number": { fieldName: "registrationNum" },
+      "ReminderSentTo": { fieldName: "reminderSentTo" },
+      "RTO Authority": { fieldName: "rtoAuth" },
+    },
+	
+    "employeeMasterValidations": {
+      									
+
+      "Employee Name": {
+        fieldName: "employeeName",
+        fieldType: {
+          collectionRef: "employeeMaster",
+          type: "Unique Key"
+        },
+        required: true,
+        maxLength: 50
+      },
+   
+
+
+      "Employee Code": {
+        fieldName: "employeeCode",
+        fieldType: {
+          collectionRef: "employeeMaster",
+          type: "Unique Key"
+        },
+        required: true
+      },
+      "Department": {
+        fieldName: "departmentId",
+        fieldType: {
+          collectionRef: "employeeDepartment",
+          foreignKeyRefCollection: "employeeDepartment",
+          type: "custom",
+
+        },
+        required: true,
+        saveAsId: true
+      },
+      "Designation": {
+        fieldName: "designationId",
+        fieldType: {
+          collectionRef: "employeeDesignation",
+          foreignKeyRefCollection: "employeeDesignation",
+          type: "custom",
+
+        },
+        required: true,
+        saveAsId: true
+      },
+      "Birth Date": {
+        fieldName: "birthDate",
+        dataType: "Date",
+        required: true
+      },
+      "Email Id": {
+        fieldName: "emailId",
+        dataType: "email",
+        pattern: "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$",
+        required: true
+      },
+      "Join Date": {
+        fieldName: "joinDate",
+        condition: [
+          {
+            "conditionField": "[Join Date]",
+            "conditionValue": "[Birth Date]",
+            "conditionalOperator": ">"
+          },
+          {
+            "conditionField": "[Birth Date]",
+            "conditionValue": "18",
+            "conditionalOperator": ">"
+          }
+        ],
+        "required": true
+      },
+      "Location": {
+        fieldName: "locationId",
+        fieldType: {
+          collectionRef: "location",
+          foreignKeyRefCollection: "location",
+          type: "Foreign Key",
+
+        },
+        required: true
+      },
+      "Correspondence Address": {
+        fieldName: "correspondenceAddress",
+        required: true
+      },
+      "Correspondence City": {
+        fieldName: "city1",
+        fieldType: {
+          collectionRef: "cityStateLists",
+          type: "custom",
+        },
+        required: true
+      },
+      "Correspondence State": {
+        fieldName: "state1",
+        fieldType: {
+          collectionRef: "cityStateLists",
+          foreignKeyRefCollection:"cityStateLists",
+          type: "Foreign Key",
+        },
+        required: true
+      },
+      "Correspondence Pincode": {
+        fieldName: "pincode1",
+        dataType: "number",
+        maxLength: "6",
+        pattern: "^[1-9]\\d{5}$",
+        required: true
+      },
+      "Permanent Address": {
+        fieldName: "permanentAddress",
+        required: false
+      },
+      "Permanent City": {
+        fieldName: "city2",
+        fieldType: {
+          collectionRef: "cityStateLists",
+          type: "custom",
+        },
+        required: false
+      },
+      "Permanent State": {
+        fieldName: "state2",
+        fieldType: {
+          collectionRef: "cityStateLists",
+          foreignKeyRefCollection:"cityStateLists",
+          type: "Foreign Key",
+        },
+        required: false
+      },
+      "Permanent Pincode": {
+        fieldName: "pincode2",      
+        required: false
+      },
+      "Primary Contact Number": {
+        fieldName: "contactNumber1", 
+        pattern: "^(\\+91|91)?[6-9]\\d{9}$",
+        required: true    
+      },
+      "Alternate Contact Number": {
+        fieldName: "contactNumber2",
+        required: false
+      },
+      "kin Name": {
+        fieldName: "kinName",
+        required: false,
+
+      },
+      "Relationship with Name": {
+        fieldName: "kinRelation",
+        required: false,
+
+      },
+      "Kin Contact": {
+        fieldName: "kinContact",
+        required: false,
+      }
+
+
+    },
+    "vendorMasterValidations": {
+
+      "Vendor Name": {
+        fieldName: "vendorName",
+        fieldType: {
+          collectionRef: "vendorMaster",
+          type: "Unique Key"
+        },
+        required: true,
+        maxLength: 50
+      },
+      "Contact Person": {
+        fieldName: "contactPerson",
+        required: false,
+        maxLength: 50
+      },
+      "Vendor Service": {
+        fieldName: "vendorService",
+        fieldType: {
+          collectionRef: "vendorServices",
+          foreignKeyRefCollection: "vendorServices",
+          type: "custom",
+
+        },
+        required: true,
+        saveAsId: true
+      },
+      "status": { fieldName: "status" },      
+      "Email Id": {
+        fieldName: "primaryEmailId",      
+        required: false
+      },
+      "Alternate Email Id": {
+        fieldName: "alternateEmailId",     
+        required: false
+      },
+    
+      "Address": {
+        fieldName: "address",
+        required: true
+      },
+      "City": {
+        fieldName: "city",
+        fieldType: {
+          collectionRef: "cityStateLists",
+          type: "custom",
+        },
+        required: true
+      },
+      "State": {
+        fieldName: "state",
+        fieldType: {
+          collectionRef: "cityStateLists",
+          foreignKeyRefCollection:"cityStateLists",
+          type: "Foreign Key",
+        },
+        required: true
+      },
+      "Pincode": {
+        fieldName: "pincode",
+        dataType: "number",
+        maxLength: "6",
+        pattern: "^[1-9]\\d{5}$",
+        required: true
+      },
+      "Parmenent Address": {
+        fieldName: "permanentAddress",
+        required: true
+      },    
+      "Primary Contact Number": {
+        fieldName: "primaryContactNumber",
+        pattern: "^(\\+91|91)?[6-9]\\d{9}$",
+        required: true
+      },
+      "Alternate Contact Number": {
+        fieldName: "alternateContactNumber",
+        required: false
+      },
+      "Website": {
+        fieldName: "website",
+        required: false,
+
+      },
+      "GST Number": {
+        fieldName: "gstNumber",
+        required: false,
+
+      },
+      "PAN number": {
+        fieldName: "panNumber",
+        required: false,
+      }
+
+
+    },
+    "driverMasterValidations": {
+
+      "Driver Name": {
+        fieldName: "driverName",
+        fieldType: {
+          collectionRef: "employeeMaster",
+          type: "Unique Key"
+        },
+        required: true,
+        maxLength: 50
+      },
+
+      "Driver Code": {
+        fieldName: "employeeCode",
+        fieldType: {
+          collectionRef: "employeeMaster",
+          type: "Unique Key"
+        },
+        required: true
+      },
+      "Referral Name": {
+        fieldName: "referralName",
+        required: false,
+      },
+      "Profile Img": {
+        fieldName: "profileImg",
+        required: false
+      },
+      "Birth Date": {
+        fieldName: "birthDate",
+        dataType: "Date",
+        required: true
+      },
+      "Issuance Date": {
+        fieldName: "issueDate",
+        dataType: "Date",
+        required: true
+      },
+      "Valid Till Date": {
+        fieldName: "validTill",
+        dataType: "Date",
+        required: true
+      },
+      "Email Id": {
+        fieldName: "emailId",       
+        required: true
+      },
+      "Join Date": {
+        fieldName: "joinDate",
+        condition: [
+          {
+            "conditionField": "[Join Date]",
+            "conditionValue": "[Birth Date]",
+            "conditionalOperator": ">"
+          },
+          {
+            "conditionField": "[Birth Date]",
+            "conditionValue": "18",
+            "conditionalOperator": ">"
+          }
+        ],
+        "required": true
+      },
+      "Referral Contact": {
+        fieldName: "referralContact",
+        // fieldType: {
+        //   collectionRef: "location",
+        //   foreignKeyRefCollection: "location",
+        //   type: "Foreign Key",
+
+        // },
+        // dataType: "number",
+        required: false
+      },
+      "Class Of Vehicle": {
+        fieldName: "classOfVehicleId",
+        fieldType: {
+          collectionRef: "vehicleClass",        
+          type: "custom",
+
+        },
+        saveAsId:true,
+        required: true
+      },
+      "Issuing Authority": {
+        fieldName: "issuingAuthorityId",
+        fieldType: {
+          collectionRef: "employeeIssueAuthority",        
+          type: "custom",
+
+        },
+        saveAsId:true,
+        required: true
+      },
+      "Licence Number": {
+        fieldName: "licenceNo",
+        required: true,
+        pattern: "^(([A-Z]{2}[0-9]{2})( )|([A-Z]{2}-[0-9]{2}))((19|20)[0-9][0-9])[0-9]{7}$",
+        dataType: "licence",
+        fieldType: {
+          collectionRef: "employeeMaster",
+          type: "Unique Key"
+        },
+      },
+      "Correspondence City": {
+        fieldName: "city1",
+        fieldType: {
+          collectionRef: "cityStateLists",
+          type: "custom",
+        },
+        required: true
+      },
+      "Correspondence State": {
+        fieldName: "state1",
+        fieldType: {
+          collectionRef: "cityStateLists",
+          foreignKeyRefCollection:"cityStateLists",
+          type: "Foreign Key",
+        },
+        required: true
+      },
+      "Correspondence Pincode": {
+        fieldName: "pincode1",
+        dataType: "number",
+        maxLength: "6",
+        pattern: "^[1-9]\\d{5}$",
+        required: true
+      },
+      "Correspondence Address": {
+        fieldName: "correspondenceAddress",      
+        required: true
+      },
+      "Permanent Address": {
+        fieldName: "permanentAddress",
+        required: true
+      },
+      "Different Address": {
+        fieldName: "differentAddress",
+        required: false
+      },
+      "Permanent City": {
+        fieldName: "city2",
+        fieldType: {
+          collectionRef: "cityStateLists",
+          type: "custom",
+        },
+        required: true
+      },
+      "Permanent State": {
+        fieldName: "state2",
+        fieldType: {
+          collectionRef: "cityStateLists",
+          foreignKeyRefCollection:"cityStateLists",
+          type: "Foreign Key",
+        },
+        required: true
+      },
+      "Permanent Pincode": {
+        fieldName: "pincode2",
+        dataType: "number",
+        maxLength: "6",
+        pattern: "^\d{6}$",
+        required: true
+      },
+      "Primary Contact Number": {
+        fieldName: "contactNumber1",
+        pattern: "^(\\+91|91)?[6-9]\\d{9}$",
+        required: true
+      },
+      "Alternate Contact Number": {
+        fieldName: "contactNumber2",
+        required: false
+      },
+      "kin Name": {
+        fieldName: "kinName",
+        required: false,
+
+      },
+      "Kin Relation": {
+        fieldName: "kinRelation",
+        required: false,
+
+      },
+      "Kin Contact": {
+        fieldName: "kinContact",
+        required: false,
+      },
+      "Local Trip Incentive": {
+        fieldName: "localTripIncentive",
+        required: false,
+      },
+      "Direct Trip Incentive": {
+        fieldName: "directTripIncentive",
+        required: false,
+      },
+      "Allowance Per Day": {
+        fieldName: "allowancePerDay",
+        required: false,
+      },
+      "Create Login Account": {
+        fieldName: "createLoginAccount",
+        required: false,
+      },
+      "Salary Per Day": {
+        fieldName: "salaryPerDay",
+        required: false,
+      },
+
+
+    },
+
+    "vehicleTypeMasterValidations": {
+      "Status": {
+        fieldName: "status",
+        required: false
+      },
+      "Category": {
+        fieldName: "categoryId",
+        required: true,
+        fieldType: {
+          collectionRef: "vehicleCategories",
+          foreignKeyRefCollection: "vehicleCategories",
+          type: "custom",
+
+        },
+        saveAsId: true
+      },
+      "Make": {
+        fieldName: "makeId",
+        fieldType: {
+          collectionRef: "vehicleMake",
+          foreignKeyRefCollection: "vehicleMake",
+          type: "custom",
+        },
+        required: true,
+        saveAsId: true
+      },
+      "Model": {
+        fieldName: "modelId",
+        required: true,
+        fieldType: {
+          collectionRef: "vehicleModel",
+          foreignKeyRefCollection: "vehicleModel",
+          type: "custom",
+
+        },
+        saveAsId: true
+      },
+      "Description": {
+        fieldName: "description",
+        required: false
+      },
+      "Body Type": {
+        fieldName: "bodyTypeId",
+        required: false,
+        fieldType: {
+          collectionRef: "bodyTypes",
+          foreignKeyRefCollection: "bodyTypes",
+          type: "Foreign Key",
+
+        },
+        saveAsId: true
+      },
+      "Engine Type": {
+        fieldName: "engineTypeId",
+        required: false,
+        fieldType: {
+          collectionRef: "engineTypes",
+          foreignKeyRefCollection: "engineTypes",
+          type: "custom",
+
+        },
+        saveAsId: true
+      },
+      "Fuel Type": {
+        fieldName: "fuelTypeId",
+        required: true,
+        saveAsId:true,
+        fieldType: {
+          collectionRef: "fuelTypes",
+          foreignKeyRefCollection: "fuelTypes",
+          type: "Foreign Key",
+
+        },
+
+      },
+      "Fuel Capacity": {
+        fieldName: "fuelCapacity",
+        required: false,
+      },
+      "Vehicle Fuel Type": {
+        fieldName: "vehicleFuelType",
+        required: false,
+      },
+      "Fuel Capacity Unit": {
+        fieldName: "fuelCapacityUnit",
+        required: false,
+
+        // defaultValue: "L"
+      },
+      "Transmission Type": {
+        fieldName: "transmissionTypeId",
+        required: true,
+        fieldType: {
+          collectionRef: "transmissionTypes",
+          foreignKeyRefCollection: "transmissionTypes",
+          type: "custom",
+
+        },
+        saveAsId: true
+      },
+      "Average": {
+        fieldName: "average",
+        required: false
+      },
+      "Average Unit": {
+        fieldName: "avgUnit",
+        required: false,
+        // defaultValue: "km/L"
+      },
+      "Emission Standard": {
+        fieldName: "emissionStandardId",
+        required: false,
+        fieldType: {
+          collectionRef: "emissionStandards",
+          foreignKeyRefCollection: "emissionStandards",
+          type: "custom",
+
+        },
+        saveAsId: true
+      },
+      "Seating Capacity": {
+        fieldName: "seatingCapacity",
+        required: false
+      },
+      "Loading Capacity": {
+        fieldName: "loadingCapacity",
+        required: false
+      },
+      "Loading Capacity Unit": {
+        fieldName: "loadingCapacityUnit",
+        required: false,
+        // defaultValue: "Tonne"
+      },
+      "Vehicle Weight": {
+        fieldName: "vehicleWeight",
+        required: false
+      },
+      "Vehicle Weight Unit": {
+        fieldName: "vehicleWeightyUnit",
+        required: false,
+        // defaultValue: "Tonne"
+      },
+      "Length": {
+        fieldName: "length",
+        required: false
+      },
+      "Length Unit": {
+        fieldName: "lengthUnit",
+        required: false,
+        // defaultValue: "ft"
+      },
+      "Width": {
+        fieldName: "width",
+        required: false
+      },
+      "Width Unit": {
+        fieldName: "widthUnit",
+        required: false,
+        // defaultValue: "ft"
+      },
+      "Height": {
+        fieldName: "height",
+        required: false
+      },
+      "Height Unit": {
+        fieldName: "heightUnit",
+        required: false,
+        // defaultValue: "ft"
+      },
+      "Axle Configuration": {
+        fieldName: "axleConfiguration",
+        required: true,
+        fieldType: {
+          collectionRef: "axleConfigurations",
+          foreignKeyRefCollection: "axleConfigurations",
+          type: "Foreign Key",
+
+        },
+      },
+      "Driver Axle": {
+        fieldName: "driverAxle",
+        dataType:"Array",
+        required: true
+      },
+      "Spare Count": {
+        fieldName: "spareCount",
+        required: false
+      },
+      "Tyre Size": {
+        fieldName: "tyreSize",
+        required: true,
+        fieldType: {
+          collectionRef: "tyreSize",
+          foreignKeyRefCollection: "tyreSize",
+          type: "Foreign Key",
+        },
+        saveAsId:true,
+      }
+    },
+    "tyreEntryValidations":{
+      "Axle Tyres Position": {
+        fieldName: "axleTyresPosition",
+        required: false,
+      },
+      "Brand": {
+        fieldName: "brandId",
+        required: true,
+        fieldType:{
+          collectionRef:"tyreBrands",        
+          type:"custom"
+        },
+        saveAsId: true
+      },
+      "Cost": {
+        fieldName: "cost",
+        required: false,
+      },
+      "Entry Type": {
+        fieldName: "entryType",
+        required: false,
+      },
+      "Estimated Life": {
+        fieldName: "estimatedLife",
+        required: false,
+      },
+      "Inflation Pressure": {
+        fieldName: "inflationPressure",
+        required: false,
+      },
+      "Is Remouldable": {
+        fieldName: "isRemouldable",
+        required: false,
+      },
+      "Location Type": {
+        fieldName: "locationType",
+        required: true,
+        fieldType: {
+          type: "static",
+        },
+      },
+      "Model": {
+        fieldName: "modelId",
+        required: true,
+        fieldType:{
+          collectionRef:"tyreModals",       
+          type:"custom"
+        },
+        saveAsId: true
+      },
+      "Notes": {
+        fieldName: "notes",
+        required: false,
+      },
+      "Other Photo": {
+        fieldName: "otherPhoto",
+        required: false,
+      },
+      "Projected Life": {
+        fieldName: "projectedLife",
+        required: true,
+      },
+      "Purchase Date": {      
+        fieldName: "purchaseDate",
+        required: false,
+
+      },
+      "Purchase Mileage": {
+        fieldName: "purchaseMileage",
+        required: false,
+      },
+      "Purchase Type": {
+        fieldName: "purchaseType",
+        required: false,
+      },
+      "Receipt": {
+        fieldName: "receipt",
+        required: false,
+      },
+      "Size": {
+        fieldName: "size",
+        required: true,
+        fieldType:{
+          collectionRef:"tyreSize",  
+          foreignKeyRefCollection:"tyreSize"  ,    
+          type:"Foreign Key"
+        },
+        saveAsId: true
+      },
+      "Status": {
+        fieldName: "status",
+        required: false,
+      },
+      "Supplier": {
+        fieldName: "supplier",
+        required: true,
+        fieldType:{
+          collectionRef:"vendorMaster",  
+          foreignKeyRefCollection:"vendorMaster"  ,    
+          type:"Foreign Key"
+        },
+        saveAsId: true
+      },
+      "Tread Depth": {
+        fieldName: "treadDepth",
+        required: false,
+      },
+      "Tread Warning": {
+        fieldName: "treadWarning",
+        required: false,
+      },
+      "Tyre Running": {
+        fieldName: "totalRunning",
+        required: false,
+      },
+      "Tyre Status": {
+        fieldName: "tyreStatus",
+        required: false,
+      },
+      "Tyre Id": {
+        fieldName: "tyreId",
+        required: true,
+        fieldType:{
+          collectionRef:"tyreEntry", 
+          type:"Unique Key"
+        }
+      },
+      "Tyre Image": {
+        fieldName: "tyreImg",
+        required: false,
+      },
+      "Tyre Location": {
+        fieldName: "tyreLocation",
+        required: true,
+        saveAsId: true,
+        fieldType: {
+          type: "Foreign Key",
+          foreignKeyRefCollection: {
+            warehouse: "location",
+            vehicle: "vehicleMaster"
+          },
+        controllingField:"Location Type"
+        },
+      },
+      "Warranty KM": {
+        fieldName: "warrantyKm",
+        required: false,
+      },
+      "Warranty Period": {
+        fieldName: "warrantyPeriod",
+        required: false,
+      },
+      "Warranty Period Type": {
+        fieldName: "warrantyPeriodType",
+        required: false,
+      },
+      "Warranty Photo": {
+        fieldName: "warrantyPhoto",
+        required: false,
+      }
+    },
+    
+    "tyreSizeValidations": {
+      "Size code": {
+        fieldName: "sizeCode",
+        fieldType: {
+          collectionRef: "tyreSize",
+          type: "Unique Key"
+        },
+        required: true
+      },
+      "Status": {
+        fieldName: "status",
+        required: false
+      },
+      "Tyre width": {
+        fieldName: "tyreWidth",
+        required: true
+      },
+      "Aspect ratio": {
+        fieldName: "aspectRatio",
+        required: true,
+      },
+      "Tyre construction": {
+        fieldName: "tyreConstruction",
+        required: true,
+        fieldType: {
+          type: "static",
+        },
+        staticDropdown: true
+      },
+      "Tyre diameter": {
+        fieldName: "tyreDiameter",
+        required: true
+      },
+      "Load index": {
+        fieldName: "loadIndex",
+        required: true,
+        // "maxLength": 2
+        maxLength: 50
+      },
+      "Speed rating": {
+        fieldName: "speedRating",
+        required: true,
+        // "maxLength": 1,
+        maxLength: 1
+      }
+    },
+
+
+
+
+
+
+
+  }
+}

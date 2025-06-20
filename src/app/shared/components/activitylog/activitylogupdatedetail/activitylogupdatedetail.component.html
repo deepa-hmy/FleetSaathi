@@ -1,0 +1,176 @@
+<div class="create-dialog-box">
+  <div class="title d-flex align-items-center justify-content-space-between">
+    <h4 class="mb-0">Details</h4>
+    <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+      <i class="flaticon-close"></i>
+    </button>
+  </div>
+
+
+
+  <mat-card class="mb-25 tagus-card">
+    <mat-card-header>
+    </mat-card-header>
+    <mat-card-content>
+
+      <div class="mat-elevation-z8 tagus-mat-table">
+        <table mat-table #dataTable [dataSource]="dataSource" matSort cdkDropList cdkDropListOrientation="horizontal"
+          (cdkDropListDropped)="drop($event)">
+          <ng-container matColumnDef="fieldName">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Field Name</th>
+            <td mat-cell *matCellDef="let element"> {{originalData[0]?.serviceName ? originalData[0].serviceName + '-': ' '}} {{ element.fieldName }}</td>
+          </ng-container>
+
+          <ng-container matColumnDef="oldValue">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Old Value</th>
+            <!-- <td mat-cell *matCellDef="let element">
+              <div *ngIf="element.oldValue?.startsWith('data:image/')">
+                <img [src]="element.oldValue" class="profile-img" />
+              </div>
+              <div *ngIf="!element.oldValue?.startsWith('data:image/')">{{element.oldValue}}</div>
+            </td> -->
+            <td mat-cell *matCellDef="let element">
+              <div *ngIf="isImage(element.oldValue)">
+                <img [src]="element.oldValue" class="profile-img" />
+              </div>
+              <div *ngIf="!isImage(element.oldValue)">
+                {{element.oldValue}}
+              </div>
+            </td>
+          
+          </ng-container>
+
+          <!-- <ng-container matColumnDef="newValue">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>New Value</th>
+            <td mat-cell *matCellDef="let element">
+              <div *ngIf="element?.newValue?.startsWith('data:image/')">
+                <img [src]="element?.newValue" class="profile-img" />
+              </div>
+              <div *ngIf="!element?.newValue?.startsWith('data:image/')">{{element.newValue}}</div>
+            </td>
+
+          </ng-container> -->
+
+          <ng-container matColumnDef="newValue">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>New Value</th>
+            <td mat-cell *matCellDef="let element">
+              <div *ngIf="element?.newValue">
+                <ng-container *ngIf="isImage(element.newValue)">
+                  <img [src]="element.newValue" class="profile-img" />
+                </ng-container>
+                <ng-container *ngIf="!isImage(element.newValue)">
+                  {{ element.newValue }}
+                </ng-container>
+              </div>
+            </td>
+          </ng-container>
+          
+          
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+        </table>
+        <!-- <table
+                      mat-table
+                      [dataSource]="dataSource"
+                      matSort
+                      cdkDropList
+                      cdkDropListOrientation="horizontal"
+                      (cdkDropListDropped)="drop($event)">
+                      <ng-container matColumnDef="{{ columnConfigs[0].columnDef }}">
+                        <th mat-header-cell *matHeaderCellDef>
+                          {{ columnConfigs[0].header }}
+                        </th>
+                        <td mat-cell *matCellDef="let element">
+                          <ng-container *ngFor="let item of element.details">
+                            {{ item.fieldName }}
+                          </ng-container>
+                          </td>
+                        </ng-container>
+                        <ng-container matColumnDef="{{ columnConfigs[1].columnDef }}">
+                          <th mat-header-cell *matHeaderCellDef>
+                            {{ columnConfigs[1].header }}
+                          </th>
+                          <td mat-cell *matCellDef="let element">
+                            <ng-container *ngFor="let item of element.details">
+                              {{ item.newValue }}
+                            </ng-container>
+                            </td>
+                          </ng-container>
+                          <ng-container matColumnDef="{{ columnConfigs[2].columnDef }}">
+                            <th mat-header-cell *matHeaderCellDef>
+                              {{ columnConfigs[2].header }}
+                            </th>
+                            <td mat-cell *matCellDef="let element">
+                              <ng-container *ngFor="let item of element.details">
+                                {{ item.oldValue }}
+                              </ng-container>
+                              </td>
+                            </ng-container>
+                    </table> -->
+        <!-- <ng-container matColumnDef="{{ columnConfigs[1].columnDef }}">
+                          <th mat-header-cell *matHeaderCellDef>
+                            {{ columnConfigs[1].header }}
+                          </th>
+                          <td mat-cell *matCellDef="let element">
+                            {{ element | json }}
+                            </td>
+                          </ng-container>
+                          <ng-container matColumnDef="{{ columnConfigs[2].columnDef }}">
+                            <th mat-header-cell *matHeaderCellDef>
+                              {{ columnConfigs[2].header }}
+                            </th>
+                            <td mat-cell *matCellDef="let element">
+                              {{ element | json }}
+                              </td>
+                            </ng-container> -->
+        <!-- Data Columns -->
+        <!-- <ng-container
+                        *ngFor="let column of columnConfigs"
+                        [matColumnDef]="column.columnDef">
+                        <th
+                          mat-header-cell
+                          *matHeaderCellDef
+                          mat-sort-header
+                          [disabled]="!column.sortable">
+                          <div class="header-cell-container">
+                          
+                         
+                          
+                            <ng-container >
+                              {{ column.header }}
+                            </ng-container>
+                          </div>
+                        </th> 
+                            -->
+
+        <!-- <td mat-cell *matCellDef="let element" >
+                            {{ column.cell(element) }}                    
+                        </td> -->
+
+
+
+        <!-- </ng-container>
+              
+                      <ng-container  *ngFor="let column of originalData">
+                        <td>{{column | json}}</td>
+                      </ng-container> -->
+
+        <!-- <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+                      <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>                     
+                    </table> -->
+        <!-- <mat-paginator [pageSizeOptions]="[10, 15, 20]" showFirstLastButtons>
+                    </mat-paginator> -->
+      </div>
+
+      <!-- </div> -->
+    </mat-card-content>
+  </mat-card>
+
+
+
+  <ng-template #loader>
+    <div>Loading...</div>
+  </ng-template>
+
+</div>

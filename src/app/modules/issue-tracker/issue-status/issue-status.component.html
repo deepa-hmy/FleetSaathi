@@ -1,0 +1,1144 @@
+<div class="create-dialog-box scrollable-dialog">
+  <div class="title d-flex align-items-center justify-content-space-between">
+    <h4 class="mb-0">{{ data.value }}</h4>
+    <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+      <i class="flaticon-close"></i>
+    </button>
+  </div>
+  <div>
+    <form *ngIf="data.value === 'Assign'" [formGroup]="assignStatusForm"
+      (ngSubmit)="submitForm(this.assignStatusForm.value)">
+      <div class="row">
+        <div class="col-lg-6 col-md-6">
+          <div class="form-field-wrap">
+            <label class="employe-label" for="">Assign to <span class="text-red">*</span></label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">car_tag</span></i>
+              <input type="text" placeholder="Select assign to" class="example-input" formControlName="assignTo"
+                #autoInput1 (focus)="selectAllText('autoInput1')" [matAutocomplete]="auto1" required />
+              <mat-autocomplete #auto1="matAutocomplete" (optionSelected)="onOptionSelected($event)">
+                <ng-container *ngFor="let element of serviceData">
+                  <!-- <mat-option [value]="element['id']"> -->
+                  <mat-option [value]="element['locationName']
+                  ? element['locationName']
+                  : element['vendorName']">
+                    <table>
+                      <tr>
+                        <td>
+                          <span class="d-flex align-items-center product-info gray-color">
+                            <ng-container>
+                              <span class="title-emp">
+                                {{
+                                element['locationName']
+                                ? element['locationName']
+                                : element['vendorName']
+                                }}
+                              </span>
+                              <span style="margin: 0px 10px" class="badge"
+                                matTooltip="{{ element.locationName || element.vendorName }}" [ngClass]="
+                                element['locationName']
+                                  ? 'text-outline-primary'
+                                  : 'text-soft-info'
+                              ">
+                                ({{
+                                element['locationName']
+                                ? 'Garage'
+                                : 'Service Center'
+                                }})
+                              </span>
+                            </ng-container>
+                          </span>
+                        </td>
+                      </tr>
+                    </table>
+                  </mat-option>
+                </ng-container>
+
+              </mat-autocomplete>
+            </div>
+            <div *ngIf="
+                assignStatusForm.controls['assignTo'].hasError('required') &&
+                assignStatusForm.controls['assignTo'].touched
+              ">
+              <span class="text-red">Category is required</span>
+            </div>
+            <!-- <div
+              *ngIf="
+                assignStatusForm.controls['issuingCompany']?.hasError(
+                  'invalidIssueType'
+                ) &&
+                assignStatusForm.controls['issuingCompany'].value !==
+                  assignStatusForm.controls['issuingCompany'].value
+              ">
+              <span class="text-red"
+                >Invalid issuing company. Please choose from the options.</span
+              >
+            </div> -->
+          </div>
+          <!-- <div class="tagus-form-group">
+            <mat-form-field appearance="fill">
+              <i><span class="material-symbols-outlined">car_tag</span></i>
+              <mat-label>Assign To</mat-label>
+              <mat-select
+                formControlName="assignTo"
+                required
+                (selectionChange)="onServiceProviderChange($event)">
+                <mat-option
+                  *ngFor="let element of serviceData"
+                  [value]="element.id">
+                  <table>
+                    <tr>
+                      <td>
+                        <span
+                          class="d-flex align-items-center product-info gray-color">
+                          <ng-container>
+                            <span class="title-emp">
+                              {{
+                                element.locationName
+                                  ? element.locationName
+                                  : element.vendorName
+                              }}
+                            </span>
+                            <span
+                              style="margin: 0px 10px"
+                              class="badge"
+                              matTooltip="{{ element.locationName }}"
+                              [ngClass]="
+                                element.locationName
+                                  ? 'text-outline-primary'
+                                  : 'text-soft-info'
+                              ">
+                              ({{
+                                element.locationName
+                                  ? 'Garage'
+                                  : 'Service Center'
+                              }})
+                            </span>
+                          </ng-container>
+                        </span>
+                      </td>
+                    </tr>
+                  </table>
+                </mat-option>
+              </mat-select>
+              <mat-error
+                *ngIf="
+                  assignStatusForm.get('assignTo')?.hasError('required') &&
+                  assignStatusForm.get('assignTo')?.touched
+                ">
+                {{ 'Service provider is required' }}</mat-error
+              >
+            </mat-form-field>
+          </div> -->
+        </div>
+        <div class="col-lg-6 col-md-6">
+          <!-- <div class="form-field-wrap">
+            <label class="employe-label"
+              >Assigned by<span class="text-red">*</span></label
+            >
+            <div class="input-control">
+              <i
+                ><span class="material-symbols-outlined"
+                  >corporate_fare</span
+                ></i
+              >
+              <input
+                readonly
+                matInput
+                formControlName="assignedBy"
+                [value]="
+                  getUserValue(assignStatusForm.controls['assignedBy'].value)
+                "
+                placeholder="Enter assigned by" />
+            </div>
+          </div> -->
+
+          <!-- <div class="form-field-wrap">
+            <label class="employe-label" for=""
+              >Assign By <span class="text-red">*</span></label
+            >
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">corporate_fare</span></i>
+              <input
+                type="text"
+                placeholder="Select assign By"
+                class="example-input"
+                formControlName="assignedBy"
+                #autoInput2
+                (focus)="selectAllText('autoInput2')"
+                [matAutocomplete]="auto1"
+                required />
+              <mat-autocomplete
+                #auto1="matAutocomplete"
+                (optionSelected)="onOptionSelectedBy($event)">
+                <mat-option
+                  *ngFor="let element of empEmpList"
+                  [value]="element.id">
+                  {{element.referralName}}
+                </mat-option>
+              </mat-autocomplete>
+            </div>
+            <div
+              *ngIf="
+                assignStatusForm.controls['assignedBy'].hasError('required') &&
+                assignStatusForm.controls['assignedBy'].touched
+              ">
+              <span class="text-red">Assign By is required</span>
+            </div>
+          </div> -->
+
+          <div class="form-field-wrap">
+            <label class="employe-label" for="">
+              Assign By <span class="text-red">*</span>
+            </label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">subway</span></i>
+              <!-- <select formControlName="assignedBy" class="form-select">
+                <option *ngFor="let item of empEmpList" [value]="item['id']">{{
+                  item['name'] }}</option>
+              </select> -->
+              <input type="text" placeholder="Select assign by" class="example-input" formControlName="assignedBy"
+                [matAutocomplete]="auto2" required />
+              <mat-autocomplete #auto2="matAutocomplete" (optionSelected)="onOptionSelected($event)">
+                <ng-container *ngFor="let element of empEmpList">
+                  <!-- <mat-option [value]="element['id']"> -->
+                  <mat-option [value]="element['name']">
+                    <!-- <table>
+                      <tr>
+                        <td>
+                          <span class="d-flex align-items-center product-info gray-color">
+                            <ng-container>
+                              <span class="title-emp">
+                                {{
+                                element['locationName']
+                                ? element['locationName']
+                                : element['vendorName']
+                                }}
+                              </span>
+                              <span style="margin: 0px 10px" class="badge"
+                                matTooltip="{{ element.locationName || element.vendorName }}" [ngClass]="
+                                  element['locationName']
+                                    ? 'text-outline-primary'
+                                    : 'text-soft-info'
+                                ">
+                                ({{
+                                element['locationName']
+                                ? 'Garage'
+                                : 'Service Center'
+                                }})
+                              </span>
+                            </ng-container>
+                          </span>
+                        </td>
+                      </tr>
+                    </table> -->
+                    {{element.name}}
+                  </mat-option>
+                </ng-container>
+
+              </mat-autocomplete>
+            </div>
+            <div *ngIf="
+                assignStatusForm.controls['assignedBy'].hasError('required') &&
+                assignStatusForm.controls['assignedBy'].touched
+              ">
+              <span class="text-red">Assign By is required</span>
+            </div>
+            <!-- Uncomment if needed
+            <div
+              *ngIf="
+                assignStatusForm.controls['issuingCompany']?.hasError('invalidIssueType') &&
+                assignStatusForm.controls['issuingCompany'].value !==
+                assignStatusForm.controls['issuingCompany'].value
+              ">
+              <span class="text-red">
+                Invalid issuing company. Please choose from the options.
+              </span>
+            </div>
+            -->
+          </div>
+
+        </div>
+        <div class="col-lg-6 col-md-6">
+          <div class="form-field-wrap">
+            <label class="employe-label">Contact person<span class="text-red">*</span></label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">corporate_fare</span></i>
+              <input matInput formControlName="contactPersons" placeholder="Enter contact person" />
+            </div>
+          </div>
+          <!-- <div class="tagus-form-group">
+            <mat-form-field appearance="fill">
+              <i
+                ><span class="material-symbols-outlined"
+                  >corporate_fare</span
+                ></i
+              >
+              <mat-label>Contact Person</mat-label>
+              <input
+                matInput
+                placeholder="Enter contact person"
+                formControlName="contactPersons" />
+            </mat-form-field>
+          </div> -->
+        </div>
+        <div class="col-lg-6 col-md-6">
+          <div class="form-field-wrap">
+            <label class="employe-label">Mobile number<span class="text-red">*</span></label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">phone</span></i>
+              <input matInput formControlName="mobile" placeholder="Enter mobile number" />
+            </div>
+          </div>
+          <!-- <div class="tagus-form-group">
+            <mat-form-field appearance="fill">
+              <i><span class="material-symbols-outlined">phone</span></i>
+              <mat-label>Mobile number</mat-label>
+              <input
+                matInput
+                placeholder="Enter mobile number"
+                formControlName="mobile" />
+            </mat-form-field>
+          </div> -->
+        </div>
+        <div class="col-lg-4 col-md-4">
+          <div class="form-field-wrap">
+            <label class="employe-label" for="">Assigned date<span class="text-red">*</span></label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">date_range</span></i>
+              <input formControlName="assignedDate" placeholder="Enter or select assigned date" [matDatepicker]="dp1"
+                (click)="dp1.open()" />
+              <mat-datepicker #dp1 panelClass="example-month-picker"></mat-datepicker>
+            </div>
+            <div *ngIf="
+                assignStatusForm.get('assignedDate')?.hasError('required') &&
+                assignStatusForm.get('assignedDate')?.touched
+              ">
+              <span class="text-red">Service date is required</span>
+            </div>
+            <div *ngIf="
+                assignStatusForm.get('assignedDate')?.hasError('invalidDate') &&
+                assignStatusForm.get('assignedDate')?.touched
+              ">
+              <span class="text-red">Service date is invalid</span>
+            </div>
+          </div>
+          <!-- <div class="tagus-form-group">
+            <mat-form-field appearance="fill">
+              <i><span class="material-symbols-outlined">date_range</span></i>
+              <mat-label>Assigned Date</mat-label>
+              <input
+                matInput
+                required
+                formControlName="assignedDate"
+                placeholder="Enter or select assigned date"
+                [matDatepicker]="dp1" />
+              <mat-datepicker-toggle
+                matSuffix
+                [for]="dp1"></mat-datepicker-toggle>
+              <mat-datepicker #dp1 panelClass="example-month-picker">
+              </mat-datepicker>
+              <mat-hint class="mat-hint">Ex. DD/MM/YYYY</mat-hint>
+              <mat-error
+                *ngIf="
+                  assignStatusForm.get('assignedDate')?.hasError('required') &&
+                  assignStatusForm.get('assignedDate')?.touched
+                ">
+                {{ 'Service date is required' }}</mat-error
+              >
+            </mat-form-field>
+          </div> -->
+        </div>
+        <div class="col-lg-4 col-md-4">
+          <div class="form-field-wrap">
+            <label class="employe-label">Assigned time</label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">watch_later</span></i>
+              <input matInput name="selected_time_A" formControlName="assignedTime" [ngxMatTimepicker]="pickerA"
+                placeholder="Select assigned time" />
+            </div>
+            <ngx-mat-timepicker #pickerA></ngx-mat-timepicker>
+          </div>
+          <!-- <div class="tagus-form-group">
+            <mat-form-field appearance="fill">
+              <i><span class="material-symbols-outlined">timer</span></i>
+              <mat-label>Assigned Time</mat-label>
+              <input
+                matInput
+                name="selected_time_A"
+                formControlName="assignedTime"
+                [ngxMatTimepicker]="pickerA"
+                placeholder="Select assigned time"
+                readonly />
+              <mat-icon matSuffix (click)="pickerA.open()"
+                >watch_later</mat-icon
+              >
+              <mat-hint class="mat-hint">Ex. 4:00 PM</mat-hint>
+            </mat-form-field>
+            <ngx-mat-timepicker #pickerA></ngx-mat-timepicker>
+          </div> -->
+        </div>
+        <div class="col-lg-4 col-md-4">
+          <div class="form-field-wrap">
+            <label class="employe-label" for="">Estimated resolution date</label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">date_range</span></i>
+              <input formControlName="etcDate" placeholder="Enter or select estimated resolution date"
+                [matDatepicker]="dp2" (click)="dp2.open()" />
+              <mat-datepicker #dp2 panelClass="example-month-picker"></mat-datepicker>
+            </div>
+          </div>
+          <!-- <div class="tagus-form-group">
+            <mat-form-field appearance="fill">
+              <i><span class="material-symbols-outlined">date_range</span></i>
+              <mat-label>Estimated Resolution Date</mat-label>
+              <input
+                matInput
+                formControlName="etcDate"
+                placeholder="Enter or select estimated resolution date"
+                [matDatepicker]="dp2" />
+              <mat-datepicker-toggle
+                matSuffix
+                [for]="dp2"></mat-datepicker-toggle>
+              <mat-datepicker #dp2 panelClass="example-month-picker">
+              </mat-datepicker>
+              <mat-hint class="mat-hint">Ex. DD/MM/YYYY</mat-hint>
+            </mat-form-field>
+          </div> -->
+        </div>
+      </div>
+      <div class="text-end" style="margin-top: 20px">
+        <button type="button" class="gray" (click)="close()">
+          <i class="ri-close-fill"></i> Cancel
+        </button>
+        <button type="submit" [disabled]="!assignStatusForm.valid" [ngStyle]="{
+            'pointer-events': !assignStatusForm.valid ? 'none' : 'auto',
+            cursor: !assignStatusForm.valid ? 'not-allowed' : 'pointer'
+          }">
+          <i class="ri-add-fill"></i> Save
+        </button>
+        <!-- <button type="submit"><i class="ri-edit-fill"></i> Update</button> -->
+      </div>
+    </form>
+    <form *ngIf="data.value === 'Awaiting Approval'" [formGroup]="awaitingApprovalForm"
+      (ngSubmit)="submitForm(this.awaitingApprovalForm.value)">
+      <div class="row">
+        <div class="col-lg-6 col-md-6 col-sm-1">
+          <div class="form-field-wrap">
+            <label class="employe-label" for="">Needs approval from <span class="text-red">*</span></label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">car_tag</span></i>
+              <input type="text" placeholder="Select assign to" class="example-input" formControlName="approvalFrom"
+                #autoInput1 (focus)="selectAllText('autoInput1')" [matAutocomplete]="auto2" required />
+              <mat-autocomplete #auto2="matAutocomplete" required (closed)="onDropdownClosed()">
+                <mat-option *ngFor="let element of tempEmpList" [value]="element.name">
+                  <table>
+                    <tr>
+                      <td>
+                        <span class="d-flex align-items-center product-info gray-color">
+                          <ng-container>
+                            <img class="logo-pic" src="{{
+                                element.profileImg
+                                  ? element.profileImg
+                                  : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'
+                              }}" alt="emp" />
+                            <span class="title-emp"> {{ element.name }} </span>
+                            <span class="emp-color">
+                              -
+                              {{
+                              element.type === 'employee'
+                              ? 'Employee'
+                              : 'Driver'
+                              }}
+                            </span>
+                          </ng-container>
+                        </span>
+                      </td>
+                    </tr>
+                  </table>
+                </mat-option>
+              </mat-autocomplete>
+            </div>
+          </div>
+          <!-- <div class="row tagus-form-group">
+             <mat-form-field appearance="fill">
+              <i
+                ><span class="material-symbols-outlined"
+                  >interactive_space</span
+                ></i
+              >
+              <mat-label>Needs approval from</mat-label>
+              <mat-select
+                formControlName="approvalFrom"
+                required
+                (closed)="onDropdownClosed()">
+                <mat-option
+                  *ngFor="let element of tempEmpList"
+                  [value]="element.id">
+                  <table>
+                    <tr>
+                      <td>
+                        <span
+                          class="d-flex align-items-center product-info gray-color">
+                          <ng-container>
+                            <img
+                              class="logo-pic"
+                              src="{{
+                                element.profileImg
+                                  ? element.profileImg
+                                  : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'
+                              }}"
+                              alt="emp" />
+                            <span class="title-emp"> {{ element.name }} </span>
+                            <span class="emp-color">
+                              -
+                              {{
+                                element.type === 'employee'
+                                  ? 'Employee'
+                                  : 'Driver'
+                              }}
+                            </span>
+                          </ng-container>
+                        </span>
+                      </td>
+                    </tr>
+                  </table>
+                </mat-option>
+              </mat-select>
+            </mat-form-field> 
+          </div> -->
+        </div>
+        <div class="col-lg-6 col-md-6">
+          <div class="form-field-wrap">
+            <label class="employe-label" for="">Send for approval on<span class="text-red">*</span></label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">date_range</span></i>
+              <input formControlName="approvalDate" placeholder="Enter or select approval date" [matDatepicker]="dp4"
+                (click)="dp4.open()" />
+              <mat-datepicker #dp4 panelClass="example-month-picker"></mat-datepicker>
+            </div>
+            <div *ngIf="
+                assignStatusForm.get('approvalDate')?.hasError('required') &&
+                assignStatusForm.get('approvalDate')?.touched
+              ">
+              <span class="text-red">Approval date is required</span>
+            </div>
+          </div>
+          <!-- <div class="tagus-form-group">
+            <mat-form-field appearance="fill">
+              <i><span class="material-symbols-outlined">date_range</span></i>
+              <mat-label>Send for approval on</mat-label>
+              <input
+                matInput
+                required
+                formControlName="approvalDate"
+                placeholder="Enter or select assigned date"
+                [matDatepicker]="dp4" />
+              <mat-datepicker-toggle
+                matSuffix
+                [for]="dp4"></mat-datepicker-toggle>
+              <mat-datepicker #dp4 panelClass="example-month-picker">
+              </mat-datepicker>
+              <mat-hint class="mat-hint">Ex. DD/MM/YYYY</mat-hint>
+              <mat-error
+                *ngIf="
+                  awaitingApprovalForm
+                    .get('approvalDate')
+                    ?.hasError('required') &&
+                  awaitingApprovalForm.get('approvalDate')?.touched
+                ">
+                {{ 'Approval date is required' }}</mat-error
+              >
+            </mat-form-field>
+          </div> -->
+        </div>
+      </div>
+      <div class="row">
+        <div class="col-lg-6 col-md-6">
+          <div class="form-field-wrap">
+            <label class="employe-label" for="">Estimated cost</label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">corporate_fare</span></i>
+              <input matInput type="number" placeholder="Enter estimated cost" formControlName="estimatedCost" />
+            </div>
+          </div>
+          <!-- <div class="tagus-form-group">
+            <mat-form-field appearance="fill">
+              <i
+                ><span class="material-symbols-outlined"
+                  >corporate_fare</span
+                ></i
+              >
+              <mat-label>Estimated cost</mat-label>
+              <input
+                matInput
+                type="number"
+                placeholder="Enter estimated cost"
+                formControlName="estimatedCost" />
+            </mat-form-field>
+          </div> -->
+        </div>
+        <div class="col-lg-6 col-md-6">
+          <div class="form-field-wrap">
+            <label class="employe-label" for="">Notes</label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">text_snippet</span></i>
+              <input matInput placeholder="Enter notes" formControlName="notes" />
+            </div>
+          </div>
+          <!-- <div class="tagus-form-group">
+            <mat-form-field appearance="fill">
+              <i><span class="material-symbols-outlined">text_snippet</span></i>
+              <mat-label>Notes</mat-label>
+              <input
+                matInput
+                placeholder="Enter notes"
+                formControlName="notes" />
+            </mat-form-field>
+          </div> -->
+        </div>
+      </div>
+      <div class="text-end">
+        <button type="button" class="gray" (click)="close()">
+          <i class="ri-close-fill"></i> Cancel
+        </button>
+        <button type="submit" [disabled]="!awaitingApprovalForm.valid" [ngStyle]="{
+            'pointer-events': !awaitingApprovalForm.valid ? 'none' : 'auto',
+            cursor: !awaitingApprovalForm.valid ? 'not-allowed' : 'pointer'
+          }">
+          <i class="ri-add-fill"></i> Save
+        </button>
+        <!-- <button type="submit"><i class="ri-edit-fill"></i> Update</button> -->
+      </div>
+    </form>
+    <form *ngIf="data.value === 'Awaiting Parts'" [formGroup]="awaitingPartForm"
+      (ngSubmit)="submitForm(this.awaitingPartForm.value)">
+      <div class="row">
+        <div class="col-lg-6 col-md-6">
+          <div class="form-field-wrap">
+            <label class="employe-label" for="">Part's name</label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">manufacturing</span></i>
+              <mat-select formControlName="partName" required multiple placeholder="Select part's name
+                ">
+                <mat-option *ngFor="let element of partData" [value]="element.id">
+                  {{ element.partName }}
+                </mat-option>
+              </mat-select>
+            </div>
+            <div *ngIf="
+                assignStatusForm.get('partName')?.hasError('required') &&
+                assignStatusForm.get('partName')?.touched
+              ">
+              <span class="text-red">Part's name is required</span>
+            </div>
+          </div>
+        </div>
+        <!-- <div class="col-lg-6 col-md-6 col-sm-1">
+          <div class="tagus-form-group">
+            <mat-form-field appearance="fill">
+              <i
+                ><span class="material-symbols-outlined">manufacturing</span></i
+              >
+              <mat-label>Part's name</mat-label>
+              <mat-select formControlName="partName" required multiple>
+                <mat-option
+                  *ngFor="let element of partData"
+                  [value]="element.id">
+                  {{ element.partName }}
+                </mat-option>
+              </mat-select>
+              <mat-error
+                *ngIf="
+                  awaitingPartForm.get('partName')?.hasError('required') &&
+                  awaitingPartForm.get('partName')?.touched
+                ">
+                {{ 'Part name is required' }}</mat-error
+              >
+            </mat-form-field>
+          </div>
+        </div> -->
+        <div class="col-lg-6 col-md-6 col-sm-1">
+          <div class="form-field-wrap">
+            <label class="employe-label" for="">Part expected by date<span class="text-red">*</span></label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">date_range</span></i>
+              <input formControlName="expectedDate" placeholder="Enter or select part expected by date"
+                [matDatepicker]="dp1" (click)="dp1.open()" />
+              <mat-datepicker #dp1 panelClass="example-month-picker"></mat-datepicker>
+            </div>
+            <div *ngIf="
+                assignStatusForm.get('expectedDate')?.hasError('required') &&
+                assignStatusForm.get('expectedDate')?.touched
+              ">
+              <span class="text-red">Part expected by date is required</span>
+            </div>
+          </div>
+
+          <!-- <div class="tagus-form-group">
+            <mat-form-field appearance="fill">
+              <i><span class="material-symbols-outlined">date_range</span></i>
+              <mat-label>Part expected by date</mat-label>
+              <input
+                matInput
+                required
+                formControlName="expectedDate"
+                placeholder="Enter or select part expected by date"
+                [matDatepicker]="dp3" />
+              <mat-datepicker-toggle
+                matSuffix
+                [for]="dp3"></mat-datepicker-toggle>
+              <mat-datepicker #dp3 panelClass="example-month-picker">
+              </mat-datepicker>
+              <mat-hint class="mat-hint">Ex. DD/MM/YYYY</mat-hint>
+              <mat-error
+                *ngIf="
+                  awaitingPartForm.get('expectedDate')?.hasError('required') &&
+                  awaitingPartForm.get('expectedDate')?.touched
+                ">
+                {{ 'Part expected by date is required' }}</mat-error
+              >
+            </mat-form-field>
+          </div> -->
+        </div>
+      </div>
+      <div class="row">
+        <div class="col-lg-6 col-md-6 col-sm-1">
+          <div class="form-field-wrap">
+            <label class="employe-label" for="">Vendor name</label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">contact_emergency</span></i>
+              <mat-select formControlName="vendorName" placeholder="Select vendor name
+                ">
+                <mat-option *ngFor="let element of vendorData" [value]="element.id">
+                  {{ element.vendorName }}
+                </mat-option>
+              </mat-select>
+            </div>
+          </div>
+          <!-- <div class="tagus-form-group">
+            <mat-form-field appearance="fill">
+              <i
+                ><span class="material-symbols-outlined"
+                  >contact_emergency</span
+                ></i
+              >
+              <mat-label>Vendor name</mat-label>
+              <mat-select formControlName="vendorName">
+                <mat-option
+                  *ngFor="let element of vendorData"
+                  [value]="element.id">
+                  {{ element.vendorName }}
+                </mat-option>
+              </mat-select>
+            </mat-form-field>
+          </div> -->
+        </div>
+        <div class="col-lg-6 col-md-6">
+          <div class="form-field-wrap">
+            <label class="employe-label" for="">Notes</label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">text_snippet</span></i>
+              <input matInput placeholder="Enter notes" formControlName="notes" />
+            </div>
+          </div>
+          <!-- <div class="tagus-form-group">
+            <mat-form-field appearance="fill">
+              <i><span class="material-symbols-outlined">text_snippet</span></i>
+              <mat-label>Notes</mat-label>
+              <input
+                matInput
+                placeholder="Enter notes"
+                formControlName="notes" />
+            </mat-form-field>
+          </div> -->
+        </div>
+      </div>
+      <div class="text-end">
+        <button type="button" class="gray" (click)="close()">
+          <i class="ri-close-fill"></i> Cancel
+        </button>
+        <button type="submit" [disabled]="!awaitingPartForm.valid" [ngStyle]="{
+            'pointer-events': !awaitingPartForm.valid ? 'none' : 'auto',
+            cursor: !awaitingPartForm.valid ? 'not-allowed' : 'pointer'
+          }">
+          <i class="ri-add-fill"></i> Save
+        </button>
+      </div>
+    </form>
+    <form *ngIf="data.value === 'Inprogress'" [formGroup]="inprogressForm"
+      (ngSubmit)="submitForm(this.inprogressForm.value)">
+      <div class="row">
+        <div class="col-lg-6 col-md-6 col-sm-1">
+          <div class="form-field-wrap">
+            <label class="employe-label" for="">Expected date <span class="text-red">*</span></label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">date_range</span></i>
+              <input formControlName="expectedDate" placeholder="Enter or select expected date" [matDatepicker]="dp5"
+                (click)="dp5.open()" />
+              <mat-datepicker #dp5 panelClass="example-month-picker"></mat-datepicker>
+            </div>
+            <div *ngIf="
+                assignStatusForm.get('expectedDate')?.hasError('required') &&
+                assignStatusForm.get('expectedDate')?.touched
+              ">
+              <span class="text-red">Expected date is required</span>
+            </div>
+          </div>
+          <!-- <div class="tagus-form-group">
+            <mat-form-field appearance="fill">
+              <i><span class="material-symbols-outlined">date_range</span></i>
+              <mat-label>Expected Date</mat-label>
+              <input
+                matInput
+                required
+                formControlName="expectedDate"
+                placeholder="Enter or select expected date"
+                [matDatepicker]="dp5" />
+              <mat-datepicker-toggle
+                matSuffix
+                [for]="dp5"></mat-datepicker-toggle>
+              <mat-datepicker #dp5 panelClass="example-month-picker">
+              </mat-datepicker>
+              <mat-hint class="mat-hint">Ex. DD/MM/YYYY</mat-hint>
+              <mat-error
+                *ngIf="
+                  inprogressForm.get('expectedDate')?.hasError('required') &&
+                  inprogressForm.get('expectedDate')?.touched
+                ">
+                {{ 'Expected date is required' }}</mat-error
+              >
+            </mat-form-field>
+          </div> -->
+        </div>
+        <div class="col-lg-6 col-md-6 col-sm-1">
+          <div class="form-field-wrap">
+            <label class="employe-label" for="">Notes</label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">text_snippet</span></i>
+              <input matInput placeholder="Enter notes" formControlName="notes" />
+            </div>
+          </div>
+          <!-- <div class="tagus-form-group">
+            <mat-form-field appearance="fill">
+              <i><span class="material-symbols-outlined">text_snippet</span></i>
+              <mat-label>Notes</mat-label>
+              <input
+                matInput
+                placeholder="Enter notes"
+                formControlName="notes" />
+            </mat-form-field>
+          </div> -->
+        </div>
+      </div>
+      <div class="text-end">
+        <button type="button" class="gray" (click)="close()">
+          <i class="ri-close-fill"></i> Cancel
+        </button>
+        <button type="submit" [disabled]="!inprogressForm.valid" [ngStyle]="{
+            'pointer-events': !inprogressForm.valid ? 'none' : 'auto',
+            cursor: !inprogressForm.valid ? 'not-allowed' : 'pointer'
+          }">
+          <i class="ri-add-fill"></i> Save
+        </button>
+        <!-- <button type="submit"><i class="ri-edit-fill"></i> Update</button> -->
+      </div>
+    </form>
+    <form *ngIf="data.value === 'Resolved'" [formGroup]="reslovedForm" (ngSubmit)="submitForm(this.reslovedForm.value)">
+      <div class="row">
+        <div class="col-lg-6 col-md-6 col-sm-1">
+          <div class="form-field-wrap">
+            <label class="employe-label" for="">Resolved against</label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">car_tag</span></i>
+              <mat-select formControlName="against" required>
+                <mat-option *ngFor="let element of serviceProvider" [value]="element.id">
+                  <table>
+                    <tr>
+                      <td>
+                        <span class="d-flex align-items-center product-info gray-color">
+                          <ng-container>
+                            <span class="title-emp">
+                              {{
+                              element.locationName
+                              ? element.locationName
+                              : element.vendorName
+                              }}
+                            </span>
+                            <span style="margin: 0px 10px" class="badge" matTooltip="{{ element.locationName }}"
+                              [ngClass]="
+                                element.locationName
+                                  ? 'text-outline-primary'
+                                  : 'text-soft-info'
+                              ">
+                              ({{
+                              element.locationName
+                              ? 'Garage'
+                              : 'Service Center'
+                              }})
+                            </span>
+                          </ng-container>
+                        </span>
+                      </td>
+                    </tr>
+                  </table>
+                </mat-option>
+              </mat-select>
+            </div>
+            <div *ngIf="
+                assignStatusForm.get('against')?.hasError('required') &&
+                assignStatusForm.get('against')?.touched
+              ">
+              <span class="text-red">Resolved against is required</span>
+            </div>
+          </div>
+          <!-- <div class="tagus-form-group">
+            <mat-form-field appearance="fill">
+              <i><span class="material-symbols-outlined">car_tag</span></i>
+              <mat-label>Resolved against</mat-label>
+              <mat-select formControlName="against" required>
+                <mat-option
+                  *ngFor="let element of serviceProvider"
+                  [value]="element.id">
+                  <table>
+                    <tr>
+                      <td>
+                        <span
+                          class="d-flex align-items-center product-info gray-color">
+                          <ng-container>
+                            <span class="title-emp">
+                              {{
+                                element.locationName
+                                  ? element.locationName
+                                  : element.vendorName
+                              }}
+                            </span>
+                            <span
+                              style="margin: 0px 10px"
+                              class="badge"
+                              matTooltip="{{ element.locationName }}"
+                              [ngClass]="
+                                element.locationName
+                                  ? 'text-outline-primary'
+                                  : 'text-soft-info'
+                              ">
+                              ({{
+                                element.locationName
+                                  ? 'Garage'
+                                  : 'Service Center'
+                              }})
+                            </span>
+                          </ng-container>
+                        </span>
+                      </td>
+                    </tr>
+                  </table>
+                </mat-option>
+              </mat-select>
+              <mat-error
+                *ngIf="
+                  reslovedForm.get('against')?.hasError('required') &&
+                  reslovedForm.get('against')?.touched
+                ">
+                {{ 'Resolved against is required' }}</mat-error
+              >
+            </mat-form-field>
+          </div> -->
+        </div>
+        <div class="col-lg-6 col-md-6 col-sm-1">
+          <div class="form-field-wrap">
+            <label class="employe-label" for="">Resolved date</label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">date_range</span></i>
+              <input formControlName="resolvedDate" placeholder="Enter or select resolved date" [matDatepicker]="dp6"
+                (click)="dp6.open()" />
+              <mat-datepicker #dp6 panelClass="example-month-picker"></mat-datepicker>
+            </div>
+            <div *ngIf="
+                assignStatusForm.get('resolvedDate')?.hasError('required') &&
+                assignStatusForm.get('resolvedDate')?.touched
+              ">
+              <span class="text-red">Resolved date is required</span>
+            </div>
+          </div>
+          <!-- <div class="tagus-form-group">
+            <mat-form-field appearance="fill">
+              <i><span class="material-symbols-outlined">date_range</span></i>
+              <mat-label> Resolved date</mat-label>
+              <input
+                matInput
+                required
+                formControlName="resolvedDate"
+                placeholder="Enter or select resolved date"
+                [matDatepicker]="dp6" />
+              <mat-datepicker-toggle
+                matSuffix
+                [for]="dp6"></mat-datepicker-toggle>
+              <mat-datepicker #dp6 panelClass="example-month-picker">
+              </mat-datepicker>
+              <mat-hint class="mat-hint">Ex. DD/MM/YYYY</mat-hint>
+              <mat-error
+                *ngIf="
+                  reslovedForm.get('resolvedDate')?.hasError('required') &&
+                  reslovedForm.get('resolvedDate')?.touched
+                ">
+                {{ 'Resolved date is required' }}</mat-error
+              >
+            </mat-form-field>
+          </div> -->
+        </div>
+        <div class="col-lg-12 col-md-12 col-sm-1">
+          <div class="form-field-wrap">
+            <label class="employe-label" for="">Notes</label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">text_snippet</span></i>
+              <input matInput placeholder="Enter notes" formControlName="notes" />
+            </div>
+          </div>
+          <!-- <div class="tagus-form-group">
+            <mat-form-field appearance="fill">
+              <i><span class="material-symbols-outlined">text_snippet</span></i>
+              <mat-label>Notes</mat-label>
+              <input
+                matInput
+                placeholder="Enter notes"
+                formControlName="notes" />
+            </mat-form-field>
+          </div> -->
+        </div>
+      </div>
+      <div class="text-end">
+        <button type="button" class="gray" (click)="close()">
+          <i class="ri-close-fill"></i> Cancel
+        </button>
+        <button type="submit" [disabled]="!reslovedForm.valid" [ngStyle]="{
+            'pointer-events': !reslovedForm.valid ? 'none' : 'auto',
+            cursor: !reslovedForm.valid ? 'not-allowed' : 'pointer'
+          }">
+          <i class="ri-add-fill"></i> Save
+        </button>
+      </div>
+    </form>
+    <form *ngIf="data.value === 'Closed'" [formGroup]="closedForm" (ngSubmit)="submitForm(this.closedForm.value)">
+      <div class="row">
+        <div class="col-lg-6 col-md-6 col-sm-1">
+          <div class="form-field-wrap">
+            <label class="employe-label" for="">Closed date</label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">date_range</span></i>
+              <input formControlName="date" placeholder="Enter or select closed date" [matDatepicker]="dp7"
+                (click)="dp7.open()" />
+              <mat-datepicker #dp7 panelClass="example-month-picker"></mat-datepicker>
+            </div>
+            <div *ngIf="
+                assignStatusForm.get('date')?.hasError('required') &&
+                assignStatusForm.get('date')?.touched
+              ">
+              <span class="text-red">Closed date is required</span>
+            </div>
+          </div>
+          <!-- <div class="tagus-form-group">
+            <mat-form-field appearance="fill">
+              <i><span class="material-symbols-outlined">date_range</span></i>
+              <mat-label>Closed date</mat-label>
+              <input
+                matInput
+                required
+                formControlName="date"
+                placeholder="Enter or select closed date"
+                [matDatepicker]="dp7" />
+              <mat-datepicker-toggle
+                matSuffix
+                [for]="dp7"></mat-datepicker-toggle>
+              <mat-datepicker #dp7 panelClass="example-month-picker">
+              </mat-datepicker>
+              <mat-hint class="mat-hint">Ex. DD/MM/YYYY</mat-hint>
+              <mat-error
+                *ngIf="
+                  closedForm.get('date')?.hasError('required') &&
+                  closedForm.get('date')?.touched
+                ">
+                {{ 'Date is required' }}</mat-error
+              >
+            </mat-form-field>
+          </div> -->
+        </div>
+        <div class="col-lg-6 col-md-6 col-sm-1">
+          <div class="form-field-wrap">
+            <label class="employe-label" for="">Closed By</label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">person_check</span></i>
+              <input matInput required placeholder="Enter closed by" formControlName="closedBy" />
+            </div>
+          </div>
+          <!-- <div class="tagus-form-group">
+            <mat-form-field appearance="fill">
+              <i><span class="material-symbols-outlined">person_check</span></i>
+              <mat-label>Closed By</mat-label>
+              <input
+                matInput
+                required
+                placeholder="Enter closed by"
+                formControlName="closedBy" />
+            </mat-form-field>
+          </div> -->
+        </div>
+      </div>
+      <div class="row">
+        <div class="col-lg-6 col-md-6 col-sm-1">
+          <div class="form-field-wrap">
+            <label class="employe-label" for="">Reason</label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">quiz</span></i>
+              <input matInput placeholder="Enter reason" formControlName="reason" />
+            </div>
+          </div>
+          <!-- <div class="tagus-form-group">
+            <mat-form-field appearance="fill">
+              <i><span class="material-symbols-outlined">quiz</span></i>
+              <mat-label>Reason</mat-label>
+              <input
+                matInput
+                placeholder="Enter reason"
+                formControlName="reason" />
+            </mat-form-field>
+          </div> -->
+        </div>
+        <div class="col-lg-6 col-md-6 col-sm-1">
+          <div class="form-field-wrap">
+            <label class="employe-label" for="">Notes</label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">text_snippet</span></i>
+              <input matInput placeholder="Enter notes" formControlName="notes" />
+            </div>
+          </div>
+          <!-- <div class="tagus-form-group">
+            <mat-form-field appearance="fill">
+              <i><span class="material-symbols-outlined">text_snippet</span></i>
+              <mat-label>Notes</mat-label>
+              <input
+                matInput
+                placeholder="Enter notes"
+                formControlName="notes" />
+            </mat-form-field>
+          </div> -->
+        </div>
+      </div>
+      <div class="text-end">
+        <button type="button" class="gray" (click)="close()">
+          <i class="ri-close-fill"></i> Cancel
+        </button>
+        <button type="submit" [disabled]="!closedForm.valid" [ngStyle]="{
+            'pointer-events': !closedForm.valid ? 'none' : 'auto',
+            cursor: !closedForm.valid ? 'not-allowed' : 'pointer'
+          }">
+          <i class="ri-add-fill"></i> Save
+        </button>
+      </div>
+    </form>
+    <ng-template #loader>
+      <div>Loading...</div>
+    </ng-template>
+    <!-- </div> -->
+  </div>
+</div>

@@ -1,0 +1,47 @@
+<div class="row">
+    <div class="col-12 mt-30 text-center">
+      <div cdkDropListGroup *ngIf="axleConfigFound; else not_found">
+        <div class="example-container">
+          <div cdkDropList [cdkDropListData]="LHSTyres" class="example-list"
+            (dragover)="onDragOver($event)">
+            <div class="example-box position-relative display-flex" *ngFor="let item of LHSTyres" draggable="true"
+              (dragstart)="onDragStart($event, item,'onLeft')" [ngClass]="{
+                tyreAxleSpacing: item.tyres[0]!.oddTyres
+              }">
+              <div *ngFor="let i of item.tyres">
+                <div><img (drop)="i.status == 'mount' ? drop($event, i, item, 'onLeft') : false"
+                [src]="i.status == 'mount' ? tyreMount : tyreUnmount" height="50" width="auto" [matTooltip]="getValueById(i)" />
+              </div>
+                <mat-label class="text-smaller">{{ i.splitPosition[i.splitPosition.length - 1]}}</mat-label>
+              </div>  
+            </div>
+          </div>
+        </div>
+  
+       
+      <div class="example-container">
+        <div class="example-box" *ngFor="let item of totalAxles; let i=index">
+          <div>
+            <div><img [src]="tyreAxle" width="auto" height="50" /></div>
+            <mat-label class="text-smaller">{{item.axle}}</mat-label>
+          </div>
+        </div>
+      </div>
+  
+        <div class="example-container">
+          <div cdkDropList [cdkDropListData]="RHSTyres" class="example-list" (dragover)="onDragOver($event)">
+            <div class="example-box  display-flex" *ngFor="let item of RHSTyres" draggable="true"
+              (dragstart)="onDragStart($event, item, 'onRight')">
+              <div *ngFor="let i of item.tyres">
+                <div>  <img (drop)="i.status == 'mount' ? drop($event, i, item, 'onRight') : false" 
+                [src]="i.status == 'mount' ? tyreMount : tyreUnmount" height="50" width="auto" [matTooltip]="getValueById(i)" /> </div>
+                <mat-label class="text-smaller">{{ i.splitPosition[i.splitPosition.length - 1]}}</mat-label>
+                </div>           
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- <button (click)="saveAxle()">Save axle</button> -->
+      <ng-template #not_found>No matching axle configuration found </ng-template>
+    </div>  
+  </div>

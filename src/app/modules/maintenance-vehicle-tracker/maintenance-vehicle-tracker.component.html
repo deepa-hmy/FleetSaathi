@@ -1,0 +1,31 @@
+<mat-card class="mb-25 tagus-card employ-master-wrapper">
+    <mat-card-header class="employmaster-custom-header">
+        <div class="d-flex align-items-center flex-column">
+            <!-- <div class="d-flex align-items-center w-100">
+                <a mat-flat-button class="default-btn tagus small" (click)="openCreateFormDialog('200ms', '100ms')">
+                    <i class="ri-add-fill"></i> add New
+                </a>
+            </div> -->
+
+        </div>
+    </mat-card-header>
+    <mat-card-content>
+        <mat-tab-group dynamicHeight (selectedTabChange)="onTabSelectionChange($event)">
+            <mat-tab label="In Service">
+                <ng-container *ngIf="selectedTabIndex === 0">
+                    <app-vehicle-out></app-vehicle-out>
+                </ng-container>
+            </mat-tab>
+            <mat-tab label="Vehicle In">
+                <ng-container *ngIf="selectedTabIndex === 1">
+                    <app-vehicle-in></app-vehicle-in>
+                </ng-container>
+            </mat-tab>
+            <mat-tab label="Vehicle Out">
+                <ng-container *ngIf="selectedTabIndex === 2">
+                    <app-in-service></app-in-service>
+                </ng-container>
+            </mat-tab>
+        </mat-tab-group>
+    </mat-card-content>
+</mat-card>

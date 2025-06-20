@@ -1,0 +1,69 @@
+<mat-card class="mb-25 tagus-card sales-by-locations h-350px">
+  <mat-card-header class="border-bottom">
+    <h5 class="mb-0">{{ title }}</h5>
+  </mat-card-header>
+  <mat-card-content>
+    <ng-container *ngIf="title === 'Vehicle Locations Wise' || title === 'Trip Heat Map'">
+      <ul class="m-0 p-0">
+        <li *ngFor="let item of locationArray">
+          <div class="d-flex align-items-center justify-content-space-between">
+            <span class="gray-color fw-semibold">{{ item.locationName }}</span>
+            <span class="gray-color fw-semibold">{{item.vehicleCount}}</span>
+          </div>
+          <mat-progress-bar mode="determinate" [value]="getPreCentageOfVehicle(item.vehicleCount)"></mat-progress-bar>
+        </li>
+        <!-- <li>
+        <div class="d-flex align-items-center justify-content-space-between">
+          <span class="gray-color fw-semibold">India</span>
+          <span class="gray-color fw-semibold">65%</span>
+        </div>
+        <mat-progress-bar mode="determinate" value="65"></mat-progress-bar>
+      </li>
+      <li>
+        <div class="d-flex align-items-center justify-content-space-between">
+          <span class="gray-color fw-semibold">Russia</span>
+          <span class="gray-color fw-semibold">50%</span>
+        </div>
+        <mat-progress-bar mode="determinate" value="50"></mat-progress-bar>
+      </li>
+      <li>
+        <div class="d-flex align-items-center justify-content-space-between">
+          <span class="gray-color fw-semibold">Canada</span>
+          <span class="gray-color fw-semibold">40%</span>
+        </div>
+        <mat-progress-bar mode="determinate" value="40"></mat-progress-bar>
+      </li> -->
+      </ul>
+    </ng-container>
+    <ng-container *ngIf="title === 'Parts Issued'">
+      <ul class="m-0 p-0">
+        <li *ngFor="let item of locationArray">
+          <div class="d-flex align-items-center justify-content-space-between">
+            <span class="gray-color fw-semibold">{{ item.partName }}</span>
+            <span class="gray-color fw-semibold">{{item.partCount}}</span>
+          </div>
+          <mat-progress-bar mode="determinate" [value]="getPreCentageOfVehicle(item.partCount)"></mat-progress-bar>
+        </li>
+      </ul>
+    </ng-container>
+    <ng-container *ngIf="title === 'Fuel Station Locations' || title === 'Fuel Station'">
+      <p>Fuel Station Locations</p>
+      <ul class="m-0 p-0">
+        <li *ngFor="let station of locationArray">
+          <div class="d-flex align-items-center justify-content-space-between">
+            <span class="gray-color fw-semibold">{{
+              getStationName(station)
+              }}</span>
+            <span class="gray-color fw-semibold">{{
+              calculatePercentage(station[getStationName(station)].qty)
+              }}
+              %</span>
+          </div>
+          <mat-progress-bar mode="determinate" [value]="
+            calculatePercentage(station[getStationName(station)].qty)
+          "></mat-progress-bar>
+        </li>
+      </ul>
+    </ng-container>
+  </mat-card-content>
+</mat-card>

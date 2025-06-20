@@ -1,0 +1,387 @@
+/* map-autocomplete.component.css */
+.map-container {
+  height: 400px;
+  width: 100%;
+}
+
+.form-control {
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 10px;
+}
+
+button {
+  margin: 5px;
+}
+
+.stops-container-list {
+  // height: 110px;
+  max-height: 300px;
+  overflow-y: scroll;
+  width: 22rem;
+  border: 1px solid #b7b7b7;
+  padding: 0;
+  margin: 13px 0px 15px 1.6rem;
+  /* margin: 0; */
+  /* background-color: rebeccapurple; */
+  // margin-left: 1.6rem;
+
+  .stops-container {
+    width: 100%;
+    // padding: 3px 0px 6px 8px;
+    padding: 4px 6px 4px 10px;
+    // margin-bottom: 15px;
+    box-shadow: 0px 1px 1px #636060;
+
+    .stops-data {
+      p {
+        // font-weight: 500;
+        color: #000 !important;
+        font-size: 13px;
+        font-weight: 500;
+        margin: 0px !important;
+        line-height: 20.08px;
+      }
+
+      span {
+        // font-weight: 700;
+        font-size: 13px;
+        font-weight: 500;
+        line-height: 20.08px;
+        margin-left: 0px !important;
+      }
+    }
+
+    .btn {
+      // margin: 0 !important;
+      // margin-left: 5px !important;
+      // padding: 24px 30px 5px 32px !important;
+      margin: 0 !important;
+      margin-left: 5px !important;
+      padding: 13px 12px 13px 17px !important;
+      border-radius: 50%;
+      border: 1px solid black;
+      background-color: #fff !important;
+
+      i {
+        top: 50% !important;
+        left: 6px !important;
+        line-height: 1 !important;
+        font-size: 18px !important;
+        position: absolute !important;
+        transform: translateY(-50%) !important;
+        color: #000;
+      }
+    }
+  }
+}
+
+.route-details {
+  margin-bottom: 32px;
+
+  .route-deatails-form {
+    height: 440px !important;
+
+    .card {
+      border: none !important;
+
+      .card-body {
+        .row {
+
+          // overflow-y: scroll;
+          .add-stop {
+            background-color: #fff;
+            color: #000;
+            border-radius: 50px;
+            width: max-content;
+            height: max-content;
+            /* background-color: green; */
+            margin-right: 5px;
+            margin-top: 1px;
+
+            button {
+              margin: 2px !important;
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+//   .create-dialog-box form{
+//     // .select-btn{
+//     //     background-color: var(--heraBlueColor);
+//     //     padding: 5px 11px 5px 10px !important;
+//     // }
+//     button{
+//         color: #000 !important;
+//         padding: 0 !important;
+//      i {
+//         top: 0 !important;
+//         left: 0 !important;
+//         line-height: none !important;
+//         // font-size: 18px !important;
+//         position: relative !important;
+//    }
+// }
+// }
+
+.add-stop {
+  button {
+    // color: #000 !important;
+    // padding: 0 !important;
+    // color: #000 !important;
+    // padding: 4px 4px 1px 6px !important;
+    // border-radius: 50%;
+    // border: 1px solid black;
+    // background: #fff;
+    color: #000 !important;
+    padding: 0px 0px 0px 0px !important;
+    border-radius: 50%;
+    /* display: flex; */
+    border: 1px solid black;
+    background: #fff;
+    /* justify-content: center; */
+    /* align-items: center; */
+    font-size: 15px !important;
+    height: 20px;
+    width: 20px;
+
+    i {
+      top: 0 !important;
+      left: 0px !important;
+      // line-height: none !important;
+      line-height: normal;
+      font-size: 15px !important;
+
+      position: relative !important;
+    }
+  }
+}
+
+.add-stop-container {
+  button {
+    // color: #000 !important;
+    // padding: 0 !important;
+    color: #fff !important;
+    background: #757FEF;
+    border: 1.25px solid #757FEF;
+    padding: 4px 4px 1px 6px !important;
+    border-radius: 30%;
+
+    i {
+      top: 0 !important;
+      left: -1px !important;
+      line-height: none !important;
+      // font-size: 18px !important;
+      position: relative !important;
+    }
+  }
+}
+
+.add-home {
+  button {
+    color: #fff !important;
+    background: #757FEF;
+    border: 1.25px solid #757FEF;
+    padding: 4px 4px 1px 6px !important;
+    border-radius: 50%;
+
+    i {
+      top: 0 !important;
+      left: -1px !important;
+      line-height: none !important;
+      // font-size: 18px !important;
+      position: relative !important;
+    }
+  }
+}
+
+.add-destination {
+  button {
+    padding: 4px 4px 1px 6px !important;
+    border-radius: 50%;
+    border: 1px solid black;
+    color: #fff !important;
+    border: 1.25px solid #198754;
+    background: #198754;
+
+    i {
+      top: 0 !important;
+      left: -1px !important;
+      line-height: none !important;
+      // font-size: 18px !important;
+      position: relative !important;
+    }
+  }
+}
+
+// .route-list-container {
+//   position: relative;
+
+//   .add-home {
+//     position: relative;
+
+//     // Line after the home icon
+//     &::after {
+//       content: '';
+//       position: absolute;
+//       top: 100%; /* Start below the icon */
+//       left: 50%; /* Centered horizontally */
+//       transform: translateX(-50%);
+//       width: 1px; /* Thickness of the line */
+//       height: calc(100% + 40px);
+//       background-color: black; /* Line color */
+//       z-index: 1;
+//     }
+//   }
+
+//   .add-destination {
+//     position: relative;
+//   }
+// }
+
+.route-list-container {
+  position: relative;
+  padding: 10px 30px 0px 0px;
+
+  .add-home {
+    position: relative;
+
+    // Line after the home icon
+    &::after {
+      content: '';
+      position: absolute;
+      top: 100%;
+      /* Start below the icon */
+      left: 50%;
+      /* Centered horizontally */
+      transform: translateX(-50%);
+      width: 1px;
+      /* Thickness of the line */
+      background-color: black;
+      /* Line color */
+      z-index: 1;
+
+      /* Initial height set to zero */
+      height: 0;
+    }
+  }
+
+  .add-destination {
+    position: relative;
+  }
+}
+
+.create-dialog-box form button i {
+  font-size: 15px !important;
+}
+
+.border-l-1px {
+  border-left: 1px solid #b7b7b7;
+}
+
+
+@media (min-width: 1200px) {
+  .container {
+    max-width: 100% !important;
+  }
+}
+
+.input-control {
+  // width: 100%;
+  border: 1px solid #b1b5c3;
+  padding: 5px 10px;
+  border-radius: 5px;
+  margin-top: 10px;
+  margin-left: 10px;
+  display: flex;
+  gap: 7px;
+  width: 20rem !important;
+}
+
+.w-20rem {
+  width: 20rem;
+}
+
+.w-22rem {
+  width: 22rem;
+}
+
+.w-72p {
+  width: 72%;
+}
+
+.ml-10px {
+  margin-left: 10px;
+}
+
+.Alphabets {
+  height: 20px;
+  border: 1px solid rebeccapurple;
+  width: 20px;
+  /* text-align: center; */
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 3px;
+
+  p {
+
+    color: rebeccapurple;
+    font-size: 13px;
+  }
+}
+
+.h-24px{
+  height: 24px;
+}
+
+.h-45px {
+  height: 45px;
+}
+
+.h-50px {
+  height: 50px;
+}
+
+.add-extra-stop {
+  height: 55px;
+  /* background-color: palegoldenrod; */
+  // margin-top: -10px;
+}
+
+.py-15px {
+  padding: 15px 0 !important;
+}
+
+.stops-container-list::-webkit-scrollbar {
+  width: 8px; /* Width of the scrollbar */
+}
+
+.stops-container-list::-webkit-scrollbar-thumb {
+  background-color: #888; /* Scrollbar thumb color */
+  border-radius: 4px; /* Rounded corners */
+}
+
+.stops-container-list::-webkit-scrollbar-thumb:hover {
+  background-color: #afafaf; /* Thumb color on hover */
+}
+
+.stops-container-list::-webkit-scrollbar-track {
+  background-color: #f1f1f1; /* Scrollbar track background */
+}
+
+/* For Firefox */
+.stops-container-list {
+  scrollbar-width: thin; /* Thin scrollbar */
+  scrollbar-color: #888 #f1f1f1; /* Thumb color and track background */
+}
+
+.verticle-line{
+  width: 2px;
+  background-color: #b1b1b1;
+  margin-left: 2px;
+}

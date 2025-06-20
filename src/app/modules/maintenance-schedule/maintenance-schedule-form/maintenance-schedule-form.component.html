@@ -1,0 +1,616 @@
+<div class="create-dialog-box scrollable-dialog">
+  <div class="title d-flex align-items-center justify-content-space-between">
+    <h4 class="mb-0" *ngIf="action === 'create'">New Service Schedule</h4>
+    <h4 class="mb-0" *ngIf="action === 'view' || action === 'edit'">
+      Service Schedule
+    </h4>
+    <button matToolTip="ActivityLog" mat-fab *ngIf="action === 'view' || action === 'edit'"
+      (click)="OpenActivityLog('200ms','100ms','docId','maintenanceSchedule')">
+      <i class="flaticon-search"></i>
+    </button>
+    <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+      <i class="flaticon-close"></i>
+    </button>
+  </div>
+  <form *ngIf="!showLoader; else loader" [formGroup]="itemMasterForm" (ngSubmit)="submitForm()">
+    <div class="row">
+      <div class="col col-sm-12 col-md-6">
+        <!-- <div class="row">
+          <ng-container *ngIf="action !== 'view' &&
+          (selectedVehicle === undefined || selectedVehicle === 'undefined')">
+            <div class="col-lg-12 col-md-12 col-sm-12">
+              <div class="form-field-wrap">
+                <label class="employe-label" for="">Search Vehicle<span class="text-red">*</span></label>
+                <div class="input-control">
+                  <i><span class="material-symbols-outlined">search</span></i>
+                  <input (keyup)="applyFilter($event, 'filterValue1')" #filterValue1 #firstInput
+                    (focus)="onInputFocus('filterValue1')" (blur)="onInputBlur('filterValue1')"
+                    placeholder="Search vehicle">
+                </div>
+              </div>
+            </div>
+          </ng-container>
+          <div class="col-lg-12 col-md-12 col-sm-12">
+            <mat-card
+              class="mb-25 tagus-card"
+              *ngIf="
+                tempVehicleList &&
+                tempVehicleList.length &&
+                action !== 'view' &&
+                (selectedVehicle === undefined ||
+                  selectedVehicle === 'undefined')
+              ">
+              <mat-card-content>
+                <div class="best-selling-products-table table-responsive">
+                  <table class="table">
+                    <tbody>
+                      <tr
+                        *ngFor="let element of tempVehicleList"
+                        class="clickable">
+                        <td class="gray-color" (click)="selectVehicle(element)">
+                          <a
+                            class="d-flex align-items-center main-color product-info">
+                            <img
+                              src="{{
+                                element.vehicleImg
+                                  ? element.vehicleImg
+                                  : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'
+                              }}"
+                              alt="vehicle" />
+                            <div class="title">
+                              <span>{{ element.numberPlate }}</span>
+                            </div>
+                          </a>
+                        </td>
+                        <td (click)="selectVehicle(element)">
+                          <span class="emp-color">Category: Sudan</span>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </mat-card-content>
+            </mat-card>
+            <mat-card
+              class="mb-25 tagus-card"
+              *ngIf="
+                selectedVehicle !== undefined && selectedVehicle !== 'undefined'
+              ">
+              <mat-card-content>
+                <div class="best-selling-products-table table-responsive">
+                  <table class="table">
+                    <tbody>
+                      <tr class="">
+                        <td class="gray-color">
+                          <a
+                            class="d-flex align-items-center main-color product-info">
+                            <img
+                              src="{{
+                                selectedVehicle.vehicleImg
+                                  ? selectedVehicle.vehicleImg
+                                  : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'
+                              }}"
+                              alt="product" />
+                            <div class="title">
+                              <span>{{ selectedVehicle.numberPlate }}</span>
+                            </div>
+                          </a>
+                        </td>
+                        <td>
+                          <span class="emp-color">Category: Sudan</span>
+                        </td>
+                        <td> -->
+        <!-- <div class="action-icons" *ngIf="action !== 'view'">
+                            <i
+                              class="ri-delete-bin-line"
+                              (click)="deSelectVehicle(selectedVehicle)"></i>
+                          </div> -->
+        <!-- </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </mat-card-content>
+            </mat-card>
+          </div>
+        </div> -->
+        <app-vehicle-card [action]="action" [selectedVehicle]="selectedVehicle"
+          (vehicleSelected)="selectVehicle($event)" (vehicleDeselected)="deSelectVehicle($event)"
+          (filterApplied)="onFilterApplied($event)" (inputFocus)="onInputFocus($event)"
+          (inputBlur)="onInputBlur($event)">
+        </app-vehicle-card>
+      </div>
+
+
+      <!-- <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Select Employees <span class="text-red">*</span> </label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">groups</span></i>
+            <mat-select formControlName="empList" multiple  (closed)="onDropdownClosed()">
+              <mat-option
+                *ngFor="let element of tempEmpList"
+                [value]="element.id">
+                <table>
+                  <tr>
+                    <td>
+                      <span
+                        class="d-flex align-items-center product-info gray-color">
+                        <ng-container>
+                          <img
+                            class="logo-pic"
+                            src="{{
+                              element.profileImg
+                                ? element.profileImg
+                                : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'
+                            }}"
+                            alt="emp" />
+                          <span class="title-emp"> {{ element.name }} </span>
+                          <span class="emp-color">
+                            ({{
+                              element.type === 'employee'
+                                ? 'Employee'
+                                : 'Driver'
+                            }})
+                          </span>
+                        </ng-container>
+                      </span>
+                    </td>
+                  </tr>
+                </table>
+              </mat-option>
+            </mat-select>
+          </div>
+        </div>
+      </div> -->
+
+      <div class="col col-sm-12 col-md-12" *ngIf="action !== 'view'">
+        <div class="row">
+          <!-- <div class="col-lg-8 col-md-8 col-sm-8">
+            <div class="tagus-form-group">
+              <mat-form-field appearance="fill">
+                <i><span class="material-symbols-outlined">search</span></i>
+                <mat-label>Select service item</mat-label>
+                <input
+                  (keyup)="applyFilter($event, 'filterValue2')"
+                  matInput
+                  #filterValue2
+                  (focus)="onInputFocus('filterValue2')"
+                  (blur)="onInputBlur('filterValue2')"
+                  placeholder="Search service item" />
+              </mat-form-field>
+            </div>
+          </div> -->
+
+          <div class="col-lg-8 col-md-8 col-sm-8 mt-40px">
+            <div class="form-field-wrap">
+              <div class="input-control">
+                <i><span class="material-symbols-outlined">search</span></i>
+                <input (keyup)="applyFilter($event, 'filterValue2')" #filterValue2
+                  (focus)="onInputFocus('filterValue2')" (blur)="onInputBlur('filterValue2')"
+                  placeholder="Search service item" />
+              </div>
+            </div>
+          </div>
+
+          <div class="col-lg-4 col-md-4 col-sm-4">
+            <button type="button" (click)="addToItemList()" [ngStyle]="{
+                cursor: selectedElements.length < 1 ? 'not-allowed' : 'pointer'
+              }" [disabled]="selectedElements.length < 1">
+              <i class="ri-add-fill"></i> Add
+            </button>
+          </div>
+          <div class="col-lg-8 col-md-8 col-sm-8">
+            <mat-card class="mb-25 tagus-card" *ngIf="tempListData && tempListData.length">
+              <mat-card-header>
+                <span class="flex-header">
+                  <mat-checkbox (change)="$event ? toggleAllRows() : null"
+                    [checked]="selection.hasValue() && isAllSelected()"
+                    [indeterminate]="selection.hasValue() && !isAllSelected()">
+                  </mat-checkbox>
+                  <h5 class="mb-0">Select Service Item</h5>
+                </span>
+              </mat-card-header>
+              <mat-card-content>
+                <div class="best-selling-products-table table-responsive">
+                  <table class="table">
+                    <tbody>
+                      <tr *ngFor="let element of tempListData">
+                        <td class="stock-number">
+                          <mat-checkbox (click)="$event.stopPropagation()" (change)="addToList(element, $event)"
+                            [checked]="selection.isSelected(element)">
+                          </mat-checkbox>
+                        </td>
+                        <td class="gray-color">
+                          <div class="main-color">
+                            <div class="title">
+                              <span>
+                                {{
+                                element.type === 'Item'
+                                ? element.itemName
+                                : element.templateName
+                                }}</span>
+                            </div>
+                          </div>
+                        </td>
+                        <td>
+                          <span class="emp-color">
+                            <!-- Type - {{ getCategoryName(element.categoryId) }} -->
+                            Type - {{ element.type }}
+                          </span>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </mat-card-content>
+            </mat-card>
+          </div>
+        </div>
+      </div>
+      <mat-divider class="mt-10 mb-10" *ngIf="itemList.length"></mat-divider>
+      <h5 *ngIf="itemList.length">Selected Service Item</h5>
+
+      <div class="col col-sm-12 col-md-12" *ngIf="itemList.length > 0">
+        <table mat-table [dataSource]="itemList" matSort cdkDropList cdkDropListOrientation="horizontal"
+          (cdkDropListDropped)="drop($event)">
+          <!-- Service Item -->
+          <ng-container matColumnDef="{{ columnConfigs[0].columnDef }}">
+            <th mat-header-cell *matHeaderCellDef>
+              {{ columnConfigs[0].header }}
+            </th>
+            <td mat-cell *matCellDef="let element">
+              {{ element.itemName }}
+              <!-- <span *ngIf="!element.isEdited">{{ element.itemName }}</span>
+              <span *ngIf="element.isEdited">
+                <div class="tagus-form-group without-icon">
+                  <mat-form-field>
+                    <mat-label>Item name</mat-label>
+                    <input
+                      #itemName
+                      matInput
+                      oninput="let p=this.selectionStart;this.value=this.value.toUpperCase();this.setSelectionRange(p, p);"
+                      placeholder="Enter item name"
+                      value="{{ element.itemName }}" />
+                  </mat-form-field>
+                </div>
+              </span> -->
+            </td>
+          </ng-container>
+
+          <!-- Last Performede Date -->
+          <ng-container matColumnDef="{{ columnConfigs[1].columnDef }}">
+            <th mat-header-cell *matHeaderCellDef class="table-width">
+              {{ columnConfigs[1].header }}
+            </th>
+            <td mat-cell *matCellDef="let element" class="table-width">
+              <span *ngIf="!element.isEdited">
+                {{
+                element.lastPerformedDate
+                ? (element.lastPerformedDate | dateFormat)
+                : '-'
+                }}
+              </span>
+              <span *ngIf="element.isEdited">
+                <div class="tagus-form-group without-icon">
+                  <mat-form-field appearance="fill">
+                    <mat-label>Last performed date</mat-label>
+                    <input matInput #lastPerformedDate [matDatepicker]="dp1" placeholder="Select last performed date"
+                      [value]="element.lastPerformedDate" />
+                    <mat-datepicker-toggle matSuffix [for]="dp1"></mat-datepicker-toggle>
+                    <mat-datepicker #dp1 startView="multi-year" panelClass="example-month-picker">
+                    </mat-datepicker>
+                  </mat-form-field>
+                  <mat-hint class="mat-hint">Ex. DD/MM/YYYY</mat-hint>
+                  <!-- <mat-error
+                    *ngIf="
+                      lastPerformedDate.value &&
+                      validateDate(lastPerformedDate.value)
+                    ">
+                    {{ 'Invalid date' }}</mat-error
+                  > -->
+                  <!-- <mat-form-field appearance="fill" class="small-width">
+                    <input
+                      matInput
+                      placeholder="Enter Kms interval"
+                      type="number"
+                      min="0"
+                      value="{{ element.lastPerformedDate }}"
+                      #lastPerformedDate />
+                    <span class="p-10" matSuffix> Km </span>
+                  </mat-form-field> -->
+                </div>
+              </span>
+            </td>
+          </ng-container>
+
+          <!-- Last Performed Kms -->
+          <ng-container matColumnDef="{{ columnConfigs[2].columnDef }}">
+            <th mat-header-cell *matHeaderCellDef class="table-width">
+              {{ columnConfigs[2].header }}
+            </th>
+            <td mat-cell *matCellDef="let element" class="table-width">
+              <span *ngIf="!element.isEdited">
+                {{
+                element.lastPerformedKms
+                ? element.lastPerformedKms + 'km'
+                : '-'
+                }}
+              </span>
+              <span *ngIf="element.isEdited">
+                <div class="tagus-form-group without-icon">
+                  <mat-form-field appearance="fill" class="small-width">
+                    <mat-label>Last performed kms</mat-label>
+                    <input matInput placeholder="Enter last performed kms" type="number" min="0"
+                      value="{{ element.lastPerformedKms }}" #lastPerformedKms />
+                    <span class="p-10" matSuffix> Km </span>
+                  </mat-form-field>
+                </div>
+              </span>
+            </td>
+          </ng-container>
+
+          <!-- Frequency in time -->
+          <ng-container matColumnDef="{{ columnConfigs[3].columnDef }}">
+            <th mat-header-cell *matHeaderCellDef class="table-width">
+              {{ columnConfigs[3].header }}
+            </th>
+            <td mat-cell *matCellDef="let element" class="table-width">
+              <span *ngIf="!element.isEdited">{{
+                element.frequencyInTime && element.frequencyInTimeType
+                ? element.frequencyInTime
+                : '-'
+                }}
+                {{
+                element.frequencyInTime && element.frequencyInTimeType
+                ? element.frequencyInTimeType
+                : '-'
+                }}
+              </span>
+              <span *ngIf="element.isEdited" class="time-frequency">
+                <div class="tagus-form-group without-icon">
+                  <mat-form-field appearance="fill" class="small-width">
+                    <mat-label>Time interval</mat-label>
+                    <input matInput #frequencyInTime placeholder="Enter time interval" type="number"
+                      value="{{ element.frequencyInTime }}" min="0" />
+                  </mat-form-field>
+                </div>
+                <div class="tagus-form-group without-icon">
+                  <mat-form-field appearance="fill" class="small-width">
+                    <mat-label>Every</mat-label>
+                    <mat-select value="{{ element.frequencyInTimeType }}" #frequencyInTimeType>
+                      <mat-option value="Days"> Days </mat-option>
+                      <mat-option value="Months"> Months </mat-option>
+                      <mat-option value="Years"> Years </mat-option>
+                    </mat-select>
+                  </mat-form-field>
+                </div>
+              </span>
+            </td>
+          </ng-container>
+
+          <!-- Frequency in Kms -->
+          <ng-container matColumnDef="{{ columnConfigs[4].columnDef }}">
+            <th mat-header-cell *matHeaderCellDef class="table-width">
+              {{ columnConfigs[4].header }}
+            </th>
+            <td mat-cell *matCellDef="let element" class="table-width">
+              <span *ngIf="!element.isEdited">
+                {{
+                element.frequencyInKm ? element.frequencyInKm + ' km' : '-'
+                }}
+              </span>
+              <span *ngIf="element.isEdited">
+                <div class="tagus-form-group without-icon">
+                  <mat-form-field appearance="fill" class="small-width">
+                    <mat-label>Frequency kms</mat-label>
+                    <input matInput placeholder="Enter Kms interval" type="number" min="0"
+                      value="{{ element.frequencyInKm }}" #frequencyInKm />
+                    <span class="p-10" matSuffix> Km </span>
+                  </mat-form-field>
+                </div>
+              </span>
+            </td>
+          </ng-container>
+
+          <!-- Next Due Date -->
+          <ng-container matColumnDef="{{ columnConfigs[5].columnDef }}">
+            <th mat-header-cell *matHeaderCellDef class="table-width">
+              {{ columnConfigs[5].header }}
+            </th>
+            <td mat-cell *matCellDef="let element" class="table-width">
+              <span *ngIf="!element.isEdited">
+                {{
+                element.nextDueDate ? (element.nextDueDate | dateFormat) : '-'
+                }}
+              </span>
+              <span *ngIf="element.isEdited">
+                <div class="tagus-form-group without-icon">
+                  <mat-form-field appearance="fill">
+                    <mat-label>Next due date</mat-label>
+                    <input matInput #nextDueDate [matDatepicker]="dp2" [value]="element.nextDueDate"
+                      [class.invalid]="!validateDate(nextDueDate.value)" placeholder="Select next due date" />
+                    <mat-datepicker-toggle matSuffix [for]="dp2"></mat-datepicker-toggle>
+                    <mat-datepicker #dp2 startView="multi-year" panelClass="example-month-picker">
+                    </mat-datepicker>
+                  </mat-form-field>
+                  <mat-hint class="mat-hint">Ex. DD/MM/YYYY</mat-hint>
+                  <!-- <mat-error
+                    *ngIf="
+                      nextDueDate.value && validateDate(nextDueDate.value)
+                    ">
+                    {{ 'Invalid date' }}</mat-error
+                  > -->
+                  <!-- <mat-form-field appearance="fill" class="small-width">
+                    <input
+                      matInput
+                      placeholder="Enter Kms interval"
+                      type="number"
+                      min="0"
+                      value="{{ element.nextDueDate }}"
+                      #nextDueDate />
+                  </mat-form-field> -->
+                </div>
+              </span>
+            </td>
+          </ng-container>
+
+          <!-- Next Due Km -->
+          <ng-container matColumnDef="{{ columnConfigs[6].columnDef }}">
+            <th mat-header-cell *matHeaderCellDef class="table-width">
+              {{ columnConfigs[6].header }}
+            </th>
+            <td mat-cell *matCellDef="let element" class="table-width">
+              <span *ngIf="!element.isEdited">
+                {{ element.nextDueKms ? element.nextDueKms + 'km' : '-' }}
+              </span>
+              <span *ngIf="element.isEdited">
+                <div class="tagus-form-group without-icon">
+                  <mat-form-field appearance="fill" class="small-width">
+                    <mat-label>Next due kms</mat-label>
+                    <input matInput placeholder="Enter next due kms" type="number" min="0"
+                      value="{{ element.nextDueKms }}" #nextDueKms />
+                    <span class="p-10" matSuffix> Km </span>
+                  </mat-form-field>
+                </div>
+              </span>
+            </td>
+          </ng-container>
+
+          <!-- Reminder Setting -->
+          <!-- <ng-container matColumnDef="{{ columnConfigs[7].columnDef }}">
+            <th mat-header-cell *matHeaderCellDef class="table-width">
+              {{ columnConfigs[7].header }}
+            </th>
+            <td mat-cell *matCellDef="let element" class="table-width">
+              <span *ngIf="!element.isEdited">
+                {{
+                  element.reminderSetting && element.reminderSettingType
+                    ? element.reminderSetting
+                    : '-'
+                }}
+                {{
+                  element.reminderSetting && element.reminderSettingType
+                    ? element.reminderSettingType
+                    : '-'
+                }}
+              </span>
+              <span *ngIf="element.isEdited" class="time-frequency">
+                <div class="tagus-form-group without-icon">
+                  <mat-form-field appearance="fill" class="small-width">
+                    <mat-label>Reminder duration</mat-label>
+                    <input
+                      matInput
+                      #reminderSetting
+                      placeholder="Enter reminder duration"
+                      type="number"
+                      value="{{ element.reminderSetting }}"
+                      min="0" />
+                  </mat-form-field>
+                </div>
+                <div class="tagus-form-group without-icon">
+                  <mat-form-field appearance="fill" class="small-width">
+                    <mat-label>Every</mat-label>
+                    <mat-select
+                      value="{{ element.reminderSettingType }}"
+                      #reminderSettingType>
+                      <mat-option value="Days"> Days </mat-option>
+                      <mat-option value="Months"> Months </mat-option>
+                      <mat-option value="Years"> Years </mat-option>
+                    </mat-select>
+                  </mat-form-field>
+                </div>
+              </span>
+            </td>
+          </ng-container> -->
+
+          <!-- Priority Level -->
+          <ng-container matColumnDef="{{ columnConfigs[7].columnDef }}">
+            <th mat-header-cell *matHeaderCellDef class="table-width">
+              {{ columnConfigs[7].header }}
+            </th>
+            <td mat-cell *matCellDef="let element" class="table-width">
+              <span *ngIf="!element.isEdited && element.priorityLevel" 
+              [ngClass]="getBgColor(element.priorityLevel)">
+                {{ element.priorityLevel }}
+              </span>
+              <span *ngIf="!element.isEdited && !element.priorityLevel">
+                -
+              </span>
+              <span *ngIf="element.isEdited">
+                <div class="tagus-form-group without-icon">
+                  <!-- <mat-form-field appearance="fill" class="small-width">
+                    <input
+                      matInput
+                      placeholder="Enter Kms interval"
+                      type="number"
+                      min="0"
+                      value="{{ element.priorityLevel }}"
+                      #priorityLevel />
+                  </mat-form-field> -->
+                  <mat-form-field appearance="fill" class="small-width">
+                    <mat-label>Priority level</mat-label>
+                    <mat-select value="{{ element.priorityLevel }}" #priorityLevel>
+                      <mat-option value="High"> High </mat-option>
+                      <mat-option value="Medium"> Medium </mat-option>
+                      <mat-option value="Low"> Low </mat-option>
+                    </mat-select>
+                  </mat-form-field>
+                </div>
+              </span>
+            </td>
+          </ng-container>
+
+          <!-- Action Column -->
+          <ng-container matColumnDef="actions">
+            <th mat-header-cell *matHeaderCellDef aria-label="row actions">
+              &nbsp;
+            </th>
+            <td mat-cell *matCellDef="let element">
+              <div class="action-icons" *ngIf="action !== 'view'">
+                <i class="ri-check-fill" *ngIf="element.isEdited" (click)="saveItem(element)"></i>
+                <i class="ri-edit-line" *ngIf="!element.isEdited" (click)="openEditFormDialog('300','200',element)"></i>
+                <i class="ri-delete-bin-line" (click)="deleteItem(element)"></i>
+              </div>
+            </td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns" class="header-sticky"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+        </table>
+      </div>
+
+      <div class="col-lg-12 col-md-12 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-label>Status: </mat-label>
+          <mat-radio-group aria-label="Select an option" formControlName="status">
+            <mat-radio-button value="Active">Active</mat-radio-button>
+            <mat-radio-button value="Inactive">Inactive</mat-radio-button>
+          </mat-radio-group>
+        </div>
+      </div>
+
+      <mat-divider class="mt-10 mb-10"></mat-divider>
+    </div>
+    <div class="row">
+      <div class="text-end m-2">
+        <button type="button" class="gray" (click)="close()">
+          <i class="ri-close-fill"></i> Cancel
+        </button>
+        <button type="submit" *ngIf="
+            action === 'create' && itemMasterForm.valid && itemList.length > 0
+          ">
+          <i class="ri-add-fill"></i> Create
+        </button>
+        <button type="submit" [disabled]="!itemMasterForm.valid" *ngIf="
+            action === 'edit' && itemMasterForm.valid && itemList.length > 0
+          ">
+          <i class="ri-edit-fill"></i> Update
+        </button>
+      </div>
+    </div>
+  </form>
+  <ng-template #loader>
+    <div>Loading...</div>
+  </ng-template>
+</div>

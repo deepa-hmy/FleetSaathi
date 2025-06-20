@@ -1,0 +1,248 @@
+<div class="create-dialog-box scrollable-dialog">
+  <div class="title d-flex align-items-center justify-content-space-between">
+    <h4 class="mb-0" *ngIf="action === 'create'">New Labour Job Master</h4>
+    <h4 class="mb-0" *ngIf="action === 'view' || action === 'edit'">
+      Labour Job Master
+    </h4>
+    <button matToolTip="ActivityLog" mat-fab *ngIf="action === 'view' || action === 'edit'"
+      (click)="OpenActivityLog('200ms','100ms','docId','labourJob')">
+      <i class="flaticon-search"></i>
+    </button>
+    <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+      <i class="flaticon-close"></i>
+    </button>
+  </div>
+  <form *ngIf="!showLoader; else loader" [formGroup]="labourJobMasterForm" (ngSubmit)="submitForm()">
+    <div class="row">
+      <!-- <div class="col-lg-8 col-md-8 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">work</span></i>
+            <mat-label>Job name<span>*</span></mat-label>
+            <input
+              matInput
+              #firstInput
+              oninput="let p=this.selectionStart;this.value=this.value.toUpperCase();this.setSelectionRange(p, p);"
+              placeholder="Enter labour job name"
+              formControlName="jobName" />
+            <mat-error
+              *ngIf="
+                this.labourJobMasterForm.get('jobName')?.hasError('required') &&
+                this.labourJobMasterForm.get('jobName')?.touched
+              ">
+              {{ 'Labour job name is required' }}</mat-error
+            >
+            <mat-error
+              *ngIf="labourJobMasterForm.get('jobName')?.hasError('maxlength')">
+              {{ 'Maximum character limit (50) exceeded' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div> -->
+
+      <div class="col-lg-6 col-md-6 col-sm-4">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Job Name <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">work</span></i>
+            <input #firstInput placeholder="Enter Job Name" (blur)="validateLabourMaster()" formControlName="jobName"
+              type="text">
+          </div>
+          <div
+            *ngIf="labourJobMasterForm.controls['jobName'].hasError('required') && labourJobMasterForm.controls['jobName'].touched">
+            <span class="text-red">Job Name is required</span>
+          </div>
+          <div *ngIf="labourJobMasterForm.controls['jobName'].hasError('maxlength')">
+            <span class="text-red">Maximum character limit (50) exceeded</span>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- <div class="col-lg-12 col-md-12 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">description</span></i>
+            <mat-label>Job description</mat-label>
+            <textarea
+              matInput
+              placeholder="Enter labour job description"
+              formControlName="description"></textarea>
+            <mat-error
+              *ngIf="
+                labourJobMasterForm.get('description')?.hasError('maxlength')
+              ">
+              {{ 'Maximum character limit (200) exceeded' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div> -->
+
+
+
+      <!-- <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">currency_rupee</span></i>
+            <mat-label>Labour cost<span>*</span></mat-label>
+            <input
+              matNativeControl
+              type="number"
+              min="0"
+              (keypress)="onKeyPress($event)"
+              placeholder="Enter labour cost in INR"
+              formControlName="labourCost" />
+            <mat-error
+              *ngIf="
+                this.labourJobMasterForm
+                  .get('labourCost')
+                  ?.hasError('required') &&
+                this.labourJobMasterForm.get('labourCost')?.touched
+              ">
+              {{ 'Labour cost is Required' }}</mat-error
+            >
+            <mat-error
+              *ngIf="
+                this.labourJobMasterForm.get('labourCost')?.hasError('min') &&
+                this.labourJobMasterForm.get('labourCost')?.touched
+              ">
+              {{ 'Labour cost is Invalid' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div> -->
+
+
+      <div class="col-lg-6 col-md-6 col-sm-4">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Labour cost</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">currency_rupee</span></i>
+            <input placeholder="Enter Labour cost" (keypress)="onKeyPress($event)" formControlName="labourCost"
+              type="number">
+          </div>
+          <!-- <div
+            *ngIf="labourJobMasterForm.controls['labourCost'].hasError('required') && labourJobMasterForm.controls['labourCost'].touched">
+            <span class="text-red">labour Cost is Required</span>
+          </div> -->
+          <div
+            *ngIf="labourJobMasterForm.controls['labourCost'].hasError('min') && labourJobMasterForm.controls['labourCost'].touched">
+            <span class="text-red">Labour cost is Invalid</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6 col-md-6 col-sm-4">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Tax Percentage</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">money</span></i>
+            <input placeholder="Enter Tax Percentage" formControlName="taxPer" type="number" value="0">
+          </div>
+          <!-- <div
+            *ngIf="labourJobMasterForm.controls['labourCost'].hasError('required') && labourJobMasterForm.controls['labourCost'].touched">
+            <span class="text-red">labour Cost is Required</span>
+          </div> -->
+        </div>
+      </div>
+
+
+      <!-- <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">timer</span></i>
+            <mat-label
+              >Estimated time to complete the job<span>*</span></mat-label
+            >
+            <input
+              matNativeControl
+              type="number"
+              min="0"
+              (keypress)="onKeyPress($event)"
+              placeholder="Enter time in man hours"
+              formControlName="estimationTime" />
+            <span class="p-10" matSuffix> hr </span>
+            <mat-error
+              *ngIf="
+                this.labourJobMasterForm
+                  .get('estimationTime')
+                  ?.hasError('required') &&
+                this.labourJobMasterForm.get('estimationTime')?.touched
+              ">
+              {{ 'Estimation time is Required' }}</mat-error
+            >
+            <mat-error
+              *ngIf="
+                this.labourJobMasterForm
+                  .get('estimationTime')
+                  ?.hasError('min') &&
+                this.labourJobMasterForm.get('estimationTime')?.touched
+              ">
+              {{ 'Estimation is Invalid' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div> -->
+
+      <div class="col-lg-6 col-md-6 col-sm-4">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Estimated time to complete the job</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">timer</span></i>
+            <input type="number" min="0" (keypress)="onKeyPress($event)" placeholder="Enter time in man hours"
+              formControlName="estimationTime" />
+            <h5 class="d-flex align-items-center">hrs</h5>
+          </div>
+          <!-- <div
+            *ngIf="labourJobMasterForm.controls['estimationTime'].hasError('required') && labourJobMasterForm.controls['estimationTime'].touched">
+            <span class="text-red">EstimationTime is Required</span>
+          </div> -->
+          <div *ngIf="labourJobMasterForm.controls['estimationTime'].hasError('min')">
+            <span class="text-red">Estimation is Invalid</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-12 col-md-12 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Job description </label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">description</span></i>
+            <textarea class="address-area" placeholder="Enter labour Job description" formControlName="description"
+              type="text"></textarea>
+          </div>
+          <div *ngIf="labourJobMasterForm.controls['description'].hasError('maxlength')">
+            <span class="text-red">Maximum character limit (200) exceeded</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-12 col-md-12 col-sm-1">
+      <div class="tagus-form-group">
+        <mat-label>Status: </mat-label>
+        <mat-radio-group aria-label="Select an option" formControlName="status">
+          <mat-radio-button value="Active">Active</mat-radio-button>
+          <mat-radio-button value="Inactive">Inactive</mat-radio-button>
+        </mat-radio-group>
+      </div>
+    </div>
+
+
+    <div class="text-end">
+      <button type="button" class="gray" (click)="close()">
+        <i class="ri-close-fill"></i> Cancel
+      </button>
+      <button type="submit" *ngIf="action === 'create' && labourJobMasterForm.valid">
+        <i class="ri-add-fill"></i> Create
+      </button>
+      <button type="submit" [disabled]="!labourJobMasterForm.valid"
+        *ngIf="action === 'edit' && labourJobMasterForm.valid">
+        <i class="ri-edit-fill"></i> Update
+      </button>
+    </div>
+  </form>
+  <ng-template #loader>
+    <div>Loading...</div>
+  </ng-template>
+</div>

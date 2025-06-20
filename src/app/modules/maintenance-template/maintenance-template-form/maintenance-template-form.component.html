@@ -1,0 +1,254 @@
+<div class="create-dialog-box scrollable-dialog">
+  <div class="title d-flex align-items-center justify-content-space-between">
+    <h4 class="mb-0" *ngIf="action === 'create'">New Service Item Master</h4>
+    <h4 class="mb-0" *ngIf="action === 'view' || action === 'edit'">
+      Service Item Master
+    </h4>
+    <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+      <i class="flaticon-close"></i>
+    </button>
+  </div>
+
+  <div class="row">
+    <div class="col-lg-6 col-md-6 col-sm-1">
+      <div class="tagus-form-group">
+        <mat-form-field appearance="fill">
+          <i><span class="material-symbols-outlined">toc</span></i>
+          <mat-label>Template name<span>*</span></mat-label>
+          <input
+            matInput
+            oninput="this.value = this.value.toUpperCase()"
+            placeholder="Enter template name" />
+          <mat-error
+            *ngIf="
+              this.itemMasterForm.get('templateName')?.hasError('required') &&
+              this.itemMasterForm.get('templateName')?.touched
+            ">
+            {{ 'Template name is required' }}</mat-error
+          >
+          <mat-error
+            *ngIf="itemMasterForm.get('templateName')?.hasError('maxlength')">
+            {{ 'Maximum character limit (50) exceeded' }}</mat-error
+          >
+        </mat-form-field>
+      </div>
+    </div>
+    <div class="col-lg-2 col-md-2 col-sm-1">
+      <div class="tagus-form-group text-end">
+        <i><span class="material-symbols-outlined">store</span></i>
+        <mat-checkbox class="example-margin" (change)="copyTemplate($event)"
+          >Copy template?</mat-checkbox
+        >
+      </div>
+    </div>
+    <div class="col-lg-4 col-md-4 col-sm-1" *ngIf="selectTemplateList">
+      <div class="tagus-form-group">
+        <mat-form-field appearance="fill">
+          <i><span class="material-symbols-outlined">toc</span></i>
+          <mat-label
+            >Select template
+            {{
+              maintenanceTemplateService.maintenanceTemplate$ | async
+            }}</mat-label
+          >
+          <mat-select placeholder="Select template">
+            <mat-option
+              *ngFor="
+                let item of maintenanceTemplateService.maintenanceTemplate$
+                  | async
+              "
+              [value]="item['templateName']">
+              {{ item['templateName'] }}
+            </mat-option>
+            <mat-option
+              *ngIf="
+                !(maintenanceTemplateService.maintenanceTemplate$ | async)
+                  ?.length
+              "
+              value="NoOption"
+              disabled
+              selected
+              >No Template Created</mat-option
+            >
+          </mat-select>
+          <mat-error
+            *ngIf="
+              this.itemMasterForm.get('templateName')?.hasError('required') &&
+              this.itemMasterForm.get('templateName')?.touched
+            ">
+            {{ 'Template name is required' }}</mat-error
+          >
+          <mat-error
+            *ngIf="itemMasterForm.get('templateName')?.hasError('maxlength')">
+            {{ 'Maximum character limit (50) exceeded' }}</mat-error
+          >
+        </mat-form-field>
+      </div>
+    </div>
+  </div>
+  <mat-divider class="mt-10 mb-10"></mat-divider>
+  <h5>Select Service Item</h5>
+  <div class="row">
+    <div class="col-lg-10 col-md-10 col-sm-1">
+      <div class="item-table">
+        <table
+          mat-table
+          #dataTable
+          [dataSource]="itemListData"
+          matSort
+          cdkDropList
+          cdkDropListOrientation="horizontal">
+          <!-- Checkbox Column -->
+          <ng-container matColumnDef="id">
+            <th mat-header-cell *matHeaderCellDef>
+              <mat-checkbox
+                (change)="$event ? toggleAllRows() : null"
+                [checked]="selection.hasValue() && isAllSelected()"
+                [indeterminate]="selection.hasValue() && !isAllSelected()"
+                [aria-label]="checkboxLabel()">
+              </mat-checkbox>
+            </th>
+            <td mat-cell *matCellDef="let row">
+              <mat-checkbox
+                (click)="$event.stopPropagation()"
+                (change)="addToList(row, $event)"
+                [checked]="selection.isSelected(row)"
+                [aria-label]="checkboxLabel(row)">
+              </mat-checkbox>
+            </td>
+          </ng-container>
+
+          <!-- Item Name Column -->
+          <ng-container matColumnDef="serviceItem">
+            <th mat-header-cell *matHeaderCellDef>Service Item</th>
+            <td mat-cell *matCellDef="let element">{{ element.itemName }}</td>
+          </ng-container>
+
+          <!-- Frequency in time -->
+          <ng-container matColumnDef="frequencyInTime">
+            <th mat-header-cell *matHeaderCellDef>Frequency (in Time)</th>
+            <td mat-cell *matCellDef="let element">
+              {{ element.timeInterval }} {{ element.intervalType }}
+            </td>
+          </ng-container>
+
+          <!-- Frequency in Kms -->
+          <ng-container matColumnDef="frequencyInKm">
+            <th mat-header-cell *matHeaderCellDef>Frequency (in Kms)</th>
+            <td mat-cell *matCellDef="let element">
+              {{ element.kmInterval }} km
+            </td>
+          </ng-container>
+
+          <tr
+            mat-header-row
+            *matHeaderRowDef="displayedColumns"
+            class="header-sticky"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+        </table>
+      </div>
+    </div>
+    <div class="col-lg-2 col-md-2 col-sm-1">
+      <button
+        type="button"
+        (click)="addToItemList()"
+        [ngStyle]="{
+          cursor: selectedElements.length < 1 ? 'not-allowed' : 'pointer'
+        }"
+        [disabled]="selectedElements.length < 1">
+        <i class="ri-add-fill"></i> Confirm Service
+      </button>
+    </div>
+  </div>
+  <mat-divider class="mt-10 mb-10"></mat-divider>
+  <h5 *ngIf="tempItemList.length > 0">Selected Service Item</h5>
+  <div [formGroup]="itemListForm">
+    <div class="row" *ngIf="tempItemList.length > 0">
+      <div class="col-lg-12 col-md-12 col-sm-1">
+        <div class="mat-elevation-z8 tagus-mat-table">
+          <table
+            mat-table
+            #dataTable
+            [dataSource]="tempItemArray.value"
+            matSort>
+            <!-- Item Name Column -->
+            <ng-container
+              *ngFor="let item of tempItemArray.controls; let i = index"
+              [formGroupName]="i">
+              <th mat-header-cell *matHeaderCellDef>Service Item</th>
+              <td mat-cell *matCellDef="let element">
+                <span>{{ element.controls.itemName.value }}</span>
+              </td>
+            </ng-container>
+
+            <!-- Frequency in time -->
+            <ng-container
+              *ngFor="let item of tempItemArray.controls; let i = index"
+              [formGroupName]="i">
+              <th mat-header-cell *matHeaderCellDef>Frequency (in Time)</th>
+              <td mat-cell *matCellDef="let element">
+                <span
+                  >{{ element.controls.timeInterval.value }}
+                  {{ element.controls.intervalType.value }}</span
+                >
+              </td>
+            </ng-container>
+
+            <!-- Frequency in Kms -->
+            <ng-container
+              *ngFor="let item of tempItemArray.controls; let i = index"
+              [formGroupName]="i">
+              <th mat-header-cell *matHeaderCellDef>Frequency (in Kms)</th>
+              <td mat-cell *matCellDef="let element">
+                <span>{{ element.controls.kmInterval.value }} km</span>
+              </td>
+            </ng-container>
+
+            <!-- Action Column -->
+            <ng-container
+              *ngFor="let item of tempItemArray.controls; let i = index"
+              [formGroupName]="i">
+              <th mat-header-cell *matHeaderCellDef aria-label="row actions">
+                &nbsp;
+              </th>
+              <td mat-cell *matCellDef="let element">
+                <div class="action-icons">
+                  <i class="ri-edit-line" (click)="editItem(i)"></i>
+                  <i class="ri-delete-bin-line" (click)="deleteItem(i)"></i>
+                </div>
+              </td>
+            </ng-container>
+          </table>
+          <mat-paginator
+            [pageSizeOptions]="[10, 15, 20]"
+            showFirstLastButtons></mat-paginator>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="text-end">
+      <button type="button" class="gray" (click)="close()">
+        <i class="ri-close-fill"></i> Cancel
+      </button>
+      <button
+        type="submit"
+        *ngIf="
+          action === 'create' && itemMasterForm.valid && itemList.length > 0
+        ">
+        <i class="ri-add-fill"></i> Create
+      </button>
+      <button
+        type="submit"
+        [disabled]="!itemMasterForm.valid"
+        *ngIf="action === 'edit' && itemMasterForm.valid">
+        <i class="ri-edit-fill"></i> Update
+      </button>
+    </div>
+  </div>
+
+  <ng-template #loader>
+    <div>Loading...</div>
+  </ng-template>
+</div>

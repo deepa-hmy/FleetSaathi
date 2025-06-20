@@ -1,0 +1,159 @@
+<div class="create-dialog-box scrollable-dialog">
+  <div class="title d-flex align-items-center justify-content-space-between"  *ngIf="data.action === 'view' || action === 'edit'">
+    <h5 class="mb-0">Tyre Axle Configuration</h5>
+    <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+      <i class="flaticon-close"></i>
+    </button>
+  </div>
+<div class="row">
+  <div class="mt-30 mt-30 col-12" [ngClass]="{ 'text-center': data.action === 'view' || action === 'edit'}"
+  >
+    
+
+    <div cdkDropListGroup *ngIf="tyreMountUnmountService.axleConfigFound; else not_found"
+    [ngStyle]="{'pointer-events': unmountSuccess ? 'none' : 'auto'}">
+      <div class="example-container" *ngIf="tyreMountUnmountService.isRHSLHSConfig">
+        <div cdkDropList [cdkDropListData]="tyreMountUnmountService.LHSTyres" class="example-list"
+          (dragover)="onDragOver($event)">
+          <div class="example-box position-relative display-flex" *ngFor="let item of tyreMountUnmountService.LHSTyres; let i=index" draggable="true"
+           [ngClass]="{
+              tyreAxleSpacing: item.tyres[0]!.oddTyres
+            }">
+            <div *ngFor="let i of item.tyres">
+              <div [ngClass]="isTyreStatus(i,item,'onLeft','unmount')"><img cdkDragPreview (drop)="drop($event, i, item, 'onLeft')" [ngClass]="isTyreStatus(i,item,'onLeft','mount')"  (dragstart)="onDragStart($event, item,i)" 
+                [src]="i.status == 'mount' ? tyreMountUnmountService.tyreMount : tyreMountUnmountService.tyreUnmount" height="50" width="auto" [matTooltip]="getValueById(i)"/></div>
+               <mat-label class="text-smaller">{{ i.splitPosition[i.splitPosition.length - 1]}}</mat-label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="example-container"  *ngIf="tyreMountUnmountService.isAxleConfig">
+        <div class="example-box" *ngFor="let item of tyreMountUnmountService.totalAxles; let i=index">
+          <div>
+            <div><img [src]="tyreMountUnmountService.tyreAxle" width="auto" height="50" /></div>
+            <mat-label class="text-smaller">{{item.axle}}</mat-label>
+          </div>
+        </div>
+      </div>
+
+      <div class="example-container" *ngIf="tyreMountUnmountService.isRHSLHSConfig">
+        <div cdkDropList [cdkDropListData]="tyreMountUnmountService.RHSTyres" class="example-list" (dragover)="onDragOver($event)" >
+          <div class="example-box display-flex" *ngFor="let item of tyreMountUnmountService.RHSTyres; let i=index" draggable="true"
+           >
+            <div *ngFor="let i of item.tyres">
+              <div [ngClass]="isTyreStatus(i,item,'onRight','unmount')"><img cdkDragPreview  [ngClass]="isTyreStatus(i,item,'onRight','mount')"  (drop)="drop($event, i, item, 'onRight')"   (dragstart)="onDragStart($event, item,i)" 
+                  [src]="i.status == 'mount' ? tyreMountUnmountService.tyreMount : tyreMountUnmountService.tyreUnmount" height="50" width="auto" [matTooltip]="getValueById(i)"/></div>
+                  <mat-label class="text-smaller">{{ i.splitPosition[i.splitPosition.length - 1]}}</mat-label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div  class="example-containerForFronRear">       
+    
+        <!-- Rear Tyres (R1) -->
+        <div cdkDropList [cdkDropListData]="tyreMountUnmountService.rearTyres" class="example-list" (dragover)="onDragOver($event)" *ngIf="tyreMountUnmountService.isRearConfig">
+          <div class="example-box inline-block position-relative " *ngFor="let item of tyreMountUnmountService.rearTyres; let i=index" draggable="true">
+            <div *ngFor="let tyre of item.tyres">
+              <div [ngClass]="isTyreStatus(tyre, item, 'onRear', 'unmount')">
+                <img cdkDragPreview (drop)="drop($event, tyre, item, 'onRear')"
+                  [ngClass]="isTyreStatus(tyre, item, 'onRear', 'mount')"
+                  (dragstart)="onDragStart($event, item, tyre)"
+                  [src]="tyre.status == 'mount' ? tyreMountUnmountService.tyreMount : tyreMountUnmountService.tyreUnmount" height="50" width="auto"
+                  [matTooltip]="getValueById(tyre)" />
+              </div>
+              <mat-label class="text-smaller">{{ tyre.splitPosition }}</mat-label>
+            </div>
+          </div>
+        </div>
+
+         <!-- Front Tyres (F1) -->
+         <div cdkDropList [cdkDropListData]="tyreMountUnmountService.frontTyres" class="example-list" *ngIf="tyreMountUnmountService.isFrontConfig"
+         (dragover)="onDragOver($event)">
+         <div class="example-box inline-block position-relative" *ngFor="let item of tyreMountUnmountService.frontTyres; let i=index" draggable="true"
+           >
+           <div *ngFor="let tyre of item.tyres">
+             <div [ngClass]="isTyreStatus(tyre, item, 'onFront', 'unmount')">
+               <img cdkDragPreview (drop)="drop($event, tyre, item, 'onFront')"
+                 [ngClass]="isTyreStatus(tyre, item, 'onFront', 'mount')"
+                 (dragstart)="onDragStart($event, item, tyre)"
+                 [src]="tyre.status == 'mount' ? tyreMountUnmountService.tyreMount : tyreMountUnmountService.tyreUnmount" height="50" width="auto"
+                 [matTooltip]="getValueById(tyre)" />
+             </div>
+             <mat-label class="text-smaller">{{ tyre.splitPosition }}</mat-label>
+           </div>
+         </div>
+       </div>
+      </div>
+    
+     
+    </div>
+    <!-- <button (click)="saveAxle()">Save axle</button> -->
+    <ng-template #not_found>No matching axle configuration found </ng-template>
+  </div>
+<br/>
+  <div  *ngIf="tyreMountUnmountService.sparesTyreCount!=0">
+    <div class="text-center">
+      <h5>Spares</h5>
+      <div class="sparesbox" (dragover)="onDragOver($event)" >
+        <div class="sparebox-inside" cdkDropList [cdkDropListData]="tyreMountUnmountService.spareTyres"   >
+        <div *ngFor="let tyre of tyreMountUnmountService.spareTyres;"   (drop)="drop($event, tyre, tyre, 'spares')"   (dragstart)="onDragStart($event, tyre,tyre)" >
+         <div  [ngClass]="isTyreStatus(tyre,tyre,'spares','unmount')">
+          <img cdkDragPreview    [ngClass]="isTyreStatus(tyre,tyre,'spares','mount')"   [ngStyle]="{
+          'pointer-events': tyre.status ==='unmount'
+            ? 'none'
+            : 'auto'
+        }" [matTooltip]="getValueById(tyre)" [src]="tyre.status == 'mount' ? tyreMountUnmountService.tyreMount : tyreMountUnmountService.tyreUnmount" class="sparesbox-image"/>
+         </div> 
+        <div>
+        <mat-label class="sparesbox-tyre-label"> {{tyre.spareId}}</mat-label>
+        </div>
+        </div> 
+        </div>
+
+      </div>
+    </div>
+
+   </div>
+
+  <!-- <div class="col-6" *ngIf="mountingType=='mount'">
+    <div class="mat-elevation-z8">
+      <table mat-table [dataSource]="dataSource" class="mat-elevation-z8">
+        <ng-container matColumnDef="vehicleNo">
+          <th mat-header-cell *matHeaderCellDef>Vehicle No</th>
+          <td mat-cell *matCellDef="let element">{{ element.vehicleNo }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="tyreSN">
+          <th mat-header-cell *matHeaderCellDef>Tyre SN</th>
+          <td mat-cell *matCellDef="let element">{{ element.tyreSN }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="axle">
+          <th mat-header-cell *matHeaderCellDef>Axle</th>
+          <td mat-cell *matCellDef="let element">{{ element.axle }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="treadPosition">
+          <th mat-header-cell *matHeaderCellDef>Tread Position</th>
+          <td mat-cell *matCellDef="let element">{{ element.treadPosition }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="remove">
+          <th mat-header-cell *matHeaderCellDef>Remove</th>
+          <td mat-cell *matCellDef="let element">
+            <button matTooltip="Remove" type="button" class="bg-transparent border-none position-relative"
+              (click)="deleteRecord(element)">
+              <i class="ri-delete-bin-line"></i>
+            </button>
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+        <tr mat-row [ngClass]="{'make-gold': !!element.id}" *matRowDef="let element; columns: displayedColumns" class="example-element-row"></tr>
+      </table>
+    </div>
+  </div> -->
+</div>
+</div>

@@ -1,0 +1,329 @@
+<div class="create-dialog-box scrollable-dialog">
+  <div class="title d-flex align-items-center justify-content-space-between">
+    <h4 class="mb-0" *ngIf="action === 'create'">Add Fuel</h4>
+    <h4 class="mb-0" *ngIf="action === 'edit'">Edit Fuel</h4>
+    <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+      <i class="flaticon-close"></i>
+    </button>
+  </div>
+
+  <form [formGroup]="fuelEntryForm" (ngSubmit)="submitForm()">
+    <div class="row">
+      <div class="col-lg-4 col-md-4 col-sm-1" *ngIf="type === 'vehicle'">
+        <!-- <div class="form-field-wrap">
+          <label class="employe-label">Fuel station
+            <span class="text-red">*</span>
+          </label>
+          <div class="input-control">
+            <mat-select matInput placeholder="Select fuel station" #fuelStation required formControlName="fuelStation">
+              <mat-option *ngFor="let item of fuelStationList" (click)="getRecentRateByFuel(item)"
+                [value]="item?.['vendorName']">
+                {{ item?.['vendorName'] }}
+              </mat-option>
+            </mat-select>
+          </div>
+          <div *ngIf="
+              fuelEntryForm.controls['fuelStation'].hasError('required') &&
+              fuelEntryForm.controls['fuelStation'].touched
+            ">
+            <span class="text-red">Fuel station is required</span>
+          </div>
+        </div> -->
+        <div class="form-field-wrap">
+          <label class="employe-label">Fuel station <span class="text-red">*</span></label>
+          <div class="input-control">
+            <!-- <i><span class="material-symbols-outlined">interactive_space</span></i> -->
+            <input type="text" placeholder="Select fuel station" formControlName="fuelStation" [matAutocomplete]="auto"
+              class="example-input">
+            <mat-autocomplete #auto="matAutocomplete">
+              <ng-container *ngFor="let item of fuelStationList">
+                <!-- <mat-option [value]="item['id']">{{item['value']}}</mat-option> -->
+                <mat-option (onSelectionChange)="getRecentRateByFuel(item)" [value]="item?.['vendorName']">
+                  {{ item?.['vendorName'] }}
+                </mat-option>
+              </ng-container>
+            </mat-autocomplete>
+          </div>
+          <!-- <div *ngIf="checkInvalidCategory(fuelEntryForm.controls['driverName']?.value,modelData)"> -->
+          <div *ngIf="checkInvalidCategory(fuelEntryForm.controls['fuelStation']?.value,fuelStationList)">
+            <span class="text-red">'Invalid Driver. Please choose from the options.</span>
+          </div>
+          <mat-error *ngIf="
+      this.fuelEntryForm.get('fuelStation')?.hasError('required') &&
+      this.fuelEntryForm.get('fuelStation')?.touched
+      ">
+            {{ 'Driver is Required' }}</mat-error>
+        </div>
+      </div>
+      <div class="col-lg-4 col-md-4 col-sm-1" *ngIf="type === 'fuelStation'">
+        <!-- <div class="form-field-wrap">
+          <div style="justify-content: space-between !important" class="d-flex">
+            <label class="employe-label">Vehicle number <span class="text-red">*</span>
+            </label>
+            <label class="employe-label">&nbsp; Fuel type :
+              {{ fuelEntryForm.controls['fuelType'].value }}
+            </label>
+          </div>
+          <div class="input-control">
+            <mat-select matInput placeholder="Select vehicle number" #vehicleNo formControlName="vehicleNo" required>
+              <mat-option *ngFor="let item of vehicleList" (click)="getFuelTypeByVehicle(item)" [value]="item?.['id']">
+                {{ item?.['numberPlate'] }}
+              </mat-option>
+            </mat-select>
+          </div>
+          <div *ngIf="
+              fuelEntryForm.controls['vehicleNo'].hasError('required') &&
+              fuelEntryForm.controls['vehicleNo'].touched
+            ">
+            <span class="text-red">Vehicle number is required</span>
+          </div>
+        </div> -->
+        <div class="form-field-wrap">
+          <div class="d-flex justify-content-space-between">
+            <label class="employe-label">Vehicle number <span class="text-red">*</span></label>
+            <label class="employe-label">&nbsp; Fuel type :
+              {{ fuelEntryForm.controls['fuelType'].value }}
+            </label>
+          </div>
+          <div class="input-control">
+            <!-- <i><span class="material-symbols-outlined">commute</span></i> -->
+            <input type="text" placeholder="Select vehicle number" formControlName="vehicleNo" [matAutocomplete]="auto"
+              class="example-input">
+            <mat-autocomplete #auto="matAutocomplete">
+              <ng-container *ngFor="let item of vehicleList">
+                <!-- <mat-option [value]="item['id']">{{item['value']}}</mat-option> -->
+                <mat-option [value]="item['numberPlate']"
+                  (onSelectionChange)="getFuelTypeByVehicle(item)">{{item['numberPlate']}}</mat-option>
+              </ng-container>
+            </mat-autocomplete>
+          </div>
+          <!-- <div *ngIf="checkInvalidCategory(fuelEntryForm.controls['vehicleNo']?.value,modelData)"> -->
+          <div *ngIf="checkInvalidCategory(fuelEntryForm.controls['vehicleNo']?.value,vehicleList)">
+            <span class="text-red">'Invalid Vehicle. Please choose from the options.</span>
+          </div>
+          <mat-error *ngIf="
+      this.fuelEntryForm.get('vehicleNo')?.hasError('required') &&
+      this.fuelEntryForm.get('vehicleNo')?.touched
+      ">
+            {{ 'Vehicle is Required' }}</mat-error>
+        </div>
+      </div>
+      <div class="col-lg-4 col-md-4 col-sm-1" *ngIf="type === 'fuelStation'">
+        <!-- <div class="form-field-wrap">
+          <label class="employe-label">Driver name
+            <span class="text-red">*</span>
+          </label>
+          <div class="input-control">
+            <mat-select matInput placeholder="Select driver name" #driverName required formControlName="driverName">
+              <mat-option *ngFor="let item of driverList" [value]="item?.['id']">
+                {{ item?.['name'] }}
+              </mat-option>
+            </mat-select>
+          </div>
+          <div *ngIf="
+              fuelEntryForm.controls['driverName'].hasError('required') &&
+              fuelEntryForm.controls['driverName'].touched
+            ">
+            <span class="text-red">Driver name is required</span>
+          </div>
+        </div> -->
+        <div class="form-field-wrap">
+          <label class="employe-label">Select Driver <span class="text-red">*</span></label>
+          <div class="input-control">
+            <!-- <i><span class="material-symbols-outlined">interactive_space</span></i> -->
+            <input type="text" placeholder="Select Driver" formControlName="driverName" [matAutocomplete]="auto"
+              class="example-input">
+            <mat-autocomplete #auto="matAutocomplete">
+              <ng-container *ngFor="let item of driverList">
+                <!-- <mat-option [value]="item['id']">{{item['value']}}</mat-option> -->
+                <mat-option [value]="item['name']">{{item['name']}}</mat-option>
+              </ng-container>
+            </mat-autocomplete>
+          </div>
+          <!-- <div *ngIf="checkInvalidCategory(fuelEntryForm.controls['driverName']?.value,modelData)"> -->
+          <div *ngIf="checkInvalidCategory(fuelEntryForm.controls['driverName']?.value,driverList)">
+            <span class="text-red">'Invalid Driver. Please choose from the options.</span>
+          </div>
+          <mat-error *ngIf="
+      this.fuelEntryForm.get('driverName')?.hasError('required') &&
+      this.fuelEntryForm.get('driverName')?.touched
+      ">
+            {{ 'Driver is Required' }}</mat-error>
+        </div>
+      </div>
+      <div class="col-lg-4 col-md-4 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Fuel date
+            <span class="text-red">*</span>
+          </label>
+          <div class="input-control">
+            <input matInput #fuelDate [matDatepicker]="dp1" (click)="dp1.open()" placeholder="dd/mm/yyyy" required
+              formControlName="fuelDate" />
+            <mat-datepicker #dp1 panelClass="example-month-picker"></mat-datepicker>
+          </div>
+          <div *ngIf="
+              fuelEntryForm.controls['fuelDate'].hasError('required') &&
+              fuelEntryForm.controls['fuelDate'].touched
+            ">
+            <span class="text-red">Fuel date is required</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-3 col-md-3 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Fuel time
+          </label>
+          <div class="input-control">
+            <input matInput name="selected_time_A" [ngxMatTimepicker]="pickerA" placeholder="Select fuel time" readonly
+              #fuelTime required formControlName="fuelTime" />
+            <mat-icon matSuffix (click)="pickerA.open()">watch_later</mat-icon>
+            <ngx-mat-timepicker #pickerA></ngx-mat-timepicker>
+          </div>
+          <div *ngIf="
+              fuelEntryForm.controls['fuelTime'].hasError('required') &&
+              fuelEntryForm.controls['fuelTime'].touched
+            ">
+            <span class="text-red">Fuel time is required</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-3 col-md-3 col-sm-1">
+        <!-- <div class="form-field-wrap">
+          <label class="employe-label"
+            >Odometer reading (Kms)
+            <span class="text-red">*</span>
+          </label>
+          <div class="input-control">
+            <input
+              type="number"
+              placeholder="Enter odometer reading"
+              #odometerReading
+              required
+              formControlName="odometerReading" (blur)="checkOdometerReading($event)" />
+          </div>
+          <div>
+            <span style="font-size: 12px">{{ getOdometerReading() }}</span>
+          </div>
+          <div
+            *ngIf="
+              fuelEntryForm.controls['odometerReading'].hasError('required') &&
+              fuelEntryForm.controls['odometerReading'].touched
+            ">
+            <span class="text-red">Odometer reading is required</span>
+          </div>
+        </div> -->
+        <app-odometer [vehicleList]="vehicleList" [form]="data.form" [vehicleNo]="this.selectedVehicleId"
+          [fuelDate]="fuelEntryForm.controls['fuelDate'].value" [control]="odometerReadingControl"></app-odometer>
+        <div *ngIf="
+              fuelEntryForm.controls['odometerReading'].hasError('required') &&
+              fuelEntryForm.controls['odometerReading'].touched
+            ">
+          <span class="text-red">Odometer reading is required</span>
+        </div>
+      </div>
+      <div class="col-lg-3 col-md-3 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Fuel quantity
+            <span class="text-red">*</span>
+          </label>
+          <div class="input-control">
+            <input matInput placeholder="Enter fuel quantity" type="number" (input)="onInputQty($event)" #fuelQty
+              required formControlName="fuelQty" />
+          </div>
+          <div *ngIf="
+              fuelEntryForm.controls['fuelQty'].hasError('required') &&
+              fuelEntryForm.controls['fuelQty'].touched
+            ">
+            <span class="text-red">Fuel quantity is required</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-3 col-md-3 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Fuel rate
+            <span class="text-red">*</span>
+          </label>
+          <div class="input-control">
+            <input matInput type="number" placeholder="Enter fuel rate" #fuelRate (input)="onInputRate($event)" required
+              formControlName="fuelRate" />
+          </div>
+          <div *ngIf="
+              fuelEntryForm.controls['fuelRate'].hasError('required') &&
+              fuelEntryForm.controls['fuelRate'].touched
+            ">
+            <span class="text-red">Fuel rate is required</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-3 col-md-3 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Fuel amount
+            <span class="text-red">*</span>
+          </label>
+          <div class="input-control">
+            <input readonly matInput #fuelAmount placeholder="Enter fuel amount" required
+              formControlName="fuelAmount" />
+          </div>
+          <div *ngIf="
+              fuelEntryForm.controls['fuelAmount'].hasError('required') &&
+              fuelEntryForm.controls['fuelAmount'].touched
+            ">
+            <span class="text-red">Fuel amount is required</span>
+          </div>
+
+        </div>
+      </div>
+      <div class="col-lg-3 col-md-3 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Payment mode</label>
+          <div class="input-control">
+            <mat-select matInput placeholder="Select payment mode" #paymentMode formControlName="paymentMode"
+              (selectionChange)="onPaymentSelect($event)">
+              <mat-option *ngFor="let option of paymentModeList" [value]="option.value">
+                {{ option.key }}
+              </mat-option>
+            </mat-select>
+          </div>
+          <div *ngIf="fuelEntryForm.controls['paymentMode'].hasError('maxAmountExceeded')">
+            <span class="text-red">Available balance of this card is only {{petroCardAmount}} Rs</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-3 col-md-3 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label">Receipt Number</label>
+          <div class="input-control">
+            <input placeholder="Enter receipt number" #receiptNumber formControlName="receiptNumber" />
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-3 col-md-3 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Remarks</label>
+          <div class="input-control">
+            <input matInput placeholder="Enter remarks" #remarks formControlName="remarks" />
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-12 col-md-12 col-sm-1">
+        <div class="text-end">
+          <button type="button" class="gray" (click)="close()" *ngIf="action === 'create' || action === 'edit'">
+            <i class="ri-close-fill"></i> Cancel
+          </button>
+          <!-- <button
+              type="submit"
+              *ngIf="action === 'create'"
+              (click)="saveItem()">
+              <i class="ri-add-fill"></i> Add
+            </button> -->
+          <button type="submit" *ngIf="fuelEntryForm.valid">
+            <i class="ri-add-fill"></i> Save
+          </button>
+        </div>
+      </div>
+    </div>
+  </form>
+  <ng-template #loader>
+    <div>Loading...</div>
+  </ng-template>
+</div>

@@ -1,0 +1,113 @@
+<div
+  class="settings-sidebar bg-white box-shadow"
+  [ngClass]="{ active: isToggled }">
+  <div class="d-flex-column align-items-center ">
+  <div class="settings-header bg-gray p-20">
+      <div class="d-flex align-items-center justify-content-space-between">
+      <h5 style="color:black;text-align:center">List of widgets</h5>
+      <button mat-fab (click)="toggle()" [ngClass]="{ active: isToggled }">
+      <mat-icon>close</mat-icon>
+      </button>
+    </div>
+    </div>
+    <mat-slide-toggle style="margin-top:100px;" class="checkbox" (click)="toggleAllVehicles()">
+      <h5 style="color:black;text-align:center">All/Assigned Vehicles</h5>
+    </mat-slide-toggle>
+  </div>
+  <ng-scrollbar visibility="hover">
+    <mat-card style="margin-top:20px;">
+      <mat-expansion-panel>
+            <mat-expansion-panel-header>
+              <mat-panel-title>
+                  <mat-slide-toggle (click)="toggleVehicles()">
+                    <h5>Vehicles</h5></mat-slide-toggle>
+              </mat-panel-title>
+              </mat-expansion-panel-header>
+              <mat-card-actions>
+                <div class="settings-body">
+                    <mat-slide-toggle class="checkbox" (click)="toggleTotalSales()">
+                      <h6>Total Sales</h6></mat-slide-toggle>
+                  <mat-slide-toggle class="checkbox" (click)="toggleTotalOrders()">
+                    <h6>Total Orders</h6></mat-slide-toggle>
+                  <mat-slide-toggle class="checkbox" (click)="toggleTotalCustomers()">
+                    <h6>Total Customer</h6></mat-slide-toggle>
+                  </div>
+              </mat-card-actions>
+                </mat-expansion-panel>
+    </mat-card>
+     
+    <mat-card>
+      <mat-expansion-panel>
+        <mat-expansion-panel-header>
+          <mat-panel-title>
+              <mat-slide-toggle (click)="toggleInspections()">
+                <h5>Inspection</h5></mat-slide-toggle>
+          </mat-panel-title>
+          </mat-expansion-panel-header>
+          <mat-card-actions>
+            <div class="settings-body">
+              <mat-slide-toggle class="checkbox" (click)="toggleAudienceOverview()">
+                <h6>Audience Overview</h6></mat-slide-toggle>
+              <mat-slide-toggle class="checkbox" (click)="toggleVisitByDays()">
+                <h6>VisitByDays</h6></mat-slide-toggle>    
+              <mat-slide-toggle class="checkbox" (click)="toggleImpressions()">
+                <h6>Impressions</h6></mat-slide-toggle>
+              <mat-slide-toggle class="checkbox" (click)="toggleActivityTimeline()">
+                <h6>Activity Timeline</h6></mat-slide-toggle>
+              </div>
+          </mat-card-actions>
+            </mat-expansion-panel>
+    </mat-card>
+    <mat-card>
+      <mat-expansion-panel>
+        <mat-expansion-panel-header>
+          <mat-panel-title>
+              <mat-slide-toggle (click)="toggleIssue()">
+                <h5>Issues</h5></mat-slide-toggle>
+          </mat-panel-title>
+          </mat-expansion-panel-header>
+          <mat-card-actions>
+            <div class="settings-body">
+              <mat-slide-toggle class="checkbox" (click)="toggleRevenueStatus()">
+                <h6>Revenue Status</h6></mat-slide-toggle>    
+              <mat-slide-toggle class="checkbox" (click)="toggleRatings()">
+                <h6>Rating</h6></mat-slide-toggle>    
+              <mat-slide-toggle class="checkbox" (click)="toggleLiveVisitOnSales()">
+                <h6>LivevisitOnSales</h6></mat-slide-toggle>   
+              <mat-slide-toggle class="checkbox" (click)="toggleSalesByLocation()">
+                <h6>Sales By Location</h6></mat-slide-toggle>
+              </div>
+          </mat-card-actions>
+            </mat-expansion-panel>
+    </mat-card>
+    <mat-card>
+      <mat-expansion-panel>
+        <mat-expansion-panel-header>
+          <mat-panel-title>
+              <mat-slide-toggle (click)="toggleServices()">
+                <h5>Services</h5></mat-slide-toggle>
+          </mat-panel-title>
+          </mat-expansion-panel-header>
+          <mat-card-actions>
+            <div class="settings-body">
+              <mat-slide-toggle class="checkbox" (click)="toggleNewCustomers()">
+                <h6>New Customers</h6></mat-slide-toggle>     
+              <mat-slide-toggle class="checkbox" (click)="toggleRecentOrders()">
+                <h6>Recent Orders</h6></mat-slide-toggle>     
+              <mat-slide-toggle class="checkbox" (click)="toggleTeamMembersList()">
+                <h6>Team Members List</h6></mat-slide-toggle>   
+              <mat-slide-toggle class="checkbox" (click)="toggleBuySellingProducts()">
+                <h6>Best Selling Product</h6></mat-slide-toggle>
+              </div>
+          </mat-card-actions>
+            </mat-expansion-panel>
+    </mat-card>
+  </ng-scrollbar>
+</div>
+
+<button
+  mat-icon-button color="primary"
+   matTooltip="Settings"
+  (click)="toggle()">
+  <mat-icon>settings</mat-icon>
+</button>

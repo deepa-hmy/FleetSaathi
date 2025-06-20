@@ -1,0 +1,113 @@
+<div
+  class="settings-sidebar bg-white box-shadow"
+  [ngClass]="{ active: isToggled }">
+  <div class="d-flex-column align-items-center ">
+  <div class="settings-header bg-gray p-20">
+      <div class="d-flex align-items-center justify-content-space-between">
+      <p style="color:black;text-align:center">List of widgets</p>
+      <button mat-fab (click)="toggle()" [ngClass]="{ active: isToggled }">
+      <mat-icon>close</mat-icon>
+      </button>
+    </div>
+    </div>
+    <mat-slide-toggle style="margin-top:100px;"   (click)="toggleAllVehicles()">
+      <p style="color:black;text-align:center">Show assigned vehicles only</p>
+    </mat-slide-toggle>
+  </div>
+  <ng-scrollbar visibility="hover">
+    <mat-card style="margin-top:20px;">
+      <mat-expansion-panel>
+            <mat-expansion-panel-header>
+              <mat-panel-title>
+                  <mat-slide-toggle [checked]="toggleVehicle" (click)="toggleVehicles()" color="{{totalVehiclebackground}}">
+                    <p>Vehicles</p></mat-slide-toggle>
+              </mat-panel-title>
+              </mat-expansion-panel-header>
+              <mat-card-actions>
+                <div class="settings-body">
+                    <mat-slide-toggle [checked]="totalSales" (click)="toggleTotalSales()">
+                      <p>Total Sales</p></mat-slide-toggle>
+                  <mat-slide-toggle [checked]="totalOrders" (click)="toggleTotalOrders()">
+                    <p>Total Orders</p></mat-slide-toggle>
+                  <mat-slide-toggle [checked]="totalCustomers" (click)="toggleTotalCustomers()">
+                    <p>Total Customer</p></mat-slide-toggle>
+                  </div>
+              </mat-card-actions>
+                </mat-expansion-panel>
+    </mat-card>
+     
+    <mat-card>
+      <mat-expansion-panel>
+        <mat-expansion-panel-header>
+          <mat-panel-title>
+              <mat-slide-toggle [checked]="toggleInspection" (click)="toggleInspections()" color="{{toggleInspectionbackground}}">
+                <p>Inspection</p></mat-slide-toggle>
+          </mat-panel-title>
+          </mat-expansion-panel-header>
+          <mat-card-actions>
+            <div class="settings-body">
+              <mat-slide-toggle   [checked]="audienceOverview" (click)="toggleAudienceOverview()">
+                <p>Audience Overview</p></mat-slide-toggle>
+              <mat-slide-toggle [checked]="visitByDay" (click)="toggleVisitByDays()">
+                <p>VisitByDays</p></mat-slide-toggle>    
+              <mat-slide-toggle [checked]="impression" (click)="toggleImpressions()">
+                <p>Impressions</p></mat-slide-toggle>
+              <mat-slide-toggle [checked]="activityTimeline" (click)="toggleActivityTimeline()">
+                <p>Activity Timeline</p></mat-slide-toggle>
+              </div>
+          </mat-card-actions>
+            </mat-expansion-panel>
+    </mat-card>
+    <mat-card>
+      <mat-expansion-panel>
+        <mat-expansion-panel-header>
+          <mat-panel-title>
+              <mat-slide-toggle [checked]="toggleIssues" (click)="toggleIssue()" color="{{toggleIssuebackground}}">
+                <p>Issues</p></mat-slide-toggle>
+          </mat-panel-title>
+          </mat-expansion-panel-header>
+          <mat-card-actions>
+            <div class="settings-body">
+              <mat-slide-toggle [checked]="revenueStatus"   (click)="toggleRevenueStatus()">
+                <p>Revenue Status</p></mat-slide-toggle>    
+              <mat-slide-toggle [checked]="rating"   (click)="toggleRatings()">
+                <p>Rating</p></mat-slide-toggle>    
+              <mat-slide-toggle [checked]="livevisitOnSales"   (click)="toggleLiveVisitOnSales()">
+                <p>LivevisitOnSales</p></mat-slide-toggle>   
+              <mat-slide-toggle [checked]="salesByLocation"   (click)="toggleSalesByLocation()">
+                <p>Sales By Location</p></mat-slide-toggle>
+              </div>
+          </mat-card-actions>
+            </mat-expansion-panel>
+    </mat-card>
+    <mat-card>
+      <mat-expansion-panel>
+        <mat-expansion-panel-header>
+          <mat-panel-title>
+              <mat-slide-toggle [checked]="toggleService" (click)="toggleServices()" color="{{toggleServicesbackground}}">
+                <p>Services</p></mat-slide-toggle>
+          </mat-panel-title>
+          </mat-expansion-panel-header>
+          <mat-card-actions>
+            <div class="settings-body">
+              <mat-slide-toggle [checked]="newCustomers"   (click)="toggleNewCustomers()">
+                <p>New Customers</p></mat-slide-toggle>     
+              <mat-slide-toggle [checked]="recentOrders"   (click)="toggleRecentOrders()">
+                <p>Recent Orders</p></mat-slide-toggle>     
+              <mat-slide-toggle [checked]="teamMembersList"   (click)="toggleTeamMembersList()">
+                <p>Team Members List</p></mat-slide-toggle>   
+              <mat-slide-toggle [checked]="bestSellingProduct"   (click)="toggleBuySellingProducts()">
+                <p>Best Selling Product</p></mat-slide-toggle>
+              </div>
+          </mat-card-actions>
+            </mat-expansion-panel>
+    </mat-card>
+  </ng-scrollbar>
+</div>
+
+<button
+  mat-icon-button color="primary"
+   matTooltip="Settings"
+  (click)="toggle()">
+  <mat-icon>settings</mat-icon>
+</button>

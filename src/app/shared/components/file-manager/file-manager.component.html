@@ -1,0 +1,211 @@
+<!-- create-dialog-box -->
+<div class="scrollable-dialog">
+  <div class="title">
+    <div class="parts d-flex align-items-center justify-content-space-between">
+      <h4 class="mb-0">Upload File</h4>
+      <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+        <i class="flaticon-close"></i>
+      </button>
+    </div>
+    <!-- Upload file section -->
+    <div class="row upload-file-section">
+      <div class="col-3 file-manager-sidebar-list">
+        <mat-card class="mb-25 file-manager-box tagus-card">
+          <mat-card-header style="padding-bottom: 10px;">
+            <h5 class="mb-0">Files</h5>
+          </mat-card-header>
+          <mat-card-content>
+            <ul class="file-manager-sidebar ps-0 mb-0 ">
+              <li [ngClass]="getSelectedMenu('all')">
+                <a class="fw-semibold position-relative" href="javascript:void(0);" (click)="selectMenu('all')"><span
+                    class="dynamic-array">All Files</span></a>
+              </li>
+              <li *ngFor="let key of dynamicMainArrayKeys()" [ngClass]="getSelectedMenu(key)">
+                <a href="javascript:void(0);" class="fw-semibold position-relative" (click)="selectMenu(key)"><span
+                    class="dynamic-array">{{
+                    transformText(key)
+                    }}</span></a>
+              </li> 
+            </ul>
+          </mat-card-content>
+        </mat-card>
+      </div>
+      <div class="col-9" *ngIf="action !== 'view'">
+        <div class="row">
+          <div class="col-12 col-md-6 beforeAfter-tagus-card" *ngFor="let key of dynamicArrayKeys()">
+            <mat-card class="mb-25  w-100" style="padding: 10px;">
+              <mat-card-header style="margin-bottom: 10px;">
+                <!-- <h5 class="mb-0 dynamic-array title-bg" [ngClass]="getBgColor(key)"> -->
+                <h5 class="mb-0 beforeAfter-text">
+                  {{ transformText(key) }}
+                </h5>
+              </mat-card-header>
+              <mat-card-content>
+                <ngx-dropzone (change)="onSelect($event, key)">
+                  <ngx-dropzone-label>Drop files here or click to upload.</ngx-dropzone-label>
+                </ngx-dropzone>
+              </mat-card-content>
+            </mat-card>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab view section (List view / Tile view) -->
+    <div class="row" *ngIf="files && files.length">
+      <div class="col-12">
+        <mat-card class="tagus-card">
+          <mat-card-header class="border-bottom">
+            <h5 class="mb-0">
+              Files uploaded -
+              {{ getFilterFile() }}
+            </h5>
+          </mat-card-header>
+          <mat-card-content>
+            <mat-tab-group dynamicHeight>
+              <mat-tab label="List View">
+                <div fxLayout="row">
+                  <div class="col-12">
+                    <mat-card class="pt-25">
+                      <mat-card-content class="p-0">
+                        <div class="recent-files-table table-responsive">
+                          <table class="table w-100">
+                            <thead>
+                              <tr>
+                                <th align="start" class="fw-semibold main-color tbl-header">
+                                  Name
+                                </th>
+                                <th align="start" class="fw-semibold main-color tbl-header">
+                                  Label
+                                </th>
+                                <th align="start" class="fw-semibold main-color tbl-header">
+                                  Size
+                                </th>
+                                <th align="start" class="fw-semibold main-color tbl-header">
+                                  Uploaded Date
+                                </th>
+                                <th class="fw-semibold main-color tbl-header" *ngIf="action !== 'view'">
+                                  Actions
+                                </th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              <tr *ngFor="let file of files">
+                                <td>
+                                  <div class="name-info d-flex align-items-center">
+                                    <img src="{{ getFileIcon(file) }}" alt="folder" class="list-img" />
+                                    <h6 class="fw-semibold mb-0" *ngIf="file && !file.isEdit">
+                                      <a href="{{ file.url }}" target="_blank"><span class="overflow-text"
+                                          matTooltip="{{ file.displayName }}">
+                                          {{ file.displayName }}</span></a>
+                                      <span class="file-icon cursor-pointer" matTooltip="Edit"
+                                        *ngIf="action !== 'view'">
+                                        <i (click)="editFileName(file)" class="ri-edit-line text-primary"></i>
+                                      </span>
+                                    </h6>
+                                    <mat-form-field *ngIf="file && file.isEdit">
+                                      <input matInput #fileInput value="{{ getFileName(file) }}"
+                                        placeholder="Search vehicle" />
+                                    </mat-form-field>
+                                    <span *ngIf="file && file.isEdit" class="file-icon cursor-pointer"
+                                      matTooltip="Save">
+                                      <i (click)="
+                                          saveFileName(file, fileInput.value)
+                                        " class="ri-check-fill"></i>
+                                    </span>
+                                  </div>
+                                </td>
+                                <td class="gray-color">
+                                  <span class="badge badge-width" [ngClass]="getBgColor(file.label)">
+                                    {{ transformText(file.label) }}
+                                  </span>
+                                </td>
+                                <td class="gray-color" matTooltip="{{ file.size }}">
+                                  {{ formatFileSize(file.size) }}
+                                </td>
+                                <td class="gray-color text-center">
+                                  {{
+                                  file.timeCreated
+                                  ? (file.timeCreated | date)
+                                  : (file.uploadedDate | date)
+                                  }}
+                                </td>
+                                <td class="d-flex" *ngIf="action !== 'view'">
+                                  <button mat-menu-item type="button" (click)="removeFile(file)" matTooltip="Delete"
+                                    class="bg-transparent border-none position-relative">
+                                    <i class="ri-delete-bin-line text-danger"></i>
+                                  </button>
+                                  <span
+                                    class="mat-mdc-menu-item cursor-pointer material-symbols-outlined bg-transparent border-none position-relative"
+                                    (click)="fileTags(file)" matTooltip="{{ getSpecificTag(file) }}">
+                                    <!-- sell -->
+                                    <i class="ri-price-tag-3-line text-warning"></i>
+                                  </span>
+                                </td>
+                              </tr>
+                            </tbody>
+                          </table>
+                        </div>
+                      </mat-card-content>
+                    </mat-card>
+                  </div>
+                </div>
+              </mat-tab>
+              <mat-tab label="Tile View" >
+                <div class="row justify-content-evenly bg-gray">
+                  <div *ngFor="let file of files" class="col-6 col-md-3 single-file-card">
+                    <mat-card class="mb-25 card-box"  >
+                      <mat-card-header class="mb-0 d-flex justify-content-space-between align-items-center card-header" >
+                        <span class="badge dynamic-array badge-width" [ngClass]="getBgColor(file.label)" >
+                          {{ transformText(file.label) }}
+                        </span>
+                        <div class="action-buttons d-flex align-items-center" >
+                          <button type="button" class="position-relative dot-btn p-0 bg-transparent border-none mx-1">
+                            <span *ngIf="action !== 'view'" class="cursor-pointer"
+                              (click)="fileTags(file)" matTooltip="{{ getSpecificTag(file) }}">
+                              <!-- sell -->
+                              <i class="ri-price-tag-3-line text-primary"></i>
+                            </span>
+                          </button>
+                          <button *ngIf="action !== 'view'" type="button" mat-button (click)="removeFile(file)"
+                            class="position-relative dot-btn p-0 bg-transparent border-none">
+                            <i class="ri-delete-bin-line text-danger"></i>
+                          </button>
+                        </div>
+                        
+                      </mat-card-header>
+                      <mat-card-content  class="image-div">
+                        <div class="fileIcon text-center" >
+                          <a href="{{ file.url }}" target="_blank">
+                            <img src="{{ getFileIcon(file) }}" alt="folder"
+                              class="img-thumbnail w-25 h-25 bg-primary" />
+                            <span class="d-block fw-semibold overflow-text display-name" matTooltip="{{ file.displayName }}">
+                              {{ file.displayName }}
+                            </span>
+                            <span class="d-block gray-color file-size">{{
+                              formatFileSize(file.size)
+                              }}</span>
+                          </a>
+                        </div>
+                        <!--<div class="d-flex justify-content-space-between align-items-center">
+                          <span class="d-block gray-color">{{
+                            formatFileSize(file.size)
+                            }}</span>
+                          <span *ngIf="action !== 'view'" class="cursor-pointer material-symbols-outlined"
+                            (click)="fileTags(file)" matTooltip="{{ getSpecificTag(file) }}">
+                             sell
+                             <i class="ri-price-tag-3-line"></i> 
+                          </span> 
+                        </div> -->
+                      </mat-card-content>
+                    </mat-card>
+                  </div>
+                </div>
+              </mat-tab>
+            </mat-tab-group>
+          </mat-card-content>
+        </mat-card>
+      </div>
+    </div>
+  </div>
+</div>

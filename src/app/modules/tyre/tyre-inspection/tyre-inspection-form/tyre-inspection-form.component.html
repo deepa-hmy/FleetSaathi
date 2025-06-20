@@ -1,0 +1,249 @@
+<div class="create-dialog-box scrollable-dialog">
+  <div class="title d-flex align-items-center justify-content-between">
+    <h5 class="mb-0" *ngIf="action === 'create'">New Tyre Inspection</h5>
+    <h5 class="mb-0" *ngIf="action === 'view' || action === 'edit'">
+      Tyre Inspection
+    </h5>
+    <button matToolTip="ActivityLog" mat-fab *ngIf="action === 'view' || action === 'edit'"
+      (click)="OpenActivityLog('200ms', '100ms', 'docId', 'Tyre Inspection')">
+      <i class="flaticon-search"></i>
+    </button>
+    <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+      <i class="flaticon-close"></i>
+    </button>
+  </div>
+  <form *ngIf="!showLoader; else loader" [formGroup]="tyreInspectionForm" (ngSubmit)="submitTyreInspectionForm()">
+
+    <mat-divider class="mt-10 mb-10"></mat-divider>
+    <div class="row">
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group mb-5 gray-color">
+          <label>Brand<span>*</span> : </label>
+          <input class="border-none" matInput required [min]="0" formControlName="brand" readonly />
+          <!-- <mat-error *ngIf="
+                    this.tyreInspectionForm.get('brand')?.hasError('required') &&
+                    this.tyreInspectionForm.get('brand')?.touched
+                  ">
+            {{ 'Brand is Required' }}</mat-error> -->
+        </div>
+        <div
+          *ngIf="tyreInspectionForm.controls['brand'].hasError('required') && tyreInspectionForm.controls['brand'].touched">
+          <span class="text-red">Brand is Required</span>
+        </div>
+      </div>
+
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group mb-5 gray-color">
+          <label>Model<span>*</span> : </label>
+          <input class="border-none" matInput required [min]="0" formControlName="model" readonly />
+        </div>
+        <div
+          *ngIf="tyreInspectionForm.controls['model'].hasError('required') && tyreInspectionForm.controls['model'].touched">
+          <span class="text-red">Model is Required</span>
+        </div>
+      </div>
+
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group mb-5 gray-color">
+          <label>Size<span>*</span> : </label>
+          <input class="border-none" matInput required [min]="0" formControlName="size" readonly />
+        </div>
+        <div
+          *ngIf="tyreInspectionForm.controls['size'].hasError('required') && tyreInspectionForm.controls['size'].touched">
+          <span class="text-red">Size is Required</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="row mt-2">
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="form-field-wrap">
+          <label>Tyre</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">electric_rickshaw</span></i>
+            <input matInput required placeholder="Select Tyre" formControlName="tyre" (input)="filterTyre($event)"
+              [matAutocomplete]="auto1" (focus)="selectAllText('autoInput1')" #autoInput1 />
+            <mat-autocomplete #auto1="matAutocomplete" (optionSelected)="onOptionSelected($event, 'tyre')">
+              <mat-option *ngFor="let item of filteredTyreEntry" [value]="item.tyreId">
+                {{ item.tyreId }}
+              </mat-option>
+            </mat-autocomplete>
+          </div>
+          <mat-error *ngIf="
+                  this.tyreInspectionForm.get('tyre')?.hasError('required') &&
+                  this.tyreInspectionForm.get('tyre')?.touched
+                ">
+            {{ 'Tyre is Required' }}</mat-error>
+        </div>
+      </div>
+
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <!-- <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">date_range</span></i>
+            <mat-label>Inspection date</mat-label>
+            <input matInput formControlName="maintenanceDate" placeholder="Select or Enter maintenance date"
+              [matDatepicker]="dp1" [max]="today" />
+            <mat-datepicker-toggle matSuffix [for]="dp1"></mat-datepicker-toggle>
+            <mat-datepicker #dp1 panelClass="example-month-picker">
+            </mat-datepicker>
+            <mat-hint class="mat-hint">Ex. DD/MM/YYYY</mat-hint>
+            <mat-error *ngIf="
+                  tyreInspectionForm.get('maintenanceDate')?.hasError('required') &&
+                  tyreInspectionForm.get('maintenanceDate')?.touched
+                ">
+              {{ 'Inspection date is required' }}</mat-error>
+          </mat-form-field>
+        </div> -->
+        <div class="form-field-wrap">
+          <label for="">Inspection date <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">date_range</span></i>
+            <input [matDatepicker]="dp1" placeholder="dd/mm/yyyy"
+              (click)="dp1.open()">
+            <mat-datepicker #dp1></mat-datepicker>
+          </div>
+          <!-- <div
+            *ngIf="tyreInspectionForm.controls['inspectionDate'].hasError('required') && tyreInspectionForm.controls['inspectionDate'].touched">
+            <span class="text-red">Inspection date is Required</span>
+          </div> -->
+        </div>
+      </div>
+
+      <div class="col-lg-4 col-md-6 col-sm-6">
+        <div class="form-field-wrap">
+          <label>Service Provider</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">electric_rickshaw</span></i>
+            <input matInput required placeholder="Select Service provider" formControlName="serviceProvider"
+              (input)="filtereSuppliers($event)" [matAutocomplete]="auto6" (focus)="selectAllText('autoInput6')"
+              #autoInput6 />
+            <mat-autocomplete #auto6="matAutocomplete" (optionSelected)="onOptionSelected($event, 'serviceProvider')">
+              <mat-option *ngFor="let item of filteredSuppliers" [value]="item.id">
+                {{ item.vendorName }}
+              </mat-option>
+            </mat-autocomplete>
+          </div>
+          <mat-error *ngIf="
+                  this.tyreInspectionForm.get('serviceProvider')?.hasError('required') &&
+                  this.tyreInspectionForm.get('serviceProvider')?.touched
+                ">
+            {{ 'Service Provider is Required' }}</mat-error>
+        </div>
+      </div>
+    </div>
+
+    <mat-divider class="mt-10 mb-10"></mat-divider>
+    <div class="row">
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="form-field-wrap">
+          <label>Cost</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">currency_rupee</span></i>
+            <input [maxlength]="7" placeholder="Enter Cost" formControlName="cost" />
+          </div>
+          <div *ngIf="
+                  this.tyreInspectionForm.get('cost')?.hasError('required') &&
+                  this.tyreInspectionForm.get('cost')?.touched
+                ">
+            {{ 'Cost is Required' }}</div>
+          <div *ngIf="
+                  this.tyreInspectionForm.get('cost')?.hasError('min') &&
+                  this.tyreInspectionForm.get('cost')?.touched
+                ">
+            {{ 'Cost is Invalid' }}</div>
+        </div>
+      </div>
+
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="form-field-wrap">
+          <label>Notes:</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">electric_rickshaw</span></i>
+            <textarea class="address-area" formControlName="notes" cols="35" rows="1"
+              placeholder="Enter Notes"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="form-field-wrap">
+          <label>Tread Depth (mm)</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">attach_money</span></i>
+            <input type="number" min="0" placeholder="Enter Tread Depth" formControlName="treadDepth" />
+          </div>
+          <mat-error *ngIf="
+                  this.tyreInspectionForm.get('treadDepth')?.hasError('required') &&
+                  this.tyreInspectionForm.get('treadDepth')?.touched
+                ">
+            {{ 'Tread Depth is Required' }}</mat-error>
+          <mat-error *ngIf="
+                  this.tyreInspectionForm.get('treadDepth')?.hasError('min') &&
+                  this.tyreInspectionForm.get('treadDepth')?.touched
+                ">
+            {{ 'Tread Depth is Invalid' }}</mat-error>
+        </div>
+      </div>
+
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="form-field-wrap">
+          <label>Inflation Pressure (PSI):</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">electric_rickshaw</span></i>
+            <input matNativeControl type="number" min="0" placeholder="Enter Inflation Pressure"
+              formControlName="inflationPressure" />
+          </div>
+          <mat-error *ngIf="
+                  this.tyreInspectionForm
+                    .get('inflationPressure')
+                    ?.hasError('required') &&
+                  this.tyreInspectionForm.get('inflationPressure')?.touched
+                ">
+            {{ 'Inflation Pressure is Required' }}</mat-error>
+          <mat-error *ngIf="
+                  this.tyreInspectionForm.get('inflationPressure')?.hasError('min') &&
+                  this.tyreInspectionForm.get('inflationPressure')?.touched
+                ">
+            {{ 'Inflation Pressure is Invalid' }}</mat-error>
+        </div>
+      </div>
+    </div>
+
+    <mat-divider class="mt-10 mb-10"></mat-divider>
+    <h5>Upload Documents or Photos</h5>
+
+    <div class="row">
+      <div>
+        <button type="button" (click)="triggerFileUpload()">
+          <i class="ri-upload-2-fill"></i> Upload Files
+        </button>
+      </div>
+      <div *ngIf="action === 'view'">
+        <button type="button" (click)="triggerFileUpload()">
+          <i class="ri-upload-2-fill"></i> View Files
+        </button>
+      </div>
+    </div>
+
+    <div class="text-end">
+      <button type="button" class="gray" (click)="close()">
+        <i class="ri-close-fill"></i> Cancel
+      </button>
+      <button type="submit" [disabled]="!tyreInspectionForm.valid"
+        *ngIf="action === 'create' && tyreInspectionForm.valid">
+        <i class="ri-add-fill"></i> Create
+      </button>
+      <a href="javascript:void(0)" type="submit" *ngIf="action === 'create' && tyreInspectionForm.valid">
+        Copy Tyre
+      </a>
+      <button type="submit" [disabled]="!tyreInspectionForm.valid"
+        *ngIf="action === 'edit' && tyreInspectionForm.valid">
+        <i class="ri-edit-fill"></i> Update
+      </button>
+    </div>
+  </form>
+  <ng-template #loader>
+    <div>Loading...</div>
+  </ng-template>
+</div>

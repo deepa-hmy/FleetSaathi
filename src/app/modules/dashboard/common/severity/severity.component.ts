@@ -1,0 +1,367 @@
+import {
+  ChangeDetectorRef,
+  Component,
+  Input,
+  OnChanges,
+  SimpleChanges,
+  ViewChild,
+} from '@angular/core';
+import {
+  ChartComponent,
+  ApexNonAxisChartSeries,
+  ApexChart,
+  ApexStroke,
+  ApexTooltip,
+  ApexDataLabels,
+  ApexLegend,
+} from 'ng-apexcharts';
+
+export type ChartOptions = {
+  series: ApexNonAxisChartSeries;
+  stroke: ApexStroke;
+  chart: ApexChart;
+  tooltip: ApexTooltip;
+  dataLabels: ApexDataLabels;
+  labels: any;
+  legend: ApexLegend;
+  colors: any;
+};
+
+@Component({
+  selector: 'app-severity',
+  templateUrl: './severity.component.html',
+  styleUrls: ['./severity.component.scss'],
+})
+export class IssueSeverityComponent implements OnChanges {
+  @ViewChild('chart') chart: ChartComponent;
+  public chartOptions: Partial<ChartOptions>;
+  @Input() dashboard: any;
+  @Input() renewalCount: any;
+  @Input() totalDocLength: any;
+  @Input() lowSeverity: any;
+  @Input() highSeverity: any;
+  @Input() mediumSeverity: any;
+  @Input() scheduleCount: any;
+  @Input() unscheduleCount: any;
+  @Input() height: any;
+  @Input() categories: any;
+  sum: any;
+  constructor(private cdRef: ChangeDetectorRef) {
+    this.chartOptions = {
+      series: [],
+      chart: {
+        height: 250,
+        type: 'pie',
+      },
+      stroke: {
+        width: 0,
+        show: true,
+      },
+      colors: ['#757FEF', '#90C6E0', '#E040FB', '#00b69b'],
+      dataLabels: {
+        enabled: false,
+        style: {
+          fontSize: '14px',
+        },
+        dropShadow: {
+          enabled: false,
+        },
+      },
+      tooltip: {
+        style: {
+          fontSize: '14px',
+        },
+        y: {
+          formatter: function (val: any) {
+            return val + '%';
+          },
+        },
+      },
+      legend: {
+        offsetY: 0,
+        show: false,
+        position: 'bottom',
+        fontSize: '14px',
+        labels: {
+          colors: '#5B5B98',
+        },
+      },
+      labels: [],
+    };
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    console.log('changes', changes);
+    if (
+      changes &&
+      changes['lowSeverity'] &&
+      changes['lowSeverity'].currentValue
+    ) {
+      this.lowSeverity = Number(changes['lowSeverity'].currentValue);
+    }
+    if (
+      changes &&
+      changes['renewalCount'] &&
+      changes['renewalCount'].currentValue
+    ) {
+      this.renewalCount = changes['renewalCount'].currentValue;
+      console.log("renewalCount",this.renewalCount);
+      
+    }
+    if (
+      changes &&
+      changes['totalDocLength'] &&
+      changes['totalDocLength'].currentValue
+    ) {
+      this.totalDocLength = changes['totalDocLength'].currentValue;
+      console.log("totalDocLength",this.totalDocLength);
+    }
+    if (
+      changes &&
+      changes['mediumSeverity'] &&
+      changes['mediumSeverity'].currentValue
+    ) {
+      this.mediumSeverity = Number(changes['mediumSeverity'].currentValue);
+    }
+    if (
+      changes &&
+      changes['highSeverity'] &&
+      changes['highSeverity'].currentValue
+    ) {
+      this.highSeverity = Number(changes['highSeverity'].currentValue);
+    }
+    if (changes && changes['dashboard'] && changes['dashboard'].currentValue) {
+      this.dashboard = changes['dashboard'].currentValue;
+    }
+    if (
+      changes &&
+      changes['scheduleCount'] &&
+      changes['scheduleCount'].currentValue
+    ) {
+      this.scheduleCount = Number(changes['scheduleCount'].currentValue);
+    }
+    if (
+      changes &&
+      changes['unscheduleCount'] &&
+      changes['unscheduleCount'].currentValue
+    ) {
+      this.unscheduleCount = Number(changes['unscheduleCount'].currentValue);
+    }
+    if (
+      changes &&
+      changes['categories'] &&
+      changes['categories'].currentValue
+    ) {
+      this.categories = changes['categories'].currentValue;
+      console.log("categories Input", this.categories);
+
+    }
+    if (
+      changes &&
+      changes['dashboard'] &&
+      changes['dashboard'].currentValue
+    ) {
+      this.dashboard = changes['dashboard'].currentValue;
+      console.log("dashboard Input", this.dashboard);
+
+    }
+
+    if (
+      this.dashboard === 'vehicleCategory' ||
+      this.dashboard === 'vehicleFuelType' ||
+      this.dashboard === 'trip' ||
+      this.dashboard === 'documentCategory' ||
+      this.dashboard === 'vehicleConsumption'
+    ) {
+      const categoriesData = [...this?.categories];
+      const totalCategoryCount = categoriesData?.reduce(
+        (total: number, category: { [key: string]: number }) =>
+          total + Object.values(category)[0],
+        0
+      );
+
+      if (totalCategoryCount > 0) {
+        const categoryLabels = categoriesData?.map(
+          (category: { [key: string]: number }) => Object.keys(category)[0]
+        );
+        const categorySeries = categoriesData?.map(
+          (category: { [key: string]: number }) =>
+            Number(
+              ((Object.values(category)[0] / totalCategoryCount) * 100).toFixed(
+                2
+              )
+            )
+        );
+        console.log("categorySeries Input", categorySeries);
+        console.log("categoryLabels Input", categoryLabels);
+
+        this.chartOptions = {
+          ...this.chartOptions,
+          series: categorySeries ?? [],
+          labels: categoryLabels,
+        };
+        this.cdRef.detectChanges();
+      } else {
+        this.chartOptions = {
+          ...this.chartOptions,
+          series: this.categories?.map(() => 0) ?? [],
+          labels: this.categories?.map(
+            (category: { [key: string]: number }) => Object.keys(category)[0]
+          ),
+        };
+      }
+    }
+    // if (this.dashboard === 'fuel') {
+    //   const categoriesData = [...this?.categories];
+    //   console.log("categoriesData 187", categoriesData);
+
+    //   const totalCategoryCount = categoriesData?.reduce(
+    //     (total: number, category: { [key: string]: number }) =>
+    //       total + Object.values(category)[0],
+    //     0
+    //   );
+    //   console.log("totalCategoryCount 194", totalCategoryCount);
+
+    //   if (totalCategoryCount > 0) {
+    //     const categoryLabels = categoriesData?.map(
+    //       (category: { [key: string]: number }) => Object.keys(category)[0]
+    //     );
+    //     const categorySeries = categoriesData?.map(
+    //       (category: { [key: string]: number }) =>
+    //         Number(
+    //           ((Object.values(category)[0] / totalCategoryCount) * 100).toFixed(
+    //             2
+    //           )
+    //         )
+    //     );
+    //     console.log("categorySeries Input 208", categorySeries);
+    //     console.log("categoryLabels Input 209", categoryLabels);
+
+    //     this.chartOptions = {
+    //       ...this.chartOptions,
+    //       series: categorySeries ?? [],
+    //       labels: categoryLabels,
+    //     };
+    //     this.cdRef.detectChanges();
+    //   } else {
+    //     this.chartOptions = {
+    //       ...this.chartOptions,
+    //       series: this.categories?.map(() => 0) ?? [],
+    //       labels: this.categories?.map(
+    //         (category: { [key: string]: number }) => Object.keys(category)[0]
+    //       ),
+    //     };
+    //   }
+    // }
+
+    else if (this.dashboard === 'fuel') {
+      const totalFuelAmount = this.categories.reduce(
+        (total: any, category: any) => total + category.fuelAmount,
+        0
+      );
+
+      const categorySeries = this.categories.map((category: any) =>
+        Number(((category.fuelAmount / totalFuelAmount) * 100).toFixed(2))
+      );
+
+      const categoryLabels = this.categories.map((category: any) => category.label);
+
+      this.chartOptions = {
+        ...this.chartOptions,
+        series: categorySeries ?? [],
+        labels: categoryLabels,
+        tooltip: {
+          y: {
+            formatter: (val, { seriesIndex }) => {
+              const category = this.categories[seriesIndex];
+              return `${Math.round(val)}% <br> ${category.units} units`;
+            }
+          }
+        }
+      };
+      this.cdRef.detectChanges();
+    }
+    else if (this.dashboard === 'docRenewalCount') {
+      const percentage = this.renewalCount
+        ? (this.renewalCount / this.totalDocLength) * 100
+        : 0; // Avoid division by zero
+
+      this.chartOptions = {
+        ...this.chartOptions,
+        series: [Number(percentage.toFixed(2))],
+        labels: ['Total Renewals'],
+        tooltip: {
+          y: {
+            formatter: (value) => `${value}%`
+          }
+        }
+      };
+
+      this.cdRef.detectChanges();
+    }
+    else if (this.dashboard === 'issue') {
+      const totalSeverity =
+        this.lowSeverity + this.highSeverity + this.mediumSeverity;
+
+      if (totalSeverity > 0) {
+        const low = Number(
+          ((this.lowSeverity / totalSeverity) * 100).toFixed(2)
+        );
+        const medium = Number(
+          ((this.mediumSeverity / totalSeverity) * 100).toFixed(2)
+        );
+        const high = Number(
+          ((this.highSeverity / totalSeverity) * 100).toFixed(2)
+        );
+
+        this.chartOptions = {
+          ...this.chartOptions,
+          series: [low, medium, high],
+          labels: ['Low', 'Medium', 'High'],
+        };
+      } else {
+        this.chartOptions = {
+          ...this.chartOptions,
+          series: [0, 0, 0],
+          labels: ['Low', 'Medium', 'High'],
+        };
+      }
+    } else {
+      const totalCount = this.scheduleCount + this.unscheduleCount;
+
+      if (totalCount > 0) {
+        const schedule = Number(
+          ((this.scheduleCount / totalCount) * 100).toFixed(2)
+        );
+        const unschedule = Number(
+          ((this.unscheduleCount / totalCount) * 100).toFixed(2)
+        );
+
+        this.chartOptions = {
+          ...this.chartOptions,
+          series: [schedule, unschedule],
+          labels: ['Schedule', 'Unschedule'],
+        };
+      } else {
+        this.chartOptions = {
+          ...this.chartOptions,
+          series: [0, 0],
+          labels: ['Schedule', 'Unschedule'],
+        };
+      }
+    }
+  }
+
+  // ngDoCheck() {
+  //   console.log('ngDoCheck called!');
+
+  // }
+
+  ngOnDestroy() {
+    this.dashboard = null;
+    this.categories = [];
+  }
+
+
+
+}

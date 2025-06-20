@@ -1,0 +1,122 @@
+.sales-by-locations {
+    padding: 25px 10px !important;
+
+    img {
+        margin-bottom: 30px;
+        filter: drop-shadow(0px 100px 80px rgba(108, 73, 172, 0.07)) drop-shadow(0px 41.7776px 33.4221px rgba(108, 73, 172, 0.0503198)) drop-shadow(0px 22.3363px 17.869px rgba(108, 73, 172, 0.0417275)) drop-shadow(0px 12.5216px 10.0172px rgba(108, 73, 172, 0.035)) drop-shadow(0px 6.6501px 5.32008px rgba(108, 73, 172, 0.0282725)) drop-shadow(0px 2.76726px 2.21381px rgba(108, 73, 172, 0.0196802));
+    }
+
+    ul {
+        list-style-type: none;
+
+        li {
+            margin-bottom: 25px;
+
+            &:last-child {
+                margin-bottom: 0;
+            }
+
+            span {
+                margin-bottom: 8px;
+            }
+
+            .mdc-linear-progress {
+                height: 5px;
+                border-radius: 10px;
+            }
+        }
+    }
+}
+
+.mat-mdc-card.tagus-card .mat-mdc-card-content {
+    height: 250px !important;
+    overflow-x: hidden;
+}
+
+.mat-mdc-card.tagus-card .mat-mdc-card-header.border-bottom {
+    // padding-bottom: 10px !important;
+}
+
+.mat-mdc-card.tagus-card .mat-mdc-card-header {
+    margin-bottom: 10px !important;
+    // padding: 10px !important;
+    padding: 0px 0px 20px 10px;
+}
+
+.mat-mdc-card-content {
+    padding: 0 10px !important;
+}
+
+@media only screen and (max-width : 767px) {
+
+    .sales-by-locations {
+        img {
+            margin-bottom: 20px;
+        }
+
+        ul {
+            li {
+                margin-bottom: 18px;
+
+                span {
+                    margin-bottom: 5px;
+                }
+            }
+        }
+    }
+
+}
+
+@media only screen and (min-width : 768px) and (max-width : 991px) {
+
+    .sales-by-locations {
+        img {
+            margin-bottom: 20px;
+        }
+
+        ul {
+            li {
+                margin-bottom: 20px;
+
+                span {
+                    margin-bottom: 6px;
+                }
+            }
+        }
+    }
+
+}
+
+@media only screen and (min-width: 1600px) {
+
+    .sales-by-locations {
+        ul {
+            li {
+                margin-bottom: 19px;
+            }
+        }
+    }
+
+}
+
+.mat-mdc-card.tagus-card .mat-mdc-card-content::-webkit-scrollbar {
+    width: 5px;
+    /* Thin scrollbar */
+}
+
+.mat-mdc-card.tagus-card .mat-mdc-card-content::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    /* Light grey track */
+    border-radius: 10px;
+}
+
+.mat-mdc-card.tagus-card .mat-mdc-card-content::-webkit-scrollbar-thumb {
+    background: #b0b0b0;
+    /* Grey scrollbar */
+    border-radius: 10px;
+}
+
+.mat-mdc-card.tagus-card .mat-mdc-card-content::-webkit-scrollbar-thumb:hover {
+    background: #888;
+    /* Darker grey on hover */
+}

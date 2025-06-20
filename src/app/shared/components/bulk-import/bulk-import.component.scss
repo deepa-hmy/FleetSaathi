@@ -1,0 +1,142 @@
+
+// .tdValidationCorrect {
+//     background-color:#d1e7dd; 
+//     }
+// .tdValidationIncorrect{
+//     background-color:#f8d7da;  
+// }
+
+
+// .iconValidationCorrect{
+//     color:RGBA(25, 135, 84, var(--bg-opacity, 1)) !important;
+// }
+// .iconValidationIncorrect{
+// color: RGBA(220, 53, 69, var(--bg-opacity, 1)) !important;
+// }
+
+// .infoiconValidationCorrect{
+//    visibility: hidden;
+// }
+// .infoiconValidationIncorrect{
+//     visibility: visible;
+// }
+
+
+
+
+.error-row {
+    background-color:#f8d7da;  
+  }
+
+  .valid{
+    background-color:#d1e7dd; 
+  }
+
+  .error-icon{
+    color: RGBA(220, 53, 69, var(--bg-opacity, 1)) !important;
+   visibility: visible  ;
+   content: 'highlight_off';
+  }
+
+  
+  .valid-icon{
+    color:RGBA(25, 135, 84, var(--bg-opacity, 1)) !important;
+   visibility: visible; 
+   content: 'check_circle_outline';
+  
+  }
+  /* Tooltip styles */
+.mat-tooltip {
+  background-color:#f8d7da;  
+  color: #fff; /* White text color */
+  font-size: 12px; /* Font size */
+}
+.cell-content {
+  display: flex;
+  justify-content: space-between; 
+  align-items: center; 
+}
+
+
+.employe-custom-style th, .employe-custom-style td {
+  font-size: 15px;
+  padding:2px 5px;
+  
+}
+
+.mat-header-row, .mat-row {
+  height: 20px; 
+}
+
+.mat-paginator {
+  font-size: 15px; 
+  padding: 2px; 
+}
+
+// ::ng-deep .mat-mdc-card.tagus-card .mat-mdc-card-content .tagus-mat-table .mat-mdc-table .mdc-data-table__content .mdc-data-table__row .mdc-data-table__cell{
+// padding:10px !important;
+// }
+
+
+::ng-deep .mat-mdc-card.tagus-card .mat-mdc-card-content .tagus-mat-table .mat-mdc-table .mdc-data-table__content .mdc-data-table__row .mdc-data-table__cell {
+  
+  padding: 0px 10px 0px 10px !important;
+ 
+}
+
+.importtd{
+  padding: 5px 0px 5px 0px !important;
+  white-space: nowrap;
+  color: var(--paragraphColor);
+  border-bottom-color: #f7faff;
+}
+
+
+
+.sticky-left {
+  position: sticky!important;
+  left: 0!important;
+ 
+  z-index: 1;  /* Ensure it stays on top of other cells */
+}
+
+/* Make the last column sticky (right side) */
+.sticky-right {
+  position: sticky!important;
+  right: 0!important;
+
+  z-index: 1;  /* Ensure it stays on top of other cells */
+}
+
+/* Optional: To make the table scrollable */
+.teamMembersListTable {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.mat-mdc-card.tagus-card .mat-mdc-card-content .tagus-mat-table .mat-mdc-table .mdc-data-table__header-row .mdc-data-table__header-cell {
+  text-align: justify !important;
+ 
+}
+
+.mat-mdc-card.tagus-card .mat-mdc-card-content .tagus-mat-table.teamMembersListTable .mat-mdc-table .mdc-data-table__header-row .mdc-data-table__header-cell {
+  padding-left: 10px !important; 
+  padding-right: 0px !important; 
+}
+
+
+.loading-spinner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 200px;
+  gap: 15px;
+}
+
+
+
+
+   
+
+

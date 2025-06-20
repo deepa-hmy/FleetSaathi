@@ -1,0 +1,240 @@
+<!-- <div class="row">
+  <div class="col-4">
+    <mat-card class="single-stats-box tagus-card mb-25">
+      <div class="d-flex align-items-center">
+        <div class="icon">
+          <i class="flaticon-goal"></i>
+        </div>
+        <div class="title">
+          <h3>75%</h3>
+          <span class="gray-color d-block">Vehicle Uptime</span>
+        </div>
+      </div>
+    </mat-card>
+  </div>
+  <div class="col-4">
+    <mat-card class="single-stats-box tagus-card mb-25">
+      <div class="d-flex align-items-center">
+        <div class="icon bg2">
+          <i class="flaticon-learning"></i>
+        </div>
+        <div class="title">
+          <h3>65%</h3>
+          <span class="gray-color d-block">Vehicle Utilisation</span>
+        </div>
+      </div>
+    </mat-card>
+  </div>
+  <div class="col-4">
+    <mat-card class="single-stats-box tagus-card mb-25">
+      <div class="d-flex align-items-center">
+        <div class="icon bg3">
+          <i class="flaticon-struggle"></i>
+        </div>
+        <div class="title">
+          <h3>50000km</h3>
+          <span class="gray-color d-block">Vehicle Odometer reading</span>
+        </div>
+      </div>
+    </mat-card>
+  </div>
+  <div class="col-4">
+    <mat-card class="single-stats-box tagus-card mb-25">
+      <div class="d-flex align-items-center">
+        <div class="icon bg4">
+          <i class="flaticon-purpose"></i>
+        </div>
+        <div class="title">
+          <h3>7 Years</h3>
+          <span class="gray-color d-block">Avg Age of Fleet</span>
+        </div>
+      </div>
+    </mat-card>
+  </div>
+  <div class="col-4">
+    <mat-card class="single-stats-box tagus-card mb-25">
+      <div class="d-flex align-items-center">
+        <div class="icon bg5">
+          <i class="flaticon-idea"></i>
+        </div>
+        <div class="title">
+          <h3>550</h3>
+          <span class="gray-color d-block">Vehicle Accident Rate</span>
+        </div>
+      </div>
+    </mat-card>
+  </div>
+  <div class="col-4">
+    <mat-card class="single-stats-box tagus-card mb-25">
+      <div class="d-flex align-items-center">
+        <div class="icon bg6">
+          <i class="flaticon-award"></i>
+        </div>
+        <div class="title">
+          <h3>90000</h3>
+          <span class="gray-color d-block">TCO of Fleet</span>
+        </div>
+      </div>
+    </mat-card>
+  </div>
+</div> -->
+<div class="row" *ngIf="dashboard === 'vehicle'">
+  <div class="col-md-4 col-lg-4 col-xl-4">
+    <mat-card class="stats-box tagus-card mb-25">
+      <div class="d-flex justify-content-space-between align-items-center">
+        <div class="title">
+          <span class="d-block gray-color">Vehicle Uptime</span>
+          <h3>{{vehicleUpTime?.toFixed(2)}}%</h3>
+        </div>
+        <div class="icon">
+          <i class="ri-guide-line"></i>
+        </div>
+      </div>
+    </mat-card>
+  </div>
+  <div class="col-md-4 col-lg-4 col-xl-4">
+    <mat-card class="stats-box tagus-card mb-25">
+      <div class="d-flex justify-content-space-between align-items-center">
+        <div class="title">
+          <span class="d-block gray-color">Fleet Utilisation</span>
+          <h3>{{fleetUtilisation?.toFixed(2)}}%</h3>
+        </div>
+        <div class="icon">
+          <i class="ri-route-line"></i>
+        </div>
+      </div>
+    </mat-card>
+  </div>
+  <div class="col-md-4 col-lg-4 col-xl-4">
+    <mat-card class="stats-box tagus-card mb-25">
+      <div class="d-flex justify-content-space-between align-items-center">
+        <div class="title">
+          <span class="d-block gray-color">Avg. Fleet Odometer</span>
+          <h3>{{avgOfOdometer.toFixed(2)}}</h3>
+        </div>
+        <div class="icon">
+          <i class="ri-compass-2-line"></i>
+        </div>
+      </div>
+    </mat-card>
+  </div>
+  <div class="col-md-4 col-lg-4 col-xl-4">
+    <mat-card class="stats-box tagus-card mb-25">
+      <div class="d-flex justify-content-space-between align-items-center">
+        <div class="title">
+          <span class="d-block gray-color">Avg. Age of Fleet</span>
+          <h3>{{avgOfOFleet.toFixed(2)}} Years</h3>
+        </div>
+        <div class="icon">
+          <i class="ri-bar-chart-box-line"></i>
+        </div>
+      </div>
+    </mat-card>
+  </div>
+  <div class="col-md-4 col-lg-4 col-xl-4">
+    <mat-card class="stats-box tagus-card mb-25">
+      <div class="d-flex justify-content-space-between align-items-center">
+        <div class="title">
+          <span class="d-block gray-color">Vehicle Accident Rate</span>
+          <h3>550</h3>
+        </div>
+        <div class="icon">
+          <i class="ri-focus-3-line"></i>
+        </div>
+      </div>
+    </mat-card>
+  </div>
+  <div class="col-md-4 col-lg-4 col-xl-4">
+    <mat-card class="stats-box tagus-card mb-25">
+      <div class="d-flex justify-content-space-between align-items-center">
+        <div class="title">
+          <span class="d-block gray-color">Total Cost of Fleet</span>
+          <h3>90000</h3>
+        </div>
+        <div class="icon">
+          <i class="ri-line-chart-line"></i>
+        </div>
+      </div>
+    </mat-card>
+  </div>
+</div>
+<div class="row" *ngIf="dashboard === 'fuel'">
+  <!-- <div class="col-sm-6 col-xxl-2"> -->
+  <div class="col-md-4 col-lg-4">
+    <mat-card class="stats-box tagus-card mb-25 footer-card">
+      <div class="d-flex justify-content-space-between align-items-center">
+        <div class="title">
+          <span class="d-block gray-color">Total Cards</span>
+          <h3>{{ petroCardData?.length }}</h3>
+        </div>
+        <div class="icon">
+          <i class="ri-bank-card-line"></i>
+        </div>
+      </div>
+    </mat-card>
+  </div>
+
+  <div class="col-md-4 col-lg-4">
+    <mat-card class="stats-box tagus-card mb-25 footer-card">
+      <div class="d-flex justify-content-space-between align-items-center">
+        <div class="title">
+          <span class="d-block gray-color">Lost/Stolen</span>
+          <h3>{{ lostStolen }}</h3>
+        </div>
+      </div>
+    </mat-card>
+  </div>
+  <!-- <div class="col-sm-6 col-xxl-2" *ngFor="let card of petroCardData"> -->
+  <!-- <div class="col-md-4 col-lg-4" *ngFor="let card of petroCardData">
+    <mat-card class="stats-box tagus-card mb-25 footer-card">
+      <div class="d-flex justify-content-space-between align-items-center">
+        <div class="title">
+          <span class="d-block gray-color">
+            {{
+            card.active ? 'Active' : card.expired ? 'Expired' : 'Lost/Stolen'
+            }}
+          </span>
+          <h3>
+            {{ card.active || card.expired || card.lostStolen }}
+          </h3>
+        </div>
+        <div class="icon">
+          <i [ngClass]="{
+              'ri-error-warning-line': card.lostStolen,
+              'ri-checkbox-circle-line': card.active,
+              'ri-close-circle-line': card.expired
+            }"></i>
+        </div>
+      </div>
+    </mat-card>
+  </div> -->
+  <div class="col-md-4 col-lg-4">
+    <mat-card class="stats-box tagus-card mb-25 footer-card">
+      <div class="d-flex justify-content-space-between align-items-center">
+        <div class="title">
+          <span class="d-block gray-color">Available Balance</span>
+          <h3>₹{{ availableBalance}}</h3>
+        </div>
+        <div class="icon">
+          <i class="ri-funds-box-line"></i>
+        </div>
+      </div>
+    </mat-card>
+  </div>
+  <div></div>
+</div>
+<div class="row" *ngIf="dashboard === 'trip'">
+  <div class="col-md-4 col-lg-4">
+    <mat-card class="stats-box tagus-card mb-25 footer-card">
+      <div class="d-flex justify-content-space-between align-items-center">
+        <div class="title">
+          <span class="d-block gray-color">Upcoming Trips</span>
+          <h3>{{totalPlannedTrips}}</h3>
+        </div>
+        <div class="icon">
+          <i class="ri-navigation-line"></i>
+        </div>
+      </div>
+    </mat-card>
+  </div>
+</div>

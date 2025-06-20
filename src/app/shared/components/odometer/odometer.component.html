@@ -1,0 +1,16 @@
+<div class="form-field-wrap">
+    <div class="label d-flex justify-content-between aligns-items-center">
+        <label class="employe-label">{{Title }}
+            <span class="text-red" *ngIf="requiredLabel">*</span>
+        </label>
+        <span class="text-blue" style="font-size: 12px">{{getOdometerReading()}}</span>
+    </div>
+    <div class="input-control">
+        <input type="number" (input)="getOdometer($event)" [formControl]="control" placeholder="Enter odometer reading"
+            #odometerReading required formControlName="odometerReading" (blur)="checkOdometerReading($event)" />
+        <span class="material-symbols-outlined" mat-button (click)="showVehRunnHistory()">history</span>
+    </div>
+    <span class="text-red">{{errorMessage}}</span>
+    <div>
+    </div>
+</div>

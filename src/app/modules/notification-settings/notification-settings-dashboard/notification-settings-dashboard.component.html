@@ -1,0 +1,161 @@
+<div class="breadcrumb-card mb-25 d-md-flex align-items-center justify-content-space-between">
+  <h5 class="mb-0">Notifications</h5>
+  <ol class="breadcrumb mb-0 ps-0">
+    <li class="breadcrumb-item">
+      <a routerLink="/">
+        <i class="ri-home-8-line"></i>
+        Dashboard
+      </a>
+    </li>
+    <li class="breadcrumb-item fw-semibold">Notifications</li>
+  </ol>
+</div>
+
+<mat-card class="mb-25 tagus-card">
+  <mat-card-header>
+    <!-- <h5 class="mb-0">Notifications List{{ " ("+ getUnreadNotificationCount() + " Unread)"}}</h5> -->
+
+    <div class="d-flex align-items-start flex-column">
+      <div class="d-flex align-items-start position-relative">
+        <button type="button" mat-button class="position-relative btn bg-transparent border-none"
+          [matMenuTriggerFor]="monthMenu">
+          {{ selectedMonth }}
+        </button>
+        <mat-menu #monthMenu="matMenu" class="monthMenu" xPosition="before">
+          <button mat-menu-item type="button" class="bg-transparent border-none" (click)="selectMonth('Today')">
+            Today
+          </button>
+          <button mat-menu-item type="button" class="bg-transparent border-none" (click)="selectMonth('Last Month')">
+            Last Month
+          </button>
+          <button mat-menu-item type="button" class="bg-transparent border-none" (click)="selectMonth('Last Year')">
+            Last Year
+          </button>
+          <button mat-menu-item type="button" class="bg-transparent border-none" (click)="selectMonth('All Time')">
+            All Time
+          </button>
+        </mat-menu>
+        <form class="input-search-box position-relative me-15 d-none d-md-block w-50">
+          <input matInput type="text" class="input-search d-block" placeholder="Search here.." name="searchValue"
+            (keyup)="applyFilter($event)" />
+          <button type="submit"><i class="ri-search-line"></i></button>
+        </form>
+        <button mat-fab (click)="toggleColumnFiltering()" [color]="this.columnFilteringEnabled ? 'primary' : 'default'">
+          <mat-icon>filter_list</mat-icon>
+        </button>
+        <button mat-fab (click)="markAllAsRead()" color="primary">
+          <mat-icon>done_all</mat-icon>
+        </button>
+        <mat-form-field>
+          <input matInput [matDatepicker]="picker2" placeholder="From  Date" [formControl]="FromDate"
+            (ngModelChange)="selectedFromDateChange()">
+          <mat-datepicker-toggle matSuffix [for]="picker2"></mat-datepicker-toggle>
+          <mat-datepicker #picker2></mat-datepicker>
+        </mat-form-field>
+        &nbsp;&nbsp;
+        <mat-form-field>
+          <input matInput [matDatepicker]="picker1" placeholder="To Date" [formControl]="ToDate"
+            (ngModelChange)="selectedToDateChange()">
+          <mat-datepicker-toggle matSuffix [for]="picker1"></mat-datepicker-toggle>
+          <mat-datepicker #picker1></mat-datepicker>
+        </mat-form-field>
+      </div>
+      <div class="d-flex align-items-center w-100" *ngIf="activeFilters.length > 0">
+        <mat-chip-listbox>
+          <button mat-fab extended (click)="resetFilters()">
+            <mat-icon>clear_all</mat-icon>
+            Clear Filters
+          </button>
+          <ng-container *ngFor="let filter of activeFilters">
+            <ng-container *ngFor="let value of filter.values">
+              <mat-chip (removed)="removeFilter(filter.column, value)">
+                {{ filter.column }}: {{ value }}
+                <mat-icon matChipRemove>cancel</mat-icon>
+              </mat-chip>
+            </ng-container>
+          </ng-container>
+        </mat-chip-listbox>
+      </div>
+    </div>
+
+  </mat-card-header>
+  <mat-card-content>
+
+    <div class="mat-elevation-z8 tagus-mat-table">
+      <table mat-table #dataTable [dataSource]="dataSource" cdkDropList cdkDropListOrientation="horizontal"
+        (cdkDropListDropped)="drop($event)">
+        <!-- Data Columns -->
+        <ng-container *ngFor="let column of columnConfigs" [matColumnDef]="column.columnDef">
+          <th mat-header-cell cdkDrag *matHeaderCellDef class="text-align-start">
+            <div class="header-cell-container">
+              <ng-container *ngIf="columnFilteringEnabled && column.filterable">
+                <div class="filter-container d-flex flex-column">
+                  {{ column.header == 'Name' ? 'Type' : column.header }}
+                  <div *ngIf="column.columnDef != 'triggeredDate'">
+                    <input id="filterInput_{{ column.columnDef }}" class="filter-input" matInput
+                      (click)="$event.stopPropagation()" (keyup)="applyFilterOnEnter($event, column.columnDef)"
+                      (keydown.enter)="$event.stopPropagation()" placeholder="Filter" />
+                  </div>
+                </div>
+              </ng-container>
+              <ng-container *ngIf="!columnFilteringEnabled || !column.filterable">
+                {{ column.header }}
+              </ng-container>
+            </div>
+          </th>
+          <td mat-cell *matCellDef="let element">
+            <div class="position-relative" *ngIf="column.columnDef == 'moduleName'">
+              <div class="d-flex">
+                <i [innerHTML]="element.moduleIcon"></i>
+                <div class="title">
+                  <h6>{{element.title}}
+                    <span class="read-status-box"
+                      *ngIf="getNotificationStatus(element.status) == 'READ'">{{getNotificationStatus(element.status)}}</span>
+                    <span class="new-status-box"
+                      *ngIf="getNotificationStatus(element.status) == 'NEW'">{{getNotificationStatus(element.status)}}</span>
+                  </h6>
+                  <span>{{ element.description }}</span>
+                </div>
+              </div>
+            </div>
+            <div *ngIf="column.columnDef == 'triggeredDate'">
+              {{ getFormmattedDate(element.triggeredDate) }}
+            </div>
+            <div *ngIf="column.columnDef == 'priority'">
+              <div *ngIf="element.priority == 'High'">
+                <span class="options-span">
+                  <i style="color: red !important"><span class="material-symbols-outlined">stat_2</span><span
+                      hidden>High</span></i>
+                  <!-- <span class="option-text"> High </span> -->
+                </span>
+              </div>
+              <div *ngIf="element.priority == 'Medium'">
+                <span class="options-span">
+                  <i style="color: orange !important"><span class="material-symbols-outlined">dehaze </span><span
+                      hidden>Medium</span></i>
+                  <!-- <span class="option-text"> Medium </span> -->
+                </span>
+              </div>
+              <div *ngIf="element.priority == 'Low'">
+                <span class="options-span">
+                  <i style="color: green !important"><span class="material-symbols-outlined">stat_minus_2
+                    </span><span hidden>Low</span></i>
+                  <!-- <span class="option-text"> Low </span> -->
+                </span>
+              </div>
+            </div>
+            <div #elseBlock>
+              {{ column.cell(element) }}
+            </div>
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns"
+          (click)="openNotificationDetailPopup(row,'300ms', '100ms')"></tr>
+      </table>
+      <mat-paginator [pageSizeOptions]="getPageSizeOptions()" showFirstLastButtons>
+      </mat-paginator>
+    </div>
+  </mat-card-content>
+</mat-card>

@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title><%= data.header %></title>
+    <style>
+      body {
+        font-family: sans-serif;
+        padding: 20px;
+      }
+      table {
+        width: 90vw;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        border: 1px solid #ddd;
+        padding: 8px;
+        text-align: left;
+      }
+      th {
+        background-color: #f2f2f2;
+      }
+      .inactive {
+        background-color: #ffdddd;
+      }
+      .active {
+        background-color: #ddffdd;
+      }
+      li {
+        margin-bottom: 10px;
+      }
+    </style>
+    <% function formatCurrencyToDisplay(amount) { const numberAmount =
+    parseFloat(amount); if (isNaN(numberAmount)) { return "Invalid amount"; }
+    return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR",
+    minimumFractionDigits: 2, maximumFractionDigits: 2, }).format(numberAmount);
+    } %>
+  </head>
+  <body>
+    <h3>Fleet Overview</h3>
+    <table>
+      <thead>
+        <tr>
+          <td style="text-align: left; border: none;">
+            <div>
+              <ul>
+                <li>
+                  Total Number of Vehicles:
+                  <strong><%= data.data.overview.totalVehicles %></strong>
+                </li>
+                <li>
+                  Total Number of Vehicles Serviced:
+                  <strong><%= data.data.overview.totalUniqueVehicless %></strong>
+                </li>
+                <li>
+                  Total Number of Services Performed:
+                  <strong><%= data.data.overview.totalServicesCount %></strong>
+                </li>
+                <li>
+                  Total Maintenance Cost:
+                  <strong
+                    ><%= formatCurrencyToDisplay(data.data.overview.totalMaintenanceCost)
+                    %></strong
+                  >
+                </li>
+              </ul>             
+            </div>
+          </td>
+          <td style="text-align: right; border: none;">
+            <!-- <div>Report Date: <%= new Date().toLocaleDateString('en-GB') %></div> -->
+            <td style="text-align: right; border: none;" colspan="2">
+              <div style="margin-bottom: 10px;">Report Date: <%= new Date().toLocaleDateString('en-GB') %></div>
+              <div>Maintenance Period: <%= data.duration.startDate %> - <%= data.duration.endDate %></div>
+            </td>
+          </td>
+        </tr>
+      </thead>
+    </table>
+    <h3>Maintenance Activity Breakdown</h3>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Service Category</th>
+          <th>Number of Services</th>
+          <th>Total Parts Cost</th>
+          <th>Total Labor Cost</th>
+          <th>Total Cost</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% data.data.breakdown.forEach(activity => { %>
+        <tr>
+          <td><%= activity.category %></td>
+          <td style="text-align: right"><%= activity.count %></td>
+          <td style="text-align: right">
+            <%= formatCurrencyToDisplay(activity.totalPartCost) %>
+          </td>
+          <td style="text-align: right">
+            <%= formatCurrencyToDisplay(activity.totalLabourCost) %>
+          </td>
+          <td style="text-align: right">
+            <%= formatCurrencyToDisplay(activity.total) %>
+          </td>
+        </tr>
+        <% }); %>
+      </tbody>
+      <tbody>
+        <tr>
+          <td style="text-align: center; font-weight: bold;">Total</td>
+          <%
+            const totalPartCost = data.data.breakdown.reduce((total, activity) => total + activity.totalPartCost, 0);
+            const totalLabourCost = data.data.breakdown.reduce((total, activity) => total + activity.totalLabourCost, 0);
+            const totalServices = data.data.breakdown.reduce((total, activity) => total + activity.count, 0);
+            const totalCost = data.data.breakdown.reduce((total, activity) => total + activity.total, 0);
+          %>
+          <td style="text-align: right; font-weight: bold;"><%= totalServices %></td>
+          <td style="text-align: right; font-weight: bold;"><%= formatCurrencyToDisplay(totalPartCost) %></td>
+          <td style="text-align: right; font-weight: bold;"><%= formatCurrencyToDisplay(totalLabourCost) %></td>
+          <td style="text-align: right; font-weight: bold;"><%= formatCurrencyToDisplay(totalCost) %></td>
+        </tr>
+      </tbody>
+    </table>
+    <h3 style="margin-top: 30px; padding-top: 20px;">Fleet Maintenance Trends</h3>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Service Category</th>
+          <th>Average Cost per Service</th>
+          <th>Most Frequent Service Type</th>
+          <th>Highest Costing Service</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% data.data.trends.forEach(activity => { %>
+        <tr>
+          <td><%= activity.category %></td>
+          <td style="text-align: right">
+            <%= formatCurrencyToDisplay(activity.avgCost) %>
+          </td>
+          <td><%= activity.frequentService %></td>
+          <td><%= activity.highestCostingService %></td>
+        </tr>
+        <% }); %>
+      </tbody>
+    </table>
+    <h3 style="margin-top: 30px; padding-top: 20px;">Cost Breakdown by Vehicle Type</h3>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Vehicle Type</th>
+          <th>Total Cost</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% data.data.vehicleBreakDown?.forEach(activity => { %>
+        <tr>
+          <td><%= activity.category %></td>
+          <td style="text-align: right">
+            <%= formatCurrencyToDisplay(activity.totalCost) %>
+          </td>
+        </tr>
+        <% }); %>
+      </tbody>
+    </table>
+    <h3 style="margin-top: 30px; padding-top: 20px;">Key Performance Indicators (KPIs)</h3>
+    <ul>
+      <li>
+        Average Maintenance Cost per Vehicle:
+        <strong><%= formatCurrencyToDisplay(data.data.kpi.avgCost) %></strong>
+      </li>
+      <li>
+        Average Time Between Maintenance Events:
+        <strong>-</strong>
+        <!-- <strong><%= data.data.overview.totalServicesCount %></strong> -->
+      </li>
+      <li>
+        Percentage of Planned vs. Unplanned Maintenance:
+        <strong
+          ><%= data.data.kpi.plannedPercentage %>% v/s <%=
+          data.data.kpi.unplannedPercentage %>%</strong
+        >
+      </li>
+    </ul>
+  </body>
+</html>

@@ -1,0 +1,86 @@
+<div class="create-dialog-box scrollable-dialog">
+  <div class="d-flex align-items-center justify-content-space-between" style="margin-bottom: 20px">
+    <h4>Service Dashboard</h4>
+    <div>
+      <mat-form-field appearance="fill" class="example-full-width">
+        <mat-label>Enter a date range</mat-label>
+        <mat-date-range-input [rangePicker]="picker">
+          <input matStartDate placeholder="Start date" [(ngModel)]="startDate" (dateChange)="onDateChange('start')" />
+          <input matEndDate placeholder="End date" [(ngModel)]="endDate" (dateChange)="onDateChange('end')" />
+        </mat-date-range-input>
+        <!-- <mat-hint class="mt-5">DD/MM/YYYY – DD/MM/YYYY</mat-hint> -->
+        <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
+        <mat-date-range-picker #picker></mat-date-range-picker>
+      </mat-form-field>
+    </div>
+  </div>
+
+  <div class="row">
+    <!-- row 1 -->
+    <app-counts [dashboard]="'service'" [unscheduleCount]="unscheduleCount" [scheduleCount]="scheduleCount"
+      [upcomingCount]="upcomingCount" [overDueCount]="overDueCount"></app-counts>
+
+
+    <!-- Service Types -->
+    <div class="col-lg-6 col-md-6 col-sm-1">
+      <app-severity [dashboard]="dashboard" [unscheduleCount]="unscheduleCount"
+        [scheduleCount]="scheduleCount"></app-severity>
+    </div>
+
+    <!-- Service - Status -->
+    <div class="col-lg-6 col-md-6 col-sm-1">
+      <app-status [dashboard]="'Service'" [unscheduleCount]="unscheduleCount" [scheduleCount]="scheduleCount"
+        [upcomingCount]="upcomingCount" [overDueCount]="overDueCount"></app-status>
+    </div>
+
+    <!-- Schedule -->
+    <div class="col-lg-6 col-md-6 col-sm-1">
+      <app-resolved-by [title]="'Schedule'" [totalScheduleLabourCost]="totalScheduleLabourCost"
+        [totalSchedulePartCost]="totalSchedulePartCost" [totalServiceProvider]="totalScheduleServiceProvider"
+        [inHouseScheduleLabourCost]="inHouseScheduleLabourCost" [inHouseSchedulePartCost]="inHouseSchedulePartCost"
+        [outSideScheduleLabourCost]="outSideScheduleLabourCost"
+        [outSideSchedulePartCost]="outSideSchedulePartCost"></app-resolved-by>
+    </div>
+
+
+    <!-- Unschedule -->
+    <div class="col-lg-6 col-md-6 col-sm-1">
+      <app-resolved-by [title]="'Unschedule'" [totalUnscheduleLabourCost]="totalUnscheduleLabourCost"
+        [totalUnschedulePartCost]="totalUnschedulePartCost" [totalServiceProvider]="totalUnscheduleServiceProvider"
+        [inHouseUnScheduleLabourCost]="inHouseUnScheduleLabourCost"
+        [inHouseUnSchedulePartCost]="inHouseUnSchedulePartCost"
+        [outSideUnScheduleLabourCost]="outSideUnScheduleLabourCost"
+        [outSideUnSchedulePartCost]="outSideUnSchedulePartCost"></app-resolved-by>
+    </div>
+
+    <!-- Service Category -->
+    <div class="col-lg-6 col-md-6 col-sm-1">
+      <app-categories [title]="'Service Category'" [categories]="categories"
+        [totalCategoryCounts]="totalCategoryCounts" (catogoryData)="filterCategoryData($event)"></app-categories>
+    </div>
+
+    <!-- Service Cost Analysis -->
+    <div class="col-lg-6 col-md-6 col-sm-1">
+      <app-cost [yearLabourCost]="yearLabourCost" [yearPartCost]="yearPartCost" [monthLabourCost]="monthLabourCost"
+        [monthPartCost]="monthPartCost" [weekPartCost]="weekPartCost" [weekLabourCost]="weekLabourCost" [categories]="categoriesYear" (catogoryCostData)="filterCatogoryCostData($event)"></app-cost>
+    </div>
+    
+  </div>
+  
+  <div class="row">
+
+
+    <!-- Completed/Pending Services -->
+    <div class="col-lg-12 col-md-6 col-sm-1">
+      <app-new-resolved [dashboard]="'service'" [yearCloseCount]="yearCloseCount" [monthCloseCount]="monthCloseCount"
+        [weekCloseCount]="weekCloseCount" [yearCount]="yearCount" [monthCount]="monthCount"
+        [weekCount]="weekCount" [categories]="categoriesYear"></app-new-resolved>
+      </div>
+      
+      <!-- Total Services -->
+      <div class="col-lg-6 col-md-6 col-sm-1">
+        <app-total-issue [title]="'Total Services'" [yearCount]="yearCount" [monthCount]="monthCount"
+          [weekCount]="weekCount" [categories]="categoriesYear" (catogoryCostData)="filterCatogoryIssue($event)"></app-total-issue>
+      </div>
+  </div>
+</div>

@@ -1,0 +1,78 @@
+<ng-container *ngIf="action !== 'view' && !selectedTyre">
+    <div class="col-lg-12 col-md-12 col-sm-12">
+        <div class="form-field-wrap">
+            <label class="employe-label">Search Tyre<span class="text-red">*</span></label>
+            <div class="input-control">
+                <i><span class="material-symbols-outlined">search</span></i>
+                <input (keyup)="applyFilter($event, filterValue2)" #filterValue2 (focus)="onInputFocus('filterValue2')"
+                    (blur)="onInputBlur('filterValue2')" placeholder="Search Tyre" />
+            </div>
+        </div>
+    </div>
+</ng-container>
+
+<div class="col-lg-12 col-md-12 col-sm-12">
+    <mat-card class="mb-25 tagus-card" *ngIf="tempTyreList?.length && action !== 'view' && !selectedTyre ">
+        <mat-card-content class="dropdownMaintaince-vehicle-card">
+            <div class="best-selling-products-table table-responsive">
+                <table class="table">
+                    <tbody>
+                        <tr *ngFor="let element of tempTyreList" class="clickable">
+                            <td class="gray-color" (click)="selectTyre(element)">
+                                <a class="d-flex align-items-center main-color product-info">
+                                    <img [src]="element.tyreImg || 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'"
+                                        alt="tyre" />
+                                    <div class="title">
+                                        <span>{{ element?.tyreId }}</span>
+                                        <p> {{ getValueUsingId(element?.brandId,'tyreBrand')
+                                            }} - {{ getValueUsingId(element?.model,'tyreModel') }}</p>
+                                            <!-- <p> {{getValueUsingId(element?.size,'tyreSize')}}</p> -->
+                                    </div>
+                                </a>
+                            </td>                           
+                            <td (click)="selectedTyre(element)" class="vehicle-type">
+                                {{getValueUsingId(element?.size,'tyreSize')}}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </mat-card-content>
+    </mat-card>
+
+    <mat-card class="mb-25 tagus-card" *ngIf="selectedTyre"
+        style="border: 1px solid #b1b5c3 !important; background-color: white !important;">
+        <mat-card-content>
+            <div class="best-selling-products-table table-responsive card-view">
+                <table class="table" style="margin-bottom: 0px;">
+                    <tbody>
+                        <tr>
+                            <td class="gray-color no-top-border">
+                                <div class="d-flex align-items-center main-color product-info img-icon">
+                                    <div class="image">
+                                        <img [src]="selectedTyre.tyreImg || 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'"
+                                            alt="product" style="margin-left: 0px;" />
+                                    </div>
+                                    <div class="title option-list"
+                                        style="background-color: white !important;padding: 4px;margin-left: 4px;margin-right: auto;">
+                                        <span class="card-title">{{ selectedTyre.tyreId }}</span>
+                                        <p class="text-size card-content">{{
+                                            getValueUsingId(selectedTyre.brandId,'tyreBrand') }} - {{
+                                                getValueUsingId(selectedTyre.model,'tyreModel') }}</p>
+                                                <!-- <p class="text-size card-content">
+                                               {{getValueUsingId(selectedTyre.size,'tyreSize')}}</p> -->
+                                    </div>
+                                    <span class="vehicle-type"> {{getValueUsingId(selectedTyre.size,'tyreSize')}}</span>
+                                    <div class="action-icons" *ngIf="action !== 'view'"
+                                        style="margin-top: -50px; font-size: x-large;">
+                                        <mat-icon class="close-icon"
+                                            (click)="deSelectTyre(selectedTyre)">close</mat-icon>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </mat-card-content>
+    </mat-card>
+</div>

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Report Filters and Info</title>
+</head>
+
+<body>
+  <header style="text-align: center; padding: 10px; border-bottom: 1px solid #000;">
+    {{ReportHeader}}
+  </header>
+  <div style="display: flex; width: 100%; padding: 10px 0; border-top: 1px solid #000; border-bottom: 1px solid #000;">
+    <div style="width: 60%; padding: 20px; box-sizing: border-box;">
+      {{ActiveFilters}}
+    </div>
+    <div style="width: 40%; padding: 20px; box-sizing: border-box; border-left: 1px solid #ccc;">
+      {{ExportedByInformation}}
+    </div>
+  </div>
+  <div style="width: 100%; padding: 20px; box-sizing: border-box;">
+    {{ReportBody}}
+  </div>
+  <footer style="text-align: center; padding: 10px; border-top: 1px solid #000; border-bottom: none;">
+    {{ReportFooter}}
+  </footer>
+</body>
+
+</html>

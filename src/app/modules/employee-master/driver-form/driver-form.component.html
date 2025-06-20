@@ -1,0 +1,1161 @@
+<form *ngIf="!showLoader; else loader" [formGroup]="driverForm" (ngSubmit)="submitForm()">
+  <div class="row">
+    <div class="d-flex justify-content-center">
+      <div class="tagus-form-group employe-profile">
+        <app-image-cropper [isRequired]="true" [action]="data.action"
+          [value]="this.driverForm.controls['profileImg'].value" (cropImage)="getCropImage($event)"></app-image-cropper>
+      </div>
+    </div>
+  </div>
+  <div class="row">
+    <div class="col-6">
+      <!-- <div class="tagus-form-group">
+            <mat-form-field appearance="fill">
+              <iorm
+                ><span class="material-symbols-outlined"
+                  >account_circle
+                </span></iorm
+              >
+              <mat-label>Driver Name</mat-label>
+              <input
+                required
+                matInput
+                #firstInput
+                oninput="let p=this.selectionStart;this.value=this.value.toUpperCase();this.setSelectionRange(p, p);"
+                placeholder="Enter driver name"
+                formControlName="name" />
+              <mat-error
+                *ngIf="
+                  this.driverForm.get('name')?.hasError('required') &&
+                  this.driverForm.get('name')?.touched
+                ">
+                {{ 'Driver name is required' }}</mat-error
+              >
+              <mat-error
+                *ngIf="this.driverForm.get('name')?.hasError('maxlength')">
+                {{ 'Maximum character limit (50) exceeded' }}</mat-error
+              >
+            </mat-form-field>
+          </div> -->
+      <div class="form-field-wrap">
+        <label class="employe-label" for="">Driver Name <span class="text-red">*</span></label>
+        <div class="input-control">
+          <i><span class="material-symbols-outlined">account_circle</span></i>
+          <input #firstInput placeholder="Enter Name" type="text" formControlName="name">
+        </div>
+        <div *ngIf="driverForm.controls['name'].hasError('required') && driverForm.controls['name'].touched">
+          <span class="text-red">Driver name is required</span>
+        </div>
+        <div *ngIf="this.driverForm.get('name')?.hasError('maxlength')">
+          <span class="text-red">'Maximum character limit (50) exceeded'</span>
+        </div>
+      </div>
+    </div>
+    <div class="col-6">
+      <!-- <div class="tagus-form-group">
+            <mat-form-field appearance="fill">
+              <i><span class="material-symbols-outlined">person_book</span></i>
+              <mat-label>Driver Code</mat-label>
+              <input
+                required
+                matInput
+                placeholder="Enter driverde"
+                formControlName="employeeCode" />
+              <mat-error
+                *ngIf="
+                  this.driverForm.get('employeeCode')?.hasError('required') &&
+                  this.driverForm.get('employeeCode')?.touched
+                ">
+                {{ 'Driver code is required' }}</mat-error
+              >
+            </mat-form-field>
+          </div> -->
+      <div class="form-field-wrap">
+        <label class="employe-label" for="">Driver Code</label>
+        <div class="input-control">
+          <i><span class="material-symbols-outlined">person_book</span></i>
+          <input placeholder="Enter Driver Code" type="text" formControlName="employeeCode"
+            (blur)="validateEmpMaster()">
+        </div>
+        <!-- <div
+          *ngIf="driverForm.controls['employeeCode'].hasError('required') && driverForm.controls['employeeCode'].touched">
+          <span class="text-red">Driver Code is required</span>
+        </div> -->
+      </div>
+    </div>
+    <div class="col-6">
+      <!-- <div class="tagus-form-group">
+            <mat-form-field appearance="fill">
+              <i><span class="material-symbols-outlined">badge</span></i>
+              <mat-label>Referral Name</mat-label>
+              <input
+                required
+                matInput
+                placeholder="Enter referral name"
+                formControlName="referralName" />
+              <mat-error
+                *ngIf="
+                  this.driverForm.get('referralName')?.hasError('required') &&
+                  this.driverForm.get('referralName')?.touched
+                ">
+                {{ 'Referral name is required' }}</mat-error
+              >
+            </mat-form-field>
+          </div> -->
+      <div class="form-field-wrap">
+        <label class="employe-label" for="">Referral Name</label>
+        <div class="input-control">
+          <i><span class="material-symbols-outlined">badge</span></i>
+          <input placeholder="Enter Referral Name" type="text" formControlName="referralName">
+        </div>
+        <div
+          *ngIf="driverForm.controls['referralName'].hasError('required') && driverForm.controls['referralName'].touched">
+          <span class="text-red">Referral Name is required</span>
+        </div>
+      </div>
+    </div>
+    <div class="col-6">
+      <!-- <div class="tagus-form-group">
+            <mat-form-field appearance="fill">
+              <i><span class="material-symbols-outlined">call</span></i>
+              <mat-label>Referral Contact Number</mat-label>
+              <input
+                required
+                matInput
+                placeholder="Enter referral contact number"
+                (input)="onlyNumericInput($event)"
+                formControlName="referralContact" />
+              <mat-error
+                *ngIf="
+                  this.driverForm
+                    .get('referralContact')
+                    ?.hasError('required') &&
+                  this.driverForm.get('referralContact')?.touched
+                ">
+                {{ 'Referral contact is required' }}</mat-error
+              >
+            </mat-form-field>
+          </div> -->
+      <div class="form-field-wrap">
+        <label class="employe-label" for="">Referral Contact Number</label>
+        <div class="input-control">
+          <i><span class="material-symbols-outlined">call</span></i>
+          <input placeholder="Enter referral contact number" type="text" (input)="onlyNumericInput($event)"
+            formControlName="referralContact">
+        </div>
+        <div
+          *ngIf="driverForm.controls['referralContact'].hasError('required') && driverForm.controls['referralContact'].touched">
+          <span class="text-red">Referral Contact Number is required</span>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-12 col-md-12 col-sm-1">
+      <div class="tagus-form-group">
+        <mat-label>Status: </mat-label>
+        <mat-radio-group aria-label="Select an option" formControlName="status">
+          <mat-radio-button value="Active">Active</mat-radio-button>
+          <mat-radio-button value="Inactive">Inactive</mat-radio-button>
+        </mat-radio-group>
+      </div>
+    </div>
+  </div>
+  <mat-divider class="mt-10 mb-10"></mat-divider>
+  <h5>Licence Details</h5>
+  <div class="row">
+    <div class="col-6">
+      <!-- <div class="tagus-form-group"> -->
+      <!-- <mat-form-field appearance="fill">
+          <i
+            ><span class="material-symbols-outlined"
+              >local_convenience_store</span
+            ></i
+          >
+          <mat-label>Issuing Authority</mat-label>
+          <mat-select
+            placeholder="Select Issuing Authority"
+            formControlName="issuingAuthority"
+            required="true">
+            <mat-option
+              *ngFor="
+                let item of employeeMasterService.employeeIssueAuthority$
+                  | async
+              "
+              [value]="item['value']">
+              {{ item['value'] }}
+            </mat-option>
+          </mat-select>
+          <mat-error
+            *ngIf="
+              driverForm.get('issuingAuthority')?.hasError('required') &&
+              driverForm.get('issuingAuthority')?.touched
+            ">
+            {{ 'Issuing authority is required' }}</mat-error
+          >
+        </mat-form-field> -->
+      <!-- <mat-form-field appearance="fill">
+          <i><span class="material-symbols-outlined">local_convenience_store</span></i>
+          <mat-label>Issuing Authority</mat-label>
+          <input type="text" placeholder="Select Issuing Authority" required matInput formControlName="issuingAuthority"
+            #autoInput3 (focus)="selectAllText('autoInput3')" [matAutocomplete]="auto3" />
+          <mat-autocomplete #auto3="matAutocomplete" (optionSelected)="onOptionSelected($event, 'issuingAuthority')">
+            <mat-option *ngFor="let item of iaOption" [value]="item['value']">
+              {{ item['value'] }}
+            </mat-option>
+          </mat-autocomplete>
+          <mat-error *ngIf="
+              driverForm.get('issuingAuthority')?.hasError('required') &&
+              driverForm.get('issuingAuthority')?.touched
+            ">
+            {{ 'Issuing authority is required' }}</mat-error>
+          <mat-error *ngIf="
+              driverForm
+                .get('issuingAuthority')
+                ?.hasError('invalidAuthority') &&
+              driverForm.get('issuingAuthority')?.value
+            ">
+            {{ 'Invalid issuing authority. Please choose from the options.' }}
+          </mat-error>
+        </mat-form-field>
+      </div> -->
+      <div class="form-field-wrap">
+        <label class="employe-label" for="">Issuing Authority <span class="text-red">*</span></label>
+        <!-- <div class="input-control">
+          <i><span class="material-symbols-outlined">location_city</span></i>
+          <select formControlName="issuingAuthority" class="form-select">
+            <option *ngFor="let item of iaOption" [value]="item['value']">{{ item['value'] }}</option>
+          </select>
+        </div> -->
+        <ng-container *ngIf="iaOption">
+          <app-add-manage-option [departmentOptions]="iaOption" [iconName]="'location_city'"
+            [addOptionText]="'Issuing Authority'" [addOptionButtonText1]="'Add Issuing Authority'"
+            [addOptionButtonText2]="'Manage Issuing Authority'" [collectionNameOption]="'employeeIssueAuthority'"
+            [control]="issuingAuthoritycontrol" (IssuingAuthority)="getIssuingAuthority($event)"
+            [canDelete]="data.canDelete"></app-add-manage-option>
+        </ng-container>
+
+        <div *ngIf="checkInvalidDepartment(driverForm.controls['issuingAuthorityId'].value,iaOption)">
+          <span class="text-red">'Invalid Issuing Authority. Please choose from the options.</span>
+        </div>
+        <div
+          *ngIf="driverForm.controls['issuingAuthorityId'].hasError('required') && driverForm.controls['issuingAuthorityId'].touched">
+          <span class="text-red">Issuing Authority is Required</span>
+        </div>
+        <!-- <div
+          *ngIf="driverForm.controls['issuingAuthority']?.hasError('invalidAuthority') && driverForm.controls['issuingAuthority'].touched">
+          <span class="text-red">'Invalid Issuing Authority. Please choose from the options.</span>
+        </div> -->
+      </div>
+    </div>
+    <div class="col-6">
+      <!-- <div class="tagus-form-group">
+        <mat-form-field appearance="fill">
+          <i><span class="material-symbols-outlined">credit_card</span></i>
+          <mat-label>License number</mat-label>
+          <input required matInput (input)="preventSpecialCharacter($event)" placeholder="Enter license number"
+            formControlName="licenceNo" />
+          <mat-error *ngIf="
+              driverForm.get('licenceNo')?.hasError('required') &&
+              driverForm.get('licenceNo')?.touched
+            ">
+            {{ 'Licence number is required' }}</mat-error>
+          <mat-error *ngIf="
+              driverForm.get('licenceNo')?.hasError('pattern') &&
+              driverForm.get('licenceNo')?.touched
+            ">
+            {{ 'Invalid Licence number format.' }}</mat-error>
+        </mat-form-field>
+      </div> -->
+      <div class="form-field-wrap">
+        <label class="employe-label" for="">License Number <span class="text-red">*</span></label>
+        <div class="input-control">
+          <i><span class="material-symbols-outlined">credit_card</span></i>
+          <input placeholder="Enter License number Ex. SS-RRYYYYNNNNNNN" type="text"
+            (input)="preventSpecialCharacter($event)" (blur)="validateEmpMaster()" formControlName="licenceNo">
+        </div>
+        <div *ngIf="driverForm.controls['licenceNo'].hasError('required') && driverForm.controls['licenceNo'].touched">
+          <span class="text-red">License Number is required</span>
+        </div>
+        <div *ngIf="driverForm.controls['licenceNo'].hasError('pattern') && driverForm.controls['licenceNo'].touched">
+          <span class="text-red">Invalid License Number Format Ex. SS-RRYYYYNNNNNNN</span>
+        </div>
+      </div>
+    </div>
+    <div class="col-6">
+      <!-- <div class="tagus-form-group">
+        <mat-form-field appearance="fill">
+          <i><span class="material-symbols-outlined">date_range</span></i>
+          <mat-label>Issuance Date</mat-label>
+          <input matInput required formControlName="issueDate" [max]="today" placeholder="Enter or select issue date"
+            [matDatepicker]="dp1" (dateChange)="issueDateChange($event)" />
+          <mat-datepicker-toggle matSuffix [for]="dp1"></mat-datepicker-toggle>
+          <mat-datepicker #dp1 startView="multi-year" panelClass="example-month-picker">
+          </mat-datepicker>
+          <mat-hint class="mat-hint">Ex. DD/MM/YYYY</mat-hint>
+          <mat-error *ngIf="
+              driverForm.get('issueDate')?.hasError('pattern') &&
+              driverForm.get('issueDate')?.touched
+            ">
+            {{ 'Issuance date is Invalid' }}</mat-error>
+          <mat-error *ngIf="
+              driverForm.get('issueDate')?.hasError('required') &&
+              driverForm.get('issueDate')?.touched
+            ">
+            {{ 'Issuance date is required' }}</mat-error>
+        </mat-form-field>
+      </div> -->
+      <div class="form-field-wrap">
+        <label class="employe-label" for="">Issuance Date <span class="text-red">*</span></label>
+        <div class="input-control">
+          <i><span class="material-symbols-outlined">date_range</span></i>
+          <!-- <input placeholder="Enter Issuance Date" type="date" [max]="today"
+            formControlName="issueDate"> -->
+          <input formControlName="issueDate" [matDatepicker]="picker1" placeholder="dd/mm/yyyy"
+            (click)="picker1.open()">
+          <mat-datepicker #picker1></mat-datepicker>
+        </div>
+        <div *ngIf="driverForm.controls['issueDate'].hasError('required') && driverForm.controls['issueDate'].touched">
+          <span class="text-red">Issuance Date is required</span>
+        </div>
+        <div *ngIf="driverForm.controls['issueDate'].hasError('pattern') && driverForm.controls['issueDate'].touched">
+          <span class="text-red">Invalid date format. Please use dd/mm/yyyy</span>
+        </div>
+      </div>
+    </div>
+    <div class="col-6">
+      <!-- <div class="tagus-form-group">
+        <mat-form-field appearance="fill">
+          <i><span class="material-symbols-outlined">date_range</span></i>
+          <mat-label>Valid Till</mat-label>
+          <input matInput required formControlName="validTill" placeholder="Enter or select valid till date"
+            [matDatepicker]="dp2" [min]="
+              this.driverForm.get('issueDate')?.value
+                ? this.driverForm.get('issueDate')?.value
+                : null" (dateChange)="formatDate($event)"/>
+          <mat-datepicker-toggle matSuffix [for]="dp2"></mat-datepicker-toggle>
+          <mat-datepicker #dp2 startView="multi-year" panelClass="example-month-picker">
+          </mat-datepicker>
+          <mat-hint class="mat-hint">Ex. DD/MM/YYYY</mat-hint>
+          <mat-error *ngIf="
+              driverForm.get('validTill')?.hasError('pattern') &&
+              driverForm.get('validTill')?.touched
+            ">
+            {{ 'Licence valid till date is invalid' }}</mat-error>
+          <mat-error *ngIf="
+              driverForm.get('validTill')?.hasError('required') &&
+              driverForm.get('validTill')?.touched
+            ">
+            {{ 'Licence valid till date is required' }}</mat-error>
+        </mat-form-field>
+      </div> -->
+      <div class="form-field-wrap">
+        <label class="employe-label" for="">Valid Till <span class="text-red">*</span></label>
+        <div class="input-control">
+          <i><span class="material-symbols-outlined">date_range</span></i>
+          <!-- <input type="date" [min]="this.driverForm.get('issueDate')?.value ? this.driverForm.get('issueDate')?.value : null"
+            formControlName="validTill"/> -->
+          <input formControlName="validTill" [matDatepicker]="picker2" placeholder="dd/mm/yyyy"
+            (click)="picker2.open()">
+          <mat-datepicker #picker2></mat-datepicker>
+        </div>
+        <div *ngIf="driverForm.controls['validTill'].hasError('required') && driverForm.controls['validTill'].touched">
+          <span class="text-red">Valid Till is required</span>
+        </div>
+        <div *ngIf="driverForm.controls['validTill'].hasError('pattern') && driverForm.controls['validTill'].touched">
+          <span class="text-red">Invalid date format. Please use dd/mm/yyyy</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6">
+    <!-- <div class="tagus-form-group">
+        <mat-form-field appearance="fill">
+          <i><span class="material-symbols-outlined">subway</span></i>
+          <mat-label>Class of Vehicle</mat-label>
+          <mat-select multiple placeholder="Select Class of Vehicle" formControlName="classOfVehicle" required="true">
+            <mat-option *ngFor="let item of employeeMasterService.vehicleClass$ | async" [value]="item['value']">
+              {{ item['value'] }}
+            </mat-option>
+          </mat-select>
+          <mat-error *ngIf="
+              driverForm.get('classOfVehicle')?.hasError('required') &&
+              driverForm.get('classOfVehicle')?.touched
+            ">
+            {{ 'Vehicle class is required' }}</mat-error>
+          </mat-form-field>
+        </div> -->
+    <div class="form-field-wrap">
+      <label class="employe-label" for="">Class of Vehicle <span class="text-red">*</span></label>
+      <!-- <div class="input-control">
+        <i><span class="material-symbols-outlined">subway</span></i>
+        <select formControlName="classOfVehicle" class="form-select">
+          <option *ngFor="let item of employeeMasterService.vehicleClass$ | async" [value]="item['value']">{{
+            item['value'] }}</option>
+        </select>
+      </div> -->
+      <ng-container *ngIf="classOption">
+        <app-add-manage-option [departmentOptions]="classOption" [iconName]="'subway'"
+          [addOptionText]="'Class of Vehicle'" [addOptionButtonText1]="'Add Class of Vehicle'"
+          [addOptionButtonText2]="'Manage Class of Vehicle'" [collectionNameOption]="'vehicleClass'"
+          [control]="classOfVehiclecontrol" [canDelete]="data.canDelete"></app-add-manage-option>
+      </ng-container>
+      <div *ngIf="checkInvalidDepartment(driverForm.controls['classOfVehicleId'].value,classOption)">
+        <span class="text-red">'Invalid classOfVehicle. Please choose from the options.</span>
+      </div>
+      <div
+        *ngIf="driverForm.controls['classOfVehicleId'].hasError('required') && driverForm.controls['classOfVehicleId'].touched">
+        <span class="text-red">Vehicle Class is Required</span>
+      </div>
+    </div>
+    <!-- <mat-form-field appearance="fill">
+          <i><span class="material-symbols-outlined">subway</span></i>
+          <mat-label>Class of Vehicle</mat-label>
+          <input
+            type="text"
+            placeholder="Select Class of Vehicle"
+            required
+            matInput
+            formControlName="classOfVehicle"
+            [matAutocomplete]="auto3" />
+          <mat-autocomplete
+            #auto3="matAutocomplete"
+            (optionSelected)="onOptionSelected($event, 'vehicleClass')">
+            <mat-option
+              *ngFor="let item of classOption"
+              [value]="item['value']">
+              {{ item['value'] }}
+            </mat-option>
+          </mat-autocomplete>
+          <mat-error
+            *ngIf="
+              driverForm.get('classOfVehicle')?.hasError('required') &&
+              driverForm.get('classOfVehicle')?.touched
+            ">
+            {{ 'Class of vehicle is required' }}</mat-error
+          >
+          <mat-error
+            *ngIf="
+              driverForm.get('classOfVehicle')?.hasError('invalidClass') &&
+              driverForm.get('classOfVehicle')?.value
+            ">
+            {{ 'Invalid class of vehicle. Please choose from the options.' }}
+          </mat-error>
+        </mat-form-field> -->
+  </div>
+  <mat-divider class="mt-10 mb-10"></mat-divider>
+  <h5>Contact Details</h5>
+  <div class="row">
+    <div class="col-6">
+      <!-- <div class="tagus-form-group">
+        <mat-form-field appearance="fill">
+          <i><span class="material-symbols-outlined">distance</span></i>
+          <mat-label>Correspondence Address<span>*</span></mat-label>
+          <textarea matInput placeholder="Enter correspondence address"
+            formControlName="correspondenceAddress"></textarea>
+          <mat-error *ngIf="
+              this.driverForm
+                .get('correspondenceAddress')
+                ?.hasError('required') &&
+              this.driverForm.get('correspondenceAddress')?.touched
+            ">
+            {{ 'Correspondence address is required' }}</mat-error>
+          <mat-error *ngIf="
+              this.driverForm
+                .get('correspondenceAddress')
+                ?.hasError('maxlength')
+            ">
+            {{ 'Maximum character limit (200) exceeded' }}</mat-error>
+        </mat-form-field>
+      </div> -->
+      <div class="form-field-wrap">
+        <label class="employe-label" for="">Correspondence Address <span class="text-red">*</span></label>
+        <div class="input-control">
+          <i><span class="material-symbols-outlined">distance</span></i>
+          <textarea class="address-area" placeholder="Enter Correspondence Address" type="text"
+            formControlName="correspondenceAddress"> </textarea>
+        </div>
+        <div
+          *ngIf="driverForm.controls['correspondenceAddress'].hasError('required') && driverForm.controls['correspondenceAddress'].touched">
+          <span class="text-red">Correspondence Address is Required</span>
+        </div>
+        <div
+          *ngIf="driverForm.controls['correspondenceAddress'].hasError('maxlength') && driverForm.controls['correspondenceAddress'].touched">
+          <span class="text-red">Maximum character limit (200) exceeded</span>
+        </div>
+      </div>
+      <div class="form-field-wrap">
+        <!-- <mat-form-field appearance="fill">
+          <i><span class="material-symbols-outlined">location_city</span></i>
+          <mat-label>City</mat-label>
+          <mat-select
+            placeholder="Select city"
+            formControlName="city1"
+            required="true">
+            <mat-option
+              *ngFor="let item of locationMasterService.cityStateLists$ | async"
+              [value]="item['city']">
+              {{ item['city'] }}
+            </mat-option>
+          </mat-select>
+          <mat-error
+            *ngIf="
+              driverForm.get('city1')?.hasError('required') &&
+              driverForm.get('city1')?.touched
+            ">
+            {{ 'City is required' }}</mat-error
+          >
+        </mat-form-field> -->
+        <label>City <span class="text-red">*</span></label>
+        <!-- <mat-form-field appearance="fill"> -->
+        <!-- <div class="input-control">
+          <i><span class="material-symbols-outlined">location_city</span></i>
+          <input type="text" placeholder="Select city" aria-label="City" matInput formControlName="city1" #autoInput1
+            (focus)="selectAllText('autoInput1')" [matAutocomplete]="auto6" />
+          <mat-autocomplete #auto6="matAutocomplete" (optionSelected)="onOptionSelected($event, 'city1')">
+            <mat-option *ngFor="let option of options" [value]="option['city']">
+              {{ option['city'] }}
+            </mat-option>
+          </mat-autocomplete>
+        </div> -->
+        <ng-container *ngIf="options">
+          <app-common [cityData]="options" [collectionNameOption]="'cityStateLists'" [control]="cityControl"
+            [canDelete]="data?.canDelete" [type]="'city-state'"
+            (optionSelected)="onOptionSelectedCity($event)"></app-common>
+        </ng-container>
+
+        <div *ngIf="checkInvalidDepartment(driverForm.controls['city1'].value,options)">
+          <span class="text-red">'Invalid City. Please choose from the options.</span>
+        </div>
+        <mat-error *ngIf="
+              driverForm.get('city1')?.hasError('required') &&
+              driverForm.get('city1')?.touched
+            ">
+          {{ 'City is required' }}</mat-error>
+        <!-- <mat-error *ngIf="
+              driverForm.get('city1')?.hasError('invalidCity')
+            ">
+            {{ 'Invalid city. Please choose from the options.' }}
+          </mat-error> -->
+        <!-- </mat-form-field> -->
+      </div>
+
+      <!-- <div class="form-field-wrap">
+        <label class="employe-label" for="">City <span class="text-red">*</span></label>
+        <div class="input-control">
+          <i><span class="material-symbols-outlined">location_city</span></i>
+          <input type="text" placeholder="Select City" formControlName="city1" [matAutocomplete]="auto"
+            class="example-input">
+          <mat-autocomplete #auto="matAutocomplete" (optionSelected)="onOptionSelected($event, 'city1')">
+            <ng-container *ngFor="let item of options">
+              <mat-option [value]="item['city']">{{item['city']}}</mat-option>
+            </ng-container>
+          </mat-autocomplete>
+        </div>
+        <div *ngIf="driverForm.controls['city1'].hasError('required') && driverForm.controls['city1'].touched">
+          <span class="text-red">Vehicle Class is Required</span>
+        </div>
+        <div *ngIf="driverForm.controls['city1'].hasError('invalidCity') && driverForm.controls['city1'].value">
+          <span class="text-red">Invalid city. Please choose from the options</span>
+        </div>
+      </div> -->
+
+      <!-- <div class="form-field-wrap">
+        <P class="employe-label" for="">City <span class="text-red">*</span></P>
+        <mat-form-field appearance="fill">
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">location_city</span></i>
+            <input type="text" placeholder="Select city" aria-label="City" matInput formControlName="city1" #autoInput1
+              (focus)="selectAllText('autoInput1')" [matAutocomplete]="auto1" />
+            <mat-autocomplete #auto1="matAutocomplete" (optionSelected)="onOptionSelected($event, 'city1')">
+              <mat-option *ngFor="let option of options" [value]="option['city']">
+                {{ option['city'] }}
+              </mat-option>
+            </mat-autocomplete>
+          </div>
+          <mat-error *ngIf="
+        driverForm.get('city1')?.hasError('required') &&
+        driverForm.get('city1')?.touched
+      ">
+            {{ 'City is required' }}</mat-error>
+          <mat-error *ngIf="
+        driverForm.get('city1')?.hasError('invalidCity') &&
+        driverForm.get('city1')?.value
+      ">
+            {{ 'Invalid city. Please choose from the options.' }}
+          </mat-error>
+        </mat-form-field>
+      </div> -->
+      <!-- <div class="tagus-form-group disabled-input">
+        <mat-form-field appearance="fill">
+          <i><span class="material-symbols-outlined">corporate_fare</span></i>
+          <mat-label>State</mat-label>
+          <input matInput placeholder="Enter state" formControlName="state1" />
+        </mat-form-field>
+      </div> -->
+      <div class="form-field-wrap">
+        <label class="employe-label" for="">State <span class="text-red">*</span></label>
+        <div class="input-control">
+          <i><span class="material-symbols-outlined">corporate_fare</span></i>
+          <input placeholder="Enter state" type="text" formControlName="state1">
+        </div>
+      </div>
+      <!-- <div class="tagus-form-group">
+        <mat-form-field appearance="fill">
+          <i><span class="material-symbols-outlined">location_on</span></i>
+          <mat-label>Pincode<span>*</span></mat-label>
+          <input matInput maxlength="6" placeholder="Enter pincode" (input)="onlyNumericInput($event)"
+            formControlName="pincode1" />
+          <mat-error *ngIf="
+              driverForm.get('pincode1')?.hasError('required') &&
+              driverForm.get('pincode1')?.touched
+            ">
+            {{ 'Pincode is required' }}</mat-error>
+          <mat-error *ngIf="driverForm.get('pincode1')?.hasError('pattern')">
+            {{ 'Pincode must be six digits in length' }}</mat-error>
+        </mat-form-field>
+      </div> -->
+      <div class="form-field-wrap">
+        <label class="employe-label" for="">Pincode <span class="text-red">*</span></label>
+        <div class="input-control">
+          <i><span class="material-symbols-outlined">location_on</span></i>
+          <input placeholder="Enter Pincode" type="text" (input)="onlyNumericInput($event)" formControlName="pincode1">
+        </div>
+        <div *ngIf="driverForm.controls['pincode1'].hasError('required') && driverForm.controls['pincode1'].touched">
+          <span class="text-red">Pincode Number is required</span>
+        </div>
+        <div *ngIf="driverForm.controls['pincode1'].hasError('pattern') && driverForm.controls['pincode1'].touched">
+          <span class="text-red">Pincode must be six digits in length</span>
+        </div>
+      </div>
+    </div>
+    <div class="col-6">
+      <!-- <div class="tagus-form-group">
+            <mat-form-field appearance="fill">
+              <i><span class="material-symbols-outlined">distance</span></i>
+              <mat-label>Permanent Address<span>*</span></mat-label>
+              <textarea matInput placeholder="Enter Permanent address" formControlName="permanentAddress"></textarea>
+              <mat-error *ngIf="
+                  this.driverForm.get('permanentAddress')?.hasError('required') &&
+                  this.driverForm.get('permanentAddress')?.touched
+                ">
+                {{ 'Permanent address is required' }}</mat-error>
+              <mat-error *ngIf="
+                  this.driverForm.get('permanentAddress')?.hasError('maxlength')
+                ">
+                {{ 'Maximum character limit (200) exceeded' }}</mat-error>
+            </mat-form-field>
+          </div> -->
+      <div class="form-field-wrap">
+        <label class="employe-label" for="">Permanent Address <span class="text-red">*</span></label>
+        <div class="input-control">
+          <i><span class="material-symbols-outlined">distance</span></i>
+          <textarea class="address-area" placeholder="Enter Permanent Address" type="text"
+            formControlName="permanentAddress"> </textarea>
+        </div>
+        <div
+          *ngIf="driverForm.controls['permanentAddress'].hasError('required') && driverForm.controls['permanentAddress'].touched">
+          <span class="text-red">Permanent Address is Required</span>
+        </div>
+        <div
+          *ngIf="driverForm.controls['permanentAddress'].hasError('maxlength') && driverForm.controls['permanentAddress'].touched">
+          <span class="text-red">Maximum character limit (200) exceeded</span>
+        </div>
+
+      </div>
+      <!-- <div class="tagus-form-group"> -->
+      <!-- <mat-form-field appearance="fill">
+              <i><span class="material-symbols-outlined">location_city</span></i>
+              <mat-label>City</mat-label>
+              <mat-select
+                placeholder="Select city"
+                formControlName="city2"
+                required="true">
+                <mat-option
+                  *ngFor="let item of locationMasterService.cityStateLists$ | async"
+                  [value]="item['city']">
+                  {{ item['city'] }}
+                </mat-option>
+              </mat-select>
+              <mat-error
+                *ngIf="
+                  driverForm.get('city2')?.hasError('required') &&
+                  driverForm.get('city2')?.touched
+                ">
+                {{ 'City is required' }}</mat-error
+              >
+            </mat-form-field> -->
+      <!-- <mat-form-field appearance="fill">
+              <i><span class="material-symbols-outlined">location_city</span></i>
+              <mat-label>City</mat-label>
+              <input type="text" placeholder="Select city" aria-label="City" matInput formControlName="city2" #autoInput2
+                (focus)="selectAllText('autoInput2')" [matAutocomplete]="auto2" />
+              <mat-autocomplete #auto2="matAutocomplete" (optionSelected)="onOptionSelected($event, 'city2')">
+                <mat-option *ngFor="let option of options" [value]="option['city']">
+                  {{ option['city'] }}
+                </mat-option>
+              </mat-autocomplete>
+              <mat-error *ngIf="
+                  driverForm.get('city2')?.hasError('required') &&
+                  driverForm.get('city2')?.touched
+                ">
+                {{ 'City is required' }}</mat-error>
+              <mat-error *ngIf="
+                  driverForm.get('city2')?.hasError('invalidCity') &&
+                  driverForm.get('city2')?.value
+                ">
+                {{ 'Invalid city. Please choose from the options.' }}
+              </mat-error>
+            </mat-form-field>
+          </div> -->
+      <div class="form-field-wrap">
+        <label class="employe-label" for="">City <span class="text-red">*</span></label>
+        <div class="input-control">
+          <i><span class="material-symbols-outlined">location_city</span></i>
+          <!-- <select formControlName="city2" class="form-select" (change)="onOptionSelected($event, 'city2')">
+            <option *ngFor="let item of options" [value]="item['city']">{{ item['city'] }}</option>
+          </select> -->
+          <input type="text" placeholder="Select City" formControlName="city2" [matAutocomplete]="auto7"
+            class="example-input">
+          <mat-autocomplete #auto7="matAutocomplete" (optionSelected)="onOptionSelected($event, 'city2')">
+            <ng-container *ngFor="let item of options">
+              <mat-option [value]="item['city']">{{item['city']}}</mat-option>
+            </ng-container>
+          </mat-autocomplete>
+        </div>
+        <div *ngIf="checkInvalidDepartment(driverForm.controls['city2'].value,options)">
+          <span class="text-red">'Invalid City. Please choose from the options.</span>
+        </div>
+        <div *ngIf="driverForm.controls['city2'].hasError('required') && driverForm.controls['city2'].touched">
+          <span class="text-red">Vehicle Class is Required</span>
+        </div>
+        <!-- <div *ngIf="driverForm.controls['city2'].hasError('invalidCity') && driverForm.controls['city2'].value">
+          <span class="text-red">Invalid city. Please choose from the options</span>
+        </div> -->
+      </div>
+      <!-- <div class="tagus-form-group disabled-input">
+            <mat-form-field appearance="fill">
+              <i><span class="material-symbols-outlined">corporate_fare</span></i>
+              <mat-label>State</mat-label>
+              <input matInput placeholder="Enter state" formControlName="state2" />
+            </mat-form-field>
+          </div> -->
+      <div class="form-field-wrap">
+        <label class="employe-label" for="">State <span class="text-red">*</span></label>
+        <div class="input-control">
+          <i><span class="material-symbols-outlined">corporate_fare</span></i>
+          <input placeholder="Enter state" type="text" formControlName="state2">
+        </div>
+      </div>
+      <!-- <div class="tagus-form-group">
+            <mat-form-field appearance="fill">
+              <i><span class="material-symbols-outlined">location_on</span></i>
+              <mat-label>Pincode<span>*</span></mat-label>
+              <input matInput maxlength="6" placeholder="Enter pincode" (input)="onlyNumericInput($event)"
+                formControlName="pincode2" />
+              <mat-error *ngIf="
+                  driverForm.get('pincode2')?.hasError('required') &&
+                  driverForm.get('pincode2')?.touched
+                ">
+                {{ 'Pincode is required' }}</mat-error>
+              <mat-error *ngIf="driverForm.get('pincode2')?.hasError('pattern')">
+                {{ 'Pincode must be six digits in length' }}</mat-error>
+            </mat-form-field>
+          </div> -->
+      <div class="form-field-wrap">
+        <label class="employe-label" for="">Pincode <span class="text-red">*</span></label>
+        <div class="input-control">
+          <i><span class="material-symbols-outlined">location_on</span></i>
+          <input placeholder="Enter Pincode" type="text" (input)="onlyNumericInput($event)" formControlName="pincode2">
+        </div>
+        <div *ngIf="driverForm.controls['pincode2'].hasError('required') && driverForm.controls['pincode2'].touched">
+          <span class="text-red">Pincode Number is required</span>
+        </div>
+        <div *ngIf="driverForm.controls['pincode2'].hasError('pattern') && driverForm.controls['pincode2'].touched">
+          <span class="text-red">Pincode must be six digits in length</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div>
+    <div class="col-lg-12 col-md-12 col-sm-1">
+      <div class="tagus-form-group">
+        <i><span class="material-symbols-outlined">store</span></i>
+        <mat-checkbox class="example-margin" formControlName="differentAddress"
+          (change)="isDifferentAddress($event)">Same as correspondence address?</mat-checkbox>
+      </div>
+    </div>
+  </div>
+  <div class="row">
+    <div class="col-6">
+      <!-- <div class="tagus-form-group">
+        <mat-form-field appearance="fill">
+          <i><span class="material-symbols-outlined">call</span></i>
+          <mat-label>Primary contact number<span>*</span></mat-label>
+          <input matInput placeholder="Enter primary contact number" (input)="onlyNumericInput($event)"
+            formControlName="contactNumber1" />
+          <mat-error *ngIf="
+              this.driverForm.get('contactNumber1')?.hasError('required') &&
+              this.driverForm.get('contactNumber1')?.touched
+            ">
+            {{ 'Primary contact is required' }}</mat-error>
+          <mat-error *ngIf="this.driverForm.get('contactNumber1')?.hasError('pattern')">
+            {{
+            'Contact number must be at least ten digits in length'
+            }}</mat-error>
+        </mat-form-field>
+      </div> -->
+      <div class="form-field-wrap">
+        <label class="employe-label" for="">Primary Contact Number <span class="text-red">*</span></label>
+        <div class="input-control">
+          <i><span class="material-symbols-outlined">call</span></i>
+          <input type="text" placeholder="Enter Primary Contact Number" (input)="onlyNumericInput($event)"
+            formControlName="contactNumber1">
+        </div>
+        <div
+          *ngIf="driverForm.controls['contactNumber1'].hasError('required') && driverForm.controls['contactNumber1'].touched">
+          <span class="text-red">contact Number is Required</span>
+        </div>
+        <div
+          *ngIf="driverForm.controls['contactNumber1'].hasError('pattern') && driverForm.controls['contactNumber1'].touched">
+          <span class="text-red">Contact number must be at least ten digits in length</span>
+        </div>
+      </div>
+    </div>
+    <!-- <div class="col-lg-4 col-md-4 col-sm-1">
+      <div class="tagus-form-group">
+        <mat-form-field appearance="fill">
+          <i><span class="material-symbols-outlined">call</span></i>
+          <mat-label>Alternate contact number</mat-label>
+          <input matInput placeholder="Enter alternate contact number" (input)="onlyNumericInput($event)"
+            formControlName="contactNumber2" />
+          <mat-error *ngIf="this.driverForm.get('contactNumber2')?.hasError('pattern')">
+            {{
+            'Contact number must be at least ten digits in length'
+            }}</mat-error>
+        </mat-form-field>
+      </div>
+    </div> -->
+    <div class="col-6">
+      <div class="form-field-wrap">
+        <label class="employe-label" for="">Alternate Contact Number</label>
+        <div class="input-control">
+          <i><span class="material-symbols-outlined">call</span></i>
+          <input placeholder="Enter Alternate Contact Number" type="text" (input)="onlyNumericInput($event)"
+            formControlName="contactNumber2">
+        </div>
+        <div
+          *ngIf="driverForm.controls['contactNumber2'].hasError('pattern') && driverForm.controls['contactNumber2'].touched">
+          <span class="text-red">Contact number must be at least ten digits in length</span>
+        </div>
+      </div>
+    </div>
+    <!-- <div class="col-lg-4 col-md-4 col-sm-1">
+      <div class="tagus-form-group">
+        <mat-form-field appearance="fill">
+          <i><span class="material-symbols-outlined">mail</span></i>
+          <mat-label>Email Id<span>*</span></mat-label>
+          <input matInput placeholder="Enter email" formControlName="emailId" />
+          <mat-error *ngIf="
+              this.driverForm.get('emailId')?.hasError('required') &&
+              this.driverForm.get('emailId')?.touched
+            ">
+            {{ 'Email id is required' }}</mat-error>
+          <mat-error *ngIf="this.driverForm.get('emailId')?.hasError('pattern')">
+            {{ 'Email must be in the format xxx@xxx.xxx' }}</mat-error>
+        </mat-form-field>
+      </div>
+    </div> -->
+    <div class="col-6">
+      <div class="form-field-wrap">
+        <label class="employe-label" for="">Email Id <span class="text-red">*</span></label>
+        <div class="input-control">
+          <i><span class="material-symbols-outlined">mail</span></i>
+          <input placeholder="Enter Email ID" type="email" formControlName="emailId" (blur)="onBlur()">
+        </div>
+        <div *ngIf="driverForm.controls['emailId'].hasError('required') && driverForm.controls['emailId'].touched">
+          <span class="text-red">Email is Required</span>
+        </div>
+        <div *ngIf="driverForm.controls['emailId'].hasError('pattern') && driverForm.controls['emailId'].touched">
+          <span class="text-red">Email must be in the format xxx@xxx.xxx</span>
+        </div>
+      </div>
+      <div *ngIf="showCreateLogin == true">
+        <h6 class="text-blue">Driver Created With Email</h6>
+      </div>
+    </div>
+
+    <!-- <div class="col-lg-4 col-md-4 col-sm-1">
+      <div class="tagus-form-group">
+        <mat-form-field appearance="fill">
+          <i><span class="material-symbols-outlined">person</span></i>
+          <mat-label>Kin Name</mat-label>
+          <input matInput placeholder="Enter kin name" formControlName="kinName" />
+          <mat-error *ngIf="this.driverForm.get('kinName')?.hasError('maxlength')">
+            {{ 'Maximum character limit (50) exceeded' }}</mat-error>
+        </mat-form-field>
+      </div>
+    </div> -->
+    <div class="col-6">
+      <div class="form-field-wrap">
+        <label class="employe-label" for="">kin Name</label>
+        <div class="input-control">
+          <i><span class="material-symbols-outlined">person</span></i>
+          <input placeholder="Enter kin name" type="text" formControlName="kinName">
+          <div *ngIf="this.driverForm.get('kinName')?.hasError('maxlength') && driverForm.controls['kinName'].touched">
+            <span class="text-red">Maximum character limit (50) exceeded</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- <div class="col-lg-4 col-md-4 col-sm-1">
+      <div class="tagus-form-group">
+        <mat-form-field appearance="fill">
+          <i><span class="material-symbols-outlined">group</span></i>
+          <mat-label>Relationship with Kin</mat-label>
+          <input matInput placeholder="Enter relationship with kin" formControlName="kinRelation" />
+          <mat-error *ngIf="this.driverForm.get('kinRelation')?.hasError('maxlength')">
+            {{ 'Maximum character limit (50) exceeded' }}</mat-error>
+        </mat-form-field>
+      </div>
+    </div> -->
+    <div class="col-6">
+      <div class="form-field-wrap">
+        <label class="employe-label" for="">Relationship with Kin Name</label>
+        <div class="input-control">
+          <i><span class="material-symbols-outlined">group</span></i>
+          <input placeholder="Enter Relationship with Kin Name" formControlName="kinRelation" type="text">
+          <div
+            *ngIf="driverForm.controls['kinRelation'].hasError('required') && driverForm.controls['kinRelation'].touched">
+            <span class="text-red">Maximum character limit (50) exceeded</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- <div class="col-lg-4 col-md-4 col-sm-1">
+      <div class="tagus-form-group">
+        <mat-form-field appearance="fill">
+          <i><span class="material-symbols-outlined">call</span></i>
+          <mat-label>Kin Contact</mat-label>
+          <input matInput placeholder="Enter kin contact" (input)="onlyNumericInput($event)"
+            formControlName="kinContact" />
+          <mat-error *ngIf="this.driverForm.get('kinContact')?.hasError('pattern')">
+            {{
+            'Contact number must be at least ten digits in length'
+            }}</mat-error>
+        </mat-form-field>
+      </div>
+    </div> -->
+    <div class="col-6">
+      <div class="form-field-wrap">
+        <label class="employe-label" for="">Kin Contact</label>
+        <div class="input-control">
+          <i><span class="material-symbols-outlined">call</span></i>
+          <input placeholder="Enter Kin Contact" type="text" (input)="onlyNumericInput($event)"
+            formControlName="kinContact">
+        </div>
+        <div *ngIf="driverForm.controls['kinContact'].hasError('pattern') && driverForm.controls['kinContact'].touched">
+          <span class="text-red">Contact number must be at least ten digits in length</span>
+        </div>
+      </div>
+    </div>
+    <div class="row">
+      <ng-template *ngIf="showCreateLogin == true; else elseBlock">
+        <div class="col-lg-12 col-md-12 col-sm-1">
+          <h1 class="text-blue">User Is Created With Email</h1>
+        </div>
+      </ng-template>
+      <ng-template #elseBlock>
+        <div class="col-lg-12 col-md-12 col-sm-1">
+          <div class="tagus-form-group">
+            <i><span class="material-symbols-outlined">store</span></i>
+            <mat-checkbox class="example-margin" formControlName="createLoginAccount"
+              (change)="isBackendUserCreated($event)">Create login
+              account?</mat-checkbox>
+          </div>
+        </div>
+      </ng-template>
+    </div>
+  </div>
+  <mat-divider class="mt-10 mb-10"></mat-divider>
+  <h5>Employment Details</h5>
+  <div class="row">
+    <div class="col-lg-4 col-md-4 col-sm-1">
+      <!-- <div class="tagus-form-group">
+        <mat-form-field appearance="fill">
+          <i><span class="material-symbols-outlined">date_range</span></i>
+          <mat-label>Birth Date</mat-label>
+          <input matInput required [max]="today" formControlName="birthDate" placeholder="Enter or select birth date"
+            [matDatepicker]="dp3" />
+          <mat-datepicker-toggle matSuffix [for]="dp3"></mat-datepicker-toggle>
+          <mat-datepicker #dp3 startView="multi-year" panelClass="example-month-picker">
+          </mat-datepicker>
+          <mat-hint class="mat-hint">Ex. DD/MM/YYYY</mat-hint>
+          <mat-error *ngIf="
+              driverForm.get('birthDate')?.hasError('required') &&
+              driverForm.get('birthDate')?.touched
+            ">
+            {{ 'Birthdate is invalid' }}</mat-error>
+        </mat-form-field>
+      </div> -->
+      <div class="form-field-wrap">
+        <label class="employe-label" for="">Birth Date <span class="text-red">*</span></label>
+        <div class="input-control">
+          <i><span class="material-symbols-outlined">date_range</span></i>
+          <!-- <input placeholder="Enter Valid Till" type="date" [max]="today" formControlName="birthDate"> -->
+          <input formControlName="birthDate" [matDatepicker]="picker3" placeholder="dd/mm/yyyy"
+            (click)="picker3.open()">
+          <mat-datepicker #picker3></mat-datepicker>
+        </div>
+        <div *ngIf="driverForm.controls['birthDate'].hasError('required') && driverForm.controls['birthDate'].touched">
+          <span class="text-red">Birth Date is required</span>
+        </div>
+        <div *ngIf="driverForm.controls['birthDate'].hasError('pattern') && driverForm.controls['birthDate'].touched">
+          <span class="text-red">Invalid date format. Please use dd/mm/yyyy</span>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-4 col-md-4 col-sm-1">
+      <!-- <div class="tagus-form-group">
+        <mat-form-field appearance="fill">
+          <i><span class="material-symbols-outlined">date_range</span></i>
+          <mat-label>Join Date</mat-label>
+          <input matInput required [max]="today" formControlName="joinDate" placeholder="Enter or select join date"
+            [matDatepicker]="dp4" [min]="
+              this.driverForm.get('birthDate')?.value
+                ? this.driverForm.get('birthDate')?.value
+                : today
+            " />
+          <mat-datepicker-toggle matSuffix [for]="dp4"></mat-datepicker-toggle>
+          <mat-datepicker #dp4 startView="multi-year" panelClass="example-month-picker">
+          </mat-datepicker>
+          <mat-hint class="mat-hint">Ex. DD/MM/YYYY</mat-hint>
+          <mat-error *ngIf="
+              driverForm.get('joinDate')?.hasError('required') &&
+              driverForm.get('joinDate')?.touched
+            ">
+            {{ 'Join date is invalid' }}</mat-error>
+        </mat-form-field>
+      </div> -->
+
+      <!-- [max]="today" [min]="this.driverForm.get('birthDate')?.value ? this.driverForm.get('birthDate')?.value : today"  -->
+      <div class="form-field-wrap">
+        <label class="employe-label" for="">Join Date <span class="text-red">*</span></label>
+        <div class="input-control">
+          <i><span class="material-symbols-outlined">date_range</span></i>
+          <!-- <input placeholder="Enter Valid Till" type="date" formControlName="joinDate"> -->
+          <input formControlName="joinDate" [matDatepicker]="picker4" placeholder="dd/mm/yyyy" (click)="picker4.open()">
+          <mat-datepicker #picker4></mat-datepicker>
+        </div>
+        <div *ngIf="driverForm.controls['joinDate'].hasError('required') && driverForm.controls['joinDate'].touched">
+          <span class="text-red">Join Date is required</span>
+        </div>
+        <!-- <div *ngIf="joinDateLessThan() && driverForm.controls['joinDate'].touched">
+          <span class="text-red">Join Date should not be less than Birth Date</span>
+        </div> -->
+        <div *ngIf="!joinDateGreater() && driverForm.controls['joinDate'].value">
+          <span class="text-red">Join date must be greater then birthdate or 18 years old</span>
+        </div>
+        <!-- <div *ngIf="joinDateGreaterThanCurrent() && driverForm.controls['joinDate'].value">
+          <span class="text-red">Join Date Cannot Be Greater Than Current Date </span>
+        </div> -->
+      </div>
+      <div *ngIf="driverForm.controls['joinDate'].hasError('pattern') && driverForm.controls['joinDate'].touched">
+        <span class="text-red">Invalid date format. Please use dd/mm/yyyy</span>
+      </div>
+    </div>
+    <div class="col-lg-4 col-md-4 col-sm-1">
+      <!-- <div class="tagus-form-group">
+        <mat-form-field appearance="fill">
+          <i><span class="material-symbols-outlined">monetization_on</span></i>
+          <mat-label>Salary per day</mat-label>
+          <input matInput placeholder="Enter salary per day" (input)="onlyNumericInput($event)"
+            formControlName="salaryPerDay" />
+          <mat-error *ngIf="
+              driverForm.get('salaryPerDay')?.hasError('pattern') &&
+              driverForm.get('salaryPerDay')?.touched
+            ">
+            {{ 'Salary per day is invalid' }}</mat-error>
+        </mat-form-field>
+      </div> -->
+      <div class="form-field-wrap">
+        <label class="employe-label" for="">Salary per day</label>
+        <div class="input-control">
+          <i><span class="material-symbols-outlined">monetization_on</span></i>
+          <input placeholder="Enter salary per day" type="text" formControlName="salaryPerDay"
+            (input)="onlyNumericInput($event)">
+        </div>
+        <!-- <div
+          *ngIf="driverForm.controls['salaryPerDay'].hasError('pattern') && driverForm.controls['salaryPerDay'].value">
+          <span class="text-red">Salary per day is invalid</span>
+        </div> -->
+      </div>
+    </div>
+    <div class="col-lg-4 col-md-4 col-sm-1">
+      <!-- <div class="tagus-form-group">
+        <mat-form-field appearance="fill">
+          <i><span class="material-symbols-outlined">local_atm</span></i>
+          <mat-label>Local trip incentive</mat-label>
+          <input matInput placeholder="Enter local trip incentive" (input)="onlyNumericInput($event)"
+            formControlName="localTripIncentive" />
+        </mat-form-field>
+      </div> -->
+      <div class="form-field-wrap">
+        <label class="employe-label" for="">Local trip incentive</label>
+        <div class="input-control">
+          <i><span class="material-symbols-outlined">local_atm</span></i>
+          <input placeholder="Enter local trip incentive" type="text" formControlName="localTripIncentive"
+            (input)="onlyNumericInput($event)">
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-4 col-md-4 col-sm-1">
+      <!-- <div class="tagus-form-group">
+        <mat-form-field appearance="fill">
+          <i><span class="material-symbols-outlined">price_change</span></i>
+          <mat-label>Direct trip incentive</mat-label>
+          <input matInput placeholder="Enter direct trip incentive" (input)="onlyNumericInput($event)"
+            formControlName="directTripIncentive" />
+        </mat-form-field>
+      </div> -->
+      <div class="form-field-wrap">
+        <label class="employe-label" for="">Direct trip incentive</label>
+        <div class="input-control">
+          <i><span class="material-symbols-outlined">price_change</span></i>
+          <input placeholder="Enter Direct trip incentive" type="text" formControlName="directTripIncentive"
+            (input)="onlyNumericInput($event)">
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-4 col-md-4 col-sm-1">
+      <!-- <div class="tagus-form-group">
+        <mat-form-field appearance="fill">
+          <i><span class="material-symbols-outlined">price_check</span></i>
+          <mat-label>Allowance per day</mat-label>
+          <input matInput placeholder="Enter allowance per day" (input)="onlyNumericInput($event)"
+            formControlName="allowancePerDay" />
+        </mat-form-field>
+      </div> -->
+      <div class="form-field-wrap">
+        <label class="employe-label" for="">Allowance per day</label>
+        <div class="input-control">
+          <i><span class="material-symbols-outlined">price_check</span></i>
+          <input placeholder="Enter Direct trip incentive" type="text" formControlName="allowancePerDay"
+            (input)="onlyNumericInput($event)">
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="text-end">
+    <button type="button" class="gray" (click)="close()">
+      <i class="ri-close-fill"></i> Cancel
+    </button>
+    <button type="submit" *ngIf="action === 'create' && driverForm.valid">
+      <i class="ri-add-fill"></i> Create
+    </button>
+    <button type="submit" [disabled]="!driverForm.valid" *ngIf="action === 'edit' && driverForm.valid">
+      <i class="ri-edit-fill"></i> Update
+    </button>
+  </div>
+</form>
+<ng-template #loader>
+  <div>Loading...</div>
+</ng-template>

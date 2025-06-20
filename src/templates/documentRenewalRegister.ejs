@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title><%= data.header %></title>
+    <style>
+      body {
+        font-family: sans-serif;
+        padding: 20px;
+      }
+      table {
+        width: 90vw;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        border: 1px solid #ddd;
+        padding: 8px;
+        text-align: left;
+      }
+      th {
+        background-color: #f2f2f2;
+      }
+      .inactive {
+        background-color: #ffdddd;
+      }
+      .active {
+        background-color: #ddffdd;
+      }
+    </style>
+     <% function formatCurrencyToDisplay(amount) { const numberAmount =
+      parseFloat(amount); if (isNaN(numberAmount)) { return "Invalid amount"; }
+      return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR",
+      minimumFractionDigits: 2, maximumFractionDigits: 2, }).format(numberAmount);
+      } %>
+  </head>
+  <body>
+    <table>
+      <thead>
+        <tr>
+          <td colspan="<%= data.data && data.data.length ? Math.ceil(Object.keys(data.data[0]).length / 2) : 0 %>" style="text-align: left; border: none;">           
+          </td>
+          <td colspan="<%= data.data && data.data.length ? Math.ceil(Object.keys(data.data[0]).length / 2) : 0 %>" style="text-align: right; border: none;">
+            <!-- <div>Report Date: <%= new Date().toLocaleDateString('en-GB') %></div> -->
+            <td style="text-align: right; border: none;" colspan="2">
+              <div style="margin-bottom: 10px;">Report Date: <%= new Date().toLocaleDateString('en-GB') %></div>
+              <div>Document Renewal Period: <%= data.duration.startDate %> - <%= data.duration.endDate %></div>
+			  <div><%= data.filterString %></div>
+            </td>
+          </td>
+        </tr>
+      </thead>
+    </table>
+    <table style="margin-top: 30px;">
+      <thead>
+        <tr>
+          <% Object.keys(data.data[0]).forEach(key => { %>
+            <th>
+              <% const columnHeader = data.columns.find(column => column.columnDef === key); %>
+              <%= columnHeader ? columnHeader.header : '' %>
+            </th>
+          <% }); %>
+        </tr>
+      </thead>
+      <tbody>
+        <% data.data.forEach(row => { %>        
+              <tr>
+                <% Object.entries(row).forEach(([key, cell]) => {
+                  if (cell && cell.seconds) {
+                    const date = new Date(cell.seconds * 1000 + (cell.nanoseconds ? cell.nanoseconds : 0));
+                    const formattedDate = `${date.getDate()}/${date.getMonth() + 1}/${date.getFullYear()}`;
+                    %>
+                    <td><%= formattedDate %></td>
+                    <%
+                  } else {                                    
+                   if (['Renewal Cost', 'Other Charges'].includes(key)) {
+                      %>
+                      <td style="text-align: right"><%= cell %></td>
+                      <%
+                    } else {
+                      %>
+                      <td><%= cell %></td>
+                      <%
+                    }
+                  }
+                }); %>
+              </tr>
+        <% }); %>
+      </tbody>
+      <tbody>
+        <tr>
+          <td colspan="<%= data.data[0] ? Object.keys(data.data[0]).length - 3 : 0 %>" style="text-align: right; font-weight: bold;">Total</td>
+          <% const lastColumns = data.data[0] ? Object.keys(data.data[0]).slice(-3) : []; %>
+          <% lastColumns.forEach(key => { %>
+            <% const total = data.data.reduce((total, row) => {
+              const value = row[key];
+              return total + (typeof value === 'string' ? Number.parseFloat(value) : value || 0);
+            }, 0); %>           
+            <td style="text-align: right; font-weight: bold;">
+              <% if (['Renewal Cost', 'Other Charges'].includes(key)) { %>
+                <%= formatCurrencyToDisplay(total) %>
+              <% }  %>
+            </td>
+          <% }); %>
+        </tr>
+      </tbody>
+    </table>
+  </body>
+</html>

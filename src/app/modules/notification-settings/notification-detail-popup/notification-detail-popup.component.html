@@ -1,0 +1,27 @@
+<div class="create-dialog-box">
+    <div class="title d-flex align-items-center justify-content-space-between">
+        <h4 class="mb-0">Notification Details</h4>
+        <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+            <i class="flaticon-close"></i>
+        </button>
+    </div>
+    <form>
+        <div class="row">
+            <div class="col-lg-12 col-md-12">
+                <div class="mat-form-field">
+                    <label class="d-block fw-semibold">{{row.title}}</label>
+                    <span class="input-control-placeholder" [innerHTML]="transform(row.fullMessage)"></span>
+                </div>
+            </div>
+        </div>
+        <div class="row mt-25">
+            <div class="col-lg-12 col-md-12">
+                <div class="mat-form-field">
+                    <mat-slide-toggle [(ngModel)]="isRead" (change)="toggleReadStatus($event)" name="isRead" class="padding-zero">
+                        <p>Mark as Read</p>
+                    </mat-slide-toggle>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>

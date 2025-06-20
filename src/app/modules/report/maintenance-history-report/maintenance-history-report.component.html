@@ -1,0 +1,149 @@
+<div class="create-dialog-box scrollable-dialog">
+  <div class="d-flex align-items-center justify-content-space-between mb-25">
+    <h4 class="mb-0">Fleet Maintenance History Report</h4>
+  </div>
+  <div class="row">
+    <div class="col-lg-6 col-md-6 col-sm-1">
+      <div
+        class="form-field-wrap"
+        *ngIf="
+          selectedVehicle === undefined || selectedVehicle === 'undefined'
+        ">
+        <label class="employe-label"
+          >Search vehicle<span class="text-red">*</span></label
+        >
+        <div class="input-control">
+          <i><span class="material-symbols-outlined">search</span></i>
+          <input
+            (keyup)="applyFilter($event, 'filterValue1')"
+            #firstInput
+            type="text"
+            placeholder="Select vehicle"
+            matInput
+            #filterValue1
+            (focus)="onInputFocus('filterValue1')"
+            (blur)="onInputBlur('filterValue1')" />
+        </div>
+      </div>
+      <mat-card
+        class="mb-25 tagus-card"
+        *ngIf="
+          selectedVehicle === undefined || selectedVehicle === 'undefined'
+        ">
+        <mat-card-content>
+          <div class="best-selling-products-table table-responsive">
+            <table class="table">
+              <tbody>
+                <tr *ngFor="let element of tempVehicleList" class="clickable">
+                  <td (click)="selectVehicle(element)">
+                    <a
+                      class="d-flex align-items-center main-color product-info">
+                      <img
+                        src="{{
+                          element.vehicleImg
+                            ? element.vehicleImg
+                            : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'
+                        }}"
+                        alt="vehicle" />
+                      <div class="title">
+                        <span>{{ element.numberPlate }}</span>
+                        {{ element.yearOfManufacture }} - {{ element.make }} -
+                        {{ element.model }}
+                      </div>
+                    </a>
+                  </td>
+                  <td (click)="selectVehicle(element)">Sudan</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </mat-card-content>
+      </mat-card>
+      <mat-card
+        class="mb-25 tagus-card"
+        *ngIf="
+          selectedVehicle !== undefined && selectedVehicle !== 'undefined'
+        ">
+        <mat-card-content>
+          <div class="best-selling-products-table table-responsive">
+            <table class="table">
+              <tbody>
+                <tr class="">
+                  <td>
+                    <a
+                      class="d-flex align-items-center main-color product-info img-icon">
+                      <img
+                        src="{{
+                          selectedVehicle?.vehicleImg
+                            ? selectedVehicle?.vehicleImg
+                            : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'
+                        }}"
+                        alt="product" />
+                      <div class="title option-list">
+                        <span>{{ selectedVehicle?.numberPlate }}</span>
+                        <p class="text-size">
+                          {{ selectedVehicle?.yearOfManufacture }} -
+                          {{ selectedVehicle?.make }} -
+                          {{ selectedVehicle?.model }}
+                        </p>
+                      </div>
+                    </a>
+                  </td>
+                  <td>Sudan</td>
+                  <td>
+                    <div class="action-icons">
+                      <i
+                        class="ri-close-fill"
+                        (click)="deSelectVehicle(selectedVehicle)"></i>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </mat-card-content>
+      </mat-card>
+    </div>
+    <div class="col-lg-4 col-md-4 col-sm-1">
+      <mat-form-field appearance="fill" class="example-full-width">
+        <mat-label>Enter a date range</mat-label>
+        <mat-date-range-input [rangePicker]="picker">
+          <input
+            matStartDate
+            placeholder="Start date"
+            [(ngModel)]="startDate" />
+          <input matEndDate placeholder="End date" [(ngModel)]="endDate" />
+        </mat-date-range-input>
+        <mat-hint class="mt-5">DD/MM/YYYY – DD/MM/YYYY</mat-hint>
+        <mat-datepicker-toggle
+          matIconSuffix
+          [for]="picker"></mat-datepicker-toggle>
+        <mat-date-range-picker #picker></mat-date-range-picker>
+      </mat-form-field>
+    </div>
+    <div class="col-lg-2 col-md-2 col-sm-1">
+      <div class="d-flex align-items-center employe-create-btn">
+        <a
+          mat-flat-button
+          [disabled]="
+            selectedVehicle === undefined || selectedVehicle === 'undefined'
+          "
+          class="default-btn tagus small text-nowrap"
+          (click)="exportAsPDF()">
+          Generate Report
+        </a>
+      </div>
+    </div>
+  </div>
+  <div class="row">
+    <div class="pdf-viewer" *ngIf="pdfBlobUrl">
+      <iframe
+        [src]="pdfBlobUrl"
+        width="100%"
+        height="100%"
+        frameborder="0"></iframe>
+    </div>
+  </div>
+</div>
+
+<app-progress-bar [loaderMessage]="'Generating Pdf...'"></app-progress-bar>

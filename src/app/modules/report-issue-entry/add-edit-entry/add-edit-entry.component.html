@@ -1,0 +1,157 @@
+<div class="create-dialog-box scrollable-dialog">
+  <div class="title d-flex align-items-center justify-content-space-between" style="margin-left: 0px !important;">
+    <h4 class="mb-0"></h4>
+    <h4 class="mb-0" *ngIf="action === 'create'">Add Fault Entry</h4>
+    <h4 class="mb-0" *ngIf="action === 'edit'">Edit Fault Entry</h4>
+    <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+      <i class="flaticon-close"></i>
+    </button>
+  </div>
+
+  <form [formGroup]="itemMasterForm">
+    <div class="row">
+      <div class="col-lg-12 col-md-12 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Category <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">category</span></i>
+            <input type="text" #firstInput placeholder="Select category" class="example-input" formControlName="issueType"
+              #autoInput1 (focus)="selectAllText('autoInput1')" [matAutocomplete]="auto1" required />
+            <mat-autocomplete #auto1="matAutocomplete" (optionSelected)="onOptionSelected($event, 'issueType')">
+              <ng-container *ngFor="let item of categoryData">
+                <mat-option [value]="item['id']">{{
+                  item['categoryName']
+                  }}</mat-option>
+              </ng-container>
+            </mat-autocomplete>
+          </div>
+          <div *ngIf="checkInvalidCategory(itemMasterForm.controls['issueType'].value,categoryData)">
+            <span class="text-red">'Invalid Category. Please choose from the options.</span>
+          </div>
+          <div *ngIf="
+              itemMasterForm.controls['issueType'].hasError('required') &&
+              itemMasterForm.controls['issueType'].touched
+            ">
+            <span class="text-red">Category is Required</span>
+          </div>
+          <!-- <div *ngIf="
+              itemMasterForm.controls['issueType']?.hasError(
+                'invalidIssueType'
+              ) &&
+              itemMasterForm.controls['issueType'].value !==
+                itemMasterForm.controls['issueType'].value
+            ">
+            <span class="text-red">Invalid category. Please choose from the options</span>
+          </div> -->
+        </div>
+      </div>
+      <!-- <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Fault <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">bug_report</span></i>
+            <input type="text" placeholder="Select fault" class="example-input" formControlName="faultType" #autoInput
+              (focus)="selectAllText('autoInput')" [matAutocomplete]="auto" />
+            <mat-autocomplete #auto="matAutocomplete" (optionSelected)="onOptionSelectedFaults($event, 'faultType')">
+              <ng-container *ngFor="let item of faultData">
+                <mat-option [value]="item.id">{{ item.faultType }}</mat-option>
+              </ng-container>
+            </mat-autocomplete>
+          </div>
+        </div>
+      </div>  -->
+
+      <div class="col-lg-8 col-md-8 col-sm-6">
+        <div class="form-field-wrap">
+          <label class="employe-label" for=""
+            >Fault <span class="text-red">*</span></label
+          >
+          <ng-container *ngIf="faultData">
+            <app-add-manage-option
+              [departmentOptions]="faultData"
+              [iconName]="'location_city'"
+              [addOptionText]="'Fault Type'"
+              [addOptionButtonText1]="'Add fault type'"
+              [addOptionButtonText2]="'Manage fault type'"
+              [collectionNameOption]="'faultItems'"
+              [categoryId]="faultCategoryId"
+              [canDelete]="true"
+              [changeControl]="'faultType'"
+              (optionId)="onFaultSelected($event)"
+              [control]="faultTypeControl"></app-add-manage-option>
+            </ng-container>
+        </div>
+      </div>
+
+      <div class="col-lg-4 col-md-4 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Priority level <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">altitude</span></i>
+            <input type="text" placeholder="Select Priority type" formControlName="priorityLevel" #autoInput2
+              (focus)="selectAllText('autoInput2')" [matAutocomplete]="auto2" required />
+            <mat-autocomplete #auto2="matAutocomplete" (change)="onOptionSelectedpriority($event, 'priorityLevel')">
+              <mat-option value="High">
+                <span class="options-span">
+                  <i style="color: red"><span class="material-symbols-outlined">stat_2</span></i>
+                  <span class="option-text"> High </span>
+                </span>
+              </mat-option>
+              <mat-option value="Medium">
+                <span class="options-span">
+                  <i style="color: orange"><span class="material-symbols-outlined">dehaze </span></i>
+                  <span class="option-text"> Medium </span>
+                </span>
+              </mat-option>
+              <mat-option value="Low">
+                <span class="options-span">
+                  <i style="color: green"><span class="material-symbols-outlined">stat_minus_2
+                    </span></i>
+                  <span class="option-text"> Low </span>
+                </span>
+              </mat-option>
+            </mat-autocomplete>
+          </div>
+          <div *ngIf="
+              itemMasterForm.controls['priorityLevel'].hasError('required') &&
+              itemMasterForm.controls['priorityLevel'].touched
+            ">
+            <span class="text-red">Priority Level is required</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-12 col-md-12 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Issue Description</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">description</span></i>
+            <textarea class="address-area" formControlName="issueDescription" placeholder="Enter Issue Description"
+              type="text"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-12 col-md-12 col-sm-1">
+        <div *ngIf="
+          action !== 'view'
+        " class="text-start">
+        <button type="button" (click)="openFileUploadBYEntryList('200ms','100ms')">
+          <i class="ri-upload-2-line"></i> Upload Files
+        </button>
+      </div>
+      <!-- (click)="triggerFileUpload()" && itemMasterForm.controls['selectedVehicle'].value -->
+        <div class="text-end">
+          <button type="button" class="gray" (click)="close()" *ngIf="action === 'create' || action === 'edit'">
+            <i class="ri-close-fill"></i> Cancel
+          </button>
+          <button type="submit" *ngIf="action === 'edit' || action === 'create'" (click)="saveItem()">
+            <!-- <i class="ri-add-fill"></i> Save -->
+            <i class="ri-check-fill"></i> Save
+          </button>
+        </div>
+      </div>
+    </div>
+  </form>
+  <ng-template #loader>
+    <div>Loading...</div>
+  </ng-template>
+</div>

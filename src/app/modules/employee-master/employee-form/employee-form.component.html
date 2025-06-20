@@ -1,0 +1,882 @@
+<form class="employe-master-form" *ngIf="!showLoader; else loader" [formGroup]="employeeForm" (ngSubmit)="submitForm()">
+  <!-- <mat-divider class="mt-10 mb-10"></mat-divider> -->
+  <div class="row">
+    <div class="d-flex justify-content-center">
+      <div class="tagus-form-group employe-profile">
+        <app-image-cropper [isRequired]="true" [action]="data.action"
+          [value]="this.employeeForm.controls['profileImg'].value"
+          (cropImage)="getCropImage($event)"></app-image-cropper>
+      </div>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="col-6">
+      <div class="form-field-wrap">
+        <label class="employe-label" for="">Employe Name <span class="text-red">*</span></label>
+        <div class="input-control">
+          <i><span class="material-symbols-outlined">badge</span></i>
+          <input #firstInput placeholder="Enter Employe Name" type="text" formControlName="name"
+            (blur)="validateEmpMaster()">
+        </div>
+        <div *ngIf="employeeForm.controls['name'].hasError('required') && employeeForm.controls['name'].touched">
+          <span class="text-red">Employee name is required</span>
+        </div>
+        <div *ngIf="this.employeeForm.get('name')?.hasError('maxlength')">
+          <span class="text-red">'Maximum character limit (50) exceeded'</span>
+        </div>
+      </div>
+    </div>
+    <div class="col-6">
+      <div class="form-field-wrap">
+        <label class="employe-label" for="">Employe code</label>
+        <div class="input-control">
+          <i><span class="material-symbols-outlined">person_book</span></i>
+          <input placeholder="Enter Employe Code" type="text" formControlName="employeeCode"
+            (blur)="validateEmpMaster()">
+        </div>
+        <!-- <div
+          *ngIf="employeeForm.controls['employeeCode'].hasError('required') && employeeForm.controls['employeeCode'].touched">
+          <span class="text-red">Employee code is required</span>
+        </div> -->
+      </div>
+    </div>
+    <!-- <div class="col-6">
+      <label class="employe-label" for="">Department</label>
+      <div class="input-control dropdown">
+        <i><span class="material-symbols-outlined">home_work</span></i>
+        <select formControlName="department" class="form-select" (change)="onOptionSelected($event,'department')"
+          (change)="AddNewOption($event)">
+          <option value="Department">Add New Option</option>
+          <option value="Manage Department Type">Manage Department</option>
+          <option *ngFor="let item of employeeMasterService.employeeDepartment$ | async" [value]="item['value']">{{
+            item['value'] }}</option>
+        </select>
+        <i class="text-dark">
+          <span class="material-symbols-outlined">more_vert</span>
+        </i>
+      </div>
+      <div
+        *ngIf="employeeForm.controls['department'].hasError('required') && employeeForm.controls['department'].touched">
+        <span class="text-red">Department is Required</span>
+      </div>
+    </div> -->
+    <div class="col-6">
+      <label class="employe-label" for="">Department <span class="text-red">*</span> </label>
+      <!-- <div class="input-control">
+        <i><span class="material-symbols-outlined">home_work</span></i>
+        <select formControlName="department" class="form-select" (change)="onOptionSelected($event, 'department')">
+          <option value="Department">Add New Option</option>
+          <option value="Manage Department Type">Manage Department</option>
+          <option *ngFor="let item of employeeMasterService.employeeDepartment$ | async" [value]="item['value']">{{
+            item['value'] }}</option>
+        </select>
+          <span class="material-symbols-outlined" mat-button [matMenuTriggerFor]="menu">more_vert</span>
+          <mat-menu #menu="matMenu">
+            <button mat-menu-item (click)="AddNewOption('Department')">Department</button>
+            <button mat-menu-item (click)="AddNewOption('Manage Department Type')">Manage Department Type</button>
+          </mat-menu>
+      </div> -->
+
+      <!-- Changed:  -->
+      <ng-container *ngIf="deptOptions">
+        <app-add-manage-option [departmentOptions]="deptOptions"
+          (optionSelected)="onOptionSelectedOption($event,'department')" [iconName]="'home_work'"
+          [addOptionText]="'Department'" [addOptionButtonText1]="'Add Department'"
+          [addOptionButtonText2]="'Manage Department Type'" [collectionNameOption]="'employeeDepartment'"
+          [control]="departmentcontrol" [canDelete]="data.canDelete"></app-add-manage-option>
+      </ng-container>
+
+      <div *ngIf="checkInvalidDepartment(employeeForm.controls['departmentId'].value,deptOptions)">
+        <span class="text-red">'Invalid Department. Please choose from the options.</span>
+      </div>
+      <div
+        *ngIf="employeeForm.controls['departmentId'].hasError('required') && employeeForm.controls['departmentId'].touched">
+        <span class="text-red">Department is Required</span>
+      </div>
+      <!-- <span class="material-symbols-outlined" (click)="toggleDropdown()">more_vert</span> -->
+      <!-- <div class="card z-index-1000" *ngIf="dropdownOpen" (clickOutside)="closeDropdown()">
+        <ul class="menu">
+          <li><a class="item" href="#">Add New Option</a></li>
+          <li><a class="item" href="#">Manage Department</a></li>
+        </ul>
+      </div> -->
+    </div>
+
+    <div class="col-6">
+      <div class="form-field-wrap">
+        <label class="employe-label" for="">Designation <span class="text-red">*</span> </label>
+        <!-- <div class="input-control">
+          <i><span class="material-symbols-outlined">home_work</span></i>
+          <select formControlName="designation" class="form-select" (change)="onOptionSelected($event,'designation')"
+            (change)="AddNewOption('')">
+            <option value="Designation">Add New Option</option>
+            <option value="Manage Designation Type">Manage Department</option>
+            <option *ngFor="let item of employeeMasterService?.employeeDesignation$ | async" [value]="item['value']">{{
+              item['value'] }}</option>
+          </select>
+        </div> -->
+        <!-- <ng-container *ngIf="employeeMasterService.employeeDesignation$">
+          <app-add-manage-option [departmentOptions]="employeeMasterService.employeeDesignation$ | async"
+            (optionSelected)="onOptionSelectedOption($event,'designation')" [iconName]="'home_work'"
+            [addOptionText]="'Designation'" [addOptionButtonText1]="'Add New Option'"
+            [addOptionButtonText2]="'Manage Designation Type'" [collectionNameOption]="'employeeDesignation'"
+            [control]="designationcontrol"></app-add-manage-option>
+        </ng-container> -->
+        <ng-container *ngIf="this.desiOptions">
+          <app-add-manage-option [departmentOptions]="this.desiOptions"
+            (optionSelected)="onOptionSelectedOption($event,'designation')" [iconName]="'home_work'"
+            [addOptionText]="'Designation'" [addOptionButtonText1]="'Add New Option'"
+            [addOptionButtonText2]="'Manage Designation Type'" [collectionNameOption]="'employeeDesignation'"
+            [control]="designationcontrol" [canDelete]="data.canDelete"></app-add-manage-option>
+        </ng-container>
+        <!-- Display validation message if 'category' is required and has been touched -->
+        <div *ngIf="checkInvalidDepartment(employeeForm.controls['designationId'].value,desiOptions)">
+          <span class="text-red">'Invalid Designation. Please choose from the options.</span>
+        </div>
+        <div
+          *ngIf="employeeForm.controls['designationId'].hasError('required') && employeeForm.controls['designationId'].touched">
+          <span class="text-red">Designation is Required</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-6">
+      <div class="form-field-wrap">
+        <label class="employe-label" for="">Birth Date <span class="text-red">*</span></label>
+        <div class="input-control">
+          <i><span class="material-symbols-outlined">date_range</span></i>
+          <input [matDatepicker]="picker" formControlName="birthDate" placeholder="dd/mm/yyyy" (click)="picker.open()">
+          <mat-datepicker startView="multi-year" #picker></mat-datepicker>
+        </div>
+
+        <!-- <div class="input-control">
+              <i><mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle></i>
+              <input formControlName="birthDate" (input)="onDateChange($event)"
+            placeholder="Enter date (ddmmyyyy)" [matDatepicker]="picker"/>
+              <mat-datepicker #picker panelClass="example-month-picker">
+            </mat-datepicker>
+          </div> -->
+
+        <div
+          *ngIf="employeeForm.controls['birthDate'].hasError('required') && employeeForm.controls['birthDate'].touched">
+          <span class="text-red">Birth Date is Required</span>
+        </div>
+        <div *ngIf="employeeForm.controls['birthDate'].hasError('pattern') && employeeForm.controls['birthDate'].value">
+          <span class="text-red">Invalid date format. Please use dd/mm/yyyy</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-6">
+      <div class="form-field-wrap">
+        <label class="employe-label" for="">Join Date <span class="text-red">*</span></label>
+        <div class="input-control">
+          <i><span class="material-symbols-outlined">date_range</span></i>
+          <!-- <input placeholder="Enter Name join Date" [min]="this.employeeForm.get('birthDate')?.value ? this.employeeForm.get('birthDate')?.value
+            : today " type="date" formControlName="joinDate"> matInput-->
+          <input formControlName="joinDate" [matDatepicker]="picker1" placeholder="dd/mm/yyyy" (click)="picker1.open()">
+          <mat-datepicker #picker1></mat-datepicker>
+        </div>
+        <div
+          *ngIf="employeeForm.controls['joinDate'].hasError('required') && employeeForm.controls['joinDate'].touched">
+          <span class="text-red">join Date is Required</span>
+        </div>
+        <div *ngIf="employeeForm.controls['joinDate'].hasError('pattern') && employeeForm.controls['joinDate'].value">
+          <span class="text-red">Invalid date format. Please use dd/mm/yyyy</span>
+        </div>
+        <div *ngIf="joinDateLessThan() && employeeForm.controls['joinDate'].value">
+          <span class="text-red">Employee Join Date not be less than Birth Date</span>
+        </div>
+        <div *ngIf="!joinDateGreater() && employeeForm.controls['joinDate'].value">
+          <span class="text-red">Employee should be 18 years old </span>
+        </div>
+        <!-- <div *ngIf="joinDateGreaterThanCurrent() && employeeForm.controls['joinDate'].value">
+          <span class="text-red">Join Date Cannot Be Greater Than Current Date </span>
+        </div> -->
+      </div>
+    </div>
+
+    <div class="col-6">
+      <label class="employe-label" for="">Location <span class="text-red">*</span></label>
+      <div class="input-control">
+        <i><span class="material-symbols-outlined">pin_drop</span></i>
+        <!-- <select formControlName="location" class="form-select">
+          <option *ngFor="let item of locationData" [value]="item?.id">{{ item?.locationName }}</option>
+        </select> -->
+        <input type="text" placeholder="Select Location" formControlName="locationId" [matAutocomplete]="auto5"
+          class="example-input">
+        <mat-autocomplete #auto5="matAutocomplete" (optionSelected)="onOptionSelectedLocation($event)">
+          <ng-container *ngFor="let item of locationData">
+            <mat-option [value]="item?.id">{{ item?.locationName }}</mat-option>
+          </ng-container>
+        </mat-autocomplete>
+      </div>
+      <div *ngIf="checkInvalidDepartment(employeeForm.controls['locationId'].value,locationData)">
+        <span class="text-red">'Invalid City. Please choose from the options.</span>
+      </div>
+      <div
+        *ngIf="employeeForm.controls['locationId'].hasError('required') && employeeForm.controls['locationId'].touched">
+        <span class="text-red">Location is Required</span>
+      </div>
+    </div>
+
+  </div>
+
+  <mat-divider class="mt-10 mb-10"></mat-divider>
+  <h5>Contact Details</h5>
+
+  <div class="row">
+    <div class="col-6">
+      <div class="form-field-wrap">
+        <label class="employe-label" for="">Correspondence Address <span class="text-red">*</span></label>
+        <div class="input-control">
+          <i><span class="material-symbols-outlined">distance</span></i>
+          <textarea class="address-area" placeholder="Enter Correspondence Address" type="text"
+            formControlName="correspondenceAddress"> </textarea>
+        </div>
+        <div
+          *ngIf="employeeForm.controls['correspondenceAddress'].hasError('required') && employeeForm.controls['correspondenceAddress'].touched">
+          <span class="text-red">Correspondence Address is Required</span>
+        </div>
+        <div
+          *ngIf="employeeForm.controls['correspondenceAddress'].hasError('maxlength') && employeeForm.controls['correspondenceAddress'].touched">
+          <span class="text-red">Maximum character limit (200) exceeded</span>
+        </div>
+
+      </div>
+      <div class="form-field-wrap">
+        <label class="employe-label" for="">City <span class="text-red">*</span></label>
+        <!-- <div class="input-control">
+          <i><span class="material-symbols-outlined">location_city</span></i>
+          <input type="text" placeholder="Select City" formControlName="city1" [matAutocomplete]="auto7"
+            class="example-input">
+          <mat-autocomplete #auto7="matAutocomplete" (optionSelected)="onOptionSelected($event, 'city1')">
+            <ng-container *ngFor="let item of options">
+              <mat-option [value]="item['city']">{{item['city']}}</mat-option>
+            </ng-container>
+          </mat-autocomplete>
+        </div> -->
+        <ng-container *ngIf="options">
+          <app-common [cityData]="options" [collectionNameOption]="'cityStateLists'" [control]="cityControl"
+            [canDelete]="data?.canDelete" [type]="'city-state'"
+            (optionSelected)="onOptionSelectedCity($event)"></app-common>
+        </ng-container>
+        <div *ngIf="employeeForm.controls['city1'].hasError('required') && employeeForm.controls['city1'].touched">
+          <span class="text-red">City is Required</span>
+        </div>
+        <div *ngIf="checkInvalidDepartment(employeeForm.controls['city1'].value,options)">
+          <span class="text-red">'Invalid City. Please choose from the options.</span>
+        </div>
+        <!-- <div *ngIf="employeeForm.controls['city2'].hasError('invalidCity') && employeeForm.controls['city2'].value">
+          <span class="text-red">'Invalid city. Please choose from the options.</span>
+        </div> -->
+      </div>
+      <div class="form-field-wrap">
+        <label class="employe-label" for="">State <span class="text-red">*</span></label>
+        <div class="input-control">
+          <i><span class="material-symbols-outlined">corporate_fare</span></i>
+          <input placeholder="Enter state" formControlName="state1" type="text">
+        </div>
+        <div *ngIf="employeeForm.controls['state1'].hasError('required') && employeeForm.controls['state1'].touched">
+          <span class="text-red">State is Required</span>
+        </div>
+      </div>
+      <div class="form-field-wrap">
+        <label class="employe-label" for="">Pincode <span class="text-red">*</span></label>
+        <div class="input-control">
+          <i><span class="material-symbols-outlined">pincode</span></i>
+          <input placeholder="Enter pincode" (input)="onlyNumericInput($event)" maxlength="6" formControlName="pincode1"
+            type="text">
+        </div>
+        <div
+          *ngIf="employeeForm.controls['pincode1'].hasError('required') && employeeForm.controls['pincode1'].touched">
+          <span class="text-red">Pincode is Required</span>
+        </div>
+        <div *ngIf="employeeForm.controls['pincode1'].hasError('pattern') && employeeForm.controls['pincode1'].touched">
+          <span class="text-red">Pincode must be six digits in length</span>
+        </div>
+      </div>
+    </div>
+    <div class="col-6">
+      <div class="form-field-wrap">
+        <label class="employe-label" for="">Parmenent Address <span class="text-red">*</span> </label>
+        <div class="input-control">
+          <i><span class="material-symbols-outlined">distance</span></i>
+          <textarea class="address-area" placeholder="Enter Parmenent Address" name="" id=""
+            formControlName="permanentAddress"></textarea>
+        </div>
+        <div
+          *ngIf="employeeForm.controls['permanentAddress'].hasError('required') && employeeForm.controls['permanentAddress'].touched">
+          <span class="text-red">permanent Address is Required</span>
+        </div>
+        <div
+          *ngIf="employeeForm.controls['permanentAddress'].hasError('maxlength') && employeeForm.controls['permanentAddress'].touched">
+          <span class="text-red">Maximum character limit (200) exceeded</span>
+        </div>
+      </div>
+      <div class="form-field-wrap">
+        <label class="employe-label" for="">City <span class="text-red">*</span></label>
+        <div class="input-control">
+          <i><span class="material-symbols-outlined">location_city</span></i>
+          <!-- <select formControlName="city2" class="form-select">
+            <option *ngFor="let item of locationMasterService.cityStateLists$ | async" [value]="item['city']">{{
+              item['city'] }}</option>
+          </select> -->
+          <input type="text" placeholder="Select City" formControlName="city2" [matAutocomplete]="auto8"
+            class="example-input">
+          <mat-autocomplete #auto8="matAutocomplete" (optionSelected)="onOptionSelected($event, 'city2')">
+            <ng-container *ngFor="let item of options">
+              <mat-option [value]="item['city']">{{item['city']}}</mat-option>
+            </ng-container>
+          </mat-autocomplete>
+        </div>
+        <div *ngIf="checkInvalidDepartment(employeeForm.controls['city2'].value,options)">
+          <span class="text-red">'Invalid City. Please choose from the options.</span>
+        </div>
+        <div *ngIf="employeeForm.controls['city2'].hasError('required') && employeeForm.controls['city2'].touched">
+          <span class="text-red">City is Required</span>
+        </div>
+        <!-- <div *ngIf="employeeForm.controls['city2'].hasError('invalidCity') && employeeForm.controls['city2'].value">
+          <span class="text-red">'Invalid city. Please choose from the options.</span>
+        </div> -->
+      </div>
+      <div class="form-field-wrap">
+        <label class="employe-label" for="">State <span class="text-red">*</span></label>
+        <div class="input-control">
+          <i><span class="material-symbols-outlined">corporate_fare</span></i>
+          <input placeholder="Enter state" formControlName="state2" type="text">
+        </div>
+      </div>
+      <div class="form-field-wrap">
+        <label class="employe-label" for="">Pincode <span class="text-red">*</span></label>
+        <div class="input-control">
+          <i><span class="material-symbols-outlined">pincode</span></i>
+          <input placeholder="pincode" type="text" (input)="onlyNumericInput($event)" placeholder="Enter pincode"
+            formControlName="pincode2" maxlength="6">
+        </div>
+        <div
+          *ngIf="employeeForm.controls['pincode2'].hasError('required') && employeeForm.controls['pincode2'].touched">
+          <span class="text-red">pincode is Required</span>
+        </div>
+        <div *ngIf="employeeForm.controls['pincode2'].hasError('pattern') && employeeForm.controls['pincode2'].touched">
+          <span class="text-red">Pincode must be six digits in length</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!--<div class="row">
+    <div class="col-lg-6 col-md-6 col-sm-1">
+      <div class="tagus-form-group">
+        <mat-form-field appearance="fill">
+          <i><span class="material-symbols-outlined">distance</span></i>
+          <mat-label>Correspondence Address<span>*</span></mat-label>
+          <textarea
+            matInput
+            placeholder="Enter correspondence address"
+            formControlName="correspondenceAddress"></textarea>
+          <mat-error
+            *ngIf="
+              this.employeeForm
+                .get('correspondenceAddress')
+                ?.hasError('required') &&
+              this.employeeForm.get('correspondenceAddress')?.touched
+            ">
+            {{ 'Correspondence address is required' }}</mat-error
+          >
+          <mat-error
+            *ngIf="
+              this.employeeForm
+                .get('correspondenceAddress')
+                ?.hasError('maxlength')
+            ">
+            {{ 'Maximum character limit (200) exceeded' }}</mat-error
+          >
+        </mat-form-field>
+      </div>
+    </div>
+    <div class="col-lg-2 col-md-2 col-sm-1">
+      <div class="tagus-form-group">
+        <mat-form-field appearance="fill">
+          <i><span class="material-symbols-outlined">location_city</span></i>
+          <mat-label>City</mat-label>
+          <mat-select
+            placeholder="Select city"
+            formControlName="city1"
+            required="true">
+            <mat-option
+              *ngFor="let item of locationMasterService.cityStateLists$ | async"
+              [value]="item['city']">
+              {{ item['city'] }}
+            </mat-option>
+          </mat-select>
+          <mat-error
+            *ngIf="
+              employeeForm.get('city1')?.hasError('required') &&
+              employeeForm.get('city1')?.touched
+            ">
+            {{ 'City is required' }}</mat-error
+          >
+        </mat-form-field>
+        <mat-form-field appearance="fill">
+          <i><span class="material-symbols-outlined">location_city</span></i>
+          <mat-label>City</mat-label>
+          <input
+            type="text"
+            placeholder="Select city"
+            aria-label="City"
+            matInput
+            formControlName="city1"
+            #autoInput1
+            (focus)="selectAllText('autoInput1')"
+            [matAutocomplete]="auto1" />
+          <mat-autocomplete
+            #auto1="matAutocomplete"
+            (optionSelected)="onOptionSelected($event, 'city1')">
+            <mat-option *ngFor="let option of options" [value]="option['city']">
+              {{ option['city'] }}
+            </mat-option>
+          </mat-autocomplete>
+          <mat-error
+            *ngIf="
+              employeeForm.get('city1')?.hasError('required') &&
+              employeeForm.get('city1')?.touched
+            ">
+            {{ 'City is required' }}</mat-error
+          >
+          <mat-error
+            *ngIf="
+              employeeForm.get('city1')?.hasError('invalidCity') &&
+              employeeForm.get('city1')?.value
+            ">
+            {{ 'Invalid city. Please choose from the options.' }}
+          </mat-error>
+        </mat-form-field>
+      </div>
+    </div>
+    <div class="col-lg-2 col-md-2 col-sm-1">
+      <div class="tagus-form-group disabled-input">
+        <mat-form-field appearance="fill">
+          <i><span class="material-symbols-outlined">corporate_fare</span></i>
+          <mat-label>State</mat-label>
+          <input matInput placeholder="Enter state" formControlName="state1" />
+        </mat-form-field>
+      </div>
+    </div>
+    <div class="col-lg-2 col-md-2 col-sm-1">
+      <div class="tagus-form-group">
+        <mat-form-field appearance="fill">
+          <i><span class="material-symbols-outlined">location_on</span></i>
+          <mat-label>Pincode<span>*</span></mat-label>
+          <input
+            matInput
+            maxlength="6"
+            (input)="onlyNumericInput($event)"
+            placeholder="Enter pincode"
+            formControlName="pincode1" />
+          <mat-error
+            *ngIf="
+              employeeForm.get('pincode1')?.hasError('required') &&
+              employeeForm.get('pincode1')?.touched
+            ">
+            {{ 'Pincode is required' }}</mat-error
+          >
+          <mat-error *ngIf="employeeForm.get('pincode1')?.hasError('pattern')">
+            {{ 'Pincode must be six digits in length' }}</mat-error
+          >
+        </mat-form-field>
+      </div>
+    </div>
+  </div> -->
+  <div class="row">
+    <div class="col-lg-12 col-md-12 col-sm-1">
+      <div class="tagus-form-group">
+        <i><span class="material-symbols-outlined">store</span></i>
+        <mat-checkbox class="example-margin" formControlName="differentAddress"
+          (change)="isDifferentAddress($event)">Same as correspondence address?</mat-checkbox>
+      </div>
+    </div>
+  </div>
+  <!-- <div class="row">
+    <div class="col-lg-6 col-md-6 col-sm-1">
+      <div class="tagus-form-group">
+        <mat-form-field appearance="fill">
+          <i><span class="material-symbols-outlined">distance</span></i>
+          <mat-label>Permanent Address<span>*</span></mat-label>
+          <textarea
+            matInput
+            placeholder="Enter Permanent address"
+            formControlName="permanentAddress"></textarea>
+          <mat-error
+            *ngIf="
+              this.employeeForm.get('permanentAddress')?.hasError('required') &&
+              this.employeeForm.get('permanentAddress')?.touched
+            ">
+            {{ 'Permanent address is required' }}</mat-error
+          >
+          <mat-error
+            *ngIf="
+              this.employeeForm.get('permanentAddress')?.hasError('maxlength')
+            ">
+            {{ 'Maximum character limit (200) exceeded' }}</mat-error
+          >
+        </mat-form-field>
+      </div>
+    </div>
+    <div class="col-lg-2 col-md-2 col-sm-1">
+      <div class="tagus-form-group">
+        <mat-form-field appearance="fill">
+          <i><span class="material-symbols-outlined">location_city</span></i>
+          <mat-label>City<span>*</span></mat-label>
+          <mat-select placeholder="Select city" formControlName="city2">
+            <mat-option
+              *ngFor="let item of locationMasterService.cityStateLists$ | async"
+              [value]="item['city']">
+              {{ item['city'] }}
+            </mat-option>
+          </mat-select>
+          <mat-error
+            *ngIf="
+              employeeForm.get('city2')?.hasError('required') &&
+              employeeForm.get('city2')?.touched
+            ">
+            {{ 'City is required' }}</mat-error
+          >
+        </mat-form-field>
+        <mat-form-field appearance="fill">
+          <i><span class="material-symbols-outlined">location_city</span></i>
+          <mat-label>City</mat-label>
+          <input
+            type="text"
+            placeholder="Select city"
+            aria-label="City"
+            matInput
+            formControlName="city2"
+            #autoInput2
+            (focus)="selectAllText('autoInput2')"
+            [matAutocomplete]="auto2" />
+          <mat-autocomplete
+            #auto2="matAutocomplete"
+            (optionSelected)="onOptionSelected($event, 'city2')">
+            <mat-option *ngFor="let option of options" [value]="option['city']">
+              {{ option['city'] }}
+            </mat-option>
+          </mat-autocomplete>
+          <mat-error
+            *ngIf="
+              employeeForm.get('city2')?.hasError('required') &&
+              employeeForm.get('city2')?.touched
+            ">
+            {{ 'City is required' }}</mat-error
+          >
+          <mat-error
+            *ngIf="
+              employeeForm.get('city2')?.hasError('invalidCity') &&
+              employeeForm.get('city2')?.value
+            ">
+            {{ 'Invalid city. Please choose from the options.' }}
+          </mat-error>
+        </mat-form-field>
+      </div>
+    </div>
+    <div class="col-lg-2 col-md-2 col-sm-1">
+      <div class="tagus-form-group disabled-input">
+        <mat-form-field appearance="fill">
+          <i><span class="material-symbols-outlined">corporate_fare</span></i>
+          <mat-label>State</mat-label>
+          <input matInput placeholder="Enter state" formControlName="state2" />
+        </mat-form-field>
+      </div>
+    </div>
+    <div class="col-lg-2 col-md-2 col-sm-1">
+      <div class="tagus-form-group">
+        <mat-form-field appearance="fill">
+          <i><span class="material-symbols-outlined">location_on</span></i>
+          <mat-label>Pincode<span>*</span></mat-label>
+          <input
+            matInput
+            maxlength="6"
+            (input)="onlyNumericInput($event)"
+            placeholder="Enter pincode"
+            formControlName="pincode2" />
+          <mat-error
+            *ngIf="
+              employeeForm.get('pincode2')?.hasError('required') &&
+              employeeForm.get('pincode2')?.touched
+            ">
+            {{ 'Pincode is required' }}</mat-error
+          >
+          <mat-error *ngIf="employeeForm.get('pincode2')?.hasError('pattern')">
+            {{ 'Pincode must be six digits in length' }}</mat-error
+          >
+        </mat-form-field>
+      </div>
+    </div>
+  </div> -->
+  <!-- <div class="row">
+    <div class="col-lg-4 col-md-4 col-sm-1">
+      <div class="tagus-form-group">
+        <mat-form-field appearance="fill">
+          <i><span class="material-symbols-outlined">call</span></i>
+          <mat-label>Primary contact number<span>*</span></mat-label>
+          <input
+            matInput
+            placeholder="Enter primary contact number"
+            (input)="onlyNumericInput($event)"
+            formControlName="contactNumber1" />
+          <mat-error
+            *ngIf="
+              this.employeeForm.get('contactNumber1')?.hasError('required') &&
+              this.employeeForm.get('contactNumber1')?.touched
+            ">
+            {{ 'Primary contact is required' }}</mat-error
+          >
+          <mat-error
+            *ngIf="
+              this.employeeForm.get('contactNumber1')?.hasError('pattern')
+            ">
+            {{
+              'Contact number must be at least ten digits in length'
+            }}</mat-error
+          >
+        </mat-form-field>
+      </div>
+    </div>
+    <div class="col-lg-4 col-md-4 col-sm-1">
+      <div class="tagus-form-group">
+        <mat-form-field appearance="fill">
+          <i><span class="material-symbols-outlined">call</span></i>
+          <mat-label>Alternate contact number</mat-label>
+          <input
+            matInput
+            placeholder="Enter alternate contact number"
+            (input)="onlyNumericInput($event)"
+            formControlName="contactNumber2" />
+          <mat-error
+            *ngIf="
+              this.employeeForm.get('contactNumber2')?.hasError('pattern')
+            ">
+            {{
+              'Contact number must be at least ten digits in length'
+            }}</mat-error
+          >
+        </mat-form-field>
+      </div>
+    </div>
+    <div class="col-lg-4 col-md-4 col-sm-1">
+      <div class="tagus-form-group">
+        <mat-form-field appearance="fill">
+          <i><span class="material-symbols-outlined">mail</span></i>
+          <mat-label>Email Id<span>*</span></mat-label>
+          <input matInput placeholder="Enter email" formControlName="emailId" />
+          <mat-error
+            *ngIf="
+              this.employeeForm.get('emailId')?.hasError('required') &&
+              this.employeeForm.get('emailId')?.touched
+            ">
+            {{ 'Email id is required' }}</mat-error
+          >
+          <mat-error
+            *ngIf="this.employeeForm.get('emailId')?.hasError('pattern')">
+            {{ 'Email must be in the format xxx@xxx.xxx' }}</mat-error
+          >
+        </mat-form-field>
+      </div>
+    </div>
+  </div>
+  <div class="row">
+    <div class="col-lg-4 col-md-4 col-sm-1">
+      <div class="tagus-form-group">
+        <mat-form-field appearance="fill">
+          <i><span class="material-symbols-outlined">person</span></i>
+          <mat-label>Kin Name</mat-label>
+          <input
+            matInput
+            placeholder="Enter kin name"
+            formControlName="kinName" />
+          <mat-error
+            *ngIf="this.employeeForm.get('kinName')?.hasError('maxlength')">
+            {{ 'Maximum character limit (50) exceeded' }}</mat-error
+          >
+        </mat-form-field>
+      </div>
+    </div>
+    <div class="col-lg-4 col-md-4 col-sm-1">
+      <div class="tagus-form-group">
+        <mat-form-field appearance="fill">
+          <i><span class="material-symbols-outlined">group</span></i>
+          <mat-label>Relationship with Kin</mat-label>
+          <input
+            matInput
+            placeholder="Enter relationship with kin"
+            formControlName="kinRelation" />
+          <mat-error
+            *ngIf="this.employeeForm.get('kinRelation')?.hasError('maxlength')">
+            {{ 'Maximum character limit (50) exceeded' }}</mat-error
+          >
+        </mat-form-field>
+      </div>
+    </div>
+    <div class="col-lg-4 col-md-4 col-sm-1">
+      <div class="tagus-form-group">
+        <mat-form-field appearance="fill">
+          <i><span class="material-symbols-outlined">call</span></i>
+          <mat-label>Kin Contact</mat-label>
+          <input
+            matInput
+            placeholder="Enter kin contact"
+            (input)="onlyNumericInput($event)"
+            formControlName="kinContact" />
+          <mat-error
+            *ngIf="this.employeeForm.get('kinContact')?.hasError('pattern')">
+            {{
+              'Contact number must be at least ten digits in length'
+            }}</mat-error
+          >
+        </mat-form-field>
+      </div>
+    </div>
+  </div> -->
+  <div>
+    <div class="row">
+      <div class="col-6">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Primary Contact Number <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">call</span></i>
+            <input type="text" placeholder="Enter primary contact number" (input)="onlyNumericInput($event)"
+              formControlName="contactNumber1">
+          </div>
+          <div
+            *ngIf="employeeForm.controls['contactNumber1'].hasError('required') && employeeForm.controls['contactNumber1'].touched">
+            <span class="text-red">contact Number is Required</span>
+          </div>
+          <div
+            *ngIf="employeeForm.controls['contactNumber1'].hasError('pattern') && employeeForm.controls['contactNumber1'].touched">
+            <span class="text-red">Contact number must be at least ten digits in length</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-6">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Alternate Contact Number</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">call</span></i>
+            <input placeholder="Alternate Contact Number" type="text" placeholder="Enter alternate contact number"
+              (input)="onlyNumericInput($event)" formControlName="contactNumber2">
+          </div>
+          <div
+            *ngIf="employeeForm.controls['contactNumber2'].hasError('pattern') && employeeForm.controls['contactNumber2'].touched">
+            <span class="text-red">Contact number must be at least ten digits in length</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-6">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">mail <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">mail</span></i>
+            <input placeholder="Enter Email ID" type="email" formControlName="emailId" (blur)="onBlur()">
+          </div>
+          <!-- <div
+            *ngIf="checkUserExistOrNot()">
+            <span class="text-red">Email is Required</span>
+          </div> -->
+          <div *ngIf="showCreateLogin == true">
+            <h6 class="text-blue">User Created With Email</h6>
+          </div>
+          <div
+            *ngIf="employeeForm.controls['emailId'].hasError('required') && employeeForm.controls['emailId'].touched">
+            <span class="text-red">Email is Required</span>
+          </div>
+          <div *ngIf="employeeForm.controls['emailId'].hasError('pattern') && employeeForm.controls['emailId'].touched">
+            <span class="text-red">Email must be in the format xxx@xxx.xxx</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-6">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">kin Name</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">person</span></i>
+            <input placeholder="Enter kin name" type="text" formControlName="kinName">
+            <div
+              *ngIf="this.employeeForm.get('kinName')?.hasError('maxlength') && employeeForm.controls['kinName'].touched">
+              <span class="text-red">Maximum character limit (50) exceeded</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Relationship with Name</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">group</span></i>
+            <input placeholder="Enter Relationship with Name" formControlName="kinRelation" type="text">
+            <div
+              *ngIf="employeeForm.controls['kinRelation'].hasError('required') && employeeForm.controls['kinRelation'].touched">
+              <span class="text-red">Maximum character limit (50) exceeded</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="col-6">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Kin Contact</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">call</span></i>
+            <input placeholder="Enter Kin Contact" type="text" (input)="onlyNumericInput($event)"
+              formControlName="kinContact">
+          </div>
+          <div
+            *ngIf="employeeForm.controls['kinContact'].hasError('pattern') && employeeForm.controls['kinContact'].touched">
+            <span class="text-red">Contact number must be at least ten digits in length</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="row">
+    <ng-template *ngIf="showCreateLogin == true; else elseBlock">
+      <div class="col-lg-12 col-md-12 col-sm-1">
+        <h1 class="text-blue">User Is Created With Email</h1>
+      </div>
+    </ng-template>
+    <ng-template #elseBlock>
+      <div class="col-lg-12 col-md-12 col-sm-1">
+        <div class="tagus-form-group">
+          <i><span class="material-symbols-outlined">store</span></i>
+          <mat-checkbox class="example-margin" formControlName="createLoginAccount"
+            (change)="isBackendUserCreated($event)">Create login
+            account?</mat-checkbox>
+        </div>
+      </div>
+    </ng-template>
+  </div>
+  <div class="status-update">
+    <div class="tagus-form-group">
+      <mat-label>Status: </mat-label>
+      <mat-radio-group aria-label="Select an option" formControlName="status">
+        <mat-radio-button value="Active">Active</mat-radio-button>
+        <mat-radio-button value="Inactive">Inactive</mat-radio-button>
+      </mat-radio-group>
+    </div>
+  </div>
+  <div class="text-end">
+    <button type="button" class="gray emp-cancel-btn" (click)="close()">
+      <i class="ri-close-fill"></i> Cancel
+    </button>
+    <!-- <button type="submit">
+      <i class="ri-add-fill"></i> Create
+    </button> -->
+    <button type="submit" *ngIf="action === 'create' && employeeForm.valid">
+      <i class="ri-add-fill"></i> Create
+    </button>
+    <button type="submit" [disabled]="!employeeForm.valid" *ngIf="action === 'edit' && employeeForm.valid">
+      <i class="ri-edit-fill"></i> Update
+    </button>
+  </div>
+</form>
+<ng-template #loader>
+  <div>Loading...</div>
+</ng-template>

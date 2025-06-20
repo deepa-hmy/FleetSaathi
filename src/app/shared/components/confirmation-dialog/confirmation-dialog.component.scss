@@ -1,0 +1,34 @@
+.confirm-dialog {
+  background: #f7f8f7;
+}
+
+.confirm-title {
+  flex: 1 1 auto;
+  font-weight: 700;
+  font-size: 18px;
+}
+
+.mat-mdc-dialog-actions {
+  justify-content: end;
+}
+
+.confirm-dialog-btn-yes {
+  background-color: #757fef;
+  padding: 7px 15px !important;
+  color: white;
+  width: 60px;
+}
+
+.confirm-dialog-btn-no {
+  background-color: #f7f8f7;
+  padding: 7px 15px !important;
+  width: 60px;
+}
+
+.mdc-dialog__title::before {
+  display: inline-block;
+  width: 0;
+  height: auto;
+  content: '';
+  vertical-align: 0;
+}

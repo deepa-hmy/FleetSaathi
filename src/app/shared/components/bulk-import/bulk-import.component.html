@@ -1,0 +1,235 @@
+<div *ngIf="!showLoader; else loader" >
+<div class="create-dialog-box scrollable-dialog" >
+  <div class="title">
+    <div class="parts d-flex align-items-center justify-content-space-between">
+      <h4 class="mb-0">Import</h4>
+      <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+        <i class="flaticon-close"></i>
+      </button>
+    </div>
+    </div>
+    <!-- Upload file section -->
+    <div class="row"> 
+       <mat-stepper class="example-stepper" [orientation]="(stepperOrientation | async)!"  >
+        <mat-step [stepControl]="firstFormGroup" label="Upload">
+          <form [formGroup]="firstFormGroup">            
+            <div class="row" [class.component-dark-theme]="themeService.isDark()">
+              <div class="col-lg-12 col-md-6">
+                <mat-card class="mb-25 tagus-card">
+                  <mat-card-content>
+                    <div class="d-flex align-items-center justify-content-center pb-4">
+                      <h5 class="mb-2" style="padding: 10px;">Don't have the template? Click here </h5>
+
+                      <button class="ml-10" type="button" (click)="downloadTemplate()">
+                        <i class="ri-download-2-fill"></i> Download Template
+                      </button>
+                    </div>
+
+                    <div class="d-flex align-items-center justify-content-center pb-4" style="padding: 10px;">
+                      <h6>*Make sure you are using :Candidate template file</h6>
+                    </div>
+
+
+
+                    <!-- <mat-card-header>
+                     
+                        <div class="d-flex align-items-center flex-column">
+                          <div class="d-flex align-items-center w-100">
+                    
+                        <h5 class="mb-2">Don't have the template? Click here </h5>
+                        <div> 
+                          <button class="ml-10" type="button" (click)="downloadTemplate()">
+                          <i class="ri-download-2-fill"></i> Download Template
+                        </button> 
+                      </div>
+                     </div>
+                    </div>
+
+                    <div class="d-flex align-items-center flex-column">
+                      <div class="d-flex align-items-center w-100">               
+                         
+                       
+                        <h6>*Make sure you are using :Candidate template file</h6>
+                      </div>
+                    </div>
+
+                     
+                   
+                       
+                      </mat-card-header> -->
+                    <!-- <mat-card-content> -->
+                    <!-- .csv,text/csv,application/vnd.ms-excel,text/x-csv,pplication/x-csv -->
+                    <div>
+                      <ngx-dropzone type="file" single (change)="onSelect($event)"
+                        accept=".xlsx, .csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+                        <ngx-dropzone-label class="fw-semibold">Drop files here or click to upload.</ngx-dropzone-label>
+                        <ngx-dropzone-preview *ngFor="let f of files" [removable]="true" (removed)="onRemove(f)">
+                          <ngx-dropzone-label>{{ f.name }} ({{ f.type }}) </ngx-dropzone-label>
+                        </ngx-dropzone-preview>
+                        <!-- <i class="ri-delete-bin-line">Remove</i> -->
+                      </ngx-dropzone>
+                    </div>
+                  </mat-card-content>
+                </mat-card>
+              </div>
+
+
+
+
+            </div>
+            <div>
+              <button mat-flat-button class="tagus" matStepperNext [disabled]="!file" (click)="loadExceldata()">Next</button>
+            </div>
+          </form>
+        </mat-step>
+        <!-- Preview -->
+        <mat-step [stepControl]="secondFormGroup" label="Preview">
+          <div class="row">
+            <div class="col-12">
+              <mat-card class="tagus-card">
+                <mat-card-header class="border-bottom">
+                  <h5 class="mb-0"> Files uploaded </h5>
+
+                  <mat-slide-toggle [checked]="false" (click)="toggleErrorRows()">
+                    <p>Only show rows with problems </p>
+                  </mat-slide-toggle>
+                </mat-card-header>
+                <mat-card-content>
+                  <div class="col-12">
+                    <!-- <div class="recent-files-table table-responsive"> -->
+                      <div class="teamMembersListTable tagus-mat-table mat-elevation-z8">
+                          <table class="employe-custom-style" #dataTable1 mat-table matSort [dataSource]="dataSource">
+                            <ng-container *ngFor="let disCol of displayedColumns  let colIndex = index" [matColumnDef]="disCol">
+                              <!-- show valid invalid icon for each row -->
+                              <div *ngIf="disCol === 'isValid'">
+                                <th mat-header-cell *matHeaderCellDef class="sticky-left"   ></th>
+                                <td mat-cell *matCellDef="let element" class="sticky-left"  [ngClass]="{'error-row': element.isValid === false, 'valid': element.isValid != false}" >
+                                  <mat-icon [ngClass]="{'error-icon': element.isValid === false, 'valid-icon': element.isValid != false}">
+                                    {{ getIconName(element.isValid) }}
+                                  </mat-icon>
+                                </td>
+                              </div>
+                         
+                          
+                              <!-- show the each column with its value -->
+                              <div *ngIf="disCol != 'isValid' && disCol != 'delete'" >
+                                <th mat-header-cell *matHeaderCellDef  >
+                                  {{ disCol }}
+                                </th>
+                                <td mat-cell *matCellDef="let element let i =index"  (click)="onEditStart(i,element,element[disCol],disCol)" [ngClass]="{'error-row': validateAndGetError(element[disCol], disCol, element).isError}" >
+                                  <div class="cell-content"  [matTooltip]="element[disCol]" *ngIf="!isEditing(i,disCol)">
+                                    {{ truncateTitle( element[disCol],30 )}} 
+                                    <mat-icon *ngIf="validateAndGetError(element[disCol], disCol, element).isError"
+                                      matTooltip="{{ validateAndGetError(element[disCol], disCol, element).errorMessage }}"
+                                      class="error-icon" style="color: black;">info</mat-icon>
+                                  </div>
+                                  
+                                  <!-- Edit mode (input field) -->
+                                  <div class="cell-content" *ngIf="isEditing(i, disCol)">
+                                    <input [(ngModel)]="element[disCol]" (blur)="onEditEnd(i,element, disCol)" (keydown.enter)="onEditEnd(i,element, disCol)" />
+                                    <mat-icon *ngIf="validateAndGetError(element[disCol], disCol, element).isError"
+                                      matTooltip="{{ validateAndGetError(element[disCol], disCol, element).errorMessage }}" class="error-icon"
+                                      style="color: black;">info</mat-icon>
+                                  </div>
+                                  </td>
+                              </div>
+                                <!-- show action :delete,edit  -->
+                           
+                                <div *ngIf="disCol === 'delete'" >
+                                  <th mat-header-cell *matHeaderCellDef class="sticky-right" >Action</th>
+                                  <td mat-cell *matCellDef="let element let i=index" class="sticky-right" >
+                                    <button mat-icon-button (click)="deleteRow(element)" >
+                                      <i class="ri-delete-bin-line"></i>
+                                    </button>
+                                    <button mat-icon-button (click)="editRow(element,i)" >
+                                      <i class="ri-edit-line"></i>
+                                    </button>
+                                  </td>
+                                </div>
+                          
+                            </ng-container>
+                            
+                            <tr mat-header-row *matHeaderRowDef="displayedColumns; "></tr>
+                            <tr mat-row *matRowDef="let row; columns: 
+                                    displayedColumns; let i = index" [ngClass]="{'even-row': i % 2 === 0,
+                                     'odd-row': i % 2 !== 0}"></tr>
+
+                          </table>
+                          
+                          <mat-paginator #paginator [pageSizeOptions]="[10, 15, 20]" showFirstLastButtons ></mat-paginator>
+                        </div> 
+                  </div>
+                </mat-card-content>
+              </mat-card>
+            </div>
+          </div>
+
+          <div class="row" style="margin-top: 20px;">
+            <button mat-flat-button class="tagus me-15" matStepperPrevious >
+              Back
+            </button>
+            <button mat-flat-button class="tagus"  [disabled]="isSaveDisabled()" (click)="loadFinalImportdata()">Next</button>
+          </div>
+
+          <!-- </form> -->
+        </mat-step>
+     
+        <mat-step   #stepper >
+          <mat-card class="tagus-card">
+            <mat-card-header class="border-bottom">
+          <ng-template matStepLabel>Import</ng-template>
+            </mat-card-header>
+            <mat-card-content>   
+       
+          <div class="col-12">
+            <!-- <div class="recent-files-table table-responsive"> -->
+              <div class="teamMembersListTable tagus-mat-table mat-elevation-z8" >
+                  <table class="employe-custom-style "  #dataTable2 mat-table matSort [dataSource]="finalImportDataSource">
+                    <ng-container *ngFor="let disCol of finalDisplayColumns  let colIndex = index" 
+                    [matColumnDef]="disCol">
+                      <!-- show valid invalid icon for each row -->  
+                      <!-- show the each column with its value -->
+                      <div *ngIf="disCol != 'isValid' && disCol != 'delete'" >
+                        <th mat-header-cell *matHeaderCellDef >
+                          {{ disCol }}
+                        </th>
+                        <td class="importtd" *matCellDef="let element let i =index"  >
+                          <div class="cell-content"  [matTooltip]="element[disCol]" >
+                            {{ truncateTitle( element[disCol],30 )}}                           
+                          </div> 
+                          </td>
+                      </div>
+                    </ng-container>
+                    
+                    <tr mat-header-row *matHeaderRowDef="finalDisplayColumns; "></tr>
+                    <tr mat-row *matRowDef="let row; columns: 
+                    finalDisplayColumns; let i = index" [ngClass]="{'even-row': i % 2 === 0,
+                             'odd-row': i % 2 !== 0}"></tr>
+
+                  </table>
+                  
+                  <mat-paginator  #paginator2 [pageSizeOptions]="[10, 15, 20]" showFirstLastButtons ></mat-paginator>
+                </div> 
+       
+        </div>
+      </mat-card-content>
+    </mat-card>
+          <div class="row" style="margin-top: 20px;">
+            <button mat-flat-button  class="tagus me-15" matStepperPrevious>Back</button>
+            <button mat-flat-button class="tagus" matStepperNext  (click)="importData()" >Import</button>
+          </div>
+        </mat-step>
+      </mat-stepper>
+
+    </div>
+  </div>
+
+  
+
+</div>
+<ng-template #loader>
+  <div class="loading-spinner">
+    <mat-spinner diameter="50"></mat-spinner>
+    <div>Loading...</div>
+  </div>
+</ng-template>

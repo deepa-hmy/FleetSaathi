@@ -1,0 +1,81 @@
+<div class="d-flex flex-column justify-content-space-between modal-body" *ngIf="!showLoader; else loader">
+  <div  >
+    <div class="title d-flex align-items-center justify-content-space-between">
+      <h3 class="mb-0">Share Report</h3>
+      <button class="close-btn bg-transparent p-0 border-none cursor-pointer" (click)="close()">
+        <i class="flaticon-close"></i>
+      </button>
+    </div>
+
+
+    <div  class="mt-20">
+      <div class="d-flex align-items-center gap-20">
+        <div class="tagus-form-group width270">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">list</span></i>
+            <mat-label>Report Name</mat-label>
+            <input
+              required
+              matInput
+              placeholder="Enter Report Name"
+              [(ngModel)]="reportService.reportName" />
+          </mat-form-field>
+          <mat-error
+            *ngIf="click && reportService.reportName==''">
+            {{ 'Report Name is required' }}
+          </mat-error>
+        </div>
+        <div class="tagus-form-group width270">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">list</span></i>
+            <mat-label>Report Description</mat-label>
+            <input
+              required
+              matInput
+              placeholder="Enter Report Description"
+              [(ngModel)]="reportService.reportDes" />
+          </mat-form-field>
+          <mat-error
+            *ngIf="click && reportService.reportDes==''">
+            {{ 'Report Description is required' }}
+          </mat-error>
+        </div>
+      </div>
+    </div>
+    <div class="tagus-form-group">
+      <mat-form-field appearance="fill">
+        <i><span class="material-symbols-outlined">person_add</span></i>
+        <mat-label>Users</mat-label>
+        <mat-select
+          placeholder="Select Users"
+          [multiple]="true"
+          required="true"
+          [(ngModel)]="reportService.selectedUser"
+          (selectionChange)="filterUser($event.value)">
+          <mat-option *ngFor="let user of userList" [value]="user.uid">
+            {{ user.name }}
+          </mat-option>
+        </mat-select>
+        <mat-error>
+          {{ 'Select at least one User' }}
+        </mat-error
+        >
+      </mat-form-field>
+    </div>
+  </div>
+  <div class="modal-footer">
+    <div class="w-100 d-flex justify-content-end">
+      <a
+        mat-flat-button
+        class="default-btn tagus small"
+        (click)="share()"
+        >
+        <i class="ri-add-fill"></i> Share Report
+      </a>
+    </div>
+  </div>
+
+</div>
+<ng-template #loader>
+  <div>Loading...</div>
+</ng-template>

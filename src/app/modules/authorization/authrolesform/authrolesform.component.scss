@@ -1,0 +1,49 @@
+.employe-label {
+    padding-bottom: 10px;
+}
+
+.form-field-wrap {
+    margin-bottom: 20px;
+}
+
+
+.input-control {
+    width: 100%;
+    border: 1px solid #B1B5C3;
+    padding: 5px 10px;
+    border-radius: 5px;
+    margin-top: 10px;
+    display: flex;
+    gap: 7px;
+    // height: 38px;
+    input {
+        border: none;
+    }
+
+    input:focus {
+        border: none;
+        outline: none;
+    }
+
+    i {
+        line-height: 1;
+        color: #B1B5C3;
+    }
+    .address-area{
+        height: 60px;
+        overflow: auto;
+        border: 0;
+        width: 100%;
+        outline: none;
+    }
+    .form-select{
+        width: 100%;
+        border: 0;
+        outline: none;
+        padding: 0;
+    }
+}
+
+.select-from-input{
+    height: 39px !important;
+}

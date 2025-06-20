@@ -1,0 +1,166 @@
+<!-- <h5>Route Details</h5> -->
+<div class="container route-details">
+    <div class="row route-deatails-form ">
+        <div class="col-lg-4 col-md-6 col-sm-6 py-15px">
+            <div class="card">
+                <div class="card-body route-list route-list-container ">
+                    <div class="row py-15px">
+                        <div class="d-flex align-items-center p-0 h-24px">
+                            <div class="col-lg-1 col-md-1 col-sm-1 mb-2 add-home">
+                                <button><i class="ri-home-line"></i></button>
+                            </div>
+
+                            <div class="col-lg-10 col-md-10 col-sm-1 w-20rem ml-10px">
+                                <app-auto-complete-place [autocompleteInput]="routeInfoForm.value.origin.placeName"
+                                    (setAddress)="getAddress($event)" adressType="Origin">
+                                </app-auto-complete-place>
+                            </div>
+                            <div class="col-lg-1 col-md-1 col-sm-1 mb-2 add-stop-container">
+                                <button class="text-15px" (click)="addStop()"><i
+                                        class="ri-add-fill text-15px"></i></button>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-center add-extra-stop" *ngIf="showAutoComplete">
+                            <div class="col-lg-10 col-md-10 col-sm-10">
+                                <app-auto-complete-place #autoCompletePlace (setAddress)="getStops($event)"
+                                    adressType="Stops" [resetAfterEmit]="true">
+                                </app-auto-complete-place>
+                            </div>
+                        </div>
+                        <div class="d-flex p-0 ml-1rem">
+
+                            <div class="verticle-line"></div>
+                            <div cdkDropList (cdkDropListDropped)="drop($event)"
+                                class="d-flex flex-column align-items-end stops-container-list">
+
+
+                                <div *ngFor="let data of markers; let i = index" class="stops-container" cdkDrag>
+                                    <div class="d-flex justify-content-between">
+                                        <div class="Alphabets">
+                                            <p>{{ getAlphabet(i)}}</p>
+                                        </div>
+                                        <div class="col-lg-6 col-md-6 col-sm-1 stops-data w-72p">
+                                            <p>{{data.placeName}}</p>
+                                            <!-- working and return data  -->
+                                            <!-- <span>{{ distances[i] }}</span> -->
+                                            <span class="mx-1">{{ distanceData[i]?.distance }}</span>
+                                            <!-- Display distance -->
+                                            <span>{{ distanceData[i]?.duration }}</span> <!-- Display duration -->
+                                        </div>
+                                        <div class="col-lg-3 col-md-3 col-sm-1 add-stop">
+                                            <button (click)="removeMarker(data.index)">
+                                                <i class="ri-close-line"></i>
+                                            </button>
+                                            <button (click)="toggleAutoCompleteFor(i)"><i
+                                                    class="ri-add-fill"></i></button>
+                                        </div>
+                                    </div>
+                                    <div class="col-lg-10 col-md-10 col-sm-1 " *ngIf="showAutoCompleteFor[i]">
+                                        <app-auto-complete-place #autoCompletePlace (setAddress)="getStops($event,i)"
+                                            adressType="Stops" [resetAfterEmit]="true">
+                                        </app-auto-complete-place>
+                                    </div>
+                                </div>
+
+
+                            </div>
+                        </div>
+
+
+                        <div class="d-flex align-items-center p-0 h-24px">
+
+                            <div class="col-lg-1 col-md-1 col-sm-1 mt-2 add-destination">
+                                <button><i class="ri-check-line"></i></button>
+                            </div>
+                            <div class="col-lg-10 col-md-10 col-sm-10 mt-3 w-22rem ml-10px">
+                                <app-auto-complete-place [autocompleteInput]="routeInfoForm.value.destination.placeName"
+                                    (setAddress)="getEstablishmentAddress($event)" adressType="Destination">
+                                </app-auto-complete-place>
+                            </div>
+
+                        </div>
+
+                        <!-- <div class="col-lg-10 col-md-10 col-sm-10">
+                            <div class="form-field-wrap">
+                                <label>Estimated Distance</label>
+                                <div class="input-control">
+                                    <input matInput type="text" [(ngModel)]="distance.text" readonly
+                                        class="disabled-input" />
+                                </div>
+                            </div>
+                        </div> -->
+
+
+                        <!-- <div class="col-lg-10 col-md-10 col-sm-10">
+                            <div class="form-field-wrap">
+                                <label>Estimated Duration</label>
+                                <div class="input-control">
+                                    <input matInput type="text" [(ngModel)]="duration.text" readonly
+                                        class="disabled-input" />
+                                </div>
+                            </div>
+                        </div> -->
+
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-8 col-md-8 col-sm-6 border-l-1px py-15px">
+            <div class="card">
+                <div class="card-body">
+                    <google-map height="440px" width="100%" [zoom]="zoom" [center]="center" [options]="options" #map>
+                        <map-marker #markerElem *ngFor="let marker of markers" [position]="getMarkerPosition(marker)"
+                            [title]="marker.placeName" [options]="option">
+                        </map-marker>
+                        <!-- <map-info-window>{{ infoContent }}</map-info-window> -->
+                    </google-map>
+
+                    <!-- <button (click)="zoomIn()"><i class="ri-zoom-in-line"></i>Zoom in</button>
+                    <button (click)="zoomOut()"><i class="ri-zoom-out-line"></i>Zoom out</button> -->
+                    <!-- <button (click)="logCenter()">Log center</button> -->
+                    <!-- <button (click)="addMarker(null)"><i class="ri-pencil-line"></i>Add marker</button> -->
+                    <!-- <button #routeButton (click)="calculateAndDisplayRoute();calculateAndDisplayDistanceMatrix();"><i
+                            class="ri-route-line"></i>Route</button>
+                    <button (click)="saveRouteDetails()"><i class="ri-add-fill"></i>Save Route</button> -->
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- <div class="row mt-4" *ngIf="markers && markers.length > 0">
+        <div class="col-lg-12 col-md-12 col-sm-12">
+            <div class="card">
+                <div class="card-body">
+                    <h5>Markers</h5>
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>#</th> Changed "ID" to "#" to indicate the index
+                                <th>Place Name</th>
+                                <th>Latitude</th>
+                                <th>Longitude</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr *ngFor="let marker of markers; let i = index">
+                                <td>{{ i + 1 }}</td> Display the index (1-based)
+                                <td>{{ marker.placeName }}</td>
+                                <td>{{ marker.latitude }}</td>
+                                <td>{{ marker.longitude }}</td>
+                                <td>
+                                    <button (click)="removeMarker(i+1)" class="btn btn-danger">
+                                        <i class="ri-close-line"></i> Remove
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div> -->
+
+</div>

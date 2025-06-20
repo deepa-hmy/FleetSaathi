@@ -1,0 +1,462 @@
+<div class="row" *ngIf="dashboard === 'issue'">
+  <div class="col-lg-3 col-sm-6">
+    <mat-card class="single-stats-box tagus-card mb-25">
+      <div class="d-flex align-items-center justify-content-space-between">
+        <h3>
+          {{ openCount + inprogressCount + closedCount }}
+        </h3>
+        <div class="icon">
+          <i class="ri-coupon-line"></i>
+        </div>
+      </div>
+      <h4 class="fw-semibold">Total Faults</h4>
+    </mat-card>
+  </div>
+  <div class="col-lg-3 col-sm-6">
+    <mat-card class="single-stats-box tagus-card mb-25">
+      <div class="d-flex align-items-center justify-content-space-between">
+        <h3>{{ openCount }}</h3>
+        <div class="icon">
+          <i class="ri-shape-2-line"></i>
+        </div>
+      </div>
+      <h4 class="fw-semibold">Open</h4>
+    </mat-card>
+  </div>
+  <div class="col-lg-3 col-sm-6">
+    <mat-card class="single-stats-box tagus-card mb-25">
+      <div class="d-flex align-items-center justify-content-space-between">
+        <h3>{{ inprogressCount }}</h3>
+        <div class="icon">
+          <i class="ri-stack-line"></i>
+        </div>
+      </div>
+      <h4 class="fw-semibold">InRepair</h4>
+    </mat-card>
+  </div>
+  <div class="col-lg-3 col-sm-6">
+    <mat-card class="single-stats-box tagus-card mb-25">
+      <div class="d-flex align-items-center justify-content-space-between">
+        <h3>{{ closedCount }}</h3>
+        <div class="icon">
+          <i class="ri-apps-line"></i>
+        </div>
+      </div>
+      <h4 class="fw-semibold">Closed</h4>
+    </mat-card>
+  </div>
+</div>
+<div class="row" *ngIf="dashboard === 'service'">
+  <div class="col-lg-3 col-sm-6">
+    <mat-card class="single-stats-box tagus-card mb-25">
+      <div class="d-flex align-items-center justify-content-space-between">
+        <h3>{{ upcomingCount }}</h3>
+        <div class="icon">
+          <i class="ri-stack-line"></i>
+        </div>
+      </div>
+      <h4 class="fw-semibold">Upcoming Services</h4>
+    </mat-card>
+  </div>
+  <div class="col-lg-3 col-sm-6">
+    <mat-card class="single-stats-box tagus-card mb-25">
+      <div class="d-flex align-items-center justify-content-space-between">
+        <h3>
+          {{ overDueCount }}
+        </h3>
+        <div class="icon">
+          <i class="ri-coupon-line"></i>
+        </div>
+      </div>
+      <h4 class="fw-semibold">Over Due Services</h4>
+    </mat-card>
+  </div>
+  <div class="col-lg-3 col-sm-6">
+    <mat-card class="single-stats-box tagus-card mb-25">
+      <div class="d-flex align-items-center justify-content-space-between">
+        <h3>{{ unscheduleCount }}</h3>
+        <div class="icon">
+          <i class="ri-apps-line"></i>
+        </div>
+      </div>
+      <h4 class="fw-semibold">Unscheduled Services</h4>
+    </mat-card>
+  </div>
+  <div class="col-lg-3 col-sm-6">
+    <mat-card class="single-stats-box tagus-card mb-25">
+      <div class="d-flex align-items-center justify-content-space-between">
+        <h3>{{ scheduleCount }}</h3>
+        <div class="icon">
+          <i class="ri-shape-2-line"></i>
+        </div>
+      </div>
+      <h4 class="fw-semibold">Scheduled Services</h4>
+    </mat-card>
+  </div>
+</div>
+<div class="row" *ngIf="dashboard === 'vehicle'">
+  <div class="col-lg-3 col-sm-6">
+    <mat-card class="single-stats-box tagus-card mb-25">
+      <div class="d-flex align-items-center justify-content-space-between">
+        <h3>{{ totalVehicles }}</h3>
+        <div class="icon">
+          <i class="ri-map-line"></i>
+        </div>
+      </div>
+      <h4 class="fw-semibold">Total Vehicles</h4>
+    </mat-card>
+  </div>
+  <div class="col-lg-3 col-sm-6">
+    <mat-card class="single-stats-box tagus-card mb-25">
+      <div class="d-flex align-items-center justify-content-space-between">
+        <h3>
+          {{ idleVehicles }}
+        </h3>
+        <div class="icon">
+          <i class="ri-error-warning-line"></i>
+        </div>
+      </div>
+      <h4 class="fw-semibold">Idle Vehicles</h4>
+    </mat-card>
+  </div>
+  <div class="col-lg-3 col-sm-6">
+    <mat-card class="single-stats-box tagus-card mb-25">
+      <div class="d-flex align-items-center justify-content-space-between">
+        <h3>{{ onTripVehicles }}</h3>
+        <div class="icon">
+          <i class="ri-donut-chart-line"></i>
+        </div>
+      </div>
+      <h4 class="fw-semibold">On Trip Vehicles</h4>
+    </mat-card>
+  </div>
+  <div class="col-lg-3 col-sm-6">
+    <mat-card class="single-stats-box tagus-card mb-25">
+      <div class="d-flex align-items-center justify-content-space-between">
+        <h3>{{ inMaintenanceVehicles }}</h3>
+        <div class="icon">
+          <i class="ri-bubble-chart-line"></i>
+        </div>
+      </div>
+      <h4 class="fw-semibold">In Maintenance Vehicles</h4>
+    </mat-card>
+  </div>
+</div>
+<div class="row" *ngIf="dashboard === 'fuel'">
+  <div class="col-lg-3 col-sm-6">
+    <mat-card class="single-stats-box tagus-card mb-25">
+      <div class="d-flex align-items-center justify-content-space-between">
+        <h3>{{ totalVehicles }}</h3>
+        <div class="icon">
+          <i class="ri-stack-line"></i>
+        </div>
+      </div>
+      <h4 class="fw-semibold">Total Vehicles</h4>
+    </mat-card>
+  </div>
+  <div class="col-lg-3 col-sm-6">
+    <!-- <mat-card class="single-stats-box tagus-card mb-25">
+      <div class="d-flex align-items-center justify-content-space-between">
+        <h3>
+          {{ idleVehicles }}
+        </h3>
+        <div class="icon">
+          <i class="ri-coupon-line"></i>
+        </div>
+      </div>
+      <h4 class="fw-semibold">Idle Vehicles</h4>
+    </mat-card> -->
+    <mat-card class="stats-box tagus-card mb-25">
+      <div class="d-flex justify-content-space-between align-items-center">
+        <div class="title">
+          <span class="d-block gray-color">Total Orders</span>
+          <h3>1,452</h3>
+        </div>
+        <div class="icon">
+          <i class="ri-stack-line"></i>
+        </div>
+      </div>
+      <p class="fs-14">
+        <span class="badge fw-semibold"
+          >4.87% <i class="ri-arrow-up-s-line"></i
+        ></span>
+        Leads this month
+      </p>
+    </mat-card>
+  </div>
+  <div class="col-lg-3 col-sm-6">
+    <mat-card class="single-stats-box tagus-card mb-25">
+      <div class="d-flex align-items-center justify-content-space-between">
+        <h3>{{ onTripVehicles }}</h3>
+        <div class="icon">
+          <i class="ri-apps-line"></i>
+        </div>
+      </div>
+      <h4 class="fw-semibold">On Trip Vehicles</h4>
+    </mat-card>
+  </div>
+  <div class="col-lg-3 col-sm-6">
+    <mat-card class="single-stats-box tagus-card mb-25">
+      <div class="d-flex align-items-center justify-content-space-between">
+        <h3>{{ inMaintenanceVehicles }}</h3>
+        <div class="icon">
+          <i class="ri-shape-2-line"></i>
+        </div>
+      </div>
+      <h4 class="fw-semibold">In Maintenance Vehicles</h4>
+    </mat-card>
+  </div>
+</div>
+<div class="row" *ngIf="dashboard === 'trip'">
+  <div class="col-lg-2 col-sm-6">
+    <mat-card class="single-stats-box tagus-card mb-25">
+      <div class="d-flex align-items-center justify-content-space-between">
+        <h3>{{totalTripData}}</h3>
+        <div class="icon">
+          <i class="ri-global-line"></i>
+        </div>
+      </div>
+      <h4 class="fw-semibold">Total Trips</h4>
+      <p class="position-relative up">
+        <i class="flaticon-trend"></i> <span>5.5%</span> up
+      </p>
+    </mat-card>
+  </div>
+  <div class="col-lg-2 col-sm-6">
+    <mat-card class="single-stats-box tagus-card mb-25">
+      <div class="d-flex align-items-center justify-content-space-between">
+        <h3>{{totalOngoingTrips}}</h3>
+        <div class="icon">
+          <i class="ri-guide-line"></i>
+        </div>
+      </div>
+      <h4 class="fw-semibold">Ongoing</h4>
+      <p class="position-relative up">
+        <i class="flaticon-trend"></i> <span>1.3%</span> of total trip
+      </p>
+    </mat-card>
+  </div>
+  <div class="col-lg-2 col-sm-6">
+    <mat-card class="single-stats-box tagus-card mb-25">
+      <div class="d-flex align-items-center justify-content-space-between">
+        <h3>{{totalPlannedTrips}}</h3>
+        <div class="icon">
+          <i class="ri-notification-3-line"></i>
+        </div>
+      </div>
+      <h4 class="fw-semibold">Scheduled</h4>
+      <p class="position-relative up">
+        <i class="flaticon-trend"></i> <span>0.3%</span> of total trip
+      </p>
+    </mat-card>
+  </div>
+  <div class="col-lg-2 col-sm-6">
+    <mat-card class="single-stats-box tagus-card mb-25">
+      <div class="d-flex align-items-center justify-content-space-between">
+        <h3>{{totalCompletedTrips}}</h3>
+        <div class="icon">
+          <i class="ri-map-pin-add-line"></i>
+        </div>
+      </div>
+      <h4 class="fw-semibold">Completed</h4>
+      <p class="position-relative up">
+        <i class="flaticon-trend"></i> <span>2.4%</span> of total trip
+      </p>
+    </mat-card>
+  </div>
+  <div class="col-lg-2 col-sm-6">
+    <mat-card class="single-stats-box tagus-card mb-25">
+      <div class="d-flex align-items-center justify-content-space-between">
+        <h3>{{totalCancellledTrips}}</h3>
+        <div class="icon">
+          <i class="ri-map-pin-time-line"></i>
+        </div>
+      </div>
+      <h4 class="fw-semibold">Cancelled</h4>
+      <p class="position-relative up">
+        <i class="flaticon-trend"></i> <span>8.1%</span> of total trip
+      </p>
+    </mat-card>
+  </div>
+  <div class="col-lg-2 col-sm-6">
+    <mat-card class="single-stats-box tagus-card mb-25">
+      <div class="d-flex align-items-center justify-content-space-between">
+        <h3>{{totalTerminatedTrips}}</h3>
+        <div class="icon">
+          <i class="ri-route-line"></i>
+        </div>
+      </div>
+      <h4 class="fw-semibold">Terminated</h4>
+      <p class="position-relative up">
+        <i class="flaticon-trend"></i> <span>0.8%</span> of total trip
+      </p>
+    </mat-card>
+  </div>
+</div>
+
+<div class="row" *ngIf="dashboard === 'document'">
+  <div class="col-lg-3 col-sm-6">
+    <mat-card class="single-stats-box tagus-card mb-25">
+      <div class="d-flex align-items-center justify-content-space-between">
+        <h3>
+          {{ expiredCount + upForRenewal + activeCompliant }}
+        </h3>
+        <div class="icon">
+          <i class="ri-coupon-line"></i>
+        </div>
+      </div>
+      <h4 class="fw-semibold">Total Documents</h4>
+    </mat-card>
+  </div>
+  <div class="col-lg-3 col-sm-6">
+    <mat-card class="single-stats-box tagus-card mb-25">
+      <div class="d-flex align-items-center justify-content-space-between">
+        <h3>{{ expiredCount }}</h3>
+        <div class="icon">
+          <i class="ri-shape-2-line"></i>
+        </div>
+      </div>
+      <h4 class="fw-semibold">Expired</h4>
+    </mat-card>
+  </div>
+  <div class="col-lg-3 col-sm-6">
+    <mat-card class="single-stats-box tagus-card mb-25">
+      <div class="d-flex align-items-center justify-content-space-between">
+        <h3>{{ upForRenewal }}</h3>
+        <div class="icon">
+          <i class="ri-stack-line"></i>
+        </div>
+      </div>
+      <h4 class="fw-semibold">Up for renewals</h4>
+    </mat-card>
+  </div>
+  <div class="col-lg-3 col-sm-6">
+    <mat-card class="single-stats-box tagus-card mb-25">
+      <div class="d-flex align-items-center justify-content-space-between">
+        <h3>{{ activeCompliant }}</h3>
+        <div class="icon">
+          <i class="ri-apps-line"></i>
+        </div>
+      </div>
+      <h4 class="fw-semibold">Active/Compliant</h4>
+    </mat-card>
+  </div>
+</div>
+
+<div class="row" *ngIf="dashboard === 'tyre'">
+  <div class="col">
+    <mat-card class="single-stats-box tagus-card mb-25">
+      <div class="d-flex align-items-center justify-content-space-between">
+        <h3>
+          {{ idleCount + onVehilce + inMaintenance + damageScrap }}
+        </h3>
+        <div class="icon">
+          <i class="ri-coupon-line"></i>
+        </div>
+      </div>
+      <h4 class="fw-semibold">Total Tyres</h4>
+    </mat-card>
+  </div>
+  <div class="col">
+    <mat-card class="single-stats-box tagus-card mb-25">
+      <div class="d-flex align-items-center justify-content-space-between">
+        <h3>{{ idleCount }}</h3>
+        <div class="icon">
+          <i class="ri-shape-2-line"></i>
+        </div>
+      </div>
+      <h4 class="fw-semibold">Idle</h4>
+    </mat-card>
+  </div>
+  <div class="col">
+    <mat-card class="single-stats-box tagus-card mb-25">
+      <div class="d-flex align-items-center justify-content-space-between">
+        <h3>{{ onVehilce }}</h3>
+        <div class="icon">
+          <i class="ri-stack-line"></i>
+        </div>
+      </div>
+      <h4 class="fw-semibold">On Vehicle</h4>
+    </mat-card>
+  </div>
+  <div class="col">
+    <mat-card class="single-stats-box tagus-card mb-25">
+      <div class="d-flex align-items-center justify-content-space-between">
+        <h3>{{ inMaintenance }}</h3>
+        <div class="icon">
+          <i class="ri-apps-line"></i>
+        </div>
+      </div>
+      <h4 class="fw-semibold">In Maintenance</h4>
+    </mat-card>
+  </div>
+  <div class="col">
+    <mat-card class="single-stats-box tagus-card mb-25">
+      <div class="d-flex align-items-center justify-content-space-between">
+        <h3>{{ damageScrap }}</h3>
+        <div class="icon">
+          <i class="ri-apps-line"></i>
+        </div>
+      </div>
+      <h4 class="fw-semibold">Damage/Scrap</h4>
+    </mat-card>
+  </div>
+</div>
+
+<div class="row" *ngIf="dashboard === 'stock-outward'">
+  <div class="col">
+    <mat-card class="single-stats-box tagus-card mb-25">
+      <div class="d-flex align-items-center justify-content-space-between">
+        <h3>₹ {{ totalStockValue }}</h3>
+        <div class="icon">
+          <i class="ri-coupon-line"></i>
+        </div>
+      </div>
+      <h4 class="fw-semibold">Total Stock Value</h4>
+    </mat-card>
+  </div>
+  <div class="col">
+    <mat-card class="single-stats-box tagus-card mb-25">
+      <div class="d-flex align-items-center justify-content-space-between">
+        <h3>{{ lowStockCount }}</h3>
+        <div class="icon">
+          <i class="ri-shape-2-line"></i>
+        </div>
+      </div>
+      <h4 class="fw-semibold">Low Stock Item Count</h4>
+    </mat-card>
+  </div>
+  <div class="col">
+    <mat-card class="single-stats-box tagus-card mb-25">
+      <div class="d-flex align-items-center justify-content-space-between">
+        <h3>{{ nearLowStockCount }}</h3>
+        <div class="icon">
+          <i class="ri-shape-2-line"></i>
+        </div>
+      </div>
+      <h4 class="fw-semibold">Nearing Low Stock Item Count</h4>
+    </mat-card>
+  </div>
+  <div class="col">
+    <mat-card class="single-stats-box tagus-card mb-25">
+      <div class="d-flex align-items-center justify-content-space-between">
+        <h3>{{ damageStockCount }}</h3>
+        <div class="icon">
+          <i class="ri-shape-2-line"></i>
+        </div>
+      </div>
+      <h4 class="fw-semibold">Damage Stock & Valuation</h4>
+    </mat-card>
+  </div>
+  <div class="col">
+    <mat-card class="single-stats-box tagus-card mb-25">
+      <div class="d-flex align-items-center justify-content-space-between">
+        <h3>₹ {{ outwardStockValue }}</h3>
+        <div class="icon">
+          <i class="ri-shape-2-line"></i>
+        </div>
+      </div>
+      <h4 class="fw-semibold">Outward Stock Value</h4>
+    </mat-card>
+  </div>
+</div>

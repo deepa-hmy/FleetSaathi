@@ -1,0 +1,96 @@
+import {
+  Component,
+  ElementRef,
+  Inject,
+  OnInit,
+  ViewChild
+} from '@angular/core';
+import { VehicleTypeMaster } from '../../shared/interfaces/vehicle-type-master';
+
+@Component({
+  selector: 'app-vehicle-type-master',
+  templateUrl: './vehicle-type-master.component.html',
+  styleUrls: ['./vehicle-type-master.component.scss'],
+})
+export class VehicleTypeMasterComponent{
+ 
+
+}
+
+const ELEMENT_DATA: VehicleTypeMaster[] = [
+  {
+    categoryId: 'Sedan',
+    makeId: 'Toyota',
+    modelId: 'Camry',
+    description: 'Mid-size family car',
+    bodyTypeId: 'Sedan',
+    engineTypeId: 'Inline-4',
+    fuelTypeId: 'Petrol',
+    fuelCapacity: 60,
+    transmissionTypeId: 'Automatic',
+    average: 12.5,
+    emissionStandardId: 'Euro 6',
+    seatingCapacity: 5,
+    loadingCapacity: null,
+    loadingCapacityUnit: 'kg',
+    length: 4860,
+    lengthUnit: 'mm',
+    width: 1840,
+    widthUnit: 'mm',
+    height: 1445,
+    heightUnit: 'mm',
+    axleConfiguration: '2WD',
+    spareCount: 1,
+    status  : "Active"
+  },
+  {
+    categoryId: 'SUV',
+    makeId: 'Ford',
+    modelId: 'Explorer',
+    description: 'Full-size SUV',
+    bodyTypeId: 'SUV',
+    engineTypeId: 'V6',
+    fuelTypeId: 'Petrol',
+    fuelCapacity: 70,
+    transmissionTypeId: 'Automatic',
+    average: 10.8,
+    emissionStandardId: 'Euro 6',
+    seatingCapacity: 7,
+    loadingCapacity: 2500,
+    loadingCapacityUnit: 'kg',
+    length: 5015,
+    lengthUnit: 'mm',
+    width: 2004,
+    widthUnit: 'mm',
+    height: 1782,
+    heightUnit: 'mm',
+    axleConfiguration: '4WD',
+    spareCount: 1,
+    status  : "Active",
+  },
+  {
+    categoryId: 'Hatchback',
+    makeId: 'Volkswagen',
+    modelId: 'Golf',
+    description: 'Compact car',
+    bodyTypeId: 'Hatchback',
+    engineTypeId: 'Inline-4',
+    fuelTypeId: 'Petrol',
+    fuelCapacity: 50,
+    transmissionTypeId: 'Manual',
+    average: 15.2,
+    emissionStandardId: 'Euro 5',
+    seatingCapacity: 5,
+    loadingCapacity: null,
+    loadingCapacityUnit: 'kg',
+    length: 4255,
+    lengthUnit: 'mm',
+    width: 1799,
+    widthUnit: 'mm',
+    height: 1452,
+    heightUnit: 'mm',
+    axleConfiguration: '2WD',
+    spareCount: 1,
+    status  : "Active",
+  },
+];

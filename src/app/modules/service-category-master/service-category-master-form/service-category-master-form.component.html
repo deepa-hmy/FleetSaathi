@@ -1,0 +1,141 @@
+<div class="create-dialog-box scrollable-dialog">
+  <div class="title d-flex align-items-center justify-content-space-between">
+    <h4 class="mb-0" *ngIf="action === 'create'">
+      New Service Category Master
+    </h4>
+    <h4 class="mb-0" *ngIf="action === 'view' || action === 'edit'">
+      Service Category Master
+    </h4>
+    <button matToolTip="ActivityLog" mat-fab *ngIf="action === 'view' || action === 'edit'"
+      (click)="OpenActivityLog('200ms','100ms','docId','serviceCategory')">
+      <i class="flaticon-search"></i>
+    </button>
+    <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+      <i class="flaticon-close"></i>
+    </button>
+  </div>
+  <form *ngIf="!showLoader; else loader" [formGroup]="categoryMasterForm" (ngSubmit)="submitForm()">
+    <div class="row">
+      <!-- <div class="col-lg-12 col-md-12 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">category</span></i>
+            <mat-label>Category name<span>*</span></mat-label>
+            <input
+              matInput
+              #firstInput
+              oninput="let p=this.selectionStart;this.value=this.value.toUpperCase();this.setSelectionRange(p, p);"
+              placeholder="Enter category name"
+              formControlName="categoryName" />
+            <mat-error
+              *ngIf="
+                this.categoryMasterForm
+                  .get('categoryName')
+                  ?.hasError('required') &&
+                this.categoryMasterForm.get('categoryName')?.touched
+              ">
+              {{ 'Category name is required' }}</mat-error
+            >
+            <mat-error
+              *ngIf="
+                categoryMasterForm.get('categoryName')?.hasError('maxlength')
+              ">
+              {{ 'Maximum character limit (50) exceeded' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div> -->
+      <div class="col-lg-12 col-md-12 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Category name <span class="text-red">*</span> </label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">category</span></i>
+            <input placeholder="Enter Category name" (blur)="validateMaintenanceCatMaster()" #firstInput type="text"
+              formControlName="categoryName">
+          </div>
+          <div
+            *ngIf="categoryMasterForm.controls['categoryName'].hasError('required') && categoryMasterForm.controls['categoryName'].touched">
+            <span class="text-red">Category name is required</span>
+          </div>
+          <div *ngIf="categoryMasterForm.controls['categoryName'].hasError('maxlength')">
+            <span class="text-red">Maximum character limit (50) exceeded</span>
+          </div>
+        </div>
+      </div>
+      <!-- 
+      <div class="col-lg-12 col-md-12 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">edit</span></i>
+            <mat-label>Category description</mat-label>
+            <textarea
+              matInput
+              placeholder="Enter category description"
+              formControlName="description"></textarea>
+            <mat-error
+              *ngIf="
+                categoryMasterForm.get('description')?.hasError('maxlength')
+              ">
+              {{ 'Maximum character limit (200) exceeded' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div> -->
+
+      <div class="col-lg-12 col-md-12 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Category description</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">description</span></i>
+            <textarea class="address-area" placeholder="Enter category description" formControlName="description"
+              type="text"></textarea>
+          </div>
+          <div *ngIf="categoryMasterForm.controls['description'].hasError('maxlength')">
+            <span class="text-red">Maximum character limit (200) exceeded</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-2 col-md-2 col-sm-2">
+        <label class="mx-1" for="faults">Faults</label>
+        <input #faults type="checkbox" name="faults" id="faults">
+      </div>
+
+      <div class="col-lg-2 col-md-2 col-sm-2">
+        <label class="mx-1" for="service">Service</label>
+        <input #service type="checkbox" name="service" id="service">
+      </div>
+
+      <div class="col-lg-3 col-md-3 col-sm-3">
+        <label class="mx-1" for="inspection">Inspection</label>
+        <input #inspection type="checkbox" name="inspection" id="inspection">
+      </div>
+
+      <div class="col-lg-12 col-md-12 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-label>Status: </mat-label>
+          <mat-radio-group aria-label="Select an option" formControlName="status">
+            <mat-radio-button value="Active">Active</mat-radio-button>
+            <mat-radio-button value="Inactive">Inactive</mat-radio-button>
+          </mat-radio-group>
+        </div>
+      </div>
+    </div>
+
+    <div class="text-end">
+      <button type="button" class="gray" (click)="close()">
+        <i class="ri-close-fill"></i> Cancel
+      </button>
+      <button type="submit" *ngIf="action === 'create' && categoryMasterForm.valid">
+        <i class="ri-add-fill"></i> Create
+      </button>
+      <button type="submit" [disabled]="!categoryMasterForm.valid"
+        *ngIf="action === 'edit' && categoryMasterForm.valid">
+        <i class="ri-edit-fill"></i> Update
+      </button>
+    </div>
+  </form>
+  <ng-template #loader>
+    <div>Loading...</div>
+  </ng-template>
+</div>

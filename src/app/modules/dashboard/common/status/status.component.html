@@ -1,0 +1,11 @@
+<mat-card class="mb-25 tagus-card tasks-performance-box h-350px">
+  <mat-card-header class="border-bottom">
+    <h5 class="mb-0">{{ dashboard }} - Status</h5>
+  </mat-card-header>
+  <mat-card-content>
+    <div class="chart tasksPerformanceChart">
+      <apx-chart [series]="chartOptions.series!" [chart]="chartOptions.chart!" [plotOptions]="chartOptions.plotOptions!"
+        [labels]="chartOptions.labels!" [legend]="chartOptions.legend!" [colors]="chartOptions.colors!"></apx-chart>
+    </div>
+  </mat-card-content>
+</mat-card>

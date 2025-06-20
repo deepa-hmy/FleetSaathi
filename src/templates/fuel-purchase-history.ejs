@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title><%= data.header %></title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.9.4/Chart.js"></script>
+
+    <style>
+      body {
+        font-family: sans-serif;
+        padding: 20px;
+      }
+      table {
+        width: 90vw;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        border: 1px solid #ddd;
+        padding: 8px;
+        text-align: left;
+      }
+      th {
+        background-color: #f2f2f2;
+      }
+      .inactive {
+        background-color: #ffdddd;
+      }
+      .active {
+        background-color: #ddffdd;
+      }
+      #pieChart {
+        height: 200px !important;
+        width: 300px !important;
+        display: block;
+        margin: auto;
+      }
+      #barChart {
+        height: 400px !important;
+        width: 400px !important;
+        display: block;
+        margin: auto;
+      }
+    </style>
+    <!-- <script src="https://cdn.jsdelivr.net/npm/chart.js"></script> -->
+    <% function formatCurrencyToDisplay(amount) { const numberAmount =
+    parseFloat(amount); if (isNaN(numberAmount)) { return "Invalid amount"; }
+    return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR",
+    minimumFractionDigits: 2, maximumFractionDigits: 2, }).format(numberAmount);
+    } %>
+  </head>
+  <body>
+    <div style="text-align: right;">
+      <div style="margin-bottom: 10px;">Generated On: <%= new Date().toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' }).replace(/\//g, '-') %></div>
+      <div>Report Period: <%= data.duration.startDate %> - <%= data.duration.endDate %></div>
+    </div>
+    <% for (let i = 0; i < data.counts.length; i++) { %>
+    <div style="display: flex; justify-content: center; margin: 50px 0 0 0;"><h2><%= data.counts[i] %></h2></div>
+    <h4 style="padding-top: 0; margin-top: 0;">Overview</h4>
+    <ul>
+      <li>
+        Total Fuel Purchased: 
+        <strong><%= data.data.overview[i]?.totalQuantity %></strong>
+      </li>
+      <li>
+        Total Cost:
+        <strong><%= formatCurrencyToDisplay(data.data.overview[i]?.totalCost) %></strong>
+      </li>
+      <li>
+        Vehicle Count:
+        <strong><%= data.data.overview[i]?.vehicleCount %></strong>
+      </li>
+      <li>
+        Driver Count:
+        <strong
+          ><%= data.data.overview[i]?.driverCount %></strong
+        >
+      </li>
+    </ul>
+    <h4>Fuel Purchase List</h4>
+    <table border="1">
+      <thead>
+        <tr>
+          <th style="text-align: center">Date</th>
+          <th style="text-align: center">Vehicle</th>
+          <th style="text-align: center">Driver</th>
+          <th style="text-align: center" style="width: 50px;">Quantity</th>
+          <th style="text-align: center">Cost per rate</th>
+          <th style="text-align: center">Total Cost</th>
+          <th style="text-align: center">Supplier</th>
+          <th style="text-align: center">Location</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% data.data.fuelBreakdown[i]?.forEach(activity => { %>
+        <tr>
+          <td>
+            <% const date = new Date(activity.date);
+            const day = `0${date.getDate()}`.slice(-2);
+            const month = `0${date.getMonth() + 1}`.slice(-2);
+            const formattedDate = `${day}-${month}-${date.getFullYear()}`;
+            %>
+            <%= formattedDate %>
+          </td>
+          <td><%= activity.vehicle %></td>
+          <td><%= activity.driver %></td>
+          <td style="text-align: right"><%= activity.quantity %></td>
+          <td style="text-align: right"><%= activity.costPerLiter %></td>
+          <td style="text-align: right"><%= formatCurrencyToDisplay(activity.totalCost) %></td>
+          <td><%= activity.supplier %></td>
+          <td><%= activity.location %></td>
+        </tr>
+        <% }); %>
+      </tbody>
+    </table>
+    <h4 style="padding-top: 20px">Vehicle wise breakdown</h4>
+    <table border="1">
+      <thead>
+        <tr>
+          <th style="text-align: center">Vehicle ID/Plate</th>
+          <th style="text-align: center">Total Quantity</th>
+          <th style="text-align: center">Total Cost</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% data.data.vehicleBreakdown[i]?.forEach(activity => { %>
+        <tr>
+          <td style="text-align: center"><%= activity.numberPlate %></td>
+          <td style="text-align: right"><%= activity.totalFuelConsumped %></td> 
+          <td style="text-align: right">
+            <%= formatCurrencyToDisplay(activity.totalCost) %>
+          </td>
+        </tr>
+        <% }); %>
+      </tbody>
+    </table>
+    <h4 style="padding-top: 20px">Driver-wise Breakdown</h4>
+    <table border="1">
+      <thead>
+        <tr>
+          <th style="text-align: center">Driver Name</th>
+          <th style="text-align: center">Total Quantity</th>
+          <th style="text-align: center">Total Cost</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% data.data.driverBreakdown[i]?.forEach(activity => { %>
+        <tr>
+          <td style="text-align: center"><%= activity.name %></td>
+          <td style="text-align: right"><%= activity.totalFuelConsumped %></td>
+          <td style="text-align: right">
+            <%= formatCurrencyToDisplay(activity.totalCost) %>
+          </td>
+        </tr>
+        <% }); %>
+      </tbody>
+    </table>
+    <% } %>
+  </body>
+</html>

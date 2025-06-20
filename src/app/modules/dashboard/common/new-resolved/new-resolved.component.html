@@ -1,0 +1,90 @@
+<mat-card class="mb-25 tagus-card tickets-status-box">
+  <mat-card-header class="border-bottom">
+    <h5 class="mb-0">
+      {{
+        dashboard === 'service'
+          ? 'Completed/Pending Services'
+          : 'New/Solved Faults'
+      }}
+    </h5>
+    <!-- <button
+      type="button"
+      mat-button
+      class="position-relative btn bg-transparent border-none"
+      [matMenuTriggerFor]="monthMenu">
+      {{ buttonText }}
+    </button>
+    <mat-menu #monthMenu="matMenu" class="monthMenu" xPosition="before">
+      <button
+        mat-menu-item
+        type="button"
+        class="bg-transparent border-none"
+        (click)="onMenuSelect('thisYear')">
+        This Year
+      </button>
+      <button
+        mat-menu-item
+        type="button"
+        class="bg-transparent border-none"
+        (click)="onMenuSelect('thisMonth')">
+        This Month
+      </button>
+      <button
+        mat-menu-item
+        type="button"
+        class="bg-transparent border-none"
+        (click)="onMenuSelect('thisWeek')">
+        This Week
+      </button>
+    </mat-menu> -->
+  </mat-card-header>
+  <mat-card-content>
+    <div class="row align-items-center">
+      <div class="col-lg-8">
+        <div class="chart ticketsStatusChart">
+          <apx-chart
+            [series]="chartOptions.series!"
+            [chart]="chartOptions.chart!"
+            [dataLabels]="chartOptions.dataLabels!"
+            [stroke]="chartOptions.stroke!"
+            [colors]="chartOptions.colors!"
+            [title]="chartOptions.title!"
+            [grid]="chartOptions.grid!"
+            [tooltip]="chartOptions.tooltip!"
+            [plotOptions]="chartOptions.plotOptions!"
+            [yaxis]="chartOptions.yaxis!"
+            [legend]="chartOptions.legend!"
+            [xaxis]="chartOptions.xaxis!"></apx-chart>
+        </div>
+      </div>
+      <div class="col-lg-4">
+        <div class="box">
+          <div class="d-flex align-items-center justify-content-space-between">
+            <span class="gray-color">
+              {{
+                dashboard === 'service' ? 'Completed Services' : 'New Issues'
+              }}
+            </span>
+          </div>
+          <h4 class="fw-semibold">{{ totalNewCount }}</h4>
+          <mat-progress-bar
+            mode="determinate"
+            value="{{ totalNewCount }}"></mat-progress-bar>
+        </div>
+        <div class="box">
+          <div class="d-flex align-items-center justify-content-space-between">
+            <span class="gray-color">
+              {{
+                dashboard === 'service' ? 'Pending Services' : 'Closed Issues'
+              }}
+            </span>
+          </div>
+          <h4 class="fw-semibold">{{ -totalClosedCount }}</h4>
+          <mat-progress-bar
+            mode="determinate"
+            value="{{ -totalClosedCount }}"></mat-progress-bar>
+        </div>
+      </div>
+    </div>
+  </mat-card-content>
+</mat-card>

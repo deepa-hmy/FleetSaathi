@@ -1,0 +1,156 @@
+<div class="breadcrumb-card mb-25 d-md-flex align-items-center justify-content-space-between">
+  <h5 class="mb-0">Notification Settings</h5>
+  <ol class="breadcrumb mb-0 ps-0">
+    <li class="breadcrumb-item">
+      <a routerLink="/">
+        <i class="ri-home-8-line"></i>
+        Notification
+      </a>
+    </li>
+    <li class="breadcrumb-item fw-semibold">Settings</li>
+  </ol>
+</div>
+
+<mat-card class="mb-25 tagus-card" [class.component-dark-theme]="themeService.isDark()">
+  <mat-card-content>
+    <div class="d-flex justify-content-space-between">
+      <div class="mb-15">
+        <mat-radio-group [(ngModel)]="selectedUserType" name="userType" (ngModelChange)="updateValueForDropDown()" [disabled]="!accessRoles?.all && !accessRoles?.canEdit">
+          <mat-radio-button value="user">User</mat-radio-button>
+          <mat-radio-button value="role">Role</mat-radio-button>
+        </mat-radio-group>
+        </div>
+      <div class="d-flex">
+        <button mat-flat-button class="tagus" (click)="updateNotifications()" [disabled]="!accessRoles?.all && !accessRoles?.canEdit">Update</button>
+      </div>
+    </div>
+    <div class="col-lg-4 col-md-4 col-sm-4">
+      <div class="tagus-form-group without-icon">
+        <label class="d-block mb-12 fw-semibold gray-color">User/Role</label>
+        <mat-form-field appearance="fill">
+          <mat-label>Select User/Role</mat-label>
+          <mat-select name="user" *ngIf="selectedUserType === 'user'" [(ngModel)]="selectedUser" (ngModelChange)="updateNotificationGrid()" [disabled]="!accessRoles?.all && !accessRoles?.canEdit">
+            <mat-select-trigger *ngIf="selectedUser" class="center-align">
+              <img [src]="selectedUser.userImage" class="rounded-circle" width="30" alt="user" />
+              <span>{{ selectedUser.userName }}</span>
+            </mat-select-trigger>
+            <mat-option *ngFor="let dashboardUser of userDropDown" [value]="dashboardUser">
+              <div class="user-select-container">
+                <img [src]="dashboardUser.userImage" class="rounded-circle" width="30" alt="user" />
+                <span>{{ dashboardUser.userName }}</span>
+              </div>
+            </mat-option>
+          </mat-select>
+          <mat-select name="Role" *ngIf="selectedUserType === 'role'" [(ngModel)]="selectedRole" (ngModelChange)="updateNotificationGrid()" [disabled]="!accessRoles?.all && !accessRoles?.canEdit">
+            <mat-select-trigger *ngIf="selectedRole" class="center-align">
+              <img [src]="selectedRole.roleIcon" class="rounded-circle" width="30" alt="user" />
+              <span>{{ selectedRole.roleName }}</span>
+            </mat-select-trigger>
+            <mat-option *ngFor="let dashboardRole of roleDropDown" [value]="dashboardRole">
+              <div class="user-select-container">
+                <img [src]="dashboardRole.roleIcon" class="rounded-circle" width="30" alt="user" />
+                <span>{{ dashboardRole.roleName }}</span>
+              </div>
+            </mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+    </div>
+    <div class="mat-elevation-z8 tagus-mat-table">
+      <table mat-table [dataSource]="dataSource" matSort (matSortChange)="announceSortChange($event)"
+        multiTemplateDataRows>
+        <ng-container *ngFor="let column of columnConfigs">
+          <ng-container [matColumnDef]="column.columnDef" *ngIf="column.columnDef === 'isExpanded'">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header></th>
+            <td mat-cell *matCellDef="let element" [width]="column.width">
+              <button mat-icon-button (click)="toggleChildren(element)"
+                *ngIf="element.moduleId === undefined && !element.isHeaderRow">
+                <i class="flaticon-chevron" *ngIf="!element.isExpanded"></i>
+                <i class="flaticon-chevron-2" *ngIf="element.isExpanded"></i>
+              </button>
+            </td>
+          </ng-container>
+
+          <ng-container [matColumnDef]="column.columnDef" *ngIf="column.columnDef === 'name'">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Name</th>
+            <td mat-cell *matCellDef="let element" [width]="column.width">
+              <a color="primary" class="cursor-pointer font-weight-700" *ngIf="element.moduleId !== undefined && !element.isHeaderRow">
+                <span (click)="openNotificationPreviewPane(element)">{{ element.name }}</span>
+              </a>
+              <a color="primary" class="cursor-pointer font-weight-900" *ngIf="element.moduleId == undefined && !element.isHeaderRow">
+                <span>{{ element.name }}</span>
+              </a>
+              <!-- <button mat-icon-button (click)="AddNotification(element)"
+                *ngIf="element.moduleId === undefined && !element.isHeaderRow">
+                <i class="ri-add-line"></i>
+              </button> -->
+            </td>
+          </ng-container>
+
+          <ng-container [matColumnDef]="column.columnDef" *ngIf="column.columnDef === 'recipient'">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header></th>
+            <td mat-cell *matCellDef="let element" [width]="column.width">
+              <button mat-icon-button (click)="openNotificationRecipientPreviewPane(element)"
+                *ngIf="element.moduleId == undefined && !element.isHeaderRow" [disabled]="!accessRoles?.all && !accessRoles?.canEdit">
+                <i class="flaticon-user-1"></i>
+              </button>
+            </td>
+          </ng-container>
+
+          <ng-container [matColumnDef]="column.columnDef" *ngIf="column.columnDef === 'dashboard'">
+            <th mat-header-cell *matHeaderCellDef class="text-align-start">Dashboard</th>
+            <td mat-cell *matCellDef="let row" [width]="column.width">
+              <mat-checkbox (change)="setPermissionForParentChild(row, notificationType.DashBoard, !row.dashboard)"
+                [checked]="row.dashboard" *ngIf="!row.isHeaderRow" [disabled]="!accessRoles?.all && !accessRoles?.canEdit"></mat-checkbox>
+              <mat-checkbox (change)="setPermissionForAllNotification(!allDashboard, notificationType.AllDashBoard)"
+                [checked]="allDashboard" *ngIf="row.isHeaderRow" [disabled]="!accessRoles?.all && !accessRoles?.canEdit"></mat-checkbox>
+            </td>
+          </ng-container>
+
+          <ng-container [matColumnDef]="column.columnDef" *ngIf="column.columnDef === 'email'">
+            <th mat-header-cell *matHeaderCellDef class="text-align-start">Email</th>
+            <td mat-cell *matCellDef="let row" [width]="column.width">
+              <mat-checkbox (change)="setPermissionForParentChild(row, notificationType.Email, !row.email)"
+                [checked]="row.email" *ngIf="!row.isHeaderRow" [disabled]="!accessRoles?.all && !accessRoles?.canEdit"></mat-checkbox>
+              <mat-checkbox (change)="setPermissionForAllNotification(!allEmail, notificationType.AllEmail)"
+                [checked]="allEmail" *ngIf="row.isHeaderRow" [disabled]="!accessRoles?.all && !accessRoles?.canEdit"></mat-checkbox>
+            </td>
+          </ng-container>
+
+          <ng-container [matColumnDef]="column.columnDef" *ngIf="column.columnDef === 'sms'">
+            <th mat-header-cell *matHeaderCellDef class="text-align-start">
+              <p>
+                <span>SMS<br /><span><a color="primary" (click)="openNotificationUsagePreviewPane('SMS')"
+                      class="cursor-pointer font-weight-900">Check Usage</a></span></span>
+              </p>
+            </th>
+            <td mat-cell *matCellDef="let row" [width]="column.width">
+              <mat-checkbox (change)="setPermissionForParentChild(row, notificationType.SMS, !row.sms)"
+                [checked]="row.sms" *ngIf="!row.isHeaderRow" [disabled]="!accessRoles?.all && !accessRoles?.canEdit"></mat-checkbox>
+              <mat-checkbox (change)="setPermissionForAllNotification(!allSMS, notificationType.AllSMS)"
+                [checked]="allSMS" *ngIf="row.isHeaderRow" [disabled]="!accessRoles?.all && !accessRoles?.canEdit"></mat-checkbox>
+            </td>
+          </ng-container>
+
+          <ng-container [matColumnDef]="column.columnDef" *ngIf="column.columnDef === 'whatsApp'">
+            <th mat-header-cell *matHeaderCellDef class="text-align-start">
+              <p>
+                <span>WhatsApp<br /><span><a color="primary" (click)="openNotificationUsagePreviewPane('WhatsApp')"
+                      class="cursor-pointer font-weight-900">Check Usage</a></span></span>
+              </p>
+            </th>
+            <td mat-cell *matCellDef="let row" [width]="column.width">
+              <mat-checkbox (change)="setPermissionForParentChild(row, notificationType.WhatsApp,!row.whatsApp)"
+                [checked]="row.whatsApp" *ngIf="!row.isHeaderRow" [disabled]="!accessRoles?.all && !accessRoles?.canEdit"></mat-checkbox>
+              <mat-checkbox (change)="setPermissionForAllNotification(!allWhatsApp, notificationType.AllWhatsApp)"
+                [checked]="allWhatsApp" *ngIf="row.isHeaderRow" [disabled]="!accessRoles?.all && !accessRoles?.canEdit"></mat-checkbox>
+            </td>
+          </ng-container>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+        <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+      </table>
+    </div>
+  </mat-card-content>
+</mat-card>

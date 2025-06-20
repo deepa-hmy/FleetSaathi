@@ -1,0 +1,1201 @@
+<div class="create-dialog-box scrollable-dialog">
+  <div class="title d-flex align-items-center justify-content-space-between">
+    <h4 class="mb-0" *ngIf="action === 'create'">New Charging Entry</h4>
+    <h4 class="mb-0" *ngIf="action === 'edit'">Edit Charging Entry</h4>
+    <h4 class="mb-0" *ngIf="action === 'view'">View Charging Entry</h4>
+    <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+      <i class="flaticon-close"></i>
+    </button>
+  </div>
+  <form *ngIf="!showLoader; else loader" [formGroup]="fuelEntryForm" (ngSubmit)="submitForm()">
+    <div class="row" *ngIf="action !== 'edit'">
+      <div class="col-lg-12 col-md-12 col-sm-1 text-center" style="padding-bottom: 25px">
+        <div class="tagus-form-group">
+          <mat-radio-group aria-label="Select an option" formControlName="formType"
+            [disabled]="action === 'edit' || action === 'view'" (change)="changeFormType($event)">
+            <mat-radio-button value="chargingStation">By Charging Station</mat-radio-button>
+            <mat-radio-button value="vehicle">By Vehicle</mat-radio-button>
+          </mat-radio-group>
+        </div>
+      </div>
+    </div>
+    <div class="row" *ngIf="fuelEntryForm.get('formType')?.value">
+      <div class="col-lg-4 col-md-4 col-sm-1" *ngIf="fuelEntryForm.get('formType')?.value === 'chargingStation'">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Charing station<span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">tire_repair</span></i>
+            <input #firstInput type="text" placeholder="Select charging station" matInput
+              formControlName="chargingStationValue" #autoInput1 (focus)="selectAllText('autoInput1')"
+              [matAutocomplete]="auto1" />
+            <mat-autocomplete #auto1="matAutocomplete" (optionSelected)="onOptionSelected($event)">
+              <mat-option *ngFor="let option of vendorData" [value]="option?.vendorName">
+                {{ option?.vendorName }}
+              </mat-option>
+            </mat-autocomplete>
+          </div>
+          <div *ngIf="
+              fuelEntryForm.controls['chargingStationValue'].hasError(
+                'required'
+              ) && fuelEntryForm.controls['chargingStationValue'].touched
+            ">
+            <span class="text-red">Charging station is required</span>
+          </div>
+          <div *ngIf="
+              fuelEntryForm.controls['chargingStationValue']?.hasError(
+                'invalidIssueType'
+              ) &&
+              fuelEntryForm.controls['chargingStationValue'].value !==
+                fuelEntryForm.controls['chargingStationValue'].value
+            ">
+            <span class="text-red">Invalid charging station. Please choose from the options.</span>
+          </div>
+        </div>
+        <!-- <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">tire_repair</span></i>
+            <mat-label>Select charing station</mat-label>
+            <input
+              #firstInput
+              type="text"
+              placeholder="Select charging station"
+              matInput
+              formControlName="chargingStationValue"
+              #autoInput1
+              (focus)="selectAllText('autoInput1')"
+              [matAutocomplete]="auto1" />
+            <mat-autocomplete
+              #auto1="matAutocomplete"
+              (optionSelected)="onOptionSelected($event)">
+              <mat-option
+                *ngFor="let option of vendorData"
+                [value]="option?.vendorName">
+                {{ option?.vendorName }}
+              </mat-option>
+            </mat-autocomplete>
+            <mat-error
+              *ngIf="
+                fuelEntryForm
+                  .get('chargingStationValue')
+                  ?.hasError('required') &&
+                fuelEntryForm.get('chargingStationValue')?.touched
+              ">
+              {{ 'Charging station is required' }}</mat-error
+            >
+            <mat-error
+              *ngIf="
+                fuelEntryForm
+                  .get('chargingStationValue')
+                  ?.hasError('invalidIssueType') &&
+                fuelEntryForm.get('chargingStationValue')?.value
+              ">
+              {{ 'Invalid charging station. Please choose from the options.' }}
+            </mat-error>
+          </mat-form-field>
+        </div> -->
+      </div>
+      <div class="col-lg-4 col-md-4 col-sm-1" *ngIf="fuelEntryForm.get('formType')?.value === 'vehicle'">
+        <!-- <div
+          class="tagus-form-group"
+         >
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">search</span></i>
+            <mat-label>Search vehicle</mat-label>
+            <input
+              (keyup)="applyFilter($event, 'filterValue1')"
+              matInput
+              #firstInput
+              #filterValue1
+              (focus)="onInputFocus('filterValue1')"
+              (blur)="onInputBlur('filterValue1')"
+              placeholder="Search vehicle" />
+          </mat-form-field>
+        </div> -->
+        <!-- <div
+          class="form-field-wrap"
+          *ngIf="
+            selectedVehicle === undefined || selectedVehicle === 'undefined'
+          ">
+          <label class="employe-label" for=""
+            >Search vehicle<span class="text-red">*</span></label
+          >
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">search</span></i>
+            <input
+              (keyup)="applyFilter($event, 'filterValue1')"
+              #firstInput
+              type="text"
+              placeholder="Select vehicle"
+              matInput
+              #filterValue1
+              formControlName="vehicleValue"
+              (focus)="onInputFocus('filterValue1')"
+              (blur)="onInputBlur('filterValue1')" />
+          </div>
+        </div>
+        <mat-card
+          class="mb-25 tagus-card"
+          *ngIf="
+            selectedVehicle === undefined || selectedVehicle === 'undefined'
+          ">
+          <mat-card-content>
+            <div class="best-selling-products-table table-responsive">
+              <table class="table">
+                <tbody>
+                  <tr *ngFor="let element of tempVehicleList" class="clickable">
+                    <td (click)="selectVehicle(element)">
+                      <a
+                        class="d-flex align-items-center main-color product-info">
+                        <img
+                          src="{{
+                            element.vehicleImg
+                              ? element.vehicleImg
+                              : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'
+                          }}"
+                          alt="vehicle" />
+                        <div class="title">
+                          <span>{{ element.numberPlate }}</span>
+                          {{ element.yearOfManufacture }} - {{ element.make }} -
+                          {{ element.model }}
+                        </div>
+                      </a>
+                    </td>
+                    <td (click)="selectVehicle(element)">Sudan</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </mat-card-content>
+        </mat-card>
+        <mat-card
+          class="mb-25 tagus-card"
+          *ngIf="
+            selectedVehicle !== undefined && selectedVehicle !== 'undefined'
+          ">
+          <mat-card-content>
+            <div class="best-selling-products-table table-responsive">
+              <table class="table">
+                <tbody>
+                  <tr class="">
+                    <td>
+                      <a
+                        class="d-flex align-items-center main-color product-info img-icon">
+                        <img
+                          src="{{
+                            selectedVehicle?.vehicleImg
+                              ? selectedVehicle?.vehicleImg
+                              : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'
+                          }}"
+                          alt="product" />
+                        <div class="title option-list">
+                          <span>{{ selectedVehicle?.numberPlate }}</span>
+                          <p class="text-size">
+                            {{ selectedVehicle?.yearOfManufacture }} -
+                            {{ selectedVehicle?.make }} -
+                            {{ selectedVehicle?.model }}
+                          </p>
+                        </div>
+                      </a>
+                    </td>
+                    <td>Sudan</td>
+                    <td>
+                      <div class="action-icons" *ngIf="action !== 'view'">
+                        <i
+                          class="ri-close-fill"
+                          (click)="deSelectVehicle(selectedVehicle)"></i>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </mat-card-content>
+        </mat-card> -->
+        <app-vehicle-card [action]="action" [selectedVehicle]="selectedVehicle" [vehicleList]="vehicleList"
+          (vehicleSelected)="selectVehicle($event)" (vehicleDeselected)="deSelectVehicle($event)"
+          (filterApplied)="onFilterApplied($event)" (inputFocus)="onInputFocus($event)"
+          (inputBlur)="onInputBlur($event)">
+        </app-vehicle-card>
+      </div>
+      <div class="col-lg-8">
+        <div class="row">
+          <div class="col-lg-6 col-md-6 col-sm-1">
+            <div class="refrence-group text-center">
+              <label class="employe-label" for="">Reference Number</label>
+              <div class="refrenceId">
+                <p class="bolder fs-5 text-center">
+                  {{
+                  fuelEntryForm.controls['referenceNumber'].value
+                  ? fuelEntryForm.controls['referenceNumber'].value
+                  : '-'
+                  }}
+                </p>
+              </div>
+            </div>
+            <!-- <div class="tagus-form-group">
+              <mat-form-field appearance="fill">
+                <i><span class="material-symbols-outlined">123</span></i>
+                <mat-label>Enter reference number<span>*</span></mat-label>
+                <input
+                  matInput
+                  placeholder="Enter reference number"
+                  formControlName="referenceNumber" />
+                <mat-error
+                  *ngIf="
+                    this.fuelEntryForm
+                      .get('referenceNumber')
+                      ?.hasError('required') &&
+                    this.fuelEntryForm.get('referenceNumber')?.touched
+                  ">
+                  {{ 'Reference number is required' }}</mat-error
+                >
+                <mat-error
+                  *ngIf="
+                    fuelEntryForm.get('referenceNumber')?.hasError('maxlength')
+                  ">
+                  {{ 'Maximum character limit (50) exceeded' }}</mat-error
+                >
+              </mat-form-field>
+            </div> -->
+          </div>
+          <div class="col-lg-6 col-md-6 col-sm-1">
+            <!-- <div class="tagus-form-group">
+              <mat-form-field appearance="fill">
+                <i><span class="material-symbols-outlined">date_range</span></i>
+                <mat-label>Reference date </mat-label>
+                <input
+                  matInput
+                  required
+                  formControlName="referenceDate"
+                  placeholder="Select or Enter Reference Date"
+                  (focus)="dp.open()"
+                  [matDatepicker]="dp" />
+                <mat-datepicker-toggle
+                  matSuffix
+                  [for]="dp"></mat-datepicker-toggle>
+                <mat-datepicker
+                  #dp
+                  panelClass="example-month-picker">
+                </mat-datepicker>
+                <mat-hint class="mat-hint">Ex. DD/MM/YYYY</mat-hint>
+                <mat-error
+                  *ngIf="
+                    fuelEntryForm.get('referenceDate')?.hasError('required') &&
+                    fuelEntryForm.get('referenceDate')?.touched
+                  ">
+                  {{ 'Reference date is required' }}</mat-error
+                >
+                <mat-error
+                  *ngIf="
+                    fuelEntryForm
+                      .get('referenceDate')
+                      ?.hasError('invalidDate') &&
+                    fuelEntryForm.get('referenceDate')?.touched
+                  ">
+                  {{ 'Reference date is invalid' }}</mat-error
+                >
+              </mat-form-field>
+            </div> -->
+            <div class="form-field-wrap">
+              <label class="employe-label" for="">Reference date<span class="text-red">*</span></label>
+              <div class="input-control">
+                <i><span class="material-symbols-outlined">date_range</span></i>
+                <input formControlName="referenceDate" [matDatepicker]="dp" placeholder="dd/mm/yyyy"
+                  (click)="dp.open()" />
+                <mat-datepicker #dp panelClass="example-month-picker"></mat-datepicker>
+              </div>
+              <div *ngIf="
+                  fuelEntryForm.get('referenceDate')?.hasError('required') &&
+                  fuelEntryForm.get('referenceDate')?.touched
+                ">
+                <span class="text-red">Reference date is required</span>
+              </div>
+              <div *ngIf="
+                  fuelEntryForm.get('referenceDate')?.hasError('invalidDate') &&
+                  fuelEntryForm.get('referenceDate')?.touched
+                ">
+                <span class="text-red">Reference date is invalid</span>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-6 col-md-6 col-sm-1" *ngIf="fuelEntryForm.get('formType')?.value === 'vehicle'">
+            <!-- <div class="tagus-form-group">
+              <mat-form-field appearance="fill">
+                <i><span class="material-symbols-outlined">ev_station</span></i>
+                <mat-label>Driver name</mat-label>
+                <mat-select formControlName="driverValue" required multiple>
+                  <mat-option
+                    *ngFor="let element of driverList"
+                    [value]="element?.['name']">
+                    {{ element?.['name'] }}
+                  </mat-option>
+                </mat-select>
+                <mat-error
+                  *ngIf="
+                    awaitingPartForm.get('partName')?.hasError('required') &&
+                    awaitingPartForm.get('partName')?.touched
+                  ">
+                  {{ 'Part name is required' }}</mat-error
+                >
+              </mat-form-field>
+            </div> -->
+            <!-- <div class="form-field-wrap">
+              <label class="employe-label" for="">Driver Name<span class="text-red">*</span></label>
+              <div class="input-control">
+                <i><span class="material-symbols-outlined">ev_station</span></i>
+                <mat-select placeholder="Select driver name" formControlName="driverValue">
+                  <mat-option *ngFor="let item of driverList" [value]="item?.['name']">
+                    {{ item?.['name'] }}
+                  </mat-option>
+                </mat-select>
+              </div>
+            </div> -->
+            <div class="form-field-wrap">
+              <label class="employe-label">Select Driver <span class="text-red">*</span></label>
+              <div class="input-control">
+                <!-- <i><span class="material-symbols-outlined">interactive_space</span></i> -->
+                <input type="text" placeholder="Select Driver" formControlName="driverValue" [matAutocomplete]="auto"
+                  class="example-input">
+                <mat-autocomplete #auto="matAutocomplete">
+                  <ng-container *ngFor="let item of driverList">
+                    <!-- <mat-option [value]="item['id']">{{item['value']}}</mat-option> -->
+                    <mat-option [value]="item['name']">{{item['name']}}</mat-option>
+                  </ng-container>
+                </mat-autocomplete>
+              </div>
+              <!-- <div *ngIf="checkInvalidCategory(fuelEntryForm.controls['driverValue']?.value,modelData)"> -->
+              <div *ngIf="checkInvalidDepartment(fuelEntryForm.controls['driverValue']?.value,driverList)">
+                <span class="text-red">'Invalid Driver. Please choose from the options.</span>
+              </div>
+              <mat-error *ngIf="
+          this.fuelEntryForm.get('driverValue')?.hasError('required') &&
+          this.fuelEntryForm.get('driverValue')?.touched
+          ">
+                {{ 'Driver is Required' }}</mat-error>
+            </div>
+            <!-- <div class="form-field-wrap">
+              <mat-form-field appearance="fill">
+                <i><span class="material-symbols-outlined">ev_station</span></i>
+                <mat-label>Driver Name</mat-label>
+                <mat-select
+                  matInput
+                  placeholder="Select driver name"
+                  formControlName="driverValue">
+                  <mat-option
+                    *ngFor="let item of driverList"
+                    [value]="item?.['name']">
+                    {{ item?.['name'] }}
+                  </mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div> -->
+          </div>
+        </div>
+      </div>
+      <div style="padding: 20px" class="col col-sm-12 col-md-12" *ngIf="
+          fuelEntryForm.get('referenceDate')?.value &&
+          fuelEntryForm.get('chargingStationValue')?.value &&
+          fuelEntryForm.get('formType')?.value === 'chargingStation'
+        ">
+        <div class="col col-sm-12 col-md-12" style="padding-bottom: 20px" *ngIf="action !== 'view'">
+          <button type="button" class="gray" (click)="addNewEntry()">
+            <i class="ri-add-line"></i> Add new entry
+          </button>
+        </div>
+        <table mat-table [dataSource]="fuelItemList" matSort cdkDropList cdkDropListOrientation="horizontal"
+          (cdkDropListDropped)="drop($event)">
+          <!-- Vehicle Number -->
+          <ng-container matColumnDef="vehicleNo">
+            <th mat-header-cell *matHeaderCellDef class="table-width">
+              {{ columnConfigs[0].header }}
+            </th>
+            <td mat-cell *matCellDef="let element; let i = index" class="table-width">
+              <span *ngIf="!element.isEdited">
+                {{ element?.vehicleNo ? element?.vehicleNo : '-' }}
+              </span>
+              <span *ngIf="element.isEdited">
+                <div class="tagus-form-group without-icon">
+                  <mat-form-field appearance="fill" class="small-width">
+                    <mat-label>Vehicle number</mat-label>
+                    <mat-select matInput placeholder="Select vehicle number" value="{{ element?.vehicleNo }}"
+                      #vehicleNo>
+                      <mat-option *ngFor="let item of vehicleList" (click)="getFuelTypeByVehicle(item, i)"
+                        [value]="item?.['numberPlate']">
+                        {{ item?.['numberPlate'] }}
+                      </mat-option>
+                    </mat-select>
+                  </mat-form-field>
+                </div>
+              </span>
+            </td>
+            <td mat-footer-cell *matFooterCellDef></td>
+          </ng-container>
+
+          <!-- Driver Name -->
+          <ng-container matColumnDef="driverName">
+            <th mat-header-cell *matHeaderCellDef class="table-width">
+              {{ columnConfigs[1].header }}
+            </th>
+            <td mat-cell *matCellDef="let element" class="table-width">
+              <span *ngIf="!element.isEdited">
+                {{ element?.driverName ? element?.driverName : '-' }}
+              </span>
+              <span *ngIf="element.isEdited">
+                <div class="tagus-form-group without-icon">
+                  <mat-form-field appearance="fill" class="small-width">
+                    <mat-label>Driver name</mat-label>
+                    <mat-select matInput placeholder="Select driver name" value="{{ element?.driverName }}" #driverName>
+                      <mat-option *ngFor="let item of driverList" [value]="item?.['name']">
+                        {{ item?.['name'] }}
+                      </mat-option>
+                    </mat-select>
+                  </mat-form-field>
+                </div>
+              </span>
+            </td>
+            <td mat-footer-cell *matFooterCellDef></td>
+          </ng-container>
+
+          <!-- Odometer Reading -->
+          <ng-container matColumnDef="odometerReading">
+            <th mat-header-cell *matHeaderCellDef class="table-width">
+              {{ columnConfigs[2].header }}
+            </th>
+            <td mat-cell *matCellDef="let element" class="table-width text-end">
+              <span *ngIf="!element.isEdited">
+                {{ element?.odometerReading ? element?.odometerReading : '-' }}
+              </span>
+              <span *ngIf="element.isEdited">
+                <div class="tagus-form-group without-icon">
+                  <mat-form-field appearance="fill" class="small-width">
+                    <mat-label>Odometer reading</mat-label>
+                    <input matInput type="number" placeholder="Enter odometer reading"
+                      value="{{ element?.odometerReading }}" #odometerReading />
+                    <span class="p-10" matSuffix> Km </span>
+                  </mat-form-field>
+                </div>
+              </span>
+            </td>
+            <td mat-footer-cell *matFooterCellDef></td>
+          </ng-container>
+
+          <!-- Chrarging Start Date -->
+          <ng-container matColumnDef="chargingStartDate">
+            <th mat-header-cell *matHeaderCellDef class="table-width">
+              {{ columnConfigs[3].header }}
+            </th>
+            <td mat-cell *matCellDef="let element" class="table-width">
+              <span *ngIf="!element.isEdited">
+                {{
+                (element?.chargingStartDate
+                ? formatDate(element.chargingStartDate)
+                : '-') +
+                (element?.chargingStartTime
+                ? ' ' + element.chargingStartTime
+                : '')
+                }}
+              </span>
+              <span *ngIf="element.isEdited">
+                <div class="tagus-form-group without-icon">
+                  <mat-form-field appearance="fill">
+                    <mat-label>Charging start date</mat-label>
+                    <input matInput #chargingStartDate [matDatepicker]="dp1" [value]="element.chargingStartDate"
+                      (click)="dp1.open()" (dateChange)="onStartDateChange($event)"
+                      placeholder="Select charging start date" />
+                    <mat-datepicker-toggle matSuffix [for]="dp1"></mat-datepicker-toggle>
+                    <mat-datepicker #dp1 panelClass="example-month-picker">
+                    </mat-datepicker>
+                  </mat-form-field>
+                  <mat-hint class="mat-hint">Ex. DD/MM/YYYY</mat-hint>
+                </div>
+              </span>
+            </td>
+            <td mat-footer-cell *matFooterCellDef></td>
+          </ng-container>
+
+          <!-- Chrarging Start Time -->
+          <!-- <ng-container matColumnDef="chargingStartTime">
+            <th mat-header-cell *matHeaderCellDef class="table-width">
+              {{ columnConfigs[4].header }}
+            </th>
+            <td mat-cell *matCellDef="let element" class="table-width text-end">
+              <span *ngIf="!element.isEdited">
+                {{
+                  element?.chargingStartTime ? element?.chargingStartTime : '-'
+                }}
+              </span>
+              <span *ngIf="element.isEdited">
+                <div class="tagus-form-group without-icon">
+                  <mat-form-field appearance="fill">
+                    <i><span class="material-symbols-outlined">timer</span></i>
+                    <mat-label>Charging start time</mat-label>
+                    <input
+                      matInput
+                      name="selected_time_A"
+                      [ngxMatTimepicker]="pickerA"
+                      [value]="element?.chargingStartTime"
+                      placeholder="Select start time"
+                      readonly
+                      #chargingStartTime />
+                    <mat-icon matSuffix (click)="pickerA.open()"
+                      >watch_later</mat-icon
+                    >
+                    <mat-hint class="mat-hint">Ex. 4:00 PM</mat-hint>
+                  </mat-form-field>
+                  <ngx-mat-timepicker #pickerA></ngx-mat-timepicker>
+                </div>
+              </span>
+            </td>
+            <td mat-footer-cell *matFooterCellDef></td>
+          </ng-container> -->
+
+          <!-- Chrarging end Date -->
+          <ng-container matColumnDef="chargingEndDate">
+            <th mat-header-cell *matHeaderCellDef class="table-width">
+              {{ columnConfigs[4].header }}
+            </th>
+            <td mat-cell *matCellDef="let element" class="table-width">
+              <span *ngIf="!element.isEdited">
+                {{
+                (element?.chargingEndDate
+                ? formatDate(element.chargingEndDate)
+                : '-') +
+                (element?.chargingEndTime
+                ? ' ' + element.chargingEndTime
+                : '')
+                }}
+                <!-- {{
+                  element?.chargingEndDate
+                    ? formatDate(element?.chargingEndDate)
+                    : '-'
+                }} -->
+              </span>
+              <span *ngIf="element.isEdited">
+                <div class="tagus-form-group without-icon">
+                  <mat-form-field appearance="fill">
+                    <mat-label>Charging end date</mat-label>
+                    <input matInput #chargingEndDate [matDatepicker]="dp3" [min]="minEndDate"
+                      [value]="element.chargingEndDate" (click)="dp3.open()" placeholder="Select charging end date" />
+                    <mat-datepicker-toggle matSuffix [for]="dp3"></mat-datepicker-toggle>
+                    <mat-datepicker #dp3 panelClass="example-month-picker">
+                    </mat-datepicker>
+                  </mat-form-field>
+                  <mat-hint class="mat-hint">Ex. DD/MM/YYYY</mat-hint>
+                </div>
+              </span>
+            </td>
+            <td mat-footer-cell *matFooterCellDef></td>
+          </ng-container>
+
+          <!-- Chrarging end Time -->
+          <!-- <ng-container matColumnDef="chargingEndTime">
+            <th mat-header-cell *matHeaderCellDef class="table-width">
+              {{ columnConfigs[6].header }}
+            </th>
+            <td mat-cell *matCellDef="let element" class="table-width text-end">
+              <span *ngIf="!element.isEdited">
+                {{ element?.chargingEndTime ? element?.chargingEndTime : '-' }}
+              </span>
+              <span *ngIf="element.isEdited">
+                <div class="tagus-form-group without-icon">
+                  <mat-form-field appearance="fill">
+                    <i><span class="material-symbols-outlined">timer</span></i>
+                    <mat-label>Charging end time</mat-label>
+                    <input
+                      matInput
+                      name="selected_time_A"
+                      [ngxMatTimepicker]="pickerB"
+                      [value]="element?.chargingEndTime"
+                      placeholder="Select end time"
+                      readonly
+                      #chargingEndTime />
+                    <mat-icon matSuffix (click)="pickerB.open()"
+                      >watch_later</mat-icon
+                    >
+                    <mat-hint class="mat-hint">Ex. 4:00 PM</mat-hint>
+                  </mat-form-field>
+                  <ngx-mat-timepicker #pickerB></ngx-mat-timepicker>
+                </div>
+              </span>
+            </td>
+            <td mat-footer-cell *matFooterCellDef></td>
+          </ng-container> -->
+
+          <!-- chargingDuration -->
+          <ng-container matColumnDef="chargingDuration">
+            <th mat-header-cell *matHeaderCellDef class="small-column">
+              {{ columnConfigs[5].header }}
+            </th>
+            <td mat-cell *matCellDef="let element" class="small-column text-end">
+              <span>
+                {{
+                element?.chargingDuration ? element?.chargingDuration : '-'
+                }}
+              </span>
+            </td>
+            <td mat-footer-cell *matFooterCellDef class="small-column">
+              <span class="font-weight-bold">Total Energy (kWh):</span>
+            </td>
+          </ng-container>
+
+          <!-- Total Energy (kWh)-->
+          <ng-container matColumnDef="totalEnergy">
+            <th mat-header-cell *matHeaderCellDef class="table-width">
+              {{ columnConfigs[6].header }}
+            </th>
+            <td mat-cell *matCellDef="let element" class="table-width text-end">
+              <span *ngIf="!element.isEdited">
+                {{ element?.totalEnergy ? element?.totalEnergy : '-' }}
+              </span>
+              <span *ngIf="element.isEdited">
+                <div class="tagus-form-group without-icon">
+                  <mat-form-field appearance="fill" class="small-width">
+                    <mat-label>Total energy (kWh)</mat-label>
+                    <input matInput type="number" placeholder="Enter total energy (kWh)"
+                      value="{{ element?.totalEnergy }}" #totalEnergy />
+                  </mat-form-field>
+                </div>
+              </span>
+            </td>
+            <td mat-footer-cell *matFooterCellDef>
+              <span class="font-weight-bold">
+                {{ getTotalValue('totalEnergy') }}
+              </span>
+            </td>
+          </ng-container>
+
+          <!-- Price (/kWh)-->
+          <ng-container matColumnDef="price">
+            <th mat-header-cell *matHeaderCellDef class="small-column">
+              {{ columnConfigs[7].header }}
+            </th>
+            <td mat-cell *matCellDef="let element" class="small-column text-end">
+              <span *ngIf="!element.isEdited">
+                {{ element?.price ? element?.price : '-' }}
+              </span>
+              <span *ngIf="element.isEdited">
+                <div class="tagus-form-group without-icon">
+                  <mat-form-field appearance="fill" class="small-width">
+                    <mat-label>Price (/kWh)</mat-label>
+                    <input matInput type="number" placeholder="Enter price" value="{{ element?.price }}" #price />
+                  </mat-form-field>
+                </div>
+              </span>
+            </td>
+            <td mat-footer-cell *matFooterCellDef class="small-column">
+              <span class="font-weight-bold"> Total Amount: </span>
+            </td>
+          </ng-container>
+
+          <!-- Total cost -->
+          <ng-container matColumnDef="energyCost">
+            <th mat-header-cell *matHeaderCellDef class="table-width">
+              {{ columnConfigs[8].header }}
+            </th>
+            <td mat-cell *matCellDef="let element" class="table-width text-end">
+              <span>
+                {{
+                element?.energyCost
+                ? numberWithCommas(element?.energyCost)
+                : '-'
+                }}
+              </span>
+            </td>
+            <td mat-footer-cell *matFooterCellDef>
+              <span class="font-weight-bold">{{
+                getTotalValue('energyCost')
+                }}</span>
+            </td>
+          </ng-container>
+
+          <!-- Payment Mode -->
+          <ng-container matColumnDef="paymentMode">
+            <th mat-header-cell *matHeaderCellDef class="table-width">
+              {{ columnConfigs[9].header }}
+            </th>
+            <td mat-cell *matCellDef="let element" class="table-width">
+              <span *ngIf="!element.isEdited">
+                {{
+                element?.paymentMode
+                ? getPaymentMode(element?.paymentMode)
+                : '-'
+                }}
+              </span>
+              <span *ngIf="element.isEdited">
+                <div class="tagus-form-group without-icon">
+                  <mat-form-field appearance="fill">
+                    <mat-label>Payment mode</mat-label>
+                    <mat-select matInput #paymentMode placeholder="Select payment mode"
+                      value="{{ element?.paymentMode }}">
+                      <mat-option *ngFor="let option of paymentModeList" [value]="option.value">
+                        {{ option.key }}
+                      </mat-option>
+                    </mat-select>
+                  </mat-form-field>
+                </div>
+              </span>
+            </td>
+            <td mat-footer-cell *matFooterCellDef></td>
+          </ng-container>
+
+          <!-- Receipt Number -->
+          <ng-container matColumnDef="receiptNumber">
+            <th mat-header-cell *matHeaderCellDef class="table-width">
+              {{ columnConfigs[10].header }}
+            </th>
+            <td mat-cell *matCellDef="let element" class="table-width">
+              <span *ngIf="!element.isEdited" [matTooltip]="element?.receiptNumber"> 
+                {{ element?.receiptNumber ? truncateTitle(element?.receiptNumber) : '-' }}
+              </span>
+              <span *ngIf="element.isEdited">
+                <div class="tagus-form-group without-icon">
+                  <mat-form-field appearance="fill" class="small-width">
+                    <mat-label>Receipt number</mat-label>
+                    <input matInput placeholder="Enter receipt number" value="{{ element?.receiptNumber }}"
+                      #receiptNumber />
+                  </mat-form-field>
+                </div>
+              </span>
+            </td>
+            <td mat-footer-cell *matFooterCellDef></td>
+          </ng-container>
+
+          <!-- Remarks -->
+          <ng-container matColumnDef="remarks">
+            <th mat-header-cell *matHeaderCellDef class="table-width">
+              {{ columnConfigs[11].header }}
+            </th>
+            <td mat-cell *matCellDef="let element" class="table-width">
+              <span *ngIf="!element.isEdited" [matTooltip]="element?.remarks">
+                {{ element?.remarks ? truncateTitle(element?.remarks) : '-' }}
+              </span>
+              <span *ngIf="element.isEdited">
+                <div class="tagus-form-group without-icon">
+                  <mat-form-field appearance="fill" class="small-width">
+                    <mat-label>Remarks</mat-label>
+                    <input matInput placeholder="Enter remarks" value="{{ element?.remarks }}" #remarks />
+                  </mat-form-field>
+                </div>
+              </span>
+            </td>
+            <td mat-footer-cell *matFooterCellDef></td>
+          </ng-container>
+
+          <!-- Action Column -->
+          <ng-container matColumnDef="actions">
+            <th mat-header-cell *matHeaderCellDef aria-label="row actions">
+              &nbsp;
+            </th>
+            <td mat-cell *matCellDef="let element; let i = index">
+              <div class="action-icons" *ngIf="action !== 'view'">
+                <i *ngIf="element.isEdited" class="ri-check-fill" (click)="saveItem(element, i)"></i>
+                <i class="ri-edit-line" *ngIf="!element.isEdited" (click)="editItem(element, i)"></i>
+                <i class="ri-delete-bin-line" (click)="deleteItem(element, i)"></i>
+              </div>
+            </td>
+            <td mat-footer-cell *matFooterCellDef></td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns" class="header-sticky"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+          <tr mat-footer-row *matFooterRowDef="displayedColumns; sticky: true"></tr>
+        </table>
+      </div>
+      <div style="padding: 20px" class="col col-sm-12 col-md-12" *ngIf="
+          fuelEntryForm.get('referenceDate')?.value &&
+          fuelEntryForm.get('driverValue')?.value &&
+          fuelEntryForm.get('vehicleValue')?.value &&
+          fuelEntryForm.get('formType')?.value === 'vehicle'
+        ">
+        <div class="col col-sm-12 col-md-12" style="padding-bottom: 20px" *ngIf="action !== 'view'">
+          <button (click)="addNewEntry()" type="button" class="gray">
+            <i class="ri-add-line"></i> Add new entry
+          </button>
+        </div>
+        <table mat-table [dataSource]="vehicleItemList" matSort cdkDropList cdkDropListOrientation="horizontal"
+          (cdkDropListDropped)="drop($event)">
+          <!-- Fuel Station -->
+          <ng-container matColumnDef="chargingStation">
+            <th mat-header-cell *matHeaderCellDef class="table-width">
+              {{ columnConfigs2[0].header }}
+            </th>
+            <td mat-cell *matCellDef="let element" class="table-width">
+              <span *ngIf="!element.isEdited">
+                {{ element?.chargingStation ? element?.chargingStation : '-' }}
+              </span>
+              <span *ngIf="element.isEdited">
+                <div class="tagus-form-group without-icon">
+                  <mat-form-field appearance="fill" class="small-width">
+                    <mat-label>Charging station</mat-label>
+                    <mat-select matInput placeholder="Select charging station" value="{{ element?.chargingStation }}"
+                      #chargingStation>
+                      <mat-option *ngFor="let item of fuelStationList" [value]="item?.['vendorName']">
+                        {{ item?.['vendorName'] }}
+                      </mat-option>
+                    </mat-select>
+                  </mat-form-field>
+                </div>
+              </span>
+            </td>
+            <td mat-footer-cell *matFooterCellDef></td>
+          </ng-container>
+
+          <!-- Odometer Reading -->
+          <ng-container matColumnDef="odometerReading">
+            <th mat-header-cell *matHeaderCellDef class="table-width">
+              {{ columnConfigs2[1].header }}
+            </th>
+            <td mat-cell *matCellDef="let element" class="table-width text-end">
+              <span *ngIf="!element.isEdited">
+                {{ element?.odometerReading ? element?.odometerReading : '-' }}
+              </span>
+              <span *ngIf="element.isEdited">
+                <div class="tagus-form-group without-icon">
+                  <mat-form-field appearance="fill" class="small-width">
+                    <mat-label>Odometer reading</mat-label>
+                    <input matInput type="number" placeholder="Enter odometer reading"
+                      value="{{ element?.odometerReading }}" #odometerReading />
+                    <span class="p-10" matSuffix> Km </span>
+                  </mat-form-field>
+                </div>
+              </span>
+            </td>
+            <td mat-footer-cell *matFooterCellDef></td>
+          </ng-container>
+
+          <!-- Chrarging Start Date -->
+          <ng-container matColumnDef="chargingStartDate">
+            <th mat-header-cell *matHeaderCellDef class="table-width">
+              {{ columnConfigs2[2].header }}
+            </th>
+            <td mat-cell *matCellDef="let element" class="table-width">
+              <span *ngIf="!element.isEdited">
+                {{
+                element?.chargingStartDate
+                ? formatDate(element?.chargingStartDate)
+                : '-'
+                }}
+              </span>
+              <span *ngIf="element.isEdited">
+                <div class="tagus-form-group without-icon">
+                  <mat-form-field appearance="fill">
+                    <mat-label>Charging start date</mat-label>
+                    <input matInput #chargingStartDate [matDatepicker]="dp2" [value]="element.chargingStartDate"
+                      (click)="dp2.open()" (dateChange)="onStartDateChange($event)"
+                      placeholder="Select charging start date" />
+                    <mat-datepicker-toggle matSuffix [for]="dp2"></mat-datepicker-toggle>
+                    <mat-datepicker #dp2 panelClass="example-month-picker">
+                    </mat-datepicker>
+                  </mat-form-field>
+                  <mat-hint class="mat-hint">Ex. DD/MM/YYYY</mat-hint>
+                </div>
+              </span>
+            </td>
+            <td mat-footer-cell *matFooterCellDef></td>
+          </ng-container>
+
+          <!-- Chrarging Start Time -->
+          <ng-container matColumnDef="chargingStartTime">
+            <th mat-header-cell *matHeaderCellDef class="table-width">
+              {{ columnConfigs2[3].header }}
+            </th>
+            <td mat-cell *matCellDef="let element" class="table-width text-end">
+              <span *ngIf="!element.isEdited">
+                {{
+                element?.chargingStartTime ? element?.chargingStartTime : '-'
+                }}
+              </span>
+              <span *ngIf="element.isEdited">
+                <div class="tagus-form-group without-icon">
+                  <mat-form-field appearance="fill">
+                    <i><span class="material-symbols-outlined">timer</span></i>
+                    <mat-label>Charging start time</mat-label>
+                    <input matInput name="selected_time_A" [ngxMatTimepicker]="pickerC"
+                      [value]="element?.chargingStartTime" placeholder="Select start time" readonly
+                      #chargingStartTime />
+                    <mat-icon matSuffix (click)="pickerC.open()">watch_later</mat-icon>
+                    <mat-hint class="mat-hint">Ex. 4:00 PM</mat-hint>
+                  </mat-form-field>
+                  <ngx-mat-timepicker #pickerC></ngx-mat-timepicker>
+                </div>
+              </span>
+            </td>
+            <td mat-footer-cell *matFooterCellDef></td>
+          </ng-container>
+
+          <!-- Chrarging end Date -->
+          <ng-container matColumnDef="chargingEndDate">
+            <th mat-header-cell *matHeaderCellDef class="table-width">
+              {{ columnConfigs2[4].header }}
+            </th>
+            <td mat-cell *matCellDef="let element" class="table-width">
+              <span *ngIf="!element.isEdited">
+                {{
+                element?.chargingEndDate
+                ? formatDate(element?.chargingEndDate)
+                : '-'
+                }}
+              </span>
+              <span *ngIf="element.isEdited">
+                <div class="tagus-form-group without-icon">
+                  <mat-form-field appearance="fill">
+                    <mat-label>Charging end date</mat-label>
+                    <input matInput #chargingEndDate [matDatepicker]="dp4" [min]="minEndDate"
+                      [value]="element.chargingEndDate" (click)="dp4.open()" placeholder="Select charging end date" />
+                    <mat-datepicker-toggle matSuffix [for]="dp4"></mat-datepicker-toggle>
+                    <mat-datepicker #dp4 panelClass="example-month-picker">
+                    </mat-datepicker>
+                  </mat-form-field>
+                  <mat-hint class="mat-hint">Ex. DD/MM/YYYY</mat-hint>
+                </div>
+              </span>
+            </td>
+            <td mat-footer-cell *matFooterCellDef></td>
+          </ng-container>
+
+          <!-- Chrarging end Time -->
+          <ng-container matColumnDef="chargingEndTime">
+            <th mat-header-cell *matHeaderCellDef class="table-width">
+              {{ columnConfigs2[5].header }}
+            </th>
+            <td mat-cell *matCellDef="let element" class="table-width text-end">
+              <span *ngIf="!element.isEdited">
+                {{ element?.chargingEndTime ? element?.chargingEndTime : '-' }}
+              </span>
+              <span *ngIf="element.isEdited">
+                <div class="tagus-form-group without-icon">
+                  <mat-form-field appearance="fill">
+                    <i><span class="material-symbols-outlined">timer</span></i>
+                    <mat-label>Charging end time</mat-label>
+                    <input matInput name="selected_time_A" [ngxMatTimepicker]="pickerD"
+                      [value]="element?.chargingEndTime" placeholder="Select end time" readonly #chargingEndTime />
+                    <mat-icon matSuffix (click)="pickerD.open()">watch_later</mat-icon>
+                    <mat-hint class="mat-hint">Ex. 4:00 PM</mat-hint>
+                  </mat-form-field>
+                  <ngx-mat-timepicker #pickerD></ngx-mat-timepicker>
+                </div>
+              </span>
+            </td>
+            <td mat-footer-cell *matFooterCellDef></td>
+          </ng-container>
+
+          <!-- chargingDuration -->
+          <ng-container matColumnDef="chargingDuration">
+            <th mat-header-cell *matHeaderCellDef class="small-column">
+              {{ columnConfigs2[6].header }}
+            </th>
+            <td mat-cell *matCellDef="let element" class="small-column text-end">
+              <span>
+                {{
+                element?.chargingDuration ? element?.chargingDuration : '-'
+                }}
+              </span>
+            </td>
+            <td mat-footer-cell *matFooterCellDef class="small-column">
+              <span class="font-weight-bold"> Total Energy (kWh): </span>
+            </td>
+          </ng-container>
+
+          <!-- Total Energy (kWh)-->
+          <ng-container matColumnDef="totalEnergy">
+            <th mat-header-cell *matHeaderCellDef class="table-width">
+              {{ columnConfigs2[7].header }}
+            </th>
+            <td mat-cell *matCellDef="let element" class="table-width text-end">
+              <span *ngIf="!element.isEdited">
+                {{ element?.totalEnergy ? element?.totalEnergy : '-' }}
+              </span>
+              <span *ngIf="element.isEdited">
+                <div class="tagus-form-group without-icon">
+                  <mat-form-field appearance="fill" class="small-width">
+                    <mat-label>Total energy (kWh)</mat-label>
+                    <input matInput type="number" placeholder="Enter total energy (kWh)"
+                      value="{{ element?.totalEnergy }}" #totalEnergy />
+                  </mat-form-field>
+                </div>
+              </span>
+            </td>
+            <td mat-footer-cell *matFooterCellDef class="text-end">
+              <span class="font-weight-bold">
+                {{ getTotalValue('totalEnergy') }}
+              </span>
+            </td>
+          </ng-container>
+
+          <!-- Price (/kWh)-->
+          <ng-container matColumnDef="price">
+            <th mat-header-cell *matHeaderCellDef class="small-column">
+              {{ columnConfigs2[8].header }}
+            </th>
+            <td mat-cell *matCellDef="let element" class="small-column text-end">
+              <span *ngIf="!element.isEdited">
+                {{ element?.price ? element?.price : '-' }}
+              </span>
+              <span *ngIf="element.isEdited">
+                <div class="tagus-form-group without-icon">
+                  <mat-form-field appearance="fill" class="small-width">
+                    <mat-label>Price (/kWh)</mat-label>
+                    <input matInput type="number" placeholder="Enter price" value="{{ element?.price }}" #price />
+                  </mat-form-field>
+                </div>
+              </span>
+            </td>
+            <td mat-footer-cell *matFooterCellDef class="text-end small-column">
+              <span class="font-weight-bold"> Total Amount: </span>
+            </td>
+          </ng-container>
+
+          <!-- Total cost -->
+          <ng-container matColumnDef="energyCost">
+            <th mat-header-cell *matHeaderCellDef class="table-width">
+              {{ columnConfigs2[9].header }}
+            </th>
+            <td mat-cell *matCellDef="let element" class="table-width text-end">
+              <span>
+                {{
+                element?.energyCost
+                ? numberWithCommas(element?.energyCost)
+                : '-'
+                }}
+              </span>
+            </td>
+            <td mat-footer-cell *matFooterCellDef class="text-end">
+              <span class="font-weight-bold">
+                {{ getTotalValue('energyCost') }}
+              </span>
+            </td>
+          </ng-container>
+
+          <!-- Payment Mode -->
+          <ng-container matColumnDef="paymentMode">
+            <th mat-header-cell *matHeaderCellDef class="table-width">
+              {{ columnConfigs2[10].header }}
+            </th>
+            <td mat-cell *matCellDef="let element" class="table-width">
+              <span *ngIf="!element.isEdited">
+                {{
+                element?.paymentMode
+                ? getPaymentMode(element?.paymentMode)
+                : '-'
+                }}
+              </span>
+              <span *ngIf="element.isEdited">
+                <div class="tagus-form-group without-icon">
+                  <mat-form-field appearance="fill">
+                    <mat-label>Payment mode</mat-label>
+                    <mat-select matInput #paymentMode placeholder="Select payment mode"
+                      value="{{ element?.paymentMode }}">
+                      <mat-option *ngFor="let option of paymentModeList" [value]="option.value">
+                        {{ option.key }}
+                      </mat-option>
+                    </mat-select>
+                  </mat-form-field>
+                </div>
+              </span>
+            </td>
+            <td mat-footer-cell *matFooterCellDef></td>
+          </ng-container>
+
+          <!-- Receipt Number -->
+          <ng-container matColumnDef="receiptNumber">
+            <th mat-header-cell *matHeaderCellDef class="table-width">
+              {{ columnConfigs2[11].header }}
+            </th>
+            <td mat-cell *matCellDef="let element" class="table-width">
+              <span *ngIf="!element.isEdited" [matTooltip]="element?.receiptNumber">
+                {{ element?.receiptNumber ? truncateTitle(element?.receiptNumber) : '-' }}
+              </span>
+              <span *ngIf="element.isEdited">
+                <div class="tagus-form-group without-icon">
+                  <mat-form-field appearance="fill" class="small-width">
+                    <mat-label>Receipt number</mat-label>
+                    <input matInput placeholder="Enter receipt number" value="{{ element?.receiptNumber }}"
+                      #receiptNumber />
+                  </mat-form-field>
+                </div>
+              </span>
+            </td>
+            <td mat-footer-cell *matFooterCellDef></td>
+          </ng-container>
+
+          <!-- Remarks -->
+          <ng-container matColumnDef="remarks">
+            <th mat-header-cell *matHeaderCellDef class="table-width">
+              {{ columnConfigs2[12].header }}
+            </th>
+            <td mat-cell *matCellDef="let element" class="table-width">
+              <span *ngIf="!element.isEdited" [matTooltip]="element?.remarks">
+                {{ element?.remarks ? truncateTitle(element?.remarks) : '-' }}
+              </span>
+              <span *ngIf="element.isEdited">
+                <div class="tagus-form-group without-icon">
+                  <mat-form-field appearance="fill" class="small-width">
+                    <mat-label>Remarks</mat-label>
+                    <input matInput placeholder="Enter remarks" value="{{ element?.remarks }}" #remarks />
+                  </mat-form-field>
+                </div>
+              </span>
+            </td>
+            <td mat-footer-cell *matFooterCellDef></td>
+          </ng-container>
+
+          <!-- Action Column -->
+          <ng-container matColumnDef="actions">
+            <th mat-header-cell *matHeaderCellDef aria-label="row actions">
+              &nbsp;
+            </th>
+            <td mat-cell *matCellDef="let element; let i = index">
+              <div class="action-icons" *ngIf="action !== 'view'">
+                <i *ngIf="element.isEdited" class="ri-check-fill" (click)="saveItem(element, i)"></i>
+                <i class="ri-edit-line" *ngIf="!element.isEdited" (click)="editItem(element, i)"></i>
+                <i class="ri-delete-bin-line" (click)="deleteItem(element, i)"></i>
+              </div>
+            </td>
+            <td mat-footer-cell *matFooterCellDef></td>
+          </ng-container>
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns2" class="header-sticky"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns2"></tr>
+          <tr mat-footer-row *matFooterRowDef="displayedColumns2; sticky: true"></tr>
+        </table>
+      </div>
+
+      <div *ngIf="action !== 'view'">
+        <button type="button" (click)="triggerFileUpload()">
+          <i class="ri-upload-2-fill"></i> Upload Receipts
+        </button>
+      </div>
+      <div *ngIf="action === 'view'">
+        <button type="button" (click)="triggerFileUpload()">
+          <i class="ri-upload-2-fill"></i> View Receipts
+        </button>
+      </div>
+      <div class="col-lg-12 col-md-12 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-label>Status: </mat-label>
+          <mat-radio-group aria-label="Select an option" formControlName="status">
+            <mat-radio-button value="Active">Active</mat-radio-button>
+            <mat-radio-button value="Inactive">Inactive</mat-radio-button>
+          </mat-radio-group>
+        </div>
+      </div>
+      <div class="text-end">
+        <button type="button" class="gray" (click)="close()" *ngIf="action === 'create' || action === 'edit'">
+          <i class="ri-close-fill"></i> Cancel
+        </button>
+        <button type="submit" *ngIf="action === 'create' && fuelEntryForm.valid" [disabled]="
+            !fuelEntryForm.valid ||
+            (action === 'create' && !fuelEntryForm.valid)
+          ">
+          <i class="ri-add-fill"></i> Create
+        </button>
+        <button type="submit" [disabled]="!fuelEntryForm.valid" *ngIf="action === 'edit' && fuelEntryForm.valid">
+          <i class="ri-edit-fill"></i> Update
+        </button>
+      </div>
+    </div>
+  </form>
+  <ng-template #loader>
+    <div>Loading...</div>
+  </ng-template>
+</div>

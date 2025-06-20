@@ -1,0 +1,84 @@
+<div class="vms-scrollable-dialog create-dialog-box scrollable-dialog">
+  <div class="title d-flex align-items-center justify-content-space-between">
+    <h4 class="mb-0">Add Notification User/Role</h4>
+    <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+      <i class="flaticon-close"></i>
+    </button>
+  </div>
+
+  <mat-card class="tagus-card">
+    <mat-card-header></mat-card-header>
+    <mat-card-content [formGroup]="notificationForm">
+      <div>
+        <mat-radio-group formControlName="selectedUserType">
+          <mat-radio-button value="user">User</mat-radio-button>
+          <mat-radio-button value="role">Role</mat-radio-button>
+        </mat-radio-group>
+      </div>
+      <div class="col-lg-12 col-md-12 col-sm-12">
+        <div class="tagus-form-group without-icon">
+          <label class="d-block mb-12 fw-semibold gray-color">Select Notification</label>
+          <mat-form-field appearance="fill">
+            <mat-label>Select Notification</mat-label>
+            <mat-select formControlName="selectedNotification" multiple>
+              <mat-option *ngFor="let notification of notificationDropDown" [value]="notification">
+                {{notification['notificationName']}}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+          
+          <label class="d-block mb-12 fw-semibold gray-color">User/Role</label>
+          <mat-form-field appearance="fill">
+            <mat-label>Select User/Role</mat-label>
+            <mat-select formControlName="selectedUser" *ngIf="this.notificationForm.get('selectedUserType')?.value === 'user'" multiple>
+              <!-- <mat-select-trigger *ngIf="notificationForm.get('selectedUser')?.value" class="center-align">
+                <img [src]="notificationForm.get('selectedUser')?.value.userImage" class="rounded-circle" width="30" alt="user" />
+                <span>{{ notificationForm.get('selectedUser')?.value.userName }}</span>
+              </mat-select-trigger> -->
+              <mat-option *ngFor="let dashboardUser of userDropDown" [value]="dashboardUser">
+                <div class="user-select-container">
+                  <img [src]="dashboardUser.userImage" class="rounded-circle" width="30" alt="user" />
+                  <span>{{ dashboardUser.userName }}</span>
+                </div>
+              </mat-option>
+            </mat-select>
+
+            <!-- <mat-chip-listbox *ngFor="let dashboardUser of getSelectedUserValues()">
+              <mat-chip>
+                <img matChipAvatar [src]="dashboardUser.userImage" class="rounded-circle" width="30" alt="user" />
+                {{dashboardUser.userName}}
+                <button matChipRemove [attr.aria-label]="'remove ' + dashboardUser.userName">
+                  <mat-icon>cancel</mat-icon>
+                </button>
+              </mat-chip>
+            </mat-chip-listbox> -->
+
+            <mat-select formControlName="selectedRole" *ngIf="this.notificationForm.get('selectedUserType')?.value === 'role'" multiple>
+              <!-- <mat-select-trigger *ngIf="notificationForm.get('selectedRole')?.value" class="center-align">
+                <img [src]="notificationForm.get('selectedRole')?.value.roleIcon" class="rounded-circle" width="30" alt="role" />
+                <span>{{ notificationForm.get('selectedRole')?.value.roleName }}</span>
+              </mat-select-trigger> -->
+              <mat-option *ngFor="let dashboardRole of roleDropDown" [value]="dashboardRole">
+                <div class="user-select-container">
+                  <img [src]="dashboardRole.roleIcon" class="rounded-circle" width="30" alt="role" />
+                  <span>{{ dashboardRole.roleName }}</span>
+                </div>
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+
+          <label class="d-block mb-12 fw-semibold gray-color">Select Channel</label>
+          <mat-form-field appearance="fill" *ngIf="selectedChannel">
+            <mat-label>Select Channel</mat-label>
+            <mat-select formControlName="selectedChannel" multiple>
+              <mat-option *ngFor="let channel of notificationTypeDropdown" [value]="channel.key">
+                {{ channel.value }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+      </div>
+      <button mat-raised-button class="tagus fw-semibold" (click)="updateNotifications()">Update</button>
+    </mat-card-content>
+  </mat-card>
+</div>

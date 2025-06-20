@@ -1,0 +1,25 @@
+  <div class="create-dialog-box">
+    <div class="title d-flex align-items-center justify-content-space-between">
+      <h4 class="mb-0">Add Dashboard</h4>
+      <button class="close-btn bg-transparent p-0 border-none" (click)="cancelCreate()">
+        <i class="flaticon-close"></i>
+      </button>
+    </div>
+    <form>
+      <div class="row">
+        <div class="col-lg-12 col-md-12">
+          <div class="form-group">
+            <label class="d-block fw-semibold">Dashboard Name</label>
+            <input type="text" class="input-control" placeholder="Dashboard Name" #dashboardName/>
+          </div>
+        </div>
+      </div>
+      <div class="text-end">
+        <button type="button" class="gray" (click)="cancelCreate()">
+          <i class="ri-close-fill"></i> Cancel
+        </button>
+        <button (click)="saveDashboard(dashboardName.value)"><i class="ri-add-fill"></i> Save</button>
+      </div>
+    </form>
+  </div>
+  

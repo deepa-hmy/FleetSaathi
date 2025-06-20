@@ -1,0 +1,1763 @@
+<!doctype html>
+<html class="no-js" lang="">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="x-ua-compatible" content="ie=edge">
+        <title>vms-dev documentation</title>
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+
+        <link rel="icon" type="image/x-icon" href="../images/favicon.ico">
+	   <link rel="stylesheet" href="../styles/style.css">
+        <link rel="stylesheet" href="../styles/dark.css">
+    </head>
+    <body>
+
+        <div class="navbar navbar-default navbar-fixed-top d-block d-sm-none">
+            <a href="../" class="navbar-brand">vms-dev documentation</a>
+            <button type="button" class="btn btn-default btn-menu ion-ios-menu" id="btn-menu"></button>
+        </div>
+
+        <div class="xs-menu menu" id="mobile-menu">
+                <div id="book-search-input" role="search"><input type="text" placeholder="Type to search"></div>            <compodoc-menu></compodoc-menu>
+        </div>
+
+        <div class="container-fluid main">
+           <div class="row main">
+               <div class="hidden-xs menu">
+                   <compodoc-menu mode="normal"></compodoc-menu>
+               </div>
+               <!-- START CONTENT -->
+               <div class="content component">
+                   <div class="content-data">
+
+
+
+
+<ol class="breadcrumb">
+  <li class="breadcrumb-item">Components</li>
+  <li class="breadcrumb-item"
+  >
+  TreeWithCheckboxComponent</li>
+</ol>
+
+<ul class="nav nav-tabs" role="tablist">
+        <li class="nav-item">
+            <a href="#info" class="nav-link active"
+                role="tab" id="info-tab" data-bs-toggle="tab" data-link="info">Info</a>
+        </li>
+        <li class="nav-item">
+            <a href="#source" class="nav-link"
+                role="tab" id="source-tab" data-bs-toggle="tab" data-link="source">Source</a>
+        </li>
+        <li class="nav-item">
+            <a href="#templateData" class="nav-link"
+                role="tab" id="templateData-tab" data-bs-toggle="tab" data-link="template">Template</a>
+        </li>
+        <li class="nav-item">
+            <a href="#styleData" class="nav-link"
+                role="tab" id="styleData-tab" data-bs-toggle="tab" data-link="style">Styles</a>
+        </li>
+        <li class="nav-item">
+            <a href="#tree" class="nav-link"
+                role="tab" id="tree-tab" data-bs-toggle="tab" data-link="dom-tree">DOM Tree</a>
+        </li>
+</ul>
+
+<div class="tab-content">
+    <div class="tab-pane fade active in" id="info"><p class="comment">
+    <h3>File</h3>
+</p>
+<p class="comment">
+    <code>src/app/components/ui-kit/tree/tree-with-checkbox/tree-with-checkbox.component.ts</code>
+</p>
+
+
+
+
+
+
+<section data-compodoc="block-metadata">
+    <h3>Metadata</h3>
+    <table class="table table-sm table-hover metadata">
+        <tbody>
+
+
+
+
+
+
+
+
+
+
+            <tr>
+                <td class="col-md-3">providers</td>
+                <td class="col-md-9">
+                                <code><a href="../injectables/ChecklistDatabase.html" target="_self" >ChecklistDatabase</a></code>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-3">selector</td>
+                <td class="col-md-9"><code>app-tree-with-checkbox</code></td>
+            </tr>
+
+
+
+            <tr>
+                <td class="col-md-3">styleUrls</td>
+                <td class="col-md-9"><code>./tree-with-checkbox.component.scss</code></td>
+            </tr>
+
+
+
+            <tr>
+                <td class="col-md-3">templateUrl</td>
+                <td class="col-md-9"><code>./tree-with-checkbox.component.html</code></td>
+            </tr>
+
+
+
+
+
+
+
+
+        </tbody>
+    </table>
+</section>
+
+    <section data-compodoc="block-index">
+    <h3 id="index">Index</h3>
+    <table class="table table-sm table-bordered index-table">
+        <tbody>
+                <tr>
+                    <td class="col-md-4">
+                        <h6><b>Properties</b></h6>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <ul class="index-list">
+                            <li>
+                                <a href="#checklistSelection" >checklistSelection</a>
+                            </li>
+                            <li>
+                                <a href="#dataSource" >dataSource</a>
+                            </li>
+                            <li>
+                                <a href="#flatNodeMap" >flatNodeMap</a>
+                            </li>
+                            <li>
+                                <a href="#getChildren" >getChildren</a>
+                            </li>
+                            <li>
+                                <a href="#getLevel" >getLevel</a>
+                            </li>
+                            <li>
+                                <a href="#hasChild" >hasChild</a>
+                            </li>
+                            <li>
+                                <a href="#hasNoContent" >hasNoContent</a>
+                            </li>
+                            <li>
+                                <a href="#isExpandable" >isExpandable</a>
+                            </li>
+                            <li>
+                                <a href="#nestedNodeMap" >nestedNodeMap</a>
+                            </li>
+                            <li>
+                                <a href="#newItemName" >newItemName</a>
+                            </li>
+                            <li>
+                                <a href="#selectedParent" >selectedParent</a>
+                            </li>
+                            <li>
+                                <a href="#transformer" >transformer</a>
+                            </li>
+                            <li>
+                                <a href="#treeControl" >treeControl</a>
+                            </li>
+                            <li>
+                                <a href="#treeFlattener" >treeFlattener</a>
+                            </li>
+                        </ul>
+                    </td>
+                </tr>
+
+                <tr>
+                    <td class="col-md-4">
+                        <h6><b>Methods</b></h6>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <ul class="index-list">
+                            <li>
+                                <a href="#addNewItem" >addNewItem</a>
+                            </li>
+                            <li>
+                                <a href="#checkAllParentsSelection" >checkAllParentsSelection</a>
+                            </li>
+                            <li>
+                                <a href="#checkRootNodeSelection" >checkRootNodeSelection</a>
+                            </li>
+                            <li>
+                                <a href="#descendantsAllSelected" >descendantsAllSelected</a>
+                            </li>
+                            <li>
+                                <a href="#descendantsPartiallySelected" >descendantsPartiallySelected</a>
+                            </li>
+                            <li>
+                                <a href="#getParentNode" >getParentNode</a>
+                            </li>
+                            <li>
+                                <a href="#saveNode" >saveNode</a>
+                            </li>
+                            <li>
+                                <a href="#todoItemSelectionToggle" >todoItemSelectionToggle</a>
+                            </li>
+                            <li>
+                                <a href="#todoLeafItemSelectionToggle" >todoLeafItemSelectionToggle</a>
+                            </li>
+                        </ul>
+                    </td>
+                </tr>
+
+
+
+
+
+        </tbody>
+    </table>
+</section>
+
+    <section data-compodoc="block-constructor">
+    <h3 id="constructor">Constructor</h3>
+        <table class="table table-sm table-bordered">
+            <tbody>
+                <tr>
+                    <td class="col-md-4">
+<code>constructor(_database: <a href="../injectables/ChecklistDatabase.html" target="_self">ChecklistDatabase</a>)</code>
+                    </td>
+                </tr>
+                        <tr>
+                            <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="128" class="link-to-prism">src/app/components/ui-kit/tree/tree-with-checkbox/tree-with-checkbox.component.ts:128</a></div>
+                            </td>
+                        </tr>
+
+                <tr>
+                    <td class="col-md-4">
+                            <div>
+                                    <b>Parameters :</b>
+                                    <table class="params">
+                                        <thead>
+                                            <tr>
+                                                <td>Name</td>
+                                                    <td>Type</td>
+                                                <td>Optional</td>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                                <tr>
+                                                        <td>_database</td>
+                                                  
+                                                        <td>
+                                                                        <code><a href="../injectables/ChecklistDatabase.html" target="_self" >ChecklistDatabase</a></code>
+                                                        </td>
+                                                  
+                                                    <td>
+                                                            No
+                                                    </td>
+                                                    
+                                                </tr>
+                                        </tbody>
+                                    </table>
+                            </div>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+</section>
+
+
+
+
+
+    <section data-compodoc="block-methods">
+    
+    <h3 id="methods">
+        Methods
+    </h3>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="addNewItem"></a>
+                    <span class="name">
+                        <span ><b>addNewItem</b></span>
+                        <a href="#addNewItem"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>addNewItem(node: <a href="../classes/TodoItemFlatNode.html" target="_self">TodoItemFlatNode</a>)</code>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-line">Defined in <a href="" data-line="253"
+                            class="link-to-prism">src/app/components/ui-kit/tree/tree-with-checkbox/tree-with-checkbox.component.ts:253</a></div>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-description"><p>Select the category so we can insert the new item.</p>
+</div>
+
+                    <div class="io-description">
+                        <b>Parameters :</b>
+                        
+                        <table class="params">
+                            <thead>
+                                <tr>
+                                    <td>Name</td>
+                                    <td>Type</td>
+                                    <td>Optional</td>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>node</td>
+                                    <td>
+                                                <code><a href="../classes/TodoItemFlatNode.html" target="_self" >TodoItemFlatNode</a></code>
+                                    </td>
+
+                                    <td>
+                                        No
+                                    </td>
+
+
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div>
+                    </div>
+                    <div class="io-description">
+                        <b>Returns : </b>        <code><a href="https://www.typescriptlang.org/docs/handbook/basic-types.html" target="_blank" >void</a></code>
+
+                    </div>
+                    <div class="io-description">
+                        
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="checkAllParentsSelection"></a>
+                    <span class="name">
+                        <span ><b>checkAllParentsSelection</b></span>
+                        <a href="#checkAllParentsSelection"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>checkAllParentsSelection(node: <a href="../classes/TodoItemFlatNode.html" target="_self">TodoItemFlatNode</a>)</code>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-line">Defined in <a href="" data-line="208"
+                            class="link-to-prism">src/app/components/ui-kit/tree/tree-with-checkbox/tree-with-checkbox.component.ts:208</a></div>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+
+                    <div class="io-description">
+                        <b>Parameters :</b>
+                        
+                        <table class="params">
+                            <thead>
+                                <tr>
+                                    <td>Name</td>
+                                    <td>Type</td>
+                                    <td>Optional</td>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>node</td>
+                                    <td>
+                                                <code><a href="../classes/TodoItemFlatNode.html" target="_self" >TodoItemFlatNode</a></code>
+                                    </td>
+
+                                    <td>
+                                        No
+                                    </td>
+
+
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div>
+                    </div>
+                    <div class="io-description">
+                        <b>Returns : </b>        <code><a href="https://www.typescriptlang.org/docs/handbook/basic-types.html" target="_blank" >void</a></code>
+
+                    </div>
+                    <div class="io-description">
+                        
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="checkRootNodeSelection"></a>
+                    <span class="name">
+                        <span ><b>checkRootNodeSelection</b></span>
+                        <a href="#checkRootNodeSelection"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>checkRootNodeSelection(node: <a href="../classes/TodoItemFlatNode.html" target="_self">TodoItemFlatNode</a>)</code>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-line">Defined in <a href="" data-line="217"
+                            class="link-to-prism">src/app/components/ui-kit/tree/tree-with-checkbox/tree-with-checkbox.component.ts:217</a></div>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-description"><p>Check root node checked state and change it accordingly</p>
+</div>
+
+                    <div class="io-description">
+                        <b>Parameters :</b>
+                        
+                        <table class="params">
+                            <thead>
+                                <tr>
+                                    <td>Name</td>
+                                    <td>Type</td>
+                                    <td>Optional</td>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>node</td>
+                                    <td>
+                                                <code><a href="../classes/TodoItemFlatNode.html" target="_self" >TodoItemFlatNode</a></code>
+                                    </td>
+
+                                    <td>
+                                        No
+                                    </td>
+
+
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div>
+                    </div>
+                    <div class="io-description">
+                        <b>Returns : </b>        <code><a href="https://www.typescriptlang.org/docs/handbook/basic-types.html" target="_blank" >void</a></code>
+
+                    </div>
+                    <div class="io-description">
+                        
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="descendantsAllSelected"></a>
+                    <span class="name">
+                        <span ><b>descendantsAllSelected</b></span>
+                        <a href="#descendantsAllSelected"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>descendantsAllSelected(node: <a href="../classes/TodoItemFlatNode.html" target="_self">TodoItemFlatNode</a>)</code>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-line">Defined in <a href="" data-line="171"
+                            class="link-to-prism">src/app/components/ui-kit/tree/tree-with-checkbox/tree-with-checkbox.component.ts:171</a></div>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-description"><p>Whether all the descendants of the node are selected.</p>
+</div>
+
+                    <div class="io-description">
+                        <b>Parameters :</b>
+                        
+                        <table class="params">
+                            <thead>
+                                <tr>
+                                    <td>Name</td>
+                                    <td>Type</td>
+                                    <td>Optional</td>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>node</td>
+                                    <td>
+                                                <code><a href="../classes/TodoItemFlatNode.html" target="_self" >TodoItemFlatNode</a></code>
+                                    </td>
+
+                                    <td>
+                                        No
+                                    </td>
+
+
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div>
+                    </div>
+                    <div class="io-description">
+                        <b>Returns : </b>        <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/boolean" target="_blank" >boolean</a></code>
+
+                    </div>
+                    <div class="io-description">
+                        
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="descendantsPartiallySelected"></a>
+                    <span class="name">
+                        <span ><b>descendantsPartiallySelected</b></span>
+                        <a href="#descendantsPartiallySelected"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>descendantsPartiallySelected(node: <a href="../classes/TodoItemFlatNode.html" target="_self">TodoItemFlatNode</a>)</code>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-line">Defined in <a href="" data-line="182"
+                            class="link-to-prism">src/app/components/ui-kit/tree/tree-with-checkbox/tree-with-checkbox.component.ts:182</a></div>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-description"><p>Whether part of the descendants are selected</p>
+</div>
+
+                    <div class="io-description">
+                        <b>Parameters :</b>
+                        
+                        <table class="params">
+                            <thead>
+                                <tr>
+                                    <td>Name</td>
+                                    <td>Type</td>
+                                    <td>Optional</td>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>node</td>
+                                    <td>
+                                                <code><a href="../classes/TodoItemFlatNode.html" target="_self" >TodoItemFlatNode</a></code>
+                                    </td>
+
+                                    <td>
+                                        No
+                                    </td>
+
+
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div>
+                    </div>
+                    <div class="io-description">
+                        <b>Returns : </b>        <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/boolean" target="_blank" >boolean</a></code>
+
+                    </div>
+                    <div class="io-description">
+                        
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="getParentNode"></a>
+                    <span class="name">
+                        <span ><b>getParentNode</b></span>
+                        <a href="#getParentNode"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>getParentNode(node: <a href="../classes/TodoItemFlatNode.html" target="_self">TodoItemFlatNode</a>)</code>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-line">Defined in <a href="" data-line="233"
+                            class="link-to-prism">src/app/components/ui-kit/tree/tree-with-checkbox/tree-with-checkbox.component.ts:233</a></div>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+
+                    <div class="io-description">
+                        <b>Parameters :</b>
+                        
+                        <table class="params">
+                            <thead>
+                                <tr>
+                                    <td>Name</td>
+                                    <td>Type</td>
+                                    <td>Optional</td>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>node</td>
+                                    <td>
+                                                <code><a href="../classes/TodoItemFlatNode.html" target="_self" >TodoItemFlatNode</a></code>
+                                    </td>
+
+                                    <td>
+                                        No
+                                    </td>
+
+
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div>
+                    </div>
+                    <div class="io-description">
+                        <b>Returns : </b>        <code><a href="../classes/TodoItemFlatNode.html" target="_self" >TodoItemFlatNode | null</a></code>
+
+                    </div>
+                    <div class="io-description">
+                        
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="saveNode"></a>
+                    <span class="name">
+                        <span ><b>saveNode</b></span>
+                        <a href="#saveNode"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>saveNode(node: <a href="../classes/TodoItemFlatNode.html" target="_self">TodoItemFlatNode</a>, itemValue: <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank">string</a>)</code>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-line">Defined in <a href="" data-line="260"
+                            class="link-to-prism">src/app/components/ui-kit/tree/tree-with-checkbox/tree-with-checkbox.component.ts:260</a></div>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-description"><p>Save the node to database</p>
+</div>
+
+                    <div class="io-description">
+                        <b>Parameters :</b>
+                        
+                        <table class="params">
+                            <thead>
+                                <tr>
+                                    <td>Name</td>
+                                    <td>Type</td>
+                                    <td>Optional</td>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>node</td>
+                                    <td>
+                                                <code><a href="../classes/TodoItemFlatNode.html" target="_self" >TodoItemFlatNode</a></code>
+                                    </td>
+
+                                    <td>
+                                        No
+                                    </td>
+
+
+                                </tr>
+                                <tr>
+                                    <td>itemValue</td>
+                                    <td>
+                                                <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank" >string</a></code>
+                                    </td>
+
+                                    <td>
+                                        No
+                                    </td>
+
+
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div>
+                    </div>
+                    <div class="io-description">
+                        <b>Returns : </b>        <code><a href="https://www.typescriptlang.org/docs/handbook/basic-types.html" target="_blank" >void</a></code>
+
+                    </div>
+                    <div class="io-description">
+                        
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="todoItemSelectionToggle"></a>
+                    <span class="name">
+                        <span ><b>todoItemSelectionToggle</b></span>
+                        <a href="#todoItemSelectionToggle"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>todoItemSelectionToggle(node: <a href="../classes/TodoItemFlatNode.html" target="_self">TodoItemFlatNode</a>)</code>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-line">Defined in <a href="" data-line="189"
+                            class="link-to-prism">src/app/components/ui-kit/tree/tree-with-checkbox/tree-with-checkbox.component.ts:189</a></div>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-description"><p>Toggle the to-do item selection. Select/deselect all the descendants node</p>
+</div>
+
+                    <div class="io-description">
+                        <b>Parameters :</b>
+                        
+                        <table class="params">
+                            <thead>
+                                <tr>
+                                    <td>Name</td>
+                                    <td>Type</td>
+                                    <td>Optional</td>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>node</td>
+                                    <td>
+                                                <code><a href="../classes/TodoItemFlatNode.html" target="_self" >TodoItemFlatNode</a></code>
+                                    </td>
+
+                                    <td>
+                                        No
+                                    </td>
+
+
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div>
+                    </div>
+                    <div class="io-description">
+                        <b>Returns : </b>        <code><a href="https://www.typescriptlang.org/docs/handbook/basic-types.html" target="_blank" >void</a></code>
+
+                    </div>
+                    <div class="io-description">
+                        
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="todoLeafItemSelectionToggle"></a>
+                    <span class="name">
+                        <span ><b>todoLeafItemSelectionToggle</b></span>
+                        <a href="#todoLeafItemSelectionToggle"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>todoLeafItemSelectionToggle(node: <a href="../classes/TodoItemFlatNode.html" target="_self">TodoItemFlatNode</a>)</code>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-line">Defined in <a href="" data-line="202"
+                            class="link-to-prism">src/app/components/ui-kit/tree/tree-with-checkbox/tree-with-checkbox.component.ts:202</a></div>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-description"><p>Toggle a leaf to-do item selection. Check all the parents to see if they changed</p>
+</div>
+
+                    <div class="io-description">
+                        <b>Parameters :</b>
+                        
+                        <table class="params">
+                            <thead>
+                                <tr>
+                                    <td>Name</td>
+                                    <td>Type</td>
+                                    <td>Optional</td>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>node</td>
+                                    <td>
+                                                <code><a href="../classes/TodoItemFlatNode.html" target="_self" >TodoItemFlatNode</a></code>
+                                    </td>
+
+                                    <td>
+                                        No
+                                    </td>
+
+
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div>
+                    </div>
+                    <div class="io-description">
+                        <b>Returns : </b>        <code><a href="https://www.typescriptlang.org/docs/handbook/basic-types.html" target="_blank" >void</a></code>
+
+                    </div>
+                    <div class="io-description">
+                        
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</section>
+    <section data-compodoc="block-properties">
+    
+    <h3 id="inputs">
+        Properties
+    </h3>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="checklistSelection"></a>
+                    <span class="name">
+                        <span ><b>checklistSelection</b></span>
+                        <a href="#checklistSelection"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Default value : </i><code>new SelectionModel&lt;TodoItemFlatNode&gt;(true /* multiple */)</code>
+                    </td>
+                </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="128" class="link-to-prism">src/app/components/ui-kit/tree/tree-with-checkbox/tree-with-checkbox.component.ts:128</a></div>
+                        </td>
+                    </tr>
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-description"><p>The selection for checklist</p>
+</div>
+                </td>
+            </tr>
+
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="dataSource"></a>
+                    <span class="name">
+                        <span ><b>dataSource</b></span>
+                        <a href="#dataSource"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Type : </i>    <code>MatTreeFlatDataSource&lt;TodoItemNode | TodoItemFlatNode&gt;</code>
+
+                    </td>
+                </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="125" class="link-to-prism">src/app/components/ui-kit/tree/tree-with-checkbox/tree-with-checkbox.component.ts:125</a></div>
+                        </td>
+                    </tr>
+
+
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="flatNodeMap"></a>
+                    <span class="name">
+                        <span ><b>flatNodeMap</b></span>
+                        <a href="#flatNodeMap"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Default value : </i><code>new Map&lt;TodoItemFlatNode, TodoItemNode&gt;()</code>
+                    </td>
+                </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="110" class="link-to-prism">src/app/components/ui-kit/tree/tree-with-checkbox/tree-with-checkbox.component.ts:110</a></div>
+                        </td>
+                    </tr>
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-description"><p>Map from flat node to nested node. This helps us finding the nested node to be modified</p>
+</div>
+                </td>
+            </tr>
+
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="getChildren"></a>
+                    <span class="name">
+                        <span ><b>getChildren</b></span>
+                        <a href="#getChildren"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Default value : </i><code>() &#x3D;&gt; {...}</code>
+                    </td>
+                </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="149" class="link-to-prism">src/app/components/ui-kit/tree/tree-with-checkbox/tree-with-checkbox.component.ts:149</a></div>
+                        </td>
+                    </tr>
+
+
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="getLevel"></a>
+                    <span class="name">
+                        <span ><b>getLevel</b></span>
+                        <a href="#getLevel"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Default value : </i><code>() &#x3D;&gt; {...}</code>
+                    </td>
+                </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="145" class="link-to-prism">src/app/components/ui-kit/tree/tree-with-checkbox/tree-with-checkbox.component.ts:145</a></div>
+                        </td>
+                    </tr>
+
+
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="hasChild"></a>
+                    <span class="name">
+                        <span ><b>hasChild</b></span>
+                        <a href="#hasChild"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Default value : </i><code>() &#x3D;&gt; {...}</code>
+                    </td>
+                </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="151" class="link-to-prism">src/app/components/ui-kit/tree/tree-with-checkbox/tree-with-checkbox.component.ts:151</a></div>
+                        </td>
+                    </tr>
+
+
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="hasNoContent"></a>
+                    <span class="name">
+                        <span ><b>hasNoContent</b></span>
+                        <a href="#hasNoContent"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Default value : </i><code>() &#x3D;&gt; {...}</code>
+                    </td>
+                </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="153" class="link-to-prism">src/app/components/ui-kit/tree/tree-with-checkbox/tree-with-checkbox.component.ts:153</a></div>
+                        </td>
+                    </tr>
+
+
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="isExpandable"></a>
+                    <span class="name">
+                        <span ><b>isExpandable</b></span>
+                        <a href="#isExpandable"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Default value : </i><code>() &#x3D;&gt; {...}</code>
+                    </td>
+                </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="147" class="link-to-prism">src/app/components/ui-kit/tree/tree-with-checkbox/tree-with-checkbox.component.ts:147</a></div>
+                        </td>
+                    </tr>
+
+
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="nestedNodeMap"></a>
+                    <span class="name">
+                        <span ><b>nestedNodeMap</b></span>
+                        <a href="#nestedNodeMap"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Default value : </i><code>new Map&lt;TodoItemNode, TodoItemFlatNode&gt;()</code>
+                    </td>
+                </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="113" class="link-to-prism">src/app/components/ui-kit/tree/tree-with-checkbox/tree-with-checkbox.component.ts:113</a></div>
+                        </td>
+                    </tr>
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-description"><p>Map from nested node to flattened node. This helps us to keep the same object for selection</p>
+</div>
+                </td>
+            </tr>
+
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="newItemName"></a>
+                    <span class="name">
+                        <span ><b>newItemName</b></span>
+                        <a href="#newItemName"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Type : </i>        <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank" >string</a></code>
+
+                    </td>
+                </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Default value : </i><code>&#x27;&#x27;</code>
+                    </td>
+                </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="119" class="link-to-prism">src/app/components/ui-kit/tree/tree-with-checkbox/tree-with-checkbox.component.ts:119</a></div>
+                        </td>
+                    </tr>
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-description"><p>The new item&#39;s name</p>
+</div>
+                </td>
+            </tr>
+
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="selectedParent"></a>
+                    <span class="name">
+                        <span ><b>selectedParent</b></span>
+                        <a href="#selectedParent"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Type : </i>        <code><a href="../classes/TodoItemFlatNode.html" target="_self" >TodoItemFlatNode | null</a></code>
+
+                    </td>
+                </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Default value : </i><code>null</code>
+                    </td>
+                </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="116" class="link-to-prism">src/app/components/ui-kit/tree/tree-with-checkbox/tree-with-checkbox.component.ts:116</a></div>
+                        </td>
+                    </tr>
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-description"><p>A selected parent node to be inserted</p>
+</div>
+                </td>
+            </tr>
+
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="transformer"></a>
+                    <span class="name">
+                        <span ><b>transformer</b></span>
+                        <a href="#transformer"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Default value : </i><code>() &#x3D;&gt; {...}</code>
+                    </td>
+                </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="158" class="link-to-prism">src/app/components/ui-kit/tree/tree-with-checkbox/tree-with-checkbox.component.ts:158</a></div>
+                        </td>
+                    </tr>
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-description"><p>Transformer to convert nested node to flat node. Record the nodes in maps for later use.</p>
+</div>
+                </td>
+            </tr>
+
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="treeControl"></a>
+                    <span class="name">
+                        <span ><b>treeControl</b></span>
+                        <a href="#treeControl"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Type : </i>        <code><a href="../classes/TodoItemFlatNode.html" target="_self" >FlatTreeControl&lt;TodoItemFlatNode&gt;</a></code>
+
+                    </td>
+                </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="121" class="link-to-prism">src/app/components/ui-kit/tree/tree-with-checkbox/tree-with-checkbox.component.ts:121</a></div>
+                        </td>
+                    </tr>
+
+
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="treeFlattener"></a>
+                    <span class="name">
+                        <span ><b>treeFlattener</b></span>
+                        <a href="#treeFlattener"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Type : </i>    <code>MatTreeFlattener&lt;TodoItemNode | TodoItemFlatNode&gt;</code>
+
+                    </td>
+                </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="123" class="link-to-prism">src/app/components/ui-kit/tree/tree-with-checkbox/tree-with-checkbox.component.ts:123</a></div>
+                        </td>
+                    </tr>
+
+
+        </tbody>
+    </table>
+</section>
+
+</div>
+
+
+    <div class="tab-pane fade  tab-source-code" id="source">
+        <pre class="line-numbers compodoc-sourcecode"><code class="language-typescript">import { SelectionModel } from &#x27;@angular/cdk/collections&#x27;;
+import { FlatTreeControl } from &#x27;@angular/cdk/tree&#x27;;
+import { Component, Injectable } from &#x27;@angular/core&#x27;;
+import { MatTreeFlatDataSource, MatTreeFlattener } from &#x27;@angular/material/tree&#x27;;
+import { BehaviorSubject } from &#x27;rxjs&#x27;;
+
+/**
+ * Node for to-do item
+ */
+export class TodoItemNode {
+    children: TodoItemNode[];
+    item: string;
+}
+
+/** Flat to-do item node with expandable and level information */
+export class TodoItemFlatNode {
+    item: string;
+    level: number;
+    expandable: boolean;
+}
+
+/**
+ * The Json object for to-do list data.
+ */
+const TREE_DATA &#x3D; {
+    Groceries: {
+        &#x27;Almond Meal flour&#x27;: null,
+        &#x27;Organic eggs&#x27;: null,
+        &#x27;Protein Powder&#x27;: null,
+        Fruits: {
+        Apple: null,
+        Berries: [&#x27;Blueberry&#x27;, &#x27;Raspberry&#x27;],
+        Orange: null,
+        },
+    },
+    Reminders: [&#x27;Cook dinner&#x27;, &#x27;Read the Material Design spec&#x27;, &#x27;Upgrade Application to Angular&#x27;],
+};
+
+/**
+ * Checklist database, it can build a tree structured Json object.
+ * Each node in Json object represents a to-do item or a category.
+ * If a node is a category, it has children items and new items can be added under the category.
+ */
+@Injectable()
+export class ChecklistDatabase {
+    dataChange &#x3D; new BehaviorSubject&lt;TodoItemNode[]&gt;([]);
+
+    get data(): TodoItemNode[] {
+        return this.dataChange.value;
+    }
+
+    constructor() {
+        this.initialize();
+    }
+
+    initialize() {
+        // Build the tree nodes from Json object. The result is a list of &#x60;TodoItemNode&#x60; with nested
+        //     file node as children.
+        const data &#x3D; this.buildFileTree(TREE_DATA, 0);
+
+        // Notify the change.
+        this.dataChange.next(data);
+    }
+
+    /**
+     * Build the file structure tree. The &#x60;value&#x60; is the Json object, or a sub-tree of a Json object.
+     * The return value is the list of &#x60;TodoItemNode&#x60;.
+     */
+    buildFileTree(obj: {[key: string]: any}, level: number): TodoItemNode[] {
+        return Object.keys(obj).reduce&lt;TodoItemNode[]&gt;((accumulator, key) &#x3D;&gt; {
+        const value &#x3D; obj[key];
+        const node &#x3D; new TodoItemNode();
+        node.item &#x3D; key;
+
+        if (value !&#x3D; null) {
+            if (typeof value &#x3D;&#x3D;&#x3D; &#x27;object&#x27;) {
+            node.children &#x3D; this.buildFileTree(value, level + 1);
+            } else {
+            node.item &#x3D; value;
+            }
+        }
+
+        return accumulator.concat(node);
+        }, []);
+    }
+
+    /** Add an item to to-do list */
+    insertItem(parent: TodoItemNode, name: string) {
+        if (parent.children) {
+        parent.children.push({item: name} as TodoItemNode);
+        this.dataChange.next(this.data);
+        }
+    }
+
+    updateItem(node: TodoItemNode, name: string) {
+        node.item &#x3D; name;
+        this.dataChange.next(this.data);
+    }
+}
+
+@Component({
+    selector: &#x27;app-tree-with-checkbox&#x27;,
+    templateUrl: &#x27;./tree-with-checkbox.component.html&#x27;,
+    styleUrls: [&#x27;./tree-with-checkbox.component.scss&#x27;],
+    providers: [ChecklistDatabase]
+})
+export class TreeWithCheckboxComponent {
+
+    /** Map from flat node to nested node. This helps us finding the nested node to be modified */
+    flatNodeMap &#x3D; new Map&lt;TodoItemFlatNode, TodoItemNode&gt;();
+
+    /** Map from nested node to flattened node. This helps us to keep the same object for selection */
+    nestedNodeMap &#x3D; new Map&lt;TodoItemNode, TodoItemFlatNode&gt;();
+
+    /** A selected parent node to be inserted */
+    selectedParent: TodoItemFlatNode | null &#x3D; null;
+
+    /** The new item&#x27;s name */
+    newItemName &#x3D; &#x27;&#x27;;
+
+    treeControl: FlatTreeControl&lt;TodoItemFlatNode&gt;;
+
+    treeFlattener: MatTreeFlattener&lt;TodoItemNode, TodoItemFlatNode&gt;;
+
+    dataSource: MatTreeFlatDataSource&lt;TodoItemNode, TodoItemFlatNode&gt;;
+
+    /** The selection for checklist */
+    checklistSelection &#x3D; new SelectionModel&lt;TodoItemFlatNode&gt;(true /* multiple */);
+
+    constructor(private _database: ChecklistDatabase) {
+        this.treeFlattener &#x3D; new MatTreeFlattener(
+        this.transformer,
+        this.getLevel,
+        this.isExpandable,
+        this.getChildren,
+        );
+        this.treeControl &#x3D; new FlatTreeControl&lt;TodoItemFlatNode&gt;(this.getLevel, this.isExpandable);
+        this.dataSource &#x3D; new MatTreeFlatDataSource(this.treeControl, this.treeFlattener);
+
+        _database.dataChange.subscribe(data &#x3D;&gt; {
+        this.dataSource.data &#x3D; data;
+        });
+    }
+
+    getLevel &#x3D; (node: TodoItemFlatNode) &#x3D;&gt; node.level;
+
+    isExpandable &#x3D; (node: TodoItemFlatNode) &#x3D;&gt; node.expandable;
+
+    getChildren &#x3D; (node: TodoItemNode): TodoItemNode[] &#x3D;&gt; node.children;
+
+    hasChild &#x3D; (_: number, _nodeData: TodoItemFlatNode) &#x3D;&gt; _nodeData.expandable;
+
+    hasNoContent &#x3D; (_: number, _nodeData: TodoItemFlatNode) &#x3D;&gt; _nodeData.item &#x3D;&#x3D;&#x3D; &#x27;&#x27;;
+
+    /**
+     * Transformer to convert nested node to flat node. Record the nodes in maps for later use.
+     */
+    transformer &#x3D; (node: TodoItemNode, level: number) &#x3D;&gt; {
+        const existingNode &#x3D; this.nestedNodeMap.get(node);
+        const flatNode &#x3D;
+        existingNode &amp;&amp; existingNode.item &#x3D;&#x3D;&#x3D; node.item ? existingNode : new TodoItemFlatNode();
+        flatNode.item &#x3D; node.item;
+        flatNode.level &#x3D; level;
+        flatNode.expandable &#x3D; !!node.children?.length;
+        this.flatNodeMap.set(flatNode, node);
+        this.nestedNodeMap.set(node, flatNode);
+        return flatNode;
+    };
+
+    /** Whether all the descendants of the node are selected. */
+    descendantsAllSelected(node: TodoItemFlatNode): boolean {
+        const descendants &#x3D; this.treeControl.getDescendants(node);
+        const descAllSelected &#x3D;
+        descendants.length &gt; 0 &amp;&amp;
+        descendants.every(child &#x3D;&gt; {
+            return this.checklistSelection.isSelected(child);
+        });
+        return descAllSelected;
+    }
+
+    /** Whether part of the descendants are selected */
+    descendantsPartiallySelected(node: TodoItemFlatNode): boolean {
+        const descendants &#x3D; this.treeControl.getDescendants(node);
+        const result &#x3D; descendants.some(child &#x3D;&gt; this.checklistSelection.isSelected(child));
+        return result &amp;&amp; !this.descendantsAllSelected(node);
+    }
+
+    /** Toggle the to-do item selection. Select/deselect all the descendants node */
+    todoItemSelectionToggle(node: TodoItemFlatNode): void {
+        this.checklistSelection.toggle(node);
+        const descendants &#x3D; this.treeControl.getDescendants(node);
+        this.checklistSelection.isSelected(node)
+        ? this.checklistSelection.select(...descendants)
+        : this.checklistSelection.deselect(...descendants);
+
+        // Force update for the parent
+        descendants.forEach(child &#x3D;&gt; this.checklistSelection.isSelected(child));
+        this.checkAllParentsSelection(node);
+    }
+
+    /** Toggle a leaf to-do item selection. Check all the parents to see if they changed */
+    todoLeafItemSelectionToggle(node: TodoItemFlatNode): void {
+        this.checklistSelection.toggle(node);
+        this.checkAllParentsSelection(node);
+    }
+
+    /* Checks all the parents when a leaf node is selected/unselected */
+    checkAllParentsSelection(node: TodoItemFlatNode): void {
+        let parent: TodoItemFlatNode | null &#x3D; this.getParentNode(node);
+        while (parent) {
+        this.checkRootNodeSelection(parent);
+        parent &#x3D; this.getParentNode(parent);
+        }
+    }
+
+    /** Check root node checked state and change it accordingly */
+    checkRootNodeSelection(node: TodoItemFlatNode): void {
+        const nodeSelected &#x3D; this.checklistSelection.isSelected(node);
+        const descendants &#x3D; this.treeControl.getDescendants(node);
+        const descAllSelected &#x3D;
+        descendants.length &gt; 0 &amp;&amp;
+        descendants.every(child &#x3D;&gt; {
+            return this.checklistSelection.isSelected(child);
+        });
+        if (nodeSelected &amp;&amp; !descAllSelected) {
+        this.checklistSelection.deselect(node);
+        } else if (!nodeSelected &amp;&amp; descAllSelected) {
+        this.checklistSelection.select(node);
+        }
+    }
+
+    /* Get the parent node of a node */
+    getParentNode(node: TodoItemFlatNode): TodoItemFlatNode | null {
+        const currentLevel &#x3D; this.getLevel(node);
+
+        if (currentLevel &lt; 1) {
+        return null;
+        }
+
+        const startIndex &#x3D; this.treeControl.dataNodes.indexOf(node) - 1;
+
+        for (let i &#x3D; startIndex; i &gt;&#x3D; 0; i--) {
+        const currentNode &#x3D; this.treeControl.dataNodes[i];
+
+        if (this.getLevel(currentNode) &lt; currentLevel) {
+            return currentNode;
+        }
+        }
+        return null;
+    }
+
+    /** Select the category so we can insert the new item. */
+    addNewItem(node: TodoItemFlatNode) {
+        const parentNode &#x3D; this.flatNodeMap.get(node);
+        this._database.insertItem(parentNode!, &#x27;&#x27;);
+        this.treeControl.expand(node);
+    }
+
+    /** Save the node to database */
+    saveNode(node: TodoItemFlatNode, itemValue: string) {
+        const nestedNode &#x3D; this.flatNodeMap.get(node);
+        this._database.updateItem(nestedNode!, itemValue);
+    }
+
+}</code></pre>
+    </div>
+
+    <div class="tab-pane fade " id="templateData">
+        <pre class="line-numbers"><code class="language-html">&lt;mat-tree [dataSource]&#x3D;&quot;dataSource&quot; [treeControl]&#x3D;&quot;treeControl&quot;&gt;
+    &lt;mat-tree-node *matTreeNodeDef&#x3D;&quot;let node&quot; matTreeNodeToggle matTreeNodePadding&gt;
+        &lt;button mat-icon-button disabled&gt;&lt;/button&gt;
+        &lt;mat-checkbox class&#x3D;&quot;checklist-leaf-node&quot; [checked]&#x3D;&quot;checklistSelection.isSelected(node)&quot; (change)&#x3D;&quot;todoLeafItemSelectionToggle(node)&quot;&gt;{{node.item}}&lt;/mat-checkbox&gt;
+    &lt;/mat-tree-node&gt;
+    &lt;mat-tree-node *matTreeNodeDef&#x3D;&quot;let node; when: hasNoContent&quot; matTreeNodePadding&gt;
+        &lt;button mat-icon-button disabled&gt;&lt;/button&gt;
+        &lt;mat-form-field appearance&#x3D;&quot;fill&quot;&gt;
+            &lt;mat-label&gt;New item...&lt;/mat-label&gt;
+            &lt;input matInput #itemValue placeholder&#x3D;&quot;Ex. Lettuce&quot;&gt;
+        &lt;/mat-form-field&gt;
+        &lt;button mat-button (click)&#x3D;&quot;saveNode(node, itemValue.value)&quot;&gt;Save&lt;/button&gt;
+    &lt;/mat-tree-node&gt;
+    &lt;mat-tree-node *matTreeNodeDef&#x3D;&quot;let node; when: hasChild&quot; matTreeNodePadding&gt;
+        &lt;button mat-icon-button matTreeNodeToggle [attr.aria-label]&#x3D;&quot;&#x27;Toggle &#x27; + node.item&quot;&gt;
+            &lt;mat-icon class&#x3D;&quot;mat-icon-rtl-mirror&quot;&gt;
+                {{treeControl.isExpanded(node) ? &#x27;expand_more&#x27; : &#x27;chevron_right&#x27;}}
+            &lt;/mat-icon&gt;
+        &lt;/button&gt;
+        &lt;mat-checkbox [checked]&#x3D;&quot;descendantsAllSelected(node)&quot; [indeterminate]&#x3D;&quot;descendantsPartiallySelected(node)&quot; (change)&#x3D;&quot;todoItemSelectionToggle(node)&quot;&gt;{{node.item}}&lt;/mat-checkbox&gt;
+        &lt;button mat-icon-button (click)&#x3D;&quot;addNewItem(node)&quot;&gt;&lt;mat-icon&gt;add&lt;/mat-icon&gt;&lt;/button&gt;
+    &lt;/mat-tree-node&gt;
+&lt;/mat-tree&gt;</code></pre>
+    </div>
+
+    <div class="tab-pane fade " id="styleData">
+                <p class="comment">
+                    <code>./tree-with-checkbox.component.scss</code>
+                </p>
+                <pre class="line-numbers"><code class="language-scss">.mat-mdc-form-field {
+    margin-right: 4px;
+}</code></pre>
+    </div>
+
+    <div class="tab-pane fade " id="tree">
+        <div id="tree-container"></div>
+        <div class="tree-legend">
+            <div class="title">
+                <b>Legend</b>
+            </div>
+            <div>
+                <div class="color htmlelement"></div><span>Html element</span>
+            </div>
+            <div>
+                <div class="color component"></div><span>Component</span>
+            </div>
+            <div>
+                <div class="color directive"></div><span>Html element with directive</span>
+            </div>
+        </div>
+    </div>
+
+    
+</div>
+
+<script src="../js/libs/vis.min.js"></script>
+<script src="../js/libs/htmlparser.js"></script>
+<script src="../js/libs/deep-iterator.js"></script>
+<script>
+        var COMPONENT_TEMPLATE = '<div><mat-tree [dataSource]="dataSource" [treeControl]="treeControl">    <mat-tree-node *matTreeNodeDef="let node" matTreeNodeToggle matTreeNodePadding>        <button mat-icon-button disabled></button>        <mat-checkbox class="checklist-leaf-node" [checked]="checklistSelection.isSelected(node)" (change)="todoLeafItemSelectionToggle(node)">{{node.item}}</mat-checkbox>    </mat-tree-node>    <mat-tree-node *matTreeNodeDef="let node; when: hasNoContent" matTreeNodePadding>        <button mat-icon-button disabled></button>        <mat-form-field appearance="fill">            <mat-label>New item...</mat-label>            <input matInput #itemValue placeholder="Ex. Lettuce">        </mat-form-field>        <button mat-button (click)="saveNode(node, itemValue.value)">Save</button>    </mat-tree-node>    <mat-tree-node *matTreeNodeDef="let node; when: hasChild" matTreeNodePadding>        <button mat-icon-button matTreeNodeToggle [attr.aria-label]="\'Toggle \' + node.item">            <mat-icon class="mat-icon-rtl-mirror">                {{treeControl.isExpanded(node) ? \'expand_more\' : \'chevron_right\'}}            </mat-icon>        </button>        <mat-checkbox [checked]="descendantsAllSelected(node)" [indeterminate]="descendantsPartiallySelected(node)" (change)="todoItemSelectionToggle(node)">{{node.item}}</mat-checkbox>        <button mat-icon-button (click)="addNewItem(node)"><mat-icon>add</mat-icon></button>    </mat-tree-node></mat-tree></div>'
+    var COMPONENTS = [{'name': 'AcAudienceOverviewComponent', 'selector': 'app-ac-audience-overview'},{'name': 'AccordionComponent', 'selector': 'app-accordion'},{'name': 'AccordionTogglesComponent', 'selector': 'app-accordion-toggles'},{'name': 'AccountComponent', 'selector': 'app-account'},{'name': 'AcStatusComponent', 'selector': 'app-ac-status'},{'name': 'ActivityTimelineComponent', 'selector': 'app-activity-timeline'},{'name': 'AddEventDialogBox', 'selector': 'add-event-dialog'},{'name': 'AddEventDialogBox', 'selector': 'add-event-dialog'},{'name': 'AddRemoveArrayBasedDatasourceTableComponent', 'selector': 'app-add-remove-array-based-datasource-table'},{'name': 'AddRemoveObservableBasedDatasourceTableComponent', 'selector': 'app-add-remove-observable-based-datasource-table'},{'name': 'AddTaskDialogBox', 'selector': 'add-task-dialog'},{'name': 'AdvancedFormComponent', 'selector': 'app-advanced-form'},{'name': 'AlertsComponent', 'selector': 'app-alerts'},{'name': 'AnalyticsActivityComponent', 'selector': 'app-analytics-activity'},{'name': 'AnalyticsAudienceOverviewComponent', 'selector': 'app-analytics-audience-overview'},{'name': 'AnalyticsComponent', 'selector': 'app-analytics'},{'name': 'AnalyticsCustomersComponent', 'selector': 'app-analytics-customers'},{'name': 'AnalyticsGenderComponent', 'selector': 'app-analytics-gender'},{'name': 'AnalyticsLanguageComponent', 'selector': 'app-analytics-language'},{'name': 'AnalyticsReportsComponent', 'selector': 'app-analytics-reports'},{'name': 'AnalyticsStatsComponent', 'selector': 'app-analytics-stats'},{'name': 'AnalyticsStatusComponent', 'selector': 'app-analytics-status'},{'name': 'AnalyticsTotalRevenueComponent', 'selector': 'app-analytics-total-revenue'},{'name': 'ApexchartsComponent', 'selector': 'app-apexcharts'},{'name': 'AppComponent', 'selector': 'app-root'},{'name': 'AppsComponent', 'selector': 'app-apps'},{'name': 'ArAverageReportComponent', 'selector': 'app-ar-average-report'},{'name': 'ArBrowserUsedTrafficReportsComponent', 'selector': 'app-ar-browser-used-traffic-reports'},{'name': 'ArRevenueReportComponent', 'selector': 'app-ar-revenue-report'},{'name': 'ArSessionsComponent', 'selector': 'app-ar-sessions'},{'name': 'AudienceOverviewComponent', 'selector': 'app-audience-overview'},{'name': 'AutocompleteComponent', 'selector': 'app-autocomplete'},{'name': 'AutocompleteOverviewComponent', 'selector': 'app-autocomplete-overview'},{'name': 'AvatarsComponent', 'selector': 'app-avatars'},{'name': 'BadgesComponent', 'selector': 'app-badges'},{'name': 'BarChartjsComponent', 'selector': 'app-bar-chartjs'},{'name': 'BasicAreaChartComponent', 'selector': 'app-basic-area-chart'},{'name': 'BasicBoxplotChartComponent', 'selector': 'app-basic-boxplot-chart'},{'name': 'BasicBubbleChartComponent', 'selector': 'app-basic-bubble-chart'},{'name': 'BasicCandlestickChartComponent', 'selector': 'app-basic-candlestick-chart'},{'name': 'BasicColumnChartComponent', 'selector': 'app-basic-column-chart'},{'name': 'BasicDateRangeComponent', 'selector': 'app-basic-date-range'},{'name': 'BasicFormComponent', 'selector': 'app-basic-form'},{'name': 'BasicHeatmapChartComponent', 'selector': 'app-basic-heatmap-chart'},{'name': 'BasicLineChartComponent', 'selector': 'app-basic-line-chart'},{'name': 'BasicPieChartComponent', 'selector': 'app-basic-pie-chart'},{'name': 'BasicPolarChartComponent', 'selector': 'app-basic-polar-chart'},{'name': 'BasicRadarChartComponent', 'selector': 'app-basic-radar-chart'},{'name': 'BasicRadialbarChartComponent', 'selector': 'app-basic-radialbar-chart'},{'name': 'BasicRangeAreaChartComponent', 'selector': 'app-basic-range-area-chart'},{'name': 'BasicScatterChartComponent', 'selector': 'app-basic-scatter-chart'},{'name': 'BasicTableComponent', 'selector': 'app-basic-table'},{'name': 'BasicTimelineChartComponent', 'selector': 'app-basic-timeline-chart'},{'name': 'BasicTreemapChartComponent', 'selector': 'app-basic-treemap-chart'},{'name': 'BestSellingProductsComponent', 'selector': 'app-best-selling-products'},{'name': 'BigFormDialogComponent', 'selector': 'app-big-form-dialog'},{'name': 'BlankPageComponent', 'selector': 'app-blank-page'},{'name': 'BreadcrumbComponent', 'selector': 'app-breadcrumb'},{'name': 'BrowserUsedTrafficReportsComponent', 'selector': 'app-browser-used-traffic-reports'},{'name': 'BrushLineChartComponent', 'selector': 'app-brush-line-chart'},{'name': 'BubbleChartjsComponent', 'selector': 'app-bubble-chartjs'},{'name': 'ButtonsComponent', 'selector': 'app-buttons'},{'name': 'ButtonToggleComponent', 'selector': 'app-button-toggle'},{'name': 'CalendarComponent', 'selector': 'app-calendar'},{'name': 'CardsComponent', 'selector': 'app-cards'},{'name': 'CarouselsComponent', 'selector': 'app-carousels'},{'name': 'ChartjsComponent', 'selector': 'app-chartjs'},{'name': 'ChatComponent', 'selector': 'app-chat'},{'name': 'ChatSidebarComponent', 'selector': 'app-chat-sidebar'},{'name': 'CheckboxComponent', 'selector': 'app-checkbox'},{'name': 'ChipsAutocompleteComponent', 'selector': 'app-chips-autocomplete'},{'name': 'ChipsComponent', 'selector': 'app-chips'},{'name': 'ChipsDadComponent', 'selector': 'app-chips-dad'},{'name': 'ChipsWithFcComponent', 'selector': 'app-chips-with-fc'},{'name': 'ChipsWithInputComponent', 'selector': 'app-chips-with-input'},{'name': 'CircleRadialbarChartComponent', 'selector': 'app-circle-radialbar-chart'},{'name': 'CircularRadialbarChartComponent', 'selector': 'app-circular-radialbar-chart'},{'name': 'ColorPickerComponent', 'selector': 'app-color-picker'},{'name': 'CompletedTasksComponent', 'selector': 'app-completed-tasks'},{'name': 'ComposeEmailComponent', 'selector': 'app-compose-email'},{'name': 'ConfirmationDialogComponent', 'selector': 'app-confirmation-dialog'},{'name': 'ConfirmMailComponent', 'selector': 'app-confirm-mail'},{'name': 'ConnectedSortingDdComponent', 'selector': 'app-connected-sorting-dd'},{'name': 'ConnectionsComponent', 'selector': 'app-connections'},{'name': 'ContactListComponent', 'selector': 'app-contact-list'},{'name': 'ContactsComponent', 'selector': 'app-contacts'},{'name': 'CourseDetailsComponent', 'selector': 'app-course-details'},{'name': 'CoursesComponent', 'selector': 'app-courses'},{'name': 'CreatedCoursesComponent', 'selector': 'app-created-courses'},{'name': 'CreateDocumentDialogBox', 'selector': 'create-document-dialog-box'},{'name': 'CreateDocumentDialogBox', 'selector': 'create-document-dialog-box'},{'name': 'CreateFileDialogBox', 'selector': 'create-file-dialog-box'},{'name': 'CreateFolderDialogBox', 'selector': 'create-folder-dialog-box'},{'name': 'CreateProductComponent', 'selector': 'app-create-product'},{'name': 'CreateUserDialogBox', 'selector': 'create-user-dialog'},{'name': 'CreateUserDialogBox', 'selector': 'create-user-dialog'},{'name': 'CreateUserDialogBox', 'selector': 'create-user-dialog'},{'name': 'CreateVideoDialogBox', 'selector': 'video-dialog'},{'name': 'CreateVideoDialogBox', 'selector': 'video-dialog'},{'name': 'CustomizerSettingsComponent', 'selector': 'app-customizer-settings'},{'name': 'DashboardComponent', 'selector': 'app-dashboard'},{'name': 'DashedLineChartComponent', 'selector': 'app-dashed-line-chart'},{'name': 'DatalabelsColumnChartComponent', 'selector': 'app-datalabels-column-chart'},{'name': 'DataTableComponent', 'selector': 'app-data-table'},{'name': 'DatepickerComponent', 'selector': 'app-datepicker'},{'name': 'DatepickerCustomIconComponent', 'selector': 'app-datepicker-custom-icon'},{'name': 'DatepickerInlineCalendarComponent', 'selector': 'app-datepicker-inline-calendar'},{'name': 'DatepickerPcComponent', 'selector': 'app-datepicker-pc'},{'name': 'DatepickerSvComponent', 'selector': 'app-datepicker-sv'},{'name': 'DatepickerYmPickerComponent', 'selector': 'app-datepicker-ym-picker'},{'name': 'DateRangePcrComponent', 'selector': 'app-date-range-pcr'},{'name': 'DateRangePfiComponent', 'selector': 'app-date-range-pfi'},{'name': 'DatetimeAreaChartComponent', 'selector': 'app-datetime-area-chart'},{'name': 'DialogComponent', 'selector': 'app-dialog'},{'name': 'DialogElementsExampleDialog', 'selector': 'dialog-elements-example-dialog'},{'name': 'DialogFromMenuExampleDialog', 'selector': 'dialog-from-menu-dialog'},{'name': 'DisabledDatepickerComponent', 'selector': 'app-disabled-datepicker'},{'name': 'DistributedColumnChartComponent', 'selector': 'app-distributed-column-chart'},{'name': 'DividerComponent', 'selector': 'app-divider'},{'name': 'DoughnutChartjsComponent', 'selector': 'app-doughnut-chartjs'},{'name': 'DpActionButtonComponent', 'selector': 'app-dp-action-button'},{'name': 'DpOpenMethodComponent', 'selector': 'app-dp-open-method'},{'name': 'DragDropComponent', 'selector': 'app-drag-drop'},{'name': 'DrawerEbsComponent', 'selector': 'app-drawer-ebs'},{'name': 'DsAutocompleteComponent', 'selector': 'app-ds-autocomplete'},{'name': 'DtTasksComponent', 'selector': 'app-dt-tasks'},{'name': 'DtTeamMembersComponent', 'selector': 'app-dt-team-members'},{'name': 'EchartsComponent', 'selector': 'app-echarts'},{'name': 'EcommerceActivityTimelineComponent', 'selector': 'app-ecommerce-activity-timeline'},{'name': 'EcommerceComponent', 'selector': 'app-ecommerce'},{'name': 'EcommerceImpressionsComponent', 'selector': 'app-ecommerce-impressions'},{'name': 'EcommerceRatingsComponent', 'selector': 'app-ecommerce-ratings'},{'name': 'EcommerceStatsComponent', 'selector': 'app-ecommerce-stats'},{'name': 'EditorsComponent', 'selector': 'app-editors'},{'name': 'EmailComponent', 'selector': 'app-email'},{'name': 'EmailSidebarComponent', 'selector': 'app-email-sidebar'},{'name': 'EnrolledCoursesComponent', 'selector': 'app-enrolled-courses'},{'name': 'EventsEchartComponent', 'selector': 'app-events-echart'},{'name': 'ExpandableRowsTableComponent', 'selector': 'app-expandable-rows-table'},{'name': 'ExpansionComponent', 'selector': 'app-expansion'},{'name': 'FaqComponent', 'selector': 'app-faq'},{'name': 'FfWithLabelComponent', 'selector': 'app-ff-with-label'},{'name': 'FileManagerComponent', 'selector': 'app-file-manager'},{'name': 'FileUploaderComponent', 'selector': 'app-file-uploader'},{'name': 'FilterAutocompleteComponent', 'selector': 'app-filter-autocomplete'},{'name': 'FilteringTableComponent', 'selector': 'app-filtering-table'},{'name': 'FlaticonComponent', 'selector': 'app-flaticon'},{'name': 'FmAssetsComponent', 'selector': 'app-fm-assets'},{'name': 'FmDocumentsComponent', 'selector': 'app-fm-documents'},{'name': 'FmMediaComponent', 'selector': 'app-fm-media'},{'name': 'FmPersonalComponent', 'selector': 'app-fm-personal'},{'name': 'FmProjectsComponent', 'selector': 'app-fm-projects'},{'name': 'FmRecentFilesComponent', 'selector': 'app-fm-recent-files'},{'name': 'FmSidebarComponent', 'selector': 'app-fm-sidebar'},{'name': 'FmTemplatesComponent', 'selector': 'app-fm-templates'},{'name': 'FooterComponent', 'selector': 'app-footer'},{'name': 'FooterRowTableComponent', 'selector': 'app-footer-row-table'},{'name': 'ForgotPasswordComponent', 'selector': 'app-forgot-password'},{'name': 'FormDialogComponent', 'selector': 'app-form-dialog'},{'name': 'FormFieldComponent', 'selector': 'app-form-field'},{'name': 'GalleryComponent', 'selector': 'app-gallery'},{'name': 'GaugeComponent', 'selector': 'app-gauge'},{'name': 'GithubAreaChartComponent', 'selector': 'app-github-area-chart'},{'name': 'GradientLineChartComponent', 'selector': 'app-gradient-line-chart'},{'name': 'GradientRadialbarChartComponent', 'selector': 'app-gradient-radialbar-chart'},{'name': 'GridComponent', 'selector': 'app-grid'},{'name': 'HeaderComponent', 'selector': 'app-header'},{'name': 'ImagesComponent', 'selector': 'app-images'},{'name': 'InitOptsEchartComponent', 'selector': 'app-init-opts-echart'},{'name': 'InputComponent', 'selector': 'app-input'},{'name': 'InstanceEchartComponent', 'selector': 'app-instance-echart'},{'name': 'InternalErrorComponent', 'selector': 'app-internal-error'},{'name': 'InvoiceComponent', 'selector': 'app-invoice'},{'name': 'InvoiceDetailsComponent', 'selector': 'app-invoice-details'},{'name': 'IssuesSummaryComponent', 'selector': 'app-issues-summary'},{'name': 'LessonPreviewComponent', 'selector': 'app-lesson-preview'},{'name': 'LineAreaChartComponent', 'selector': 'app-line-area-chart'},{'name': 'LineColumnAreaChartComponent', 'selector': 'app-line-column-area-chart'},{'name': 'LineColumnChartComponent', 'selector': 'app-line-column-chart'},{'name': 'ListboxComponent', 'selector': 'app-listbox'},{'name': 'ListComponent', 'selector': 'app-list'},{'name': 'LiveVisitsOnOurSiteComponent', 'selector': 'app-live-visits-on-our-site'},{'name': 'LmsActiveCourseComponent', 'selector': 'app-lms-active-course'},{'name': 'LmsCourseCompletionComponent', 'selector': 'app-lms-course-completion'},{'name': 'LmsCoursesComponent', 'selector': 'app-lms-courses'},{'name': 'LmsCreatedComponent', 'selector': 'app-lms-created'},{'name': 'LmsCurrentCoursesComponent', 'selector': 'app-lms-current-courses'},{'name': 'LmsEnrolledComponent', 'selector': 'app-lms-enrolled'},{'name': 'LmsEnrolledCreatedComponent', 'selector': 'app-lms-enrolled-created'},{'name': 'LmsExperienceComponent', 'selector': 'app-lms-experience'},{'name': 'LmsHoursSpentComponent', 'selector': 'app-lms-hours-spent'},{'name': 'LmsInstructorsComponent', 'selector': 'app-lms-instructors'},{'name': 'LmsMessagesComponent', 'selector': 'app-lms-messages'},{'name': 'LmsPlanningComponent', 'selector': 'app-lms-planning'},{'name': 'LmsProgressComponent', 'selector': 'app-lms-progress'},{'name': 'LmsStatsComponent', 'selector': 'app-lms-stats'},{'name': 'LmsStatusComponent', 'selector': 'app-lms-status'},{'name': 'LmsStudentsComponent', 'selector': 'app-lms-students'},{'name': 'LoadingEchartComponent', 'selector': 'app-loading-echart'},{'name': 'LockScreenComponent', 'selector': 'app-lock-screen'},{'name': 'LoginComponent', 'selector': 'app-login'},{'name': 'LogoutComponent', 'selector': 'app-logout'},{'name': 'MapsComponent', 'selector': 'app-maps'},{'name': 'MaterialIconsComponent', 'selector': 'app-material-icons'},{'name': 'MaterialSymbolsComponent', 'selector': 'app-material-symbols'},{'name': 'MemberProfileComponent', 'selector': 'app-member-profile'},{'name': 'MembersGrid2Component', 'selector': 'app-members-grid2'},{'name': 'MembersGridComponent', 'selector': 'app-members-grid'},{'name': 'MembersListComponent', 'selector': 'app-members-list'},{'name': 'MenuDialogComponent', 'selector': 'app-menu-dialog'},{'name': 'MenusComponent', 'selector': 'app-menus'},{'name': 'MergeEchartComponent', 'selector': 'app-merge-echart'},{'name': 'MissingAreaChartComponent', 'selector': 'app-missing-area-chart'},{'name': 'MonochromePolarChartComponent', 'selector': 'app-monochrome-polar-chart'},{'name': 'MpActivityTimelineComponent', 'selector': 'app-mp-activity-timeline'},{'name': 'MpMyTasksComponent', 'selector': 'app-mp-my-tasks'},{'name': 'MpOverviewComponent', 'selector': 'app-mp-overview'},{'name': 'MpPersonalInfoComponent', 'selector': 'app-mp-personal-info'},{'name': 'MpStatsComponent', 'selector': 'app-mp-stats'},{'name': 'MultipleHeaderFooterTableComponent', 'selector': 'app-multiple-header-footer-table'},{'name': 'MultipleRadarChartComponent', 'selector': 'app-multiple-radar-chart'},{'name': 'MultipleRadialbarChartComponent', 'selector': 'app-multiple-radialbar-chart'},{'name': 'MultipleYaxisChartComponent', 'selector': 'app-multiple-yaxis-chart'},{'name': 'MyTasksComponent', 'selector': 'app-my-tasks'},{'name': 'NegativeAreaChartComponent', 'selector': 'app-negative-area-chart'},{'name': 'NewCustomersComponent', 'selector': 'app-new-customers'},{'name': 'NewVsReturingComponent', 'selector': 'app-new-vs-returing'},{'name': 'NotFoundComponent', 'selector': 'app-not-found'},{'name': 'NotificationsComponent', 'selector': 'app-notifications'},{'name': 'OgAutocompleteComponent', 'selector': 'app-og-autocomplete'},{'name': 'OverviewComponent', 'selector': 'app-overview'},{'name': 'PaginationComponent', 'selector': 'app-pagination'},{'name': 'PaginationTableComponent', 'selector': 'app-pagination-table'},{'name': 'PClientsComponent', 'selector': 'app-p-clients'},{'name': 'PersonalInfoComponent', 'selector': 'app-personal-info'},{'name': 'PiAutocompleteComponent', 'selector': 'app-pi-autocomplete'},{'name': 'PieChartjsComponent', 'selector': 'app-pie-chartjs'},{'name': 'PieDonutChartComponent', 'selector': 'app-pie-donut-chart'},{'name': 'PieMonochromeChartComponent', 'selector': 'app-pie-monochrome-chart'},{'name': 'PizzaPartyAnnotatedComponent', 'selector': 'snack-bar-annotated-component-example-snack'},{'name': 'PKanbanBoardComponent', 'selector': 'app-p-kanban-board'},{'name': 'PmActivityTimelineComponent', 'selector': 'app-pm-activity-timeline'},{'name': 'PmAllProjectsComponent', 'selector': 'app-pm-all-projects'},{'name': 'PmStatsComponent', 'selector': 'app-pm-stats'},{'name': 'PmTeamMembersComponent', 'selector': 'app-pm-team-members'},{'name': 'PmTotalUsersComponent', 'selector': 'app-pm-total-users'},{'name': 'PolarChartjsComponent', 'selector': 'app-polar-chartjs'},{'name': 'PolygonRadarChartComponent', 'selector': 'app-polygon-radar-chart'},{'name': 'PoStatsComponent', 'selector': 'app-po-stats'},{'name': 'PricingComponent', 'selector': 'app-pricing'},{'name': 'PrivacyPolicyComponent', 'selector': 'app-privacy-policy'},{'name': 'ProductDetailsComponent', 'selector': 'app-product-details'},{'name': 'ProductsCartComponent', 'selector': 'app-products-cart'},{'name': 'ProductsCheckoutComponent', 'selector': 'app-products-checkout'},{'name': 'ProductsComponent', 'selector': 'app-products'},{'name': 'ProductsCustomersComponent', 'selector': 'app-products-customers'},{'name': 'ProductSellersComponent', 'selector': 'app-product-sellers'},{'name': 'ProductsOrderDetailsComponent', 'selector': 'app-products-order-details'},{'name': 'ProductsOrdersComponent', 'selector': 'app-products-orders'},{'name': 'ProfileComponent', 'selector': 'app-profile'},{'name': 'ProgressBarComponent', 'selector': 'app-progress-bar'},{'name': 'ProjectCreateComponent', 'selector': 'app-project-create'},{'name': 'ProjectManagementComponent', 'selector': 'app-project-management'},{'name': 'ProjectsComponent', 'selector': 'app-projects'},{'name': 'PTasksComponent', 'selector': 'app-p-tasks'},{'name': 'PtCompletedComponent', 'selector': 'app-pt-completed'},{'name': 'PTeamComponent', 'selector': 'app-p-team'},{'name': 'PtOverviewComponent', 'selector': 'app-pt-overview'},{'name': 'PtPerformanceComponent', 'selector': 'app-pt-performance'},{'name': 'PUsersComponent', 'selector': 'app-p-users'},{'name': 'RadarChartjsComponent', 'selector': 'app-radar-chartjs'},{'name': 'RadioComponent', 'selector': 'app-radio'},{'name': 'RangeColumnChartComponent', 'selector': 'app-range-column-chart'},{'name': 'ReadEmailComponent', 'selector': 'app-read-email'},{'name': 'RecentOrdersComponent', 'selector': 'app-recent-orders'},{'name': 'RegisterComponent', 'selector': 'app-register'},{'name': 'RemixiconComponent', 'selector': 'app-remixicon'},{'name': 'ResetPasswordComponent', 'selector': 'app-reset-password'},{'name': 'RetrievingDataHttpTableComponent', 'selector': 'app-retrieving-data-http-table'},{'name': 'RevenueReportComponent', 'selector': 'app-revenue-report'},{'name': 'RevenueStatusComponent', 'selector': 'app-revenue-status'},{'name': 'RippleTableComponent', 'selector': 'app-ripple-table'},{'name': 'RotatedLabelsColumnChartComponent', 'selector': 'app-rotated-labels-column-chart'},{'name': 'SalesAnalyticsComponent', 'selector': 'app-sales-analytics'},{'name': 'SalesByLocationsComponent', 'selector': 'app-sales-by-locations'},{'name': 'ScatterChartjsComponent', 'selector': 'app-scatter-chartjs'},{'name': 'SearchComponent', 'selector': 'app-search'},{'name': 'SecurityComponent', 'selector': 'app-security'},{'name': 'SelectComponent', 'selector': 'app-select'},{'name': 'SelectionTableComponent', 'selector': 'app-selection-table'},{'name': 'SessionsByCountriesComponent', 'selector': 'app-sessions-by-countries'},{'name': 'SessionsDeviceComponent', 'selector': 'app-sessions-device'},{'name': 'SidebarComponent', 'selector': 'app-sidebar'},{'name': 'SidenavComponent', 'selector': 'app-sidenav'},{'name': 'SigninSignupComponent', 'selector': 'app-signin-signup'},{'name': 'SimpleAutocompleteComponent', 'selector': 'app-simple-autocomplete'},{'name': 'SimpleEchartComponent', 'selector': 'app-simple-echart'},{'name': 'SliderComponent', 'selector': 'app-slider'},{'name': 'SlideToggleComponent', 'selector': 'app-slide-toggle'},{'name': 'SnackbarComponent', 'selector': 'app-snackbar'},{'name': 'SnackbarWithCcComponent', 'selector': 'app-snackbar-with-cc'},{'name': 'SnackbarWithCpComponent', 'selector': 'app-snackbar-with-cp'},{'name': 'SortingPaginationFilteringTableComponent', 'selector': 'app-sorting-pagination-filtering-table'},{'name': 'SortingTableComponent', 'selector': 'app-sorting-table'},{'name': 'SpacingComponent', 'selector': 'app-spacing'},{'name': 'SplineAreaChartComponent', 'selector': 'app-spline-area-chart'},{'name': 'StackedAreaChartComponent', 'selector': 'app-stacked-area-chart'},{'name': 'StackedChipsComponent', 'selector': 'app-stacked-chips'},{'name': 'StackedColumnChartComponent', 'selector': 'app-stacked-column-chart'},{'name': 'StatsComponent', 'selector': 'app-stats'},{'name': 'SteplineLineChartComponent', 'selector': 'app-stepline-line-chart'},{'name': 'StepperComponent', 'selector': 'app-stepper'},{'name': 'StepperResponsiveComponent', 'selector': 'app-stepper-responsive'},{'name': 'StickyColumnsTableComponent', 'selector': 'app-sticky-columns-table'},{'name': 'StickyFooterTableComponent', 'selector': 'app-sticky-footer-table'},{'name': 'StickyHeaderTableComponent', 'selector': 'app-sticky-header-table'},{'name': 'StrokedRadialbarChartComponent', 'selector': 'app-stroked-radialbar-chart'},{'name': 'StylingColumnsTableComponent', 'selector': 'app-styling-columns-table'},{'name': 'SyncingLineChartComponent', 'selector': 'app-syncing-line-chart'},{'name': 'TableComponent', 'selector': 'app-table'},{'name': 'TableDynamicallyColumnsDisplayedComponent', 'selector': 'app-table-dynamically-columns-displayed'},{'name': 'TabsComponent', 'selector': 'app-tabs'},{'name': 'TaskDetailsComponent', 'selector': 'app-task-details'},{'name': 'TaskDistributionComponent', 'selector': 'app-task-distribution'},{'name': 'TasksComponent', 'selector': 'app-tasks'},{'name': 'TasksPerformanceComponent', 'selector': 'app-tasks-performance'},{'name': 'TeamMembersListComponent', 'selector': 'app-team-members-list'},{'name': 'TerminalsComponent', 'selector': 'app-terminals'},{'name': 'TermsConditionsComponent', 'selector': 'app-terms-conditions'},{'name': 'TestimonialsComponent', 'selector': 'app-testimonials'},{'name': 'ThemeEchartComponent', 'selector': 'app-theme-echart'},{'name': 'TimelineComponent', 'selector': 'app-timeline'},{'name': 'ToDoListComponent', 'selector': 'app-to-do-list'},{'name': 'ToolbarComponent', 'selector': 'app-toolbar'},{'name': 'TooltipComponent', 'selector': 'app-tooltip'},{'name': 'TooltipShowHideDelayComponent', 'selector': 'app-tooltip-show-hide-delay'},{'name': 'TotalTransactionsComponent', 'selector': 'app-total-transactions'},{'name': 'TreeComponent', 'selector': 'app-tree'},{'name': 'TreeWithCheckboxComponent', 'selector': 'app-tree-with-checkbox'},{'name': 'TreeWithDdComponent', 'selector': 'app-tree-with-dd'},{'name': 'TreeWithPldComponent', 'selector': 'app-tree-with-pld'},{'name': 'TypographyComponent', 'selector': 'app-typography'},{'name': 'VehicleTypeMasterComponent', 'selector': 'app-vehicle-type-master'},{'name': 'VehicleTypeMasterFormComponent', 'selector': 'app-vehicle-type-master-form'},{'name': 'VideosComponent', 'selector': 'app-videos'},{'name': 'VimeoPopupComponent', 'selector': 'app-vimeo-popup'},{'name': 'VisitorsAgeComponent', 'selector': 'app-visitors-age'},{'name': 'VisitsByDayComponent', 'selector': 'app-visits-by-day'},{'name': 'WelcomeDashboardComponent', 'selector': 'app-welcome-dashboard'},{'name': 'WizardFormComponent', 'selector': 'app-wizard-form'},{'name': 'YoutubePopupComponent', 'selector': 'app-youtube-popup'},{'name': 'ZoomableLineChartComponent', 'selector': 'app-zoomable-line-chart'}];
+    var DIRECTIVES = [];
+    var ACTUAL_COMPONENT = {'name': 'TreeWithCheckboxComponent'};
+</script>
+<script src="../js/tree.js"></script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                   </div><div class="search-results">
+    <div class="has-results">
+        <h1 class="search-results-title"><span class='search-results-count'></span> results matching "<span class='search-query'></span>"</h1>
+        <ul class="search-results-list"></ul>
+    </div>
+    <div class="no-results">
+        <h1 class="search-results-title">No results matching "<span class='search-query'></span>"</h1>
+    </div>
+</div>
+</div>
+               <!-- END CONTENT -->
+           </div>
+       </div>
+
+          <label class="dark-mode-switch">
+               <input type="checkbox">
+               <span class="slider">
+                    <svg class="slider-icon" viewBox="0 0 24 24" fill="none" height="20" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" width="20" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"></path>
+                    </svg>
+               </span>
+          </label>
+
+       <script>
+            var COMPODOC_CURRENT_PAGE_DEPTH = 1;
+            var COMPODOC_CURRENT_PAGE_CONTEXT = 'component';
+            var COMPODOC_CURRENT_PAGE_URL = 'TreeWithCheckboxComponent.html';
+            var MAX_SEARCH_RESULTS = 15;
+       </script>
+
+       <script src="../js/libs/custom-elements.min.js"></script>
+       <script src="../js/libs/lit-html.js"></script>
+
+       <script src="../js/menu-wc.js" defer></script>
+       <script nomodule src="../js/menu-wc_es5.js" defer></script>
+
+       <script src="../js/libs/bootstrap-native.js"></script>
+
+       <script src="../js/libs/es6-shim.min.js"></script>
+       <script src="../js/libs/EventDispatcher.js"></script>
+       <script src="../js/libs/promise.min.js"></script>
+       <script src="../js/libs/zepto.min.js"></script>
+
+       <script src="../js/compodoc.js"></script>
+
+       <script src="../js/tabs.js"></script>
+       <script src="../js/menu.js"></script>
+       <script src="../js/libs/clipboard.min.js"></script>
+       <script src="../js/libs/prism.js"></script>
+       <script src="../js/sourceCode.js"></script>
+          <script src="../js/search/search.js"></script>
+          <script src="../js/search/lunr.min.js"></script>
+          <script src="../js/search/search-lunr.js"></script>
+          <script src="../js/search/search_index.js"></script>
+       <script src="../js/lazy-load-graphs.js"></script>
+
+
+    </body>
+</html>

@@ -1,0 +1,125 @@
+<div class="create-dialog-box" style="height: 500px; overflow: auto;">
+  <div class="title d-flex align-items-center justify-content-space-between">
+      <h4 class="mb-0">Notification Details</h4>
+      <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+          <i class="flaticon-close"></i>
+      </button>
+  </div>
+  
+  <mat-card class="mb-25 tagus-card" style="height: 100%; display: flex; flex-direction: column;">
+      <mat-card-header>
+          <div class="d-flex align-items-center w-100">
+              <button mat-flat-button style="width: 160px" class="default-btn tagus small"
+                  (click)="openCreateFormDialog('200ms', '100ms')">
+                  <i class="ri-add-fill"></i> Add User/Role
+              </button>
+              <form class="search-box position-relative me-15 d-none d-md-block">
+                  <input matInput type="text" class="input-search d-block" placeholder="Search here.." name="searchValue"
+                      [(ngModel)]="searchTerm" (keyup)="handleSearch()" />
+                  <button type="submit"><i class="ri-search-line"></i></button>
+              </form>
+          </div>
+      </mat-card-header>
+      
+      <mat-card-content style="flex: 1; overflow: auto;">
+          <div class="mat-elevation-z8 tagus-mat-table">
+              <table mat-table #dataTable [dataSource]="dataSource" cdkDropList cdkDropListOrientation="horizontal"
+                  (cdkDropListDropped)="drop($event)">
+                  <!-- Data Columns -->
+                  <ng-container *ngFor="let column of columnConfigs" [matColumnDef]="column.columnDef">
+                      <th mat-header-cell cdkDrag *matHeaderCellDef class="text-align-start">
+                          <div class="header-cell-container">
+                              <ng-container *ngIf="!columnFilteringEnabled || !column.filterable">
+                                  {{ column.header }}
+                              </ng-container>
+                          </div>
+                      </th>
+                      <td mat-cell *matCellDef="let element">
+                          <div class="position-relative" *ngIf="column.columnDef == 'notificationName'">
+                              {{element.notificationName}}
+                          </div>
+                          <div *ngIf="column.columnDef == 'Dashboard'">
+                              <mat-list>
+                                  <mat-list-item class="h-100">
+                                      <div class="d-flex align-items-center user-info" matListItemLine *ngFor="let dashboardUser of element.dashboardUsers">
+                                          <img [src]="dashboardUser.userImage" class="rounded-circle" width="30" alt="user" />
+                                          <div>
+                                              {{ dashboardUser.userName }}
+                                          </div>
+                                      </div>
+                                  </mat-list-item>
+                                  <mat-list-item class="mt-5 h-100">
+                                      <div class="role-info align-items-center  position-relative" matListItemLine *ngFor="let dashboardRole of element.dashboardRoles">
+                                          <img [src]="dashboardRole.roleIcon" class="rounded-circle" width="30" alt="user" />
+                                          {{ dashboardRole.roleName }}
+                                      </div>
+                                  </mat-list-item>  
+                              </mat-list>
+                          </div>
+                          <div *ngIf="column.columnDef == 'Email'">
+                              <mat-list>
+                                  <mat-list-item class="h-100">
+                                      <div class="d-flex align-items-center user-info" matListItemLine *ngFor="let dashboardUser of element.emailUsers">
+                                          <img [src]="dashboardUser.userImage" class="rounded-circle" width="30" alt="user" />
+                                          <div>
+                                              {{ dashboardUser.userName }}
+                                          </div>
+                                      </div>
+                                  </mat-list-item>
+                                  <mat-list-item class="mt-5 h-100">
+                                      <div class="role-info align-items-center  position-relative" matListItemLine *ngFor="let dashboardRole of element.emailRoles">
+                                          <img [src]="dashboardRole.roleIcon" alt="icon"  class="rounded-circle" width="30" alt="user" />
+                                          {{ dashboardRole.roleName }}
+                                      </div>
+                                  </mat-list-item>
+                              </mat-list>
+                          </div>
+                          <div *ngIf="column.columnDef == 'SMS'">
+                              <mat-list>
+                                  <mat-list-item class="h-100">
+                                      <div class="d-flex align-items-center user-info" matListItemLine *ngFor="let dashboardUser of element.smsUsers">
+                                          <img [src]="dashboardUser.userImage" class="rounded-circle" width="30" alt="user" />
+                                          <div>
+                                              {{ dashboardUser.userName }}
+                                          </div>
+                                      </div>
+                                  </mat-list-item>
+                                  <mat-list-item class="mt-5 h-100">
+                                      <div class="role-info align-items-center position-relative" matListItemLine *ngFor="let dashboardRole of element.smsRoles">
+                                          <img [src]="dashboardRole.roleIcon" alt="icon" class="rounded-circle" width="30" alt="user"  />
+                                          {{ dashboardRole.roleName }}
+                                      </div>
+                                  </mat-list-item>
+                              </mat-list>
+                          </div>
+                          <div *ngIf="column.columnDef == 'WhatsApp'">
+                              <mat-list>
+                                  <mat-list-item class="h-100">
+                                      <div class="d-flex align-items-center user-info" matListItemLine *ngFor="let dashboardUser of element.whatsAppUsers">
+                                          <img [src]="dashboardUser.userImage" class="rounded-circle" width="30" alt="user" />
+                                          <div>
+                                              {{ dashboardUser.userName }}
+                                          </div>
+                                      </div>
+                                  </mat-list-item>
+                                  <mat-list-item class="mt-5 h-100">
+                                      <div class="role-info align-items-center position-relative" matListItemLine *ngFor="let dashboardRole of element.whatsAppRoles">
+                                          <img [src]="dashboardRole.roleIcon" alt="icon" class="rounded-circle" width="30" alt="user" />
+                                          {{ dashboardRole.roleName }}
+                                      </div>
+                                  </mat-list-item>
+                              </mat-list>
+                          </div>
+                          <div #elseBlock>
+                              {{ column.cell(element) }}
+                          </div>
+                      </td>
+                  </ng-container>
+  
+                  <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+                  <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+              </table>
+          </div>
+      </mat-card-content>
+  </mat-card>
+</div>

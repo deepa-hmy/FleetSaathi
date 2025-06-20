@@ -1,0 +1,34 @@
+<div class="create-dialog-box scrollable-dialog">
+  <div class="d-flex align-items-center justify-content-space-between mb-25">
+    <h4 class="mb-0">Fleet Maintenance Summary Report</h4>
+  </div>
+  <div class="row mb-25">
+    <div class="col-lg-4 col-md-4 col-sm-1">
+      <mat-form-field appearance="fill" class="example-full-width">
+        <mat-label>Enter a date range</mat-label>
+        <mat-date-range-input [rangePicker]="picker">
+          <input matStartDate placeholder="Start date" [(ngModel)]="startDate" />
+          <input matEndDate placeholder="End date" [(ngModel)]="endDate" />
+        </mat-date-range-input>
+        <mat-hint class="mt-5">DD/MM/YYYY – DD/MM/YYYY</mat-hint>
+        <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
+        <mat-date-range-picker #picker></mat-date-range-picker>
+      </mat-form-field>
+    </div>
+    <div class="col-lg-2 col-md-2 col-sm-1">
+      <div class="d-flex align-items-center employe-create-btn">
+        <a mat-flat-button class="default-btn tagus small text-nowrap" (click)="exportAsPDF()">
+          Generate Report
+        </a>
+      </div>
+    </div>
+  </div>
+  <div class="row">
+    <div class="pdf-viewer" *ngIf="pdfBlobUrl">
+      <iframe [src]="pdfBlobUrl" width="100%" height="100%" frameborder="0"></iframe>
+    </div>
+  </div>
+</div>
+
+
+<app-progress-bar [loaderMessage]="'Generating Pdf...'"></app-progress-bar>

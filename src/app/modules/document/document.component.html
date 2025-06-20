@@ -1,0 +1,406 @@
+<mat-card class="mb-25 tagus-card">
+    <mat-card-header>
+        <div class="d-flex align-items-center justify-content-space-between flex-column w-100">
+            <div class="row tagus-form-group w-100">
+                <!-- Search Bar -->
+                <div class="col-lg-4 col-md-4 col-sm-4">
+                    <div class="row w-100">
+                        <div class="form-field-wrap" fxLayoutGap="25px" class="d-flex">
+                            <form class="search-box position-relative d-md-block" style="margin-left: 0px;">
+                                <input matInput type="text" class="input-search d-block" placeholder="Search here.."
+                                    [(ngModel)]="searchValue" name="searchValue"
+                                    (ngModelChange)="processData();processDataRenewal()" />
+                                <button type="submit"><i class="ri-search-line"
+                                        style="top: -13px !important;"></i></button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                <!-- Vehicle Selection -->
+                <div class="col-lg-3 col-md-3 col-sm-3">
+                    <!-- <mat-form-field appearance="fill"> -->
+                    <div class="form-field-wrap">
+                        <label>Select Vehicle</label>
+                        <div class="input-control">
+                            <i><span class="material-symbols-outlined">groups</span></i>
+                            <mat-select [(ngModel)]="selectedVehicle"
+                                (ngModelChange)="processData();processDataRenewal()" multiple>
+                                <mat-form-field appearance="fill" style="width: 100%;">
+                                    <input matInput #vehicleInput (keyup)="findVehicle(vehicleInput.value)"
+                                        placeholder="Search Vehicle">
+                                    <mat-icon matSuffix>search</mat-icon>
+                                </mat-form-field>
+                                <mat-option *ngFor="let element of tempVehicleList" [value]="element.id">
+                                    <table>
+                                        <tr>
+                                            <td>
+                                                <span class="d-flex align-items-center product-info gray-color">
+                                                    <ng-container>
+                                                        <img class="vehicle-pic"
+                                                            src="{{element.vehicleImg ? element.vehicleImg : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'}}"
+                                                            alt="vehicle" />
+                                                        <div class="title">
+                                                            <span>{{ element.numberPlate }}</span>
+                                                            {{ element.yearOfManufacture }} -
+                                                            {{ element.make }} - {{ element.model }}
+                                                        </div>
+                                                    </ng-container>
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </mat-option>
+                            </mat-select>
+                        </div>
+                    </div>
+                    <!-- </mat-form-field> -->
+                </div>
+
+                <!-- <div class="col-lg-3 col-md-3 col-sm-3">
+                    <div class="form-field-wrap">
+                        <div class="input-control">
+                            <i><span class="material-symbols-outlined">groups</span></i>
+
+                            <mat-select [(ngModel)]="selectedVehicle" (ngModelChange)="processData()" multiple>
+                                <mat-form-field appearance="fill" style="width: 100%;">
+                                    <input matInput #vehicleInput (keyup)="findVehicle(vehicleInput.value)"
+                                        placeholder="Search Vehicle">
+                                    <mat-icon matSuffix>search</mat-icon>
+                                </mat-form-field>
+                                <mat-option selected value=" " disabled>Select Vehicle</mat-option>
+                                <mat-option *ngFor="let element of tempVehicleList" [value]="element.id">
+                                    <table>
+                                        <tr>
+                                            <td>
+                                                <span class="d-flex align-items-center product-info gray-color">
+                                                    <ng-container>
+                                                        <img class="vehicle-pic"
+                                                            src="{{element.vehicleImg ? element.vehicleImg : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'}}"
+                                                            alt="vehicle" />
+                                                        <div class="title">
+                                                            <span>{{ element.numberPlate }}</span>
+                                                            {{ element.yearOfManufacture }} -
+                                                            {{ element.make }} - {{ element.model }}
+                                                        </div>
+                                                    </ng-container>
+                                                </span>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </mat-option>
+                            </mat-select>
+                        </div>
+                    </div>
+                </div> -->
+
+                <!-- Type Selection -->
+                <div class="col-lg-3 col-md-3 col-sm-3">
+                    <!-- <mat-form-field appearance="fill"> -->
+                    <div class="form-field-wrap">
+                        <label>Select Type</label>
+                        <div class="input-control">
+                            <i><span class="material-symbols-outlined">interactive_space</span></i>
+                            <mat-select [(ngModel)]="selectedTypes" (ngModelChange)="processData();processDataRenewal()"
+                                multiple>
+                                <mat-form-field appearance="fill" style="width: 100%;">
+                                    <input matInput #typeInput (keyup)="findType(typeInput.value)"
+                                        placeholder="Search Type">
+                                    <mat-icon matSuffix>search</mat-icon>
+                                </mat-form-field>
+                                <mat-option *ngFor="let element of tempDocumentTypes" [value]="element.value">
+                                    <div class="best-selling-products-table table-responsive">
+                                        <span class="title-emp"> {{ element.value }} </span>
+                                    </div>
+                                </mat-option>
+                            </mat-select>
+                        </div>
+                    </div>
+                    <!-- </mat-form-field> -->
+                </div>
+                <!-- Add New Button -->
+                <div class="col-lg-2 col-md-2 col-sm-2">
+                    <button [disabled]="!accessRoles?.all && !accessRoles?.canAdd" mat-flat-button
+                        class="default-btn tagus small" style="float: right;"
+                        (click)="openCreateUpdateFormDialog('200ms', '100ms', 'create')">
+                        <i class="ri-add-fill" style="color: white;"></i> Add New
+                    </button>
+                </div>
+            </div>
+        </div>
+    </mat-card-header>
+
+    <mat-card-content>
+        <div class="document-listing-container">
+            <div class="document-listing-column">
+                <div class="document-listing-header">
+                    <h2>Expired:</h2>
+                    <!-- <select [(ngModel)]="selectedPeriodExpired" (change)="filterDocumentsByPeriod('expired')"> -->
+                    <select [(ngModel)]="selectedPeriodExpired"
+                        (change)="getFilteredDocuments(selectedPeriodExpired,'EXPIRED')">
+                        <option *ngFor="let period of timePeriodsExpired">{{ period }}</option>
+                    </select>
+                </div>
+                <div class="document-listing-items">
+                    <div class="document-card" style="padding-top:0px;"
+                        *ngFor="let document of filterDocumentScheduleDataForExpired">
+                        <!-- <div class="document-details">
+                            <p>
+                                <span style="font-weight: 600; font-family: var(--headingFontFamily); font-size: 20px;">
+                                    {{ document.documentTitle }}
+                                </span>
+                            </p>
+                            <div class="d-flex">
+                                <span style="font-size: 12px;">{{ document.documentType }} </span>
+                                <p class="badge expired" style="margin-left: auto;font-size: 14px;">
+                                    Due: {{document.dueDate | date:'MMM d, yyyy'}}</p>
+                            </div>
+                            <p>
+                                <a class="d-flex align-items-center main-color product-info">
+                                    <img src="{{ document.vehicleImg ? document.vehicleImg : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'}}"
+                                        alt="vehicle" />
+                                    <div class="title option-list">
+                                        <span>{{ document.numberPlate }}</span>
+                                    </div>
+                                </a>
+                            </p>
+                            <p> Estimated Cost: ₹ {{ document.cost }}
+                                <button [disabled]="!accessRoles?.all && !accessRoles?.canEdit"
+                                    class="tagus mat-button p-1" style="float: right;"
+                                    (click)="openCreateUpdateFormDialog('200ms', '100ms', 'edit', document)">
+                                    Renew
+                                </button>
+                            </p>
+                        </div> -->
+
+                        <div class="document-details">
+                            <div class="d-flex align-items-center justify-content-between">
+                                <div class="d-flex align-items-center">
+                                    <div class="vehicle-image me-2">
+                                        <img src="{{ document.vehicleImg ? document.vehicleImg : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'}}"
+                                            alt="vehicle" />
+                                    </div>
+                                    <div class="due-number">
+                                        <!-- <p [matTooltip]="document.documentTitle"> -->
+                                        <p [matTooltip]="getTitleName(document.documentTitle)">
+                                            {{ truncateTitle(document.documentTitle) }}
+                                        </p>
+                                        <div class="title option-list">
+                                            <span>{{ document.numberPlate }}</span>
+                                        </div>
+
+                                    </div>
+
+                                </div>
+                                <div class="action-btn mt-4">
+                                    <!-- [disabled]="!accessRoles?.all && !accessRoles?.canEdit" -->
+                                    <button class="renew"
+                                        (click)="openCreateUpdateFormDialog('200ms', '100ms', 'edit', document, true)">
+                                        Renew
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="d-flex justify-content-between mt-2">
+                                <a class="d-flex align-items-center main-color product-info est-cost">
+                                    <span class=""> Est. Cost: </span>
+                                    <p> ₹ {{ document.cost }}</p>
+                                </a>
+                                <!-- <div class="d-flex justify-content-end"> -->
+                                <p class="badge expired" style="font-size: 14px;">
+                                    Due: {{document.dueDate | date:'dd/MM/YYYY'}}</p>
+                                <!-- </div> -->
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="document-listing-column">
+                <div class="document-listing-header">
+                    <h2>Upcoming:</h2>
+                    <select [(ngModel)]="selectedPeriodUpcomingDue"
+                        (change)="getFilteredDocuments(selectedPeriodUpcomingDue,'PENDING')">
+                        <option *ngFor="let period of timePeriodsUpcomingDue">{{ period }}</option>
+                    </select>
+                </div>
+                <div class="document-listing-items">
+                    <div class="document-card" style="padding-top:5px;"
+                        *ngFor="let document of filterDocumentScheduleData">
+                        <div class="document-details">
+                            <div class="d-flex align-items-center justify-content-between">
+                                <div class="d-flex align-items-center">
+                                    <div class="vehicle-image me-2">
+                                        <img src="{{ document.vehicleImg ? document.vehicleImg : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'}}"
+                                            alt="vehicle" />
+                                    </div>
+                                    <div class="due-number">
+                                        <!-- <p [matTooltip]="document.documentTitle"> -->
+                                        <p [matTooltip]="getTitleName(document.documentTitle)">
+                                            {{ truncateTitle(document.documentTitle) }}
+                                            <!-- {{document.documentTitle }} -->
+                                        </p>
+                                        <div class="title option-list">
+                                            <span>{{ document.numberPlate }}</span>
+                                        </div>
+
+                                    </div>
+
+                                </div>
+                                <div class="action-btn mt-4">
+                                    <!-- [disabled]="!accessRoles?.all && !accessRoles?.canEdit" -->
+                                    <button class="renew"
+                                        (click)="openCreateUpdateFormDialog('200ms', '100ms', 'edit', document, true)">
+                                        Renew
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="d-flex align-items-center justify-content-between mt-2">
+                                <a class="d-flex align-items-center main-color product-info est-cost">
+                                    <span class=""> Est. Cost: </span>
+                                    <p> ₹ {{ document.cost }}</p>
+                                </a>
+                                <!-- <div class="d-flex justify-content-end"> -->
+                                <p class="badge upcoming">
+                                    Due: {{document.dueDate | date:'dd/MM/yyyy'}}</p>
+                                <!-- </div> -->
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="document-listing-column">
+                <div class="document-listing-header">
+                    <h2>Completed:</h2>
+                    <select [(ngModel)]="selectedPeriodCompleted"
+                        (change)="getFilteredRenewalDocuments(selectedPeriodCompleted)">
+                        <option *ngFor="let period of timePeriodsCompleted">{{ period }}</option>
+                    </select>
+                </div>
+                <!-- *ngFor="let document of getFilteredRenewalDocuments(DocumentRenewalData, selectedPeriodCompleted); let i = index"> -->
+                <div class="document-listing-items">
+                    <div class="document-card" style="padding-top:0px;"
+                        *ngFor="let document of filterDocumentRenewalData; let i = index">
+                        <!-- <div class="document-details">
+                            <p>
+                                <span style="font-weight: 600; font-family: var(--headingFontFamily); font-size: 20px;">
+                                    {{ document.documentTitle }}
+                                </span>
+                            </p>
+                            <div class="d-flex">
+                                <span style="font-size: 12px;">{{ document.documentType }} </span>
+                                <p class="badge completed" style="margin-left: auto;font-size: 14px;">
+                                    Next Due: {{ getTimestampToDate(document.documentData.validityPeriodToDate) |
+                                    date:'MMM d, yyyy'}}</p>
+                            </div>
+                            <a class="d-flex align-items-center main-color product-info">
+                                <img src="{{ document.vehicleImg ? document.vehicleImg : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'}}"
+                                    alt="vehicle" />
+                                <div class="title option-list">
+                                    <span>{{ document.numberPlate }}</span>
+                                </div>
+                            </a>
+                            <div class="d-flex align-items-center justify-content-between">
+                                <p> Actual Cost: ₹ {{ document.cost }}
+                                </p>
+                                <div class="action-btn">
+                                    <button matTooltip="View" type="button"
+                                        class="bg-transparent text-dark border-none position-relative p-1"
+                                        (click)="openCreateUpdateFormDialog('200ms', '100ms', 'view', document)">
+                                        <i class="ri-eye-line"></i>
+                                    </button>
+                                    <button matTooltip="Edit" type="button"
+                                        class="bg-transparent text-dark border-none position-relative p-1"
+                                        (click)="openCreateUpdateFormDialog('200ms', '100ms', 'edit', document, i === 0, 'editDocument')">
+                                        <i class="ri-edit-line"></i>
+                                    </button>
+                                    <ng-container *ngIf="i === 0">
+                                        <button matTooltip="Remove" type="button"
+                                            class="bg-transparent text-dark border-none position-relative p-1"
+                                            (click)="deleteRecord(document)">
+                                            <i class="ri-delete-bin-line"></i>
+                                        </button>
+                                    </ng-container>
+                                </div>
+                            </div>
+                        </div> -->
+
+
+                        <div class="document-details">
+                            <div class="d-flex align-items-center justify-content-between">
+                                <div class="d-flex align-items-center">
+                                    <div class="vehicle-image me-2">
+                                        <img src="{{ document.vehicleImg ? document.vehicleImg : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'}}"
+                                            alt="vehicle" />
+                                    </div>
+                                    <div class="due-number">
+                                        <!-- <p [matTooltip]="document.docMasterId"> -->
+                                        <p [matTooltip]="getTitleName(document.documentTitle)">
+                                            {{ truncateTitle(document.docMasterId) }}
+                                        </p>
+                                        <div class="title option-list">
+                                            <span>{{ document.numberPlate }}</span>
+                                        </div>
+
+                                    </div>
+
+                                </div>
+                                <!-- <div class="action-btn mt-4">
+                                    <button class="renew" [disabled]="!accessRoles?.all && !accessRoles?.canEdit"
+                                        style="float: right;"
+                                        (click)="openCreateUpdateFormDialog('200ms', '100ms', 'edit', document, true)">
+                                        Renew
+                                    </button>
+                                </div> -->
+
+                                <div class="action-btn d-flex justify-content-end mt-4">
+                                    <button matTooltip="View" type="button"
+                                        class="bg-transparent text-dark border-none position-relative p-1"
+                                        (click)="openCreateUpdateFormDialog('200ms', '100ms', 'view', document)">
+                                        <i class="ri-eye-line"></i>
+                                    </button>
+                                    <ng-container
+                                        *ngIf="chekFirstDocumentOfVehicle(document.vehicleId,document.receiptDate)">
+                                        <!-- <ng-container *ngIf="i === 0"> -->
+                                        <button matTooltip="Edit" type="button"
+                                            class="bg-transparent text-dark border-none position-relative p-1"
+                                            (click)="openCreateUpdateFormDialog('200ms', '100ms', 'edit', document, i === 0, 'editDocument')">
+                                            <i class="ri-edit-line"></i>
+                                        </button>
+                                    </ng-container>
+
+                                    <ng-container
+                                        *ngIf="chekFirstDocumentOfVehicle(document.vehicleId,document.receiptDate)">
+                                        <!-- <ng-container *ngIf="i === 0"> -->
+                                        <button matTooltip="Remove" type="button"
+                                            class="bg-transparent text-dark border-none position-relative p-1"
+                                            (click)="deleteRecord(document)">
+                                            <i class="ri-delete-bin-line"></i>
+                                        </button>
+                                    </ng-container>
+                                </div>
+                            </div>
+
+                            <div class="d-flex justify-content-between mt-2">
+                                <a class="d-flex align-items-center main-color product-info est-cost">
+                                    <span> Actual Cost: </span>
+                                    <p> ₹ {{ document.cost }} </p>
+                                </a>
+
+                                <p class="badge completed">
+                                    Completed: {{getTimestampToDate(document.receiptDate) |
+                                    date:'dd/MM/YYYY'}}</p>
+                            </div>
+
+                        </div>
+
+
+                    </div>
+                </div>
+            </div>
+        </div>
+    </mat-card-content>
+</mat-card>

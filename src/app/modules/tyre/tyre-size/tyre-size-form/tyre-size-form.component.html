@@ -1,0 +1,252 @@
+<div class="create-dialog-box scrollable-dialog">
+  <div class="title d-flex align-items-center justify-content-space-between">
+    <h5 class="mb-0" *ngIf="action === 'create'">New Tyre Size</h5>
+    <h5 class="mb-0" *ngIf="action === 'view' || action === 'edit'">
+      Tyre Size
+    </h5>
+    <button matToolTip="ActivityLog" mat-fab *ngIf="action === 'view' || action === 'edit'"
+      (click)="OpenActivityLog('200ms', '100ms', 'docId', 'Tyre Size')">
+      <i class="flaticon-search"></i>
+    </button>
+    <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+      <i class="flaticon-close"></i>
+    </button>
+  </div>
+  <form *ngIf="!showLoader; else loader" [formGroup]="tyreSizeForm" (ngSubmit)="submittyreSizeForm()">
+
+    <div class="row mb-5">
+      <!-- <div class="tagus-form-group mb-5 gray-color">
+          <label>Size Code<span>*</span> : </label>
+          <input class="border-none" matInput required [min]="0" formControlName="sizeCode" readonly />
+          <mat-error *ngIf="
+                this.tyreSizeForm.get('sizeCode')?.hasError('required') &&
+                this.tyreSizeForm.get('sizeCode')?.touched
+              ">
+            {{ 'Size Code is Required' }}</mat-error>
+          <mat-error *ngIf="duplicateSizeCode">{{ 'Duplicate Size Code' }}</mat-error>
+      </div> -->
+      <div class="tagus-form-group gray-colo mb-5">
+        <label class="sixw-code" for="">Size Code <span class="text-red">*</span></label>
+        <input class="border-none mx-2" placeholder="Enter Size Code" formControlName="sizeCode" type="text" readonly>
+        <!-- Display validation message if 'sizeCode' is required and has been touched -->
+        <div
+          *ngIf="tyreSizeForm.controls['sizeCode'].hasError('required') && tyreSizeForm.controls['sizeCode'].touched">
+          <span class="text-red">sizeCode is required</span>
+        </div>
+        <span class="text-red" *ngIf="duplicateSizeCode">Duplicate Size Code </span>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-lg-6 col-md-6 col-sm-4">
+        <!-- <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">width</span></i>
+            <mat-label>Tyre Width</mat-label>
+            <input matInput type="number" required placeholder="Enter Tyre Width" [min]="0" formControlName="tyreWidth"
+              (input)="setSizeCode()" />
+            <span class="p-10" matSuffix> mm </span>
+            <mat-error *ngIf="
+                this.tyreSizeForm.get('tyreWidth')?.hasError('required') &&
+                this.tyreSizeForm.get('tyreWidth')?.touched
+              ">
+              {{ 'Width is Required' }}</mat-error>
+          </mat-form-field>
+        </div> -->
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Tyre Width <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">width</span></i>
+            <input #firstInput placeholder="Enter Tyre Width" formControlName="tyreWidth" type="number"
+              (input)="setSizeCode()" (blur)="validateSizeCode()">
+            <span> mm </span>
+          </div>
+          <div
+            *ngIf="tyreSizeForm.controls['tyreWidth'].hasError('required') && tyreSizeForm.controls['tyreWidth'].touched">
+            <span class="text-red">Width is required</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6 col-md-6 col-sm-4">
+        <!-- <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">avg_time</span></i>
+            <mat-label>Aspect ratio(%)</mat-label>
+            <input matNativeControl required type="number"   placeholder="Enter Aspect ratio"
+              formControlName="aspectRatio" />
+            <mat-error *ngIf="
+                this.tyreSizeForm.get('aspectRatio')?.hasError('required') &&
+                this.tyreSizeForm.get('aspectRatio')?.touched
+              ">
+              {{ 'Aspect ratio is Required' }}</mat-error>
+          </mat-form-field>
+        </div> -->
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Aspect ratio(%) <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">avg_time</span></i>
+            <input placeholder="Enter Aspect ratio" formControlName="aspectRatio" type="number" (input)="setSizeCode()" (blur)="validateSizeCode()">
+            <span> mm </span>
+          </div>
+          <div
+            *ngIf="tyreSizeForm.controls['aspectRatio'].hasError('required') && tyreSizeForm.controls['aspectRatio'].touched">
+            <span class="text-red">Aspect ratio is required</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-lg-6 col-md-6 col-sm-4">
+        <!-- <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">category</span></i>
+            <mat-label>Tyre Construction</mat-label>
+            <mat-select formControlName="tyreConstruction" required (input)="setSizeCode()">
+              <mat-option *ngFor="let tyreConstructionType of tyreConstructionTypes"
+                [value]="tyreConstructionType.value">
+                {{ tyreConstructionType.viewValue }}
+              </mat-option>
+            </mat-select>
+            <mat-error *ngIf="
+                this.tyreSizeForm
+                  .get('tyreConstruction')
+                  ?.hasError('required') &&
+                this.tyreSizeForm.get('tyreConstruction')?.touched
+              ">
+              {{ 'Tyre Construction is Required' }}</mat-error>
+          </mat-form-field>
+        </div> -->
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Tyre Construction <span class="text-red">*</span></label>
+          <div class="input-control select-from-input">
+            <i><span class="material-symbols-outlined">category</span></i>
+            <select class="form-select" formControlName="tyreConstruction" aria-label="Default select example"
+              (change)="setSizeCode()" (blur)="validateSizeCode()">
+              <option *ngFor="let tyreConstructionType of tyreConstructionTypes" [value]="tyreConstructionType.value">{{
+                tyreConstructionType.viewValue }}</option>
+            </select>
+          </div>
+          <div
+            *ngIf="tyreSizeForm.controls['tyreConstruction'].hasError('required') && tyreSizeForm.controls['tyreConstruction'].touched">
+            <span class="text-red">Tyre Construction is required</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6 col-md-6 col-sm-4">
+        <!-- <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">height</span></i>
+            <mat-label>Tyre Diameter</mat-label>
+            <input matInput type="number" required [min]="0" placeholder="Enter Tyre Diameter"
+              formControlName="tyreDiameter" (input)="setSizeCode()" />
+            <span class="p-10" matSuffix> inch </span>
+            <mat-error *ngIf="
+                this.tyreSizeForm.get('tyreDiameter')?.hasError('required') &&
+                this.tyreSizeForm.get('tyreDiameter')?.touched
+              ">
+              {{ 'Diameter is Required' }}</mat-error>
+          </mat-form-field>
+        </div> -->
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Tyre Diameter <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">height</span></i>
+            <input placeholder="Enter Tyre Diameter" [min]="0" formControlName="tyreDiameter" type="number"
+              (input)="setSizeCode()" (blur)="validateSizeCode()">
+            <span> inch </span>
+          </div>
+          <div
+            *ngIf="tyreSizeForm.controls['tyreDiameter'].hasError('required') && tyreSizeForm.controls['tyreDiameter'].touched">
+            <span class="text-red">Tyre Diameter is required</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-lg-6 col-md-6 col-sm-4">
+        <!-- <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">straighten</span></i>
+            <mat-label>Load Index</mat-label>
+            <input matInput required placeholder="Enter Load Index" [maxlength]="2" formControlName="loadIndex"
+              (input)="setSizeCode()" />
+            <mat-error *ngIf="
+                this.tyreSizeForm.get('loadIndex')?.hasError('required') &&
+                this.tyreSizeForm.get('loadIndex')?.touched
+              ">
+              {{ 'Load Index is Required' }}</mat-error>
+          </mat-form-field>
+        </div> -->
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Load Index <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">straighten</span></i>
+            <input placeholder="Enter Load Index" formControlName="loadIndex" type="number" (input)="setSizeCode()" (blur)="validateSizeCode()"
+              [maxlength]="2">
+            <span> inch </span>
+          </div>
+          <div
+            *ngIf="tyreSizeForm.controls['loadIndex'].hasError('required') && tyreSizeForm.controls['loadIndex'].touched">
+            <span class="text-red">Load Index is required</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6 col-md-6 col-sm-4">
+        <!-- <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">electric_rickshaw</span></i>
+            <mat-label>Speed Rating</mat-label>
+            <input matInput required placeholder="Enter Speed Rating" [maxlength]="1" formControlName="speedRating"
+              (input)="setSizeCode()" />
+            <mat-error *ngIf="
+                this.tyreSizeForm.get('speedRating')?.hasError('required') &&
+                this.tyreSizeForm.get('speedRating')?.touched
+              ">
+              {{ 'Speed Rating is Required' }}</mat-error>
+          </mat-form-field>
+        </div> -->
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Speed Rating <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">electric_rickshaw</span></i>
+            <input placeholder="Enter Speed Rating" [maxlength]="1" formControlName="speedRating"
+              (input)="setSizeCode()" (blur)="validateSizeCode()" />
+          </div>
+          <div
+            *ngIf="tyreSizeForm.controls['speedRating'].hasError('required') && tyreSizeForm.controls['speedRating'].touched">
+            <span class="text-red">Speed Rating is required</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-12 col-md-12 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-label>Status: </mat-label>
+          <mat-radio-group aria-label="Select an option" formControlName="status">
+            <mat-radio-button value="Active">Active</mat-radio-button>
+            <mat-radio-button value="Inactive">Inactive</mat-radio-button>
+          </mat-radio-group>
+        </div>
+      </div>
+    </div>
+
+    <div class="text-end">
+      <button type="button" class="gray" (click)="close()">
+        <i class="ri-close-fill"></i> Cancel
+      </button>
+      <button type="submit" [disabled]="!tyreSizeForm.valid || duplicateSizeCode"
+        *ngIf="action === 'create' && (tyreSizeForm.valid && !duplicateSizeCode)">
+        <i class="ri-add-fill"></i> Create
+      </button>
+      <button type="submit" [disabled]="!tyreSizeForm.valid || duplicateSizeCode"
+        *ngIf="action === 'edit' && (tyreSizeForm.valid && !duplicateSizeCode)">
+        <i class="ri-edit-fill"></i> Update
+      </button>
+    </div>
+  </form>
+  <ng-template #loader>
+    <div>Loading...</div>
+  </ng-template>
+</div>

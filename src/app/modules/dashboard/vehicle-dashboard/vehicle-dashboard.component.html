@@ -1,0 +1,61 @@
+<div class="create-dialog-box scrollable-dialog">
+  <!-- <div class="d-flex align-items-center justify-content-space-between" style="margin-bottom: 20px">
+    <h4>Vehicle Dashboard</h4>
+    <div>
+      <mat-form-field appearance="fill" class="example-full-width">
+        <mat-label>Enter a date range</mat-label>
+        <mat-date-range-input [rangePicker]="picker">
+          <input matStartDate placeholder="Start date" [(ngModel)]="startDate" (dateChange)="onDateChange()" />
+          <input matEndDate placeholder="End date" [(ngModel)]="endDate" (dateChange)="onDateChange()" />
+        </mat-date-range-input>
+        <mat-hint class="mt-5">DD/MM/YYYY – DD/MM/YYYY</mat-hint>
+        <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
+        <mat-date-range-picker #picker></mat-date-range-picker>
+      </mat-form-field>
+    </div>
+  </div> -->
+
+  <div class="row">
+    <!-- <app-counts [dashboard]="'vehicle'" [totalVehicles]="totalVehicles" [idleVehicles]="idleVehicle"
+      [onTripVehicles]="onTripVehicle" [inMaintenanceVehicles]="50"></app-counts> -->
+    <app-counts [dashboard]="'vehicle'" [totalVehicles]="totalVehicles" [idleVehicles]="idleVehicle"
+      [onTripVehicles]="onTripVehicle" [inMaintenanceVehicles]="inMaintenanceVehicles"></app-counts>
+
+    <!-- <div class="col-lg-4 col-md-4 col-sm-1">
+      <div class="row">
+        
+        <div class="col-12">
+        
+        </div>
+      </div>
+    </div> -->
+   
+
+    <div class="col-lg-12 col-md-12 col-sm-1">
+      <app-severity [dashboard]="'vehicleCategory'" [categories]="vehicleCategories"></app-severity>
+    </div>
+    <!-- <ng-container *ngIf="vehicleFuelTypes.length > 0"> -->
+      <div class="col-lg-6 col-md-6 col-sm-1">
+        <app-severity [dashboard]="'vehicleFuelType'" [categories]="vehicleFuelTypes"></app-severity>
+      </div>
+      
+      <div class="col-lg-12 col-md-12 col-sm-1">
+        <!-- <app-severity [dashboard]="'vehicleFuelType'" [categories]="vehicleFuelTypes"></app-severity> -->
+        <app-location [title]="'Vehicle Locations Wise'" [locationArray]="totalVehiclesOfEachLocation"
+          [totalVehicles]="totalVehicles"></app-location>
+      </div>
+    <div class="col-12">
+      <!-- <app-average [totalVehicles]="totalVehicles" [idleVehicles]="idleVehicle" [onTripVehicles]="onTripVehicle"
+        [inMaintenanceVehicles]="50"></app-average> -->
+      <app-average [totalVehicles]="totalVehicles" [idleVehicles]="idleVehicle" [onTripVehicles]="onTripVehicle"
+        [inMaintenanceVehicles]="inMaintenanceVehicles"></app-average>
+    </div>
+    <!-- </ng-container> -->
+    <div class="col-lg-12 col-md-12 col-sm-1">
+      <app-simple-card [dashboard]="'vehicle'" [avgOfOdometer]='totaldometerReading' [avgOfOFleet]='totalAgeOfFleet' [vehicleUpTime]="vehicleUpTime" [fleetUtilisation]="fleetUtilisation">
+      </app-simple-card>
+    </div>
+
+   
+  </div>
+</div>

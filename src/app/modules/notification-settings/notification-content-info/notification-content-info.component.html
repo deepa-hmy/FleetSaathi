@@ -1,0 +1,104 @@
+<div fxLayout="row" fxLayoutGap="25px" fxLayout.xs="column" fxLayoutGap.xs="0" fxLayout.sm="column" fxLayoutGap.sm="0">
+    <div fxFlex="100%" fxFlex.xl="100%" fxFlex.xs="100%" fxFlex.sm="100%" class="col">
+      <mat-card class="tagus-card">
+        <mat-card-content class="scrollable-content" [formGroup]="notificationForm">
+          <div class="tagus-form-group without-icon">
+            <mat-form-field appearance="fill">
+              <mat-label>Notification Name</mat-label>
+              <input matInput formControlName="notificationName" [disabled]="!accessRoles?.all && !accessRoles?.canEdit" />
+              <mat-error *ngIf="notificationForm.get('notificationName')?.hasError('required')">
+                Notification Name is required
+              </mat-error>
+            </mat-form-field>
+          </div>
+          <div class="tagus-form-group without-icon">
+            <mat-form-field appearance="fill">
+              <mat-label>Notification Title</mat-label>
+              <input matInput formControlName="notificationTitle" [disabled]="!accessRoles?.all && !accessRoles?.canEdit" />
+              <mat-error *ngIf="notificationForm.get('notificationTitle')?.hasError('required')">
+                Notification Title is required
+              </mat-error>
+            </mat-form-field>
+          </div>
+          <div class="tagus-form-group mb-20">
+            <quill-editor [styles]="{ height: '100px' }" (onFocus)="focus($event)" (onEditorChanged)="changedEditor($event)"
+              (onBlur)="blur($event)" (onEditorCreated)="created($event)" formControlName="notificationMessage" [readOnly]="true"
+              [modules]="{ toolbar: false }"></quill-editor>
+            <mat-error *ngIf="notificationForm.get('notificationMessage')?.hasError('required')">
+              Notification Message is required
+            </mat-error>
+          </div>
+          <div class="tagus-form-group without-icon">
+            <mat-form-field appearance="fill">
+              <mat-label>Frequency</mat-label>
+              <mat-select
+                formControlName="selectedFeq"
+                required
+                placeholder="Select Frequency" [disabled]="!accessRoles?.all && !accessRoles?.canEdit">
+                <!-- (selectionChange)="filter($event.value, 'frequency')" -->
+                <mat-option value="daily">Daily</mat-option>
+                <mat-option value="weekly">Weekly</mat-option>
+                <mat-option value="monthly">Monthly</mat-option>
+                <mat-option value="quarterly">Quarterly</mat-option>
+                <mat-option value="yearly">Yearly</mat-option>
+              </mat-select>
+            </mat-form-field>
+            <mat-error *ngIf="notificationForm.get('selectedFeq')?.hasError('required')">
+              Please select schedule frequency
+            </mat-error>
+          </div>
+          <div class="tagus-form-group without-icon">
+            <mat-form-field appearance="fill">
+              <input matInput formControlName="selectedTime" [ngxMatTimepicker]="pickerA" placeholder="4:00 PM" readonly [disabled]="!accessRoles?.all && !accessRoles?.canEdit" />
+              <mat-icon matSuffix (click)="pickerA.open()">watch_later</mat-icon>
+            </mat-form-field>
+            <ngx-mat-timepicker #pickerA></ngx-mat-timepicker>
+            <mat-error *ngIf="notificationForm.get('selectedTime')?.hasError('required')">
+              Schedule Time is required
+            </mat-error>
+          </div>
+          <div *ngIf="notificationForm.get('selectedFeq')?.value === 'weekly'" class="tagus-form-group without-icon">
+            <mat-form-field appearance="fill">
+              <mat-label>Day</mat-label>
+              <mat-select formControlName="selectedDay" required multiple placeholder="Select Day" (selectionChange)="filter($event.value, 'day')" [disabled]="!accessRoles?.all && !accessRoles?.canEdit">
+                <!-- <mat-option class="search-class" [value]="0" disabled>
+                  <mat-form-field>
+                    <input matInput placeholder="Search Day" (input)="filterDay($event)">
+                  </mat-form-field>
+                </mat-option> -->
+                <ng-container *ngFor="let day of filterDayList">
+                  <mat-option [value]="day.value">{{ day.title }}</mat-option>
+                </ng-container>
+              </mat-select>
+            </mat-form-field>
+            <mat-error *ngIf="notificationForm.get('selectedDay')?.hasError('required') && notificationForm.get('selectedFeq')?.value === 'weekly'">
+              Please select schedule day
+            </mat-error>
+          </div>
+          <div *ngIf="['monthly', 'quarterly', 'yearly'].includes(notificationForm.get('selectedFeq')?.value)" class="tagus-form-group without-icon">
+            <mat-form-field appearance="fill">
+              <mat-label>Select Date</mat-label>
+              <mat-select formControlName="selectedDate" required multiple placeholder="Select Date" (selectionChange)="filter($event.value, 'date')" [disabled]="!accessRoles?.all && !accessRoles?.canEdit">
+                <!-- <mat-option class="search-class" [value]="0" disabled>
+                  <mat-form-field>
+                    <input matInput placeholder="Search Date" (input)="filterDate($event)">
+                  </mat-form-field>
+                </mat-option> -->
+                <ng-container *ngFor="let date of filterDateList">
+                  <mat-option [value]="date">{{ date }}</mat-option>
+                </ng-container>
+              </mat-select>
+            </mat-form-field>
+            <mat-error *ngIf="notificationForm.get('selectedDate')?.hasError('required') && ['monthly', 'quarterly', 'yearly'].includes(notificationForm.get('selectedFeq')?.value)">
+              Please select schedule date
+            </mat-error>
+          </div>
+          <div class="btn-box mt-25">
+            <button mat-flat-button class="tagus" (click)="updateData()" [disabled]="!accessRoles?.all && !accessRoles?.canEdit">Update</button>
+            <button mat-flat-button class="ms-10 gray" (click)="cancel()">Cancel</button>
+          </div>
+        </mat-card-content>
+      </mat-card>
+    </div>
+  </div>
+  

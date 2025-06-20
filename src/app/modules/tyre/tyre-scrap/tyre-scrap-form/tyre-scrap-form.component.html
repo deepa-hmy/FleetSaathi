@@ -1,0 +1,225 @@
+<div class="create-dialog-box scrollable-dialog">
+  <div class="title d-flex align-items-center justify-content-space-between">
+    <h5 class="mb-0" *ngIf="action === 'create'">New Tyre Scrap</h5>
+    <h5 class="mb-0" *ngIf="action === 'view' || action === 'edit'">
+      Tyre Scrap
+    </h5>
+    <button matToolTip="ActivityLog" mat-fab *ngIf="action === 'view' || action === 'edit'" (click)="
+          OpenActivityLog('200ms', '100ms', 'docId', 'Tyre Scrap')
+        ">
+      <i class="flaticon-search"></i>
+    </button>
+    <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+      <i class="flaticon-close"></i>
+    </button>
+  </div>
+  <form *ngIf="!showLoader; else loader" [formGroup]="tyreScrapForm" (ngSubmit)="submittyreScrapForm()">
+    <div class="row">
+      <div class="col-lg-6 col-md-6 col-sm-6">
+        <!-- <div class="tagus-form-group">
+            <mat-form-field appearance="fill">
+              <i><span class="material-symbols-outlined">date_range</span></i>
+              <mat-label>Scrap Date</mat-label>
+              <input
+                matInput
+                formControlName="scrapDate"
+                placeholder="Select or Enter scrap date"
+                [matDatepicker]="dp1"
+                [max]="today" />
+              <mat-datepicker-toggle
+                matSuffix
+                [for]="dp1"></mat-datepicker-toggle>
+              <mat-datepicker #dp1 panelClass="example-month-picker">
+              </mat-datepicker>
+              <mat-hint class="mat-hint">Ex. DD/MM/YYYY</mat-hint>
+              <mat-error
+                *ngIf="
+                  tyreScrapForm.get('scrapDate')?.hasError(
+                    'required'
+                  ) && tyreScrapForm.get('scrapDate')?.touched
+                ">
+                {{ 'Scrap date is required' }}</mat-error
+              >
+            </mat-form-field>
+          </div> -->
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Scrap Date <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">date_range</span></i>
+            <input [matDatepicker]="picker" #firstInput formControlName="scrapDate" placeholder="dd/mm/yyyy"
+              (click)="picker.open()">
+            <mat-datepicker #picker></mat-datepicker>
+          </div>
+          <div
+            *ngIf="tyreScrapForm.controls['scrapDate'].hasError('required') && tyreScrapForm.controls['scrapDate'].touched">
+            <span class="text-red">Scrap Date is Required</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6 col-md-6 col-sm-6">
+        <!-- <div class="tagus-form-group">
+            <mat-form-field appearance="fill">
+              <i
+                ><span class="material-symbols-outlined"
+                  >electric_rickshaw</span
+                ></i
+              >
+              <mat-label>tyre</mat-label>
+              <input
+                matInput
+                required
+                placeholder="Select Tyre"
+                formControlName="tyre"
+                (input)="filterTyre($event)"
+                [matAutocomplete]="auto1"
+                (focus)="selectAllText('autoInput1')"
+                #autoInput1 />
+              <mat-autocomplete
+                #auto1="matAutocomplete"
+                (optionSelected)="onOptionSelected($event, 'tyre')">
+                <mat-option
+                  *ngFor="let item of filteredTyreEntry"
+                  [value]="item.id">
+                  {{ item.tyreId }}
+                </mat-option>
+              </mat-autocomplete>
+              <mat-error
+                *ngIf="
+                  this.tyreScrapForm.get('tyre')?.hasError('required') &&
+                  this.tyreScrapForm.get('tyre')?.touched
+                ">
+                {{ 'Tyre is Required' }}</mat-error
+              >
+            </mat-form-field>
+          </div> -->
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">tyre <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">electric_rickshaw</span></i>
+            <input matInput required placeholder="Select Tyre" formControlName="tyre" (input)="filterTyre($event)"
+              [matAutocomplete]="auto1" (focus)="selectAllText('autoInput1')" #autoInput1 />
+            <mat-autocomplete #auto1="matAutocomplete" (optionSelected)="onOptionSelected($event, 'tyre')">
+              <mat-option *ngFor="let item of filteredTyreEntry" [value]="item.id">
+                {{ item.tyreId }}
+              </mat-option>
+            </mat-autocomplete>
+          </div>
+          <div *ngIf="tyreScrapForm.controls['tyre'].hasError('required') && tyreScrapForm.controls['tyre'].touched">
+            <span class="text-red">Tyre is Required</span>
+          </div>
+          <div *ngIf="checkInvalidDepartment(tyreScrapForm.controls['tyre'].value,tyreEntry)">
+            <span class="text-red">Invalid Tyre. Please choose from the options.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-lg-6 col-md-6 col-sm-6">
+        <!-- <div class="tagus-form-group">
+            <mat-form-field appearance="fill">
+              <i
+                ><span class="material-symbols-outlined"
+                  >electric_rickshaw</span
+                ></i
+              >
+              <mat-label>Scrap Reason</mat-label>
+              <input
+                matInput
+                required
+                placeholder="Select Scrap Reason"
+                formControlName="scrapReason"
+                (input)="filterScrapReason($event)"
+                [matAutocomplete]="auto2"
+                (focus)="selectAllText('autoInput2')"
+                #autoInput2 />
+              <mat-autocomplete
+                #auto2="matAutocomplete"
+                (optionSelected)="
+                  onOptionSelected($event, 'scrapReason')
+                ">
+                <mat-option
+                  *ngFor="let item of filteredScrapReason"
+                  [value]="item">
+                  {{ item }}
+                </mat-option>
+              </mat-autocomplete>
+              <mat-error
+                *ngIf="
+                  this.tyreScrapForm.get('scrapReason')?.hasError(
+                    'required'
+                  ) && this.tyreScrapForm.get('scrapReason')?.touched
+                ">
+                {{ 'Scrap Reason is Required' }}</mat-error
+              >
+            </mat-form-field>
+          </div> -->
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Vehicle <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">electric_rickshaw</span></i>
+            <input matInput required placeholder="Select Scrap Reason" formControlName="scrapReason"
+              (input)="filterScrapReason($event)" [matAutocomplete]="auto2" (focus)="selectAllText('autoInput2')"
+              #autoInput2 />
+            <mat-autocomplete #auto2="matAutocomplete" (optionSelected)="
+                  onOptionSelected($event, 'scrapReason')
+                ">
+              <mat-option *ngFor="let item of filteredScrapReason" [value]="item">
+                {{ item }}
+              </mat-option>
+            </mat-autocomplete>
+          </div>
+          <div
+            *ngIf="tyreScrapForm.controls['scrapReason'].hasError('required') && tyreScrapForm.controls['scrapReason'].touched">
+            <span class="text-red">Scrap Reason is Required</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6 col-md-6 col-sm-6">
+        <!-- <div class="tagus-form-group">
+                <mat-form-field appearance="fill">
+                  <i
+                    ><span class="material-symbols-outlined"
+                      >electric_rickshaw</span
+                    ></i
+                  >
+                  <mat-label>Notes:</mat-label>
+                  <textarea
+                    matInput
+                    formControlName="notes"
+                    cols="35"
+                    rows="1"
+                    placeholder="Enter Notes"></textarea>
+                </mat-form-field>
+              </div> -->
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Notes:</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">electric_rickshaw</span></i>
+            <textarea class="address-area" formControlName="notes"
+            cols="35"
+            rows="1"
+            placeholder="Enter Notes"> </textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="text-end">
+      <button type="button" class="gray" (click)="close()">
+        <i class="ri-close-fill"></i> Cancel
+      </button>
+      <button type="submit" [disabled]="!tyreScrapForm.valid" *ngIf="action === 'create' && tyreScrapForm.valid">
+        <i class="ri-add-fill"></i> Create
+      </button>
+      <button type="submit" [disabled]="!tyreScrapForm.valid" *ngIf="action === 'edit' && tyreScrapForm.valid">
+        <i class="ri-edit-fill"></i> Update
+      </button>
+    </div>
+  </form>
+  <ng-template #loader>
+    <div>Loading...</div>
+  </ng-template>
+</div>

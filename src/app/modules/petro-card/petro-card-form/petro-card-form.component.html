@@ -1,0 +1,481 @@
+<div class="create-dialog-box scrollable-dialog">
+  <div class="title d-flex align-items-center justify-content-space-between">
+    <h4 class="mb-0" *ngIf="action === 'create'">New Petro Card</h4>
+    <h4 class="mb-0" *ngIf="action === 'view' || action === 'edit'">
+      Petro Card
+    </h4>
+    <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+      <i class="flaticon-close"></i>
+    </button>
+  </div>
+  <form *ngIf="!showLoader; else loader" [formGroup]="itemMasterForm" (ngSubmit)="submitForm()">
+    <div class="row">
+      <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label">Card number<span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">123</span></i>
+            <input #firstInput type="text" formControlName="cardNumber" (blur)="validatePetroCard()"
+              placeholder="Enter card number" required />
+          </div>
+          <div *ngIf="
+              this.itemMasterForm.get('cardNumber')?.hasError('required') &&
+              this.itemMasterForm.get('cardNumber')?.touched
+            ">
+            <span class="text-red">Card number is required</span>
+          </div>
+          <div *ngIf="itemMasterForm.get('cardNumber')?.hasError('maxlength')">
+            <span class="text-red">Maximum character limit (50) exceeded</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label">Card name<span class="text-red">*</span>
+          </label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">badge</span></i>
+            <input formControlName="cardName" placeholder="Enter card name" required (blur)="validatePetroCard()" />
+          </div>
+          <div *ngIf="
+              this.itemMasterForm.get('cardName')?.hasError('required') &&
+              this.itemMasterForm.get('cardName')?.touched
+            ">
+            <span class="text-red">Card name is required</span>
+          </div>
+          <div *ngIf="itemMasterForm.get('cardName')?.hasError('maxlength')">
+            <span class="text-red">Maximum character limit (50) exceeded</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Issuing company <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">source_environment</span></i>
+            <input type="text" placeholder="Select issuing company" class="example-input"
+              formControlName="issuingCompany" #autoInput1 (focus)="selectAllText('autoInput1')"
+              [matAutocomplete]="auto1" required />
+            <mat-autocomplete #auto1="matAutocomplete" (optionSelected)="onOptionSelected($event)">
+              <mat-option *ngFor="let option of vendorData" [value]="option?.vendorName">
+                {{ option?.vendorName }}
+              </mat-option>
+            </mat-autocomplete>
+          </div>
+          <div *ngIf="
+              itemMasterForm.controls['issuingCompany'].hasError('required') &&
+              itemMasterForm.controls['issuingCompany'].touched
+            ">
+            <span class="text-red">Issuing company is required</span>
+          </div>
+          <!-- <div *ngIf="
+              itemMasterForm.controls['issuingCompany']?.hasError(
+                'invalidIssueType'
+              ) &&
+              itemMasterForm.controls['issuingCompany'].value !==
+                itemMasterForm.controls['issuingCompany'].value
+            ">
+            <span class="text-red">Invalid issuing company. Please choose from the options.</span>
+          </div> -->
+          <div *ngIf="checkInvalidDepartment(itemMasterForm.controls['issuingCompany'].value,vendorData)">
+            <span class="text-red">Invalid issuing company. Please choose from the options.</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label">Opening balance<span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">account_balance</span></i>
+            <input formControlName="openingBalance" placeholder="Enter opening balance" type="number" min="0"
+              (keypress)="onKeyPress($event)" required />
+          </div>
+          <div *ngIf="
+              this.itemMasterForm.get('openingBalance')?.hasError('required') &&
+              this.itemMasterForm.get('openingBalance')?.touched
+            ">
+            <span class="text-red">Balance is required</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Expiry date<span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">date_range</span></i>
+            <input formControlName="expiryDate" [matDatepicker]="dp1" placeholder="dd/mm/yyyy" (click)="dp1.open()" />
+            <mat-datepicker #dp1 startView="month" panelClass="example-month-picker"></mat-datepicker>
+          </div>
+          <div *ngIf="
+              itemMasterForm.get('expiryDate')?.hasError('required') &&
+              itemMasterForm.get('expiryDate')?.touched
+            ">
+            <span class="text-red">Expiry date is required</span>
+          </div>
+          <div *ngIf="
+              itemMasterForm.get('expiryDate')?.hasError('invalidDate') &&
+              itemMasterForm.get('expiryDate')?.touched
+            ">
+            <span class="text-red">Expiry date is invalid</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Card Status<span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">sweep</span></i>
+            <select formControlName="cardStatus" class="form-select">
+              <option value="active">Active</option>
+              <option value="expired">Expired</option>
+              <option value="lostStolen">Lost / Stolen</option>
+            </select>
+          </div>
+          <div *ngIf="
+              itemMasterForm.controls['cardStatus'].hasError('required') &&
+              itemMasterForm.controls['cardStatus'].touched
+            ">
+            <span class="text-red">Card Status is required</span>
+          </div>
+        </div>
+      </div>
+
+
+
+    </div>
+    <div class="row" style="padding: 10px 0px">
+      <div class="col-lg-12 col-md-12 col-sm-1">
+        <div class="tagus-form-group">
+          <i><span class="material-symbols-outlined">store</span></i>
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" formControlName="setLimit" (change)="isSetLimit($event)" />
+            <label class="form-check-label">Set Limit?</label>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <div class="row" *ngIf="limitSet">
+      <div class="col-lg-4 col-md-4 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label">Daily limit </label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">bar_chart</span></i>
+            <input type="number" min="0" (keypress)="onKeyPress($event)" placeholder="Enter daily limit"
+              formControlName="dailyLimit" />
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-4 col-md-4 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label">Weekly limit </label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">equalizer</span></i>
+            <input type="number" min="0" (keypress)="onKeyPress($event)" placeholder="Enter weekly limit"
+              formControlName="weeklyLimit" />
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-4 col-md-4 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label">Monthly limit </label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">grouped_bar_chart
+              </span></i>
+            <input type="number" min="0" (keypress)="onKeyPress($event)" placeholder="Enter monthly limit"
+              formControlName="monthlyLimit" />
+          </div>
+        </div>
+      </div>
+
+
+    </div>
+    <div class="col-lg-12 col-md-12 col-sm-1">
+      <div class="tagus-form-group">
+        <mat-label>Status: </mat-label>
+        <mat-radio-group aria-label="Select an option" formControlName="status">
+          <mat-radio-button value="Active">Active</mat-radio-button>
+          <mat-radio-button value="Inactive">Inactive</mat-radio-button>
+        </mat-radio-group>
+      </div>
+    </div>
+    <div class="text-end">
+      <button type="button" class="gray" (click)="close()">
+        <i class="ri-close-fill"></i> Cancel
+      </button>
+      <button type="submit" [disabled]="!itemMasterForm.valid" *ngIf="action === 'create' && itemMasterForm.valid">
+        <i class="ri-add-fill"></i> Create
+      </button>
+      <button type="submit" [disabled]="!itemMasterForm.valid" *ngIf="action === 'edit' && itemMasterForm.valid">
+        <i class="ri-edit-fill"></i> Update
+      </button>
+    </div>
+  </form>
+  <ng-template #loader>
+    <div>Loading...</div>
+  </ng-template>
+</div>
+<!-- <div class="create-dialog-box scrollable-dialog">
+  <div class="title d-flex align-items-center justify-content-space-between">
+    <h4 class="mb-0" *ngIf="action === 'create'">New Petro Card</h4>
+    <h4 class="mb-0" *ngIf="action === 'view' || action === 'edit'">
+      Petro Card
+    </h4>
+    <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+      <i class="flaticon-close"></i>
+    </button>
+  </div>
+  <form
+    *ngIf="!showLoader; else loader"
+    [formGroup]="itemMasterForm"
+    (ngSubmit)="submitForm()">
+    <div class="row">
+      <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">123</span></i>
+            <mat-label>Enter card number<span>*</span></mat-label>
+            <input
+              matInput
+              #firstInput
+              placeholder="Enter card number"
+              formControlName="cardNumber" />
+            <mat-error
+              *ngIf="
+                this.itemMasterForm.get('cardNumber')?.hasError('required') &&
+                this.itemMasterForm.get('cardNumber')?.touched
+              ">
+              {{ 'Card number is required' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div>
+      <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">badge</span></i>
+            <mat-label>Enter card name<span>*</span></mat-label>
+            <input
+              matInput
+              placeholder="Enter card name"
+              formControlName="cardName" />
+            <mat-error
+              *ngIf="
+                this.itemMasterForm.get('cardName')?.hasError('required') &&
+                this.itemMasterForm.get('cardName')?.touched
+              ">
+              {{ 'Card name is required' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div>
+      <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i
+              ><span class="material-symbols-outlined"
+                >source_environment</span
+              ></i
+            >
+            <mat-label>Select issuing company</mat-label>
+            <input
+              type="text"
+              placeholder="Select issuung company"
+              matInput
+              formControlName="issuingCompany"
+              #autoInput1
+              (focus)="selectAllText('autoInput1')"
+              [matAutocomplete]="auto1"
+              required />
+            <mat-autocomplete
+              #auto1="matAutocomplete"
+              (optionSelected)="onOptionSelected($event)">
+              <mat-option
+                *ngFor="let option of vendorData"
+                [value]="option?.vendorName">
+                {{ option?.vendorName }}
+              </mat-option>
+            </mat-autocomplete>
+            <mat-error
+              *ngIf="
+                itemMasterForm.get('issuingCompany')?.hasError('required') &&
+                itemMasterForm.get('issuingCompany')?.touched
+              ">
+              {{ 'Issuing company is required' }}</mat-error
+            >
+            <mat-error
+              *ngIf="
+                itemMasterForm
+                  .get('issuingCompany')
+                  ?.hasError('invalidIssueType') &&
+                itemMasterForm.get('issuingCompany')?.value
+              ">
+              {{ 'Invalid issuing company. Please choose from the options.' }}
+            </mat-error>
+          </mat-form-field>
+        </div>
+      </div>
+      <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i
+              ><span class="material-symbols-outlined"
+                >account_balance
+              </span></i
+            >
+            <mat-label>Enter balance</mat-label>
+            <input
+              matInput
+              type="number"
+              min="0"
+              (keypress)="onKeyPress($event)"
+              required
+              placeholder="Enter balance"
+              formControlName="openingBalance" />
+            <mat-error
+              *ngIf="
+                this.itemMasterForm
+                  .get('openingBalance')
+                  ?.hasError('required') &&
+                this.itemMasterForm.get('openingBalance')?.touched
+              ">
+              {{ 'Balance is required' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div>
+      <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">date_range</span></i>
+            <mat-label>Expiry date </mat-label>
+            <input
+              matInput
+              required
+              formControlName="expiryDate"
+              placeholder="Select or Enter Expiry Date"
+              (focus)="dp1.open()"
+              [matDatepicker]="dp1" />
+            <mat-datepicker-toggle
+              matSuffix
+              [for]="dp1"></mat-datepicker-toggle>
+            <mat-datepicker
+              #dp1
+              startView="multi-year"
+              panelClass="example-month-picker">
+            </mat-datepicker>
+            <mat-hint class="mat-hint">Ex. DD/MM/YYYY</mat-hint>
+            <mat-error
+              *ngIf="
+                itemMasterForm.get('expiryDate')?.hasError('required') &&
+                itemMasterForm.get('expiryDate')?.touched
+              ">
+              {{ 'Expiry date is required' }}</mat-error
+            >
+            <mat-error
+              *ngIf="
+                itemMasterForm.get('expiryDate')?.hasError('invalidDate') &&
+                itemMasterForm.get('expiryDate')?.touched
+              ">
+              {{ 'Expiry date is invalid' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div>
+      <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">sweep</span></i>
+            <mat-label>Select status</mat-label>
+            <mat-select formControlName="status" required>
+              <mat-option value="active"> Active </mat-option>
+              <mat-option value="expired"> Expired </mat-option>
+              <mat-option value="lostStolen"> Lost / Stolen </mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+      </div>
+    </div>
+    <div class="row" style="padding: 10px 0px">
+      <div class="col-lg-12 col-md-12 col-sm-1">
+        <div class="tagus-form-group">
+          <i><span class="material-symbols-outlined">store</span></i>
+          <mat-checkbox
+            class="example-margin"
+            formControlName="setLimit"
+            (change)="isSetLimit($event)"
+            >Set Limit?</mat-checkbox
+          >
+        </div>
+      </div>
+    </div>
+    <div class="row" *ngIf="limitSet">
+      <div class="col-lg-4 col-md-4 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">bar_chart</span></i>
+            <mat-label>Enter daily limit</mat-label>
+            <input
+              matInput
+              type="number"
+              min="0"
+              (keypress)="onKeyPress($event)"
+              placeholder="Enter daily limit"
+              formControlName="dailyLimit" />
+          </mat-form-field>
+        </div>
+      </div>
+      <div class="col-lg-4 col-md-4 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">equalizer</span></i>
+            <mat-label>Enter weekly limit</mat-label>
+            <input
+              matInput
+              type="number"
+              min="0"
+              (keypress)="onKeyPress($event)"
+              placeholder="Enter weekly limit`"
+              formControlName="weeklyLimit" />
+          </mat-form-field>
+        </div>
+      </div>
+      <div class="col-lg-4 col-md-4 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i
+              ><span class="material-symbols-outlined"
+                >grouped_bar_chart
+              </span></i
+            >
+            <mat-label>Enter monthly limit</mat-label>
+            <input
+              matInput
+              type="number"
+              min="0"
+              (keypress)="onKeyPress($event)"
+              placeholder="Enter monthly limit"
+              formControlName="monthlyLimit" />
+          </mat-form-field>
+        </div>
+      </div>
+    </div>
+    <div class="text-end">
+      <button type="button" class="gray" (click)="close()">
+        <i class="ri-close-fill"></i> Cancel
+      </button>
+      <button type="submit" *ngIf="action === 'create' && itemMasterForm.valid">
+        <i class="ri-add-fill"></i> Create
+      </button>
+      <button
+        type="submit"
+        [disabled]="!itemMasterForm.valid"
+        *ngIf="action === 'edit' && itemMasterForm.valid">
+        <i class="ri-edit-fill"></i> Update
+      </button>
+    </div>
+  </form>
+  <ng-template #loader>
+    <div>Loading...</div>
+  </ng-template>
+</div> -->

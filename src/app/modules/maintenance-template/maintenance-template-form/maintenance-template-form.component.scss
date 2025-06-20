@@ -1,0 +1,28 @@
+.header-sticky { 
+  position: sticky;
+  top: 0;
+}
+
+.item-table {
+    max-height: 35vh;
+    overflow: auto; 
+}
+
+.mat-elevation-z8 .mat-mdc-paginator-outer-container .mat-mdc-paginator-container .mat-mdc-icon-button.mat-mdc-button-base {
+  width: 30px;
+  height: 30px;
+  padding: 6px;
+  margin: 1px;
+  background: none;
+}
+
+.action-icons {
+  display: flex;
+  justify-content: space-around;
+  cursor: pointer;
+}
+
+.time-frequency {
+  display: flex;
+  justify-content: space-evenly;
+}

@@ -1,0 +1,251 @@
+<div class="create-dialog-box scrollable-dialog">
+  <div class="title d-flex align-items-center justify-content-space-between">
+    <h4 class="mb-0" *ngIf="action === 'create'">Add Inward Parts</h4>
+    <h4 class="mb-0" *ngIf="action === 'view' || action === 'edit'">
+      Inward Parts
+    </h4>
+    <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+      <i class="flaticon-close"></i>
+    </button>
+  </div>
+  <form *ngIf="!showLoader; else loader" [formGroup]="partsForm" (ngSubmit)="submitForm()">
+    <div class="row">
+
+      <span class="text-end" (click)="openCreateFormDialog('200ms', '100ms')"> <u> Create Part </u></span>
+
+      <div class="col-lg-4 col-md-4 col-sm-1">
+        <div class="form-field-wrap" [ngClass]="{'disabled-input': hasSerailNumber}">
+          <label class="employe-label" for="">Part <span class="text-red">*</span></label>
+          <div class="input-control">
+            <mat-select formControlName="part" [placeholder]="'Select part*'" (selectionChange)="onPartSelect($event)">
+              <mat-option *ngFor="let part of partList" [value]="part?.id">{{
+                part?.partName
+                }}</mat-option>
+            </mat-select>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-4 col-md-4 col-sm-1">
+        <div class="form-field-wrap" *ngIf="action !== 'view'" [ngClass]="{'read-only': partId === '' && !partsForm.controls['part']?.value,'disabled-input': hasSerailNumber}">
+          <label class="employe-label" for="">Make</label>
+          <app-add-manage-option [departmentOptions]="makeList" [action]="'create'" [addOptionText]="'Make'"
+            [addOptionButtonText1]="'Add Make'" [addOptionButtonText2]="'Manage Make Type'"
+            [collectionNameOption]="'partMake'" [control]="makeControl" (optionId)="getOptionId($event)"
+            [canDelete]="true" [partId]="partId" (blur)="touchMake($event)"></app-add-manage-option>
+          <div *ngIf="
+              checkInvalidCategory(partsForm.controls['make']?.value, makeList)
+            ">
+            <span class="text-red">Invalid Make. Please choose from the options.</span>
+          </div>
+        </div>
+        <div class="form-field-wrap" *ngIf="action === 'view'">
+          <label class="employe-label" for="">Make</label>
+          <div class="input-control">
+            <input matInput formControlName="make" />
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-4 col-md-4 col-sm-1">
+        <div class="form-field-wrap" *ngIf="action !== 'view'"
+          [ngClass]="{'read-only': makeId == '' && !this.partsForm.controls['makeId']?.value,'disabled-input': hasSerailNumber}">
+          <label class="employe-label" for="">Model</label>
+          <app-add-manage-option [departmentOptions]="modelList" [action]="'create'" [addOptionText]="'Model'"
+            [addOptionButtonText1]="'Add Model'" [addOptionButtonText2]="'Manage Model Type'"
+            [collectionNameOption]="'partModel'" [control]="modelControl" [makeId]="makeId" [canDelete]="true"
+            (optionId)="getModelId($event)" (blur)="touchModel($event)"></app-add-manage-option>
+          <div *ngIf="
+              checkInvalidCategory(
+                partsForm.controls['model']?.value,
+                modelList
+              )
+            ">
+            <span class="text-red">Invalid Model. Please choose from the options.</span>
+          </div>
+        </div>
+        <div class="form-field-wrap" *ngIf="action === 'view'">
+          <label class="employe-label" for="">Model</label>
+          <div class="input-control">
+            <input matInput formControlName="model" />
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-4 col-md-4 col-sm-1" *ngIf="type === 'stockTransfer'">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Quantity Transferred<span class="text-red">*</span></label>
+          <div class="input-control">
+            <input formControlName="qtyTransferred" placeholder="Enter quantity transferred" />
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-4 col-md-4 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Quantity Received<span class="text-red">*</span></label>
+          <div class="input-control">
+            <input type="number" required formControlName="qtyReceived" placeholder="Enter quantity received*" />
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-4 col-md-4 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Unit Price<span class="text-red">*</span></label>
+          <div class="input-control">
+            <input formControlName="unitPrice" type="number" required placeholder="Enter unit price*" />
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-4 col-md-4 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label cursor-pointer" for="" (click)="openPartsBreakUpModal('200ms','300ms')">
+            Available Quantity :
+            {{totalPartsQty ?? 0}}
+            <p style="padding-top: 10px !important" class="cursor-pointer">
+              Total Value :
+              {{
+              partsForm.get('qtyReceived')?.value *
+              partsForm.get('unitPrice')?.value || '0'
+              }}
+            </p>
+          </label>
+        </div>
+      </div>
+      <!-- <div class="col-lg-4 col-md-4 col-sm-1">
+        <div class="refrence-group text-end">
+          <p class="refrenceId">
+            <i>
+              Available Quantity :
+              {{ partsForm.controls['availableQty'].value || '0' }}
+            </i>
+          </p>
+        </div>
+      </div> -->
+      <!-- <div class="col-lg-4 col-md-4 col-sm-1">
+        <div class="refrence-group text-end">
+          <p class="refrenceId">
+            <i>
+              Total Value :
+              {{
+                partsForm.get('qtyReceived')?.value *
+                  partsForm.get('unitPrice')?.value || '0'
+              }}
+            </i>
+          </p>
+        </div>
+      </div> -->
+      <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Condition of Stock</label>
+          <div class="input-control">
+            <mat-select formControlName="conditionOfStock" placeholder="Select condition of stock">
+              <mat-option *ngFor="let model of stockCondition" [value]="model">{{ model }}</mat-option>
+            </mat-select>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Rack/Slot/Beam number</label>
+          <div class="input-control">
+            <input formControlName="partNumber" placeholder="Enter Rack/Slot/Beam number" />
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-12 col-md-12 col-sm-1 mb-2">
+        <div class="tagus-form-group">
+          <i><span class="material-symbols-outlined">store</span></i>
+          <label class="form-check-label" for="inWarranty">
+            <input class="form-check-input" type="checkbox" id="inWarranty" formControlName="inWarranty"
+              (change)="onWarrantyChange()" (input)="selectedRenewalDate()" />
+            In Warranty?
+          </label>
+        </div>
+      </div>
+      <div class="col-lg-3 col-md-3 col-sm-1" *ngIf="partsForm.get('inWarranty')?.value">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Warranty Period</label>
+          <div class="input-control">
+            <input [required]="partsForm.get('inWarranty')?.value === true" placeholder="Enter warrenty period"
+              type="number" min="0" formControlName="warrantyPeriod" (input)="selectedRenewalDate()" />
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-3 col-md-3 col-sm-1" *ngIf="partsForm.get('inWarranty')?.value">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Duration</label>
+          <div class="input-control">
+            <mat-select [required]="partsForm.get('inWarranty')?.value === true" formControlName="warrantyPeriodType"
+              placeholder="days/months/years" (selectionChange)="selectedRenewalDate()">
+              <mat-option value="Days">Days</mat-option>
+              <mat-option value="Months">Months</mat-option>
+              <mat-option value="Years">Years</mat-option>
+            </mat-select>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6 col-md-6 col-sm-1" *ngIf="partsForm.get('inWarranty')?.value">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Serial Numbers</label>
+          <div class="input-control">
+            <input matInput [required]="partsForm.get('inWarranty')?.value === true"
+              placeholder="Add new serial number..." [matChipInputFor]="chipGrid"
+              [matChipInputSeparatorKeyCodes]="separatorKeysCodes" [matChipInputAddOnBlur]="addOnBlur"
+              (matChipInputTokenEnd)="add($event)" />
+          </div>
+          <div style="max-height: 130px; overflow-y: auto" class="w-100 example-chip-list">
+            <mat-chip-grid #chipGrid>
+              <mat-chip-row *ngFor="let serial of serialNumbers" (removed)="remove(serial)" [editable]="true"
+                (edited)="edit(serial, $event)" [ngClass]="{ 'chip-red': existingArray.includes(serial) }"
+                [aria-description]="'press enter to edit ' + serial">
+                {{ serial }}
+                <button *ngIf="action !== 'view'" matChipRemove [attr.aria-label]="'remove ' + serial" class="chip-btn">
+                  <mat-icon>cancel</mat-icon>
+                </button>
+              </mat-chip-row>
+            </mat-chip-grid>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6 col-md-6 col-sm-1" *ngIf="partsForm.get('inWarranty')?.value">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Start Date</label>
+          <div class="input-control">
+            <input [required]="partsForm.get('inWarranty')?.value === true" formControlName="warrantyStartDate"
+              [matDatepicker]="dp1" placeholder="Select warranty start date" (click)="dp1.open()" (dateChange)="selectedRenewalDate()"/>
+            <mat-datepicker #dp1 panelClass="example-month-picker"></mat-datepicker>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6 col-md-6 col-sm-1" *ngIf="partsForm.get('inWarranty')?.value">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">End Date</label>
+          <div class="input-control">
+            <input [required]="partsForm.get('inWarranty')?.value === true" formControlName="warrantyExpiryDate"
+              [matDatepicker]="dp2" placeholder="Select warranty expiry date" (click)="dp2.open()" />
+            <mat-datepicker #dp2 panelClass="example-month-picker"></mat-datepicker>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-12 col-md-12 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Remarks</label>
+          <div class="input-control">
+            <textarea class="address-area" placeholder="Enter remarks" formControlName="remarks"></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="text-end">
+      <button type="button" class="gray" (click)="close()">
+        <i class="ri-close-fill"></i> Cancel
+      </button>
+      <button type="submit" [disabled]="!partsForm.valid" *ngIf="action === 'create' && partsForm.valid">
+        <i class="ri-add-fill"></i> Create
+      </button>
+      <button type="submit" [disabled]="!partsForm.valid" *ngIf="action === 'edit' && partsForm.valid">
+        <i class="ri-edit-fill"></i> Update
+      </button>
+    </div>
+  </form>
+  <ng-template #loader>
+    <div>Loading...</div>
+  </ng-template>
+</div>

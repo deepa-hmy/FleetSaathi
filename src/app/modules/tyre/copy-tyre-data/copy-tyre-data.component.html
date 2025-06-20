@@ -1,0 +1,52 @@
+<div class="container copy-data-container">
+    <div class="row">
+        <div class="col-12 d-flex justify-content-between align-items-center title mb-3">
+            <div class="data-title">
+                <h5>Copy Of Tire Data From Serial Number</h5>
+            </div>
+            <div class="close-btn-icon" (click)="close()">
+                <button class="close-btn bg-transparent p-0 border-none">
+                    <i class="flaticon-close"></i>
+                </button>
+            </div>
+        </div>
+        <div class="col-12">
+            <table #dataTable mat-table [dataSource]="dataSource" matSort cdkDropList
+                cdkDropListOrientation="horizontal" (cdkDropListDropped)="drop($event)"
+                class="mat-elevation-z8 demo-table">
+                <!-- Category Column -->
+                <ng-container *ngFor="let column of columnConfigs" [matColumnDef]="column.columnDef">
+                    <th mat-header-cell *matHeaderCellDef mat-sort-header [disabled]="!column.sortable">
+                        <div class="header-cell-container">
+                            <ng-container>
+                                {{ column.header }}
+                            </ng-container>
+                        </div>
+                    </th>
+                    <td mat-cell *matCellDef="let element" (click)="getData(element)">
+                        <ng-container *ngIf="
+                  column.cell(element) !== 'undefined' &&
+                  column.cell(element) !== 'null'
+                ">
+                            {{ column.cell(element) }}
+                        </ng-container>
+                        <ng-container *ngIf="
+                  column.cell(element) === 'undefined' ||
+                  column.cell(element) === 'null' ||
+                  column.cell(element) === ''
+                ">
+
+                        </ng-container>
+                    </td>
+                </ng-container>
+
+                <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+                <tr mat-row *matRowDef="let row; columns: displayedColumns" class="select-data"></tr>
+            </table>
+            <mat-paginator [pageSizeOptions]="[10, 15, 20]" showFirstLastButtons>
+            </mat-paginator>
+        </div>
+    </div>
+  
+
+</div>

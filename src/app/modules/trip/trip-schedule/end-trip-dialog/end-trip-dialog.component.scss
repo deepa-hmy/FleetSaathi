@@ -1,0 +1,104 @@
+/* end-trip-dialog.component.css */
+
+:host {
+  display: block;
+}
+
+mat-dialog-content {
+  padding: 20px;
+}
+
+mat-form-field {
+  width: 100%;
+  margin-bottom: 20px;
+}
+
+textarea {
+  width: 100%;
+  resize: vertical;
+}
+
+mat-dialog-actions {
+  justify-content: flex-end;
+  padding: 10px 20px;
+  // margin-top: 20px;
+}
+
+button {
+  margin-left: 10px;
+}
+
+/* Styling for the dialog title */
+h2.mat-dialog-title {
+  font-size: 24px;
+  margin: 0;
+}
+
+/* Styling for the dialog content */
+mat-dialog-content {
+  font-size: 16px;
+}
+
+/* Styling for form fields */
+mat-form-field {
+  width: 100%;
+  margin-bottom: 16px;
+}
+
+/* Styling for form field labels */
+mat-label {
+  font-size: 18px;
+}
+
+/* Styling for select dropdown */
+mat-select {
+  width: 100%;
+}
+
+/* Styling for buttons */
+mat-dialog-actions button {
+  min-width: 120px;
+  padding: 10px 20px;
+  border-radius: 5px;
+  background-color: #757fef;
+  color: #fff !important;
+}
+
+/* Styling for primary button */
+mat-dialog-actions button.mat-button-primary {
+  background-color: #757fef;
+  color: #fff !important;
+}
+
+/* Styling for cancel button */
+mat-dialog-actions button.mat-button {
+  background-color:#757fef;
+  color: #fff !important;
+  padding: 10px 20px;
+  border-radius: 5px;
+}
+
+/* Hover effect on buttons */
+mat-dialog-actions button:hover {
+  opacity: 0.8;
+}
+
+/* Styling for disabled state of buttons */
+mat-dialog-actions button:disabled {
+  background-color: #ccc;
+  color: #fff;
+  cursor: not-allowed;
+}
+.mdc-button {
+  display: inline-block !important;
+  padding: 14px 25px !important;
+  border-radius: 5px !important;
+  min-width: unset !important;
+  height: 45px!important;  
+  width: auto;
+  font-size: var(--fontSize) !important;
+  font-weight: 500 !important;
+}
+
+
+

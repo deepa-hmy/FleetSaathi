@@ -1,0 +1,762 @@
+<div class="create-dialog-box scrollable-dialog">
+  <div class="title d-flex align-items-center justify-content-space-between">
+    <h5 class="mb-0">Tyre Mount/Unmount Entry</h5>
+    <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+      <i class="flaticon-close"></i>
+    </button>
+  </div>
+  <form *ngIf="!showLoader; else loader" [formGroup]="tyreMountUnmountForm" (ngSubmit)="submitTyreMountForm()">
+   
+    <div class="row">
+        <!-- vehicle start -->
+      <div class="col-lg-12 col-md-12 col-sm-12" style="display: flex;">    
+      
+        <div class="col-lg-4 col-md-4 col-sm-4" style="margin-left: auto; margin-right: 100px;">   
+          
+          
+          <app-vehicle-card [action]="action==='edit'? 'view': action" [selectedVehicle]="selectedVehicle"
+          (vehicleSelected)="selectVehicle($event)" (vehicleDeselected)="deSelectVehicle($event)"
+          (filterApplied)="applyFilter('filterValue1')" (inputFocus)="onInputFocus('filterValue1')"
+          (inputBlur)="onInputBlur('filterValue1')">
+        </app-vehicle-card>
+          <!-- <div class="form-field-wrap" *ngIf="selectedVehicle === undefined || selectedVehicle === 'undefined'">
+            <label class="employe-label" for="" >Search vehicle<span class="text-red">*</span></label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">search</span></i>
+              <input 
+                (keyup)="applyFilter($event, 'filterValue1')"
+                #autoInput2 
+                (input)="filterTyreVehicle($event)"
+                type="text"
+                placeholder="Select vehicle"
+                matInput
+                #filterValue1
+                formControlName="vehicleId"               
+                (focus)="onInputFocus('filterValue1')"
+                (blur)="onInputBlur('filterValue1')" />
+            </div>
+          </div>        
+          <mat-card
+            class="mb-25 tagus-card"
+            *ngIf="
+              selectedVehicle === undefined || selectedVehicle === 'undefined'
+            ">
+            <mat-card-content>
+              <div class="best-selling-products-table table-responsive">
+                <table class="table">
+                  <tbody [ngClass]="{'disbale-config' : action == 'edit'}">
+                    <tr *ngFor="let element of tempVehicleList" class="clickable">
+                      <td (click)="selectVehicle(element)">
+                        <a
+                          class="d-flex align-items-center main-color product-info">
+                          <img
+                            src="{{
+                              element.vehicleImg
+                                ? element.vehicleImg
+                                : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'
+                            }}"
+                            alt="vehicle" />
+                          <div class="title">
+                            <span>{{ element.numberPlate }}</span>
+                           {{ getValueById(element.makeListId,'vehicleMake',element) }} -
+                            {{ getValueById(element.modelListId,'vehicleModel',element) }} - {{ element.yearOfManufacture }} 
+                          </div>
+                        </a>
+                      </td>
+                
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </mat-card-content>
+          </mat-card>
+          <mat-card
+            class="mb-25 tagus-card"
+            *ngIf="
+              selectedVehicle !== undefined && selectedVehicle !== 'undefined'
+            ">
+            <mat-card-content>
+              <div class="best-selling-products-table table-responsive">
+                <table class="table">
+                  <tbody [ngClass]="{'disbale-config' : action == 'edit'}" >
+                    <tr class="">
+                      <td>
+                        <a
+                          class="d-flex align-items-center main-color product-info img-icon">
+                          <img
+                            src="{{
+                              selectedVehicle?.vehicleImg
+                                ? selectedVehicle?.vehicleImg
+                                : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'
+                            }}"
+                            alt="product" />
+                          <div class="title option-list">
+                            <span>{{ selectedVehicle?.numberPlate }}</span>
+                            <p class="text-size">                             
+                              {{getValueById( selectedVehicle?.makeListId,'vehicleMake','')}} -
+                              {{getValueById( selectedVehicle?.modelListId,'vehicleModel','')}}-
+                              {{ selectedVehicle?.yearOfManufacture }} 
+                            </p>
+                          </div>
+                        </a>
+                      </td>
+                    
+                      <td>
+                        <div class="action-icons" *ngIf="action !== 'view'">
+                          <i
+                            class="ri-close-fill"
+                            (click)="deSelectVehicle(selectedVehicle)" ></i>
+                        </div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </mat-card-content>
+          </mat-card>
+        </div>    
+     
+      </div>-->
+
+    </div>   
+    <div class="col-lg-3 col-md-3 col-sm-1">
+      <div class="refrence-group text-center">
+        <label class="employe-label mx-2" for="">Reference Number :- </label>      
+        <i class="bolder fst-italic text-center">
+          {{ '-'
+          }}
+        </i>      
+      </div>
+    </div>
+  </div>
+</div>
+
+  
+
+   
+    <!-- [ngClass]="{'disbale-config' : action == 'edit'}" -->
+    <div class="row" >
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <mat-divider class="mt-10 mb-10"></mat-divider>
+        <h5>Select Tyre To Mount</h5>       
+          <div class="col-lg-8 col-md-8 col-sm-8">
+            <!-- <div > 
+              <div class="tagus-form-group">
+                <mat-form-field appearance="fill">
+                  <i><span class="material-symbols-outlined" >electric_rickshaw</span></i>
+                  <mat-label>tyre</mat-label>
+                  <input
+                    matInput
+                    placeholder="Select Tyre"
+                    formControlName="tyre"
+                    (input)="filterTyre($event)"
+                    [matAutocomplete]="auto1"
+                    (focus)="selectAllText('autoInput1')"
+                    #autoInput1 />
+                  <mat-autocomplete
+                    #auto1="matAutocomplete"
+                    (optionSelected)="onOptionSelected($event, 'tyre')">
+                    <mat-option
+                      *ngFor="let item of searchedTyreEntry"
+                      [value]="item.id">
+                      {{ item.tyreId }}
+                    </mat-option>
+                  </mat-autocomplete>
+                  <mat-error
+                    *ngIf="
+                      this.tyreMountUnmountForm.get('tyre')?.hasError('required') &&
+                      this.tyreMountUnmountForm.get('tyre')?.touched
+                    ">
+                    {{ 'Tyre is Required' }}</mat-error
+                  >
+                </mat-form-field>
+              </div>
+            </div> -->
+
+<div [ngStyle]="{ 'pointer-events': !selectedVehicle || action!=action ? 'none' : 'auto'}">
+  <app-tyre-card [action]="action" [selectedTyre]="selectedTyre"
+    (tyreSelected)="selectTyre($event)" (tyreDeselected)="deSelectTyre($event)" 
+    (filterApplied)="applyFilter('filterValue2')" (inputFocus)="onInputFocus('filterValue2')"
+    (inputBlur)="onInputBlur('filterValue2')" [tyreData]="tempTyreList" [pageName]="pageName" >
+  </app-tyre-card>
+</div>
+            <div class="tagus-form-group">
+              <mat-card class="mb-25 tagus-card">
+                <mat-card-content class="mb-10">
+                  <div
+                    [ngStyle]="{
+                      'pointer-events': !tyreMountUnmountForm.get('tyre')?.value
+                        ? 'none'
+                        : 'auto'
+                    }"             
+                    class="example-box"                   
+                    *ngFor="let item of mountedItem"
+                    (dragstart)="onDragStart($event, item)" >                  
+                    <img [src]="item.tyre" height="50" width="auto"   />
+                  </div>
+                </mat-card-content>
+                <mat-hint class="mat-hint">Draggable tyre for mounting</mat-hint>
+              </mat-card>
+            </div>
+          </div>      
+     
+
+
+      </div>
+
+          <!-- axle configuration start -->
+          <div class="col-lg-4 col-md-4 col-sm-4 text-center ">
+            <ng-container *ngIf="tyreMountUnmountForm.get('vehicleId')?.value">
+              <mat-divider class="mt-10 mb-10"></mat-divider>
+              <h5>Axle Configuration</h5>             
+                <div
+                  class="col-lg-12 col-md-12 col-sm-12 text-center">
+                  <div class="tagus-form-group" *ngIf="action == 'create'">
+                    <i><span class="material-symbols-outlined">image</span></i>
+                    <app-tyre-axle-configuration
+                      #axleConfigComponent
+                      [mountingType]="this.mountingType"
+                      [axleConfig]="axleConfig"
+                      [draggedItem]="draggedItem"
+                      [action]="this.data.action"
+                      [unmountSuccess]="unmountSuccess"
+                      (tyreDragEvet)="tyreDragStop($event.event, $event.item)"
+                      (unmountTyreEvent)="tyreDropStop($event)"
+                      (saveAxleConfigEvent)="setAxleConfig($event)"
+                      (resetAxleConfigEvent)="resetAxleConfig($event)"
+                      [vehicleInfo]="selectedVehicleData"
+                      (mountunmount)="replaceTyre($event,'')"
+                      [isDraggedItem]="isDraggedItem"                  
+                      [doEditTimeConfig]="doEditTimeConfig"></app-tyre-axle-configuration>
+                  </div>         
+                    <mat-label  *ngIf="action == 'edit' || action == 'view'"><div class="link" (click)="openCurrentConfig('200ms', '100ms')" aria-label="Previous">Show current axle configuration</div></mat-label>
+                </div>
+                <br/>
+                <!-- <div  *ngIf="sparesTyreCount!=0">
+                  <div class="col-lg-12 col-md-12 col-sm-12 text-center">
+                    <h5>Spares</h5>
+                    <div class="sparesbox" (dragover)="onDragOver($event)" >
+                      <div class="sparebox-inside" cdkDropList [cdkDropListData]="spareTyres"   >
+                      <div *ngFor="let tyre of spareTyres;" (drop)="onSpareDrop($event,tyre)"    (dragstart)="onSpareDragStart($event, tyre)" >
+                       <img   [ngStyle]="{
+                        'pointer-events': tyre.status ==='unmount'
+                          ? 'none'
+                          : 'auto'
+                      }" [matTooltip]="getValueById(tyre.tyreId,'tyreSN','')" [src]="tyre.status == 'mount' ? tyreMount : tyreUnmount" class="sparesbox-image"/>
+                       <div>
+                      <mat-label class="sparesbox-tyre-label"> {{tyre.spareId}}</mat-label>
+                      </div>
+                      </div> 
+                      </div>
+            
+                    </div>
+                  </div>
+            
+                 </div> -->
+              
+            </ng-container>
+          </div>
+            <!-- axle configuration end -->
+
+      <div class="col-lg-4 col-md-4 col-sm-4" style="justify-items: flex-end;">
+        <mat-divider class="mt-10 mb-10"></mat-divider>
+        <!-- <h5 >Unmount Here</h5>        -->
+          <div class="col-lg-8 col-md-8 col-sm-8"   >
+            <h5 >Unmount Here</h5>   
+            <div >
+              <div class="tagus-form-group mb-5 gray-color">
+                <!-- <mat-label>Tyre SN:</mat-label> -->
+                <label class="employe-label" for="">Tyre SN</label>
+                <input
+                  class="border-none"
+                  matInput
+                  formControlName="tyreSN" />
+                <mat-error
+                  *ngIf="
+                    this.tyreMountUnmountForm
+                      .get('tyre')
+                      ?.hasError('required') &&
+                    this.tyreMountUnmountForm.get('tyreSN')?.touched
+                  ">
+                  {{ 'Tyre SN is Required' }}</mat-error
+                >
+              </div> 
+              
+              <!-- <div class="form-field-wrap">              
+                <div class="input-control">               
+                  <input type="text" placeholder="Select tyre location" formControlName="tyreLocationId" [matAutocomplete]="auto3"
+                    class="example-input">
+                  <mat-autocomplete #auto3="matAutocomplete" (optionSelected)="onOptionSelected($event, 'tyrelocation')" (selectionChange)="onTyreLocationChange($event)" [attr.required]="isLocationReqiured">
+                    <ng-container   *ngFor="let location of locationMaster">
+                    <mat-option [value]="location['id']">{{location['locationName']}}</mat-option>
+                    </ng-container>
+                  </mat-autocomplete>                
+                </div>    
+                <mat-error
+                    *ngIf="
+                      this.tyreMountUnmountForm
+                        .get('tyreLocationId')
+                        ?.hasError('required') &&
+                      this.tyreMountUnmountForm.get('tyreLocationId')?.touched
+                    ">
+                    {{ 'Location is Required' }}</mat-error
+                  >
+              </div> -->
+              <div class="tagus-form-group">
+                <label class="employe-label" for="">Location</label>
+                <div  class="input-control">
+                  <i><span class="material-symbols-outlined">category</span></i>
+                  <!-- <mat-label>Tyre Location</mat-label> -->
+                  <mat-select   placeholder="Select location" formControlName="tyreLocationId" (selectionChange)="onTyreLocationChange($event)" [attr.required]="isLocationReqiured">
+                    <mat-option
+                      *ngFor="let location of locationMaster"
+                      [value]="location.id">
+                      {{ location.locationName }}
+                    </mat-option>
+                  </mat-select>
+                  <mat-error
+                    *ngIf="
+                      this.tyreMountUnmountForm
+                        .get('tyreLocationId')
+                        ?.hasError('required') &&
+                      this.tyreMountUnmountForm.get('tyreLocationId')?.touched
+                    ">
+                    {{ 'Location is Required' }}</mat-error
+                  >
+                </div>
+              </div>
+
+    
+             
+              <div class="form-field-wrap">
+                <label class="employe-label" for="">Unmount Reason</label>
+                <div class="input-control">
+                  <mat-select
+                    matInput
+                    placeholder="Select Unmount Reason"
+                    #paymentMode
+                    formControlName="unmountReason"  (selectionChange)="onUnmountReasonChange($event)" >
+                    <mat-option
+                      *ngFor="let option of unMountReason"
+                      [value]="option.value">
+                      {{ option.key }}
+                    </mat-option>
+                  </mat-select>
+                </div>
+              </div>
+            </div>
+            <div class="tagus-form-group" > 
+              <mat-card class="mb-25 tagus-card">
+                <mat-card-content  style="display: flex;"
+                  class="example-boundary mb-10"
+                  (dragover)="onDragOver($event)"
+                  (drop)="onDrop($event, 'outside','')">
+                  <!-- <div class="example-box" cdkDrag> Drag me around!</div> -->
+                  <div
+                    class="example-box"
+                    *ngFor="let item of unmountedTyre"
+                    >                
+                    <img
+                      [src]="item.status === 'mount' ? tyreMount : tyreUnmount"
+                      height="50"
+                      width="auto" />
+                  </div> 
+                </mat-card-content>
+             
+                <mat-hint class="mat-hint">Droppable tyre area</mat-hint>
+                <div style=" margin-bottom: auto; margin-top: auto; display: flex;">
+                 <div style="margin-right: 5px;">
+                  <button type="button" style="width: 95px; " mat-raised-button color="primary" (click)="unmountTyre('')"
+                    *ngIf="isUnmountTyre===true && isUnmountReasonSelected===false  && isLocationReqiured===false">
+                    Unmount
+                  </button>
+                  </div>
+                  <div>
+                  <button type="button"  style="width: 95px; "  mat-raised-button color="primary" (click)="cancelUnmount('')"
+                  *ngIf="isUnmountTyre===true ">
+                 Cancel
+                </button>
+              </div>
+              </div>
+                <mat-error
+                  *ngIf="isLocationReqiured">
+                  {{ 'Please select location to continue with unmounting' }}</mat-error>
+                <mat-error
+                *ngIf="isUnmountReasonSelected">
+                {{ 'Please select unmountReason to continue with unmounting' }}</mat-error>
+               
+              </mat-card>
+           
+            </div>
+            
+          </div> 
+    
+      </div>
+    </div>
+    <!-- <div class="row"  *ngIf="sparesTyreCount!=0">
+      <div class="col-lg-12 col-md-12 col-sm-12 text-center">
+        <h5>Spares</h5>
+        <div class="sparesbox" (dragover)="onDragOver($event)" >
+          <div class="sparebox-inside" cdkDropList [cdkDropListData]="spareTyres"   >
+          <div *ngFor="let tyre of spareTyres;"   (dragstart)="onSpareDragStart($event, tyre)" >
+           <img  (drop)="onSpareDrop($event,tyre)" [matTooltip]="getValueById(tyre.tyreId,'tyreSN')" [src]="tyre.status == 'mount' ? tyreMount : tyreUnmount" class="sparesbox-image"/>
+           <div>
+          <mat-label class="sparesbox-tyre-label"> {{tyre.spareId}}</mat-label>
+          </div>
+          </div> 
+          </div>
+
+        </div>
+      </div>
+
+     </div> -->
+
+    <div class="row" [ngClass]="{'disbale-config' : action==='view'}">
+     
+      <div class="col-lg-6 col-md-6 col-sm-6"  >
+        <div *ngIf="mountdataSource?.data && mountdataSource?.data!.length > 0">
+          <h5>Mount Details</h5>
+          <div class="mat-elevation-z8">
+            <table mat-table [dataSource]="mountdataSource" class="mat-elevation-z8">
+    
+              <!--axle -->
+              <ng-container matColumnDef="axle">
+                <th mat-header-cell *matHeaderCellDef style=" padding: 8px 10px;">Ax</th>
+                <td mat-cell *matCellDef="let element" style=" padding: 8px 10px;">{{ element.axle }}</td>
+              </ng-container>
+              <!-- treadPosition -->
+              <ng-container matColumnDef="treadPosition">
+                <th mat-header-cell *matHeaderCellDef style=" padding: 8px 10px;">Pos</th>
+                <td mat-cell *matCellDef="let element" style=" padding: 8px 10px;">{{ element.treadPosition }}</td>
+              </ng-container>
+              <!-- tyreSN -->
+              <ng-container matColumnDef="tyreSN">
+                <th mat-header-cell *matHeaderCellDef style=" padding: 8px 10px;">Tyre SN</th>
+                <td mat-cell *matCellDef="let element" style=" padding: 8px 10px;">{{getValueById(element.tyreId,'tyreSN',element) }}</td>
+              </ng-container>
+              <!-- make -->
+              <ng-container matColumnDef="make">
+                <th mat-header-cell *matHeaderCellDef style=" padding: 8px 10px;">Make</th>
+                <td mat-cell *matCellDef="let element" style=" padding: 8px 10px;">{{ getValueById(element.tyreId,'tyreMake',element)}}</td>
+              </ng-container>
+              <!-- "size -->
+              <ng-container matColumnDef="tyreSize">
+                <th mat-header-cell *matHeaderCellDef style=" padding: 8px 10px;">Size</th>
+                <td mat-cell *matCellDef="let element" style=" padding: 8px 10px;">{{ getValueById(element.tyreId,'tyreSize',element)}}</td>
+              </ng-container>
+              <ng-container matColumnDef="remove">
+                <th mat-header-cell *matHeaderCellDef style=" padding: 8px 10px;"></th>
+                <td mat-cell *matCellDef="let element" style=" padding: 8px 10px;">
+                  <button matTooltip="Remove" type="button" class="bg-transparent border-none position-relative remove-btn"
+                    (click)="deleteMountRecord(element)" [ngClass]="{'disbale-config' : !checkIfDeleteable(element,'mount')}" [disabled]="!checkIfDeleteable(element,'mount')" >
+                    <i  class="ri-delete-bin-line"></i>
+                    <!-- <i  *ngIf="checkIfDeleteable(element,'mount')" class="ri-delete-bin-line"></i> -->
+                    <!-- <i  *ngIf="!checkIfDeleteable(element,'mount')" class="ri-close-circle-line"></i> -->
+                  </button>
+                </td>
+              </ng-container>
+    
+              <tr mat-header-row *matHeaderRowDef="mountdisplayedColumns"></tr>
+              <tr mat-row [ngClass]="{'make-gold': !!element?.id}" *matRowDef="let element; columns: mountdisplayedColumns"
+                class="example-element-row"></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6 col-md-6 col-sm-6">        
+        <div *ngIf="unmountdataSource?.data && unmountdataSource?.data!.length > 0">
+          <h5>Unmount Details</h5>
+          <div class="mat-elevation-z8">
+            <table mat-table [dataSource]="unmountdataSource" class="mat-elevation-z8">
+    
+              <ng-container matColumnDef="axle">
+                <th mat-header-cell *matHeaderCellDef style=" padding: 8px 10px;">Ax</th>
+                <td mat-cell *matCellDef="let element" style=" padding: 8px 10px;">{{ element.axle }}</td>
+              </ng-container>
+    
+              <ng-container matColumnDef="treadPosition">
+                <th mat-header-cell *matHeaderCellDef style=" padding: 8px 10px;">Pos</th>
+                <td mat-cell *matCellDef="let element" style=" padding: 8px 10px;">{{ element.treadPosition }}</td>
+              </ng-container>
+    
+              <ng-container matColumnDef="tyreSN">
+                <th mat-header-cell *matHeaderCellDef style=" padding: 8px 10px;">Tyre SN</th>
+                <td mat-cell *matCellDef="let element" style=" padding: 8px 10px;">{{ getValueById(element.tyreId,'tyreSN',element)}}</td>
+              </ng-container>
+    
+              <ng-container matColumnDef="location" >
+                <th mat-header-cell *matHeaderCellDef style=" padding: 8px 10px;">Location</th>
+                <td mat-cell *matCellDef="let element" style=" padding: 8px 10px;">{{ getValueById(element.locationId,'location',element) }}</td>
+              </ng-container>
+              <!-- make -->
+              <ng-container matColumnDef="make">
+                <th mat-header-cell *matHeaderCellDef style=" padding: 8px 10px;">Make</th>
+                <td mat-cell *matCellDef="let element" style=" padding: 8px 10px;">{{ getValueById(element.tyreId,'tyreMake',element)}}</td>
+              </ng-container>
+              <!-- "tyreSize -->
+              <ng-container matColumnDef="tyreSize">
+                <th mat-header-cell *matHeaderCellDef style=" padding: 8px 10px;">Size</th>
+                <td mat-cell *matCellDef="let element" style=" padding: 8px 10px;">{{ getValueById(element.tyreId,'tyreSize',element)}}</td>
+              </ng-container>
+    
+              <ng-container matColumnDef="remove">
+                <th mat-header-cell *matHeaderCellDef style=" padding: 8px 10px;"></th>
+                <td mat-cell *matCellDef="let element" style=" padding: 8px 10px;">
+                  <button matTooltip="Remove" type="button" class="bg-transparent border-none position-relative remove-btn"
+                    (click)="deleteUnmountRecord(element)"   [ngClass]="{'disbale-config' : !checkIfDeleteable(element,'unmount')}"  [disabled]="!checkIfDeleteable(element,'unmount')" >
+                    <i class="ri-delete-bin-line"></i>
+                    <!-- <i  *ngIf="!checkIfDeleteable(element,'unmount')" class="ri-close-circle-line"></i> -->
+                  </button>
+                </td>
+              </ng-container>
+    
+              <tr mat-header-row *matHeaderRowDef="unmountdisplayedColumns"></tr>
+              <tr mat-row [ngClass]="{'make-gold': !!element?.id}"
+                *matRowDef="let element; columns: unmountdisplayedColumns" class="example-element-row"></tr>
+            </table>
+          </div>
+        </div>
+      </div>
+    
+    
+    </div>
+  
+
+    <mat-divider class="mt-10 mb-10"></mat-divider>
+    <h5>Service Information</h5>
+    <div class="row">
+    <div class="col-lg-4 col-md-4 col-sm-4">
+      <div class="form-field-wrap">
+        <label>Mileage<span class="text-red">*</span></label>
+        <div class="input-control">
+          <i><span class="material-symbols-outlined">edit</span></i>       
+          <input  matInput required placeholder="Enter Mileage" formControlName="mileage" />
+        </div>
+        <mat-error  *ngIf=" this.tyreMountUnmountForm.get('mileage')?.hasError('required') &&
+        this.tyreMountUnmountForm.get('mileage')?.touched ">
+          {{ 'Mileage is Required'  }}
+        </mat-error>
+    
+      </div>
+    </div>
+
+    <div class="col-lg-4 col-md-4 col-sm-4">
+      <div class="form-field-wrap">
+        <label>Mount / Unmount Date<span class="text-red">*</span></label>
+        <div class="input-control">
+          <i><span class="material-symbols-outlined">date_range</span></i>
+          <input [matDatepicker]="dp1"  required  formControlName="mountUnmountDate" placeholder="dd/mm/yyyy" (click)="dp1.open()"
+            [max]="today">
+          <mat-datepicker #dp1></mat-datepicker>
+        </div>
+        <mat-hint class="mat-hint">Ex. DD/MM/YYYY</mat-hint>
+        <mat-error
+        *ngIf="
+          tyreMountUnmountForm.get('mountUnmountDate')?.hasError('required') &&
+          tyreMountUnmountForm.get('mountUnmountDate')?.touched
+        ">
+        {{ 'Mount / Unmount date is required' }}</mat-error>
+      </div>
+    </div>
+    <div class="col-lg-4 col-md-4 col-sm-4">
+      <div class="form-field-wrap">
+        <label>Notes:</label>
+        <div class="input-control">
+          <i><span class="material-symbols-outlined">electric_rickshaw</span></i>
+          <textarea class="address-area" matInput formControlName="notes" cols="35"  rows="3"
+            placeholder="Enter Notes"></textarea>
+            <mat-error
+            *ngIf="
+              this.tyreMountUnmountForm.get('notes')?.hasError('required') &&
+              this.tyreMountUnmountForm.get('notes')?.touched
+            ">
+            {{ 'Other Note is Required' }}</mat-error
+          >
+        </div>
+      </div>
+    </div>    
+      </div>
+    <div class="row">
+
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="form-field-wrap">
+          <label>Technician<span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">edit</span></i>     
+            <input  matInput required placeholder="Enter Technician" formControlName="technician" />
+          </div>
+          <mat-error  *ngIf=" this.tyreMountUnmountForm.get('technician')?.hasError('required') &&
+          this.tyreMountUnmountForm.get('technician')?.touched ">
+        {{ 'Technician is Required' }}
+          </mat-error>
+      
+        </div>
+      </div>
+      <div class="col-lg-3 col-md-3 col-sm-1">
+        <div class="form-field-wrap">
+          <label>Labour Cost</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">attach_money</span></i>
+            <input  matNativeControl  type="number" min="0" placeholder="Enter Labour Cost" formControlName="labourCost"  />
+          </div>
+          <mat-error *ngIf=" this.tyreMountUnmountForm.get('labourCost')?.hasError('required') &&
+            this.tyreMountUnmountForm.get('labourCost')?.touched">
+          {{ 'Labour Cost is Required' }}</mat-error>
+        </div>
+      </div>
+    </div>
+      <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">edit</span></i>
+            <mat-label>Technician</mat-label>
+            <input
+              matInput
+              placeholder="Enter Technician"
+              formControlName="technician" />
+            <mat-error
+              *ngIf="
+                this.tyreMountUnmountForm
+                  .get('technician')
+                  ?.hasError('required') &&
+                this.tyreMountUnmountForm.get('technician')?.touched
+              ">
+              {{ 'Technician is Required' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div> -->
+     
+      <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+      <div class="tagus-form-group">
+        <mat-form-field appearance="fill">
+          <i><span class="material-symbols-outlined">edit</span></i>
+          <mat-label>Mileage</mat-label>
+          <input
+            matInput
+            placeholder="Enter Mileage"
+            formControlName="mileage" />
+          <mat-error
+            *ngIf="
+              this.tyreMountUnmountForm
+                .get('mileage')
+                ?.hasError('required') &&
+              this.tyreMountUnmountForm.get('mileage')?.touched
+            ">
+            {{ 'Mileage is Required' }}</mat-error
+          >
+        </mat-form-field>
+      </div>
+    </div> -->
+    
+    <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+      <div class="tagus-form-group">
+        <mat-form-field appearance="fill">
+          <i><span class="material-symbols-outlined">date_range</span></i>
+          <mat-label>Mount / Unmount Date</mat-label>
+          <input
+            matInput
+            required
+            formControlName="mountUnmountDate"
+            placeholder="Select or Enter Mount/Unmount Date"
+            [matDatepicker]="dp1"
+            [max]="today" />
+          <mat-datepicker-toggle
+            matSuffix
+            [for]="dp1"></mat-datepicker-toggle>
+          <mat-datepicker
+            #dp1
+            startView="multi-year"
+            panelClass="example-month-picker">
+          </mat-datepicker>
+          <mat-hint class="mat-hint">Ex. DD/MM/YYYY</mat-hint>
+          <mat-error
+            *ngIf="
+              tyreMountUnmountForm.get('mountUnmountDate')?.hasError('required') &&
+              tyreMountUnmountForm.get('mountUnmountDate')?.touched
+            ">
+            {{ 'Mount / Unmount date is required' }}</mat-error
+          >
+        </mat-form-field>
+
+       
+      </div>
+    </div> -->
+
+  
+       <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i
+              ><span class="material-symbols-outlined"
+                >electric_rickshaw</span
+              ></i
+            >
+            <mat-label>Notes:</mat-label>
+            <textarea
+              matInput
+              formControlName="notes"
+              cols="35"
+              rows="8"
+              placeholder="Enter Notes"></textarea>
+            <mat-error
+              *ngIf="
+                this.tyreMountUnmountForm.get('notes')?.hasError('required') &&
+                this.tyreMountUnmountForm.get('notes')?.touched
+              ">
+              {{ 'Other Note is Required' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div> -->
+
+      <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">attach_money</span></i>
+            <mat-label>Labour Cost</mat-label>
+            <input
+              matNativeControl
+              type="number"
+              min="0"
+              placeholder="Enter Labour Cost"
+              formControlName="labourCost" />
+            <mat-error
+              *ngIf="
+                this.tyreMountUnmountForm
+                  .get('labourCost')
+                  ?.hasError('required') &&
+                this.tyreMountUnmountForm.get('labourCost')?.touched
+              ">
+              {{ 'Labour Cost is Required' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div> -->
+
+   
+
+
+    
+    <div class="text-end">
+      <button type="button" class="gray" (click)="close()">
+        <i class="ri-close-fill"></i> Cancel
+      </button>
+      <button
+        type="submit"
+        [disabled]="!tyreMountUnmountForm.valid"
+        *ngIf="action === 'create' && tyreMountUnmountForm.valid">
+        <i class="ri-add-fill"></i> Create
+      </button>
+      <button
+        type="submit"
+        [disabled]="!tyreMountUnmountForm.valid"
+        *ngIf="action === 'edit' && tyreMountUnmountForm.valid">
+        <i class="ri-edit-fill"></i> Update
+      </button>
+    </div>
+  </form>
+  <ng-template #loader>
+    <div>Loading...</div>
+  </ng-template>
+</div>

@@ -1,0 +1,334 @@
+// Custom Theming for Angular Material
+// For more information: https://material.angular.io/guide/theming
+@use "@angular/material" as mat;
+// Plus imports for other components in your app.
+// Include the common styles for Angular Material. We include this here so that you only
+// have to load a single css file for Angular Material in your app.
+// Be sure that you only ever include this mixin once!
+@include mat.core();
+// Define the palettes for your theme using the Material Design palettes available in palette.scss
+// (imported above). For each palette, you can optionally specify a default, lighter, and darker
+// hue. Available color palettes: https://material.io/design/color/
+$vms-app-primary: mat.define-palette(mat.$indigo-palette);
+$vms-app-accent: mat.define-palette(mat.$pink-palette, A200, A100, A400);
+// The warn palette is optional (defaults to red).
+$vms-app-warn: mat.define-palette(mat.$red-palette);
+// Create the theme object. A theme consists of configurations for individual
+// theming systems such as "color" or "typography".
+$vms-app-theme: mat.define-light-theme(
+  (
+    color: (
+      primary: $vms-app-primary,
+      accent: $vms-app-accent,
+      warn: $vms-app-warn,
+    ),
+  )
+);
+// Include theme styles for core and each component used in your app.
+// Alternatively, you can import and @include the theme mixins for each component
+// that you are using.
+@include mat.all-component-themes($vms-app-theme);
+
+/* You can add global styles to this file, and also import other style files */
+
+// html, body { height: 100%; }
+// body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; }
+$primary-color: #2a6db2;
+$secondary-color: #39274e;
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: Roboto, "Helvetica Neue", sans-serif;
+  background: white;
+  color: #2b66a9;
+  max-height: 100vh;
+  max-width: 100vw;
+  // overflow: hidden;
+}
+
+@media only screen and (max-height: 767px) {
+  body {
+    overflow: scroll;
+  }
+}
+
+.header-navigation {
+  overflow: hidden;
+  align-items: center;
+  flex-direction: row;
+  height: 10vh;
+  background: $primary-color;
+  padding: 5px 40px;
+  // justify-content: center;
+  display: flex;
+  .logo {
+    width: 100px;
+  }
+  &.login {
+    padding: 5px 75px;
+  }
+}
+
+.grecaptcha-badge {
+  visibility: hidden;
+}
+
+.page-body {
+  padding: 40px 80px;
+}
+
+@media only screen and (max-width: 480px) {
+  .page-body {
+    padding: 40px 25px;
+  }
+  .header-navigation {
+    padding: 5px 25px;
+  }
+}
+
+.form-field {
+  border-radius: 4%;
+  // padding: 10px 0;
+  border-top: 0;
+}
+
+.mat-raised-button.primary-btn {
+  background-color: $primary-color;
+  color: white;
+  width: 150px;
+  border-radius: 20px;
+}
+
+.mat-raised-button.mat-button-disabled.mat-button-disabled {
+  background-color: $primary-color;
+  width: 150px;
+}
+
+input.mat-input-element,
+textarea.mat-input-element {
+  color: black;
+}
+
+.text-button {
+  background: none;
+  color: white;
+  box-shadow: none;
+  border: none;
+}
+
+.dialog-wrapper .mat-dialog-container {
+  background: #111423;
+  color: white;
+  width: 25vw;
+  min-width: 250px;
+  display: flex;
+  justify-content: center;
+  text-align: center;
+  // .mat-dialog-content mat-label {
+  //     text-align: left;
+  // }
+  .mat-dialog-actions {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+  }
+  mat-form-field {
+    width: 20vw;
+    min-width: 200px;
+  }
+}
+
+/* width */
+
+::-webkit-scrollbar {
+  width: 15px;
+  background: #4b4f62;
+  border-radius: 10px;
+}
+
+/* Track */
+
+::-webkit-scrollbar-track {
+  // box-shadow: inset 0 0 5px grey;
+  border-radius: 10px;
+}
+
+/* Handle */
+
+::-webkit-scrollbar-thumb {
+  border-radius: 10px;
+  background: $primary-color;
+}
+
+/* Handle on hover */
+
+//  ::-webkit-scrollbar-thumb:hover {
+//     background: $secondary-color;
+// }
+@media only screen and (max-width: 1200px) {
+  ::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.mobile-nav {
+  display: none;
+}
+
+@media only screen and (max-width: 768px) {
+  .header-navigation {
+    height: 7vh;
+  }
+  .mobile-nav {
+    display: block;
+    border-top: 1px solid #9f9f9f;
+    position: fixed;
+    bottom: 0;
+    width: 100%;
+    background: #121423;
+    ul {
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 8px 5px 25px;
+      margin: 0;
+      li {
+        width: 50px;
+        text-align: center;
+        padding-top: 5px;
+        padding-right: 8px;
+      }
+    }
+    mat-icon {
+      color: white;
+      font-size: 32px;
+    }
+    .is-active {
+      background-color: #1c74e4;
+      border-radius: 5px;
+      mat-icon {
+        color: white;
+      }
+    }
+  }
+}
+
+.registration-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  .logo {
+    width: 150px;
+  }
+}
+
+.form-wrapper {
+  // padding: 0 10% 20%;
+  padding: 10% 10%;
+}
+
+.section-header {
+  margin-top: 20px;
+}
+
+.form-group,
+.profile {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  width: 45%;
+  // .form-field {
+  //     max-width: 95%;
+  // }
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+}
+
+.form-group.footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.add-button-container {
+  width: 100%;
+  text-align: center;
+  padding: 10px 0;
+  button {
+    background-color: #1c74e4;
+  }
+}
+
+.remove-button-container {
+  width: 10%;
+  padding: 10px 0px;
+}
+
+.upload-image-container {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+}
+
+.upload-image-button {
+  width: 250px;
+  height: 150px;
+  background-color: #1c1e2f;
+  margin: 30px 0;
+  border-radius: 15px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  .icon-container {
+    width: 100%;
+  }
+  mat-icon {
+    color: #1c74e4;
+    font-size: 75px;
+    margin-left: 35%;
+  }
+}
+
+.profile-image {
+  width: 100%;
+  text-align: center;
+  margin: 5% 0;
+  img {
+    border-radius: 100%;
+    width: 150px;
+    height: 150px;
+  }
+}
+
+//for mobile
+@media only screen and (max-width: 768px) {
+  .form-group {
+    flex-direction: column;
+  }
+  .column {
+    width: 100%;
+  }
+}
+
+@media only screen and (max-width: 1024px) {
+  .row {
+    flex-direction: column;
+  }
+}
+@import '~@angular/material/prebuilt-themes/deeppurple-amber.css';

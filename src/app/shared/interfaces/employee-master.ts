@@ -1,0 +1,48 @@
+import { Timestamp } from '@angular/fire/firestore';
+export interface EmployeeMaster {
+  locationId: any;
+  name: string;
+  employeeCode: string;
+  status: string;
+  location: string;
+  departmentId: string;
+  department?: string;
+  designationId: string;
+  designation?: string;
+  profileImg: string;
+  birthDate: Timestamp | Date;
+  joinDate: Timestamp | Date;
+  isResigned: boolean;
+  resignDate: Timestamp | Date;
+  correspondenceAddress: string;
+  differentAddress: boolean;
+  permanentAddress: string;
+  city1: string;
+  id: string;
+  state1: string;
+  pincode1: number;
+  city2: string;
+  state2: string;
+  pincode2: number;
+  contactNumber1: string;
+  contactNumber2: string;
+  emailId: string;
+  kinName: string;
+  kinRelation: string;
+  kinContact: string;
+  referralName: string;
+  referralContact: string;
+  licenceNo: string;
+  issueDate: Timestamp | Date;
+  issuingAuthorityId: string;
+  issuingAuthority?: string;
+  validTill: Timestamp | Date;
+  classOfVehicleId: string;
+  classOfVehicle?: string;
+  salaryPerDay: number;
+  localTripIncentive: number;
+  directTripIncentive: number;
+  allowancePerDay: number;
+  uid: string | null;
+  type: string | null
+}

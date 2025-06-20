@@ -1,0 +1,35 @@
+.sidebar-sub-menu {
+    list-style: none;
+    padding: 0;
+}
+.sidemenu-item {
+    margin-bottom: 10px;
+}
+.submenu{
+    display: flex;
+    align-items: center;
+    text-decoration: none;
+    color: #000;
+}
+.submenuAnchor{
+    padding-left: 50px !important;
+    padding-right: 30px !important;
+    color: var(--heraBlueColor) !important ;
+}
+.submenuAnchor:hover{
+    background-color: var(--heraBlueColor) !important;
+    color: var(--whiteColor) !important;
+}
+a.sidebar-menu-link.submenuAnchor.active{
+    background-color: var(--heraBlueColor) !important;
+    color: var(--whiteColor) !important;
+}
+.sidebar-menu-link i {
+    margin-right: 10px;
+}
+.submenuIcon{
+    font-size: 20px !important;
+}
+.title {
+    flex: 1;
+}

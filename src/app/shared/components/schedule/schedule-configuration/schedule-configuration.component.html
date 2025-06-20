@@ -1,0 +1,268 @@
+<div class="d-flex flex-column justify-content-space-between modal-body" *ngIf="!showLoader; else loader">
+    <div  >
+      <div class="title d-flex align-items-center justify-content-space-between">
+        <h3 class="mb-0">Schedule {{isSuccess ? 'Successfully' : ''}}</h3>
+        <button class="close-btn bg-transparent p-0 border-none cursor-pointer" (click)="close()">
+          <i class="flaticon-close"></i>
+        </button>
+      </div>
+  
+  
+      <div *ngIf="!isSuccess" class="mt-20">
+        <div class="d-flex align-items-center gap-20">
+          <div class="tagus-form-group width270">
+            <mat-form-field appearance="fill">
+              <i><span class="material-symbols-outlined">list</span></i>
+              <mat-label>Report Name</mat-label>
+              <input
+                required
+                matInput
+                placeholder="Enter Report Name"
+                [(ngModel)]="reportName" />
+            </mat-form-field>
+            <mat-error
+              *ngIf="click && reportName==''">
+              {{ 'Report Name is required' }}
+            </mat-error>
+          </div>
+          <div class="tagus-form-group width270">
+            <mat-form-field appearance="fill">
+              <i><span class="material-symbols-outlined">list</span></i>
+              <mat-label>Report Description</mat-label>
+              <input
+                required
+                matInput
+                placeholder="Enter Report Description"
+                [(ngModel)]="reportDes" />
+            </mat-form-field>
+            <mat-error
+              *ngIf="click && reportDes==''">
+              {{ 'Report Description is required' }}
+            </mat-error>
+          </div>
+        </div>
+        <div class="d-flex align-items-center gap-20 ">
+          <div class="tagus-form-group">
+            <mat-form-field appearance="fill">
+              <i><span class="material-symbols-outlined">groups</span></i>
+              <mat-label>Frequency</mat-label>
+              <mat-select
+                required
+                placeholder="Select A Module"
+                [(ngModel)]="selectedFeq"
+                (selectionChange)="filter($event.value,'frequency')">
+                <mat-option value="daily">Daily</mat-option>
+                <mat-option value="weakly">Weakly</mat-option>
+                <mat-option value="monthly">Monthly</mat-option>
+                <mat-option value="quarterly">Quarterly</mat-option>
+                <mat-option value="yearly">Yearly</mat-option>
+              </mat-select>
+            </mat-form-field>
+            <mat-error
+              *ngIf="click && selectedFeq==''">
+              {{ 'Please Select schedule frequency' }}
+            </mat-error>
+          </div>
+          <div class="tagus-form-group">
+            <mat-form-field>
+              <input required matInput type="time" placeholder="Select time" [(ngModel)]="selectedTime">
+            </mat-form-field>
+            <mat-error
+              *ngIf="click && selectedTime==''">
+              {{ 'Schedule Time is required' }}
+            </mat-error>
+          </div>
+          <div *ngIf="selectedFeq=='weakly'" class="tagus-form-group">
+            <mat-form-field appearance="fill">
+              <i><span class="material-symbols-outlined">groups</span></i>
+              <mat-label>Day</mat-label>
+              <mat-select
+                required
+                placeholder="Select Day"
+                [(ngModel)]="selectedDay"
+                (selectionChange)="filter($event.value,'day')">
+                <mat-option value="monday">Monday</mat-option>
+                <mat-option value="tuesday">Tuesday</mat-option>
+                <mat-option value="wednesday">Wednesday</mat-option>
+                <mat-option value="thursday">Thursday</mat-option>
+                <mat-option value="friday">Friday</mat-option>
+                <mat-option value="saturday">Saturday</mat-option>
+                <mat-option value="sunday">Sunday</mat-option>
+              </mat-select>
+            </mat-form-field>
+            <mat-error
+              *ngIf="click && selectedDay=='' && selectedFeq=='weakly'">
+              {{ 'Please select schedule day' }}
+            </mat-error>
+          </div>
+          <div *ngIf="selectedFeq=='monthly'||selectedFeq=='quarterly'||selectedFeq=='yearly'" class="tagus-form-group">
+            <mat-form-field appearance="fill">
+              <i><span class="material-symbols-outlined">groups</span></i>
+              <mat-label>Select Date</mat-label>
+              <mat-select
+                required
+                placeholder="Select Date"
+                [(ngModel)]="selectedDate"
+                (selectionChange)="filter($event.value,'date')">
+                <mat-option value="1">1</mat-option>
+                <mat-option value="2">2</mat-option>
+                <mat-option value="3">3</mat-option>
+                <mat-option value="4">4</mat-option>
+                <mat-option value="5">5</mat-option>
+                <mat-option value="6">6</mat-option>
+                <mat-option value="7">7</mat-option>
+                <mat-option value="8">8</mat-option>
+                <mat-option value="9">9</mat-option>
+                <mat-option value="10">10</mat-option>
+                <mat-option value="11">11</mat-option>
+                <mat-option value="12">12</mat-option>
+                <mat-option value="13">13</mat-option>
+                <mat-option value="14">14</mat-option>
+                <mat-option value="15">15</mat-option>
+                <mat-option value="16">16</mat-option>
+                <mat-option value="17">17</mat-option>
+                <mat-option value="18">18</mat-option>
+                <mat-option value="19">19</mat-option>
+                <mat-option value="20">20</mat-option>
+                <mat-option value="21">21</mat-option>
+                <mat-option value="22">22</mat-option>
+                <mat-option value="23">23</mat-option>
+                <mat-option value="24">24</mat-option>
+                <mat-option value="25">25</mat-option>
+                <mat-option value="26">26</mat-option>
+                <mat-option value="27">27</mat-option>
+                <mat-option value="28">28</mat-option>
+                <mat-option value="29">29</mat-option>
+                <mat-option value="30">30</mat-option>
+                <mat-option value="31">31</mat-option>
+              </mat-select>
+            </mat-form-field>
+            <mat-error
+              *ngIf="click && selectedDate=='' && (selectedFeq=='monthly'||selectedFeq=='quarterly'||selectedFeq=='yearly')">
+              {{ 'Please select schedule date' }}
+            </mat-error>
+          </div>
+  
+        </div>
+        <div class="row tagus-form-group ">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">groups</span></i>
+            <mat-label>Select User</mat-label>
+            <mat-select
+              required
+              multiple
+              [(ngModel)]="selectedUser"
+              (closed)="onDropdownClosed()">
+              <!--          <mat-option class="search-box" >-->
+              <!--            <input-->
+              <!--              matInput-->
+              <!--              placeholder="Search User"-->
+              <!--              [(ngModel)]="searchUser" (change)="filterUser($event)" />-->
+              <!--          </mat-option>-->
+              <mat-option
+                *ngFor="let element of options"
+                [value]="element.id">
+                <table>
+                  <tr>
+                    <td>
+                        <span
+                          class="d-flex align-items-center product-info gray-color gap-20">
+  <!--                        <ng-container>-->
+                            <img
+                              class="logo-pic"
+                              src="{{
+                                element.image
+                                  ? element.image
+                                  : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'
+                              }}"
+                              alt="emp" />
+                            <span class="title-emp"> {{ element.fullName ? element.fullName : element.name }} </span>
+                          <!--                        </ng-container>-->
+                          <!-- <ng-container *ngIf="isDropdownClosed">
+                            {{ element.name }}
+                          </ng-container> -->
+                        </span>
+                    </td>
+                    <!-- <td style="padding: 20px">{{ element.name }}</td>
+                    <td>{{ element.id }}</td> -->
+                  </tr>
+                </table>
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+          <mat-error
+            *ngIf="click && selectedUser==''">
+            {{ 'Please select user' }}
+          </mat-error>
+        </div>
+        <div class="m10" >
+          <div class="my-5">Selected Filter:</div>
+          <div class="tagus-form-group">
+            <mat-radio-group
+              aria-label="Select an option"
+              (click)="$event.stopPropagation()"
+              (change)="changeOption($event)"
+              [value]="selectedScheduleType">
+              <mat-radio-button id="radio_1" value="email"
+              >Email
+              </mat-radio-button
+              >
+              <mat-radio-button id="radio_2" value="whatsapp"
+              >WhatsApp
+              </mat-radio-button
+              >
+            </mat-radio-group>
+          </div>
+        </div>
+      </div>
+      <div *ngIf="isSuccess" class="mt-20">
+        <div class="d-flex align-items-center gap-20 mb-20">
+          <h6>Report Name : </h6>
+          <p>{{reportName}}</p>
+        </div>
+        <div class="d-flex align-items-center gap-20 mb-20">
+          <h6>Report Description : </h6>
+          <p>{{reportDes}}</p>
+        </div>
+        <div class="d-flex align-items-center gap-20 mb-20">
+          <h6>Selected schedule frquency : </h6>
+          <p>{{selectedFeq}}</p>
+        </div>
+        <div class="d-flex align-items-center gap-20 mb-20">
+          <h6>Selected schedule time : </h6>
+          <p>{{selectedTime}}</p>
+        </div>
+        <div class="d-flex align-items-center gap-20 mb-20" *ngIf="selectedFeq=='monthly' || selectedFeq=='yearly'||selectedFeq=='quarterly'">
+          <h6>Selected schedule date : </h6>
+          <p>{{selectedDate}}</p>
+        </div>
+        <div class="d-flex align-items-center gap-20 mb-20" *ngIf="selectedFeq=='weakly'">
+          <h6>Selected schedule day : </h6>
+          <p>{{selectedDay}}</p>
+        </div>
+        <div class="d-flex align-items-center gap-20 mb-20" >
+          <h6>Recipient list : </h6>
+          <p>{{userName.join(', ')}}</p>
+        </div>
+        <div class="d-flex align-items-center gap-20 mb-20" >
+          <h6>Selected delivery channel : </h6>
+          <p>{{selectedScheduleType}}</p>
+        </div>
+      </div>
+    </div>
+    <div *ngIf="!isSuccess" class="modal-footer">
+      <div class="w-100 d-flex justify-content-end">
+        <a
+          mat-flat-button
+          class="default-btn tagus small"
+          (click)='scheduleClick()'>
+          <i class="ri-add-fill"></i> Schedule Report
+        </a>
+      </div>
+    </div>
+  
+  </div>
+  <ng-template #loader>
+    <div>Loading...</div>
+  </ng-template>
+  

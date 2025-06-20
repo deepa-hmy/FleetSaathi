@@ -1,0 +1,172 @@
+<div class="create-dialog-box scrollable-dialog">
+  <div class="title d-flex align-items-center justify-content-space-between">
+    <h4 class="mb-0" *ngIf="action === 'create'">New Inspection Item Master</h4>
+    <h4 class="mb-0" *ngIf="action === 'view' || action === 'edit'">
+      Inspection Item Master
+    </h4>
+    <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+      <i class="flaticon-close"></i>
+    </button>
+  </div>
+  <form *ngIf="!showLoader; else loader" [formGroup]="itemMasterForm" (ngSubmit)="submitForm()">
+    <div class="row">
+      <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label">Inspection Item</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">toc</span></i>
+            <input formControlName="itemName" #firstInput (blur)="validateInsepctionItemMaster()"
+              placeholder="Enter inspection item name" required />
+            <!-- oninput="let p=this.selectionStart;this.value=this.value.toUpperCase();this.setSelectionRange(p, p);" -->
+          </div>
+          <div *ngIf="
+              itemMasterForm.controls['itemName'].hasError('required') &&
+              itemMasterForm.controls['itemName'].touched
+            ">
+            <span class="text-red">Inspection item name is required</span>
+          </div>
+          <div *ngIf="itemMasterForm.get('itemName')?.hasError('maxlength')">
+            <span class="text-red">Maximum character limit (50) exceeded</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label">Service Category
+            <span class="text-red">*</span>
+          </label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">category</span></i>
+            <!-- <mat-form-field class="example-full-width" appearance="fill"> -->
+            <!-- <mat-label>Select category name</mat-label> -->
+            <!-- <input
+              type="text"
+              placeholder="Pick one"
+              aria-label="Number"
+              matInput
+              formControlName="category"
+              [matAutocomplete]="auto" />
+            <mat-autocomplete #auto="matAutocomplete">
+              <mat-option
+                *ngFor="let item of categoryData"
+                [value]="item?.['id']">
+                {{ item?.['categoryName'] }}
+              </mat-option>
+            </mat-autocomplete> -->
+            <!-- </mat-form-field> -->
+
+            <!-- <mat-select
+              matInput
+              placeholder="Select category name"
+              #driverName
+              required
+              formControlName="category">
+              <mat-option
+                *ngFor="let item of categoryData"
+                [value]="item?.['id']">
+                {{ item?.['categoryName'] }}
+              </mat-option>
+            </mat-select> -->
+
+            <input type="text" placeholder="Select Location" formControlName="category" [matAutocomplete]="auto"
+              class="example-input">
+            <mat-autocomplete #auto="matAutocomplete" (optionSelected)="onOptionSelected($event, 'locationType')">
+              <ng-container *ngFor="let item of categoryData">
+                <mat-option [value]="item['categoryName']">{{item['categoryName']}}</mat-option>
+              </ng-container>
+            </mat-autocomplete>
+          </div>
+          <div *ngIf="
+              itemMasterForm.controls['category'].hasError('required') &&
+              itemMasterForm.controls['category'].touched
+            ">
+            <span class="text-red">Category name is required</span>
+          </div>
+          <div *ngIf="checkInvalidDepartment(itemMasterForm.controls['category'].value,categoryData)">
+            <span class="text-red">'Invalid Category. Please choose from the options.</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label">Inspection Description</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">edit</span></i>
+            <textarea class="address-area" placeholder="Enter category description" formControlName="description"
+              rows="6"></textarea>
+          </div>
+          <div *ngIf="itemMasterForm.get('description')?.hasError('maxlength')">
+            <span class="text-red">Maximum character limit (200) exceeded</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label">Inspection Result Requirements</label>
+          <div class="input-control">
+            <table class="w-100 text-center">
+              <tr>
+                <th></th>
+                <th>On Pass</th>
+                <th>On Fail</th>
+              </tr>
+              <tr>
+                <td>Photo</td>
+                <td>
+                  <mat-checkbox formControlName="onPassPhoto" (change)="addToList($event, 'onPassPhoto')">
+                  </mat-checkbox>
+                </td>
+                <td>
+                  <mat-checkbox formControlName="onFailPhoto" (change)="addToList($event, 'onFailPhoto')">
+                  </mat-checkbox>
+                </td>
+              </tr>
+              <tr>
+                <td>Comment</td>
+                <td>
+                  <mat-checkbox formControlName="onPassComment" (change)="addToList($event, 'onPassComment')">
+                  </mat-checkbox>
+                </td>
+                <td>
+                  <mat-checkbox formControlName="onFailComment" (change)="addToList($event, 'onFailComment')">
+                  </mat-checkbox>
+                </td>
+              </tr>
+            </table>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-12 col-md-12 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label">Inspection Instructions</label>
+          <div class="space-control">
+            <quill-editor formControlName="instruction" [styles]="{ height: '200px' }"></quill-editor>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-12 col-md-12 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-label>Status: </mat-label>
+          <mat-radio-group aria-label="Select an option" formControlName="status">
+            <mat-radio-button value="Active">Active</mat-radio-button>
+            <mat-radio-button value="Inactive">Inactive</mat-radio-button>
+          </mat-radio-group>
+        </div>
+      </div>
+    </div>
+    <div class="text-end">
+      <button type="button" class="gray" (click)="close()">
+        <i class="ri-close-fill"></i> Cancel
+      </button>
+      <button type="submit" [disabled]="!itemMasterForm.valid" *ngIf="action === 'create' && itemMasterForm.valid">
+        <i class="ri-add-fill"></i> Create
+      </button>
+      <button type="submit" [disabled]="!itemMasterForm.valid" *ngIf="action === 'edit' && itemMasterForm.valid">
+        <i class="ri-edit-fill"></i> Update
+      </button>
+    </div>
+  </form>
+  <ng-template #loader>
+    <div>Loading...</div>
+  </ng-template>
+</div>

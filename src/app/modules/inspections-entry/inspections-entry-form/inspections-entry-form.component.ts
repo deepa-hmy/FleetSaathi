@@ -1,0 +1,1677 @@
+import {
+  ChangeDetectorRef,
+  Component,
+  ElementRef,
+  Inject,
+  ViewChild,
+} from '@angular/core';
+import { FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
+import { MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
+import {
+  MAT_DIALOG_DATA,
+  MatDialog,
+  MatDialogConfig,
+  MatDialogRef,
+} from '@angular/material/dialog';
+import { MY_FORMATS } from '../../employee-master/employee-master.component';
+import {
+  MomentDateAdapter,
+  MAT_MOMENT_DATE_ADAPTER_OPTIONS,
+} from '@angular/material-moment-adapter';
+import {
+  MAT_DATE_LOCALE,
+  MAT_DATE_FORMATS,
+  DateAdapter,
+} from '@angular/material/core';
+import { ConfirmationDialogComponent } from 'src/app/shared/components/confirmation-dialog/confirmation-dialog.component';
+import { ToasterService } from 'src/app/shared/services/toaster.service';
+import { VendorMasterService } from '../../vendor-master/vendor-master.service';
+import * as moment from 'moment';
+import { VehicleRegisterService } from '../../vehicle-register/vehicle-register.service';
+import { VehicleTypeMasterService } from '../../vehicle-type-master/vehicle-type-master.service';
+import { MatInput } from '@angular/material/input';
+import { ColumnConfig } from 'src/app/shared/interfaces/column-config';
+import { CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
+import { EmployeeMasterService } from '../../employee-master/employee-master.service';
+import { PetroCardService } from '../../petro-card/petro-card.service';
+import { DocumentData, Timestamp } from '@angular/fire/firestore';
+import { NewFileManagerComponent } from 'src/app/shared/components/file-manager/file-manager.component';
+import {
+  InspectionItemEntry,
+  InspectionsEntry,
+} from 'src/app/shared/interfaces/inspections-entry';
+import { InspectionsEntryService } from '../inspections-entry.service';
+import { InspectionTemplateService } from '../../inspection-template/inspection-template.service';
+import { ServiceCategoryMasterService } from '../../service-category-master/service-category-master.service';
+import { InspectionItemMasterService } from '../../inspection-item-master/inspection-item-master.service';
+import { InspectionScheduleService } from '../../inspection-schedule/inspection-schedule.service';
+import { CommonModelComponent } from '../common-model/common-model.component';
+import { ReportIssueEntryService } from '../../report-issue-entry/report-issue-entry.service';
+import { IssueTrackerService } from '../../issue-tracker/issue-tracker.service';
+import { forkJoin, firstValueFrom } from 'rxjs';
+import { ValidationService } from 'src/app/shared/services/validation.service';
+
+@Component({
+  selector: 'app-inspections-entry-form',
+  templateUrl: './inspections-entry-form.component.html',
+  styleUrls: ['./inspections-entry-form.component.scss'],
+  providers: [
+    {
+      provide: DateAdapter,
+      useClass: MomentDateAdapter,
+      deps: [MAT_DATE_LOCALE, MAT_MOMENT_DATE_ADAPTER_OPTIONS],
+    },
+    { provide: MAT_DATE_FORMATS, useValue: MY_FORMATS },
+  ],
+})
+export class InspectionsEntryFormComponent {
+  @ViewChild('status') status2: any;
+  @ViewChild('commnet') commnet: any;
+  @ViewChild('file') file: any;
+  @ViewChild(MatInput, { static: false }) firstInput: MatInput;
+  @ViewChild('autoInput1') autoInput1: ElementRef;
+  @ViewChild('autoInput2') autoInput2: ElementRef;
+  action = 'create';
+  showLoader = false;
+  fuelEntryForm: FormGroup;
+  faultArray: any[] = [];
+  categoryData: any[] = [];
+  itemsData: any[] = [];
+  fuelItemList: any[] = [];
+  faultItemList: any[] = [];
+  vehicleItemList: any[] = [];
+  petroCards: any[] = [];
+  driverList: any[] = [];
+  copyDriverList: any[] = [];
+  templatesList: any[] = [];
+  copytemplatesList: any[] = [];
+  totalTemplates: any[] = [];
+  vendorData: any[] = [];
+  vehicleList: any[] = [];
+  vehicleTypeMasterData: any[] = [];
+  tempVehicleList: any[] = [];
+  fuelStationList: any[] = [];
+  currentactivityObjData: any
+  selectedVehicle: any;
+  @ViewChild('filterValue1') filterValue1: any;
+  columnConfigs: ColumnConfig[] = [];
+  columnConfigs2: ColumnConfig[] = [];
+  displayedColumns: string[] = [
+    'category',
+    'item',
+    'status',
+    'comment',
+    'file',
+    'actions',
+  ];
+  displayColumns: string[] = [
+    'category',
+    'faultItem',
+    'description',
+    'priorityLevel',
+  ];
+  statusList: any[] = [
+    { key: 'Cash', value: 'cash' },
+    { key: 'Card', value: 'card' },
+    { key: 'Credit', value: 'credit' },
+    { key: 'UPI', value: 'upi' },
+    { key: 'Net Banking', value: 'netBanking' },
+  ];
+  paymentModeList: any[];
+  vehicleData: any[]
+  hasChange: boolean;
+  odometerReadingControl: FormControl<any>;
+  constructor(
+    public fuelEntryService: InspectionsEntryService,
+    public toasterService: ToasterService,
+    public petroCardService: PetroCardService,
+    public dialogRef: MatDialogRef<InspectionsEntryFormComponent>,
+    public vendorMasterService: VendorMasterService,
+    public vtmService: VehicleTypeMasterService,
+    public vehicleRegisterService: VehicleRegisterService,
+    public employeeMasterService: EmployeeMasterService,
+    public inspectionTemplateService: InspectionTemplateService,
+    public categoryMasterService: ServiceCategoryMasterService,
+    public inspectionItemMasterService: InspectionItemMasterService,
+    public inspectionScheduleService: InspectionScheduleService,
+    public reportIssueEntryService: ReportIssueEntryService,
+    public issueTrackerService: IssueTrackerService,
+    private validationService: ValidationService,
+    // public vehicleMasterService: VehicleRegisterService,
+
+    public dialog: MatDialog,
+    public cdRef: ChangeDetectorRef,
+    private fb: FormBuilder,
+    @Inject(MAT_DIALOG_DATA) public data: any
+  ) {
+
+    console.log("this.data", data)
+
+    // this.categoryMasterService.getAllCategoryMaster().subscribe(data => {
+    //   this.categoryData = data;
+    // });
+    // this.inspectionItemMasterService.getAllItemMaster().subscribe(data => {
+    //   this.itemsData = data;
+    // });
+    // this.getTemplateList();
+    // this.getDriverList();
+    // this.getPetroCards();
+    // this.getVehicles();
+    this.fuelEntryForm = this.fb.group({
+      formType: ['schedule', Validators.compose([Validators.required])],
+      inspectionDate: [new Date(), Validators.compose([Validators.required])],
+      vehicle: [null, Validators.compose([])],
+      inspector: [null, Validators.compose([])],
+      odometerReading: [null, Validators.compose([])],
+      template: [null, Validators.compose([])],
+      totalFault: [null, Validators.compose([])],
+      result: [null, Validators.compose([])],
+      itemList: [[], Validators.compose([])],
+      comment: [null, Validators.compose([])],
+      // faultList: [[], Validators.compose([])],
+      referenceNumber: [null, Validators.compose([])],
+      files: [[], Validators.compose([])],
+      status: ["Active", Validators.compose([])],
+    });
+
+    this.odometerReadingControl = this.fuelEntryForm.controls['odometerReading'] as FormControl;
+  }
+
+
+
+  ngOnInit() {
+    this.initializeData()
+    this.columnConfigs2 = [
+      {
+        columnDef: 'category',
+        header: 'Category',
+        cell: (element: any) => `${element?.category}`,
+        sortable: true,
+        filterable: true,
+        width: '150px',
+      },
+      {
+        columnDef: 'faultItem',
+        header: 'Fault Item',
+        cell: (element: any) => `${element?.faultItem}`,
+        sortable: true,
+        filterable: true,
+        width: '150px',
+      },
+      {
+        columnDef: 'description',
+        header: 'Description',
+        cell: (element: any) => `${element?.description}`,
+        sortable: true,
+        filterable: true,
+        width: '700px',
+      },
+      {
+        columnDef: 'priorityLevel',
+        header: 'Priority Level',
+        cell: (element: any) => `${element?.priorityLevel}`,
+        sortable: true,
+        filterable: true,
+        width: '150px',
+      },
+    ];
+    this.columnConfigs = [
+      {
+        columnDef: 'category',
+        header: 'Category',
+        cell: (element: InspectionItemEntry) => `${element?.category}`,
+        sortable: true,
+        filterable: true,
+        width: '250px',
+      },
+      {
+        columnDef: 'item',
+        header: 'Item',
+        cell: (element: InspectionItemEntry) => `${element?.item}`,
+        sortable: true,
+        filterable: true,
+        width: '250px',
+      },
+      {
+        columnDef: 'status',
+        header: 'Status',
+        cell: (element: InspectionItemEntry) => `${element?.status}`,
+        sortable: true,
+        filterable: true,
+        width: '150px',
+      },
+      {
+        columnDef: 'comment',
+        header: 'Comment',
+        cell: (element: InspectionItemEntry) => `${element?.comment}`,
+        sortable: true,
+        filterable: true,
+        width: '700px',
+      },
+      {
+        columnDef: 'file',
+        header: 'File',
+        cell: (element: InspectionItemEntry) => `${element?.file}`,
+        sortable: true,
+        filterable: true,
+        width: '250px',
+      },
+    ];
+    // this.vehicleRegisterService.getAllVehicleMaster().subscribe(data => {
+    //   this.vehicleData = data;
+    //   console.log("this.vehicleData", data);
+
+    // });
+    // this.getVehicles();
+    if (this.fuelEntryForm) {
+      const inspectorControl = this.fuelEntryForm.get('inspector');
+      const templateControl = this.fuelEntryForm.get('template');
+
+      if (inspectorControl) {
+        inspectorControl.valueChanges.subscribe(value => {
+          // this.employeeMasterService.employeeMaster$.subscribe(data => {
+            this.driverList = this.filterOptions(this.copyDriverList, value, 'inspector');
+            console.log("this.driverList", this.driverList);
+          // });
+        });
+      }
+
+      if (templateControl) {
+        templateControl.valueChanges.subscribe(value => {
+            this.templatesList = this.filterOptions(this.copytemplatesList, value, 'template');
+          });
+      }
+
+    }
+  }
+
+  filterOptions(options: any[], value: string, control: string): any[] {
+    if(value === null && value === undefined && value === '' && control === 'template') { return this.templatesList };
+    if (value === null && value === undefined && value === '') { return options };
+    // if (value === null && control === 'model') { return this.copyTyreModals };
+
+    const filterValue = value?.toLowerCase();
+    if (control === 'inspector')
+      return options?.filter(option =>
+        option['name']?.toLowerCase()?.includes(filterValue)
+      );
+    else if (control === 'template')
+      return options?.filter(option =>
+        option['templateName']?.toLowerCase()?.includes(filterValue)
+      );
+    else return [];
+  }
+
+  async initializeData() {
+    forkJoin({
+      categoryData: firstValueFrom(this.categoryMasterService.getAllCategoryMaster()),
+      itemListData: firstValueFrom(this.inspectionItemMasterService.getAllItemMaster()),
+      driverList: firstValueFrom(this.employeeMasterService.getAllEmployeeMaster('Active', 'employee')),
+      petroCards: firstValueFrom(this.petroCardService.getAllPetroCard()),
+      vehicleData: firstValueFrom(this.vehicleRegisterService.getAllVehicleMaster()),
+      vtm: firstValueFrom(this.vtmService.getAllVehicleTypeMaster()),
+      totalTemplates: firstValueFrom(this.inspectionTemplateService
+        .getAllInspectionTemplate())
+    }).subscribe(
+      (res) => {
+        console.log("res123", res);
+
+        this.categoryData = res.categoryData;
+        this.itemsData = res.itemListData;
+        this.driverList = res.driverList
+        this.petroCards = res.petroCards
+        this.vehicleData = res.vehicleData;
+        this.totalTemplates = res.totalTemplates
+
+        this.copyDriverList = [...this.driverList];
+
+
+        if (!res.vehicleData) {
+          this.vehicleList = [];
+          this.tempVehicleList = [];
+          return;
+        }
+        this.vehicleList = res.vehicleData.filter((vehicle: any) => {
+          return res.vtm.some((vtm: any) => {
+            return (
+              vtm.id === vehicle.vehicleTypeMaster &&
+              vtm.fuelType !== 'Electric'
+            );
+          });
+        });
+
+        if (this.data.action === 'edit') {
+          setTimeout(() => {
+            this.currentactivityObjData = this.fuelEntryForm.value
+          }, 500);
+          this.action = 'edit';
+          console.log('vehicleList', this.vehicleList);
+          setTimeout(async () => {
+            this.fuelEntryService
+              .getInspectionsEntry(this.data.id)
+              .then(async (scm: DocumentData | null) => {
+                await this.handleFuelEntry(scm);
+              });
+          }, 500);
+        } else if (this.data.action === 'view') {
+          this.action = 'view';
+          setTimeout(() => {
+            this.fuelEntryService
+              .getInspectionsEntry(this.data.id)
+              .then(async (scm: DocumentData | null) => {
+                await this.handleFuelEntry(scm);
+                this.fuelEntryForm.disable();
+              });
+          }, 500);
+        } else {
+          this.action = 'create';
+          this.hasChange = false;
+        }
+      })
+  }
+  // eslint-disable-next-line @angular-eslint/use-lifecycle-interface
+  ngAfterViewInit() {
+    if (this.firstInput) {
+      setTimeout(() => {
+        this.firstInput.focus({ preventScroll: true });
+      }, 200);
+    }
+    this.fuelEntryForm.valueChanges.subscribe(value => {
+      this.hasChange = true;
+    });
+  }
+
+  async onTemplateChange(event: any) {
+    this.fuelItemList = [];
+    console.log('event', event);
+    if (event && event.value) {
+      console.log("this.templatesList", this.templatesList)
+      console.log("this.fuelItemList", this.fuelItemList)
+      let data = this.templatesList.find(x => x.id == event.value);
+      console.log("filter onTemplate Change", data)
+
+      const existingItems = new Set(
+        this.fuelItemList.map((element: any) => element.item)
+      );
+      console.log("existingItems", existingItems)
+      const uniqueNewElements = data.templateItemList?.filter(
+        (element: any) => !existingItems.has(element.item)
+      );
+      console.log("uniqueNewElements", uniqueNewElements)
+      this.fuelItemList = [...this.fuelItemList, ...uniqueNewElements];
+      console.log('this.fuelItemList', this.fuelItemList);
+      this.cdRef.detectChanges();
+    }
+
+
+
+    // if (event && event.value) {
+    //   try {
+    //     const data: any =
+    //       await this.inspectionTemplateService.getInspectionTemplate(
+    //         event.value
+    //       );
+    //     console.log('data', data);
+    //     // this.fuelEntryForm.patchValue({
+    //     //   template: null,
+    //     // });
+    //     if (data && data.templateItemList) {
+    //       const existingItems = new Set(
+    //         this.fuelItemList.map((element: any) => element.item)
+    //       );
+    //       const uniqueNewElements = data.templateItemList.filter(
+    //         (element: any) => !existingItems.has(element.item)
+    //       );
+    //       this.fuelItemList = [...this.fuelItemList, ...uniqueNewElements];
+    //       console.log('this.fuelItemList', this.fuelItemList);
+    //       this.cdRef.detectChanges();
+    //     }
+    //   } catch (error) {
+    //     console.error(error);
+    //   }
+    // }
+  }
+
+  handleFuelEntry = async (scm: DocumentData | null) => {
+    if (!scm) {
+      this.toasterService.error('Inspection entry not found');
+      return;
+    }
+    console.log("handleFuelEntry", scm);
+    this.formatDates(scm);
+    this.fuelEntryForm.patchValue(scm as any);
+    const vehicle = await this.vehicleRegisterService.getVehicleMaster(scm['vehicle'])
+    this.selectedVehicle = vehicle
+    this.fuelEntryForm.patchValue({ vehicle: vehicle!['id'] });
+
+    this.fuelItemList = this.fuelEntryForm.value.itemList;
+    // let faultList: any[] = [];
+    // if (
+    //   this.fuelEntryForm.value.faultList &&
+    //   this.fuelEntryForm.value.faultList.length
+    // ) {
+    //   faultList = await Promise.all(
+    //     this.fuelEntryForm.value.faultList.map(async (faultRecord: any) => {
+    //       const data = await this.reportIssueEntryService.getReportIssueEntry(
+    //         faultRecord
+    //       );
+    //       return { ...data, id: faultRecord };
+    //     })
+    //   );
+    //   await new Promise(resolve => setTimeout(resolve, 500));
+    // }
+    // this.faultItemList = faultList;
+    // this.fuelEntryForm.value.faultItemList = faultList;
+    this.faultItemList = this.fuelItemList.filter(
+      (item: any) => item.status === 'fail'
+    );
+    this.checkForFaultEntry();
+
+    // this.selectedVehicle =
+    //   this.vehicleList.find(
+    //     (x: any) => x.id === scm?.['vehicle']
+    //   ) || undefined;
+    console.log(
+      'scm',
+      this.fuelEntryForm.value,
+      this.vehicleList,
+      this.selectedVehicle
+    );
+    const flag = this.fuelEntryForm.value.formType;
+    if (flag === 'schedule') {
+      this.inspectionScheduleService
+        .getInspectionScheduleByVehicle(this.selectedVehicle?.id)
+        .then((data: any) => {
+          const templateList = data[0]?.templateList.map((x: any) => {
+            const template = this.totalTemplates.find(
+              (y: any) => y.id === x?.template
+            );
+            return template;
+          });
+          console.log("templateList", templateList);
+          // this.templatesList = templateList.filter(x);
+          this.templatesList = templateList;
+          this.copytemplatesList = [...templateList]
+        })
+        .catch((err: any) => {
+          console.log('err', err);
+        });
+    } else {
+      this.templatesList = this.totalTemplates;
+      this.copytemplatesList = [...this.totalTemplates]
+
+    }
+
+    this.cdRef.detectChanges();
+    this.hasChange = false;
+  };
+
+  formatDates(element: any) {
+    console.log('element date hello', element);
+    if (element?.['inspectionDate']) {
+      element['inspectionDate'] = element?.['inspectionDate'].toDate();
+    }
+  }
+
+  // getPetroCards() {
+  //   this.paymentModeList = this.statusList;
+  //   this.petroCardService.getAllPetroCard().subscribe((data: any) => {
+  //     this.petroCards = data;
+  //   });
+  // }
+
+  getCategory(element: any) {
+    if (this.categoryData) {
+      const foundElement = this.categoryData.find((x: any) => {
+        return x.id === element;
+      });
+      if (foundElement) {
+        return foundElement.categoryName;
+      } else {
+        return '-';
+      }
+    } else {
+      return '-';
+    }
+  }
+
+  onStatusChange(event: any, element: any) {
+    console.log('event', event, element);
+    element.status = event.value;
+    if (element) {
+      this.inspectionItemMasterService
+        .getItemMaster(element.item)
+        .then((data: any) => {
+          console.log('data of single item', data);
+          if (event.value === 'pass') {
+            element.isComment = data.onPassComment === true;
+            element.isFile = data.onPassPhoto === true;
+          } else if (event.value === 'fail') {
+            element.isComment = data.onFailComment === true;
+            element.isFile = data.onFailPhoto === true;
+          } else {
+            element.isComment = false;
+            element.isFile = false;
+          }
+          // element?.faultItem?['item'] = 'fault1';
+          // element?.faultItem?['priorityLevel'] = 'Low';
+          this.faultItemList = this.fuelItemList.filter(
+            item => item.status === 'fail'
+          );
+          this.checkForFaultEntry();
+        });
+    }
+  }
+
+  getTotalNoOfFaults() {
+    const totalFault = this.fuelItemList.filter(
+      x => x?.status === 'fail'
+    ).length;
+    this.fuelEntryForm.patchValue({
+      totalFault: totalFault,
+    });
+    return totalFault;
+  }
+
+  getItems(element: any) {
+    // console.log("this.itemsData", this.itemsData);
+
+    if (this.itemsData) {
+      const foundElement = this.itemsData.find((x: any) => {
+        return x.id === element;
+      });
+      if (foundElement) {
+        return foundElement.itemName;
+      } else {
+        return '-';
+      }
+    } else {
+      return '-';
+    }
+  }
+
+  // getDriverList() {
+  //   this.employeeMasterService.getAllEmployeeMaster().subscribe(data => {
+  //     this.driverList = data.filter(
+  //       (element: any) =>
+  //         element.status === 'Active' && element.type === 'employee'
+  //     );
+  //     console.log('emp master active driver data', this.driverList);
+  //   });
+  // }
+
+
+
+  getFuelStation() {
+    this.vendorMasterService
+      .getServiceCenterVendorMaster('fuel')
+      .then((data: any) => {
+        this.fuelStationList = data;
+        this.vendorData = data;
+      })
+      .catch((error: any) => {
+        console.log('error', error);
+      });
+  }
+
+  onFilterApplied(flag: string) {
+    if (flag === 'filterValue1') {
+      const filterText = (
+        this.filterValue1.nativeElement as HTMLInputElement
+      ).value
+        .trim()
+        .toLowerCase();
+      this.tempVehicleList = this.vehicleList.filter(
+        (x: any) =>
+          (x.yearOfManufacture &&
+            x.yearOfManufacture
+              .toString()
+              .trim()
+              .toLowerCase()
+              .includes(filterText)) ||
+          x.make.trim().toLowerCase().includes(filterText) ||
+          x.model.trim().toLowerCase().includes(filterText) ||
+          x.numberPlate.trim().toLowerCase().includes(filterText) ||
+          x.vehicleTypeMaster.trim().toLowerCase().includes(filterText)
+      );
+    }
+  }
+
+  getVehicles() {
+    this.vtmService.getAllVehicleTypeMaster().subscribe((data1: any) => {
+      this.vehicleRegisterService
+        .getAllVehicleMaster()
+        .subscribe((data2: any) => {
+          this.vehicleTypeMasterData = data1;
+          if (!data2) {
+            this.vehicleList = [];
+            this.tempVehicleList = [];
+            return;
+          }
+          this.vehicleList = data2.filter((vehicle: any) => {
+            return data1.some((vtm: any) => {
+              return (
+                vtm.id === vehicle.vehicleTypeMaster &&
+                vtm.fuelType !== 'Electric'
+              );
+            });
+          });
+          this.inspectionTemplateService
+            .getAllInspectionTemplate()
+            .subscribe((data: any) => {
+              console.log('template data', data);
+              this.totalTemplates = data;
+              if (this.data.action === 'edit') {
+                setTimeout(() => {
+                  this.currentactivityObjData = this.fuelEntryForm.value
+                }, 500);
+                this.action = 'edit';
+                console.log('vehicleList', this.vehicleList);
+                setTimeout(async () => {
+                  this.fuelEntryService
+                    .getInspectionsEntry(this.data.id)
+                    .then(async (scm: DocumentData | null) => {
+                      await this.handleFuelEntry(scm);
+                    });
+                }, 500);
+              } else if (this.data.action === 'view') {
+                this.action = 'view';
+                setTimeout(() => {
+                  this.fuelEntryService
+                    .getInspectionsEntry(this.data.id)
+                    .then(async (scm: DocumentData | null) => {
+                      await this.handleFuelEntry(scm);
+                      this.fuelEntryForm.disable();
+                    });
+                }, 500);
+              } else {
+                this.action = 'create';
+                this.hasChange = false;
+              }
+            });
+
+        });
+    });
+  }
+
+  addNewEntry() {
+    this.openAddEditDialog('200ms', '100ms');
+  }
+
+  openAddEditDialog(
+    enterAnimationDuration: string,
+    exitAnimationDuration: string
+  ): void {
+    const dialogConfig = new MatDialogConfig();
+    dialogConfig.width = '40vw';
+    dialogConfig.maxWidth = '50vw';
+    dialogConfig.maxHeight = '80vh';
+    dialogConfig.enterAnimationDuration = enterAnimationDuration;
+    dialogConfig.exitAnimationDuration = exitAnimationDuration;
+    dialogConfig.disableClose = true;
+    dialogConfig.data = {
+      action: 'create',
+      items: this.fuelItemList,
+    };
+    const dialogRef = this.dialog.open(CommonModelComponent, dialogConfig);
+    dialogRef.afterClosed().subscribe(result => {
+      console.log(`AddEditEntryComponent Dialog result:`, result);
+      if (result && result.length) {
+        const data = result.map((item: any) => ({
+          item: item.id,
+          category: item.category,
+          description: item.description,
+          isComment: false,
+          isFile: false,
+          priorityLevel: 'Low',
+          faultItem: 'fault1',
+        }));
+        this.fuelItemList = [...this.fuelItemList, ...data];
+        this.cdRef.detectChanges();
+      }
+    });
+  }
+
+  editItem(item: any, i: any) {
+    const dialogConfig = new MatDialogConfig();
+    dialogConfig.width = '40vw';
+    dialogConfig.maxWidth = '50vw';
+    dialogConfig.maxHeight = '80vh';
+    dialogConfig.enterAnimationDuration = '200ms';
+    dialogConfig.exitAnimationDuration = '100ms';
+    dialogConfig.disableClose = true;
+    dialogConfig.data = {
+      action: 'edit',
+      title: 'entry',
+      value: this.fuelEntryForm.value.formType,
+      data: item,
+    };
+    // const dialogRef = this.dialog.open(AddEditEntryComponent, dialogConfig);
+    // dialogRef.afterClosed().subscribe(result => {
+    //   console.log('result', result);
+    // });
+  }
+
+  formatDate(date: Date) {
+    const d = new Date(date);
+    let month = '' + (d.getMonth() + 1);
+    let day = '' + d.getDate();
+    const year = d.getFullYear();
+    if (month.length < 2) month = '0' + month;
+    if (day.length < 2) day = '0' + day;
+    return [day, month, year].join('/');
+  }
+
+  deleteItem(item: any, i: any) {
+    item.isEdited = false;
+    this.fuelItemList = [
+      ...this.fuelItemList.slice(0, i),
+      ...this.fuelItemList.slice(i + 1),
+    ];
+    this.faultItemList = this.fuelItemList.filter(
+      (item: any) => item.status === 'fail'
+    );
+    this.checkForFaultEntry();
+  }
+
+  applyFilter(event: Event, flag: string) {
+    if (flag === 'filterValue1') {
+      const filterText = (
+        this.filterValue1.nativeElement as HTMLInputElement
+      ).value
+        .trim()
+        .toLowerCase();
+      this.tempVehicleList = this.vehicleList.filter((x: any) => {
+        return (
+          x?.numberPlate?.trim().toLowerCase().includes(filterText) ||
+          x?.make?.trim().toLowerCase().includes(filterText) ||
+          x?.model?.trim().toLowerCase().includes(filterText) ||
+          x?.yearOfManufacture?.toString().toLowerCase().includes(filterText)
+        );
+      });
+    }
+  }
+
+  async onInputFocus(flag: string) {
+    if (flag === 'filterValue1') {
+      this.tempVehicleList = this.vehicleList;
+    }
+  }
+
+  drop(event: CdkDragDrop<string[]>) {
+    moveItemInArray(
+      this.displayedColumns,
+      event.previousIndex,
+      event.currentIndex
+    );
+  }
+
+  onInputBlur(flag: string) {
+    if (this.filterValue1 && flag === 'filterValue1') {
+      this.filterValue1.nativeElement.value = '';
+    }
+  }
+
+  deSelectVehicle(element: any) {
+    this.selectedVehicle = undefined;
+    this.tempVehicleList = this.vehicleList;
+    this.templatesList = [];
+    this.fuelItemList = [];
+  }
+
+  // selectVehicle(vehicle: any) {
+  //   // this.getTemplateList()
+  //   this.selectedVehicle = vehicle;
+  //   this.fuelEntryForm.patchValue({ vehicle: this.selectedVehicle.id });
+  //   const flag = this.fuelEntryForm.value.formType;
+  //   if (flag === 'schedule') {
+  //     // this.inspectionScheduleService
+  //     //   .getInspectionScheduleByVehicle(this.selectedVehicle.id)
+  //     //   .then((data: any) => {
+  //     //     const templateList = data[0].templateList.map((x: any) => {
+  //     //       console.log("totalTemplates123", this.totalTemplates)
+  //     //       console.log("schedules", data)
+  //     //       const template = this.totalTemplates.find(
+  //     //         (y: any) => y.id === x.template
+  //     //       );
+  //     //       return template;
+  //     //     });
+  //     this.inspectionScheduleService
+  //       .getInspectionScheduleByVehicle(this.selectedVehicle.id)
+  //       .then((data: any) => {
+  //         const currentDate = new Date();
+  //         const currentMonth = currentDate.getMonth();
+  //         const currentYear = currentDate.getFullYear();
+
+  //         const templateList = data[0].templateList
+  //           .filter((x: any) => {
+  //             if (!x.lastPerformedDate) return false; // Skip if lastPerformedDate is missing
+
+  //             const lastPerformedDate = new Date(
+  //               x.lastPerformedDate.seconds * 1000
+  //             );
+
+  //             return (
+  //               lastPerformedDate.getMonth() === currentMonth &&
+  //               lastPerformedDate.getFullYear() === currentYear
+  //             );
+  //           })
+  //           .map((x: any) => {
+  //             console.log("totalTemplates123", this.totalTemplates);
+  //             console.log("schedules", data);
+  //             return this.totalTemplates.find((y: any) => y.id === x.template);
+  //           });
+
+  //         // this.templatesList = templateList;
+  //         // });
+
+  //         this.templatesList = templateList;
+  //       })
+  //       .catch((err: any) => {
+  //         console.log('err', err);
+  //       });
+  //   } else {
+  //     // this.templatesList = this.totalTemplates;
+  //     this.inspectionScheduleService
+  //       .getInspectionScheduleByVehicle(this.selectedVehicle.id)
+  //       .then((data: any) => {
+  //         const currentDate = new Date();
+  //         const currentMonth = currentDate.getMonth();
+  //         const currentYear = currentDate.getFullYear();
+
+  //         const templateList = data[0].templateList
+  //           // .filter((x: any) => {
+  //           //   if (!x.lastPerformedDate) return false; // Skip if lastPerformedDate is missing
+
+  //           //   const lastPerformedDate = new Date(
+  //           //     x.lastPerformedDate.seconds * 1000
+  //           //   );
+
+  //           //   return (
+  //           //     lastPerformedDate.getMonth() === currentMonth &&
+  //           //     lastPerformedDate.getFullYear() === currentYear
+  //           //   );
+  //           // })
+  //           .map((x: any) => {
+  //             console.log("totalTemplates123", this.totalTemplates);
+  //             console.log("schedules", data);
+  //             return this.totalTemplates.find((y: any) => y.id === x.template);
+  //           });
+
+  //         // this.templatesList = templateList;
+  //         // });
+
+  //         this.templatesList = templateList;
+  //       })
+  //       .catch((err: any) => {
+  //         console.log('err', err);
+  //       });
+  //   }
+  // }
+
+  selectVehicle(vehicle: any): void {
+    this.selectedVehicle = vehicle;
+    this.fuelEntryForm.patchValue({ vehicle: vehicle.id });
+
+    const formType = this.fuelEntryForm.value.formType;
+    this.fetchTemplates(formType);
+  }
+
+
+  // private fetchTemplates(formType: string): void {
+  //   if (!this.selectedVehicle) return;
+
+  //   this.inspectionScheduleService
+  //     .getInspectionScheduleByVehicle(this.selectedVehicle.id)
+  //     .then((data: any) => {
+  //       if (!data || !data[0]?.templateList) {
+  //         console.warn("No templates found for the selected vehicle.");
+  //         this.templatesList = [];
+  //         return;
+  //       }
+
+  //       const currentDate = new Date();
+  //       const currentMonth = currentDate.getMonth();
+  //       const currentYear = currentDate.getFullYear();
+
+  //       const filteredTemplates = data[0].templateList
+  //         .filter((x: any) => {
+  //           if (formType === "schedule" && x.lastPerformedDate) {
+  //             const lastPerformedDate = new Date(x.lastPerformedDate.seconds * 1000);
+  //             return (
+  //               lastPerformedDate.getMonth() === currentMonth &&
+  //               lastPerformedDate.getFullYear() === currentYear
+  //             );
+  //           }
+  //           return true; // If not "schedule", return all templates
+  //         })
+  //         .map((x: any) => {
+  //           return this.totalTemplates.find((y: any) => y.id === x.template);
+  //         })
+  //         .filter(Boolean); // Removes undefined values if no match is found
+
+  //       this.templatesList = filteredTemplates;
+  //     })
+  //     .catch((err: any) => {
+  //       console.error("Error fetching templates:", err);
+  //     });
+  // }
+
+  private fetchTemplates(formType: string): void {
+    console.log("formType",formType);
+
+    if (!this.selectedVehicle) return;
+
+    this.inspectionScheduleService
+      .getInspectionScheduleByVehicle(this.selectedVehicle.id)
+      .then((data: any) => {
+        if (!data || !data[0]?.templateList) {
+          console.warn("No templates found for the selected vehicle.");
+          this.templatesList = [];
+          return;
+        }
+
+        const currentDate = new Date();
+        const oneMonthLater = new Date();
+        oneMonthLater.setMonth(oneMonthLater.getMonth() + 1);
+
+        console.log("getInspectionScheduleByVehicle", data[0]?.templateList);
+        console.log("oneMonthLater", oneMonthLater);
+        // console.log("this.totalTemplates", this.totalTemplates);
+
+        // const filteredTemplates = data?.[0]?.templateList
+        //   .find((x: any) => {
+        //     if (formType === "schedule" && x.nextDueDate) {
+        //       const nextDueDate = new Date(x.nextDueDate.seconds * 1000);
+
+        //       return nextDueDate >= currentDate && nextDueDate <= oneMonthLater;
+        //     }
+        //     return true;
+        //   })
+        //   .map((x: any) => {
+        //     console.log("x------------>>>>>>",x)
+        //     return this.totalTemplates.find((y: any) => y.id === x.template);
+        //   })
+        //   .filter(Boolean);
+
+        // console.log("filteredTemplates", filteredTemplates);
+
+        const filteredTemplates = data?.[0]?.templateList
+          .filter((x: any) => {
+            if (formType === "schedule" && x.nextDueDate) {
+              const nextDueDate = new Date(x.nextDueDate.seconds * 1000);
+              return nextDueDate >= currentDate && nextDueDate <= oneMonthLater;
+            }
+            return true;
+          })
+          .map((x: any) => {
+            const foundTemplate = this.totalTemplates.find((y: any) => y.id === x.template);
+            return foundTemplate
+              ? { ...x, id: foundTemplate.id, templateName: foundTemplate.templateName }  // ✅ Merge existing x properties with id & templateName
+              : null;
+          })
+          .filter(Boolean); // ✅ Remove null values
+
+        console.log("filteredTemplates", filteredTemplates);        
+        this.templatesList = filteredTemplates;
+        this.copytemplatesList = [...filteredTemplates];
+        console.log("driverList",this.driverList);
+
+        // working on if not schedule then 
+
+
+      })
+      .catch((err: any) => {
+        console.error("Error fetching templates:", err);
+      });
+  }
+
+
+  getVehicleName(value: any) {
+    const matchingVehicle = this.vehicleList.find((x: any) => x.id === value);
+    return matchingVehicle ? matchingVehicle.numberPlate : '-';
+  }
+
+  getDriverName(value: any) {
+    const matchingVehicle = this.driverList.find((x: any) => x.id == value);
+    return matchingVehicle ? matchingVehicle.name : '-';
+  }
+
+  getTotalValue(column: string): any {
+    if (column === 'fuelQty') {
+      if (this.fuelEntryForm.value.formType === 'vehicle') {
+        return this.vehicleItemList.reduce(
+          (acc: any, curr: any) => acc + Number(curr[column] ?? 0),
+          0
+        );
+      } else {
+        return this.fuelItemList.reduce(
+          (acc: any, curr: any) => acc + Number(curr[column] ?? 0),
+          0
+        );
+      }
+    } else {
+      let totalValue = 0;
+      if (this.fuelEntryForm.value.formType === 'vehicle') {
+        totalValue = this.vehicleItemList.reduce(
+          (acc: any, curr: any) => acc + Number(curr[column] ?? 0),
+          0
+        );
+      } else {
+        totalValue = this.fuelItemList.reduce(
+          (acc: any, curr: any) => acc + Number(curr[column] ?? 0),
+          0
+        );
+      }
+      const indianCurrencyFormatter = new Intl.NumberFormat('en-IN', {
+        style: 'currency',
+        currency: 'INR',
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      });
+      const formattedValue = indianCurrencyFormatter.format(totalValue);
+      return formattedValue.replace('.00', '');
+    }
+  }
+
+  // filterOptions(options: any[], value: string): any[] {
+  //   if (value === null) return options;
+  //   const filterValue = value.toLowerCase();
+  //   return options.filter(option =>
+  //     option['vendorName'].toLowerCase().includes(filterValue)
+  //   );
+  // }
+
+  validateDate(inputValue: any): any {
+    const DATE_FORMAT = 'DD/MM/YYYY';
+    const isValid = moment(inputValue, DATE_FORMAT, true).isValid();
+    return !isValid;
+  }
+
+  // changeFormType(event: any) {
+  //   console.log('event', event.value);
+  //   const flag = event.value;
+  //   this.fuelEntryForm.reset();
+  //   this.fuelItemList = [];
+  //   this.fuelEntryForm.patchValue({ formType: flag });
+  //   this.fuelEntryForm.patchValue({ inspectionDate: new Date() });
+  //   console.log('formData', this.fuelEntryForm);
+  //   if (flag === 'schedule') {
+  //     // this.inspectionScheduleService
+  //     //   .getInspectionScheduleByVehicle(this.selectedVehicle.id)
+  //     //   .then((data: any) => {
+  //     //     const templateList = data[0].templateList.map((x: any) => {
+  //     //       console.log("totalTemplates123", this.totalTemplates)
+  //     //       console.log("schedules", data)
+  //     //       const template = this.totalTemplates.find(
+  //     //         (y: any) => y.id === x.template
+  //     //       );
+  //     //       return template;
+  //     //     });
+  //     this.inspectionScheduleService
+  //       .getInspectionScheduleByVehicle(this.selectedVehicle.id)
+  //       .then((data: any) => {
+  //         const currentDate = new Date();
+  //         const currentMonth = currentDate.getMonth();
+  //         const currentYear = currentDate.getFullYear();
+
+  //         const templateList = data[0].templateList
+  //           .filter((x: any) => {
+  //             if (!x.lastPerformedDate) return false; // Skip if lastPerformedDate is missing
+
+  //             const lastPerformedDate = new Date(
+  //               x.lastPerformedDate.seconds * 1000
+  //             );
+
+  //             return (
+  //               lastPerformedDate.getMonth() === currentMonth &&
+  //               lastPerformedDate.getFullYear() === currentYear
+  //             );
+  //           })
+  //           .map((x: any) => {
+  //             console.log("totalTemplates123", this.totalTemplates);
+  //             console.log("schedules", data);
+  //             return this.totalTemplates.find((y: any) => y.id === x.template);
+  //           });
+
+  //         // this.templatesList = templateList;
+  //         // });
+
+  //         this.templatesList = templateList;
+  //       })
+  //       .catch((err: any) => {
+  //         console.log('err', err);
+  //       });
+  //   } else {
+  //     // this.templatesList = this.totalTemplates;
+  //     this.inspectionScheduleService
+  //       .getInspectionScheduleByVehicle(this.selectedVehicle.id)
+  //       .then((data: any) => {
+  //         const currentDate = new Date();
+  //         const currentMonth = currentDate.getMonth();
+  //         const currentYear = currentDate.getFullYear();
+
+  //         const templateList = data[0].templateList
+  //           // .filter((x: any) => {
+  //           //   if (!x.lastPerformedDate) return false; // Skip if lastPerformedDate is missing
+
+  //           //   const lastPerformedDate = new Date(
+  //           //     x.lastPerformedDate.seconds * 1000
+  //           //   );
+
+  //           //   return (
+  //           //     lastPerformedDate.getMonth() === currentMonth &&
+  //           //     lastPerformedDate.getFullYear() === currentYear
+  //           //   );
+  //           // })
+  //           .map((x: any) => {
+  //             console.log("totalTemplates123", this.totalTemplates);
+  //             console.log("schedules", data);
+  //             return this.totalTemplates.find((y: any) => y.id === x.template);
+  //           });
+
+  //         // this.templatesList = templateList;
+  //         // });
+
+  //         this.templatesList = templateList;
+  //       })
+  //       .catch((err: any) => {
+  //         console.log('err', err);
+  //       });
+  //   }
+  //   // if (flag === 'unschedule') {
+  //   //   this.fuelEntryForm.get('template')?.disable()
+  //   // } else {
+  //   //   this.fuelEntryForm.get('template')?.enable()
+  //   // }
+  // }
+
+  changeFormType(event: any): void {
+    console.log("driverList",this.driverList);
+    console.log("Selected Form Type:", event.value);
+
+    const formType = event.value;
+    this.fuelEntryForm.reset();
+    this.fuelItemList = [];
+    this.fuelEntryForm.patchValue({
+      formType,
+      inspectionDate: new Date()
+    });
+
+    this.fetchTemplates(formType);
+  }
+
+
+
+  selectAllText(control: string) {
+    if (control === 'autoInput1') this.autoInput1.nativeElement.select();
+    if (control === 'autoInput2') this.autoInput2.nativeElement.select();
+  }
+
+  // onOptionSelected(event: MatAutocompleteSelectedEvent): void {
+  //   const tempValue = event.option.value;
+  //   this.fuelEntryForm.patchValue({ fuelStation: tempValue });
+  // }
+
+
+
+  convertMomentToDate(obj: any) {
+    for (const prop in obj) {
+      if (Object.prototype.hasOwnProperty.call(obj, prop)) {
+        if (obj[prop] instanceof moment) {
+          obj[prop] = obj[prop].toDate();
+        } else if (typeof obj[prop] === 'object') {
+          this.convertMomentToDate(obj[prop]);
+        }
+      }
+    }
+  }
+
+  numberWithCommas(x: any) {
+    const indianCurrencyFormatter = new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+    const formattedValue = indianCurrencyFormatter.format(x);
+    return formattedValue.replace('.00', '');
+  }
+
+  inspectionChecklistValidity() {
+    return (
+      this.fuelItemList.length > 0 &&
+      this.fuelItemList.every(
+        (item: any) =>
+          item?.status &&
+          item?.status !== '' &&
+          (item?.isComment ? item?.comment?.trim().length > 0 : true) &&
+          (item?.isFile ? item?.file?.length > 0 : true)
+      )
+    );
+  }
+
+  onResultChange(event: any) {
+    console.log('event', event);
+    if (event && event.value === 'repairNeeded') {
+      this.checkForFaultEntry();
+    }
+  }
+
+  onFaultChange(event: any, flag: any, element: any) {
+    console.log('event, flag, element', event, flag, element);
+    if (flag === 'item') {
+      element.faultItem['item'] = event.value;
+    }
+    if (flag === 'priorityLevel') {
+      element.faultItem['priorityLevel'] = event.value;
+    }
+  }
+
+  checkForFaultEntry() {
+    if (
+      this.fuelEntryForm.value.result === 'repairNeeded' &&
+      this.fuelEntryForm.value.totalFault > 0
+    ) {
+      // const filteredArray = this.fuelItemList.filter(
+      //   (element: any) => element.status === 'fail'
+      // );
+      if (this.faultItemList.length > 0) {
+        // this.faultArray = [];
+        this.faultItemList.map((element: any) => {
+          element.faultItem = {
+            refDate:
+              element?.faultItem?.refDate ??
+              this.fuelEntryForm.value.inspectionDate,
+            dateReported:
+              element?.faultItem?.dateReported ??
+              this.fuelEntryForm.value.inspectionDate,
+            issueDescription: element?.faultItem?.comment
+              ? element?.faultItem?.comment
+              : element?.comment
+                ? element?.comment
+                : '',
+            issueType: element?.faultItem?.category ?? element?.category,
+            selectedVehicle: this.fuelEntryForm.value.vehicle,
+            priorityLevel: element?.faultItem?.priorityLevel ?? 'Low',
+            reportedBy: this.fuelEntryForm.value.inspector,
+            beforeFix: element?.faultItem?.beforeFix
+              ? element?.faultItem?.beforeFix
+              : element?.file
+                ? element?.file
+                : null,
+            item: element?.faultItem?.item ?? 'fault1',
+            faultItemId: element?.faultItem?.faultItemId ?? null,
+          };
+          // this.faultArray.push({
+          // });
+        });
+      }
+      this.cdRef.detectChanges();
+    }
+  }
+
+  triggerFileUploads(): void {
+    const dialogConfig = new MatDialogConfig();
+    dialogConfig.maxWidth = '60dvw';
+    dialogConfig.maxHeight = '90dvh';
+    dialogConfig.minWidth = '60dvw';
+    dialogConfig.enterAnimationDuration = '200ms';
+    dialogConfig.exitAnimationDuration = '100ms';
+    dialogConfig.disableClose = true;
+    dialogConfig.data = {
+      object: {
+        files: this.fuelEntryForm?.value.files ?? [],
+      },
+      data: {
+        module: 'inspection',
+        page: 'inspectionEntry',
+        documentId: this.data && this.data.id ? this.data.id : null,
+        action: this.action,
+      },
+    };
+    const dialogRef = this.dialog.open(NewFileManagerComponent, dialogConfig);
+    dialogRef.afterClosed().subscribe(result => {
+      this.fuelEntryForm.patchValue({
+        files: result?.files ?? [],
+      });
+    });
+  }
+
+  triggerFileUpload(index: any) {
+    this.openUploadFileDialog('200ms', '100ms', index);
+  }
+
+  openUploadFileDialog(
+    enterAnimationDuration: string,
+    exitAnimationDuration: string,
+    index: any
+  ): void {
+    const dialogConfig = new MatDialogConfig();
+    dialogConfig.maxWidth = '60dvw';
+    dialogConfig.maxHeight = '90dvh';
+    dialogConfig.minWidth = '60dvw';
+    dialogConfig.enterAnimationDuration = enterAnimationDuration;
+    dialogConfig.exitAnimationDuration = exitAnimationDuration;
+    dialogConfig.disableClose = true;
+    console.log(
+      'this.fuelItemList[index]?.file',
+      this.fuelItemList[index]?.file
+    );
+    dialogConfig.data = {
+      object: {
+        file: this.fuelItemList[index]?.file ?? [],
+      },
+      data: {
+        module: 'inspection',
+        page: 'inspectionEntry',
+        documentId: this.data && this.data.id ? this.data.id : this.selectedVehicle?.id,
+        action: this.action,
+      },
+    };
+    const dialogRef = this.dialog.open(NewFileManagerComponent, dialogConfig);
+    dialogRef.afterClosed().subscribe(result => {
+      console.log('Result', result);
+      if (this.fuelItemList[index].file) {
+        this.fuelItemList[index].file = this.fuelItemList[index].file.filter(
+          (file: any) =>
+            !result.file.some((newFile: any) => newFile.id === file.id)
+        );
+        this.fuelItemList[index].file.push(...result.file);
+      } else {
+        this.fuelItemList[index].file = result.file;
+      }
+      console.log('fuelItemList', this.fuelItemList);
+    });
+  }
+
+  submitForm() {
+    let newactivityObjData = this.fuelEntryForm.value
+    if (this.action === 'create') {
+      this.create();
+    } else if (this.action === 'edit') {
+      this.update(newactivityObjData);
+    }
+  }
+
+  async update(newactivityObjData: any) {
+    if (this.fuelEntryForm.valid) {
+      // if (this.fuelEntryForm.value.formType === 'vehicle')
+      //   this.fuelEntryForm.value.itemList = [...this.vehicleItemList];
+      // else
+      this.fuelEntryForm.value.itemList = [...this.fuelItemList];
+
+      // this.fuelEntryForm.value.itemList.map((item: any) => {
+      //   for (const key in item) {
+      //     if (item[key] === undefined) {
+      //       item[key] = null;
+      //     }
+      //   }
+      //   console.log('item', item);
+      //   if (item && item.fuelDate && !(item.fuelDate instanceof Date)) {
+      //     item.fuelDate = moment(item.fuelDate, 'DD/MM/YYYY').toDate();
+      //     console.log('item date', item);
+      //     this.convertMomentToDate(item);
+      //   }
+      // });
+
+      if (this.fuelEntryForm.value.result === 'repairNeeded') {
+        this.faultItemList.map((item: any) => {
+          if (item && item.faultItem && item.faultItem.dateReported) {
+            if (item.faultItem.dateReported instanceof Date) {
+              item.faultItem.dateReported = moment(
+                item.faultItem.dateReported,
+                'DD/MM/YYYY'
+              ).toDate();
+              this.convertMomentToDate(item);
+            } else {
+              item.faultItem.dateReported =
+                item.faultItem.dateReported.toDate();
+            }
+          }
+          if (item && item.faultItem && item.faultItem.refDate) {
+            if (item.faultItem.refDate instanceof Date) {
+              item.faultItem.refDate = moment(
+                item.faultItem.refDate,
+                'DD/MM/YYYY'
+              ).toDate();
+              this.convertMomentToDate(item);
+            } else {
+              item.faultItem.refDate = item.faultItem.refDate.toDate();
+            }
+          }
+          // for (const key in item) {
+          //   if (item[key] === undefined) {
+          //     item[key] = null;
+          //   }
+          // }
+        });
+
+        console.log('this.fuelEntryForm.value', this.fuelEntryForm.value);
+        const faultList: any = await Promise.all(
+          this.faultItemList.map(async (item: any) => {
+            if (item && item.faultItem && item.faultItem.faultItemId) {
+              const result: any =
+                await this.reportIssueEntryService.updateReportIssueEntry(
+                  item.faultItem,
+                  item.faultItem.faultItemId
+                );
+              return result || null;
+            } else {
+              const result: any =
+                await this.reportIssueEntryService.createReportIssueEntry(
+                  item.faultItem
+                );
+              item.faultItem.faultItemId = result.id;
+              return result || null;
+            }
+          })
+        );
+      }
+      // if (faultList && faultList.length) {
+      //   faultList.forEach((item: any) => this.createIssueProgressUpdate(item));
+      // }
+      this.fuelEntryForm.value.itemList = this.fuelItemList;
+      console.log('faultList', this.fuelEntryForm.value);
+
+      // -------------------------------
+      this.convertMomentToDate(this.fuelEntryForm.value);
+      console.log('this.fuelEntryForm.value', this.fuelEntryForm.value);
+      this.fuelEntryService
+        .updateInspectionsEntry(
+          this.data.id,
+          <InspectionsEntry>this.fuelEntryForm.value, newactivityObjData,
+          this.currentactivityObjData
+        )
+        .then((success: any) => {
+          this.showLoader = false;
+          if (success) {
+            this.dialogRef.close();
+          }
+        })
+        .catch(() => {
+          this.showLoader = false;
+        });
+    }
+  }
+
+  async create() {
+    console.log("this.fuelEntryForm", this.fuelEntryForm.value)
+    console.log("this.fuelEntryForm", this.fuelEntryForm.value.result)
+    if (this.fuelEntryForm.valid) {
+      if (this.fuelEntryForm.value.result === 'repairNeeded') {
+        this.faultItemList.map((item: any) => {
+          if (item && item.faultItem && item.faultItem.dateReported) {
+            item.faultItem.dateReported = moment(
+              item.faultItem.dateReported,
+              'DD/MM/YYYY'
+            ).toDate();
+            this.convertMomentToDate(item);
+          }
+          if (item && item.faultItem && item.faultItem.refDate) {
+            item.faultItem.refDate = moment(
+              item.faultItem.refDate,
+              'DD/MM/YYYY'
+            ).toDate();
+            this.convertMomentToDate(item);
+          }
+          for (const key in item) {
+            if (item[key] === undefined) {
+              item[key] = null;
+            }
+          }
+        });
+
+        const faultList: any = await Promise.all(
+          this.faultItemList.map(async (item: any) => {
+            const result: any =
+              await this.reportIssueEntryService.createReportIssueEntry(
+                item.faultItem
+              );
+            item.faultItem.faultItemId = result.id;
+            return result || null;
+          })
+        );
+        if (faultList && faultList.length) {
+          faultList.forEach((item: any) =>
+            this.createIssueProgressUpdate(item)
+          );
+        }
+      }
+      console.log("this.fuelItemList", this.fuelItemList)
+      this.fuelEntryForm.value.itemList = this.fuelItemList;
+      this.convertMomentToDate(this.fuelEntryForm.value);
+      let formData = this.fuelEntryForm.value;
+      console.log("formData", formData)
+
+
+      this.fuelEntryService
+        .createInspectionsEntry(<InspectionsEntry>this.fuelEntryForm.value)
+        .then((success: any) => {
+          if (success) {
+            this.dialogRef.close();
+          }
+          this.showLoader = false;
+          this.inspectionScheduleService
+            .getInspectionScheduleByVehicle(this?.selectedVehicle?.id)
+            .then((data: any) => {
+              let inspectionSchedule = data?.[0];
+              console.log("getInspectionScheduleByVehicle data", data);
+              let templateList = inspectionSchedule?.templateList;
+              console.log("getInspectionScheduleByVehicle", templateList);
+              console.log("formData.template:", formData.template);
+
+              let filterByTemplate = templateList.find((x: any) => x?.template && x?.template?.trim() == formData?.template?.trim())
+              console.log("filterByTemplate", filterByTemplate);
+
+              let frequencyInTime = filterByTemplate?.frequencyInTime ?? 1;
+              let frequencyInTimeType = (filterByTemplate?.frequencyInTimeType)?.toLowerCase() ?? 'days';
+              let inspectionDate = formData?.inspectionDate instanceof Timestamp ? formData.inspectionDate?.toDate() : formData.inspectionDate;
+              let nextDueDate = (moment(inspectionDate).add(frequencyInTime, frequencyInTimeType))?.toDate();
+              let lastPerformedDate = formData?.inspectionDate;
+              let lastPerformedKms = formData?.odometerReading; filterByTemplate?.id,
+                console.log("nextDueDate", nextDueDate)
+              console.log("lastPerformedDate", lastPerformedDate)
+              console.log("lastPerformedKms", lastPerformedKms)
+              filterByTemplate['lastPerformedDate'] = lastPerformedDate;
+              filterByTemplate['nextDueDate'] = nextDueDate;
+              filterByTemplate['lastPerformedKms'] = lastPerformedKms;
+
+              console.log("inspectionSchedule final data", inspectionSchedule)
+              this.inspectionScheduleService.updateInspectionSchedule(inspectionSchedule?.id, inspectionSchedule).then((success => {
+                console.log("updateInspectionSchedule", success)
+              }))
+            });
+
+        })
+        .catch(() => {
+          this.showLoader = false;
+        });
+    }
+  }
+
+  createIssueProgressUpdate(data: any) {
+    const steps = [
+      {
+        label: `Open - ${this.formatDate(
+          new Date(data.dateReported?.seconds * 1000)
+        )}`,
+        content: {
+          dateReported: this.formatDate(
+            new Date(data.dateReported?.seconds * 1000)
+          ),
+        },
+      },
+    ];
+    this.issueTrackerService
+      .createIssueProgessUpdates(<any>{
+        issueId: data.id,
+        progress: steps,
+      })
+      .then((success: any) => {
+        console.log('success', success);
+      })
+      .catch(() => {
+        this.dialogRef.close();
+      });
+  }
+
+  close(status?: string) {
+    if (this.action != 'view' && this.hasChange === true) {
+      //show confirmation dialog
+      const enterAnimationDuration = '225ms';
+      const exitAnimationDuration = '225ms';
+      const consfirmDialogRef = this.dialog.open(ConfirmationDialogComponent, {
+        width: '350px',
+        enterAnimationDuration,
+        exitAnimationDuration,
+        data: {
+          title: 'Remove ',
+          message: 'Are you sure?',
+          confirmButtonText: 'Yes',
+          cancelButtonText: 'No',
+        },
+      });
+      consfirmDialogRef.afterClosed().subscribe((result: any) => {
+        if (result) {
+          this.dialogRef.close(status);
+        }
+      });
+    } else {
+      this.dialogRef.close(status);
+    }
+  }
+
+  onOptionSelected(event: any, controlName: string): void {
+    const tempValue = event.option.value;
+    console.log("tempValue", tempValue);
+    console.log("controlName", controlName);
+    if (controlName == 'inspector') {
+      let inspector = this.driverList.find((item: any) => item.id == tempValue);
+      this.fuelEntryForm.patchValue({ inspector: inspector.name });
+    }
+    else if(controlName == 'template') {
+      let driver = this.copytemplatesList.find((item: any) => item.id == tempValue);
+      this.fuelEntryForm.patchValue({ template: driver.templateName });
+    }
+
+  }
+
+  checkInvalidCategory(value: any, data: any) {
+    // console.log("value",value);
+    // console.log("data123",data);
+
+    if (value && data) {
+      const isInvalid = this.validationService.checkInvalidData(value, data);
+      // console.log("isInvalid", isInvalid);
+
+      if (isInvalid) {
+        return true;
+      } else {
+        return false;
+      }
+    } else {
+      return false;
+    }
+  }
+}

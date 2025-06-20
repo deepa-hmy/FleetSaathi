@@ -1,0 +1,107 @@
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title><%= data.header %></title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+      body {
+        font-family: sans-serif;
+        padding: 20px;
+      }
+      table {
+        width: 90vw;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        border: 1px solid #ddd;
+        padding: 8px;
+        text-align: left;
+      }
+      th {
+        background-color: #f2f2f2;
+      }
+      .inactive {
+        background-color: #ffdddd;
+      }
+      .active {
+        background-color: #ddffdd;
+      }
+      #pieChart {
+        height: 200px !important;
+        width: 300px !important;
+        display: block;
+        margin: auto;
+      }
+      #barChart {
+        height: 400px !important;
+        width: 400px !important;
+        display: block;
+        margin: auto;
+      }
+    </style> 
+     <!-- <script src="https://cdn.jsdelivr.net/npm/chart.js"></script> -->
+    <% function formatCurrencyToDisplay(amount) { const numberAmount =
+    parseFloat(amount); if (isNaN(numberAmount)) { return "Invalid amount"; }
+    return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR",
+    minimumFractionDigits: 2, maximumFractionDigits: 2, }).format(numberAmount);
+    } %> 
+ 
+  </head>
+  <body>   
+    <h3>Historical Cost Analysis</h3>
+    <h4>Timeframe: <%=data.Timeframe  %><h4>
+    <h4 style="padding-top: 20px"> Key Metrics:</h4>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Month-Year</th>        
+          <th>Total Renewal Costs</th>
+          <th>Average Cost per Renewal</th>
+          <th>Highest Cost Category </th>       
+
+        </tr>
+      </thead>
+      <tbody>
+        <% data.data.keymetrics.forEach(activity => { %>
+        <tr>
+          <td><%= activity.monthyear %></td>      
+          <td style="text-align: right"><%= formatCurrencyToDisplay(activity.totalRenewalCosts) %></td>
+           <td style="text-align: right"><%= formatCurrencyToDisplay(activity.averageCostperRenewal) %></td>
+          <td><%= activity.highestCategory %> (<%= formatCurrencyToDisplay(activity.highestCostCategory) %>)</td>
+         
+        </tr>
+        <% }); %>
+      </tbody>
+    </table>
+
+    <h3 style="padding-top: 20px">Forecast of Future Costs</h3>
+    <h4>  Key Projections: </h4>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Month-Year</th>        
+          <th>Projected Renewal Costs</th>         
+
+        </tr>
+      </thead>
+      <tbody>
+        <% data.data.forecastOfFutureCosts.forEach(activity => { %>
+        <tr>
+          <td><%= activity.monthyear %></td>         
+          <td style="text-align: right"><%= formatCurrencyToDisplay(activity.projectedRenewalCosts) %></td>     
+         
+        </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  
+  </body>
+</html>
+
+
+
+

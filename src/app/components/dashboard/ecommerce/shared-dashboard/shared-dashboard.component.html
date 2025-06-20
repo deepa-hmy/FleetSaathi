@@ -1,0 +1,206 @@
+<div class="child">
+    <gridster class="container" [options]="gridsterConfigOptions">
+      <ng-container *ngFor="let layoutItem of layoutItems">
+        <div
+        fxLayout="row"
+        fxLayout.xs="column"
+        fxLayout.sm="column"
+        fxLayout.md="column"
+        fxLayoutGap="25px"
+        fxLayoutGap.xs="0"
+        fxLayoutGap.sm="0"
+        fxLayoutGap.md="0">
+        <div
+          fxFlex.xs="100%"
+          fxFlex.sm="100%"
+          fxFlex.md="100%"
+          class="col">
+          
+          <div
+        fxLayout="row"
+        fxLayout.xs="column"
+        fxLayoutGap="25px"
+        fxLayoutGap.xs="0">
+        <ng-container class="griditemcontainer" *ngIf="layoutItem['label']=='ecommerce-sales'">
+          <gridster-item [item]="layoutItem" >
+            <button *ngIf="!lockedDashboard" class="griditem" (click)="deleteItem(layoutItem['label'])">
+            <mat-icon>close</mat-icon>
+            </button>
+            <app-ecommerce-sales></app-ecommerce-sales>
+          </gridster-item>
+        </ng-container>
+      
+        <ng-container *ngIf="layoutItem['label']=='ecommerce-totalcustomers'">
+      <gridster-item [item]="layoutItem">
+        <button *ngIf="!lockedDashboard" class="griditem" (click)="deleteItem(layoutItem['label'])">
+          <mat-icon>close</mat-icon>
+          </button>
+        <app-ecommerce-totalcustomers></app-ecommerce-totalcustomers>
+      </gridster-item>
+      </ng-container>
+  
+      <ng-container *ngIf="layoutItem['label']=='ecommerce-totalorders'">
+        <gridster-item [item]="layoutItem">
+          <button *ngIf="!lockedDashboard" class="griditem" (click)="deleteItem(layoutItem['label'])">
+            <mat-icon>close</mat-icon>
+            </button>
+        <app-ecommerce-totalorders></app-ecommerce-totalorders>
+      </gridster-item>
+      </ng-container>
+      </div>
+          
+      <ng-container *ngIf="layoutItem['label']=='audience-overview'">
+          <gridster-item  [item]="layoutItem">
+            <button *ngIf="!lockedDashboard" class="griditem" (click)="deleteItem(layoutItem['label'])">
+              <mat-icon>close</mat-icon>
+              </button>
+          <app-audience-overview></app-audience-overview> 
+        </gridster-item>
+      </ng-container>
+  
+          <div
+            fxLayout="row"
+            fxLayout.xs="column"
+            fxLayout.sm="column"
+            fxLayoutGap="25px"
+            fxLayoutGap.xs="0"
+            fxLayoutGap.sm="0">
+            <ng-container *ngIf="layoutItem['label']=='visits-by-day'">
+            <gridster-item [item]="layoutItem">
+            <div fxFlex.xs="100%" fxFlex.sm="100%" class="col"> 
+              <button *ngIf="!lockedDashboard" class="griditem" (click)="deleteItem(layoutItem['label'])">
+                <mat-icon>close</mat-icon>
+                </button>
+              <app-visits-by-day></app-visits-by-day>
+            </div>
+          </gridster-item>
+          </ng-container>
+          
+            <div fxFlex.xs="100%" fxFlex.sm="100%" class="col">
+              <ng-container *ngIf="layoutItem['label']=='ecommerce-impressions'">
+              <gridster-item [item]="layoutItem">
+                <button *ngIf="!lockedDashboard" class="griditem" (click)="deleteItem(layoutItem['label'])">
+                  <mat-icon>close</mat-icon>
+                  </button>
+              <app-ecommerce-impressions></app-ecommerce-impressions>
+            </gridster-item>
+            </ng-container>
+  
+            <ng-container *ngIf="layoutItem['label']=='ecommerce-activity-timeline'">
+            <gridster-item [item]="layoutItem">
+              <button *ngIf="!lockedDashboard" class="griditem" (click)="deleteItem(layoutItem['label'])">
+                <mat-icon>close</mat-icon>
+                </button>
+              <app-ecommerce-activity-timeline></app-ecommerce-activity-timeline>  
+            </gridster-item>
+            </ng-container>
+  
+            </div>
+          
+          </div>
+      
+          <ng-container *ngIf="layoutItem['label']=='revenue-status'">
+          <gridster-item [item]="layoutItem">
+            <button *ngIf="!lockedDashboard" class="griditem" (click)="deleteItem(layoutItem['label'])">
+              <mat-icon>close</mat-icon>
+              </button>
+          <app-revenue-status></app-revenue-status>
+          </gridster-item>
+          </ng-container>
+  
+        </div>
+      
+        <div
+          fxFlex="33.333333%"
+          fxFlex.xs="100%"
+          fxFlex.sm="100%"
+          fxFlex.md="100%"
+          class="col">
+          <ng-container *ngIf="layoutItem['label']=='ecommerce-ratings'">
+          <gridster-item   [item]="layoutItem">
+            <button *ngIf="!lockedDashboard" class="griditem" (click)="deleteItem(layoutItem['label'])">
+              <mat-icon>close</mat-icon>
+              </button>
+          <app-ecommerce-ratings></app-ecommerce-ratings>
+          </gridster-item>
+          </ng-container>
+      
+          <ng-container *ngIf="layoutItem['label']=='live-visits-on-our-site'">
+          <gridster-item  [item]="layoutItem">
+            <button *ngIf="!lockedDashboard" class="griditem" (click)="deleteItem(layoutItem['label'])">
+              <mat-icon>close</mat-icon>
+              </button>
+          <app-live-visits-on-our-site></app-live-visits-on-our-site>
+          </gridster-item>
+          </ng-container>
+      
+          <ng-container *ngIf="layoutItem['label']=='sales-by-locations'">
+          <gridster-item  [item]="layoutItem">
+            <button *ngIf="!lockedDashboard" class="griditem" (click)="deleteItem(layoutItem['label'])">
+              <mat-icon>close</mat-icon>
+              </button>
+          <app-sales-by-locations></app-sales-by-locations>
+          </gridster-item>
+          </ng-container>
+  
+          <ng-container *ngIf="layoutItem['label']=='new-customers'">
+          <gridster-item  [item]="layoutItem">
+            <button *ngIf="!lockedDashboard" class="griditem" (click)="deleteItem(layoutItem['label'])">
+              <mat-icon>close</mat-icon>
+              </button>
+          <app-new-customers></app-new-customers>
+        </gridster-item>
+        </ng-container>
+  
+        </div>
+      </div>
+  
+      <ng-container *ngIf="layoutItem['label']=='recent-orders'">
+      <gridster-item [item]="layoutItem">
+        <button *ngIf="!lockedDashboard" class="griditem" (click)="deleteItem(layoutItem['label'])">
+          <mat-icon>close</mat-icon>
+          </button>
+      <app-recent-orders></app-recent-orders>
+      </gridster-item>
+      </ng-container>
+      
+      <div
+        fxLayout="row"
+        fxLayout.xs="column"
+        fxLayout.sm="column"
+        fxLayout.md="column"
+        fxLayoutGap="25px"
+        fxLayoutGap.xs="0"
+        fxLayoutGap.sm="0"
+        fxLayoutGap.md="0">
+        <ng-container *ngIf="layoutItem['label']=='team-members-list'">
+        <gridster-item  [item]="layoutItem">
+          <button *ngIf="!lockedDashboard" class="griditem" (click)="deleteItem(layoutItem['label'])">
+            <mat-icon>close</mat-icon>
+            </button>
+        <app-team-members-list
+          fxFlex="66.666666%"
+          fxFlex.xs="100%"
+          fxFlex.sm="100%"
+          fxFlex.md="100%"
+          class="col"></app-team-members-list>
+        </gridster-item>
+        </ng-container>
+  
+        <ng-container *ngIf="layoutItem['label']=='best-selling-products'">
+        <gridster-item  [item]="layoutItem">
+          <button *ngIf="!lockedDashboard" class="griditem" (click)="deleteItem(layoutItem['label'])">
+            <mat-icon>close</mat-icon>
+            </button>
+        <app-best-selling-products
+          fxFlex="33.333333%"
+          fxFlex.xs="100%"
+          fxFlex.sm="100%"
+          fxFlex.md="100%"
+          class="col"></app-best-selling-products>
+          </gridster-item>
+        </ng-container>
+          </div>  
+      </ng-container>
+  </gridster>
+  </div>

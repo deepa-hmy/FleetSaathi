@@ -1,0 +1,86 @@
+<div class="create-dialog-box">
+  <div class="title d-flex align-items-center justify-content-space-between">
+    <h4 class="mb-0">Share Dashboard</h4>
+    <button class="close-btn bg-transparent p-0 border-none" (click)="clearForm()">
+      <i class="flaticon-close"></i>
+    </button>
+  </div>
+  <form #sharedDashboardForm="ngForm" (ngSubmit)="shareDashboard(sharedDashboardForm.value)">
+    <div class="row">
+      <div class="col-lg-12 col-md-12">
+        <div class="form-group">
+          <div class="row tagus-form-group">
+            <mat-form-field appearance="fill">
+              <i><span class="material-symbols-outlined">dashboard</span></i>
+              <mat-label>Select Dashboard Name</mat-label>
+              <mat-select
+                (closed)="onUserDropdownClosed()"
+                (selectionChange)="dashboardNameSelection($event)">
+                <mat-option
+                  *ngFor="let dashboard of dashboardList"
+                  [value]="dashboard._name">
+                  <table>
+                    <tr>
+                      <td>
+                        <span
+                          class="d-flex align-items-center product-info gray-color">
+                          <ng-container>
+                            <span class="title-emp">{{dashboard._name}} </span>
+                          </ng-container>
+                          <!-- <ng-container *ngIf="isDropdownClosed">
+                            {{ element.name }}
+                          </ng-container> -->
+                        </span>
+                      </td>
+                      <!-- <td style="padding: 20px">{{ element.name }}</td>
+                      <td>{{ element.id }}</td> -->
+                    </tr>
+                  </table>
+                </mat-option>
+              </mat-select>
+            </mat-form-field>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-12 col-md-12">
+        <h5>Select User To Share Dashboard</h5>
+        <div class="row tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">groups</span></i>
+            <mat-label>Select employeee</mat-label>
+            <mat-select
+              multiple
+              (closed)="onDropdownClosed()"
+              (selectionChange)="dashboardUserSelection($event)"
+              [formControl]="selectedUsers"
+              >
+              <mat-option
+                *ngFor="let element of usersList"
+                [value]="element?.email">
+                <table>
+                  <tr>
+                    <td>
+                      <span
+                        class="d-flex align-items-center product-info gray-color">
+                        <ng-container>
+                          <span class="title-emp"> {{ element?.email }} </span>
+                        </ng-container>
+                      </span>
+                    </td>
+                  </tr>
+                </table>
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+      </div>
+    </div>
+    <div class="text-end">
+      <button type="button" class="gray" (click)="clearForm()">
+        <i class="ri-close-fill"></i> Cancel
+      </button>
+      <button type="submit"><i class="ri-add-fill"></i> Save</button>
+    </div>
+  </form>
+</div>
+

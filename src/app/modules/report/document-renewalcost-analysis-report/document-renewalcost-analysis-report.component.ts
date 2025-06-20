@@ -1,0 +1,140 @@
+import { ChangeDetectorRef, Component } from '@angular/core';
+import { Timestamp } from '@angular/fire/firestore';
+import { MAT_MOMENT_DATE_ADAPTER_OPTIONS, MomentDateAdapter } from '@angular/material-moment-adapter';
+import { DateAdapter, MAT_DATE_FORMATS, MAT_DATE_LOCALE } from '@angular/material/core';
+import * as moment from 'moment';
+import { firstValueFrom } from 'rxjs';
+import { MY_FORMATS } from 'src/app/components/ui-kit/datepicker/datepicker-ym-picker/datepicker-ym-picker.component';
+import { ReportsService } from '../report.service';
+import { ReportService } from 'src/app/shared/services/report.service';
+import { DomSanitizer } from '@angular/platform-browser';
+import { DocumentMasterService } from '../../document-master/document-master.service';
+import { VehicleRegisterService } from '../../vehicle-register/vehicle-register.service';
+import { DocumentService } from '../../document/document.service';
+import { formatDate } from '@angular/common';
+import { object } from '@angular/fire/database';
+import { DocumentReportService } from 'src/app/shared/services/document-report.service';
+import { ToasterService } from 'src/app/shared/services/toaster.service';
+import { ValidationService } from 'src/app/shared/services/validation.service';
+
+@Component({
+  selector: 'app-document-renewalcost-analysis-report',
+  templateUrl: './document-renewalcost-analysis-report.component.html',
+  styleUrls: ['./document-renewalcost-analysis-report.component.scss'],
+  providers: [
+    {
+      provide: DateAdapter,
+      useClass: MomentDateAdapter,
+      deps: [MAT_DATE_LOCALE, MAT_MOMENT_DATE_ADAPTER_OPTIONS],
+    },
+    { provide: MAT_DATE_FORMATS, useValue: MY_FORMATS },
+  ],
+})
+export class DocumentRenewalcostAnalysisReportComponent {
+
+  currentDate = new Date();
+  endDate: any = this.currentDate.toISOString().split('T')[0];
+  startDate: any = new Date(this.currentDate);
+  pdfBlobUrl: any;
+  companyDetails: any;
+  reportData: any;
+  documentScheduleData: any;
+  documentMasterData: any;
+  vehicleMasterData: any;
+  vehicleTypeMaster: any;
+  vehicleMakes: any;
+  vehicleModels: any;
+  summary: any = [];
+  forecastOfFutureCosts: any = [];
+  keymetrics: any = [];
+  selectedDate: any;
+  documentRenewalData: any;
+  timeframe: any;
+  documentType: any = [];
+
+
+  constructor(
+    public reportNewService: ReportsService,
+    public sharedReportService: ReportService,
+    public cdRef: ChangeDetectorRef,
+    private sanitizer: DomSanitizer,
+    private documentMasterService: DocumentMasterService,
+    private vehicleRegisterService: VehicleRegisterService,
+    private documentService: DocumentService,
+    public validationServices: ValidationService,
+    public toasterServices: ToasterService,
+    private documentReportService: DocumentReportService
+  ) {
+    const endDate = new Date(
+      // this.currentDate.getTime() - 180 * 24 * 60 * 60 * 1000
+      this.currentDate.getTime() - (86400000 * 30)
+    );
+    this.startDate = endDate.toISOString().split('T')[0];
+
+
+  }
+
+  async ngOnInit() {
+    try {
+      this.documentReportService.Initialize();
+
+    } catch (error) {
+      console.error('Error during initialization:', error);
+    }
+  }
+
+  exportAsPDF() {
+    this.validationServices.showLoader = true
+    console.log('generate pdf', this.startDate, this.endDate);
+    this.generatePDF();
+
+  }
+
+  generatePDF() {
+    const reportData = this.documentReportService.getDocumentRenewalCostAnalysisDataReport();
+    console.log('reportData', reportData);
+    const company = this.sharedReportService?.companyDetails[0];
+    const obj: any = {
+      header: 'Document Renewal Cost Analysis',
+      layout: 'portrait',
+      companyName: company?.companyName ?? null,
+      companyLogo: company?.companyLogo ?? 'test',
+      tempalate: 'document-renewal-cost-analysis',
+      duration: {
+        startDate: moment(this.startDate).format('DD-MM-YYYY'),
+        endDate: moment(this.endDate).format('DD-MM-YYYY'),
+      },
+      preparedBy: localStorage.getItem('loginUserName'),
+      Timeframe: this.documentReportService.getFinancialYear()
+    };
+    obj['data'] = reportData;
+    // console.log('obj', obj);   
+    this.sharedReportService.exportAsPDF(obj).subscribe({
+      next: data => {
+        const dataArray: any = Object.values(data.data);
+        try {
+          // console.log('data', dataArray);
+          const uint8Array = new Uint8Array(dataArray);
+          const blob = new Blob([uint8Array], {
+            type: 'application/pdf',
+          });
+          const url = window.URL.createObjectURL(blob);
+          const scale = 1.2;
+          const pdfUrlWithScale = `${url}#zoom=${scale * 100}`;
+          this.pdfBlobUrl =
+            this.sanitizer.bypassSecurityTrustResourceUrl(pdfUrlWithScale);
+          this.cdRef.detectChanges();
+          this.validationServices.showLoader = false
+        } catch (error) {
+          console.error('Error generating PDF:', error);
+          this.validationServices.showLoader = false
+          this.toasterServices.error('Error generating pdf...');
+        }
+      },
+    });
+  }
+
+
+
+
+}

@@ -1,0 +1,40 @@
+<!-- Complete form -->
+<div class="tagus-form-group" >
+  <div >
+    <div *ngIf="isEdited" >
+      <image-cropper [imageChangedEvent]="imageChangedEvent" [maintainAspectRatio]="true" [aspectRatio]="4 / 3"
+        format="png" (imageCropped)="imageCropped($event)" [resizeToWidth]="256" [cropperMinWidth]="128"
+        [onlyScaleDown]="true" [roundCropper]="false" [transform]="transform" [alignImage]="'left'"></image-cropper>
+    </div>
+    <!-- image div -->
+    <div *ngIf="!isEdited"  class="div1">
+      <img [src]="value" class="vehicleImg" />
+    </div>
+    <!-- button div -->
+    <div class="d-flex justify-content-center align-items-center" >
+      <div>
+        <button *ngIf="viewFile !== 'view'" class="button-margin" mat-raised-button type="button" color="red"
+          (click)="triggerFile(fileInput)">
+          <img src="../../../../assets/img/upload.png" class="uploadI" />
+          <span>{{ 'UPLOAD IMAGE' }}</span>
+        </button>
+      </div>
+      <div *ngIf="
+    viewFile !== 'view' &&
+    value !== null &&
+    imageChangedEvent !== '' &&
+    imageChangedEvent !== undefined
+    " class="resizeIcons">
+        <span *ngIf="!isEdited" (click)="editImage()" class="d-flex m-1"><img src="../../../../assets/img/editIcon.png" alt="" class="div2-editIcon"></span>
+        <span *ngIf="isEdited" (click)="zoomOut()" class="d-flex m-1"><mat-icon>do_not_disturb_on</mat-icon>Zoom
+          Out</span>
+        <span *ngIf="isEdited" (click)="zoomIn()" class="d-flex m-1"><mat-icon>add_circle</mat-icon>Zoom In</span>
+        <span *ngIf="isEdited" (click)="saveImage()" class="d-flex m-1"><mat-icon>done</mat-icon>Save</span>
+      </div>
+      <input required="isRequired" #fileInput style="display: none" type="file" accept="image/*"
+        (change)="fileChangeEvent($event)" />
+      <br />
+    </div>
+  </div>
+
+</div>

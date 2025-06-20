@@ -1,0 +1,580 @@
+<div class="sidebar-area bg-white box-shadow" [ngClass]="{ active: isToggled }"
+  [class.dark-sidebar]="themeService.isSidebarDark()" [class.right-sidebar]="themeService.isRightSidebar()"
+  [class.hide-sidebar]="themeService.isHideSidebar()">
+  <div class="logo bg-white">
+    <a routerLink="/" class="d-flex align-items-center">
+      <img src="assets/img/logo-icon.png" alt="logo" />
+      <span>Fleet Sathi</span>
+    </a>
+  </div>
+  <div class="burger-menu" (click)="toggle()" [ngClass]="{ active: isToggled }">
+    <span class="top-bar"></span>
+    <span class="middle-bar"></span>
+    <span class="bottom-bar"></span>
+  </div>
+  <ng-scrollbar visibility="hover" style="height: 100vh">
+    <div class="sidebar-inner">
+      <div class="sidebar-menu">
+        <mat-accordion *ngIf="!showSettings">
+          <!-- <span class="sub-title gray-color">Main Menu</span> -->
+          <!-- <a routerLink="/dashboard" class="sidebar-menu-link" routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }">
+            <i class="flaticon-monitor"></i>
+            Dashboard
+          </a> -->
+          <mat-expansion-panel (opened)="panelOpenState = true" (closed)="panelOpenState = true">
+            <mat-expansion-panel-header>
+              <mat-panel-title>
+                <i class="flaticon-monitor"></i>
+                <span class="title">Dashboard</span>
+              </mat-panel-title>
+            </mat-expansion-panel-header>
+            <div class="sidebar-sub-menu">
+              <div class="sidemenu-item">
+                <a routerLink="/issue-dashboard" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">bug_report</span></i>
+                  <span class="title">Issue Dashboard</span>
+                </a>
+                <a routerLink="/service-dashboard" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">rubric</span></i>
+                  <span class="title">Service Dashboard</span>
+                </a>
+                <a routerLink="/vehicle-dashboard" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">transportation</span></i>
+                  <span class="title">Vehicle Dashboard</span>
+                </a>
+                <a routerLink="/fuel-dashboard" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">ev_station
+                    </span></i>
+                  <span class="title">Fuel Dashboard</span>
+                </a>
+                <a routerLink="/trip-dashboard" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">mode_of_travel</span></i>
+                  <span class="title">Trip Dashboard</span>
+                </a>
+              </div>
+            </div>
+          </mat-expansion-panel>
+          <a routerLink="/vehicle-register" class="sidebar-menu-link" routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }">
+            <i class="flaticon-truck"></i>
+            <span class="title">Vehicle</span>
+          </a>
+          <a routerLink="/service" class="sidebar-menu-link" routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }">
+            <i class="flaticon-tools"></i>
+            <span class="title">Service</span>
+          </a>
+          <mat-expansion-panel (opened)="panelOpenState = true" (closed)="panelOpenState = true">
+            <mat-expansion-panel-header>
+              <mat-panel-title>
+                <i class="flaticon-calendar-1"></i>
+                <span class="title">Inspection</span>
+              </mat-panel-title>
+            </mat-expansion-panel-header>
+            <div class="sidebar-sub-menu">
+              <div class="sidemenu-item">
+                <a routerLink="/inspection-schedule" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">rebase_edit</span></i>
+                  <span class="title">Inspection Schedule</span>
+                </a>
+                <a routerLink="/inspection-entry" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">ev_station
+                    </span></i>
+                  <span class="title">Inspection Entry</span>
+                </a>
+              </div>
+            </div>
+          </mat-expansion-panel>
+          <mat-expansion-panel (opened)="panelOpenState = true" (closed)="panelOpenState = true">
+            <mat-expansion-panel-header>
+              <mat-panel-title>
+                <i class="flaticon-add"></i>
+                <span class="title">Document</span>
+                <!-- <span class="badge">4</span> -->
+              </mat-panel-title>
+            </mat-expansion-panel-header>
+            <div class="sidebar-sub-menu">
+              <div class="sidemenu-item">
+
+                <a routerLink="/document-schedule" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i class="flaticon-resume"></i>
+                  <span class="title">Schedule</span>
+                </a>
+                <a routerLink="/document" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i class="flaticon-printer"></i>
+                  <span class="title">Renewals</span>
+                </a>
+                <a routerLink="/document/document-calendar" class="sidebar-menu-link submenuAnchor"
+                  routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+                  <i class="flaticon-calendar"></i>
+                  <span class="title">Calendar</span>
+                </a>
+              </div>
+            </div>
+          </mat-expansion-panel>
+          <a routerLink="/document/document-filemanager" class="sidebar-menu-link" routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }">
+            <i class="flaticon-layer"></i>
+            <span class="title">File Manager</span>
+          </a>
+          <a routerLink="/gps" class="sidebar-menu-link" routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }">
+            <i class="flaticon-world"></i>
+            <span class="title">GPS</span>
+          </a>
+          <!-- <a routerLink="/users" class="sidebar-menu-link" routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }">
+            <i class="flaticon-people"></i>
+            <span class="title">Users</span>
+          </a>
+          <a routerLink="/inventory" class="sidebar-menu-link" routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }">
+            <i class="flaticon-shopping-cart"></i>
+            <span class="title">Inventory</span>
+          </a> -->
+          <mat-expansion-panel (opened)="panelOpenState = true" (closed)="panelOpenState = true">
+            <mat-expansion-panel-header>
+              <mat-panel-title>
+                <i class="flaticon-black-circle"></i>
+                <span class="title">Tyre</span>
+              </mat-panel-title>
+            </mat-expansion-panel-header>
+            <div class="sidebar-sub-menu">
+              <div class="sidemenu-item">
+                <a routerLink="/tyre/tyre-entry" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">rebase_edit</span></i>
+                  <span class="title">Tyre entry</span>
+                </a>
+              </div>
+              <div class="sidemenu-item">
+                <a routerLink="/tyre/tyre-size" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined">
+                      fit_width
+                    </span></i>
+                  <span class="title">Tyre size</span>
+                </a>
+              </div>
+              <div class="sidemenu-item">
+                <a routerLink="/tyre/tyre-inventory" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i>
+                    <span class="material-symbols-outlined">
+                      inventory
+                    </span></i>
+                  <span class="title">Tyre inventory</span>
+                </a>
+              </div>
+              <div class="sidemenu-item">
+                <a routerLink="/tyre/tyre-mount-unmount" class="sidebar-menu-link submenuAnchor"
+                  routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">rebase_edit</span></i>
+                  <span class="title">Tyre mount/unmount</span>
+                </a>
+              </div>
+              <div class="sidemenu-item">
+                <a routerLink="/tyre/tyre-rotation-scheduler" class="sidebar-menu-link submenuAnchor"
+                  routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">rebase_edit</span></i>
+                  <!-- <span class="title">Maintenance Dashboard</span> -->
+                </a>
+              </div>
+            </div>
+          </mat-expansion-panel>
+          <mat-expansion-panel (opened)="panelOpenState = true" (closed)="panelOpenState = true">
+            <mat-expansion-panel-header>
+              <mat-panel-title>
+                <i class="flaticon-iteration"></i>
+                <span class="title">Report</span>
+              </mat-panel-title>
+            </mat-expansion-panel-header>
+            <div class="sidebar-sub-menu">
+              <div class="sidemenu-item">
+                <a routerLink="/report/maintenance-history" class="sidebar-menu-link submenuAnchor"
+                  routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">credit_card</span></i>
+                  <span class="title">Maintenance History Report</span>
+                </a>
+                <a routerLink="/report/maintenance-summary" class="sidebar-menu-link submenuAnchor"
+                  routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">credit_card_gear
+                    </span></i>
+                  <span class="title">Maintenance Summary Report</span>
+                </a>
+                <a routerLink="/report/maintenance-cost" class="sidebar-menu-link submenuAnchor"
+                  routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">credit_card_gear
+                    </span></i>
+                  <span class="title">Maintenance Cost Report</span>
+                </a>
+              </div>
+            </div>
+          </mat-expansion-panel>
+          <a routerLink="/vehicle-register" class="sidebar-menu-link" routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }">
+            <i class="flaticon-truck"></i>
+            <span class="title">Vehicle</span>
+          </a>
+          <!-- <a routerLink="/service" class="sidebar-menu-link" routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }">
+            <i class="flaticon-tools"></i>
+            <span class="title">Service</span>
+          </a>
+          <a routerLink="/inspection" class="sidebar-menu-link" routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }">
+            <i class="flaticon-calendar-1"></i>
+            <span class="title">Inspection</span>
+          </a> -->
+          <mat-expansion-panel (opened)="panelOpenState = true" (closed)="panelOpenState = true">
+            <mat-expansion-panel-header>
+              <mat-panel-title>
+                <i class="flaticon-iteration"></i>
+                <span class="title">Maintenance</span>
+                <!-- <span class="badge">4</span> -->
+              </mat-panel-title>
+            </mat-expansion-panel-header>
+            <div class="sidebar-sub-menu">
+              <div class="sidemenu-item">
+                <a routerLink="/maintenance-schedule" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">rebase_edit</span></i>
+                  <span class="title">Maintenance Schedule</span>
+                </a>
+                <a routerLink="/report-issue-entry" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">report</span></i>
+                  <span class="title">Vehicle Issue Entry</span>
+                </a>
+                <a routerLink="/report-issue-tracker" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">bug_report</span></i>
+                  <span class="title">Report Issue Tracker</span>
+                </a>
+              </div>
+            </div>
+          </mat-expansion-panel>
+          <mat-expansion-panel (opened)="panelOpenState = true" (closed)="panelOpenState = true">
+            <mat-expansion-panel-header>
+              <mat-panel-title>
+                <i class="material-symbols-outlined">trip</i>
+                <span class="title">Trip</span>
+              </mat-panel-title>
+            </mat-expansion-panel-header>
+            <div class="sidebar-sub-menu">
+              <div class="sidemenu-item">
+                <a routerLink="/trip/trip-schedule" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">rebase_edit</span></i>
+                  <span class="title">Trip Schedule</span>
+                </a>
+              </div>
+              <div class="sidemenu-item">
+                <a routerLink="/trip/trip-calendar" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i class="flaticon-calendar-1"></i>
+                  <span class="title">Trip Calendar</span>
+                </a>
+              </div>
+            </div>
+          </mat-expansion-panel>
+          <mat-expansion-panel (opened)="panelOpenState = true" (closed)="panelOpenState = true">
+            <mat-expansion-panel-header>
+              <mat-panel-title>
+                <i class="flaticon-iteration"></i>
+                <span class="title">Fuel</span>
+                <!-- <span class="badge">4</span> -->
+              </mat-panel-title>
+            </mat-expansion-panel-header>
+            <div class="sidebar-sub-menu">
+              <div class="sidemenu-item">
+                <a routerLink="/petro-card" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">credit_card</span></i>
+                  <span class="title">Petro Card</span>
+                </a>
+                <a routerLink="/petro-card-recharge" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">universal_currency
+                    </span></i>
+                  <span class="title">Petro Card Recharge</span>
+                </a>
+                <a routerLink="/assign-petro-card" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">credit_card_gear
+                    </span></i>
+                  <span class="title">Assign Petro Card</span>
+                </a>
+                <a routerLink="/fuel-entry" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">ev_station
+                    </span></i>
+                  <span class="title">Fuel Entry</span>
+                </a>
+                <a routerLink="/charging-entry" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">electrical_services
+                    </span></i>
+                  <span class="title">Charging Entry</span>
+                </a>
+              </div>
+            </div>
+          </mat-expansion-panel>
+          <!-- <a routerLink="/document-renewal" class="sidebar-menu-link" routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }">
+            <i class="flaticon-to-do-list"></i>
+            <span class="title">Document</span>
+          </a>
+          <a routerLink="/tripsheet" class="sidebar-menu-link" routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }">
+            <i class="flaticon-share"></i>
+            <span class="title">Tripsheet</span>
+          </a> -->
+          <mat-expansion-panel (opened)="panelOpenState = true" (closed)="panelOpenState = true">
+            <mat-expansion-panel-header>
+              <mat-panel-title>
+                <i class="flaticon-project-management"></i>
+                <span class="title">Report</span>
+              </mat-panel-title>
+            </mat-expansion-panel-header>
+            <div class="sidebar-sub-menu">
+              <div class="sidemenu-item">
+                <a routerLink="/report-list/all-reports" class="sidebar-menu-link submenuAnchor"
+                  routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">rebase_edit</span></i>
+                  <span class="title">All Reports</span>
+                </a>
+              </div>
+              <div class="sidemenu-item">
+                <a routerLink="/report-list/my-reports" class="sidebar-menu-link submenuAnchor"
+                  routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">rebase_edit</span></i>
+                  <span class="title">My Reports</span>
+                </a>
+              </div>
+              <div class="sidemenu-item">
+                <a routerLink="/report-list/favorite-reports" class="sidebar-menu-link submenuAnchor"
+                  routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">rebase_edit</span></i>
+                  <span class="title">Favorite Reports</span>
+                </a>
+              </div>
+              <div class="sidemenu-item">
+                <a routerLink="/report-list/shared-reports" class="sidebar-menu-link submenuAnchor"
+                  routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">rebase_edit</span></i>
+                  <span class="title">Shared Reports</span>
+                </a>
+              </div>
+              <div class="sidemenu-item">
+                <a routerLink="/report-list/scheduled-reports" class="sidebar-menu-link submenuAnchor"
+                  routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">rebase_edit</span></i>
+                  <span class="title">Scheduled Reports</span>
+                </a>
+              </div>
+              <ul class="sidebar-sub-menu">
+                <li class="sidemenu-item">
+                  <mat-expansion-panel (opened)="myDashboardOpenState = true" (closed)="myDashboardOpenState = true">
+                    <mat-expansion-panel-header>
+                      <mat-panel-title>
+                        <i class="flaticon-to-do-list"></i>
+                        <span class="title">System Reports</span>
+                      </mat-panel-title>
+                    </mat-expansion-panel-header>
+                    <ul *ngFor="let module of moduleList" class="sidebar-sub-menu">
+                      <li class="sidemenu-item">
+                        <button (click)="reportService.moduleName = module.name" [routerLink]="
+                            '/report-list/report-module/' + module.id +'-'+ module.link
+                          " routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" class="sidemenu-link"
+                          style="border: none; width: 100%; text-align: left" [value]="module.name" #moduleName>
+                          <span class="title">{{ module.name }}</span>
+                        </button>
+                      </li>
+                    </ul>
+                  </mat-expansion-panel>
+                </li>
+              </ul>
+            </div>
+          </mat-expansion-panel>
+          <a routerLink="/logs" class="sidebar-menu-link" routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }">
+            <i class="flaticon-file-2"></i>
+            <span class="title">Logs</span>
+          </a>
+          <a routerLink="/notification-settings/dashboard" class="sidebar-menu-link" routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }">
+            <i class="flaticon-bell-2"></i>
+            <span class="title">Notifications</span>
+          </a>
+          <a class="sidebar-menu-link" (click)="toggleSettings()">
+            <i class="flaticon-setting"></i>
+            <span class="title">Settings</span>
+          </a>
+
+
+        </mat-accordion>
+        <mat-accordion *ngIf="showSettings">
+          <span class="sub-title gray-color">Settings</span>
+          <a routerLink="/account-profile" class="sidebar-menu-link" routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }">
+            <i class="flaticon-online-learning"></i>
+            <span class="title">Account Profile</span>
+          </a>
+          <mat-expansion-panel (opened)="panelOpenState = true" (closed)="panelOpenState = true">
+            <mat-expansion-panel-header>
+              <mat-panel-title>
+                <i class="flaticon-menu-1"></i>
+                <span class="title">Masters</span>
+                <!-- <span class="badge">4</span> -->
+              </mat-panel-title>
+            </mat-expansion-panel-header>
+            <div class="sidebar-sub-menu">
+              <div class="sidemenu-item">
+                <a routerLink="/vehicle-type-master" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">transportation</span></i>
+                  <span class="title">Vehicle Type Master</span>
+                </a>
+                <a routerLink="/document-master" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">note</span></i>
+                  <span class="title">Document Master</span>
+                </a>
+                <a routerLink="/employee-master" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">group</span></i>
+                  <span class="title">Employee Master</span>
+                </a>
+                <a routerLink="/company-master" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">business_center
+                    </span></i>
+                  <span class="title">Company Master</span>
+                </a>
+                <a routerLink="/location-master" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">location_on</span></i>
+                  <span class="title">Location Master</span>
+                </a>
+                <a routerLink="/vendor-master" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">contact_emergency</span></i>
+                  <span class="title">Vendor Master</span>
+                </a>
+                <a routerLink="/labour-job-master" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">manage_accounts</span></i>
+                  <span class="title">Labour Job Master</span>
+                </a>
+                <a routerLink="/part-master" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">manufacturing</span></i>
+                  <span class="title">Part/Material Master</span>
+                </a>
+                <a routerLink="/service-category-master" class="sidebar-menu-link submenuAnchor"
+                  routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">category</span></i>
+                  <span class="title">Service Category Master</span>
+                </a>
+                <a routerLink="/service-item-master" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">featured_play_list
+                    </span></i>
+                  <span class="title">Service Item Master</span>
+                </a>
+                <a routerLink="/inspection-item-master" class="sidebar-menu-link submenuAnchor"
+                  routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">edit_calendar
+                    </span></i>
+                  <span class="title">Inspection Item Master</span>
+                </a>
+                <a routerLink="/inspection-template" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">fact_check
+                    </span></i>
+                  <span class="title">Inspection Template</span>
+                </a>
+                <a routerLink="/maintenance-template" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">engineering</span></i>
+                  <span class="title">Maintenance Template</span>
+                </a>
+              </div>
+            </div>
+          </mat-expansion-panel>
+
+          <mat-expansion-panel (opened)="panelOpenState = true" (closed)="panelOpenState = true">
+            <mat-expansion-panel-header>
+              <mat-panel-title>
+                <i class="flaticon-menu-1"></i>
+                <span class="title">Authorization</span>
+                <!-- <span class="badge">4</span> -->
+              </mat-panel-title>
+            </mat-expansion-panel-header>
+            <div class="sidebar-sub-menu">
+              <div class="sidemenu-item">
+                <a routerLink="authorization/roles" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">transportation</span></i>
+                  <span class="title">Role</span>
+                </a>
+                <a routerLink="authorization/roles-user-association" class="sidebar-menu-link submenuAnchor"
+                  routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">transportation</span></i>
+                  <span class="title">Role User Association</span>
+                </a>
+                <a routerLink="/vehicle-user-association" class="sidebar-menu-link submenuAnchor"
+                  routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">engineering</span></i>
+                  <span class="title">Vehicle User Assciation</span>
+                </a>
+              </div>
+            </div>
+
+          </mat-expansion-panel>
+
+          <a routerLink="/system-settings" class="sidebar-menu-link" routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }">
+            <i class="flaticon-filter"></i>
+            <span class="title">System Settings</span>
+          </a>
+          <a routerLink="/notification-settings/edit-notifications" class="sidebar-menu-link" routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }">
+            <i class="flaticon-bell-2"></i>
+            <span class="title">Notification Settings</span>
+          </a>
+          <a routerLink="/dashboard-settings" class="sidebar-menu-link" routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }">
+            <i class="flaticon-monitor"></i>
+            <span class="title">Dashboard</span>
+          </a>
+          <a routerLink="/billing-settings" class="sidebar-menu-link" routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }">
+            <i class="flaticon-credit-card-1"></i>
+            <span class="title">Billing Subscription</span>
+          </a>
+          <a routerLink="/feature-settings" class="sidebar-menu-link" routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }">
+            <i class="flaticon-to-do-list"></i>
+            <span class="title">Enable Features</span>
+          </a>
+          <a class="sidebar-menu-link" (click)="toggleSettings()">
+            <i class="flaticon-left-arrow"></i>
+            <span class="title">Main Menu</span>
+          </a>
+        </mat-accordion>
+      </div>
+    </div>
+  </ng-scrollbar>
+</div>

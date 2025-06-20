@@ -1,0 +1,129 @@
+<div class="create-dialog-box scrollable-dialog" *ngIf="data?.action == 'add' || data?.action == 'edit'">
+    <div class="title d-flex align-items-center justify-content-space-between">
+      <h6 class="mb-0" *ngIf="data?.action == 'create'">Add New City</h6>
+      <h6 class="mb-0" *ngIf="data?.action == 'edit'">New City</h6>
+      <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+        <i class="flaticon-close"></i>
+      </button>
+    </div>
+    <form [formGroup]="cityStateForm" (ngSubmit)="addDataToCollection()">
+      <div class="row">
+        <div class="col-lg-6">
+          <div class="form-field-wrap">
+            <label class="employe-label" for="">Enter City <span class="text-red">*</span> </label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">badge</span></i>
+              <input placeholder="Enter City Name" formControlName="city" type="text">
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-6">
+          <div class="form-field-wrap">
+            <label class="employe-label" for="">Enter State <span class="text-red">*</span> </label>
+            <div class="input-control">
+                <input matInput placeholder="Select State" formControlName="state" [matAutocomplete]="auto"/>
+                <mat-autocomplete #auto="matAutocomplete">
+                  <mat-option *ngFor="let item of stateData" [value]="item['value']">
+                    {{ item['value'] }}
+                  </mat-option>
+                </mat-autocomplete>
+            </div>
+          </div>
+        </div>
+      </div>
+  
+      <div class="text-end">
+        <button type="button" class="gray" (click)="close()">
+          <i class="ri-close-fill"></i>Cancel
+        </button>
+        <button type="submit" [disabled]="cityStateForm.invalid">
+          <i class="ri-add-fill"></i>Add
+        </button>
+      </div>
+    </form>
+  
+  </div>
+
+  <ng-container *ngIf="data?.action == 'showTable'">
+    <mat-card class="mb-25 tagus-card employe-list-wrapper">
+      <mat-card-header class="d-inline p-5">
+        <div class="title d-flex align-items-center justify-content-between w-100">
+          <h5 class="mb-0 .bg-info">City Data</h5>
+          <hr>
+          <div class="head-button">
+            <button matTooltip="Add" class="fs-4 bg-transparent p-0 border-none mx-2"
+              (click)="openAddFormDialog('200ms', '100ms')">
+              <i class="ri-add-fill"></i>
+            </button>
+            <button class="bg-transparent p-0 border-none" (click)="close()">
+              <i class="flaticon-close"></i>
+            </button>
+          </div>
+        </div>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="mat-elevation-z8 tagus-mat-table">
+          <table mat-table #dataTable [dataSource]="dataSource" matSort cdkDropList cdkDropListOrientation="horizontal"
+            (cdkDropListDropped)="drop($event)">
+            <ng-container *ngFor="let column of columnConfigs" [matColumnDef]="column.columnDef">
+              <th mat-sort-header mat-header-cell cdkDrag *matHeaderCellDef mat-sort-header [disabled]="!column.sortable">
+                <div class="header-cell-container">
+                  <ng-container *ngIf="columnFilteringEnabled && column.filterable">
+                  </ng-container>
+                  <ng-container *ngIf="!columnFilteringEnabled || !column.filterable">
+                    {{ column.header }}
+                  </ng-container>
+                </div>
+              </th>
+  
+              <td mat-cell *matCellDef="let element">
+                <div
+                  *ngIf="column.cell(element) === 'undefined' || column.cell(element) === 'null'; else conditionMetBlock">
+                  <p> </p>
+                </div>
+                <ng-template #conditionMetBlock>
+                  <div *ngIf="
+                        column.cell(element).length > 25;
+                        then thenBlock;
+                        else elseBlock
+                      "></div>
+                </ng-template>
+                <ng-template #thenBlock>
+                  <div [matTooltip]="column.cell(element)" [class.truncate-cell]="column.cell(element).length > 25">
+                    {{ column.cell(element) }}
+                  </div>
+                </ng-template>
+                <ng-template #elseBlock><span>{{ column.cell(element) }}</span></ng-template>
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="action" stickyEnd>
+              <th mat-header-cell *matHeaderCellDef aria-label="row actions" class="w-25">
+                &nbsp;
+              </th>
+              <td mat-cell *matCellDef="let element">
+                <button matTooltip="Edit" type="button" class="bg-transparent border-none position-relative"
+                  (click)="openEditFormDialog('200ms', '100ms', element)">
+                  <i class="ri-edit-line"></i>
+                </button>
+                <button matTooltip="Remove" type="button" class="bg-transparent border-none position-relative"
+                  (click)="deleteRecord(element.id)">
+                  <i class="ri-delete-bin-line"></i>
+                </button>
+              </td>
+            </ng-container>
+  
+            <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+            <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+          </table>
+        </div>
+      </mat-card-content>
+    </mat-card>
+    <div class="container" *ngIf="originalData?.length == 0">
+      <div class="row">
+        <div class="col-12">
+          <h5 class="text-center">Data is Not Available</h5>
+        </div>
+      </div>
+    </div>
+  </ng-container> 

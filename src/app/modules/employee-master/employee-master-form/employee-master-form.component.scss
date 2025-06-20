@@ -1,0 +1,30 @@
+// .tagus-form-group {
+//     background-color: red !important;
+//     height: 180px;
+//     padding: 20px;
+// }
+
+
+.employe-master-radio-wrapper {
+    padding-left: 15px;
+    position: absolute;
+    right: 25px;
+    top: 50px;
+}
+
+.new-employe-master-title {
+    padding: 8px 10px;
+    font-size: 25px !important;
+}
+
+.employe-radio-btn {
+    label {
+        font-size: 15px !important;
+    }
+}
+
+@media (max-width:768px) {
+    .employe-master-radio-wrapper {
+        position: static;
+    }
+}

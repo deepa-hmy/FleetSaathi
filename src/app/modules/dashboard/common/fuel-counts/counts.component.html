@@ -1,0 +1,42 @@
+<div class="row">
+  <div class="w-20p col-xxl-2">
+    <mat-card class="stats-box tagus-card mb-25 h-165px p-15px">
+      <div class="d-flex justify-content-space-between align-items-center">
+        <div class="title p-0">
+          <span class="d-block gray-color">Total Fuel Consumption</span>
+          <h3>₹ {{ getTotalConsumption('rate') }}</h3>
+        </div>
+        <div class="icon">
+          <i class="ri-gas-station-line"></i>
+        </div>
+      </div>
+      <p class="fs-14">
+        <span class="badge fw-semibold">{{ getTotalConsumption('unit') }}
+        </span>
+        Units comsumpted
+      </p>
+    </mat-card>
+  </div>
+  <div *ngFor="let fuelType of fuelTypesQtyAmount" class="w-20p col-xxl-2">
+    <mat-card class="stats-box tagus-card mb-25 h-165px p-15px">
+      <div class="d-flex justify-content-space-between align-items-center">
+        <div class="title p-0">
+          <span class="d-block gray-color">{{ getFuelTypeName(fuelType) }} Consumption</span>
+          <h3>₹ {{ getFuelTypeRate(fuelType) }}</h3>
+        </div>
+        <div class="icon">
+          <i [ngClass]="{
+              'ri-filter-line': getFuelTypeName(fuelType) === 'Petrol',
+              'ri-filter-2-line': getFuelTypeName(fuelType) === 'Diesel',
+              'ri-charging-pile-2-line': getFuelTypeName(fuelType) === 'CNG',
+              'ri-plug-line': getFuelTypeName(fuelType) === 'Electric'
+            }"></i>
+        </div>
+      </div>
+      <p class="fs-14">
+        <span class="badge fw-semibold">{{ getFuelTypeQty(fuelType) }}</span>
+        {{ getFuelTypeMeasurement(fuelType) }} consumed
+      </p>
+    </mat-card>
+  </div>
+</div>

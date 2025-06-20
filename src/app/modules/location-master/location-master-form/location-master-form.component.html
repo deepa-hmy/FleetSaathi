@@ -1,0 +1,617 @@
+<div class="create-dialog-box scrollable-dialog">
+  <div class="title d-flex align-items-center justify-content-space-between">
+    <h4 class="mb-0" *ngIf="action === 'create'">New Location Master</h4>
+    <h4 class="mb-0" *ngIf="action === 'edit' || action === 'view'">
+      Location Master
+    </h4>
+    <button matToolTip="ActivityLog" mat-fab *ngIf="action === 'view' || action === 'edit'"
+      (click)="OpenActivityLog('200ms','100ms','docId','location')">
+      <i class="flaticon-search"></i>
+    </button>
+    <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+      <i class="flaticon-close"></i>
+    </button>
+  </div>
+  <form *ngIf="!showLoader; else loader" [formGroup]="locationMasterForm" (ngSubmit)="submitForm()">
+    <div class="row">
+      <!-- <div class="col-lg-4 col-md-4 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">corporate_fare</span></i>
+            <mat-label>Location Name<span>*</span></mat-label>
+            <input
+              matInput
+              #firstName
+              placeholder="Enter location name"
+              oninput="let p=this.selectionStart;this.value=this.value.toUpperCase();this.setSelectionRange(p, p);"
+              formControlName="locationName" />
+            <mat-error
+              *ngIf="
+                this.locationMasterForm
+                  .get('locationName')
+                  ?.hasError('required') &&
+                this.locationMasterForm.get('locationName')?.touched
+              ">
+              {{ 'Location name is required' }}</mat-error
+            >
+            <mat-error
+              *ngIf="
+                this.locationMasterForm
+                  .get('locationName')
+                  ?.hasError('maxlength')
+              ">
+              {{ 'Maximum character limit (50) exceeded' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div> -->
+      <div class="col-lg-6 col-md-6 col-sm-4">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Location Name <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">corporate_fare</span></i>
+            <input #firstInput placeholder="Enter Location Name" (blur)="validateLocationMaster()"
+              formControlName="locationName" type="text">
+          </div>
+          <div
+            *ngIf="locationMasterForm.controls['locationName'].hasError('required') && locationMasterForm.controls['locationName'].touched">
+            <span class="text-red">Location Name is required</span>
+          </div>
+          <div *ngIf="locationMasterForm.controls['locationName'].hasError('maxlength')">
+            <span class="text-red">Maximum character limit (50) exceeded</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- <div class="col-lg-4 col-md-4 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">store</span></i>
+            <mat-label>Location Type</mat-label>
+            <input
+              type="text"
+              placeholder="Select location type"
+              aria-label="
+              Location Type"
+              matInput
+              formControlName="locationType"
+              #autoInput1
+              (focus)="selectAllText('autoInput1')"
+              [matAutocomplete]="auto" />
+            <mat-autocomplete
+              #auto="matAutocomplete"
+              (optionSelected)="onOptionSelected($event, 'locationType')">
+              <mat-option
+                *ngFor="let option of locationTypeOptions"
+                [value]="option['value']">
+                {{ option['value'] }}
+              </mat-option>
+            </mat-autocomplete>
+            <mat-error
+              *ngIf="
+                this.locationMasterForm
+                  .get('locationType')
+                  ?.hasError('required') &&
+                this.locationMasterForm.get('locationType')?.touched
+              ">
+              {{ 'Location type is required' }}</mat-error
+            >
+            <mat-error
+              *ngIf="
+                locationMasterForm
+                  .get('locationType')
+                  ?.hasError('invalidType') &&
+                locationMasterForm.get('locationType')?.value
+              ">
+              {{ 'Invalid location type. Please choose from the options.' }}
+            </mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+
+      <div class="col-lg-6 col-md-6 col-sm-4">
+        <!-- <div class="form-field-wrap"> -->
+        <!-- <label class="employe-label" for="">Location Type <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">store</span></i> -->
+        <!-- <select formControlName="locationType" class="form-select"
+              >
+              <option *ngFor="let item of locationTypeOptions" [value]="item['value']">{{ item['value'] }}</option>
+            </select> -->
+        <!-- <input type="text" placeholder="Select Location" formControlName="locationType" [matAutocomplete]="auto"
+              class="example-input">
+            <mat-autocomplete #auto="matAutocomplete" multiple
+              (optionSelected)="onOptionSelected($event, 'locationType')">
+              <ng-container *ngFor="let item of locationTypeOptions">
+                <mat-option [value]="item['value']">{{item['value']}}</mat-option>
+              </ng-container>
+            </mat-autocomplete>
+          </div>
+          <div *ngIf="checkInvalidDepartment(locationMasterForm.controls['locationType'].value,locationTypeOptions)">
+            <span class="text-red">'Invalid location. Please choose from the options.</span>
+          </div>
+          <div
+            *ngIf="locationMasterForm.controls['locationType'].hasError('required') && locationMasterForm.controls['locationType'].touched">
+            <span class="text-red">Location Type is required</span>
+          </div> -->
+        <!-- <div
+            *ngIf="locationMasterForm.controls['locationType'].hasError('invalidType') && locationMasterForm.controls['locationType']?.value">
+            <span class="text-red">Invalid location type. Please choose from the options</span>
+          </div> -->
+        <!-- </div> -->
+
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Location Type <span class="text-red">*</span></label>
+          <!-- <input type="text" placeholder="Select Location" formControlName="locationType" class="example-input"> -->
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">store</span></i>
+            <mat-select multiple placeholder="Select Location type" [(ngModel)]="locationTypes"
+              formControlName="locationType" (selectionChange)="onOptionSelected($event, 'locationType')">
+              <mat-option *ngFor="let item of locationTypeOptions" [value]="item['value']">
+                {{ item['value'] }}
+              </mat-option>
+            </mat-select>
+          </div>
+          <!-- <div -->
+          <mat-error *ngIf="locationMasterForm.controls['locationType'].hasError('required') &&
+            locationMasterForm.controls['locationType'].touched">
+            <!-- <span class="text-red">Location Type is required</span> -->
+            {{'Location Type is required'}}
+          </mat-error>
+          <!-- </div> -->
+          <!-- <div *ngIf="locationMasterForm.controls['locationName'].hasError('maxlength')">
+            <span class="text-red">Maximum character limit (50) exceeded</span>
+          </div> -->
+        </div>
+      </div>
+
+    </div>
+
+    <div class="row">
+      <!-- <div class="col-lg-12 col-md-12 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">home</span></i>
+            <mat-label>Address<span>*</span></mat-label>
+            <input
+              matInput
+              placeholder="Enter registered address"
+              formControlName="address" />
+            <mat-error
+              *ngIf="
+                locationMasterForm.get('address')?.hasError('required') &&
+                locationMasterForm.get('address')?.touched
+              ">
+              {{ 'Address is required' }}</mat-error
+            >
+            <mat-error
+              *ngIf="locationMasterForm.get('address')?.hasError('maxlength')">
+              {{ 'Maximum character limit (200) exceeded' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div> -->
+      <div class="col-lg-12 col-md-6 col-sm-4">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Address <span class="text-red">*</span> </label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">home</span></i>
+            <textarea class="address-area" placeholder="Enter Registered Address" formControlName="address"
+              type="text"></textarea>
+          </div>
+          <!-- Display validation message if 'address' is required and has been touched -->
+          <div
+            *ngIf="locationMasterForm.controls['address'].hasError('required') && locationMasterForm.controls['address'].touched">
+            <span class="text-red">Address is required</span>
+          </div>
+          <div *ngIf="locationMasterForm.controls['address'].hasError('maxlength')">
+            <span class="text-red">Maximum character limit (200) exceeded</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="row">
+      <!--
+        <div class="col-lg-4 col-md-4 col-sm-4">
+         <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">location_city</span></i>
+            <mat-label>City</mat-label>
+            <input
+              type="text"
+              placeholder="Select city"
+              aria-label="
+              City"
+              matInput
+              required
+              formControlName="city"
+              #autoInput2
+              (focus)="selectAllText('autoInput2')"
+              [matAutocomplete]="auto1" />
+            <mat-autocomplete
+              #auto1="matAutocomplete"
+              (optionSelected)="onOptionSelected($event, 'city')">
+              <mat-option
+                *ngFor="let option of options"
+                [value]="option['city']">
+                {{ option['city'] }}
+              </mat-option>
+            </mat-autocomplete>
+            <mat-error
+              *ngIf="
+                locationMasterForm.get('city')?.hasError('required') &&
+                locationMasterForm.get('city')?.touched
+              ">
+              {{ 'City is required' }}</mat-error
+            >
+            <mat-error
+              *ngIf="
+                locationMasterForm.get('city')?.hasError('invalidCity') &&
+                locationMasterForm.get('city')?.value
+              ">
+              {{ 'Invalid city. Please choose from the options.' }}
+            </mat-error>
+          </mat-form-field>
+        </div>
+        </div> -->
+
+      <div class="col-lg-6 col-md-6 col-sm-4">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">City <span class="text-red">*</span> </label>
+          <!-- <div class="input-control">
+            <i><span class="material-symbols-outlined">location_city</span></i>
+            <input type="text" placeholder="Select City" formControlName="city" [matAutocomplete]="auto4"
+              class="example-input">
+            <mat-autocomplete #auto4="matAutocomplete" (optionSelected)="onOptionSelected($event, 'city')">
+              <ng-container *ngFor="let item of options">
+                <mat-option [value]="item['city']">{{item['city']}}</mat-option>
+              </ng-container>
+            </mat-autocomplete>
+          </div> -->
+
+          <ng-container *ngIf="options">
+            <app-common [cityData]="options" [collectionNameOption]="'cityStateLists'"
+              [control]="cityControl" [canDelete]="data?.canDelete" [type]="'city-state'" (optionSelected)="onOptionSelectedOption($event)"></app-common>
+          </ng-container>
+
+          <div *ngIf="checkInvalidDepartment(locationMasterForm.controls['city'].value,options)">
+            <span class="text-red">'Invalid location. Please choose from the options.</span>
+          </div>
+          <div
+            *ngIf="locationMasterForm.controls['city'].hasError('required') && locationMasterForm.controls['city'].touched">
+            <span class="text-red">City is Required</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group disabled-input">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">apartment</span></i>
+            <mat-label>State<span>*</span></mat-label>
+            <input
+              matInput
+              placeholder="Enter state"
+              formControlName="state"
+              [attr.disabled]="true"
+              [attr.tabindex]="-1" />
+            <mat-error
+              *ngIf="
+                this.locationMasterForm.get('state')?.hasError('required') &&
+                this.locationMasterForm.get('state')?.touched
+              ">
+              {{ 'State is required' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div> -->
+
+      <div class="col-lg-6 col-md-6 col-sm-4">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">State <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">apartment</span></i>
+            <input placeholder="Enter State" formControlName="state" type="text">
+          </div>
+          <div
+            *ngIf="locationMasterForm.controls['state'].hasError('required') && locationMasterForm.controls['state'].touched">
+            <span class="text-red">State is Required</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">location_on</span></i>
+            <mat-label>Pincode<span>*</span></mat-label>
+            <input
+              matInput
+              maxlength="6"
+              (input)="onlyNumericInput($event)"
+              placeholder="Enter pincode"
+              formControlName="pincode" />
+            <mat-hint class="mat-hint">Ex. 654321</mat-hint>
+            <mat-error
+              *ngIf="
+                this.locationMasterForm.get('pincode')?.hasError('required') &&
+                this.locationMasterForm.get('pincode')?.touched
+              ">
+              {{ 'Pincode is required' }}</mat-error
+            >
+            <mat-error
+              *ngIf="
+                this.locationMasterForm.get('pincode')?.hasError('pattern')
+              ">
+              {{ 'Pincode must be six digits in length' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div> -->
+    <div class="col-lg-6 col-md-6 col-sm-4">
+      <div class="form-field-wrap">
+        <label class="employe-label" for="">Pincode <span class="text-red">*</span></label>
+        <div class="input-control">
+          <i><span class="material-symbols-outlined">pincode</span></i>
+          <input placeholder="Enter Pincode" (input)="onlyNumericInput($event)" maxlength="6" formControlName="pincode"
+            type="text">
+        </div>
+        <div
+          *ngIf="locationMasterForm.controls['pincode'].hasError('required') && locationMasterForm.controls['pincode'].touched">
+          <span class="text-red">Pincode is Required</span>
+        </div>
+        <div *ngIf="locationMasterForm.controls['pincode'].hasError('pattern')">
+          <span class="text-red">Pincode must be six digits in length</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <!-- <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">call</span></i>
+            <mat-label>Primary contact number<span>*</span></mat-label>
+            <input matInput type="tel" placeholder="Enter primary contact number" (input)="onlyNumericInput($event)"
+              formControlName="primaryContactNumber" />
+            <mat-error *ngIf="
+                this.locationMasterForm
+                  .get('primaryContactNumber')
+                  ?.hasError('required') &&
+                this.locationMasterForm.get('primaryContactNumber')?.touched
+              ">
+              {{ 'Primary contact number is required' }}</mat-error>
+            <mat-error *ngIf="
+                this.locationMasterForm
+                  .get('primaryContactNumber')
+                  ?.hasError('pattern')
+              ">
+              {{
+              'Primary contact number must be at least ten digits in length'
+              }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+
+      <div class="col-lg-6 col-md-6 col-sm-4">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Primary Contact Number <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">call</span></i>
+            <input placeholder="Enter Primary Contact Number" (input)="onlyNumericInput($event)"
+              formControlName="primaryContactNumber" type="tel">
+          </div>
+          <div
+            *ngIf="locationMasterForm.controls['primaryContactNumber'].hasError('required') && locationMasterForm.controls['primaryContactNumber'].touched">
+            <span class="text-red">Contact Number is Required</span>
+          </div>
+          <div *ngIf="locationMasterForm.controls['primaryContactNumber'].hasError('pattern')">
+            <span class="text-red">Contact Number must be ten digits in length</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">mail</span></i>
+            <mat-label>Primary Email Id<span>*</span></mat-label>
+            <input matInput placeholder="Enter primary email id" formControlName="primaryEmailId" />
+            <mat-error *ngIf="
+                locationMasterForm
+                  .get('primaryEmailId')
+                  ?.hasError('required') &&
+                locationMasterForm.get('primaryEmailId')?.touched
+              ">
+              {{ 'Primary email id is required' }}</mat-error>
+            <mat-error *ngIf="
+                locationMasterForm.get('primaryEmailId')?.hasError('pattern')
+              ">
+              {{ 'Primary email must be in the format xxx@xxx.xxx' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+
+      <div class="col-lg-6 col-md-6 col-sm-4">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Primary Email Id <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">mail</span></i>
+            <input placeholder="Enter Primary Email ID" type="email" formControlName="primaryEmailId">
+          </div>
+          <div
+            *ngIf="locationMasterForm.controls['primaryEmailId'].hasError('required') && locationMasterForm.controls['primaryEmailId'].touched">
+            <span class="text-red">Email id is Required</span>
+          </div>
+          <div
+            *ngIf="locationMasterForm.controls['primaryEmailId'].hasError('pattern') && locationMasterForm.controls['primaryEmailId'].touched">
+            <span class="text-red">Email must be in the format xxx@xxx.xxx</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <div class="row">
+      <!-- <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">call</span></i>
+            <mat-label>Alternate contact number </mat-label>
+            <input matInput type="tel" placeholder="Enter alternate contact number" (input)="onlyNumericInput($event)"
+              formControlName="alternateContactNumber" />
+            <mat-error *ngIf="
+                this.locationMasterForm
+                  .get('alternateContactNumber')
+                  ?.hasError('pattern')
+              ">
+              {{
+              'Alternate contact number must be at least ten digits in length'
+              }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+
+      <div class="col-6">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Alternate Contact Number</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">call</span></i>
+            <input placeholder="Enter Alternate Contact Number" type="text" placeholder="Enter Alternate contact number"
+              (input)="onlyNumericInput($event)" formControlName="alternateContactNumber">
+          </div>
+          <div
+            *ngIf="locationMasterForm.controls['alternateContactNumber'].hasError('pattern') && locationMasterForm.controls['alternateContactNumber'].touched">
+            <span class="text-red">Contact number must be at least ten digits in length</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- <div class="col-6">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">mail</span></i>
+            <mat-label>Alternate Email Id</mat-label>
+            <input matInput placeholder="Enter email id" formControlName="alternateEmailId" />
+            <mat-error *ngIf="
+                this.locationMasterForm
+                  .get('alternateEmailId')
+                  ?.hasError('pattern')
+              ">
+              {{ 'Email must be in the format xxx@xxx.xxx' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+
+      <div class="col-lg-6 col-md-6 col-sm-4">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Alternate Email Id</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">mail</span></i>
+            <input placeholder="Enter Alternate Email ID" type="email" formControlName="alternateEmailId">
+          </div>
+          <div *ngIf="locationMasterForm.controls['alternateEmailId'].hasError('pattern')">
+            <span class="text-red">Email must be in the format xxx@xxx.xxx</span>
+          </div>
+        </div>
+      </div>
+
+
+    </div>
+    <div class="row">
+      <!-- <div class="col-lg-6 col-md-6 col-sm-6">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">grouped_bar_chart</span></i>
+            <mat-label>GST Number</mat-label>
+            <input matInput placeholder="Enter GST number" (input)="preventSpecialCharacter($event)"
+              oninput="let p=this.selectionStart;this.value=this.value.toUpperCase();this.setSelectionRange(p, p);"
+              formControlName="gstNumber" />
+            <mat-hint class="mat-hint">Ex. 22AAAAA0000A1Z5</mat-hint>
+            <mat-error *ngIf="locationMasterForm.get('gstNumber')?.hasError('pattern')">
+              {{ 'Invalid GST Number format. Ex. 00XXXXX0000XXZ0' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+      <div class="col-6">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">GST Number </label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">grouped_bar_chart</span></i>
+            <input type="text" placeholder="Enter GST number" (input)="preventSpecialCharacter($event)"
+              formControlName="gstNumber">
+          </div>
+          <div
+            *ngIf="locationMasterForm.controls['gstNumber'].hasError('pattern') && locationMasterForm.controls['gstNumber'].touched">
+            <span class="text-red">Invalid GST Number format. Ex. 00XXXXX0000XXZ0</span>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- <div class="col-lg-6 col-md-6 col-sm-6">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">date_range</span></i>
+            <mat-label>GST W.E.F.</mat-label>
+            <input matInput formControlName="gstWEF" [matDatepicker]="dp1"
+              placeholder="Enter GST with effective date" />
+            <mat-datepicker-toggle matSuffix [for]="dp1"></mat-datepicker-toggle>
+            <mat-datepicker #dp1 startView="multi-year" panelClass="example-month-picker">
+            </mat-datepicker>
+            <mat-hint class="mat-hint">Ex. DD/MM/YYYY</mat-hint>
+            <mat-error *ngIf="
+                locationMasterForm.get('gstWEF')?.hasError('invalidDate') &&
+                this.locationMasterForm.get('gstWEF')?.touched
+              ">
+              {{ 'GST with effective date is invalid' }}
+            </mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+
+      <div class="col-6">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Enter (GST W.E.F.) GST with effective date </label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">date_range</span></i>
+            <input matInput [matDatepicker]="picker" formControlName="gstWEF" placeholder="dd/mm/yyyy"
+              (click)="picker.open()">
+            <mat-datepicker #picker></mat-datepicker>
+          </div>
+          <div *ngIf="locationMasterForm.controls['gstWEF'].hasError('invalidDate')">
+            <span class="text-red">GST effective date is invalid</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-12 col-md-12 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-label>Status: </mat-label>
+          <mat-radio-group aria-label="Select an option" formControlName="status">
+            <mat-radio-button value="Active">Active</mat-radio-button>
+            <mat-radio-button value="Inactive">Inactive</mat-radio-button>
+          </mat-radio-group>
+        </div>
+      </div>
+    </div>
+
+    <div class="text-end">
+      <button type="button" class="gray" (click)="close()">
+        <i class="ri-close-fill"></i> Cancel
+      </button>
+      <button type="submit" *ngIf="action === 'create' && locationMasterForm.valid">
+        <i class="ri-add-fill"></i> Create
+      </button>
+      <button type="submit" [disabled]="!locationMasterForm.valid"
+        *ngIf="action === 'edit' && locationMasterForm.valid">
+        <i class="ri-edit-fill"></i> Update
+      </button>
+    </div>
+  </form>
+  <ng-template #loader>
+    <div>Loading...</div>
+  </ng-template>
+</div>

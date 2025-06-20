@@ -1,0 +1,683 @@
+<div class="breadcrumb-card mb-25 d-md-flex align-items-center justify-content-space-between">
+    <h5 class="mb-0">File Manager</h5>
+    <ol class="breadcrumb mb-0 ps-0">
+        <li (click)="changeSelectedValue('myDrive')" class="breadcrumb-item pointer">My Drive</li>
+        <li (click)="changeSelectedValue('document')" class="breadcrumb-item fw-semibold pointer"
+            *ngIf="selectedValue == 'document' || selectedValue == 'documentRenewalForm'">Document</li>
+        <li (click)="changeSelectedValue('documentRenewalForm')" class="breadcrumb-item fw-semibold pointer"
+            *ngIf="selectedValue == 'documentRenewalForm'">Renewal Form</li>
+        <li (click)="changeSelectedValue('maintenance')" class="breadcrumb-item fw-semibold pointer"
+            *ngIf="selectedValue == 'maintenance' || selectedValue == 'vehicleIssueEntry'">Maintenance</li>
+        <li (click)="changeSelectedValue('vehicleIssueEntry')" class="breadcrumb-item fw-semibold pointer"
+            *ngIf="selectedValue == 'vehicleIssueEntry'">Vehicle Issue Entry
+        </li>
+    </ol>
+</div>
+
+<div class="row">
+    <div class="col-lg-3 col-md-3 col-sm-12">
+        <mat-card class="mb-25 file-manager-box tagus-card">
+            <mat-card-header>
+                <h5 class="mb-0 pointer" (click)="changeSelectedValue('myDrive')">My Drive</h5>
+            </mat-card-header>
+            <mat-card-content>
+                <form class="search-box position-relative">
+                    <input type="text" class="input-search d-block" placeholder="Search here.." name="searchValue"
+                        [(ngModel)]="searchValue" (ngModelChange)="handleSearch()" />
+                    <button type="submit"><i class="ri-search-line"></i></button>
+                </form>
+                <ul class="file-manager-sidebar ps-0 mb-0">
+                    <li>
+                        <a class="fw-semibold position-relative pointer" (click)="changeSelectedValue('document')">
+                            <i class="ri-file-text-line"></i> <span
+                                [ngClass]="{ activeLeftNavigation: selectedValue == 'document' }">Document</span>
+                        </a>
+                        <ul class="mb-0">
+                            <li class="position-relative pointer" (click)="changeSelectedValue('documentRenewalForm')">
+                                <a class="fw-medium"
+                                    [ngClass]="{ activeLeftNavigation: selectedValue == 'documentRenewalForm' }">Renewal
+                                    Form</a>
+                            </li>
+                        </ul>
+                    </li>
+                    <li>
+                        <a class="fw-semibold position-relative pointer" (click)="changeSelectedValue('maintenance')">
+                            <i class="flaticon-iteration"></i> <span
+                                [ngClass]="{ activeLeftNavigation: selectedValue == 'maintenance' }">Maintenance</span>
+                        </a>
+                        <ul class="mb-0">
+                            <li class="position-relative pointer" (click)="changeSelectedValue('vehicleIssueEntry')">
+                                <a class="fw-medium"
+                                    [ngClass]="{ activeLeftNavigation: selectedValue == 'vehicleIssueEntry' }">Vehicle
+                                    Issue Entry</a>
+                            </li>
+                        </ul>
+                    </li>
+                </ul>
+                <div class="storage-status">
+                    <span class="gray-color d-block fw-semibold">Storage Status</span>
+                    <mat-progress-bar mode="determinate"
+                        matTooltip="{{percentageOfTotalFileUploadSize | number:'1.2-2'}} %"
+                        value="{{percentageOfTotalFileUploadSize}}"></mat-progress-bar>
+                    <span class="muted-color d-block">{{totalFileUploadSize}}
+                        ({{percentageOfTotalFileUploadSize | number:'1.2-2'}}%)
+                        Used of {{totalUploadSize}} GB</span>
+                </div>
+            </mat-card-content>
+        </mat-card>
+    </div>
+    <div class="col-lg-9 col-md-9 col-sm-12">
+        <mat-card class="mb-25 tagus-card">
+            <mat-card-header>
+                <div class="d-flex align-items-center flex-column w-100">
+                    <div class="d-flex align-items-center row w-100" style="margin-top: 10px;">
+                        <h3 *ngIf="searchValue"> {{searchValue}} - Search Results in {{selectedSearchValue}} </h3>
+                        <div class="d-flex align-items-center row" style="margin-bottom: 20px;padding: 3px;">
+                            <div fxLayoutGap="25px" class="w-100 d-flex align-items-start flex-wrap">
+                                <form class="search-box position-relative" style="margin-left: 10px !important;">
+                                    <input type="text" class="input-search d-block" placeholder="Search here.."
+                                        name="searchGridValue" [(ngModel)]="searchGridValue"
+                                        (ngModelChange)="filterFileManager(selectedValue)" />
+                                    <button type="submit"><i class="ri-search-line"></i></button>
+                                </form>
+                            </div>
+                        </div>
+                        <div class="row tagus-form-group w-100">
+                            <div class="col-lg-4 col-md-4 col-sm-12">
+                                <div class="tagus-form-group without-icon relative">
+                                    <mat-form-field appearance="fill">
+                                        <input [value]="selectedDateRange.startDate +' - '+ selectedDateRange.endDate"
+                                            class="report-date" matInput />
+                                    </mat-form-field>
+                                    <input
+                                        (click)="$event.preventDefault(); $event.stopPropagation(); toggleDateSelector()"
+                                        placeholder="select Date" type="text" ngxDaterangepickerMd id="dateSelector"
+                                        formControlName="selectedDateRange" [customRangeDirection]="true"
+                                        [showWeekNumbers]="true" [showCustomRangeLabel]="true" [linkedCalendars]="true"
+                                        [ranges]="ranges" applyLabel="Apply" [alwaysShowCalendars]="true"
+                                        [locale]="{ applyLabel: 'ok', format: 'DD/MM/YYYY' }"
+                                        (datesUpdated)="datesUpdated($event)"
+                                        class="form-control rangeDateInput datepickerInput" />
+                                </div>
+                            </div>
+                            <ng-container *ngIf="activeFilters != undefined">
+                                <div class="col-lg-2 col-md-2 col-sm-12" *ngIf="activeFilters.length > 0">
+                                    <a mat-flat-button class="default-btn tagus small"
+                                        [matMenuTriggerFor]="columns_menu">
+                                        <i class="ri-equalizer-line"></i> Filters
+                                    </a>
+                                    <mat-menu #columns_menu="matMenu" class="column-selection"
+                                        (click)="$event.preventDefault(); $event.stopPropagation()">
+                                        <div class="m10" *ngIf="activeFilters.length > 0">
+                                            <div (click)="$event.stopPropagation()" class="my-5">Selected Filter:</div>
+                                            <div class="tagus-form-group">
+                                                <mat-radio-group aria-label="Select an option"
+                                                    (click)="$event.stopPropagation()" (change)="changeFilter($event)"
+                                                    [value]="selectedFilter">
+                                                    <mat-radio-button id="radio_1" value="or">Or
+                                                    </mat-radio-button>
+                                                    <mat-radio-button id="radio_2" value="and">And
+                                                    </mat-radio-button>
+                                                </mat-radio-group>
+                                            </div>
+                                        </div>
+                                    </mat-menu>
+                                </div>
+                            </ng-container>
+                            <div class="col-lg-4 col-md-4 col-sm-12">
+                                <button class="margin-button" matTooltip="Column Filter" mat-fab
+                                    (click)="toggleColumnFiltering()"
+                                    [color]="this.columnFilteringEnabled ? 'primary' : 'default'">
+                                    <mat-icon>filter_list</mat-icon>
+                                </button>
+                                <button class="margin-button" matTooltip="Full Screen" mat-fab
+                                    (click)="fileManagerFullScreen(fullScreenTemplate)">
+                                    <mat-icon>fullscreen</mat-icon>
+                                </button>
+                                <ng-container *ngIf="selectedRows.length > 0">
+                                    <button class="margin-button" matTooltip="Share" mat-fab
+                                        (click)="openMultipleShareDialog(shareTemplate, selectedRows)">
+                                        <mat-icon>share</mat-icon>
+                                    </button>
+                                    <button class="margin-button" matTooltip="Download" mat-fab (click)="downloadAll()">
+                                        <mat-icon>cloud_download</mat-icon>
+                                    </button>
+                                    <button class="margin-button" matTooltip="Delete" mat-fab (click)="deleteAll()">
+                                        <mat-icon>delete</mat-icon>
+                                    </button>
+                                </ng-container>
+                            </div>
+                        </div>
+                        <div class="row tagus-form-group w-100">
+                            <ng-container *ngIf="activeFilters != undefined">
+                                <div class="d-flex align-items-center w-100" *ngIf="activeFilters.length > 0">
+                                    <mat-chip-listbox>
+                                        <button mat-fab extended (click)="resetFilters()">
+                                            <mat-icon>clear_all</mat-icon>
+                                            Clear Filters
+                                        </button>
+                                        <ng-container *ngFor="let filter of activeFilters">
+                                            <ng-container *ngFor="let value of filter.values">
+                                                <mat-chip (removed)="removeFilter(filter.column, value)">
+                                                    {{ filter.column }}: {{ value }}
+                                                    <mat-icon matChipRemove>cancel</mat-icon>
+                                                </mat-chip>
+                                            </ng-container>
+                                        </ng-container>
+                                    </mat-chip-listbox>
+                                </div>
+                            </ng-container>
+                        </div>
+                    </div>
+                </div>
+            </mat-card-header>
+            <mat-card-content>
+                <div class="recent-files-table table-responsive">
+                    <table mat-table #dataTable [dataSource]="dataSource" matSort>
+                        <!-- Data Columns -->
+                        <ng-container *ngFor="let column of columnConfigs" [matColumnDef]="column.columnDef">
+                            <th mat-header-cell cdkDrag *matHeaderCellDef mat-sort-header [disabled]="!column.sortable">
+                                <div class="header-cell-container">
+                                    <ng-container *ngIf="columnFilteringEnabled && column.filterable">
+                                        <div class="filter-container d-flex flex-column">
+                                            {{ column.header }}
+                                            <input id="filterInput_{{ column.columnDef }}" class="filter-input" matInput
+                                                (click)="$event.stopPropagation()"
+                                                (keyup)="applyFilterOnEnter($event, column.columnDef)"
+                                                (keydown.enter)="$event.stopPropagation()" placeholder="Filter" />
+                                        </div>
+                                    </ng-container>
+                                    <ng-container *ngIf="!columnFilteringEnabled || !column.filterable">
+                                        {{ column.header }}
+                                    </ng-container>
+                                </div>
+                            </th>
+                            <td mat-cell *matCellDef="let element" matTooltip="{{column.cell(element)}}">{{
+                                column.cell(element) }}</td>
+                        </ng-container>
+
+                        <ng-container matColumnDef="select">
+                            <th mat-header-cell *matHeaderCellDef>
+                                <mat-checkbox (change)="masterToggle()" [checked]="isAllSelected()"
+                                    [indeterminate]="selectedRows.length > 0 && !isAllSelected()"
+                                    [aria-label]="checkboxLabel()">
+                                </mat-checkbox>
+                            </th>
+                            <td mat-cell *matCellDef="let row">
+                                <mat-checkbox (click)="$event.stopPropagation()" (change)="toggleRow(row)"
+                                    [checked]="isSelected(row)" [aria-label]="checkboxLabel(row)">
+                                </mat-checkbox>
+                            </td>
+                        </ng-container>
+
+                        <ng-container matColumnDef="name">
+                            <th mat-header-cell *matHeaderCellDef aria-label="row name">
+                                <div class="header-cell-container">
+                                    <ng-container *ngIf="columnFilteringEnabled">
+                                        <div class="filter-container d-flex flex-column">
+                                            File Name
+                                            <input id="filterInput_name" class="filter-input" matInput
+                                                (click)="$event.stopPropagation()"
+                                                (keyup)="applyFilterOnEnter($event, 'name')"
+                                                (keydown.enter)="$event.stopPropagation()" placeholder="Filter" />
+                                        </div>
+                                    </ng-container>
+                                    <ng-container *ngIf="!columnFilteringEnabled">
+                                        File Name
+                                    </ng-container>
+                                </div>
+                            </th>
+                            <td mat-cell *matCellDef="let element" style="padding: 15px 2px;">
+                                <div class="name-info d-flex align-items-center">
+                                    <img src="{{ getFileIcon(element) }}" alt="folder" class="list-img" />
+                                    <span *ngIf="!element.isEdit"
+                                        matTooltip="{{element.displayName}}">{{element.displayName}}</span>
+                                    <ng-container *ngIf="element && element.isEdit">
+                                        <mat-form-field style="width: 170px;">
+                                            <input matInput #fileInput value="{{ getFileName(element) }}" />
+                                        </mat-form-field>
+                                        <span class="file-icon cursor-pointer" matTooltip="Save">
+                                            <i (click)="saveFileName(element, fileInput.value)"
+                                                class="ri-check-fill"></i>
+                                        </span>
+                                    </ng-container>
+                                </div>
+                            </td>
+                        </ng-container>
+
+                        <!-- Action Column -->
+                        <ng-container matColumnDef="action" stickyEnd>
+                            <th mat-header-cell *matHeaderCellDef aria-label="row actions">
+                                Actions
+                            </th>
+                            <td mat-cell *matCellDef="let element">
+                                <button type="button" mat-button
+                                    class="position-relative dot-btn p-0 bg-transparent border-none"
+                                    [matMenuTriggerFor]="actionMenu">
+                                    <i class="ri-more-fill"></i>
+                                </button>
+                                <mat-menu #actionMenu="matMenu" class="dotMenu two monthMenu" xPosition="before">
+                                    <a mat-menu-item type="button" (click)="openShareDialog(shareTemplate, element)"
+                                        class="bg-transparent border-none position-relative">
+                                        <i class="ri-share-line"></i> Share
+                                    </a>
+                                    <a mat-menu-item type="button"
+                                        (click)="openShareLinkDialog(shareLinkTemplate, element)"
+                                        class="bg-transparent border-none position-relative">
+                                        <i class="ri-link"></i> Get Sharable Link
+                                    </a>
+                                    <a href="{{ element.url }}" target="_blank" mat-menu-item type="button"
+                                        class="bg-transparent border-none position-relative">
+                                        <i class="ri-eye-line"></i> View
+                                    </a>
+                                    <a mat-menu-item type="button" (click)="editFileName(element)"
+                                        class="bg-transparent border-none position-relative">
+                                        <i class="ri-edit-line"></i> Rename
+                                    </a>
+                                    <a mat-menu-item type="button" (click)="downloadFile(element)"
+                                        class="bg-transparent border-none position-relative">
+                                        <i class="ri-download-cloud-line"></i> Download
+                                    </a>
+                                </mat-menu>
+                            </td>
+                        </ng-container>
+                        <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+                        <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+                    </table>
+                    <mat-paginator [pageSizeOptions]="getPageSizeOptions()" showFirstLastButtons>
+                    </mat-paginator>
+                </div>
+            </mat-card-content>
+        </mat-card>
+    </div>
+</div>
+
+
+<ng-template #shareTemplate let-data>
+    <h1 mat-dialog-title class="dialog-header">
+        <span>Share File To User</span>
+        <button mat-icon-button mat-dialog-close style="float: right;">
+            <mat-icon>close</mat-icon>
+        </button>
+    </h1>
+    <div mat-dialog-content>
+        <ul class="mb-0">
+            <li class="position-relative pointer" style="margin-bottom: 15px;" *ngFor="let file of data">
+                <a class="fw-medium">{{file.displayName}}</a>
+            </li>
+        </ul>
+        <mat-form-field class="full-width-100">
+            <mat-label>Users</mat-label>
+            <mat-select placeholder="Select Users" [multiple]="true" [(ngModel)]="selectedEmployees"
+                (selectionChange)="filterEmployee($event.value)">
+                <mat-option *ngFor="let element of allDisplayEmployees" [value]="element.id">
+                    <table>
+                        <tr>
+                            <td>
+                                <span class="d-flex align-items-center product-info gray-color">
+                                    <ng-container>
+                                        <img class="logo-pic"
+                                            src="{{element.profileImg ? element.profileImg : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'}}"
+                                            alt="emp" />
+                                        <span class="title-emp"> {{ element.name }} </span>
+                                    </ng-container>
+                                </span>
+                            </td>
+                        </tr>
+                    </table>
+                </mat-option>
+            </mat-select>
+        </mat-form-field>
+    </div>
+    <div mat-dialog-actions style="float: right;">
+        <button mat-flat-button class="gray small" mat-dialog-close>
+            <mat-icon>close</mat-icon> Close
+        </button>
+        <button mat-flat-button class="default-btn tagus small" *ngIf="selectedEmployees.length > 0"
+            (click)="shareFilesToUser(data)">
+            <mat-icon>done</mat-icon> Share File
+        </button>
+    </div>
+</ng-template>
+
+<ng-template #shareLinkTemplate let-data>
+    <h1 mat-dialog-title class="dialog-header">
+        <span>Get Sharable Link</span>
+        <button mat-icon-button mat-dialog-close style="float: right;">
+            <mat-icon>close</mat-icon>
+        </button>
+    </h1>
+    <div mat-dialog-content>
+        <mat-form-field class="full-width">
+            <mat-label>File URL</mat-label>
+            <input matInput value="{{data.url}}" disabled>
+        </mat-form-field>
+        <button mat-icon-button matSuffix (click)="copyToClipBoard(data.url)">
+            <mat-icon>content_copy</mat-icon>
+        </button>
+    </div>
+    <div mat-dialog-actions style="float: right;">
+        <button mat-flat-button class="gray small" mat-dialog-close>
+            <mat-icon>close</mat-icon> Close
+        </button>
+    </div>
+</ng-template>
+
+<ng-template #fullScreenTemplate>
+    <h1 mat-dialog-title class="dialog-header">
+        <button mat-icon-button mat-dialog-close style="float: right;">
+            <mat-icon>close</mat-icon>
+        </button>
+    </h1>
+    <div class="content">
+        <div class="breadcrumb-card mb-25 d-md-flex align-items-center justify-content-space-between">
+            <h5 class="mb-0">File Manager</h5>
+            <ol class="breadcrumb mb-0 ps-0">
+                <li (click)="changeSelectedValue('myDrive')" class="breadcrumb-item pointer">My Drive</li>
+                <li (click)="changeSelectedValue('document')" class="breadcrumb-item fw-semibold pointer"
+                    *ngIf="selectedValue == 'document' || selectedValue == 'documentRenewalForm'">Document</li>
+                <li (click)="changeSelectedValue('documentRenewalForm')" class="breadcrumb-item fw-semibold pointer"
+                    *ngIf="selectedValue == 'documentRenewalForm'">Renewal Form</li>
+                <li (click)="changeSelectedValue('maintenance')" class="breadcrumb-item fw-semibold pointer"
+                    *ngIf="selectedValue == 'maintenance' || selectedValue == 'vehicleIssueEntry'">Maintenance</li>
+                <li (click)="changeSelectedValue('vehicleIssueEntry')" class="breadcrumb-item fw-semibold pointer"
+                    *ngIf="selectedValue == 'vehicleIssueEntry'">Vehicle Issue Entry
+                </li>
+            </ol>
+        </div>
+
+        <div class="row">
+            <div class="col-lg-3 col-md-3 col-sm-12">
+                <mat-card class="mb-25 file-manager-box tagus-card">
+                    <mat-card-header>
+                        <h5 class="mb-0 pointer" (click)="changeSelectedValue('myDrive')">My Drive</h5>
+                    </mat-card-header>
+                    <mat-card-content>
+                        <form class="search-box position-relative">
+                            <input type="text" class="input-search d-block" placeholder="Search here.."
+                                name="searchValue" [(ngModel)]="searchValue" (ngModelChange)="handleSearch()" />
+                            <button type="submit"><i class="ri-search-line"></i></button>
+                        </form>
+                        <ul class="file-manager-sidebar ps-0 mb-0">
+                            <li>
+                                <a class="fw-semibold position-relative pointer"
+                                    (click)="changeSelectedValue('document')">
+                                    <i class="ri-file-text-line"></i> <span
+                                        [ngClass]="{ activeLeftNavigation: selectedValue == 'document' }">Document</span>
+                                </a>
+                                <ul class="mb-0">
+                                    <li class="position-relative pointer"
+                                        (click)="changeSelectedValue('documentRenewalForm')">
+                                        <a class="fw-medium"
+                                            [ngClass]="{ activeLeftNavigation: selectedValue == 'documentRenewalForm' }">Renewal
+                                            Form</a>
+                                    </li>
+                                </ul>
+                            </li>
+                            <li>
+                                <a class="fw-semibold position-relative pointer"
+                                    (click)="changeSelectedValue('maintenance')">
+                                    <i class="flaticon-iteration"></i> <span
+                                        [ngClass]="{ activeLeftNavigation: selectedValue == 'maintenance' }">Maintenance</span>
+                                </a>
+                                <ul class="mb-0">
+                                    <li class="position-relative pointer"
+                                        (click)="changeSelectedValue('vehicleIssueEntry')">
+                                        <a class="fw-medium"
+                                            [ngClass]="{ activeLeftNavigation: selectedValue == 'vehicleIssueEntry' }">Vehicle
+                                            Issue Entry</a>
+                                    </li>
+                                </ul>
+                            </li>
+                        </ul>
+                        <div class="storage-status">
+                            <span class="gray-color d-block fw-semibold">Storage Status</span>
+                            <mat-progress-bar mode="determinate"
+                                matTooltip="{{percentageOfTotalFileUploadSize | number:'1.2-2'}} %"
+                                value="{{percentageOfTotalFileUploadSize}}"></mat-progress-bar>
+                            <span class="muted-color d-block">{{totalFileUploadSize}}
+                                ({{percentageOfTotalFileUploadSize | number:'1.2-2'}}%)
+                                Used of {{totalUploadSize}} GB</span>
+                        </div>
+                    </mat-card-content>
+                </mat-card>
+            </div>
+            <div class="col-lg-9 col-md-9 col-sm-12">
+                <mat-card class="mb-25 tagus-card">
+                    <mat-card-header>
+                        <div class="d-flex align-items-center flex-column w-100">
+                            <div class="d-flex align-items-center row w-100" style="margin-top: 10px;">
+                                <h3 *ngIf="searchValue"> {{searchValue}} - Search Results in {{selectedSearchValue}}
+                                </h3>
+                                <div class="d-flex align-items-center row" style="margin-bottom: 20px;padding: 3px;">
+                                    <div fxLayoutGap="25px" class="w-100 d-flex align-items-start flex-wrap">
+                                        <form class="search-box position-relative"
+                                            style="margin-left: 10px !important;">
+                                            <input type="text" class="input-search d-block" placeholder="Search here.."
+                                                name="searchGridValue" [(ngModel)]="searchGridValue"
+                                                (ngModelChange)="filterFileManager(selectedValue)" />
+                                            <button type="submit"><i class="ri-search-line"></i></button>
+                                        </form>
+                                    </div>
+                                </div>
+                                <div class="row tagus-form-group w-100">
+                                    <div class="col-lg-4 col-md-4 col-sm-12">
+                                        <div class="tagus-form-group without-icon relative">
+                                            <mat-form-field appearance="fill">
+                                                <input
+                                                    [value]="selectedDateRange.startDate +' - '+ selectedDateRange.endDate"
+                                                    class="report-date" matInput />
+                                            </mat-form-field>
+                                            <input
+                                                (click)="$event.preventDefault(); $event.stopPropagation(); toggleDateSelector()"
+                                                placeholder="select Date" type="text" ngxDaterangepickerMd
+                                                id="dateSelector" formControlName="selectedDateRange"
+                                                [customRangeDirection]="true" [showWeekNumbers]="true"
+                                                [showCustomRangeLabel]="true" [linkedCalendars]="true" [ranges]="ranges"
+                                                applyLabel="Apply" [alwaysShowCalendars]="true"
+                                                [locale]="{ applyLabel: 'ok', format: 'DD/MM/YYYY' }"
+                                                (datesUpdated)="datesUpdated($event)"
+                                                class="form-control rangeDateInput datepickerInput" />
+                                        </div>
+                                    </div>
+                                    <ng-container *ngIf="activeFilters != undefined">
+                                        <div class="col-lg-2 col-md-2 col-sm-12" *ngIf="activeFilters.length > 0">
+                                            <a mat-flat-button class="default-btn tagus small"
+                                                [matMenuTriggerFor]="columns_menu">
+                                                <i class="ri-equalizer-line"></i> Filters
+                                            </a>
+                                            <mat-menu #columns_menu="matMenu" class="column-selection"
+                                                (click)="$event.preventDefault(); $event.stopPropagation()">
+                                                <div class="m10" *ngIf="activeFilters.length > 0">
+                                                    <div (click)="$event.stopPropagation()" class="my-5">Selected
+                                                        Filter:</div>
+                                                    <div class="tagus-form-group">
+                                                        <mat-radio-group aria-label="Select an option"
+                                                            (click)="$event.stopPropagation()"
+                                                            (change)="changeFilter($event)" [value]="selectedFilter">
+                                                            <mat-radio-button id="radio_1" value="or">Or
+                                                            </mat-radio-button>
+                                                            <mat-radio-button id="radio_2" value="and">And
+                                                            </mat-radio-button>
+                                                        </mat-radio-group>
+                                                    </div>
+                                                </div>
+                                            </mat-menu>
+                                        </div>
+                                    </ng-container>
+                                    <div class="col-lg-4 col-md-4 col-sm-12">
+                                        <button class="margin-button" matTooltip="Column Filter" mat-fab
+                                            (click)="toggleColumnFiltering()"
+                                            [color]="this.columnFilteringEnabled ? 'primary' : 'default'">
+                                            <mat-icon>filter_list</mat-icon>
+                                        </button>
+                                        <!-- <button class="margin-button" matTooltip="Full Screen" mat-fab
+                                            (click)="fileManagerFullScreen(fullScreenTemplate)">
+                                            <mat-icon>fullscreen</mat-icon>
+                                        </button> -->
+                                        <ng-container *ngIf="selectedRows.length > 0">
+                                            <button class="margin-button" matTooltip="Share" mat-fab
+                                                (click)="openMultipleShareDialog(shareTemplate, selectedRows)">
+                                                <mat-icon>share</mat-icon>
+                                            </button>
+                                            <button class="margin-button" matTooltip="Download" mat-fab
+                                                (click)="downloadAll()">
+                                                <mat-icon>cloud_download</mat-icon>
+                                            </button>
+                                            <button class="margin-button" matTooltip="Delete" mat-fab
+                                                (click)="deleteAll()">
+                                                <mat-icon>delete</mat-icon>
+                                            </button>
+                                        </ng-container>
+                                    </div>
+                                </div>
+                                <div class="row tagus-form-group w-100">
+                                    <ng-container *ngIf="activeFilters != undefined">
+                                        <div class="d-flex align-items-center w-100" *ngIf="activeFilters.length > 0">
+                                            <mat-chip-listbox>
+                                                <button mat-fab extended (click)="resetFilters()">
+                                                    <mat-icon>clear_all</mat-icon>
+                                                    Clear Filters
+                                                </button>
+                                                <ng-container *ngFor="let filter of activeFilters">
+                                                    <ng-container *ngFor="let value of filter.values">
+                                                        <mat-chip (removed)="removeFilter(filter.column, value)">
+                                                            {{ filter.column }}: {{ value }}
+                                                            <mat-icon matChipRemove>cancel</mat-icon>
+                                                        </mat-chip>
+                                                    </ng-container>
+                                                </ng-container>
+                                            </mat-chip-listbox>
+                                        </div>
+                                    </ng-container>
+                                </div>
+                            </div>
+                        </div>
+                    </mat-card-header>
+                    <mat-card-content>
+                        <div class="recent-files-table table-responsive">
+                            <table mat-table #dataTable [dataSource]="dataSource" matSort>
+                                <!-- Data Columns -->
+                                <ng-container *ngFor="let column of columnConfigs" [matColumnDef]="column.columnDef">
+                                    <th mat-header-cell cdkDrag *matHeaderCellDef mat-sort-header
+                                        [disabled]="!column.sortable">
+                                        <div class="header-cell-container">
+                                            <ng-container *ngIf="columnFilteringEnabled && column.filterable">
+                                                <div class="filter-container d-flex flex-column">
+                                                    {{ column.header }}
+                                                    <input id="filterInput_{{ column.columnDef }}" class="filter-input"
+                                                        matInput (click)="$event.stopPropagation()"
+                                                        (keyup)="applyFilterOnEnter($event, column.columnDef)"
+                                                        (keydown.enter)="$event.stopPropagation()"
+                                                        placeholder="Filter" />
+                                                </div>
+                                            </ng-container>
+                                            <ng-container *ngIf="!columnFilteringEnabled || !column.filterable">
+                                                {{ column.header }}
+                                            </ng-container>
+                                        </div>
+                                    </th>
+                                    <td mat-cell *matCellDef="let element" matTooltip="{{column.cell(element)}}">{{
+                                        column.cell(element) }}</td>
+                                </ng-container>
+
+                                <ng-container matColumnDef="select">
+                                    <th mat-header-cell *matHeaderCellDef>
+                                        <mat-checkbox (change)="masterToggle()" [checked]="isAllSelected()"
+                                            [indeterminate]="selectedRows.length > 0 && !isAllSelected()"
+                                            [aria-label]="checkboxLabel()">
+                                        </mat-checkbox>
+                                    </th>
+                                    <td mat-cell *matCellDef="let row">
+                                        <mat-checkbox (click)="$event.stopPropagation()" (change)="toggleRow(row)"
+                                            [checked]="isSelected(row)" [aria-label]="checkboxLabel(row)">
+                                        </mat-checkbox>
+                                    </td>
+                                </ng-container>
+
+                                <ng-container matColumnDef="name">
+                                    <th mat-header-cell *matHeaderCellDef aria-label="row name">
+                                        <div class="header-cell-container">
+                                            <ng-container *ngIf="columnFilteringEnabled">
+                                                <div class="filter-container d-flex flex-column">
+                                                    File Name
+                                                    <input id="filterInput_name" class="filter-input" matInput
+                                                        (click)="$event.stopPropagation()"
+                                                        (keyup)="applyFilterOnEnter($event, 'name')"
+                                                        (keydown.enter)="$event.stopPropagation()"
+                                                        placeholder="Filter" />
+                                                </div>
+                                            </ng-container>
+                                            <ng-container *ngIf="!columnFilteringEnabled">
+                                                File Name
+                                            </ng-container>
+                                        </div>
+                                    </th>
+                                    <td mat-cell *matCellDef="let element" style="padding: 15px 2px;">
+                                        <div class="name-info d-flex align-items-center">
+                                            <img src="{{ getFileIcon(element) }}" alt="folder" class="list-img" />
+                                            <span *ngIf="!element.isEdit"
+                                                matTooltip="{{element.displayName}}">{{element.displayName}}</span>
+                                            <ng-container *ngIf="element && element.isEdit">
+                                                <mat-form-field style="width: 170px;">
+                                                    <input matInput #fileInput value="{{ getFileName(element) }}" />
+                                                </mat-form-field>
+                                                <span class="file-icon cursor-pointer" matTooltip="Save">
+                                                    <i (click)="saveFileName(element, fileInput.value)"
+                                                        class="ri-check-fill"></i>
+                                                </span>
+                                            </ng-container>
+                                        </div>
+                                    </td>
+                                </ng-container>
+
+                                <!-- Action Column -->
+                                <ng-container matColumnDef="action" stickyEnd>
+                                    <th mat-header-cell *matHeaderCellDef aria-label="row actions">
+                                        Actions
+                                    </th>
+                                    <td mat-cell *matCellDef="let element">
+                                        <button type="button" mat-button
+                                            class="position-relative dot-btn p-0 bg-transparent border-none"
+                                            [matMenuTriggerFor]="actionMenu">
+                                            <i class="ri-more-fill"></i>
+                                        </button>
+                                        <mat-menu #actionMenu="matMenu" class="dotMenu two monthMenu"
+                                            xPosition="before">
+                                            <a mat-menu-item type="button"
+                                                (click)="openShareDialog(shareTemplate, element)"
+                                                class="bg-transparent border-none position-relative">
+                                                <i class="ri-share-line"></i> Share
+                                            </a>
+                                            <a mat-menu-item type="button"
+                                                (click)="openShareLinkDialog(shareLinkTemplate, element)"
+                                                class="bg-transparent border-none position-relative">
+                                                <i class="ri-link"></i> Get Sharable Link
+                                            </a>
+                                            <a href="{{ element.url }}" target="_blank" mat-menu-item type="button"
+                                                class="bg-transparent border-none position-relative">
+                                                <i class="ri-eye-line"></i> View
+                                            </a>
+                                            <a mat-menu-item type="button" (click)="editFileName(element)"
+                                                class="bg-transparent border-none position-relative">
+                                                <i class="ri-edit-line"></i> Rename
+                                            </a>
+                                            <a mat-menu-item type="button" (click)="downloadFile(element)"
+                                                class="bg-transparent border-none position-relative">
+                                                <i class="ri-download-cloud-line"></i> Download
+                                            </a>
+                                        </mat-menu>
+                                    </td>
+                                </ng-container>
+                                <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+                                <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+                            </table>
+                            <mat-paginator [pageSizeOptions]="getPageSizeOptions()" showFirstLastButtons>
+                            </mat-paginator>
+                        </div>
+                    </mat-card-content>
+                </mat-card>
+            </div>
+        </div>
+    </div>
+</ng-template>

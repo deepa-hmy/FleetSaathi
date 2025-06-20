@@ -1,0 +1,36 @@
+.text-align-start {
+    text-align: start !important;
+}
+
+.font-weight-700 {
+    font-weight: 700;
+}
+
+.blue-color {
+    background-color: --heraBlueColor;
+
+    :hover {
+        background-color: --heraBlueColor;
+    }
+}
+
+.cursor-pointer {
+    cursor: pointer;
+}
+
+.font-weight-900 {
+    font-weight: 800;
+}
+
+.center-align {
+    display: flex;
+    align-items: center;
+    // justify-content: center;
+}
+
+.user-select-container {
+    display: flex; /* Enable flexbox layout */
+    align-items: center; /* Align content vertically */
+    justify-content: center; /* Align content horizontally */
+  }
+  

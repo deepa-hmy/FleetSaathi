@@ -1,0 +1,606 @@
+<div class="create-dialog-box scrollable-dialog">
+  <div class="title d-flex align-items-center justify-content-space-between" style="margin-left: 0px !important;">
+    <h4 class="mb-0"></h4>
+    <h4 class="mb-0" *ngIf="action === 'create'">
+      {{ title === 'entry' ? 'New Vehicle Fault Entry' : 'New Fault' }}
+    </h4>
+    <h4 class="mb-0" *ngIf="action === 'view'">
+      {{ title === 'entry' ? 'Vehicle Fault Entry' : 'View Fault' }}
+    </h4>
+    <h4 class="mb-0" *ngIf="action === 'edit'">
+      {{ title === 'entry' ? 'Vehicle Fault Entry' : 'Edit Fault' }}
+    </h4>
+    <button class="close-btn bg-transparent p-0 border-none mr-10" (click)="close()">
+      <i class="flaticon-close"></i>
+    </button>
+  </div>
+  <form *ngIf="!showLoader; else loader" [formGroup]="itemMasterForm" (ngSubmit)="submitForm()">
+    <div class="row">
+      <div class="row d-flex justify-content-end mb-100">
+        <div class="col-lg-4 col-md-4 col-sm-1">
+          <!-- <div class="row"> -->
+          <!-- <ng-container *ngIf="
+              action !== 'view' &&
+              (selectedVehicle === undefined || selectedVehicle === 'undefined')
+            ">
+            <div class="col-lg-12 col-md-12 col-sm-12">
+              <div class="form-field-wrap">
+                <label class="employe-label" for="">Search Vehicle<span class="text-red">*</span></label>
+                <div class="input-control">
+                  <i><span class="material-symbols-outlined">search</span></i>
+                  <input (keyup)="applyFilter($event, 'filterValue1')" #filterValue1 #firstInput
+                    (focus)="onInputFocus('filterValue1')" (blur)="onInputBlur('filterValue1')"
+                    placeholder="Search vehicle" />
+                </div>
+              </div>
+            </div>
+          </ng-container> -->
+
+          <!-- <div class="col-lg-12 col-md-12 col-sm-12">
+            <mat-card class="mb-25 tagus-card" *ngIf="
+                tempVehicleList &&
+                tempVehicleList.length &&
+                action !== 'view' &&
+                (selectedVehicle === undefined ||
+                  selectedVehicle === 'undefined')
+              ">
+              <mat-card-content>
+                <div class="best-selling-products-table table-responsive">
+                  <table class="table">
+                    <tbody>
+                      <tr *ngFor="let element of tempVehicleList" class="clickable">
+                        <td class="gray-color" (click)="selectVehicle(element)">
+                          <a class="d-flex align-items-center main-color product-info">
+                            <img src="{{
+                                element.vehicleImg
+                                  ? element.vehicleImg
+                                  : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'
+                              }}" alt="vehicle" />
+                            <div class="title">
+                              <span>{{ element.numberPlate }}</span>
+                              {{ element.yearOfManufacture }} -
+                              {{ element.make }} - {{ element.model }}
+                            </div>
+                          </a>
+                        </td>
+                        <td (click)="selectVehicle(element)">Sudan</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </mat-card-content>
+            </mat-card>
+            <mat-card class="mb-25 tagus-card" *ngIf="
+                selectedVehicle !== undefined && selectedVehicle !== 'undefined'
+              " style="border: 1px solid #b1b5c3 !important; background-color: white !important;">
+              <mat-card-content>
+                <div class="best-selling-products-table table-responsive">
+                  <table class="table" style="margin-bottom: 0px;">
+                    <tbody>
+                      <tr class="">
+                        <td class="gray-color no-top-border">
+                          <div class="d-flex align-items-center main-color product-info img-icon">
+                            <div class="image">
+                              <img src="{{
+                                selectedVehicle.vehicleImg
+                                  ? selectedVehicle.vehicleImg
+                                  : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'
+                              }}" alt="product" style="margin-left: 0px;" />
+                            </div>
+                            <div class="title option-list"
+                              style="background-color: white !important;padding: 4px;margin-left: 4px;margin-right: auto;">
+                              <span style="font-size: 18px !important;">{{ selectedVehicle.numberPlate }}</span>
+                              <p class="text-size">
+                                {{ selectedVehicle.yearOfManufacture }} -
+                                {{ selectedVehicle.make }} -
+                                {{ selectedVehicle.model }}
+                              </p>
+                            </div>
+                            <div class="action-icons" *ngIf="action !== 'view'"
+                              style="margin-top: -30px; font-size: x-large;">
+                              <mat-icon class="close-icon" (click)="deSelectVehicle(selectedVehicle)">cancel</mat-icon>
+                            </div>
+                          </div>
+                        </td>
+                      </tr></tbody>
+                  </table>
+                </div>
+              </mat-card-content>
+            </mat-card>
+          </div> -->
+
+          <!-- [tempVehicleList]="tempVehicleList" -->
+
+          <app-vehicle-card [action]="action" [selectedVehicle]="selectedVehicle"
+            (vehicleSelected)="selectVehicle($event)" (vehicleDeselected)="deSelectVehicle($event)"
+            (filterApplied)="onFilterApplied($event)" (inputFocus)="onInputFocus($event)"
+            (inputBlur)="onInputBlur($event)">
+          </app-vehicle-card>
+
+
+          <!-- </div> -->
+        </div>
+        <!-- <tr class="">
+    <td class="gray-color no-top-border">
+    <a class="d-flex align-items-center main-color product-info img-icon">
+      <img src="{{
+          selectedVehicle.vehicleImg
+            ? selectedVehicle.vehicleImg
+            : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'
+        }}" alt="product" style="margin-left: 0px;"/>
+      <div class="title option-list" style="background-color: white !important;padding: 4px;margin-left: 4px;">
+        <span style="font-size: 20px !important;">{{ selectedVehicle.numberPlate }}</span>
+        <p class="text-size">
+          {{ selectedVehicle.yearOfManufacture }} -
+          {{ selectedVehicle.make }} -
+          {{ selectedVehicle.model }}
+        </p>
+      </div>
+    </a>
+    </td>
+    <td class="no-top-border">
+    <div class="action-icons" *ngIf="action !== 'view'"
+      style="margin-top: -30px; font-size: x-large;">
+      <i class="ri-close-circle-line" (click)="deSelectVehicle(selectedVehicle)"></i>
+    </div>
+    </td>
+    </tr> -->
+        <div class="col-lg-4 col-md-4 col-sm-1">
+          <div class="refrence-group text-center">
+            <label class="employe-label mx-2" for="">Reference Number :- </label>
+            <!-- <div class="refrenceId"> -->
+            <!-- <input class="border-none bolder fs-5 outline-none" type="text" formControlName="refId"
+              placeholder="------"> -->
+            <i class="bolder fst-italic text-center">
+              {{
+              itemMasterForm.controls['refId'].value
+              ? itemMasterForm.controls['refId'].value
+              : '-'
+              }}
+            </i>
+            <!-- </div> -->
+          </div>
+        </div>
+
+
+      </div>
+      <div class="row">
+
+        <div class="col-lg-4 col-md-4 col-sm-1">
+          <!-- <div class="form-field-wrap">
+            <label class="employe-label" for="">Reported By <span class="text-red">*</span></label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">interactive_space</span></i>
+              <mat-select placeholder="Select issue reported by" formControlName="reportedBy" required
+                (closed)="onDropdownClosed()">
+                <mat-option *ngFor="let element of tempEmpList" [value]="element.id">
+                  <table>
+                    <tr>
+                      <td>
+                        <span class="d-flex align-items-center product-info gray-color">
+                          <ng-container>
+                            <img class="logo-pic" src="{{
+                                element.profileImg
+                                  ? element.profileImg
+                                  : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'
+                              }}" alt="emp" />
+                            <span class="title-emp"> {{ element.name }} </span>
+                            <span class="emp-color">
+                              ({{
+                              element.type === 'employee'
+                              ? 'Employee'
+                              : 'Driver'
+                              }})
+                            </span>
+                          </ng-container>
+                        </span>
+                      </td>
+                    </tr>
+                  </table>
+                </mat-option>
+              </mat-select>
+            </div>
+            <div *ngIf="
+                itemMasterForm.controls['reportedBy'].hasError('required') &&
+                itemMasterForm.controls['reportedBy'].touched
+              ">
+              <span class="text-red">Reported By is Required</span>
+            </div>
+          </div> -->
+
+
+          <div class="form-field-wrap">
+            <label class="employe-label">Reported By <span class="text-red">*</span></label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">interactive_space</span></i>
+              <input type="text" placeholder="Select issue reported by" matInput formControlName="reportedBy"
+                [matAutocomplete]="auto6" #autoInput6 />
+              <mat-autocomplete #auto6="matAutocomplete" (optionSelected)="onOptionSelected($event, 'reportedBy')">
+                <mat-option *ngFor="let element of tempEmpList" [value]="element['id']">
+                  <table>
+                    <tr>
+                      <td>
+                        <span class="d-flex align-items-center product-info gray-color">
+                          <ng-container>
+                            <img class="logo-pic" src="{{
+                                element.profileImg
+                                  ? element.profileImg
+                                  : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'
+                              }}" alt="emp" />
+                            <span class="title-emp"> {{ element.name }} </span>
+                            <span class="emp-color">
+                              ({{
+                              element.type === 'employee'
+                              ? 'Employee'
+                              : 'Driver'
+                              }})
+                            </span>
+                          </ng-container>
+                        </span>
+                      </td>
+                    </tr>
+                  </table>
+                </mat-option>
+              </mat-autocomplete>
+            </div>
+
+          </div>
+
+
+        </div>
+
+        <div class="col-lg-4 col-md-4 col-sm-1">
+          <div class="form-field-wrap">
+            <label class="employe-label" for="">Reference Date <span class="text-red">*</span></label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">date_range</span></i>
+              <input formControlName="refDate" [matDatepicker]="dp2" placeholder="dd/mm/yyyy" [min]="itemMasterForm.get('dateReported')?.value" [max]="today" (click)="dp2.open()" />
+              <mat-datepicker #dp2 panelClass="example-month-picker"></mat-datepicker>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-4 col-md-4 col-sm-1">
+          <div class="form-field-wrap">
+            <label class="employe-label" for="">Reported Date<span class="text-red">*</span></label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">date_range</span></i>
+              <input formControlName="dateReported" [matDatepicker]="dp3" placeholder="dd/mm/yyyy"
+                (click)="dp3.open()" [max]="today" />
+              <mat-datepicker #dp3 panelClass="example-month-picker"></mat-datepicker>
+            </div>
+          </div>
+        </div>
+        <mat-divider class="mt-10 mb-10"></mat-divider>
+
+        <div style="padding: 20px" class="col col-sm-12 col-md-12" *ngIf="
+          itemMasterForm.get('dateReported')?.value &&
+          itemMasterForm.get('reportedBy')?.value &&
+          itemMasterForm.get('refDate')?.value &&
+          selectedVehicle !== undefined &&
+          selectedVehicle !== 'undefined'
+        ">
+
+
+          <div class="col col-sm-12 col-md-12 d-flex justify-content-space-between" style="padding-bottom: 20px"
+            *ngIf="action !== 'view'">
+            <h3>Fault List</h3>
+            <button type="button" class="gray" style="background-color: #757fef !important; color:white;"
+              (click)="addNewEntry()">
+              <i class="ri-add-line"></i> Add New Entry
+            </button>
+          </div>
+        </div>
+        <div *ngIf="entryList && entryList.length > 0">
+          <table mat-table [dataSource]="entryList" matSort cdkDropList cdkDropListOrientation="horizontal"
+            (cdkDropListDropped)="drop($event)">
+            <!-- Category -->
+            <ng-container matColumnDef="category">
+              <th mat-header-cell *matHeaderCellDef class="table-width">
+                {{ columnConfigs2[0].header }}
+              </th>
+              <td mat-cell *matCellDef="let element" class="table-width">
+                {{ element?.issueType ? getCategoryName(element) : '-' }}
+              </td>
+              <td mat-footer-cell *matFooterCellDef></td>
+            </ng-container>
+
+            <!-- Fault -->
+            <ng-container matColumnDef="fault">
+              <th mat-header-cell *matHeaderCellDef class="table-width">
+                {{ columnConfigs2[1].header }}
+              </th>
+              <td mat-cell *matCellDef="let element" class="table-width">
+                {{ element?.faultType ? getFaultName(element) : '-' }}
+              </td>
+              <td mat-footer-cell *matFooterCellDef></td>
+            </ng-container>
+
+            <!-- Priority Level -->
+            <ng-container matColumnDef="priorityLevel">
+              <th mat-header-cell *matHeaderCellDef class="table-width">
+                {{ columnConfigs2[2].header }}
+              </th>
+              <td mat-cell *matCellDef="let element" class="badge table-width"
+                [ngClass]="getBadgeColor(element?.priorityLevel)">
+                {{ element?.priorityLevel ? element?.priorityLevel : '-' }}
+              </td>
+              <td mat-footer-cell *matFooterCellDef></td>
+            </ng-container>
+
+            <!-- Description -->
+            <ng-container matColumnDef="description">
+              <th mat-header-cell *matHeaderCellDef class="table-width">
+                {{ columnConfigs2[3].header }}
+              </th>
+              <td mat-cell *matCellDef="let element" class="table-width">
+                {{ element?.issueDescription ? truncateDescription(element?.issueDescription) : '-' }}
+              </td>
+              <!-- <td mat-cell *matCellDef="let element" class="table-width">
+              {{ element?.issueDescription ? element?.issueDescription : '-' }}
+            </td> -->
+              <td mat-footer-cell *matFooterCellDef></td>
+            </ng-container>
+
+            <!-- Action Column -->
+            <ng-container matColumnDef="actions">
+              <th mat-header-cell *matHeaderCellDef aria-label="row actions">
+                &nbsp;
+              </th>
+              <td mat-cell *matCellDef="let element; let i = index">
+                <div class="action-icons" *ngIf="action !== 'view'">
+                  <!-- <i class="ri-file-upload-line" (click)="triggerFileUpload()"></i> -->
+                  <i class="ri-upload-2-line" (click)="openFileUploadBYEntryList('200ms','100ms',element)"></i>
+                  <i class="ri-edit-line text-primary" (click)="editEntry(element)"></i>
+                  <i class="ri-delete-bin-line text-danger" (click)="deleteEntry(element, i)"></i>
+                </div>
+              </td>
+              <td mat-footer-cell *matFooterCellDef></td>
+            </ng-container>
+
+            <tr mat-header-row *matHeaderRowDef="displayedColumns2" class="header-sticky"></tr>
+            <tr mat-row *matRowDef="let row; columns: displayedColumns2"></tr>
+            <tr mat-footer-row *matFooterRowDef="displayedColumns2; sticky: true"></tr>
+          </table>
+        </div>
+        <!-- <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label" for=""
+            >Issue Type <span class="text-red">*</span></label
+          >
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">location_city</span></i>
+            <input
+              type="text"
+              placeholder="Select issue type"
+              class="example-input"
+              formControlName="issueType"
+              #autoInput1
+              (focus)="selectAllText('autoInput1')"
+              [matAutocomplete]="auto1"
+              required />
+            <mat-autocomplete
+              #auto1="matAutocomplete"
+              (optionSelected)="onOptionSelected($event, 'issueType')">
+              <ng-container *ngFor="let item of categoryData">
+                <mat-option [value]="item['categoryName']">{{
+                  item['categoryName']
+                }}</mat-option>
+              </ng-container>
+            </mat-autocomplete>
+          </div>
+          <div
+            *ngIf="
+              itemMasterForm.controls['issueType'].hasError('required') &&
+              itemMasterForm.controls['issueType'].touched
+            ">
+            <span class="text-red">issue Type is Required</span>
+          </div>
+          <div
+            *ngIf="
+              itemMasterForm.controls['issueType']?.hasError(
+                'invalidIssueType'
+              ) &&
+              itemMasterForm.controls['issueType'].value !==
+                itemMasterForm.controls['issueType'].value
+            ">
+            <span class="text-red"
+              >Invalid issue Type. Please choose from the options</span
+            >
+          </div>
+        </div>
+      </div> -->
+
+        <!-- <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Priority level</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">altitude</span></i>
+            <input
+              type="text"
+              placeholder="Select Priority type"
+              formControlName="priorityLevel"
+              #autoInput2
+              (focus)="selectAllText('autoInput2')"
+              [matAutocomplete]="auto2"
+              required />
+            <mat-autocomplete
+              #auto2="matAutocomplete"
+              (change)="onOptionSelectedpriority($event, 'priorityLevel')">
+              <mat-option value="High">
+                <span class="options-span">
+                  <i style="color: red"
+                    ><span class="material-symbols-outlined">stat_2</span></i
+                  >
+                  <span class="option-text"> High </span>
+                </span>
+              </mat-option>
+              <mat-option value="Medium">
+                <span class="options-span">
+                  <i style="color: orange"
+                    ><span class="material-symbols-outlined">dehaze </span></i
+                  >
+                  <span class="option-text"> Medium </span>
+                </span>
+              </mat-option>
+              <mat-option value="Low">
+                <span class="options-span">
+                  <i style="color: green"
+                    ><span class="material-symbols-outlined"
+                      >stat_minus_2
+                    </span></i
+                  >
+                  <span class="option-text"> Low </span>
+                </span>
+              </mat-option>
+            </mat-autocomplete>
+          </div>
+          <div
+            *ngIf="
+              itemMasterForm.controls['priorityLevel'].hasError('required') &&
+              itemMasterForm.controls['priorityLevel'].touched
+            ">
+            <span class="text-red">Priority Level is required</span>
+          </div>
+        </div>
+      </div> -->
+
+        <!-- <div class="col-lg-12 col-md-12 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Issue Description</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">description</span></i>
+            <textarea
+              class="address-area"
+              placeholder="Enter Issue Description"
+              formControlName="issueDescription"
+              type="text"></textarea>
+          </div>
+          <div
+            *ngIf="
+              itemMasterForm.controls['issueDescription'].hasError('maxlength')
+            ">
+            <span class="text-red">Maximum character limit (50) exceeded</span>
+          </div>
+        </div>
+      </div> -->
+
+        <!-- ---------------------------------------------------------------------------- -->
+
+        <!-- <div class="col-lg-6 col-md-6 col-sm-6">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Status</label>
+          <div class="input-control">
+            <i
+              ><span class="material-symbols-outlined">detector_status</span></i
+            >
+            <input
+              type="text"
+              placeholder="Select status"
+              formControlName="status"
+              #autoInput3
+              (focus)="selectAllText('autoInput3')"
+              [matAutocomplete]="auto3"
+              required />
+            <mat-autocomplete
+              #auto3="matAutocomplete"
+              (optionSelected)="onOptionSelected($event, 'status')">
+              <mat-option value="Open">
+                <span class="options-span">
+                  <i style="color: red"
+                    ><span class="material-symbols-outlined"
+                      >playlist_add_circle</span
+                    ></i
+                  >
+                  <span class="option-text"> Open </span>
+                </span>
+              </mat-option>
+              <mat-option value="Inprogress">
+                <span class="options-span">
+                  <i style="color: orange"
+                    ><span class="material-symbols-outlined"
+                      >rotate_left</span
+                    ></i
+                  >
+                  <span class="option-text"> Inprogress </span>
+                </span>
+              </mat-option>
+              <mat-option value="Resolved">
+                <span class="options-span">
+                  <i style="color: green"
+                    ><span class="material-symbols-outlined"
+                      >playlist_add_check_circle</span
+                    ></i
+                  >
+                  <span class="option-text"> Resolved </span>
+                </span>
+              </mat-option>
+              <mat-option value="Closed">
+                <span class="options-span">
+                  <i style="color: gray"
+                    ><span class="material-symbols-outlined"
+                      >delete_history</span
+                    ></i
+                  >
+                  <span class="option-text"> Closed </span>
+                </span>
+              </mat-option>
+            </mat-autocomplete>
+          </div>
+          <div
+            *ngIf="
+              itemMasterForm.controls['status'].hasError('required') &&
+              itemMasterForm.controls['status'].touched
+            ">
+            <span class="text-red">Status is required</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Status Remarks</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">description</span></i>
+            <textarea
+              class="address-area"
+              placeholder="Enter status remarks"
+              [rows]="1"
+              formControlName="statusRemarks">
+            </textarea>
+          </div>
+        </div>
+      </div> -->
+
+        <div *ngIf="
+          action !== 'view' && itemMasterForm.controls['selectedVehicle'].value
+        " class="col-lg-3 col-md-3 col-sm-1">
+          <button type="button" (click)="triggerFileUpload()">
+            <i class="ri-upload-2-line"></i> Upload Files
+          </button>
+        </div>
+        <div *ngIf="action === 'view'">
+          <button type="button" (click)="triggerFileUpload()">
+            <i class="ri-eye-line"></i> View Files
+          </button>
+        </div>
+      </div>
+      <div class="row">
+        <div class="text-end m-2">
+          <button type="button" class="gray" (click)="close()">
+            <i class="ri-close-fill"></i> Cancel
+          </button>
+          <button type="submit" *ngIf="action === 'create' && itemMasterForm.valid">
+            <i class="ri-add-fill"></i> Create
+          </button>
+          <button type="submit" [disabled]="!itemMasterForm.valid" *ngIf="action === 'edit' && itemMasterForm.valid">
+            <i class="ri-edit-fill"></i> Update
+          </button>
+        </div>
+      </div>
+    </div>
+  </form>
+  <ng-template #loader>
+    <div>Loading...</div>
+  </ng-template>
+</div>

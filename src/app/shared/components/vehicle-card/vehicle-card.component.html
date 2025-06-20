@@ -1,0 +1,79 @@
+<ng-container *ngIf="action !== 'view' && !selectedVehicle">
+    <div class="col-lg-12 col-md-12 col-sm-12">
+        <div class="form-field-wrap">
+            <label class="employe-label">Search Vehicle<span class="text-red">*</span></label>
+            <div class="input-control">
+                <i><span class="material-symbols-outlined">search</span></i>
+                <input (keyup)="applyFilter($event, filterValue1)" #filterValue1 (focus)="onInputFocus('filterValue1')"
+                    (blur)="onInputBlur('filterValue1')" placeholder="Search vehicle" />
+            </div>
+        </div>
+    </div>
+</ng-container>
+
+<div class="col-lg-12 col-md-12 col-sm-12">
+    <mat-card class="mb-25 tagus-card" *ngIf="tempVehicleList?.length && action !== 'view' && !selectedVehicle">
+        <mat-card-content class="dropdownMaintaince-vehicle-card">
+            <div class="best-selling-products-table table-responsive">
+                <table class="table">
+                    <tbody>
+                        <tr *ngFor="let element of tempVehicleList" class="clickable">
+                            <td class="gray-color" (click)="selectVehicle(element)">
+                                <a class="d-flex align-items-center main-color product-info">
+                                    <img [src]="element.vehicleImg || 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'"
+                                        alt="vehicle" />
+                                    <div class="title">
+                                        <span>{{ element?.numberPlate }}</span>
+                                        <p> {{ element.yearOfManufacture }} - {{ getIdByName(element?.makeListId,'make')
+                                            }} - {{ getIdByName(element?.modelListId,'model') }}</p>
+                                    </div>
+                                </a>
+                            </td>
+                            <!-- <td (click)="selectVehicle(element)">
+                                {{element.vehicleTypeMaster}}</td> -->
+                            <td (click)="selectVehicle(element)" class="vehicle-type">
+                                {{getIdByName(element?.vehicleTypeMaster,'vehicleTypeMaster')}}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </mat-card-content>
+    </mat-card>
+
+    <mat-card class="mb-25 tagus-card" *ngIf="selectedVehicle"
+        style="border: 1px solid #b1b5c3 !important; background-color: white !important;">
+        <mat-card-content>
+            <div class="best-selling-products-table table-responsive card-view">
+                <table class="table" style="margin-bottom: 0px;">
+                    <tbody>
+                        <tr>
+                            <td class="gray-color no-top-border">
+                                <div class="d-flex align-items-center main-color product-info img-icon">
+                                    <div class="image">
+                                        <img [src]="selectedVehicle.vehicleImg || 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'"
+                                            alt="product" style="margin-left: 0px;" />
+                                    </div>
+                                    <div class="title option-list"
+                                        style="background-color: white !important;padding: 4px;margin-left: 4px;margin-right: auto;">
+                                        <span class="card-title">{{ selectedVehicle.numberPlate
+                                            }}</span>
+                                        <p class="text-size card-content">{{ selectedVehicle.yearOfManufacture }} - {{
+                                            getIdByName(selectedVehicle.makeListId,'make') }} - {{
+                                            getIdByName(selectedVehicle.modelListId,'model') }}</p>
+                                    </div>
+                                    <span class="vehicle-type">
+                                        {{getIdByName(selectedVehicle.vehicleTypeMaster,'vehicleTypeMaster')}}</span>
+                                    <div class="action-icons" *ngIf="action !== 'view'"
+                                        style="margin-top: -50px; font-size: x-large;">
+                                        <mat-icon class="close-icon"
+                                            (click)="deSelectVehicle(selectedVehicle,filterValue1)">close</mat-icon>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </mat-card-content>
+    </mat-card>
+</div>

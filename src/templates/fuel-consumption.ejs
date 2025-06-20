@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title><%= data.header %></title>
+    <style>
+      body {
+        font-family: sans-serif;
+        padding: 20px;
+      }
+      table {
+        width: 90vw;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        border: 1px solid #ddd;
+        padding: 8px;
+        text-align: left;
+      }
+      th {
+        background-color: #f2f2f2;
+      }
+      .inactive {
+        background-color: #ffdddd;
+      }
+      .active {
+        background-color: #ddffdd;
+      }
+      #pieChart {
+        height: 200px !important;
+        width: 300px !important;
+        display: block;
+        margin: auto;
+      }
+      #barChart {
+        height: 400px !important;
+        width: 400px !important;
+        display: block;
+        margin: auto;
+      }
+    </style>
+    <% function formatCurrencyToDisplay(amount) { const numberAmount =
+    parseFloat(amount); if (isNaN(numberAmount)) { return "Invalid amount"; }
+    return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR",
+    minimumFractionDigits: 2, maximumFractionDigits: 2, }).format(numberAmount);
+    } %>
+  </head>
+  <body>
+    <div style="text-align: right;">
+      <div style="margin-bottom: 10px;">Generated On: <%= new Date().toLocaleDateString('en-GB') %></div>
+      <div>Report Period: <%= data.duration.startDate %> - <%= data.duration.endDate %></div>
+    </div>
+    <h3>Overview</h3>
+    <table border="1">
+      <thead>
+        <tr>
+          <th style="text-align: center">Vehicle No.</th>
+          <th style="text-align: center">Make/Model</th>
+          <th style="text-align: center">Total Fuel Consumed</th>
+          <th style="text-align: center">Total Distance Traveled (Km)</th>
+          <th style="text-align: center">Avg. Fuel Efficiency</th>
+          <th style="text-align: center">Total Fuel Cost</th>
+        </tr>
+      </thead>
+      <tbody>      
+        <% data.data.breakdown.forEach(activity => { %>
+        <trbreakdown>
+          <td style="text-align: left"><%= activity.numberPlate %></td>
+          <td style="text-align: left"><%= activity.make %> - <%= activity.model %></td>
+          <td style="text-align: right">
+            <%= activity.totalFuelConsumped %>
+          </td>
+          <td style="text-align: right">
+            <%= activity.distanceTravel %>
+          </td>
+          <td style="text-align: right">
+            <%= formatCurrencyToDisplay(activity.avgCost) %>
+          </td>
+          <td style="text-align: right">
+            <%= formatCurrencyToDisplay(activity.totalCost) %>
+          </td>
+        </tr>
+        <% }); %>
+      </tbody>  
+      <tr>
+        <td colspan="2" style="text-align: center; font-weight: bold;">Total</td>
+          <td style="text-align: right; font-weight: bold;">
+            <% const totalFuelConsumped = data.data.breakdown.reduce((total, row) => total + row.totalFuelConsumped, 0); %>
+            <%= totalFuelConsumped %>
+          </td>
+          <td style="text-align: right; font-weight: bold;">
+            <% const distanceTravel = data.data.breakdown.reduce((total, row) => total + row.distanceTravel, 0); %>
+            <%= distanceTravel %>
+          </td>
+          <td style="text-align: right; font-weight: bold;">
+            <% const avgCost = data.data.breakdown.reduce((total, row) => total + row.avgCost, 0); %>
+            <%= formatCurrencyToDisplay(avgCost) %>
+          </td>
+          <td style="text-align: right; font-weight: bold;">
+            <% const totalCost = data.data.breakdown.reduce((total, row) => total + row.totalCost, 0); %>
+            <%= formatCurrencyToDisplay(totalCost) %>
+          </td>
+      </tr>
+    </table>
+    <h3 style="margin-top: 30px; padding-top: 20px;">Fuel Usage Per Trip</h3>
+    <table border="1">
+        <thead>
+          <tr>
+            <th style="text-align: center">Trip ID</th>
+            <th style="text-align: center">Vehicle No.</th>
+            <th style="text-align: center">Make/Model</th>
+            <th style="text-align: center">Date</th>
+            <th style="text-align: center">Distance (km)</th>
+            <th style="text-align: center">Fuel Consumed</th>
+            <th style="text-align: center">Fuel Cost</th>
+          </tr>
+        </thead>
+        <tbody>      
+          <% let counter = 1; data.data.breakdown.forEach(activity => { %>
+         <tr>
+            <td style="text-align: left"><span>Trip <%= counter++ %></span></td>
+            <td style="text-align: left"><%= activity.numberPlate %></td>
+            <td style="text-align: left"><%= activity.make %> - <%= activity.model %></td>
+            <td style="text-align: right">
+              <% const date = new Date(activity.date.seconds * 1000 + (activity.date.nanoseconds ? activity.date.nanoseconds : 0));
+              const day = `0${date.getDate()}`.slice(-2);
+              const month = `0${date.getMonth() + 1}`.slice(-2);
+              const formattedDate = `${day}-${month}-${date.getFullYear()}`;
+              %>
+              <%= formattedDate %>
+            </td>
+            <td style="text-align: right">
+              <%= activity.distanceTravel %> 
+            </td>
+            <td style="text-align: right">
+              <%= activity.totalFuelConsumped %>
+            </td>
+            <td style="text-align: right">
+              <%= formatCurrencyToDisplay(activity.totalCost) %>
+            </td>
+          </tr>
+          <% }); %>
+        </tbody>    
+    </table>
+  </body>
+</html>

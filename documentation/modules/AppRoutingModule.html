@@ -1,0 +1,430 @@
+<!doctype html>
+<html class="no-js" lang="">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="x-ua-compatible" content="ie=edge">
+        <title>vms-dev documentation</title>
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+
+        <link rel="icon" type="image/x-icon" href="../images/favicon.ico">
+	   <link rel="stylesheet" href="../styles/style.css">
+        <link rel="stylesheet" href="../styles/dark.css">
+    </head>
+    <body>
+
+        <div class="navbar navbar-default navbar-fixed-top d-block d-sm-none">
+            <a href="../" class="navbar-brand">vms-dev documentation</a>
+            <button type="button" class="btn btn-default btn-menu ion-ios-menu" id="btn-menu"></button>
+        </div>
+
+        <div class="xs-menu menu" id="mobile-menu">
+                <div id="book-search-input" role="search"><input type="text" placeholder="Type to search"></div>            <compodoc-menu></compodoc-menu>
+        </div>
+
+        <div class="container-fluid main">
+           <div class="row main">
+               <div class="hidden-xs menu">
+                   <compodoc-menu mode="normal"></compodoc-menu>
+               </div>
+               <!-- START CONTENT -->
+               <div class="content module">
+                   <div class="content-data">
+
+
+
+<ol class="breadcrumb">
+    <li class="breadcrumb-item">Modules</li>
+    <li class="breadcrumb-item" >AppRoutingModule</li>
+</ol>
+
+
+<ul class="nav nav-tabs" role="tablist">
+    <li class="nav-item">
+        <a href="#info" 
+            class="nav-link"
+            class="nav-link active"
+            role="tab" id="info-tab" data-bs-toggle="tab" data-link="info">Info</a>
+    </li>
+    <li class="nav-item">
+        <a href="#source" 
+            class="nav-link"
+            
+            role="tab" id="source-tab" data-bs-toggle="tab" data-link="source">Source</a>
+    </li>
+</ul>
+
+<div class="tab-content">
+    <div class="tab-pane fade active in" id="info">
+
+        <p class="comment">
+            <h3>File</h3>
+        </p>
+        <p class="comment">
+            <code>src/app/app-routing.module.ts</code>
+        </p>
+
+
+
+
+
+        <div class="container-fluid module">
+            <div class="row">
+            </div>
+        </div>
+
+
+    </div>
+
+
+    <div class="tab-pane fade  tab-source-code" id="source">
+        <pre class="line-numbers compodoc-sourcecode"><code class="language-typescript">import { NgModule } from &#x27;@angular/core&#x27;;
+import { RouterModule, Routes } from &#x27;@angular/router&#x27;;
+import { CalendarComponent } from &#x27;./components/apps/calendar/calendar.component&#x27;;
+import { ChatComponent } from &#x27;./components/apps/chat/chat.component&#x27;;
+import { ContactsComponent } from &#x27;./components/apps/contacts/contacts.component&#x27;;
+import { ComposeEmailComponent } from &#x27;./components/apps/email/compose-email/compose-email.component&#x27;;
+import { EmailComponent } from &#x27;./components/apps/email/email.component&#x27;;
+import { ReadEmailComponent } from &#x27;./components/apps/email/read-email/read-email.component&#x27;;
+import { FileManagerComponent } from &#x27;./components/apps/file-manager/file-manager.component&#x27;;
+import { FmAssetsComponent } from &#x27;./components/apps/file-manager/fm-assets/fm-assets.component&#x27;;
+import { FmDocumentsComponent } from &#x27;./components/apps/file-manager/fm-documents/fm-documents.component&#x27;;
+import { FmMediaComponent } from &#x27;./components/apps/file-manager/fm-media/fm-media.component&#x27;;
+import { FmPersonalComponent } from &#x27;./components/apps/file-manager/fm-personal/fm-personal.component&#x27;;
+import { FmProjectsComponent } from &#x27;./components/apps/file-manager/fm-projects/fm-projects.component&#x27;;
+import { FmRecentFilesComponent } from &#x27;./components/apps/file-manager/fm-recent-files/fm-recent-files.component&#x27;;
+import { FmTemplatesComponent } from &#x27;./components/apps/file-manager/fm-templates/fm-templates.component&#x27;;
+import { TaskDetailsComponent } from &#x27;./components/apps/to-do-list/task-details/task-details.component&#x27;;
+import { ToDoListComponent } from &#x27;./components/apps/to-do-list/to-do-list.component&#x27;;
+import { ConfirmMailComponent } from &#x27;./components/authentication/confirm-mail/confirm-mail.component&#x27;;
+import { ForgotPasswordComponent } from &#x27;./components/authentication/forgot-password/forgot-password.component&#x27;;
+import { LockScreenComponent } from &#x27;./components/authentication/lock-screen/lock-screen.component&#x27;;
+import { LoginComponent } from &#x27;./components/authentication/login/login.component&#x27;;
+import { LogoutComponent } from &#x27;./components/authentication/logout/logout.component&#x27;;
+import { RegisterComponent } from &#x27;./components/authentication/register/register.component&#x27;;
+import { ResetPasswordComponent } from &#x27;./components/authentication/reset-password/reset-password.component&#x27;;
+import { SigninSignupComponent } from &#x27;./components/authentication/signin-signup/signin-signup.component&#x27;;
+import { ApexchartsComponent } from &#x27;./components/charts/apexcharts/apexcharts.component&#x27;;
+import { ChartjsComponent } from &#x27;./components/charts/chartjs/chartjs.component&#x27;;
+import { EchartsComponent } from &#x27;./components/charts/echarts/echarts.component&#x27;;
+import { GaugeComponent } from &#x27;./components/charts/gauge/gauge.component&#x27;;
+import { InternalErrorComponent } from &#x27;./components/common/internal-error/internal-error.component&#x27;;
+import { NotFoundComponent } from &#x27;./components/common/not-found/not-found.component&#x27;;
+import { MemberProfileComponent } from &#x27;./components/contact-list/member-profile/member-profile.component&#x27;;
+import { MembersGridComponent } from &#x27;./components/contact-list/members-grid/members-grid.component&#x27;;
+import { MembersGrid2Component } from &#x27;./components/contact-list/members-grid2/members-grid2.component&#x27;;
+import { MembersListComponent } from &#x27;./components/contact-list/members-list/members-list.component&#x27;;
+import { CourseDetailsComponent } from &#x27;./components/courses/course-details/course-details.component&#x27;;
+import { CoursesComponent } from &#x27;./components/courses/courses.component&#x27;;
+import { LessonPreviewComponent } from &#x27;./components/courses/lesson-preview/lesson-preview.component&#x27;;
+import { AnalyticsComponent } from &#x27;./components/dashboard/analytics/analytics.component&#x27;;
+import { EcommerceComponent } from &#x27;./components/dashboard/ecommerce/ecommerce.component&#x27;;
+import { LmsCoursesComponent } from &#x27;./components/dashboard/lms-courses/lms-courses.component&#x27;;
+import { ProjectManagementComponent } from &#x27;./components/dashboard/project-management/project-management.component&#x27;;
+import { AdvancedFormComponent } from &#x27;./components/forms/advanced-form/advanced-form.component&#x27;;
+import { BasicFormComponent } from &#x27;./components/forms/basic-form/basic-form.component&#x27;;
+import { EditorsComponent } from &#x27;./components/forms/editors/editors.component&#x27;;
+import { FileUploaderComponent } from &#x27;./components/forms/file-uploader/file-uploader.component&#x27;;
+import { WizardFormComponent } from &#x27;./components/forms/wizard-form/wizard-form.component&#x27;;
+import { InvoiceDetailsComponent } from &#x27;./components/invoice/invoice-details/invoice-details.component&#x27;;
+import { InvoiceComponent } from &#x27;./components/invoice/invoice.component&#x27;;
+import { AccountComponent } from &#x27;./components/pages/account/account.component&#x27;;
+import { AnalyticsCustomersComponent } from &#x27;./components/pages/analytics-customers/analytics-customers.component&#x27;;
+import { AnalyticsReportsComponent } from &#x27;./components/pages/analytics-reports/analytics-reports.component&#x27;;
+import { BlankPageComponent } from &#x27;./components/pages/blank-page/blank-page.component&#x27;;
+import { ConnectionsComponent } from &#x27;./components/pages/connections/connections.component&#x27;;
+import { CreateProductComponent } from &#x27;./components/pages/ecommerce/create-product/create-product.component&#x27;;
+import { ProductDetailsComponent } from &#x27;./components/pages/ecommerce/product-details/product-details.component&#x27;;
+import { ProductSellersComponent } from &#x27;./components/pages/ecommerce/product-sellers/product-sellers.component&#x27;;
+import { ProductsCartComponent } from &#x27;./components/pages/ecommerce/products-cart/products-cart.component&#x27;;
+import { ProductsCheckoutComponent } from &#x27;./components/pages/ecommerce/products-checkout/products-checkout.component&#x27;;
+import { ProductsCustomersComponent } from &#x27;./components/pages/ecommerce/products-customers/products-customers.component&#x27;;
+import { ProductsOrderDetailsComponent } from &#x27;./components/pages/ecommerce/products-order-details/products-order-details.component&#x27;;
+import { ProductsOrdersComponent } from &#x27;./components/pages/ecommerce/products-orders/products-orders.component&#x27;;
+import { ProductsComponent } from &#x27;./components/pages/ecommerce/products/products.component&#x27;;
+import { FaqComponent } from &#x27;./components/pages/faq/faq.component&#x27;;
+import { GalleryComponent } from &#x27;./components/pages/gallery/gallery.component&#x27;;
+import { FlaticonComponent } from &#x27;./components/pages/icons/flaticon/flaticon.component&#x27;;
+import { MaterialIconsComponent } from &#x27;./components/pages/icons/material-icons/material-icons.component&#x27;;
+import { MaterialSymbolsComponent } from &#x27;./components/pages/icons/material-symbols/material-symbols.component&#x27;;
+import { RemixiconComponent } from &#x27;./components/pages/icons/remixicon/remixicon.component&#x27;;
+import { MapsComponent } from &#x27;./components/pages/maps/maps.component&#x27;;
+import { NotificationsComponent } from &#x27;./components/pages/notifications/notifications.component&#x27;;
+import { PricingComponent } from &#x27;./components/pages/pricing/pricing.component&#x27;;
+import { PrivacyPolicyComponent } from &#x27;./components/pages/privacy-policy/privacy-policy.component&#x27;;
+import { ProfileComponent } from &#x27;./components/pages/profile/profile.component&#x27;;
+import { SearchComponent } from &#x27;./components/pages/search/search.component&#x27;;
+import { SecurityComponent } from &#x27;./components/pages/security/security.component&#x27;;
+import { TermsConditionsComponent } from &#x27;./components/pages/terms-conditions/terms-conditions.component&#x27;;
+import { TestimonialsComponent } from &#x27;./components/pages/testimonials/testimonials.component&#x27;;
+import { TimelineComponent } from &#x27;./components/pages/timeline/timeline.component&#x27;;
+import { PClientsComponent } from &#x27;./components/projects/p-clients/p-clients.component&#x27;;
+import { PKanbanBoardComponent } from &#x27;./components/projects/p-kanban-board/p-kanban-board.component&#x27;;
+import { PTasksComponent } from &#x27;./components/projects/p-tasks/p-tasks.component&#x27;;
+import { PTeamComponent } from &#x27;./components/projects/p-team/p-team.component&#x27;;
+import { PUsersComponent } from &#x27;./components/projects/p-users/p-users.component&#x27;;
+import { ProjectCreateComponent } from &#x27;./components/projects/project-create/project-create.component&#x27;;
+import { ProjectsComponent } from &#x27;./components/projects/projects.component&#x27;;
+import { BasicTableComponent } from &#x27;./components/tables/basic-table/basic-table.component&#x27;;
+import { DataTableComponent } from &#x27;./components/tables/data-table/data-table.component&#x27;;
+import { AccordionComponent } from &#x27;./components/ui-kit/accordion/accordion.component&#x27;;
+import { AlertsComponent } from &#x27;./components/ui-kit/alerts/alerts.component&#x27;;
+import { AutocompleteComponent } from &#x27;./components/ui-kit/autocomplete/autocomplete.component&#x27;;
+import { AvatarsComponent } from &#x27;./components/ui-kit/avatars/avatars.component&#x27;;
+import { BadgesComponent } from &#x27;./components/ui-kit/badges/badges.component&#x27;;
+import { BreadcrumbComponent } from &#x27;./components/ui-kit/breadcrumb/breadcrumb.component&#x27;;
+import { ButtonToggleComponent } from &#x27;./components/ui-kit/button-toggle/button-toggle.component&#x27;;
+import { ButtonsComponent } from &#x27;./components/ui-kit/buttons/buttons.component&#x27;;
+import { CardsComponent } from &#x27;./components/ui-kit/cards/cards.component&#x27;;
+import { CarouselsComponent } from &#x27;./components/ui-kit/carousels/carousels.component&#x27;;
+import { CheckboxComponent } from &#x27;./components/ui-kit/checkbox/checkbox.component&#x27;;
+import { ChipsComponent } from &#x27;./components/ui-kit/chips/chips.component&#x27;;
+import { ColorPickerComponent } from &#x27;./components/ui-kit/color-picker/color-picker.component&#x27;;
+import { DatepickerComponent } from &#x27;./components/ui-kit/datepicker/datepicker.component&#x27;;
+import { DialogComponent } from &#x27;./components/ui-kit/dialog/dialog.component&#x27;;
+import { DividerComponent } from &#x27;./components/ui-kit/divider/divider.component&#x27;;
+import { DragDropComponent } from &#x27;./components/ui-kit/drag-drop/drag-drop.component&#x27;;
+import { ExpansionComponent } from &#x27;./components/ui-kit/expansion/expansion.component&#x27;;
+import { FormFieldComponent } from &#x27;./components/ui-kit/form-field/form-field.component&#x27;;
+import { GridComponent } from &#x27;./components/ui-kit/grid/grid.component&#x27;;
+import { ImagesComponent } from &#x27;./components/ui-kit/images/images.component&#x27;;
+import { InputComponent } from &#x27;./components/ui-kit/input/input.component&#x27;;
+import { ListComponent } from &#x27;./components/ui-kit/list/list.component&#x27;;
+import { ListboxComponent } from &#x27;./components/ui-kit/listbox/listbox.component&#x27;;
+import { MenusComponent } from &#x27;./components/ui-kit/menus/menus.component&#x27;;
+import { PaginationComponent } from &#x27;./components/ui-kit/pagination/pagination.component&#x27;;
+import { ProgressBarComponent } from &#x27;./components/ui-kit/progress-bar/progress-bar.component&#x27;;
+import { RadioComponent } from &#x27;./components/ui-kit/radio/radio.component&#x27;;
+import { SelectComponent } from &#x27;./components/ui-kit/select/select.component&#x27;;
+import { SidenavComponent } from &#x27;./components/ui-kit/sidenav/sidenav.component&#x27;;
+import { SlideToggleComponent } from &#x27;./components/ui-kit/slide-toggle/slide-toggle.component&#x27;;
+import { SliderComponent } from &#x27;./components/ui-kit/slider/slider.component&#x27;;
+import { SnackbarComponent } from &#x27;./components/ui-kit/snackbar/snackbar.component&#x27;;
+import { SpacingComponent } from &#x27;./components/ui-kit/spacing/spacing.component&#x27;;
+import { StepperComponent } from &#x27;./components/ui-kit/stepper/stepper.component&#x27;;
+import { TableComponent } from &#x27;./components/ui-kit/table/table.component&#x27;;
+import { TabsComponent } from &#x27;./components/ui-kit/tabs/tabs.component&#x27;;
+import { ToolbarComponent } from &#x27;./components/ui-kit/toolbar/toolbar.component&#x27;;
+import { TooltipComponent } from &#x27;./components/ui-kit/tooltip/tooltip.component&#x27;;
+import { TreeComponent } from &#x27;./components/ui-kit/tree/tree.component&#x27;;
+import { TypographyComponent } from &#x27;./components/ui-kit/typography/typography.component&#x27;;
+import { VideosComponent } from &#x27;./components/ui-kit/videos/videos.component&#x27;;
+
+const routes: Routes &#x3D; [
+    {path: &#x27;&#x27;, component: EcommerceComponent},
+    {path: &#x27;analytics&#x27;, component: AnalyticsComponent},
+    {path: &#x27;project-management&#x27;, component: ProjectManagementComponent},
+    {path: &#x27;lms-courses&#x27;, component: LmsCoursesComponent},
+    {path: &#x27;chat&#x27;, component: ChatComponent},
+    {path: &#x27;email&#x27;, component: EmailComponent},
+    {path: &#x27;email/read&#x27;, component: ReadEmailComponent},
+    {path: &#x27;email/compose&#x27;, component: ComposeEmailComponent},
+    {path: &#x27;file-manager&#x27;, component: FileManagerComponent},
+    {path: &#x27;file-manager/assets&#x27;, component: FmAssetsComponent},
+    {path: &#x27;file-manager/projects&#x27;, component: FmProjectsComponent},
+    {path: &#x27;file-manager/personal&#x27;, component: FmPersonalComponent},
+    {path: &#x27;file-manager/templates&#x27;, component: FmTemplatesComponent},
+    {path: &#x27;file-manager/documents&#x27;, component: FmDocumentsComponent},
+    {path: &#x27;file-manager/media&#x27;, component: FmMediaComponent},
+    {path: &#x27;file-manager/recent-files&#x27;, component: FmRecentFilesComponent},
+    {path: &#x27;to-do-list&#x27;, component: ToDoListComponent},
+    {path: &#x27;task-details&#x27;, component: TaskDetailsComponent},
+    {path: &#x27;calendar&#x27;, component: CalendarComponent},
+    {path: &#x27;contacts&#x27;, component: ContactsComponent},
+    {path: &#x27;invoice&#x27;, component: InvoiceComponent},
+    {path: &#x27;invoice-details&#x27;, component: InvoiceDetailsComponent},
+    {path: &#x27;members-grid&#x27;, component: MembersGridComponent},
+    {path: &#x27;members-grid-2&#x27;, component: MembersGrid2Component},
+    {path: &#x27;members-list&#x27;, component: MembersListComponent},
+    {path: &#x27;member-profile&#x27;, component: MemberProfileComponent},
+    {path: &#x27;projects&#x27;, component: ProjectsComponent},
+    {path: &#x27;projects/clients&#x27;, component: PClientsComponent},
+    {path: &#x27;projects/team&#x27;, component: PTeamComponent},
+    {path: &#x27;projects/kanban-board&#x27;, component: PKanbanBoardComponent},
+    {path: &#x27;projects/tasks&#x27;, component: PTasksComponent},
+    {path: &#x27;projects/users&#x27;, component: PUsersComponent},
+    {path: &#x27;projects/project-create&#x27;, component: ProjectCreateComponent},
+    {path: &#x27;courses&#x27;, component: CoursesComponent},
+    {path: &#x27;course-details&#x27;, component: CourseDetailsComponent},
+    {path: &#x27;lesson-preview&#x27;, component: LessonPreviewComponent},
+    {path: &#x27;analytics/customers&#x27;, component: AnalyticsCustomersComponent},
+    {path: &#x27;analytics/reports&#x27;, component: AnalyticsReportsComponent},
+    {path: &#x27;ecommerce/products&#x27;, component: ProductsComponent},
+    {path: &#x27;ecommerce/product-details&#x27;, component: ProductDetailsComponent},
+    {path: &#x27;ecommerce/create&#x27;, component: CreateProductComponent},
+    {path: &#x27;ecommerce/orders&#x27;, component: ProductsOrdersComponent},
+    {path: &#x27;ecommerce/order-details&#x27;, component: ProductsOrderDetailsComponent},
+    {path: &#x27;ecommerce/customers&#x27;, component: ProductsCustomersComponent},
+    {path: &#x27;ecommerce/cart&#x27;, component: ProductsCartComponent},
+    {path: &#x27;ecommerce/checkout&#x27;, component: ProductsCheckoutComponent},
+    {path: &#x27;ecommerce/sellers&#x27;, component: ProductSellersComponent},
+    {path: &#x27;ui-kit/buttons&#x27;, component: ButtonsComponent},
+    {path: &#x27;ui-kit/alerts&#x27;, component: AlertsComponent},
+    {path: &#x27;ui-kit/avatars&#x27;, component: AvatarsComponent},
+    {path: &#x27;ui-kit/badges&#x27;, component: BadgesComponent},
+    {path: &#x27;ui-kit/cards&#x27;, component: CardsComponent},
+    {path: &#x27;ui-kit/carousels&#x27;, component: CarouselsComponent},
+    {path: &#x27;ui-kit/menus&#x27;, component: MenusComponent},
+    {path: &#x27;ui-kit/grid&#x27;, component: GridComponent},
+    {path: &#x27;ui-kit/images&#x27;, component: ImagesComponent},
+    {path: &#x27;ui-kit/list&#x27;, component: ListComponent},
+    {path: &#x27;ui-kit/autocomplete&#x27;, component: AutocompleteComponent},
+    {path: &#x27;ui-kit/checkbox&#x27;, component: CheckboxComponent},
+    {path: &#x27;ui-kit/radio&#x27;, component: RadioComponent},
+    {path: &#x27;ui-kit/button-toggle&#x27;, component: ButtonToggleComponent},
+    {path: &#x27;ui-kit/chips&#x27;, component: ChipsComponent},
+    {path: &#x27;ui-kit/datepicker&#x27;, component: DatepickerComponent},
+    {path: &#x27;ui-kit/divider&#x27;, component: DividerComponent},
+    {path: &#x27;ui-kit/expansion&#x27;, component: ExpansionComponent},
+    {path: &#x27;ui-kit/form-field&#x27;, component: FormFieldComponent},
+    {path: &#x27;ui-kit/input&#x27;, component: InputComponent},
+    {path: &#x27;ui-kit/pagination&#x27;, component: PaginationComponent},
+    {path: &#x27;ui-kit/progress-bar&#x27;, component: ProgressBarComponent},
+    {path: &#x27;ui-kit/select&#x27;, component: SelectComponent},
+    {path: &#x27;ui-kit/sidenav&#x27;, component: SidenavComponent},
+    {path: &#x27;ui-kit/slide-toggle&#x27;, component: SlideToggleComponent},
+    {path: &#x27;ui-kit/slider&#x27;, component: SliderComponent},
+    {path: &#x27;ui-kit/snackbar&#x27;, component: SnackbarComponent},
+    {path: &#x27;ui-kit/toolbar&#x27;, component: ToolbarComponent},
+    {path: &#x27;ui-kit/tooltip&#x27;, component: TooltipComponent},
+    {path: &#x27;ui-kit/tree&#x27;, component: TreeComponent},
+    {path: &#x27;ui-kit/tabs&#x27;, component: TabsComponent},
+    {path: &#x27;ui-kit/stepper&#x27;, component: StepperComponent},
+    {path: &#x27;ui-kit/accordion&#x27;, component: AccordionComponent},
+    {path: &#x27;ui-kit/listbox&#x27;, component: ListboxComponent},
+    {path: &#x27;ui-kit/breadcrumb&#x27;, component: BreadcrumbComponent},
+    {path: &#x27;ui-kit/table&#x27;, component: TableComponent},
+    {path: &#x27;ui-kit/drag-drop&#x27;, component: DragDropComponent},
+    {path: &#x27;ui-kit/color-picker&#x27;, component: ColorPickerComponent},
+    {path: &#x27;ui-kit/dialog&#x27;, component: DialogComponent},
+    {path: &#x27;ui-kit/typography&#x27;, component: TypographyComponent},
+    {path: &#x27;ui-kit/spacing&#x27;, component: SpacingComponent},
+    {path: &#x27;ui-kit/videos&#x27;, component: VideosComponent},
+    {path: &#x27;icons/flaticon&#x27;, component: FlaticonComponent},
+    {path: &#x27;icons/remixicon&#x27;, component: RemixiconComponent},
+    {path: &#x27;icons/material-symbols&#x27;, component: MaterialSymbolsComponent},
+    {path: &#x27;icons/material&#x27;, component: MaterialIconsComponent},
+    {path: &#x27;charts/apexcharts&#x27;, component: ApexchartsComponent},
+    {path: &#x27;charts/echarts&#x27;, component: EchartsComponent},
+    {path: &#x27;charts/chartjs&#x27;, component: ChartjsComponent},
+    {path: &#x27;charts/gauge&#x27;, component: GaugeComponent},
+    {path: &#x27;maps&#x27;, component: MapsComponent},
+    {path: &#x27;tables/basic&#x27;, component: BasicTableComponent},
+    {path: &#x27;tables/data&#x27;, component: DataTableComponent},
+    {path: &#x27;forms/basic&#x27;, component: BasicFormComponent},
+    {path: &#x27;forms/wizard&#x27;, component: WizardFormComponent},
+    {path: &#x27;forms/advanced&#x27;, component: AdvancedFormComponent},
+    {path: &#x27;forms/editors&#x27;, component: EditorsComponent},
+    {path: &#x27;forms/file-uploader&#x27;, component: FileUploaderComponent},
+    {path: &#x27;profile&#x27;, component: ProfileComponent},
+    {path: &#x27;account&#x27;, component: AccountComponent},
+    {path: &#x27;security&#x27;, component: SecurityComponent},
+    {path: &#x27;connections&#x27;, component: ConnectionsComponent},
+    {path: &#x27;privacy-policy&#x27;, component: PrivacyPolicyComponent},
+    {path: &#x27;terms-conditions&#x27;, component: TermsConditionsComponent},
+    {path: &#x27;pricing&#x27;, component: PricingComponent},
+    {path: &#x27;timeline&#x27;, component: TimelineComponent},
+    {path: &#x27;faq&#x27;, component: FaqComponent},
+    {path: &#x27;gallery&#x27;, component: GalleryComponent},
+    {path: &#x27;notifications&#x27;, component: NotificationsComponent},
+    {path: &#x27;testimonials&#x27;, component: TestimonialsComponent},
+    {path: &#x27;search&#x27;, component: SearchComponent},
+    {path: &#x27;blank-page&#x27;, component: BlankPageComponent},
+    {path: &#x27;error-500&#x27;, component: InternalErrorComponent},
+    {path: &#x27;authentication/forgot-password&#x27;, component: ForgotPasswordComponent},
+    {path: &#x27;authentication/reset-password&#x27;, component: ResetPasswordComponent},
+    {path: &#x27;authentication/login&#x27;, component: LoginComponent},
+    {path: &#x27;authentication/register&#x27;, component: RegisterComponent},
+    {path: &#x27;authentication/signin-signup&#x27;, component: SigninSignupComponent},
+    {path: &#x27;authentication/logout&#x27;, component: LogoutComponent},
+    {path: &#x27;authentication/confirm-mail&#x27;, component: ConfirmMailComponent},
+    {path: &#x27;authentication/lock-screen&#x27;, component: LockScreenComponent},
+    { path: &#x27;vehicle-type-master&#x27;, loadChildren: () &#x3D;&gt; &quot;import(&#x27;./vehicle-type-master/vehicle-type-master.module&#x27;).then(m &#x3D;&gt; m.VehicleTypeMasterModule)&quot; },
+    // Here add new pages component
+
+    {path: &#x27;**&#x27;, component: NotFoundComponent} // This line will remain down from the whole pages component list
+];
+
+@NgModule({
+    imports: [RouterModule.forRoot(routes, { scrollPositionRestoration: &#x27;enabled&#x27; })],
+    exports: [RouterModule]
+})
+export class AppRoutingModule { }</code></pre>
+    </div>
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                   </div><div class="search-results">
+    <div class="has-results">
+        <h1 class="search-results-title"><span class='search-results-count'></span> results matching "<span class='search-query'></span>"</h1>
+        <ul class="search-results-list"></ul>
+    </div>
+    <div class="no-results">
+        <h1 class="search-results-title">No results matching "<span class='search-query'></span>"</h1>
+    </div>
+</div>
+</div>
+               <!-- END CONTENT -->
+           </div>
+       </div>
+
+          <label class="dark-mode-switch">
+               <input type="checkbox">
+               <span class="slider">
+                    <svg class="slider-icon" viewBox="0 0 24 24" fill="none" height="20" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" width="20" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"></path>
+                    </svg>
+               </span>
+          </label>
+
+       <script>
+            var COMPODOC_CURRENT_PAGE_DEPTH = 1;
+            var COMPODOC_CURRENT_PAGE_CONTEXT = 'module';
+            var COMPODOC_CURRENT_PAGE_URL = 'AppRoutingModule.html';
+            var MAX_SEARCH_RESULTS = 15;
+       </script>
+
+       <script src="../js/libs/custom-elements.min.js"></script>
+       <script src="../js/libs/lit-html.js"></script>
+
+       <script src="../js/menu-wc.js" defer></script>
+       <script nomodule src="../js/menu-wc_es5.js" defer></script>
+
+       <script src="../js/libs/bootstrap-native.js"></script>
+
+       <script src="../js/libs/es6-shim.min.js"></script>
+       <script src="../js/libs/EventDispatcher.js"></script>
+       <script src="../js/libs/promise.min.js"></script>
+       <script src="../js/libs/zepto.min.js"></script>
+
+       <script src="../js/compodoc.js"></script>
+
+       <script src="../js/tabs.js"></script>
+       <script src="../js/menu.js"></script>
+       <script src="../js/libs/clipboard.min.js"></script>
+       <script src="../js/libs/prism.js"></script>
+       <script src="../js/sourceCode.js"></script>
+          <script src="../js/search/search.js"></script>
+          <script src="../js/search/lunr.min.js"></script>
+          <script src="../js/search/search-lunr.js"></script>
+          <script src="../js/search/search_index.js"></script>
+       <script src="../js/lazy-load-graphs.js"></script>
+
+
+    </body>
+</html>

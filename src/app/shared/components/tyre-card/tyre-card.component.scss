@@ -1,0 +1,340 @@
+.action-icons {
+    display: flex;
+    justify-content: space-around;
+    cursor: pointer;
+  }
+  
+  .mat-elevation-z8 .mat-mdc-paginator-outer-container .mat-mdc-paginator-container .mat-mdc-icon-button.mat-mdc-button-base {
+    width: 30px;
+    height: 30px;
+    padding: 6px;
+    margin: 1px;
+    background: none;
+  }
+  
+  .best-selling-products-table {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  
+    table,
+    .table {
+      border-collapse: collapse;
+      width: 100%;
+  
+      tbody {
+        tr {
+          td {
+            border-bottom: 1px solid #f7faff;
+            vertical-align: middle;
+            padding: 0px 0px;
+            white-space: nowrap;
+            // text-align: center;
+  
+            .product-info {
+              // font-size: 14px;
+  
+              img {
+                border-radius: 5px;
+                width: 40px;
+                height: 40px;
+                border-radius: 10px;
+                border: 2px solid #757FEF;
+              }
+  
+              .action-icons {
+                border-radius: 50%;
+  
+                .close-icon {
+                  // background-color: rgba(85, 112, 241, 0.12) !important;
+                  // color: rgb(117, 127, 239) !important;
+                  // background-color: rgb(117, 127, 239) !important;
+                  // color: rgba(85, 112, 241, 0.12) !important;
+                  background-color: rgb(184 197 245 / 12%) !important;
+                  color: #757fef !important;
+                  border-radius: 50%;
+                  // font-size: 11px !important;
+                }
+              }
+  
+              .title {
+                margin-left: 12px;
+                background-color: transparent;
+  
+                span {
+                  display: block;
+                  margin-bottom: 5px;
+                  color: var(--blackColor);
+                  transition: var(--transition);
+                  font-family: var(--fontFamily);
+  
+                  font: {
+                    size: 15px;
+                    weight: 600;
+                    family: var(--fontFamily);
+                  }
+                }
+              }
+  
+              &:hover {
+                .title {
+                  span {
+                    color: var(--heraBlueColor);
+                  }
+                }
+  
+                .action-icons {
+                  .close-icon {
+                    // background-color: #0056b3;
+                    // border-radius: 50% !important;
+                    // color: white;
+                    color: white !important;
+                    background-color: var(--heraBlueColor) !important;
+                  }
+                }
+              }
+            }
+  
+            &.stock-number {
+              span {
+                font-size: 14px;
+              }
+            }
+  
+            &:first-child {
+              text-align: start;
+  
+              padding: {
+                left: 0;
+                // right: 60px;
+              }
+            }
+  
+            &:last-child {
+              padding-right: 0;
+            }
+          }
+  
+          &:first-child {
+            td {
+              border-top: 1px solid #eef0f7;
+            }
+          }
+  
+          &:last-child {
+            td {
+              border-bottom-color: #eef0f7;
+            }
+          }
+        }
+      }
+    }
+  
+    &::-webkit-scrollbar {
+      -webkit-appearance: none;
+    }
+  
+    &::-webkit-scrollbar:vertical {
+      width: 10px;
+    }
+  
+    &::-webkit-scrollbar:horizontal {
+      height: 10px;
+    }
+  
+    &::-webkit-scrollbar-thumb {
+      border-radius: 10px;
+      border: 2px solid var(--whiteColor);
+      background-color: rgba(0, 0, 0, 0.2);
+    }
+  
+    &::-webkit-scrollbar-track {
+      border-radius: 10px;
+      background-color: var(--whiteColor);
+    }
+  }
+  
+  .card-view {
+    .table {
+      margin-top: 15px !important;
+    }
+  
+    .card-title {
+      font-size: 18px !important;
+      font-weight: 500 !important;
+      line-height: 21.78px !important;
+      font-family: var(--fontFamily);
+      color: #5B5B98 !important;
+    }
+  
+    .card-content {
+      font-size: 12px !important;
+      font-weight: 400 !important;
+      line-height: 14.52px !important;
+      color: #260944 !important;
+    }
+  }
+  
+  @media only screen and (max-width: 767px) {
+    .best-selling-products-table {
+  
+      table,
+      .table {
+        tbody {
+          tr {
+            td {
+              padding: 12px 15px;
+  
+              .product-info {
+                font-size: 13px;
+  
+                img {
+                  border-radius: 5px;
+                  width: 50px;
+                }
+  
+                .title {
+                  margin-left: 10px;
+  
+                  span {
+                    font-size: 13.5px;
+                  }
+                }
+  
+                .vehicle-type {
+                  font-size: 12px;
+                  width: max-content;
+                }
+              }
+  
+              &.stock-number {
+                span {
+                  font-size: 13.5px;
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  
+  @media only screen and (min-width: 1600px) {
+    .best-selling-products-table {
+  
+      table,
+      .table {
+        tbody {
+          tr {
+            td {
+              padding: 5px 10px;
+  
+              &:first-child {
+                padding-right: 0;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  
+  .mat-mdc-card.tagus-card,
+  .create-dialog-box .title {
+    background-color: #fff !important;
+    // background-color: #d8dbf5 !important;
+    padding-left: 0;
+    padding-right: 0;
+  }
+  
+  .dropdownMaintaince-vehicle-card {
+    // background-color: #d8dbf5 !important;
+    background: #fff !important;
+    border-radius: 7px !important;
+    height: 100px;
+    border: 1px solid;
+  }
+  
+  .title {
+    margin-left: 12px;
+  
+    span {
+      display: block;
+      margin-bottom: 5px;
+      color: var(--blackColor);
+      transition: var(--transition);
+      font-size: 15px;
+      font-weight: 600;
+      font-family: var(--fontFamily);
+    }
+  }
+  
+  .mat-mdc-card {
+    &.tagus-card {
+      padding: 0px !important;
+      height: 80px !important;
+    }
+  }
+  
+  mat-card-content.mat-mdc-card-content {
+    max-height: 25vh;
+    overflow-y: auto;
+  }
+  
+  .clickable {
+    cursor: pointer;
+  
+    p {
+      line-height: 1.1;
+      font-size: 12px;
+      margin-top: 0;
+      margin-bottom: 15px;
+    }
+  
+    .vehicle-type {
+      font-size: 12px;
+      width: max-content;
+    }
+  }
+  
+  span.emp-color {
+    color: var(--heraBlueColor);
+    padding: 10px;
+  }
+  
+  .option-list {
+    span {
+      font-size: 25px !important;
+    }
+  }
+  
+  .img-icon {
+    img {
+      width: 60px !important;
+    }
+  
+    .vehicle-type{
+      color: black;
+      font-size: 12px;
+    }
+  }
+  
+  .text-size {
+    font-size: 16px !important;
+  }
+  
+  td {
+    overflow: unset !important;
+    white-space: unset !important;
+    text-overflow: unset !important;
+    max-width: unset !important;
+  }
+  
+  .mr-10 {
+    margin-right: 10px;
+  }
+  
+  .no-top-border {
+    border-top: 0px !important;
+    border-bottom: 0px !important;
+    padding: 0px !important;
+  }

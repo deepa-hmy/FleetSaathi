@@ -1,0 +1,33 @@
+<div class="page-body form-wrapper">
+  <form [formGroup]="otpForm" (ngSubmit)="onSubmit()">
+    <div>
+      <!-- <h2>Verify Mobilze</h2> -->
+      <p>Enter the OTP received on your mobile</p>
+    </div>
+    <div class="column">
+      <!-- <mat-label>Phone</mat-label> -->
+      <mat-form-field class="form-field" appearance="outline">
+        <input matInput placeholder="Enter OTP" formControlName="otp" />
+        <!-- <mat-error *ngIf="this.otpForm.get('otp')?.hasError('required')">
+                    {{'Contact number is required'}}</mat-error>
+                <mat-error *ngIf="this.otpForm.get('otp')?.hasError('pattern')">
+                    {{'Enter the OTP received on your mobile'}}</mat-error> -->
+        <!-- <mat-hint *ngIf="this.otpForm.get('otp')?.untouched 
+                        && this.otpForm.get('otp')?.dirty 
+                        && this.otpForm.get('otp')?.invalid ">
+                    {{'Enter the OTP received on your mobile'}}
+                </mat-hint> -->
+      </mat-form-field>
+    </div>
+    <div class="form-group footer">
+      <button
+        mat-raised-button
+        class="primary-btn login-btn"
+        color="primary"
+        type="submit"
+        [disabled]="!otpForm.valid">
+        Submit
+      </button>
+    </div>
+  </form>
+</div>

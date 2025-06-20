@@ -1,0 +1,103 @@
+.check-usage {
+  border: 1px solid #ddd;
+  padding: 15px;
+  border-radius: 5px;
+  display: inline-block;
+  width: 600px;
+  /* Adjust width as needed */
+}
+
+.check-usage h2 {
+  margin-top: 0;
+  margin-bottom: 10px;
+}
+
+.usage-summary {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 15px;
+}
+
+.usage-percentage {
+  font-size: 24px;
+  color: #3c8dbc;
+}
+
+.usage-text,
+.usage-status {
+  font-weight: bold;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 8px;
+  border: 1px solid #ddd;
+}
+
+th {
+  text-align: left;
+}
+
+.alert-settings {
+  margin-top: 15px;
+}
+
+.alert-settings label {
+  display: block;
+  margin-bottom: 5px;
+}
+
+.alert-settings input[type="checkbox"] {
+  margin-right: 5px;
+}
+
+
+.wrapper {
+  overflow: hidden;
+}
+
+.circle {
+  width: 400px;
+  height: 200px;
+  background-color: white;
+  border-top-left-radius: 380px;
+  border-top-right-radius: 380px;
+  border: 100px solid pink;
+  border-bottom: 0;
+
+  transition: all 1s ease;
+
+  transform-origin: bottom;
+  position: absolute;
+  z-index: 1;
+  transform: rotate(-180deg);
+
+  bottom: 0;
+  left: -100px;
+}
+
+.circle-out {
+  width: 400px;
+  height: 200px;
+  background-color: white;
+  border-top-left-radius: 380px;
+  border-top-right-radius: 380px;
+  border: 100px solid #ededed;
+  border-bottom: 0;
+  position: relative;
+}
+
+.text {
+  font-size: 50px;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 1;
+  transform: translate(-50%, -50%);
+}

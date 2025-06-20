@@ -1,0 +1,311 @@
+<mat-card class="mb-25 tagus-card">
+    <mat-card-header>
+      <!-- <h5 class="mb-0">Products</h5> -->
+      <div class="title d-flex align-items-center justify-content-space-between">
+        <h4 class="mb-0">Driver Incident Entry</h4>
+      </div>
+    </mat-card-header>
+    <mat-card-content>
+        <!-- <mat-divider class="mt-10 mb-10"></mat-divider>
+        <h5>General Information</h5> -->
+        <div class="row">
+            <div class="col-lg-3 col-md-3 col-sm-1">
+                <div class="tagus-form-group">
+                  <mat-form-field appearance="fill">
+                    <i><span class="material-symbols-outlined">credit_card</span></i>
+                    <mat-label>Vehicle No</mat-label>
+                    <mat-select
+                    placeholder="Select Vehicle"
+                  >
+                    <mat-option
+                      *ngFor="let item of vehicleList;"
+                      [value]="item['numberPlate']">
+                      {{ item['numberPlate'] }}
+                    </mat-option>
+                  </mat-select>
+                  
+                  </mat-form-field>
+                </div>
+              </div>
+              <div class="col-lg-3 col-md-3 col-sm-1">
+                <div class="tagus-form-group">
+                  <mat-form-field appearance="fill">
+                    <i><span class="material-symbols-outlined">credit_card</span></i>
+                    <mat-label>Driver Name</mat-label>
+                    <mat-select
+                    placeholder="Select Driver"
+                  >
+                    <mat-option
+                      *ngFor="let item of vehicleList;"
+                      [value]="item['numberPlate']">
+                      {{ item['numberPlate'] }}
+                    </mat-option>
+                  </mat-select>
+                  
+                  </mat-form-field>
+                </div>
+              </div>
+              <div class="col-lg-3 col-md-2 col-sm-3">
+                <div class="tagus-form-group">
+                  <mat-form-field appearance="fill">
+                    <i><span class="material-symbols-outlined">date_range</span></i>
+                    <mat-label>Incident Date</mat-label>
+                    <input
+                      matInput
+                      required
+                      [matDatepicker]="dp1"
+                      [max]="today" />
+                    <mat-datepicker-toggle
+                      matSuffix
+                      [for]="dp1"></mat-datepicker-toggle>
+                    <mat-datepicker
+                      #dp1
+                      startView="multi-year"
+                      panelClass="example-month-picker">
+                    </mat-datepicker>
+                  </mat-form-field>
+                </div>
+              </div>
+              <div class="col-lg-3 col-md-2 col-sm-3">
+                <div class="tagus-form-group">
+                  <mat-form-field>
+                    <input matInput [formControl]="initialTime" type="time" placeholder="Select time">
+                  </mat-form-field>
+                </div>
+              </div>
+        
+        </div>
+        <div class="row">
+            <div class="col-lg-3 col-md-3 col-sm-1">
+                <div class="tagus-form-group">
+                  <mat-form-field appearance="fill">
+                    <i><span class="material-symbols-outlined">credit_card</span></i>
+                    <mat-label>Location</mat-label>
+                    <mat-select
+                    placeholder="Select Driver"
+                  >
+                    <mat-option
+                      *ngFor="let item of vehicleList;"
+                      [value]="item['numberPlate']">
+                      {{ item['numberPlate'] }}
+                    </mat-option>
+                  </mat-select>
+                  
+                  </mat-form-field>
+                </div>
+              </div>
+              <div class="col-lg-3 col-md-3 col-sm-1">
+                <div class="tagus-form-group">
+                  <mat-form-field appearance="fill">
+                    <i><span class="material-symbols-outlined">credit_card</span></i>
+                    <mat-label>Incident Type</mat-label>
+                    <mat-select
+                    placeholder="Select Driver"
+                  >
+                    <mat-option
+                      *ngFor="let item of vehicleList;"
+                      [value]="item['numberPlate']">
+                      {{ item['numberPlate'] }}
+                    </mat-option>
+                  </mat-select>
+                  
+                  </mat-form-field>
+                </div>
+              </div>
+              <div class="col-lg-3 col-md-3 col-sm-1">
+                <div class="tagus-form-group">
+                  <mat-form-field appearance="fill">
+                    <i><span class="material-symbols-outlined">credit_card</span></i>
+                    <mat-label>Incident Details</mat-label>
+                    <textarea
+                    matInput
+                    cols="50"
+                    rows="4"
+                    placeholder="Enter Details"></textarea>
+                    <!-- <mat-error
+                      *ngIf="
+                        driverForm.get('licenceNo')?.hasError('required') &&
+                        driverForm.get('licenceNo')?.touched
+                      ">
+                      {{ 'Licence number is required' }}</mat-error
+                    >
+                    <mat-error
+                      *ngIf="
+                        driverForm.get('licenceNo')?.hasError('pattern') &&
+                        driverForm.get('licenceNo')?.touched
+                      ">
+                      {{ 'Invalid Licence number format.' }}</mat-error
+                    > -->
+                  </mat-form-field>
+                </div>
+              </div>
+              <div class="col-lg-3 col-md-3 col-sm-1">
+                <div class="tagus-form-group">
+                  <mat-form-field appearance="fill">
+                    <i><span class="material-symbols-outlined">credit_card</span></i>
+                    <mat-label>Severity</mat-label>
+                    <mat-select
+                    placeholder="Select Severity"
+                  >
+                    <mat-option
+                      *ngFor="let item of vehicleList;"
+                      [value]="item['numberPlate']">
+                      {{ item['numberPlate'] }}
+                    </mat-option>
+                  </mat-select>
+                  
+                  </mat-form-field>
+                </div>
+              </div>
+        </div>
+        <div class="row">
+            <div class="col-lg-4 col-md-4 col-sm-1">
+                <div class="tagus-form-group">
+                  <mat-form-field appearance="fill">
+                    <mat-label>Upload Photo/Video</mat-label>
+                    <input
+                      #fileInput
+                      style="display: none"
+                      type="file"
+                      />
+                    <br />
+                    <button
+                      mat-raised-button
+                      type="button"
+                      color="red"
+                     >
+                      <span>{{ 'Upload New Photo/Video' }}</span>
+                    </button>
+                    <input
+                      matInput
+                      style="display: none"
+                      placeholder="Enter Photo"
+                     />
+                  </mat-form-field>
+                </div>
+              </div>
+        </div>
+        <mat-divider class="mt-10 mb-10"></mat-divider>
+        <h5>Witness Details</h5>
+        <div class="row">
+          <div class="col-lg-3 col-md-3 col-sm-1">
+              <div class="tagus-form-group">
+                <mat-form-field appearance="fill">
+                  <i><span class="material-symbols-outlined">credit_card</span></i>
+                  <mat-label>Name</mat-label>
+                  <input  placeholder="Name" matInput>
+                </mat-form-field>
+              </div>
+            </div>
+            <div class="col-lg-3 col-md-3 col-sm-1">
+              <div class="tagus-form-group">
+                <mat-form-field appearance="fill">
+                  <i><span class="material-symbols-outlined">credit_card</span></i>
+                  <mat-label>Contact No</mat-label>
+                  <input  placeholder="Enter Contact No" matInput>
+                </mat-form-field>
+              </div>
+            </div>
+            <div class="col-lg-4 col-md-3 col-sm-1">
+              <div class="tagus-form-group">
+                <mat-form-field appearance="fill">
+                  <i><span class="material-symbols-outlined">credit_card</span></i>
+                  <mat-label>Police Report No (If Applicable)</mat-label>
+                  <input  placeholder="Enter Police Report No" matInput>
+                </mat-form-field>
+                
+              </div>
+            </div>
+      
+      
+      </div>
+      <mat-divider class="mt-10 mb-10"></mat-divider>
+      <h5>Impact & Actions</h5>
+      <mat-divider class="mt-10 mb-10"></mat-divider>
+
+      <div class="card">
+        <div class="card-body">
+          <div class="row">
+            <!-- First part -->
+            <div class="col-md-6">
+              <h5 class="card-title">Injuries Details</h5>
+              <div class="row">
+                  <div class="tagus-form-group">
+                    <mat-form-field appearance="fill">
+                      <i><span class="material-symbols-outlined">credit_card</span></i>
+                      <mat-label>Any Injuries Reported</mat-label>
+                      <textarea
+                      matInput
+                      cols="100"
+                      rows="4"
+                      placeholder="Any Injuries Reported"></textarea>            
+                    </mat-form-field>
+                </div>
+              </div>           
+             </div>
+            
+            <div class="col-md-6">
+              <h5 class="card-title">Demage Details</h5>
+              <div class="tagus-form-group">
+                <mat-form-field appearance="fill">
+                  <i><span class="material-symbols-outlined">credit_card</span></i>
+                  <mat-label>Demage to Vehicle</mat-label>
+                  <textarea
+                  matInput
+                  cols="100"
+                  rows="4"
+                  placeholder="Demage to Vehicle"></textarea>            
+                </mat-form-field>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <mat-divider class="mt-10 mb-10"></mat-divider>
+      <h5>Repair Details</h5>
+      <div class="row">
+        <div class="col-lg-4 col-md-3 col-sm-1">
+          <div class="tagus-form-group">
+            <mat-form-field appearance="fill">
+              <i><span class="material-symbols-outlined">credit_card</span></i>
+              <mat-label>Estimated Cost of Repairs</mat-label>
+                <input matInput placeholder="Estimated cost of Repair">            
+            </mat-form-field>
+          </div>
+        </div>
+        <div class="col-lg-4 col-md-3 col-sm-1">
+          <div class="tagus-form-group">
+            <mat-form-field appearance="fill">
+              <i><span class="material-symbols-outlined">credit_card</span></i>
+              <mat-label>Estimated Down time for Repairs</mat-label>
+                <input matInput placeholder="Estimated cost of Repair">            
+            </mat-form-field>
+          </div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="col-lg-3 col-md-3 col-sm-1">
+          <div class="tagus-form-group">
+            <mat-form-field appearance="fill">
+              <i><span class="material-symbols-outlined">credit_card</span></i>
+              <mat-label>Follow up Action needed</mat-label>
+              <textarea
+              matInput
+              cols="100"
+              rows="4"
+              placeholder="Demage to Vehicle"></textarea>            
+            </mat-form-field>
+          </div>
+        </div>
+      </div>
+      <div class="text-end">
+        <button
+          mat-flat-button
+          class="default-btn tagus small">
+            Create Entry
+          </button>
+      </div>
+    </mat-card-content>
+  </mat-card>
+  

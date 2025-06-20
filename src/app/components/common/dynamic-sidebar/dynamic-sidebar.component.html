@@ -1,0 +1,994 @@
+<!-------------------Dynamic Nav Starts-------------------------------  -->
+<div class="sidebar-area bg-white box-shadow" [ngClass]="{ active: isToggled }"
+  [class.dark-sidebar]="themeService.isSidebarDark()" [class.right-sidebar]="themeService.isRightSidebar()"
+  [class.hide-sidebar]="themeService.isHideSidebar()">
+  <div class="logo bg-white">
+    <a routerLink="/" class="d-flex align-items-center">
+      <!-- <img src="assets/img/logo-icon.png" alt="logo" /> -->
+      <img src="../../../../assets/img/logo_icon.png" alt="logo" width="46" height="46" />
+      <span>FleetSaathi</span>
+    </a>
+  </div>
+  <div class="search-box">
+    <input type="text" class="input-search" [(ngModel)]="search" (input)="searchComponenet($event)"
+      placeholder="Search here.." />
+    <button type="submit"><i class="ri-search-line"></i></button>
+
+    <ng-container *ngIf="showSettings; else showSettingsIcon">
+      <span (click)="toggleSettings()">
+        <i class="flaticon-left-arrow"></i>
+      </span>
+    </ng-container>
+
+    <ng-template #showSettingsIcon>
+      <span (click)="toggleSettings()">
+        <i class="flaticon-setting"></i>
+      </span>
+    </ng-template>
+
+  </div>
+
+  <ng-container *ngIf="showSearchList">
+    <div class="search-list">
+      <li class="select-data" *ngFor="let data of searchData" (click)="getSearchListData(data)">{{data.pageName}}</li>
+      <li class="text-center" *ngIf="searchData.length == 0">NO Data</li>
+    </div>
+  </ng-container>
+
+  <div class="burger-menu" (click)="toggle()" [ngClass]="{ active: isToggled }">
+    <span class="top-bar"></span>
+    <span class="middle-bar"></span>
+    <span class="bottom-bar"></span>
+  </div>
+
+
+  <ng-scrollbar visibility="hover" style="height: 80vh">
+    <div class="sidebar-inner">
+      <div class="sidebar-menu" *ngIf="visblePages">
+        <mat-accordion *ngIf="!showSettings">
+          <!-- <mat-expansion-panel *ngIf="visibleModules.includes('Dashboard')"
+          (opened)="dashboardOpenState=true" 
+          (closed)="dashboardOpenState=true">
+                  <mat-expansion-panel-header>
+                    <mat-panel-title>
+                      <i class="flaticon-to-do-list"></i>
+                      <span class="title">Dashboard</span>
+                    </mat-panel-title>
+                  </mat-expansion-panel-header>
+                  <mat-accordion>
+                    <ul class="sidebar-sub-menu">
+                      <li class="sidemenu-item">
+                        <mat-expansion-panel 
+                (opened)="myDashboardOpenState=true" 
+                (closed)="myDashboardOpenState=true">
+                          <mat-expansion-panel-header>
+                            <mat-panel-title> 
+                            <span class="title">My Dashboard</span> 
+                            </mat-panel-title>
+                          </mat-expansion-panel-header>
+                          <ul *ngFor="let dashboards of dashboardList" class="sidebar-sub-menu">
+                            <li class="sidemenu-item">
+                              <button  routerLinkActive="active"
+                              [routerLinkActiveOptions]="{ exact: true }"
+                              class="sidemenu-link" style="border:none;width: 100%;text-align: left"
+                              [value]="dashboards._name"
+                              #dashboardName
+                              (click)="selectMyDashboard(dashboardName.value)"
+                              >
+                              <span class="title">{{dashboards._name}}</span>                  
+                           </button>                    
+                            </li>
+                          </ul>
+                        </mat-expansion-panel>
+                      </li>
+                    </ul>
+                  </mat-accordion>
+            <mat-accordion>
+                    <ul class="sidebar-sub-menu">
+                      <li class="sidemenu-item">
+                        <mat-expansion-panel 
+                (opened)="mySharedDashboardOpenState=true"
+                        (closed)="mySharedDashboardOpenState=true">
+                          <mat-expansion-panel-header>
+                            <mat-panel-title> 
+                            <span class="title">Shared Dashboard</span> 
+                  </mat-panel-title>
+                          </mat-expansion-panel-header>
+                          <ul *ngFor="let shareddashboards of sharedDashboardList" class="sidebar-sub-menu">
+                            <li class="sidemenu-item">
+                              <button  routerLinkActive="active"
+                              [routerLinkActiveOptions]="{ exact: true }"
+                              class="sidemenu-link" style="border:none;width: 100%;text-align: left"
+                              [value]="shareddashboards._name"
+                               #sharedDashboardName
+                              (click)="selectSharedDashboard(sharedDashboardName.value)"
+                              >
+                              <i class="flaticon-to-do-list"></i>
+                                <span class="title">{{shareddashboards._name}}</span>
+                              </button>                   
+                            </li>
+                          </ul>
+                        </mat-expansion-panel>
+                      </li>
+                    </ul>
+                  </mat-accordion>
+            <mat-accordion>
+                    <ul class="sidebar-sub-menu">
+                      <li class="sidemenu-item">
+                        <mat-expansion-panel 
+                (opened)="systemDashboardOpenState=true" 
+                (closed)="systemDashboardOpenState=true">
+                          <mat-expansion-panel-header>
+                            <mat-panel-title> 
+                            <span class="title">System Dashboard</span> 
+                  </mat-panel-title>
+                          </mat-expansion-panel-header>
+                          <ul *ngFor="let systemDashboards of systemDashboardList" class="sidebar-sub-menu">
+                            <li class="sidemenu-item">
+                              <button  routerLinkActive="active"
+                              [routerLinkActiveOptions]="{ exact: true }"
+                              class="sidemenu-link" style="border:none;width: 100%;text-align: left"
+                              [value]="systemDashboards._name"
+                              #systemDashboards
+                              (click)="selectSystemDashboard(systemDashboards.value)"
+                              >
+                              <span class="title">{{systemDashboards._name}}</span>                  
+                           </button>                    
+                            </li>
+                          </ul>
+                        </mat-expansion-panel>
+                      </li>
+                    </ul>
+                  </mat-accordion>
+                </mat-expansion-panel>  -->
+          <!-- <a routerLink="/dashboard" class="sidebar-menu-link" routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }" *ngIf="visibleModules.includes('Dashboard')">
+            <i class="flaticon-monitor"></i>
+            Dashboard
+          </a> -->
+          <mat-expansion-panel (opened)="panelOpenState = true" (closed)="panelOpenState = true"
+            *ngIf="visibleModules.includes('Issue Dashboard')" #panel1>
+            <mat-expansion-panel-header>
+              <mat-panel-title>
+                <i class="flaticon-monitor"></i>
+                <span class="title">Dashboard</span>
+              </mat-panel-title>
+            </mat-expansion-panel-header>
+            <div class="sidebar-sub-menu">
+              <div class="sidemenu-item">
+                <a routerLink="/issue-dashboard" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }" *ngIf="visibleModules.includes('Issue Dashboard')">
+                  <i><span class="material-symbols-outlined submenuIcon">bug_report</span></i>
+                  <span class="title">Faults</span>
+                </a>
+                <a routerLink="/service-dashboard" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }" *ngIf="visibleModules.includes('Service Dashboard')">
+                  <i><span class="material-symbols-outlined submenuIcon">bug_report</span></i>
+                  <span class="title">Services</span>
+                </a>
+                <a routerLink="/vehicle-dashboard" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }" *ngIf="visibleModules.includes('Vehicle Dashboard')">
+                  <i><span class="material-symbols-outlined submenuIcon">transportation</span></i>
+                  <span class="title">Vehicle</span>
+                </a>
+                <a routerLink="/fuel-dashboard" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }" *ngIf="visibleModules.includes('Fuel Dashboard')">
+                  <i><span class="material-symbols-outlined submenuIcon">ev_station
+                    </span></i>
+                  <span class="title">Fuel</span>
+                </a>
+                <a routerLink="/trip-dashboard" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }" *ngIf="visibleModules.includes('Trip Dashboard')">
+                  <i><span class="material-symbols-outlined submenuIcon">mode_of_travel</span></i>
+                  <span class="title">Trip</span>
+                </a>
+                <a routerLink="/document-dashboard" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }" *ngIf="visibleModules.includes('Document Dashboard')">
+                  <i><span class="material-symbols-outlined submenuIcon">note</span></i>
+                  <span class="title">Document</span>
+                </a>
+                <a routerLink="/tyre-dashboard" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }" *ngIf="visibleModules.includes('Tyre Dashboard')">
+                  <i><span class="material-symbols-outlined submenuIcon">note</span></i>
+                  <span class="title">Tyre</span>
+                </a>
+                <a routerLink="/out-ward-dashboard" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }"
+                  *ngIf="visibleModules.includes('Stock Outward Dashboard')">
+                  <i><span class="material-symbols-outlined submenuIcon">transportation</span></i>
+                  <span class="title">Inventory</span>
+                </a>
+              </div>
+            </div>
+          </mat-expansion-panel>
+          <mat-expansion-panel (opened)="panelOpenState = true" (closed)="panelOpenState = true"
+            *ngIf="visibleModules.includes('Vehicle') || visibleModules.includes('Tyre entry')">
+            <mat-expansion-panel-header>
+              <mat-panel-title>
+                <i class="flaticon-monitor"></i>
+                <span class="title">Assets</span>
+              </mat-panel-title>
+            </mat-expansion-panel-header>
+            <div class="sidebar-sub-menu">
+              <div class="sidemenu-item">
+                <a *ngIf="visibleModules.includes('Vehicle')" routerLink="/vehicle-register"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i class="flaticon-truck"></i>
+                  <span class="title">Vehicle</span>
+                </a>
+              </div>
+              <div class="sidemenu-item">
+                <a *ngIf="visibleModules.includes('Tyre entry') " routerLink="/tyre/tyre-entry"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">rebase_edit</span></i>
+                  <span class="title">Tyre</span>
+                </a>
+              </div>
+            </div>
+          </mat-expansion-panel>
+          <mat-expansion-panel (opened)="panelOpenState = true" (closed)="panelOpenState = true"
+            *ngIf="visibleModules.includes('Inspection Schedule') || visibleModules.includes('Inspection Entry')">
+            <mat-expansion-panel-header>
+              <mat-panel-title>
+                <i class="flaticon-monitor"></i>
+                <span class="title">Inspection</span>
+              </mat-panel-title>
+            </mat-expansion-panel-header>
+            <div class="sidebar-sub-menu">
+              <div class="sidemenu-item">
+                <a *ngIf="visibleModules.includes('Inspection Schedule')" routerLink="/inspection-schedule"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i class="flaticon-truck"></i>
+                  <span class="title">Inspection Schedule</span>
+                </a>
+              </div>
+              <div class="sidemenu-item">
+                <a *ngIf="visibleModules.includes('Inspection Entry') " routerLink="/inspection-entry"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">rebase_edit</span></i>
+                  <span class="title">Inspection Entry</span>
+                </a>
+              </div>
+            </div>
+          </mat-expansion-panel>
+          <a *ngIf="visibleModules.includes('Service')" routerLink="/service" class="sidebar-menu-link"
+            routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+            <i class="flaticon-tools"></i>
+            <span class="title">Service</span>
+          </a>
+          <a *ngIf="visibleModules.includes('Inspection')" routerLink="/inspection" class="sidebar-menu-link"
+            routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+            <i class="flaticon-calendar-1"></i>
+            <span class="title">Inspection</span>
+          </a>
+          <mat-expansion-panel *ngIf="visibleModules.includes('Renewals')  || visibleModules.includes('Calendar') "
+            (opened)="panelOpenState = true" (closed)="panelOpenState = true">
+            <mat-expansion-panel-header>
+              <mat-panel-title>
+                <i class="flaticon-add"></i>
+                <span class="title">Document</span>
+                <!-- <span class="badge">4</span> -->
+              </mat-panel-title>
+            </mat-expansion-panel-header>
+            <div class="sidebar-sub-menu">
+              <div class="sidemenu-item">
+                <a *ngIf="visibleModules.includes('Renewals')" routerLink="/document"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i class="flaticon-printer"></i>
+                  <span class="title">Renewals</span>
+                </a>
+                <a *ngIf="visibleModules.includes('Calendar')" routerLink="/document/document-calendar"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i class="flaticon-calendar"></i>
+                  <span class="title">Calendar</span>
+                </a>
+              </div>
+            </div>
+          </mat-expansion-panel>
+
+          <mat-expansion-panel
+            *ngIf="visibleModules.includes('Vehicle Issue Entry') 
+           ||  visibleModules.includes('Report Issue Tracker')  || visibleModules.includes('Maintenance Service Entry') "
+            (opened)="panelOpenState = true" (closed)="panelOpenState = true" #panel2>
+            <mat-expansion-panel-header>
+              <mat-panel-title>
+                <i class="flaticon-iteration"></i>
+                <span class="title">Maintenance</span>
+                <!-- <span class="badge">4</span> -->
+              </mat-panel-title>
+            </mat-expansion-panel-header>
+            <div class="sidebar-sub-menu">
+              <div class="sidemenu-item">
+                <!-- <a *ngIf="visibleModules.includes('Maintenance Schedule')" routerLink="/maintenance-schedule"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">rebase_edit</span></i>
+                  <span class="title">Maintenance Schedule</span>
+                </a> -->
+                <!-- <a *ngIf="visibleModules.includes('Vehicle Issue Entry')" routerLink="/report-issue-entry"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">report</span></i>
+                  <span class="title">Vehicle Issue Entry</span>
+                </a> -->
+                <a *ngIf="visibleModules.includes('Report Issue Tracker')" routerLink="/faults-tracker"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">bug_report</span></i>
+                  <span class="title">Faults Tracker</span>
+                </a>
+                <a *ngIf="visibleModules.includes('Maintenance Service Entry')" routerLink="/service-entry"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">rubric</span></i>
+                  <span class="title">Services</span>
+                </a>
+                <a *ngIf="visibleModules.includes('Maintenance Service Calendar')"
+                  routerLink="/service-entry/service-calendar" class="sidebar-menu-link submenuAnchor"
+                  routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">rubric</span></i>
+                  <span class="title">Service Calendar</span>
+                </a>
+                <a *ngIf="visibleModules.includes('Maintenance Vehicle Tracker')" routerLink="/vehicle-tracker"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i class="flaticon-truck"></i>
+                  <span class="title">Vehicle Tracker</span>
+                </a>
+              </div>
+            </div>
+          </mat-expansion-panel>
+
+          <mat-expansion-panel *ngIf="visibleModules.includes('Tyre inventory') ||  visibleModules.includes('Tyre mount/unmount')  
+            ||  visibleModules.includes('Tyre rotation')  
+           ||  visibleModules.includes('Tyre retreading') ||  visibleModules.includes('Tyre scrap')  
+           ||  visibleModules.includes('Tyre sale') ||  visibleModules.includes('Tyre inspection')  
+           || visibleModules.includes('Tyre maintenance') " (opened)="panelOpenState = true"
+            (closed)="panelOpenState = true">
+            <mat-expansion-panel-header>
+              <mat-panel-title>
+                <i class="flaticon-black-circle"></i>
+                <span class="title">Tyre</span>
+              </mat-panel-title>
+            </mat-expansion-panel-header>
+            <div class="sidebar-sub-menu">
+              <!-- <div class="sidemenu-item">
+                <a *ngIf="visibleModules.includes('Tyre inventory')" routerLink="/tyre/tyre-inventory"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i>
+                    <span class="material-symbols-outlined">
+                      inventory
+                    </span></i>
+                  <span class="title">Tyre inventory</span>
+                </a>
+              </div> -->
+              <div class="sidemenu-item">
+                <a *ngIf="visibleModules.includes('Tyre mount/unmount')" routerLink="/tyre/tyre-mount-unmount"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">rebase_edit</span></i>
+                  <span class="title">Tyre mount/unmount</span>
+                </a>
+              </div>
+              <div class="sidemenu-item">
+                <a *ngIf="visibleModules.includes('Tyre rotation')" routerLink="/tyre/tyre-rotation"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">rebase_edit</span></i>
+                  <span class="title">Tyre rotation</span>
+                </a>
+              </div>
+              <div class="sidemenu-item">
+                <a *ngIf="visibleModules.includes('Tyre retreading')" routerLink="/tyre/tyre-retreading"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">rebase_edit</span></i>
+                  <span class="title">Tyre retreading</span>
+                </a>
+              </div>
+              <div class="sidemenu-item">
+                <a *ngIf="visibleModules.includes('Tyre scrap sell')" routerLink="/tyre/tyre-scrap-sell"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">rebase_edit</span></i>
+                  <span class="title">Tyre scrap Sale</span>
+                </a>
+              </div>
+              <!-- <div class="sidemenu-item">
+                <a *ngIf="visibleModules.includes('Tyre scrap')" routerLink="/tyre/tyre-scrap"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">rebase_edit</span></i>
+                  <span class="title">Tyre scrap</span>
+                </a>
+              </div> -->
+              <!-- <div class="sidemenu-item">
+                <a *ngIf="visibleModules.includes('Tyre sale')" routerLink="/tyre/tyre-sale"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">rebase_edit</span></i>
+                  <span class="title">Tyre sale</span>
+                </a>
+              </div> -->
+              <div class="sidemenu-item">
+                <a *ngIf="visibleModules.includes('Tyre inspection')" routerLink="/tyre/tyre-inspection"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">rebase_edit</span></i>
+                  <span class="title">Tyre inspection</span>
+                </a>
+              </div>
+              <div class="sidemenu-item">
+                <a *ngIf="visibleModules.includes('Tyre maintenance')" routerLink="/tyre/tyre-maintenance"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">rebase_edit</span></i>
+                  <span class="title">Tyre maintenance</span>
+                </a>
+              </div>
+            </div>
+          </mat-expansion-panel>
+
+          <mat-expansion-panel *ngIf="visibleModules.includes('Trip Schedule')   
+          || visibleModules.includes('Trip Calendar') " (opened)="panelOpenState = true"
+            (closed)="panelOpenState = true">
+            <mat-expansion-panel-header>
+              <mat-panel-title>
+                <i class="material-symbols-outlined">trip</i>
+                <span class="title">Trip</span>
+              </mat-panel-title>
+            </mat-expansion-panel-header>
+            <div class="sidebar-sub-menu">
+              <div class="sidemenu-item">
+                <a *ngIf="visibleModules.includes('Trip Schedule')" routerLink="/trip/trip-schedule"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">rebase_edit</span></i>
+                  <span class="title">Trip Schedule</span>
+                </a>
+              </div>
+              <div class="sidemenu-item">
+                <a *ngIf="visibleModules.includes('Trip Calendar')" routerLink="/trip/trip-calendar"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i class="flaticon-calendar-1"></i>
+                  <span class="title">Trip Calendar</span>
+                </a>
+              </div>
+            </div>
+          </mat-expansion-panel>
+
+          <mat-expansion-panel (opened)="panelOpenState = true" (closed)="panelOpenState = true"
+            *ngIf="visibleModules.includes('Petro Card')|| visibleModules.includes('Petro Card Recharge')|| visibleModules.includes('Fast Tag')||
+       visibleModules.includes('Assign Petro Card') || visibleModules.includes('Fuel Entry')|| visibleModules.includes('Charging Entry')">
+            <mat-expansion-panel-header>
+              <mat-panel-title>
+                <i class="flaticon-iteration"></i>
+                <span class="title">Fuel</span>
+                <!-- <span class="badge">4</span> -->
+              </mat-panel-title>
+            </mat-expansion-panel-header>
+            <div class="sidebar-sub-menu">
+              <div class="sidemenu-item">
+                <a routerLink="/petro-card" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }" *ngIf="visibleModules.includes('Petro Card')">
+                  <i><span class="material-symbols-outlined submenuIcon">credit_card</span></i>
+                  <span class="title">Petro Card</span>
+                </a>
+                <a routerLink="/fast-tag" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }" *ngIf="visibleModules.includes('Fast Tag')">
+                  <i><span class="material-symbols-outlined submenuIcon">credit_card</span></i>
+                  <span class="title">Fast Tag</span>
+                </a>
+                <a routerLink="/petrocard-recharge" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }" *ngIf="visibleModules.includes('Petro Card Recharge')">
+                  <i><span class="material-symbols-outlined submenuIcon">universal_currency
+                    </span></i>
+                  <span class="title">Petro Card Recharge</span>
+                </a>
+                <a routerLink="/petro-card-withdraw" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }" *ngIf="visibleModules.includes('Petro Card Withdraw')">
+                  <i><span class="material-symbols-outlined submenuIcon">universal_currency
+                    </span></i>
+                  <span class="title">Petro Card Withdraw</span>
+                </a>
+                <a routerLink="/assign-petro-card" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }" *ngIf="visibleModules.includes('Assign Petro Card')">
+                  <i><span class="material-symbols-outlined submenuIcon">credit_card_gear
+                    </span></i>
+                  <span class="title">Assign Petro Card</span>
+                </a>
+                <a routerLink="/fuel-entry" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }" *ngIf="visibleModules.includes('Fuel Entry')">
+                  <i><span class="material-symbols-outlined submenuIcon">ev_station
+                    </span></i>
+                  <span class="title">Fuel Entry</span>
+                </a>
+                <a routerLink="/charging-entry" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }" *ngIf="visibleModules.includes('Charging Entry')">
+                  <i><span class="material-symbols-outlined submenuIcon">electrical_services
+                    </span></i>
+                  <span class="title">Charging Entry</span>
+                </a>
+              </div>
+            </div>
+          </mat-expansion-panel>
+
+          <mat-expansion-panel (opened)="panelOpenState = true" (closed)="panelOpenState = true"
+            *ngIf="visibleModules.includes('Stock Inward Entry')|| visibleModules.includes('Stock Outward Entry') || visibleModules.includes('Inventory')">
+            <mat-expansion-panel-header>
+              <mat-panel-title>
+                <i class="flaticon-menu-1"></i>
+                <span class="title">Inventory</span>
+                <!-- <span class="badge">4</span> -->
+              </mat-panel-title>
+            </mat-expansion-panel-header>
+            <div class="sidebar-sub-menu">
+              <div class="sidemenu-item">
+                <a routerLink="inventory/stock-inward-entry" class="sidebar-menu-link submenuAnchor"
+                  routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
+                  *ngIf="visibleModules.includes('Stock Inward Entry')">
+                  <i><span class="material-symbols-outlined submenuIcon">transportation</span></i>
+                  <span class="title">Stock Inward Entry</span>
+                </a>
+                <a routerLink="inventory/stock-outward-entry" class="sidebar-menu-link submenuAnchor"
+                  routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
+                  *ngIf="visibleModules.includes('Stock Outward Entry')">
+                  <i><span class="material-symbols-outlined submenuIcon">transportation</span></i>
+                  <span class="title">Stock Outward Entry</span>
+                </a>
+              </div>
+            </div>
+          </mat-expansion-panel>
+
+          <a *ngIf="visibleModules.includes('File Manager') " routerLink="/document/document-filemanager"
+            class="sidebar-menu-link" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+            <i class="flaticon-layer"></i>
+            <span class="title">File Manager</span>
+          </a>
+
+          <mat-expansion-panel *ngIf="visibleModules.includes('All Reports')  || visibleModules.includes('My Reports') 
+          ||  visibleModules.includes('Favorite Reports') ||  visibleModules.includes('Shared Reports')  
+          ||  visibleModules.includes('Scheduled Reports') || visibleModules.includes('Document Expiration Report')
+          ||  visibleModules.includes('Maintenance History Report') ||visibleModules.includes('Maintenance Summary Report') 
+          || visibleModules.includes('Maintenance Cost Report') || visibleModules.includes('Maintenance Register')
+          ||  visibleModules.includes('Document Renewal Cost Analysis') || visibleModules.includes('Renewal Frequency Analysis Report')
+          ||  visibleModules.includes('Document Inventory')  ||  visibleModules.includes('Document Renewal Register')
+          ||  visibleModules.includes('Document Expiry Tracker') ||  visibleModules.includes('Missing / Expired Document') 
+          || visibleModules.includes('Trip Details') || visibleModules.includes('Trip Summary') || visibleModules.includes('Fuel Register')||
+          visibleModules.includes('Fuel Summary')|| visibleModules.includes('Trip Cost Analysis Report')"
+            (opened)="panelOpenState = true" (closed)="panelOpenState = true">
+            <mat-expansion-panel-header>
+              <mat-panel-title>
+                <i class="flaticon-project-management"></i>
+                <span class="title">Report</span>
+              </mat-panel-title>
+            </mat-expansion-panel-header>
+            <div class="sidebar-sub-menu">
+              <!-- <ul class="sidebar-sub-menu">
+                <li class="sidemenu-item">
+                  <mat-expansion-panel (opened)="myDashboardOpenState = true" (closed)="myDashboardOpenState = true">
+                    <mat-expansion-panel-header>
+                      <mat-panel-title>
+                        <i class="flaticon-to-do-list"></i>
+                        <span class="title">System Reports</span>
+                      </mat-panel-title>
+                    </mat-expansion-panel-header>
+                    <ul *ngFor="let module of moduleList" class="sidebar-sub-menu">
+                      <li class="sidemenu-item" *ngIf="isVisibleModule(module)">
+                        <button (click)="reportService.moduleName = module.name" [routerLink]="
+                        '/report-list/report-module/' + module.id +'-'+ module.link
+                      " routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" class="sidemenu-link"
+                          style="border: none; width: 100%; text-align: left" [value]="module.name" #moduleName>
+                          <span class="title">{{ module.name }}</span>
+                        </button>
+                      </li>
+                    </ul>
+                  </mat-expansion-panel>
+                </li>
+              </ul> -->
+
+              <div class="sidemenu-item" *ngFor="let module of moduleList">
+                <a (click)="reportService.moduleName = module.name" *ngIf="isVisibleModule(module)"
+                  [routerLink]="'/report-list/report-module/' + module.id +'-'+ module.link"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }" #moduleName>
+                  <i><span class="material-symbols-outlined submenuIcon">{{module.icon}}</span></i>
+                  <span class="title">{{ module.name }}</span>
+                </a>
+              </div>
+
+              <div class="sidemenu-item">
+                <a *ngIf="visibleModules.includes('All Reports')" routerLink="/report-list/all-reports"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">rebase_edit</span></i>
+                  <span class="title">All Reports</span>
+                </a>
+              </div>
+
+              <!-- <div class="sidemenu-item">
+                <a routerLink="/report/document-expiration"
+                  *ngIf="visibleModules.includes('Document Expiration Report')" class="sidebar-menu-link submenuAnchor"
+                  routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+                  <i class="flaticon-add"></i>
+                  <span class="title">Document Expiration Report</span>
+                </a>
+              </div>
+              <div class="sidemenu-item">
+                <a routerLink="/report/document-renewal-cost-analysis"
+                  *ngIf="visibleModules.includes('Document Renewal Cost Analysis')"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i class="flaticon-add"></i>
+                  <span class="title"> Document Renewal Cost Analysis</span>
+                </a>
+              </div>
+              <div class="sidemenu-item">
+                <a routerLink="/report/maintenance-history"
+                  *ngIf="visibleModules.includes('Maintenance History Report')" class="sidebar-menu-link submenuAnchor"
+                  routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">credit_card</span></i>
+                  <span class="title">Maintenance History Report</span>
+                </a>
+              </div>
+              <div class="sidemenu-item">
+                <a routerLink="/report/maintenance-summary"
+                  *ngIf="visibleModules.includes('Maintenance Summary Report')" class="sidebar-menu-link submenuAnchor"
+                  routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">credit_card_gear
+                    </span></i>
+                  <span class="title">Maintenance Summary Report</span>
+                </a>
+              </div>
+
+              <div class="sidemenu-item">
+                <a routerLink="/report/maintenance-cost" class="sidebar-menu-link submenuAnchor"
+                  routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
+                  *ngIf="visibleModules.includes('Maintenance Cost Report')">
+                  <i><span class="material-symbols-outlined submenuIcon">credit_card_gear
+                    </span></i>
+                  <span class="title">Maintenance Cost Report</span>
+                </a>
+              </div>
+              <div class="sidemenu-item">
+                <a routerLink="/report/renewal-frequency-analysis-report"
+                  *ngIf="visibleModules.includes('Renewal Frequency Analysis Report')"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i class="flaticon-add"></i>
+                  <span class="title">Renewal Frequency Analysis Report</span>
+                </a>
+              </div> -->
+
+              <!-- <div class="sidemenu-item">
+                <a *ngIf="visibleModules.includes('My Reports')" routerLink="/report-list/my-reports"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">rebase_edit</span></i>
+                  <span class="title">My Reports</span>
+                </a>
+              </div>
+
+              <div class="sidemenu-item">
+                <a *ngIf="visibleModules.includes('Favorite Reports')" routerLink="/report-list/favorite-reports"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">rebase_edit</span></i>
+                  <span class="title">Favorite Reports</span>
+                </a>
+              </div>
+
+              <div class="sidemenu-item">
+                <a *ngIf="visibleModules.includes('Shared Reports')" routerLink="/report-list/shared-reports"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">rebase_edit</span></i>
+                  <span class="title">Shared Reports</span>
+                </a>
+              </div>
+
+              <div class="sidemenu-item">
+                <a *ngIf="visibleModules.includes('Scheduled Reports')" routerLink="/report-list/scheduled-reports"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">rebase_edit</span></i>
+                  <span class="title">Scheduled Reports</span>
+                </a>
+              </div> -->
+
+            </div>
+          </mat-expansion-panel>
+
+
+          <a *ngIf="visibleModules.includes('Notifications')" routerLink="/notification-settings/dashboard"
+            class="sidebar-menu-link" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+            <i class="flaticon-bell-2"></i>
+            <span class="title">Notifications</span>
+          </a>
+
+          <a *ngIf="visibleModules.includes('Logs')" routerLink="/logs" class="sidebar-menu-link"
+            routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+            <i class="flaticon-file-2"></i>
+            <span class="title">Logs</span>
+          </a>
+
+
+          <a *ngIf="visibleModules.includes('GPS') " routerLink="/gps" class="sidebar-menu-link"
+            routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+            <i class="flaticon-world"></i>
+            <span class="title">GPS</span>
+          </a>
+          <a *ngIf="visibleModules.includes('Users') " routerLink="/users" class="sidebar-menu-link"
+            routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+            <i class="flaticon-people"></i>
+            <span class="title">Users</span>
+          </a>
+          <a *ngIf="visibleModules.includes('Inventory') " routerLink="/inventory" class="sidebar-menu-link"
+            routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+            <i class="flaticon-shopping-cart"></i>
+            <span class="title">Inventory</span>
+          </a>
+
+
+
+
+          <a *ngIf="visibleModules.includes('Tripsheet')" routerLink="/tripsheet" class="sidebar-menu-link"
+            routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+            <i class="flaticon-share"></i>
+            <span class="title">Tripsheet</span>
+          </a>
+
+
+          <a #toggleClick class="sidebar-menu-link" (click)="toggleSettings()">
+            <i class="flaticon-setting"></i>
+            <span class="title">Settings</span>
+          </a>
+
+        </mat-accordion>
+
+        <mat-accordion *ngIf="showSettings">
+          <span class="sub-title gray-color">Settings</span>
+          <a *ngIf="visibleModules.includes('Account Profile')" routerLink="/account-profile" class="sidebar-menu-link"
+            routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+            <i class="flaticon-online-learning"></i>
+            <span class="title">Account Profile</span>
+          </a>
+          <mat-expansion-panel
+            *ngIf="visibleModules.includes('Vehicle Type Master') || visibleModules.includes('Document Master') || visibleModules.includes('Employee Master')
+           || visibleModules.includes('Company Master') || visibleModules.includes('Location Master')|| visibleModules.includes('Vendor Master') || visibleModules.includes('Labour Job Master') 
+           || visibleModules.includes('Part/Material Master') || visibleModules.includes('Service Category Master') || visibleModules.includes('Service Item Master')|| visibleModules.includes('Service Template') ||  visibleModules.includes('Vehicle User Association') ||visibleModules.includes('Tyre size')"
+            (opened)="panelOpenState = true" (closed)="panelOpenState = true" #panel3>
+            <mat-expansion-panel-header>
+              <mat-panel-title>
+                <i class="flaticon-menu-1"></i>
+                <span class="title">Masters</span>
+                <!-- <span class="badge">4</span> -->
+              </mat-panel-title>
+            </mat-expansion-panel-header>
+            <div class="sidebar-sub-menu">
+              <div class="sidemenu-item">
+                <a *ngIf="visibleModules.includes('Company Master')" routerLink="/company-master"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">business_center
+                    </span></i>
+                  <span class="title">Company</span>
+                </a>
+                <a *ngIf="visibleModules.includes('Location Master')" routerLink="/location-master"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">location_on</span></i>
+                  <span class="title">Location</span>
+                </a>
+                <a *ngIf="visibleModules.includes('Employee Master')" routerLink="/employee-master"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">group</span></i>
+                  <span class="title">Employee</span>
+                </a>
+                <a *ngIf="visibleModules.includes('Vehicle Type Master')" routerLink="/vehicle-type-master"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">transportation</span></i>
+                  <span class="title">Vehicle Type</span>
+                </a>
+                <a *ngIf="visibleModules.includes('Tyre size')" routerLink="/tyre/tyre-size"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">fit_width</span></i>
+                  <span class="title">Tyre size</span>
+                </a>
+                <a *ngIf="visibleModules.includes('Document Master')" routerLink="/document-master"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">note</span></i>
+                  <span class="title">Document</span>
+                </a>
+                <a *ngIf="visibleModules.includes('Vendor Master')" routerLink="/vendor-master"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">contact_emergency</span></i>
+                  <span class="title">Vendor</span>
+                </a>
+                <a *ngIf="visibleModules.includes('Part/Material Master')" routerLink="/part-master"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">manufacturing</span></i>
+                  <span class="title">Part/Material</span>
+                </a>
+                <a *ngIf="visibleModules.includes('Labour Job Master')" routerLink="/labour-job-master"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">manage_accounts</span></i>
+                  <span class="title">Labour Job</span>
+                </a>
+                <a *ngIf="visibleModules.includes('Service Category Master')" routerLink="/service-category-master"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">category</span></i>
+                  <span class="title">Maintenance Category</span>
+                </a>
+                <a *ngIf="visibleModules.includes('Service Item Master')" routerLink="/service-item-master"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">featured_play_list
+                    </span></i>
+                  <span class="title">Service Item</span>
+                </a>
+                <a *ngIf="visibleModules.includes('Service Template')" routerLink="/maintenance-template"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">engineering</span></i>
+                  <span class="title">Service Template</span>
+                </a>
+                <a *ngIf="visibleModules.includes('Inspection Item Master')" routerLink="/inspection-item-master"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">edit_calendar</span></i>
+                  <span class="title">Inspection Item</span>
+                </a>
+                <a *ngIf="visibleModules.includes('Inspection Template')" routerLink="/inspection-template"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">fact_check </span></i>
+                  <span class="title">Inspection Template</span>
+                </a>
+                <a *ngIf="visibleModules.includes('Fault Items')" routerLink="/fault-items"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">engineering</span></i>
+                  <span class="title">Fault Items</span>
+                </a>
+              </div>
+            </div>
+          </mat-expansion-panel>
+
+          <mat-expansion-panel
+            *ngIf="visibleModules.includes('Service Schedule') || visibleModules.includes('Schedule') ||  visibleModules.includes('Tyre rotation scheduler')"
+            (opened)="panelOpenState = true" (closed)="panelOpenState = true" #panel4>
+            <mat-expansion-panel-header>
+              <mat-panel-title>
+                <i class="flaticon-calendar"></i>
+                <span class="title">Schedules</span>
+                <!-- <span class="badge">4</span> -->
+              </mat-panel-title>
+            </mat-expansion-panel-header>
+            <div class="sidebar-sub-menu">
+              <div class="sidemenu-item">
+                <a *ngIf="visibleModules.includes('Schedule')" routerLink="/document-schedule"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i class="flaticon-resume"></i>
+                  <span class="title">Document Schedule</span>
+                </a>
+              </div>
+              <div class="sidemenu-item">
+                <a *ngIf="visibleModules.includes('Service Schedule')" routerLink="/service-schedule"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">rebase_edit</span></i>
+                  <span class="title">Service Schedule</span>
+                </a>
+              </div>
+              <div class="sidemenu-item">
+                <a *ngIf="visibleModules.includes('Tyre rotation scheduler')" routerLink="/tyre/tyre-rotation-scheduler"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">rebase_edit</span></i>
+                  <span class="title">Tyre Rotation schedule</span>
+                </a>
+              </div>
+            </div>
+          </mat-expansion-panel>
+
+
+          <mat-expansion-panel
+            *ngIf="visibleModules.includes('Role User Association') || visibleModules.includes('Vehicle User Association') || visibleModules.includes('Role')"
+            (opened)="panelOpenState = true" (closed)="panelOpenState = true" #panel5>
+            <mat-expansion-panel-header>
+              <mat-panel-title>
+                <i class="flaticon-menu-1"></i>
+                <span class="title">Authorization</span>
+                <!-- <span class="badge">4</span> -->
+              </mat-panel-title>
+            </mat-expansion-panel-header>
+            <div class="sidebar-sub-menu">
+              <div class="sidemenu-item">
+                <a *ngIf="visibleModules.includes('Role')" routerLink="authorization/roles"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">transportation</span></i>
+                  <span class="title">Role</span>
+                </a>
+                <a *ngIf="visibleModules.includes('Role User Association')"
+                  routerLink="authorization/roles-user-association" class="sidebar-menu-link submenuAnchor"
+                  routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">transportation</span></i>
+                  <span class="title">Role User Association</span>
+                </a>
+                <a *ngIf="visibleModules.includes('Vehicle User Association')" routerLink="/vehicle-user-association"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">engineering</span></i>
+                  <span class="title">Vehicle User Assciation</span>
+                </a>
+                <a *ngIf="visibleModules.includes('Role Based Authorization')" routerLink="/role-based-auth"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">engineering</span></i>
+                  <span class="title">Role Based Authorization</span>
+                </a>
+              </div>
+            </div>
+
+          </mat-expansion-panel>
+
+          <a *ngIf="visibleModules.includes('System Settings')" routerLink="/system-settings" class="sidebar-menu-link"
+            routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+            <i class="flaticon-filter"></i>
+            <span class="title">System Settings</span>
+          </a>
+          <a *ngIf="visibleModules.includes('Notification Settings')"
+            routerLink="/notification-settings/edit-notifications" class="sidebar-menu-link" routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }">
+            <i class="flaticon-bell-2"></i>
+            <span class="title">Notification Settings</span>
+          </a>
+          <a routerLink="/import-export" class="sidebar-menu-link" routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }">
+            <i class="material-icons">import_export</i>
+            <!-- <i class="flaticon-bell-2"></i> -->
+            <span class="title">import / Export</span>
+          </a>
+          <a *ngIf="visibleModules.includes('Dashboard Settings')" routerLink="/dashboard-settings"
+            class="sidebar-menu-link" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+            <i class="flaticon-monitor"></i>
+            <span class="title">Dashboard Settings</span>
+          </a>
+          <a *ngIf="visibleModules.includes('Billing Subscription')" routerLink="/billing-settings"
+            class="sidebar-menu-link" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+            <i class="flaticon-credit-card-1"></i>
+            <span class="title">Billing Subscription</span>
+          </a>
+          <a *ngIf="visibleModules.includes('Enable Features')" routerLink="/feature-settings" class="sidebar-menu-link"
+            routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
+            <i class="flaticon-to-do-list"></i>
+            <span class="title">Enable Features</span>
+          </a>
+          <a #toggleClickMenu class="sidebar-menu-link" (click)="toggleSettings()">
+            <i class="flaticon-left-arrow"></i>
+            <span class="title">Main Menu</span>
+          </a>
+        </mat-accordion>
+      </div>
+    </div>
+  </ng-scrollbar>
+</div>

@@ -1,0 +1,52 @@
+<mat-card class="mb-25 tagus-card audienceOverview-box h-350px">
+  <mat-card-header class="border-bottom">
+    <h5 class="mb-0">Fuel Consumption Price</h5>
+    <!-- <button
+      type="button"
+      mat-button
+      class="position-relative btn bg-transparent border-none"
+      [matMenuTriggerFor]="monthMenu">
+      {{ buttonText }}
+    </button>
+    <mat-menu #monthMenu="matMenu" class="monthMenu" xPosition="before">
+      <button
+        mat-menu-item
+        type="button"
+        class="bg-transparent border-none"
+        (click)="onMenuSelect('thisYear')">
+        This Year
+      </button>
+      <button
+        mat-menu-item
+        type="button"
+        class="bg-transparent border-none"
+        (click)="onMenuSelect('thisMonth')">
+        This Month
+      </button>
+      <button
+        mat-menu-item
+        type="button"
+        class="bg-transparent border-none"
+        (click)="onMenuSelect('thisWeek')">
+        This Week
+      </button>
+    </mat-menu> -->
+  </mat-card-header>
+  <mat-card-content>
+    <div class="chart audienceOverviewChart">
+      <apx-chart
+        [series]="chartOptions.series!"
+        [chart]="chartOptions.chart!"
+        [dataLabels]="chartOptions.dataLabels!"
+        [plotOptions]="chartOptions.plotOptions!"
+        [yaxis]="chartOptions.yaxis!"
+        [legend]="chartOptions.legend!"
+        [fill]="chartOptions.fill!"
+        [stroke]="chartOptions.stroke!"
+        [tooltip]="chartOptions.tooltip!"
+        [xaxis]="chartOptions.xaxis!"
+        [colors]="chartOptions.colors!"
+        [grid]="chartOptions.grid!"></apx-chart>
+    </div>
+  </mat-card-content>
+</mat-card>

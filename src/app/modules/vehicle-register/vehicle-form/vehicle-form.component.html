@@ -1,0 +1,1976 @@
+<div class="vms-scrollable-dialog create-dialog-box scrollable-dialog">
+  <div class="title d-flex align-items-center justify-content-space-between">
+    <h4 class="mb-0">New Vehicle Master</h4>
+    <button matToolTip="ActivityLog" mat-fab *ngIf="action === 'view' || action === 'edit'"
+      (click)="OpenActivityLog('200ms','100ms','docId','vehicleMaster')">
+      <i class="flaticon-search"></i>
+    </button>
+    <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+      <i class="flaticon-close"></i>
+    </button>
+
+  </div>
+
+  <!-- XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX -->
+
+  <form *ngIf="!showLoader; else loader" [formGroup]="vehicleForm" (ngSubmit)="submitVehicleForm()">
+    <section class="section2">
+
+      <div class="grid-container">
+
+
+        <div class="item1">
+          <app-image-cropper [isRequired]="true" [action]="data.action"
+            [value]="this.vehicleForm.controls['vehicleImg'].value" [defaultImage]="'assets/img/vehicleImage.jpg'"
+            (cropImage)="getCropImage($event)">
+          </app-image-cropper>
+        </div>
+        <!-- <div> -->
+        <div class="form-field-wrap">
+          <label>License Plate No. <span class="text-red">*</span></label>
+          <div class="input-control">
+            <mat-icon matPrefix>store</mat-icon>
+            <input #firstInput matInput placeholder="Enter Vehicle Make" formControlName="numberPlate"
+              oninput="this.value = this.value.toUpperCase()" required="true" (input)="removeWhiteSpaces($event)"
+              (blur)="validateForDuplication()" />
+          </div>
+          <mat-error *ngIf="
+              this.vehicleForm.get('numberPlate')?.hasError('required') &&
+              this.vehicleForm.get('numberPlate')?.touched
+            ">
+            {{ 'Licence Number is Required' }}</mat-error>
+          <mat-error *ngIf="
+              this.vehicleForm.get('numberPlate')?.hasError('pattern') &&
+              this.vehicleForm.get('numberPlate')?.touched
+            ">
+            {{ 'Licence Number is Invalid' }}</mat-error>
+        </div>
+        <!-- </div>
+  <div> -->
+        <!-- <div class="form-field-wrap">
+        <label>Model <span class="text-red">*</span></label>
+        <div class="input-control">
+          <i><span class="material-symbols-outlined">settings</span></i>
+          <input type="text" placeholder="Select Vehicle model" formControlName="modelListId" [matAutocomplete]="auto"
+            class="example-input">
+          <mat-autocomplete #auto="matAutocomplete" (optionSelected)="onOptionSelected($event, 'model')">
+            <ng-container *ngFor="let item of modelData">
+              <mat-option [value]="item['id']">{{item['value']}}</mat-option>
+            </ng-container>
+          </mat-autocomplete>
+        </div>
+        <mat-error *ngIf="
+      this.vehicleForm.get('model')?.hasError('required') &&
+      this.vehicleForm.get('model')?.touched
+      ">
+          {{ 'Model is Required' }}</mat-error>
+      </div> -->
+        <!-- </div> -->
+        <div class="form-field-wrap">
+          <label>Make <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">settings</span></i>
+            <input type="text" placeholder="Select Vehicle Make" formControlName="makeListId" [matAutocomplete]="auto2"
+              class="example-input">
+            <mat-autocomplete #auto2="matAutocomplete" (optionSelected)="onOptionSelected($event, 'make')">
+              <ng-container *ngFor="let item of makeList">
+                <mat-option [value]="item['id']">{{item['value']}}</mat-option>
+              </ng-container>
+            </mat-autocomplete>
+          </div>
+
+          <div *ngIf="checkInvalidCategory(vehicleForm.controls['makeListId']?.value,makeList)">
+            <span class="text-red">'Invalid Make. Please choose from the options.</span>
+          </div>
+
+          <mat-error *ngIf="
+      this.vehicleForm.get('makeListId')?.hasError('required') &&
+              this.vehicleForm.get('makeListId')?.touched
+            ">
+            {{ 'Make is Required' }}</mat-error>
+        </div>
+
+        <div class="form-field-wrap">
+          <label>Model <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">settings</span></i>
+            <input type="text" placeholder="Select Vehicle model" formControlName="modelListId" [matAutocomplete]="auto"
+              class="example-input">
+            <mat-autocomplete #auto="matAutocomplete" (optionSelected)="onOptionSelected($event, 'model')">
+              <ng-container *ngFor="let item of modelData">
+                <!-- <mat-option [value]="item['id']">{{item['value']}}</mat-option> -->
+                <mat-option [value]="item['id']">{{item['value']}}</mat-option>
+              </ng-container>
+            </mat-autocomplete>
+          </div>
+          <!-- <div *ngIf="checkInvalidCategory(vehicleForm.controls['modelListId']?.value,modelData)"> -->
+          <div *ngIf="checkInvalidCategory(vehicleForm.controls['modelListId']?.value,vehicleModel)">
+            <span class="text-red">'Invalid Model. Please choose from the options.</span>
+          </div>
+          <mat-error *ngIf="
+      this.vehicleForm.get('modelListId')?.hasError('required') &&
+      this.vehicleForm.get('modelListId')?.touched
+      ">
+            {{ 'Model is Required' }}</mat-error>
+        </div>
+
+        <div class="form-field-wrap">
+          <label>Vehicle Category</label>
+          <p class="mt-3" formControlName="vehicleTypeMasterCategory">:-
+            {{vehicleForm.controls['vehicleTypeMasterCategory'].value}}</p>
+          <!-- <div class="input-control">
+            <i><span class="material-symbols-outlined">settings</span></i>
+            <input matInput placeholder="Vehicle Category " formControlName="vehicleTypeMasterCategory" readonly />
+          </div> -->
+          <!-- <mat-error *ngIf="
+      this.vehicleForm
+        .get('vehicleTypeMaster')
+        ?.hasError('required') &&
+      this.vehicleForm.get('vehicleTypeMaster')?.touched
+    ">
+            {{ 'Vehicle Type is Required' }}</mat-error> -->
+          <div *ngIf="vehicleForm.controls['vehicleTypeMasterCategory']?.hasError('invalidVehicleType')">
+            <span class="text-red">'Vehicle Type is not created In Master</span>
+          </div>
+        </div>
+
+      </div>
+
+
+      <div class="section1-row3">
+
+        <div class="form-field-wrap">
+          <mat-label>Year of Manufacture <span class="text-red">*</span></mat-label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">store</span></i>
+            <input matInput placeholder="Enter Year of Manufacture" formControlName="yearOfManufacture" />
+          </div>
+          <mat-error *ngIf="
+        this.vehicleForm
+        .get('yearOfManufacture')
+        ?.hasError('required') &&
+        this.vehicleForm.get('yearOfManufacture')?.touched
+        ">
+            {{ 'Year of Manufacture is Required' }}</mat-error>
+          <mat-error *ngIf="
+                this.vehicleForm
+                  .get('yearOfManufacture')
+                  ?.hasError('pattern') &&
+                this.vehicleForm.get('yearOfManufacture')?.touched
+              ">
+            {{ 'Year of Manufacture is Invalid' }}</mat-error>
+        </div>
+
+        <div class="form-field-wrap">
+          <label>Location <span class="text-red">*</span></label>
+          <!-- <mat-form-field appearance="fill" *ngIf="locationType == 'warehouse'"> -->
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">category</span></i>
+            <input type="text" placeholder="Select Office Location" matInput formControlName="locationId"
+              [matAutocomplete]="auto4" />
+            <mat-autocomplete #auto4="matAutocomplete" (optionSelected)="onOptionSelected($event, 'vehicleLocation')">
+              <mat-option *ngFor="let item of locationMaster" [value]="item['id']">
+                <!-- <mat-option *ngFor="let item of locationData" [value]="item['id']"> -->
+                {{ item['locationName'] }}
+              </mat-option>
+            </mat-autocomplete>
+          </div>
+          <div *ngIf="checkInvalidCategory(vehicleForm.controls['locationId']?.value,locationMaster)">
+            <span class="text-red">'Invalid Location. Please choose from the options.</span>
+          </div>
+
+          <mat-error
+            *ngIf="this.vehicleForm.get('locationId')?.hasError('required') && this.vehicleForm.get('locationId')?.touched">
+            {{ 'Locaion is Required' }}
+          </mat-error>
+
+        </div>
+
+        <div class="form-field-wrap">
+          <label>Color</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">store</span></i>
+            <input matInput placeholder="Enter Vehicle Color" formControlName="color" />
+          </div>
+          <mat-error *ngIf="
+              this.vehicleForm.get('color')?.hasError('required') &&
+              this.vehicleForm.get('color')?.touched
+            ">
+            {{ 'Color is Required' }}</mat-error>
+          <mat-error *ngIf="
+              this.vehicleForm.get('color')?.hasError('pattern') &&
+              this.vehicleForm.get('color')?.touched
+              ">
+            {{ 'Color is Invalid' }}</mat-error>
+        </div>
+        <!-- <div > -->
+        <div class="form-field-wrap">
+          <label>Engine Number</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">store</span></i>
+            <input matInput placeholder="Enter Engine Number" formControlName="engineNum" />
+          </div>
+          <mat-error *ngIf="
+      this.vehicleForm.get('engineNum')?.hasError('required') &&
+      this.vehicleForm.get('engineNum')?.touched
+      ">
+            {{ 'Engine Number is Required' }}</mat-error>
+          <mat-error *ngIf="
+      this.vehicleForm.get('engineNum')?.hasError('pattern') &&
+      this.vehicleForm.get('engineNum')?.touched
+      ">
+            {{ 'Engine Number is Invalid' }}</mat-error>
+        </div>
+
+      </div>
+
+      <!-- </div> -->
+      <div class="grid-container">
+
+        <div class="form-field-wrap">
+          <label>Chasis Number</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">store</span></i>
+            <input matInput placeholder="Enter Chasis Number" formControlName="chasisNum" />
+          </div>
+          <mat-error *ngIf="
+      this.vehicleForm.get('chasisNum')?.hasError('required') &&
+      this.vehicleForm.get('chasisNum')?.touched
+      ">
+            {{ 'Chasis Number is Required' }}</mat-error>
+          <mat-error *ngIf="
+      this.vehicleForm.get('chasisNum')?.hasError('pattern') &&
+      this.vehicleForm.get('chasisNum')?.touched
+      ">
+            {{ 'Chasis Number is Invalid' }}</mat-error>
+        </div>
+        <div class="form-field-wrap">
+          <label>Fast Tag Number</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">store</span></i>
+            <input matInput placeholder="Enter Fast Tag Number" formControlName="fastTagNum" />
+          </div>
+          <mat-error *ngIf="
+      this.vehicleForm.get('fastTagNum')?.hasError('required') &&
+      this.vehicleForm.get('fastTagNum')?.touched
+      ">
+            {{ 'Fast Tag Number is Required' }}</mat-error>
+          <mat-error *ngIf="
+              this.vehicleForm.get('fastTagNum')?.hasError('pattern') &&
+              this.vehicleForm.get('fastTagNum')?.touched
+              ">
+            {{ 'Fast Tag Number is Invalid' }}</mat-error>
+        </div>
+        <!-- <div class="form-field-wrap">
+          <label>Vehicle Status</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">ev_station</span></i>
+            <mat-select placeholder="Select Status" formControlName="vehicleStatus" required="true">
+              <mat-option value="Active"> Active </mat-option>
+              <mat-option value="Inactive"> Inactive </mat-option>
+              <mat-option value="Out of Service">
+                Out of Service
+              </mat-option>
+              <mat-option value="In Service"> In Service </mat-option>
+              <mat-option value="Sold"> Sold </mat-option>
+            </mat-select>
+          </div>
+          <mat-error *ngIf="
+      this.vehicleForm
+      .get('vehicleStatus')
+      ?.hasError('required') &&
+      this.vehicleForm.get('vehicleStatus')?.touched
+      ">
+            {{ 'Vehicle Status is Required' }}</mat-error>
+        </div>
+      </div> -->
+        <div class="form-field-wrap">
+          <label>Vehicle Status</label>
+          <div class="tagus-form-group">
+            <mat-label>Status: </mat-label>
+            <mat-radio-group aria-label="Select an option" formControlName="status">
+              <mat-radio-button value="Active">Active</mat-radio-button>
+              <mat-radio-button value="Inactive">Inactive</mat-radio-button>
+            </mat-radio-group>
+          </div>
+        </div>
+      </div>
+
+    </section>
+    <hr>
+    <!-- <section class="grid-container"> -->
+    <mat-accordion>
+      <mat-expansion-panel>
+        <mat-expansion-panel-header (click)="togglePanel()">
+          <mat-panel-title>
+            <h5>Registration Number</h5>
+          </mat-panel-title>
+          <mat-panel-description>
+          </mat-panel-description>
+        </mat-expansion-panel-header>
+        <section class="grid-container2">
+          <div class="sub-container1">
+            <div class="form-field-wrap">
+              <label>Registration Number</label>
+              <div class="input-control">
+                <i><span class="material-symbols-outlined">store</span></i>
+                <input matInput placeholder="Enter Registration Number" formControlName="registrationNum" />
+              </div>
+              <mat-error *ngIf="
+                this.vehicleForm.get('registrationNum')?.hasError('required') &&
+                this.vehicleForm.get('registrationNum')?.touched
+              ">
+                {{ 'Registration Number is Required' }}</mat-error>
+              <mat-error *ngIf="
+                this.vehicleForm.get('registrationNum')?.hasError('pattern') &&
+                this.vehicleForm.get('registrationNum')?.touched
+              ">
+                {{ 'Registration Number is Invalid' }}</mat-error>
+            </div>
+            <div class="form-field-wrap">
+              <label for="">Registration Date</label>
+              <div class="input-control">
+                <i><span class="material-symbols-outlined">date_range</span></i>
+                <input [matDatepicker]="dp1" formControlName="registrationDate" placeholder="dd/mm/yyyy"
+                  (click)="dp1.open()" [min]="fiftyYearsAgo" [max]="today">
+                <mat-datepicker #dp1></mat-datepicker>
+              </div>
+              <div *ngIf="registrationDateLessThan() && vehicleForm.controls['registrationDate'].value">
+                <span class="text-red">Registration Date Should not be Future Date</span>
+              </div>
+              <mat-error *ngIf="
+        this.vehicleForm.get('registrationDate')?.hasError('pattern') &&
+        this.vehicleForm.get('registrationDate')?.touched
+      ">
+                {{ 'Registration Date is Invalid' }}</mat-error>
+            </div>
+            <div class="form-field-wrap">
+              <label for="">Registration End Date</label>
+              <div class="input-control">
+                <i><span class="material-symbols-outlined">date_range</span></i>
+                <input [matDatepicker]="dp2" formControlName="registrationEndDate" placeholder="dd/mm/yyyy"
+                  (click)="dp2.open()" [min]="today">
+                <mat-datepicker #dp2></mat-datepicker>
+              </div>
+              <div *ngIf="registrationDateGreater() && vehicleForm.controls['registrationEndDate'].value">
+                <span class="text-red">Registration End Date should be Greater then Registration Date</span>
+              </div>
+              <mat-error *ngIf="
+        this.vehicleForm.get('registrationEndDate')?.hasError('pattern') &&
+        this.vehicleForm.get('registrationEndDate')?.touched
+      ">
+                {{ 'Registration End is Invalid' }}</mat-error>
+            </div>
+          </div>
+          <div class="sub-container2">
+            <div class="form-field-wrap">
+              <label>RTO Authority</label>
+              <div class="input-control">
+                <i><span class="material-symbols-outlined">store</span></i>
+                <input matInput placeholder="Enter RTO Authority" formControlName="rtoAuth" />
+              </div>
+              <mat-error *ngIf="
+                this.vehicleForm.get('rtoAuth')?.hasError('required') &&
+                this.vehicleForm.get('rtoAuth')?.touched
+              ">
+                {{ 'RTO Authority is Required' }}</mat-error>
+              <mat-error *ngIf="
+                this.vehicleForm.get('rtoAuth')?.hasError('pattern') &&
+                this.vehicleForm.get('rtoAuth')?.touched
+              ">
+                {{ 'RTO Authority is Invalid' }}</mat-error>
+            </div>
+            <div class="form-field-wrap">
+              <label>KM reading at time of acquisition</label>
+              <div class="input-control">
+                <i><span class="material-symbols-outlined">groups_2</span></i>
+                <input matNativeControl type="number" (input)="onlyNumericInputAllow($event)" min="0"
+                  placeholder="Enter KM value" formControlName="distAtAcquisition" />
+              </div>
+              <mat-error *ngIf="
+                this.vehicleForm
+                  .get('distAtAcquisition')
+                  ?.hasError('required') &&
+                this.vehicleForm.get('distAtAcquisition')?.touched
+              ">
+                {{ 'KM reading is Required' }}</mat-error>
+              <mat-error *ngIf="
+                this.vehicleForm.get('distAtAcquisition')?.hasError('min') &&
+                this.vehicleForm.get('distAtAcquisition')?.touched
+              ">
+                {{ 'KM reading is Invalid' }}</mat-error>
+            </div>
+          </div>
+        </section>
+      </mat-expansion-panel>
+    </mat-accordion>
+
+    <hr>
+
+    <mat-accordion>
+      <mat-expansion-panel>
+        <mat-expansion-panel-header (click)="togglePanel()">
+          <mat-panel-title>
+            <h5>Ownership Details</h5>
+          </mat-panel-title>
+          <mat-panel-description>
+          </mat-panel-description>
+        </mat-expansion-panel-header>
+        <section class="grid-container2">
+          <div class="sub-container2">
+            <div class="form-field-wrap">
+              <label>Ownership Type <span class="text-red">*</span></label>
+              <div class="input-control">
+                <i><span class="material-symbols-outlined">groups_2</span></i>
+                <mat-select formControlName="ownershipType" required="true">
+                  <mat-option *ngFor="let ownershipType of ownershipTypes" [value]="ownershipType.value">
+                    {{ ownershipType.viewValue }}
+                  </mat-option>
+                </mat-select>
+              </div>
+              <mat-error *ngIf="
+                this.vehicleForm.get('ownershipType')?.hasError('required') &&
+                this.vehicleForm.get('ownershipType')?.touched
+              ">
+                {{ 'Ownership Type is Required' }}</mat-error>
+            </div>
+            <div class="form-field-wrap">
+              <label>Owner Name</label>
+              <div class="input-control">
+                <i><span class="material-symbols-outlined">person</span></i>
+                <input matInput placeholder="Enter Owner Name" formControlName="ownerName" />
+              </div>
+              <mat-error *ngIf="
+                this.vehicleForm.get('ownerName')?.hasError('required') &&
+                this.vehicleForm.get('ownerName')?.touched
+              ">
+                {{ 'Owner Name is Required' }}</mat-error>
+              <mat-error *ngIf="
+                this.vehicleForm.get('ownerName')?.hasError('pattern') &&
+                this.vehicleForm.get('ownerName')?.touched
+              ">
+                {{ 'Owner Name is Invalid' }}</mat-error>
+            </div>
+          </div>
+          <div class="sub-container2">
+            <div class="form-field-wrap">
+              <label>Owner Contact Number</label>
+              <div class="input-control">
+                <i><span class="material-symbols-outlined">phone</span></i>
+                <input (input)="onlyNumericInputAllow($event)" placeholder="Enter Owner Contact Number"
+                  formControlName="ownerContactNum" />
+              </div>
+              <mat-error *ngIf="
+                this.vehicleForm.get('ownerContactNum')?.hasError('required') &&
+                this.vehicleForm.get('ownerContactNum')?.touched
+              ">
+                {{ 'Owner Contact Number is Required' }}</mat-error>
+              <mat-error *ngIf="
+                this.vehicleForm.get('ownerContactNum')?.hasError('pattern') &&
+                this.vehicleForm.get('ownerContactNum')?.touched
+              ">
+                {{ 'Owner Contact Number is Invalid' }}</mat-error>
+            </div>
+            <div class="form-field-wrap">
+              <label>Owner Address</label>
+              <div class="input-control">
+                <i><span class="material-symbols-outlined">location_on</span></i>
+                <textarea class="address-area" matInput rows="3" cols="3" placeholder="Enter Owner Address"
+                  formControlName="ownerAddr" maxlength="1000" style="min-height: 113px;"></textarea>
+              </div>
+              <mat-error *ngIf="
+                this.vehicleForm.get('ownerAddr')?.hasError('required') &&
+                this.vehicleForm.get('ownerAddr')?.touched
+              ">
+                {{ 'Owner Address is Required' }}</mat-error>
+              <mat-error *ngIf="
+                this.vehicleForm.get('ownerAddr')?.hasError('pattern') &&
+                this.vehicleForm.get('ownerAddr')?.touched
+              ">
+                {{ 'Owner Address is Invalid' }}</mat-error>
+            </div>
+          </div>
+        </section>
+      </mat-expansion-panel>
+    </mat-accordion>
+
+    <hr>
+
+    <mat-accordion>
+      <mat-expansion-panel>
+        <mat-expansion-panel-header (click)="togglePanel()">
+          <mat-panel-title>
+            <h5>Insurance Details</h5>
+          </mat-panel-title>
+          <mat-panel-description>
+          </mat-panel-description>
+        </mat-expansion-panel-header>
+        <section class="grid-container3">
+          <div class="sub-container3">
+
+            <!-- <div> -->
+            <div class="form-field-wrap">
+              <label>Insurance Provider</label>
+              <!-- <div class="input-control">
+                <i><span class="material-symbols-outlined">local_hospital</span></i>
+                <mat-select formControlName="insuranceProvider">
+                  <mat-option *ngFor="let insuranceProvider of insuranceProviders" [value]="insuranceProvider.value">
+                    {{ insuranceProvider.viewValue }}
+                  </mat-option>
+                </mat-select>
+              </div> -->
+              <ng-container *ngIf="insuranceProviders">
+                <app-add-manage-option [departmentOptions]="insuranceProviders" [iconName]="'local_hospital'"
+                  [addOptionText]="'Insurance'" [addOptionButtonText1]="'Add Insurance Provider'"
+                  [addOptionButtonText2]="'Manage Insurance  Provider'" [collectionNameOption]="'insuranceProvider'"
+                  [control]="insuranceProviderControl" [canDelete]="this.data.canDelete"></app-add-manage-option>
+              </ng-container>
+              <mat-error *ngIf="
+                    this.vehicleForm
+                      .get('insuranceProvider')
+                      ?.hasError('required') &&
+                    this.vehicleForm.get('insuranceProvider')?.touched
+                  ">
+                {{ 'Insurance Provider is Required' }}</mat-error>
+              <mat-error *ngIf="
+                    this.vehicleForm
+                      .get('insuranceProvider')
+                      ?.hasError('pattern') &&
+                    this.vehicleForm.get('insuranceProvider')?.touched
+                  ">
+                {{ 'Insurance Provider is Invalid' }}</mat-error>
+            </div>
+
+            <div class="form-field-wrap">
+              <label>Policy Number</label>
+              <div class="input-control">
+                <i><span class="material-symbols-outlined">assignment</span></i>
+                <input matInput placeholder="Enter Policy Number" formControlName="policyNum" />
+              </div>
+              <mat-error *ngIf="
+                  this.vehicleForm.get('policyNum')?.hasError('required') &&
+                  this.vehicleForm.get('policyNum')?.touched
+                ">
+                {{ 'Policy Number is Required' }}</mat-error>
+              <mat-error *ngIf="
+                  this.vehicleForm.get('policyNum')?.hasError('pattern') &&
+                  this.vehicleForm.get('policyNum')?.touched
+                ">
+                {{ 'Policy Number is Invalid' }}</mat-error>
+            </div>
+            <!-- </div>
+    <div> -->
+            <div class="form-field-wrap">
+              <label>Start Date <span class="text-red"
+                  *ngIf="this.vehicleForm.get('policyStartDate')?.hasError('required')">*</span></label>
+              <div class="input-control">
+                <i><span class="material-symbols-outlined">date_range</span></i>
+                <input [matDatepicker]="picker" formControlName="policyStartDate" placeholder="dd/mm/yyyy"
+                  (click)="picker.open()">
+                <mat-datepicker #picker></mat-datepicker>
+              </div>
+              <mat-error *ngIf="
+              this.vehicleForm.get('policyStartDate')?.hasError('required') &&
+              this.vehicleForm.get('policyStartDate')?.touched
+            ">
+                {{ 'Policy Start Date is Required' }}</mat-error>
+              <mat-error *ngIf="
+              this.vehicleForm.get('policyStartDate')?.hasError('pattern') &&
+              this.vehicleForm.get('policyStartDate')?.touched
+            ">
+                {{ 'Policy Start Date is Invalid' }}</mat-error>
+            </div>
+            <!-- </div> -->
+            <div class="form-field-wrap">
+              <label>End Date <span class="text-red"
+                  *ngIf="this.vehicleForm.get('policyEndDate')?.hasError('required')">*</span></label>
+              <div class="input-control">
+                <i><span class="material-symbols-outlined">date_range</span></i>
+                <input [matDatepicker]="dp5" formControlName="policyEndDate" placeholder="dd/mm/yyyy"
+                  (click)="dp5.open()">
+                <mat-datepicker #dp5></mat-datepicker>
+              </div>
+              <mat-error *ngIf="
+                  this.vehicleForm.get('policyEndDate')?.hasError('required') &&
+                  this.vehicleForm.get('policyEndDate')?.touched
+                ">
+                {{ 'Policy End Date is Required' }}</mat-error>
+              <mat-error *ngIf="
+                  this.vehicleForm.get('policyEndDate')?.hasError('pattern') &&
+                  this.vehicleForm.get('policyEndDate')?.touched
+                ">
+                {{ 'Policy End Date is Invalid' }}</mat-error>
+              <mat-error *ngIf="
+                  this.vehicleForm.get('policyEndDate')?.hasError('invalidDate') &&
+                  this.vehicleForm.get('policyEndDate')?.touched
+                ">
+                {{ 'Policy End Date Cannot Be Smaller Than Start Date' }}</mat-error>
+            </div>
+            <div class="form-field-wrap">
+              <label>Premium</label>
+              <div class="input-control">
+                <i><span class="material-symbols-outlined">currency_rupee</span></i>
+                <input (input)="onlyNumericInput($event)" min="0" placeholder="Enter policyPremium"
+                  formControlName="policyPremium" />
+              </div>
+              <mat-error *ngIf="
+                  this.vehicleForm.get('policyPremium')?.hasError('required') &&
+                  this.vehicleForm.get('policyPremium')?.touched
+                ">
+                {{ 'policyPremium is Required' }}</mat-error>
+              <mat-error *ngIf="
+                  this.vehicleForm.get('policyPremium')?.hasError('min') &&
+                  this.vehicleForm.get('policyPremium')?.touched
+                ">
+                {{ 'Premium is Invalid' }}</mat-error>
+            </div>
+            <div class="form-field-wrap">
+              <label>Insurance Agent</label>
+              <div class="input-control">
+                <i><span class="material-symbols-outlined">person</span></i>
+                <input matInput placeholder="Enter Insurance Agent" formControlName="insuranceAgent" />
+              </div>
+              <mat-error *ngIf="
+                  this.vehicleForm.get('insuranceAgent')?.hasError('required') &&
+                  this.vehicleForm.get('insuranceAgent')?.touched
+                ">
+                {{ 'Insurance Agent is Required' }}</mat-error>
+              <mat-error *ngIf="
+                  this.vehicleForm.get('insuranceAgent')?.hasError('pattern') &&
+                  this.vehicleForm.get('insuranceAgent')?.touched
+                ">
+                {{ 'Insurance Agent is Invalid' }}</mat-error>
+            </div>
+            <div class="form-field-wrap item8">
+              <label>Insurance Agent Number</label>
+              <div class="input-control">
+                <i><span class="material-symbols-outlined">phone</span></i>
+                <input matNativeControl min="0" placeholder="Enter Insurance Agent Number"
+                  formControlName="insuranceAgentNum" />
+              </div>
+              <mat-error *ngIf="
+                  this.vehicleForm
+                    .get('insuranceAgentNum')
+                    ?.hasError('required') &&
+                  this.vehicleForm.get('insuranceAgentNum')?.touched
+                ">
+                {{ 'Insurance Agent Number is Required' }}</mat-error>
+              <mat-error *ngIf="
+                  this.vehicleForm.get('insuranceAgentNum')?.hasError('min') &&
+                  this.vehicleForm.get('insuranceAgentNum')?.touched
+                ">
+                {{ 'Insurance Agent Number is Invalid' }}</mat-error>
+            </div>
+            <!-- <div > -->
+          </div>
+        </section>
+      </mat-expansion-panel>
+    </mat-accordion>
+
+    <!-- <section class="grid-container3">
+      <h4>Insurance Details</h4>
+      <div class="sub-container3">
+        <div class="form-field-wrap">
+          <label>Insurance Provider</label>
+          <ng-container *ngIf="insuranceProviders">
+            <app-add-manage-option [departmentOptions]="insuranceProviders" [iconName]="'local_hospital'"
+              [addOptionText]="'Insurance'" [addOptionButtonText1]="'Add Insurance Provider'"
+              [addOptionButtonText2]="'Manage Insurance  Provider'" [collectionNameOption]="'insuranceProvider'"
+              [control]="insuranceProviderControl" [canDelete]="this.data.canDelete"></app-add-manage-option>
+          </ng-container>
+          <mat-error *ngIf="
+                  this.vehicleForm
+                    .get('insuranceProvider')
+                    ?.hasError('required') &&
+                  this.vehicleForm.get('insuranceProvider')?.touched
+                ">
+            {{ 'Insurance Provider is Required' }}</mat-error>
+          <mat-error *ngIf="
+                  this.vehicleForm
+                    .get('insuranceProvider')
+                    ?.hasError('pattern') &&
+                  this.vehicleForm.get('insuranceProvider')?.touched
+                ">
+            {{ 'Insurance Provider is Invalid' }}</mat-error>
+        </div>
+
+        <div class="form-field-wrap">
+          <label>Policy Number</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">assignment</span></i>
+            <input matInput placeholder="Enter Policy Number" formControlName="policyNum" />
+          </div>
+          <mat-error *ngIf="
+                this.vehicleForm.get('policyNum')?.hasError('required') &&
+                this.vehicleForm.get('policyNum')?.touched
+              ">
+            {{ 'Policy Number is Required' }}</mat-error>
+          <mat-error *ngIf="
+                this.vehicleForm.get('policyNum')?.hasError('pattern') &&
+                this.vehicleForm.get('policyNum')?.touched
+              ">
+            {{ 'Policy Number is Invalid' }}</mat-error>
+        </div>
+        <div class="form-field-wrap">
+          <label>Start Date <span class="text-red"
+              *ngIf="this.vehicleForm.get('policyStartDate')?.hasError('required')">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">date_range</span></i>
+            <input [matDatepicker]="picker" formControlName="policyStartDate" placeholder="dd/mm/yyyy"
+              (click)="picker.open()">
+            <mat-datepicker #picker></mat-datepicker>
+          </div>
+          <mat-error *ngIf="
+            this.vehicleForm.get('policyStartDate')?.hasError('required') &&
+            this.vehicleForm.get('policyStartDate')?.touched
+          ">
+            {{ 'Policy Start Date is Required' }}</mat-error>
+          <mat-error *ngIf="
+            this.vehicleForm.get('policyStartDate')?.hasError('pattern') &&
+            this.vehicleForm.get('policyStartDate')?.touched
+          ">
+            {{ 'Policy Start Date is Invalid' }}</mat-error>
+        </div>
+        <div class="form-field-wrap">
+          <label>End Date <span class="text-red"
+              *ngIf="this.vehicleForm.get('policyEndDate')?.hasError('required')">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">date_range</span></i>
+            <input [matDatepicker]="dp5" formControlName="policyEndDate" placeholder="dd/mm/yyyy" (click)="dp5.open()">
+            <mat-datepicker #dp5></mat-datepicker>
+          </div>
+          <mat-error *ngIf="
+                this.vehicleForm.get('policyEndDate')?.hasError('required') &&
+                this.vehicleForm.get('policyEndDate')?.touched
+              ">
+            {{ 'Policy End Date is Required' }}</mat-error>
+          <mat-error *ngIf="
+                this.vehicleForm.get('policyEndDate')?.hasError('pattern') &&
+                this.vehicleForm.get('policyEndDate')?.touched
+              ">
+            {{ 'Policy End Date is Invalid' }}</mat-error>
+          <mat-error *ngIf="
+                this.vehicleForm.get('policyEndDate')?.hasError('invalidDate') &&
+                this.vehicleForm.get('policyEndDate')?.touched
+              ">
+            {{ 'Policy End Date Cannot Be Smaller Than Start Date' }}</mat-error>
+        </div>
+        <div class="form-field-wrap">
+          <label>Premium</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">currency_rupee</span></i>
+            <input (input)="onlyNumericInput($event)" min="0" placeholder="Enter policyPremium"
+              formControlName="policyPremium" />
+          </div>
+          <mat-error *ngIf="
+                this.vehicleForm.get('policyPremium')?.hasError('required') &&
+                this.vehicleForm.get('policyPremium')?.touched
+              ">
+            {{ 'policyPremium is Required' }}</mat-error>
+          <mat-error *ngIf="
+                this.vehicleForm.get('policyPremium')?.hasError('min') &&
+                this.vehicleForm.get('policyPremium')?.touched
+              ">
+            {{ 'Premium is Invalid' }}</mat-error>
+        </div>
+        <div class="form-field-wrap">
+          <label>Insurance Agent</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">person</span></i>
+            <input matInput placeholder="Enter Insurance Agent" formControlName="insuranceAgent" />
+          </div>
+          <mat-error *ngIf="
+                this.vehicleForm.get('insuranceAgent')?.hasError('required') &&
+                this.vehicleForm.get('insuranceAgent')?.touched
+              ">
+            {{ 'Insurance Agent is Required' }}</mat-error>
+          <mat-error *ngIf="
+                this.vehicleForm.get('insuranceAgent')?.hasError('pattern') &&
+                this.vehicleForm.get('insuranceAgent')?.touched
+              ">
+            {{ 'Insurance Agent is Invalid' }}</mat-error>
+        </div>
+        <div class="form-field-wrap item8">
+          <label>Insurance Agent Number</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">phone</span></i>
+            <input matNativeControl min="0" placeholder="Enter Insurance Agent Number"
+              formControlName="insuranceAgentNum" />
+          </div>
+          <mat-error *ngIf="
+                this.vehicleForm
+                  .get('insuranceAgentNum')
+                  ?.hasError('required') &&
+                this.vehicleForm.get('insuranceAgentNum')?.touched
+              ">
+            {{ 'Insurance Agent Number is Required' }}</mat-error>
+          <mat-error *ngIf="
+                this.vehicleForm.get('insuranceAgentNum')?.hasError('min') &&
+                this.vehicleForm.get('insuranceAgentNum')?.touched
+              ">
+            {{ 'Insurance Agent Number is Invalid' }}</mat-error>
+        </div>
+
+      </div>
+    </section> -->
+    <hr>
+    <mat-accordion>
+      <mat-expansion-panel>
+        <mat-expansion-panel-header (click)="togglePanel()">
+          <mat-panel-title>
+            <h5>Hypothication Details</h5>
+          </mat-panel-title>
+          <mat-panel-description>
+          </mat-panel-description>
+        </mat-expansion-panel-header>
+
+        <div class="row">
+          <!-- Finance Provider - Text Input -->
+          <div class="col-lg-3 col-md-3 col-sm-3">
+            <div class="form-field-wrap">
+              <label>Finance Provider</label>
+              <ng-container *ngIf="financeProviders">
+                <app-add-manage-option [departmentOptions]="financeProviders" [iconName]="'person'"
+                  [addOptionText]="'Finance'" [addOptionButtonText1]="'Add Finance Provider'"
+                  [addOptionButtonText2]="'Manage Finance Provider'" [collectionNameOption]="'financeProviders'"
+                  [control]="financeProviderControl" [canDelete]="this.data.canDelete"></app-add-manage-option>
+              </ng-container>
+              <!-- <div class="input-control">
+                <i><span class="material-symbols-outlined">person</span></i>
+                <input matInput placeholder="Enter Finance Provider" formControlName="financeProvider" />
+              </div> -->
+              <mat-error *ngIf="
+                this.vehicleForm.get('financeProvider')?.hasError('required') &&
+                this.vehicleForm.get('financeProvider')?.touched
+              ">
+                {{ 'Finance Provider is Required' }}</mat-error>
+              <mat-error *ngIf="
+                this.vehicleForm.get('financeProvider')?.hasError('pattern') &&
+                this.vehicleForm.get('financeProvider')?.touched
+              ">
+                {{ 'Finance Provider is Invalid' }}</mat-error>
+            </div>
+          </div>
+          <!-- Finance Start Date - Date Input -->
+          <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">date_range</span></i>
+            <mat-label>Finance Start Date</mat-label>
+            <input matInput [matDatepicker]="picker3" placeholder="Enter Finance Start Date"
+              formControlName="financeStartDate" />
+            <mat-datepicker-toggle matSuffix [for]="picker3"></mat-datepicker-toggle>
+            <mat-datepicker #picker3></mat-datepicker>
+            <mat-error *ngIf="
+                this.vehicleForm
+                  .get('financeStartDate')
+                  ?.hasError('required') &&
+                this.vehicleForm.get('financeStartDate')?.touched
+              ">
+              {{ 'Finance Start Date is Required' }}</mat-error>
+            <mat-error *ngIf="
+                this.vehicleForm.get('financeStartDate')?.hasError('pattern') &&
+                this.vehicleForm.get('financeStartDate')?.touched
+              ">
+              {{ 'Finance Start Date is Invalid' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+          <div class="col-lg-3 col-md-3 col-sm-3">
+            <div class="form-field-wrap">
+              <label>Finance Start Date</label>
+              <div class="input-control">
+                <i><span class="material-symbols-outlined">date_range</span></i>
+                <input [matDatepicker]="picker3" formControlName="financeStartDate" placeholder="dd/mm/yyyy"
+                  (click)="picker3.open()">
+                <mat-datepicker #picker3></mat-datepicker>
+              </div>
+              <mat-error *ngIf="
+                this.vehicleForm
+                  .get('financeStartDate')
+                  ?.hasError('required') &&
+                this.vehicleForm.get('financeStartDate')?.touched
+              ">
+                {{ 'Finance Start Date is Required' }}</mat-error>
+              <mat-error *ngIf="
+                this.vehicleForm.get('financeStartDate')?.hasError('pattern') &&
+                this.vehicleForm.get('financeStartDate')?.touched
+              ">
+                {{ 'Finance Start Date is Invalid' }}</mat-error>
+            </div>
+          </div>
+          <!-- Finance End Date - Date Input -->
+          <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">date_range</span></i>
+            <mat-label>Finance End Date</mat-label>
+            <input matInput [matDatepicker]="picker4" placeholder="Enter Finance End Date"
+              formControlName="financeEndDate" />
+            <mat-datepicker-toggle matSuffix [for]="picker4"></mat-datepicker-toggle>
+            <mat-datepicker #picker4></mat-datepicker>
+            <mat-error *ngIf="
+                this.vehicleForm.get('financeEndDate')?.hasError('required') &&
+                this.vehicleForm.get('financeEndDate')?.touched
+              ">
+              {{ 'Finance End Date is Required' }}</mat-error>
+            <mat-error *ngIf="
+                this.vehicleForm.get('financeEndDate')?.hasError('pattern') &&
+                this.vehicleForm.get('financeEndDate')?.touched
+              ">
+              {{ 'Finance End Date is Invalid' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+          <div class="col-lg-3 col-md-3 col-sm-3">
+            <div class="form-field-wrap">
+              <label>Finance End Date</label>
+              <div class="input-control">
+                <i><span class="material-symbols-outlined">date_range</span></i>
+                <input [matDatepicker]="picker4" formControlName="financeEndDate" placeholder="dd/mm/yyyy"
+                  (click)="picker4.open()">
+                <mat-datepicker #picker4></mat-datepicker>
+              </div>
+              <mat-error *ngIf="
+                this.vehicleForm.get('financeEndDate')?.hasError('required') &&
+                this.vehicleForm.get('financeEndDate')?.touched
+              ">
+                {{ 'Finance End Date is Required' }}</mat-error>
+              <mat-error *ngIf="
+                this.vehicleForm.get('financeEndDate')?.hasError('pattern') &&
+                this.vehicleForm.get('financeEndDate')?.touched
+              ">
+                {{ 'Finance End Date is Invalid' }}</mat-error>
+            </div>
+          </div>
+          <!-- Purchase Cost - Numeric Input -->
+          <!-- <div class="col-lg-3 col-md-3 col-sm-3">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">currency_rupee</span></i>
+            <mat-label>Purchase Cost</mat-label>
+            <input matNativeControl type="number" min="0" placeholder="Enter Purchase Cost"
+              formControlName="purchaseCost" />
+            <mat-error *ngIf="
+                this.vehicleForm.get('purchaseCost')?.hasError('required') &&
+                this.vehicleForm.get('purchaseCost')?.touched
+              ">
+              {{ 'Purchase Cost is Required' }}</mat-error>
+            <mat-error *ngIf="
+                this.vehicleForm.get('purchaseCost')?.hasError('min') &&
+                this.vehicleForm.get('purchaseCost')?.touched
+              ">
+              {{ 'Purchase Cost is Invalid' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+          <div class="col-lg-3 col-md-3 col-sm-3">
+            <div class="form-field-wrap">
+              <label>Purchase Cost</label>
+              <div class="input-control">
+                <i><span class="material-symbols-outlined">currency_rupee</span></i>
+                <input matNativeControl min="0" placeholder="Enter Purchase Cost" formControlName="purchaseCost" />
+              </div>
+              <mat-error *ngIf="
+                this.vehicleForm.get('purchaseCost')?.hasError('required') &&
+                this.vehicleForm.get('purchaseCost')?.touched
+              ">
+                {{ 'Purchase Cost is Required' }}</mat-error>
+              <mat-error *ngIf="
+                this.vehicleForm.get('purchaseCost')?.hasError('min') &&
+                this.vehicleForm.get('purchaseCost')?.touched
+              ">
+                {{ 'Purchase Cost is Invalid' }}</mat-error>
+            </div>
+          </div>
+          <!-- Finance Cost - Numeric Input -->
+          <!-- <div class="col-lg-3 col-md-3 col-sm-3">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">currency_rupee</span></i>
+            <mat-label>Finance Value</mat-label>
+            <input matNativeControl type="number" min="0" placeholder="Enter Finance Cost"
+              formControlName="financeCost" />
+            <mat-error *ngIf="
+                this.vehicleForm.get('financeCost')?.hasError('required') &&
+                this.vehicleForm.get('financeCost')?.touched
+              ">
+              {{ 'Finance Cost is Required' }}</mat-error>
+            <mat-error *ngIf="
+                this.vehicleForm.get('financeCost')?.hasError('min') &&
+                this.vehicleForm.get('financeCost')?.touched
+              ">
+              {{ 'Finance Cost is Invalid' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+          <div class="col-lg-4 col-md-4 col-sm-4">
+            <div class="form-field-wrap">
+              <label>Finance Value</label>
+              <div class="input-control">
+                <i><span class="material-symbols-outlined">currency_rupee</span></i>
+                <input (input)="onlyNumericInput($event)" min="0" placeholder="Enter Finance Cost"
+                  formControlName="financeCost" />
+              </div>
+              <mat-error *ngIf="
+                this.vehicleForm.get('financeCost')?.hasError('required') &&
+                this.vehicleForm.get('financeCost')?.touched
+              ">
+                {{ 'Finance Cost is Required' }}</mat-error>
+              <mat-error *ngIf="
+                this.vehicleForm.get('financeCost')?.hasError('min') &&
+                this.vehicleForm.get('financeCost')?.touched
+              ">
+                {{ 'Finance Cost is Invalid' }}</mat-error>
+            </div>
+          </div>
+          <!-- Downpayment - Numeric Input -->
+          <!-- <div class="col-lg-3 col-md-3 col-sm-3">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">currency_rupee</span></i>
+            <mat-label>Downpayment</mat-label>
+            <input matNativeControl type="number" min="0" placeholder="Enter Downpayment"
+              formControlName="downPayment" />
+            <mat-error *ngIf="
+                this.vehicleForm.get('downPayment')?.hasError('required') &&
+                this.vehicleForm.get('downPayment')?.touched
+              ">
+              {{ 'Downpayment is Required' }}</mat-error>
+            <mat-error *ngIf="
+                this.vehicleForm.get('downPayment')?.hasError('min') &&
+                this.vehicleForm.get('downPayment')?.touched
+              ">
+              {{ 'Downpayment is Invalid' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+          <div class="col-lg-4 col-md-4 col-sm-4">
+            <div class="form-field-wrap">
+              <label>Downpayment</label>
+              <div class="input-control">
+                <i><span class="material-symbols-outlined">currency_rupee</span></i>
+                <input (input)="onlyNumericInput($event)" min="0" placeholder="Enter Downpayment"
+                  formControlName="downPayment" />
+              </div>
+              <mat-error *ngIf="
+                this.vehicleForm.get('downPayment')?.hasError('required') &&
+                this.vehicleForm.get('downPayment')?.touched
+              ">
+                {{ 'Downpayment is Required' }}</mat-error>
+              <mat-error *ngIf="
+                this.vehicleForm.get('downPayment')?.hasError('min') &&
+                this.vehicleForm.get('downPayment')?.touched
+              ">
+                {{ 'Downpayment is Invalid' }}</mat-error>
+            </div>
+          </div>
+          <!-- Interest Rate - Numeric Input -->
+          <!-- <div class="col-lg-3 col-md-3 col-sm-3">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">percent</span></i>
+            <mat-label>Interest Rate</mat-label>
+            <input matNativeControl type="number" min="0" max="100" placeholder="Enter Interest Rate"
+              formControlName="interestRate" />
+            <mat-error *ngIf="
+                this.vehicleForm.get('interestRate')?.hasError('required') &&
+                this.vehicleForm.get('interestRate')?.touched
+              ">
+              {{ 'Interest Rate is Required' }}</mat-error>
+            <mat-error *ngIf="
+                this.vehicleForm.get('interestRate')?.hasError('min') &&
+                this.vehicleForm.get('interestRate')?.touched
+              ">
+              {{ 'Interest Rate is Invalid' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+          <div class="col-lg-4 col-md-4 col-sm-4">
+            <div class="form-field-wrap">
+              <label>Interest Rate</label>
+              <div class="input-control">
+                <i><span class="material-symbols-outlined">percent</span></i>
+                <input (input)="onlyNumericInput($event)" min="0" max="100" placeholder="Enter Interest Rate"
+                  formControlName="interestRate" />
+              </div>
+              <mat-error *ngIf="
+                this.vehicleForm.get('interestRate')?.hasError('required') &&
+                this.vehicleForm.get('interestRate')?.touched
+              ">
+                {{ 'Interest Rate is Required' }}</mat-error>
+              <mat-error *ngIf="
+                this.vehicleForm.get('interestRate')?.hasError('min') &&
+                this.vehicleForm.get('interestRate')?.touched
+              ">
+                {{ 'Interest Rate is Invalid' }}</mat-error>
+            </div>
+          </div>
+          <!-- Installment Count - Numeric Input -->
+          <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">calculate</span></i>
+            <mat-label>No. of Installments</mat-label>
+            <input matNativeControl type="number" min="0" placeholder="Enter Installment Count"
+              formControlName="installmentCount" />
+            <mat-error *ngIf="
+                this.vehicleForm
+                  .get('installmentCount')
+                  ?.hasError('required') &&
+                this.vehicleForm.get('installmentCount')?.touched
+              ">
+              {{ 'Installment Count is Required' }}</mat-error>
+            <mat-error *ngIf="
+                this.vehicleForm.get('installmentCount')?.hasError('min') &&
+                this.vehicleForm.get('installmentCount')?.touched
+              ">
+              {{ 'Installment Count is Invalid' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+          <div class="col-lg-4 col-md-4 col-sm-4">
+            <div class="form-field-wrap">
+              <label>No. of Installments</label>
+              <div class="input-control">
+                <i><span class="material-symbols-outlined">calculate</span></i>
+                <input (input)="onlyNumericInput($event)" min="0" placeholder="Enter Installment Count"
+                  formControlName="installmentCount" />
+              </div>
+              <mat-error *ngIf="
+                this.vehicleForm
+                  .get('installmentCount')
+                  ?.hasError('required') &&
+                this.vehicleForm.get('installmentCount')?.touched
+              ">
+                {{ 'Installment Count is Required' }}</mat-error>
+              <mat-error *ngIf="
+                this.vehicleForm.get('installmentCount')?.hasError('min') &&
+                this.vehicleForm.get('installmentCount')?.touched
+              ">
+                {{ 'Installment Count is Invalid' }}</mat-error>
+            </div>
+          </div>
+          <!-- Installment Amt - Numeric Input -->
+          <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">currency_rupee</span></i>
+            <mat-label>Installment Amount</mat-label>
+            <input matNativeControl type="number" min="0" placeholder="Enter Installment Amount"
+              formControlName="installmentAmt" />
+            <mat-error *ngIf="
+                this.vehicleForm.get('installmentAmt')?.hasError('required') &&
+                this.vehicleForm.get('installmentAmt')?.touched
+              ">
+              {{ 'Installment Amount is Required' }}</mat-error>
+            <mat-error *ngIf="
+                this.vehicleForm.get('installmentAmt')?.hasError('min') &&
+                this.vehicleForm.get('installmentAmt')?.touched
+              ">
+              {{ 'Installment Amount is Invalid' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+          <div class="col-lg-4 col-md-4 col-sm-4">
+            <div class="form-field-wrap">
+              <label>Installment Amount</label>
+              <div class="input-control">
+                <i><span class="material-symbols-outlined">currency_rupee</span></i>
+                <input (input)="onlyNumericInput($event)" min="0" placeholder="Enter Installment Amount"
+                  formControlName="installmentAmt" />
+              </div>
+              <mat-error *ngIf="
+                this.vehicleForm.get('installmentAmt')?.hasError('required') &&
+                this.vehicleForm.get('installmentAmt')?.touched
+              ">
+                {{ 'Installment Amount is Required' }}</mat-error>
+              <mat-error *ngIf="
+                this.vehicleForm.get('installmentAmt')?.hasError('min') &&
+                this.vehicleForm.get('installmentAmt')?.touched
+              ">
+                {{ 'Installment Amount is Invalid' }}</mat-error>
+            </div>
+          </div>
+          <!-- Intstallment Date - Date Input -->
+          <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">date_range</span></i>
+            <mat-label>Installment Date</mat-label>
+            <input matInput [matDatepicker]="dp6" placeholder="Enter Policy End Date"
+              formControlName="installmentDate" />
+            <mat-datepicker-toggle matSuffix [for]="dp6"></mat-datepicker-toggle>
+            <mat-datepicker #dp6></mat-datepicker>
+            <mat-error *ngIf="
+                this.vehicleForm.get('installmentDate')?.hasError('required') &&
+                this.vehicleForm.get('installmentDate')?.touched
+              ">
+              {{ 'Installment Date is Required' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+          <div class="col-lg-4 col-md-4 col-sm-4">
+            <div class="form-field-wrap">
+              <label>Installment Date</label>
+              <div class="input-control">
+                <i><span class="material-symbols-outlined">date_range</span></i>
+                <input [matDatepicker]="dp6" formControlName="installmentDate" placeholder="dd/mm/yyyy"
+                  (click)="dp6.open()">
+                <mat-datepicker #dp6></mat-datepicker>
+              </div>
+              <mat-error *ngIf="
+                this.vehicleForm.get('installmentDate')?.hasError('required') &&
+                this.vehicleForm.get('installmentDate')?.touched
+              ">
+                {{ 'Installment Date is Required' }}</mat-error>
+            </div>
+          </div>
+        </div>
+      </mat-expansion-panel>
+    </mat-accordion>
+
+    <div class="text-end mt-2">
+      <button type="button" class="gray" (click)="close()">
+        <i class="ri-close-fill"></i> Cancel
+      </button>
+      <button type="submit" *ngIf="action === 'create' && vehicleForm.valid">
+        <i class="ri-add-fill"></i> Create
+      </button>
+      <button type="submit" [disabled]="!vehicleForm.valid" *ngIf="action === 'edit' && vehicleForm.valid">
+        <i class="ri-edit-fill"></i> Update
+      </button>
+    </div>
+  </form>
+  <ng-template #loader>
+    <div>Loading...</div>
+  </ng-template>
+
+  <!-- XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX -->
+
+
+
+  <!-- <div class="d-flex justify-content-center text-aligns-center">
+        <div class="tagus-form-group">
+          <label for="vehicle-images">Vehicle Image</label>
+          <div class="vehicle-image">
+            <img [src]="
+                vehicleForm.controls['vehicleImg'].value ||
+                'assets/img/gallery/gallery1.jpg'
+              " height="auto" alt="Vehicle Image" />
+            <input #fileInput style="display: none" type="file" accept="image/*"
+              (change)="uploadImage($event, 'vehicleImg')" />
+            <div class="upload-button">
+              <button mat-raised-button type="button" class="button-margin" *ngIf="enableCreateButton" color="red"
+                (click)="triggerFile(fileInput)">
+                <span>{{ 'UPLOAD IMAGE' }}</span>
+              </button>
+              <input matInput style="display: none" placeholder="Enter Vehicle Photo" formControlName="vehicleImg" />
+              <mat-error *ngIf="
+                this.vehicleForm.get('vehicleImg')?.hasError('required') &&
+                this.vehicleForm.get('vehicleImg')?.touched
+              ">
+                {{ 'Vehicle Image is Required' }}</mat-error>
+              <mat-error *ngIf="
+                this.vehicleForm.get('vehicleImg')?.hasError('pattern') &&
+                this.vehicleForm.get('vehicleImg')?.touched
+              ">
+                {{ 'Vehicle Image is Invalid' }}</mat-error>
+            </div>
+          </div>
+        </div>
+      </div> -->
+
+  <!-- upload-box -->
+  <!-- employe-profile -->
+
+  <!-- Licence Plate Number - Text Input -->
+  <!-- <div class="col-lg-3 col-md-3 col-sm-3">
+          <div class="tagus-form-group vms-form-group">
+            <mat-form-field appearance="fill">
+              <mat-label>License Plate No.</mat-label>
+              <mat-icon matPrefix>store</mat-icon>
+              <input matInput placeholder="Enter Vehicle Make" formControlName="numberPlate"
+                oninput="this.value = this.value.toUpperCase()" required="true" />
+              <mat-error *ngIf="
+                  this.vehicleForm.get('numberPlate')?.hasError('required') &&
+                  this.vehicleForm.get('numberPlate')?.touched
+                ">
+                {{ 'Licence Number is Required' }}</mat-error>
+              <mat-error *ngIf="
+                  this.vehicleForm.get('numberPlate')?.hasError('pattern') &&
+                  this.vehicleForm.get('numberPlate')?.touched
+                ">
+                {{ 'Licence Number is Invalid' }}</mat-error>
+            </mat-form-field>
+          </div>
+        </div> -->
+
+
+
+  <!-- Make - Selection -->
+  <!-- <div class="col-lg-3 col-md-3 col-sm-3">
+          <div class="tagus-form-group">
+            <mat-form-field appearance="fill">
+              <i><span class="material-symbols-outlined">settings</span></i>
+              <mat-label>Make</mat-label>
+              <mat-select placeholder="Enter Vehicle Make" formControlName="make" required="true"
+                [compareWith]="compareFn" (selectionChange)="selectedMake($event.value)">
+                <mat-option *ngFor="let item of makeList" [value]="item">
+                  {{ item['make'] }}
+                </mat-option>
+              </mat-select>
+              <mat-error *ngIf="
+                  this.vehicleForm.get('make')?.hasError('required') &&
+                  this.vehicleForm.get('make')?.touched
+                ">
+                {{ 'Make is Required' }}</mat-error>
+            </mat-form-field>
+            
+          </div>
+        </div> -->
+
+
+  <!-- Year of Manufacture - Text Input -->
+  <!-- <div class="col-lg-3 col-md-3 col-sm-3">
+          <div class="tagus-form-group">
+            <mat-form-field appearance="fill">
+              <i><span class="material-symbols-outlined">store</span></i>
+              <mat-label>Year of Manufacture</mat-label>
+              <input matInput placeholder="Enter Year of Manufacture" formControlName="yearOfManufacture" />
+              <mat-error *ngIf="
+                  this.vehicleForm
+                    .get('yearOfManufacture')
+                    ?.hasError('required') &&
+                  this.vehicleForm.get('yearOfManufacture')?.touched
+                ">
+                {{ 'Year of Manufacture is Required' }}</mat-error>
+              <mat-error *ngIf="
+                  this.vehicleForm
+                    .get('yearOfManufacture')
+                    ?.hasError('pattern') &&
+                  this.vehicleForm.get('yearOfManufacture')?.touched
+                ">
+                {{ 'Year of Manufacture is Invalid' }}</mat-error>
+            </mat-form-field>
+          </div>
+        </div> -->
+
+  <!-- Vehicle Master Type Selection-->
+  <!-- <div class="col-lg-3 col-md-3">
+          <div class="tagus-form-group">
+         
+            <mat-form-field appearance="fill">
+              <i><span class="material-symbols-outlined">settings</span></i>
+              <mat-label>Vehicle Type</mat-label>
+              <mat-select
+                placeholder="Select Vehicle Type"
+                formControlName="vehicleTypeMaster"
+                readOnly="true">
+                <mat-option
+                  *ngFor="let item of vtmService.vehicleTypeMaster$ | async"
+                  [value]="item['id']">
+                  {{ item['category'] }}
+                
+                </mat-option>
+              </mat-select>
+              <mat-error
+                *ngIf="
+                  this.vehicleForm
+                    .get('vehicleTypeMaster')
+                    ?.hasError('required') &&
+                  this.vehicleForm.get('vehicleTypeMaster')?.touched
+                ">
+                {{ 'Vehicle Type is Required' }}</mat-error
+              >
+            </mat-form-field>
+          </div>
+        </div> -->
+
+  <!-- Vehicle Master Type - Text Input -->
+  <!-- <div class="col-lg-3 col-md-3 col-sm-3">
+          <div class="tagus-form-group">
+            <mat-form-field appearance="fill">
+              <i><span class="material-symbols-outlined">settings</span></i>
+              <mat-label>vehicle Type</mat-label>
+              <input matInput placeholder="Enter vehicle Type " formControlName="vehicleTypeMasterCategory"
+                readonly />
+              <mat-error *ngIf="
+          this.vehicleForm
+            .get('vehicleTypeMaster')
+            ?.hasError('required') &&
+          this.vehicleForm.get('vehicleTypeMaster')?.touched
+        ">
+                {{ 'Vehicle Type is Required' }}</mat-error>
+            </mat-form-field>
+          </div>
+        </div> -->
+
+  <!-- Fast Tag Num - Text Input -->
+  <!-- <div class="col-lg-3 col-md-3 col-sm-3">
+          <div class="tagus-form-group">
+            <mat-form-field appearance="fill">
+              <i><span class="material-symbols-outlined">store</span></i>
+              <mat-label>Fast Tag Number</mat-label>
+              <input matInput placeholder="Enter Fast Tag Number" formControlName="fastTagNum" />
+              <mat-error *ngIf="
+                  this.vehicleForm.get('fastTagNum')?.hasError('required') &&
+                  this.vehicleForm.get('fastTagNum')?.touched
+                ">
+                {{ 'Fast Tag Number is Required' }}</mat-error>
+              <mat-error *ngIf="
+                  this.vehicleForm.get('fastTagNum')?.hasError('pattern') &&
+                  this.vehicleForm.get('fastTagNum')?.touched
+                ">
+                {{ 'Fast Tag Number is Invalid' }}</mat-error>
+            </mat-form-field>
+          </div>
+        </div> -->
+
+
+  <!-- Vehicle Status  Selection-->
+
+  <!-- <label class="d-block mb-12 fw-semibold gray-color"
+                        >Vehicle Fuel Type</label
+                    > -->
+
+  <!-- Registration Num - Text Input -->
+  <!-- <div class="col-lg-3 col-md-3 col-sm-3">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">store</span></i>
+            <mat-label>Registration Number</mat-label>
+            <input matInput placeholder="Enter Registration Number" formControlName="registrationNum" />
+            <mat-error *ngIf="
+                this.vehicleForm.get('registrationNum')?.hasError('required') &&
+                this.vehicleForm.get('registrationNum')?.touched
+              ">
+              {{ 'Registration Number is Required' }}</mat-error>
+            <mat-error *ngIf="
+                this.vehicleForm.get('registrationNum')?.hasError('pattern') &&
+                this.vehicleForm.get('registrationNum')?.touched
+              ">
+              {{ 'Registration Number is Invalid' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+
+  <!-- Registration Date - Date Input -->
+  <!-- <div class="col-lg-3 col-md-3 col-sm-3">
+        <div class="form-field-wrap">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">date_range</span></i>
+            <mat-label>Registration Date</mat-label>
+            <input matInput formControlName="registrationDate" [matDatepicker]="dp1" [min]="fiftyYearsAgo"
+              [max]="today" />
+            <mat-datepicker-toggle matSuffix [for]="dp1"></mat-datepicker-toggle>
+            <mat-datepicker #dp1 startView="multi-year" panelClass="example-month-picker">
+            </mat-datepicker>
+            <mat-error *ngIf="
+                this.vehicleForm.get('registrationDate')?.hasError('pattern') &&
+                this.vehicleForm.get('registrationDate')?.touched
+              ">
+              {{ 'Registration Date is Invalid' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+
+  <!-- Registration End Date - Date Input -->
+  <!-- <div class="col-lg-3 col-md-3 col-sm-3">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">date_range</span></i>
+            <mat-label>Registration End Date</mat-label>
+            <input matInput formControlName="registrationEndDate" [matDatepicker]="dp2" [min]="fiftyYearsAgo"
+              [max]="today" />
+            <mat-datepicker-toggle matSuffix [for]="dp2"></mat-datepicker-toggle>
+            <mat-datepicker #dp2 startView="multi-year" panelClass="example-month-picker">
+            </mat-datepicker>
+            <mat-error *ngIf="
+                this.vehicleForm
+                  .get('registrationEndDate')
+                  ?.hasError('pattern') &&
+                this.vehicleForm.get('registrationEndDate')?.touched
+              ">
+              {{ 'Registration End Date is Invalid' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+
+  <!-- RTO Authority - Text Input -->
+  <!-- <div class="col-lg-3 col-md-3 col-sm-3">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">store</span></i>
+            <mat-label>RTO Authority</mat-label>
+            <input matInput placeholder="Enter RTO Authority" formControlName="rtoAuth" />
+            <mat-error *ngIf="
+                this.vehicleForm.get('rtoAuth')?.hasError('required') &&
+                this.vehicleForm.get('rtoAuth')?.touched
+              ">
+              {{ 'RTO Authority is Required' }}</mat-error>
+            <mat-error *ngIf="
+                this.vehicleForm.get('rtoAuth')?.hasError('pattern') &&
+                this.vehicleForm.get('rtoAuth')?.touched
+              ">
+              {{ 'RTO Authority is Invalid' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+
+  <!-- KM Reading - Numeric Input -->
+  <!-- <div class="col-lg-6 col-md-6 col-sm-6">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">groups_2</span></i>
+            <mat-label>KM reading at time of acquisition</mat-label>
+            <input matNativeControl type="number" min="0" placeholder="Enter KM value"
+              formControlName="distAtAcquisition" />
+            <mat-error *ngIf="
+                this.vehicleForm
+                  .get('distAtAcquisition')
+                  ?.hasError('required') &&
+                this.vehicleForm.get('distAtAcquisition')?.touched
+              ">
+              {{ 'KM reading is Required' }}</mat-error>
+            <mat-error *ngIf="
+                this.vehicleForm.get('distAtAcquisition')?.hasError('min') &&
+                this.vehicleForm.get('distAtAcquisition')?.touched
+              ">
+              {{ 'KM reading is Invalid' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+
+  <!-- Ownerhip Type Selection-->
+  <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">groups_2</span></i>
+            <mat-label>Ownership Type</mat-label>
+            <mat-select formControlName="ownershipType" required="true">
+              <mat-option *ngFor="let ownershipType of ownershipTypes" [value]="ownershipType.value">
+                {{ ownershipType.viewValue }}
+              </mat-option>
+            </mat-select>
+            <mat-error *ngIf="
+                this.vehicleForm.get('ownershipType')?.hasError('required') &&
+                this.vehicleForm.get('ownershipType')?.touched
+              ">
+              {{ 'Ownership Type is Required' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+
+  <!-- Owner Name - Text Input-->
+  <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">person</span></i>
+            <mat-label>Owner Name</mat-label>
+            <input matInput placeholder="Enter Owner Name" formControlName="ownerName" />
+            <mat-error *ngIf="
+                this.vehicleForm.get('ownerName')?.hasError('required') &&
+                this.vehicleForm.get('ownerName')?.touched
+              ">
+              {{ 'Owner Name is Required' }}</mat-error>
+            <mat-error *ngIf="
+                this.vehicleForm.get('ownerName')?.hasError('pattern') &&
+                this.vehicleForm.get('ownerName')?.touched
+              ">
+              {{ 'Owner Name is Invalid' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+
+  <!-- Owner Contact Num - Text Input-->
+  <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">phone</span></i>
+            <mat-label>Owner Contact Number</mat-label>
+            <input matInput placeholder="Enter Owner Contact Number" formControlName="ownerContactNum" />
+            <mat-error *ngIf="
+                this.vehicleForm.get('ownerContactNum')?.hasError('required') &&
+                this.vehicleForm.get('ownerContactNum')?.touched
+              ">
+              {{ 'Owner Contact Number is Required' }}</mat-error>
+            <mat-error *ngIf="
+                this.vehicleForm.get('ownerContactNum')?.hasError('pattern') &&
+                this.vehicleForm.get('ownerContactNum')?.touched
+              ">
+              {{ 'Owner Contact Number is Invalid' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+
+  <!-- Owner Address - Text Input-->
+
+  <!-- Insurance Provider - Text Input-->
+  <!-- <div class="col-lg-3 col-md-3 col-sm-3">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">local_hospital</span></i>
+            <mat-label>Insurance Provider</mat-label>
+            <mat-select formControlName="ownershipType">
+              <mat-option *ngFor="let insuranceProvider of insuranceProviders" [value]="insuranceProvider.value">
+                {{ insuranceProvider.viewValue }}
+              </mat-option>
+            </mat-select>
+            <mat-error *ngIf="
+                this.vehicleForm
+                  .get('insuranceProvider')
+                  ?.hasError('required') &&
+                this.vehicleForm.get('insuranceProvider')?.touched
+              ">
+              {{ 'Insurance Provider is Required' }}</mat-error>
+            <mat-error *ngIf="
+                this.vehicleForm
+                  .get('insuranceProvider')
+                  ?.hasError('pattern') &&
+                this.vehicleForm.get('insuranceProvider')?.touched
+              ">
+              {{ 'Insurance Provider is Invalid' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+
+
+  <!-- <div class="input-control">
+            <i><span class="material-symbols-outlined">local_hospital</span></i>
+            <mat-select formControlName="insuranceProvider">
+              <mat-option *ngFor="let insuranceProvider of insuranceProviders" [value]="insuranceProvider.value">
+                {{ insuranceProvider.viewValue }}
+              </mat-option>
+            </mat-select>
+          </div> -->
+
+
+
+  <!-- Policy Num - Text Input-->
+  <!-- <div class="col-lg-3 col-md-3 col-sm-3">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">assignment</span></i>
+            <mat-label>Policy Number</mat-label>
+            <input matInput placeholder="Enter Policy Number" formControlName="policyNum" />
+            <mat-error *ngIf="
+                this.vehicleForm.get('policyNum')?.hasError('required') &&
+                this.vehicleForm.get('policyNum')?.touched
+              ">
+              {{ 'Policy Number is Required' }}</mat-error>
+            <mat-error *ngIf="
+                this.vehicleForm.get('policyNum')?.hasError('pattern') &&
+                this.vehicleForm.get('policyNum')?.touched
+              ">
+              {{ 'Policy Number is Invalid' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+
+  <!-- Policy Start Date - Date Input -->
+  <!-- <div class="col-lg-3 col-md-3 col-sm-3">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">date_range</span></i>
+            <mat-label>Policy Start Date</mat-label>
+            <input matInput [matDatepicker]="picker" placeholder="Enter Policy Start Date"
+              formControlName="policyStartDate" />
+            <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
+            <mat-datepicker #picker></mat-datepicker>
+            <mat-error *ngIf="
+                this.vehicleForm.get('policyStartDate')?.hasError('required') &&
+                this.vehicleForm.get('policyStartDate')?.touched
+              ">
+              {{ 'Policy Start Date is Required' }}</mat-error>
+            <mat-error *ngIf="
+                this.vehicleForm.get('policyStartDate')?.hasError('pattern') &&
+                this.vehicleForm.get('policyStartDate')?.touched
+              ">
+              {{ 'Policy Start Date is Invalid' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+
+  <!-- Policy End Date - Date Input -->
+
+
+  <!-- Policy Premium - Numeric Input -->
+  <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">currency_rupee</span></i>
+            <mat-label>Premium</mat-label>
+            <input matNativeControl type="number" min="0" placeholder="Enter policyPremium"
+              formControlName="policyPremium" />
+            <mat-error *ngIf="
+                this.vehicleForm.get('policyPremium')?.hasError('required') &&
+                this.vehicleForm.get('policyPremium')?.touched
+              ">
+              {{ 'policyPremium is Required' }}</mat-error>
+            <mat-error *ngIf="
+                this.vehicleForm.get('policyPremium')?.hasError('min') &&
+                this.vehicleForm.get('policyPremium')?.touched
+              ">
+              {{ 'Premium is Invalid' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+
+  <!-- Insurance Agent - Text Input -->
+  <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">person</span></i>
+            <mat-label>Insurance Agent</mat-label>
+            <input matInput placeholder="Enter Insurance Agent" formControlName="insuranceAgent" />
+            <mat-error *ngIf="
+                this.vehicleForm.get('insuranceAgent')?.hasError('required') &&
+                this.vehicleForm.get('insuranceAgent')?.touched
+              ">
+              {{ 'Insurance Agent is Required' }}</mat-error>
+            <mat-error *ngIf="
+                this.vehicleForm.get('insuranceAgent')?.hasError('pattern') &&
+                this.vehicleForm.get('insuranceAgent')?.touched
+              ">
+              {{ 'Insurance Agent is Invalid' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+
+  <!-- Insurance Agent Num - Numeric Input -->
+  <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">phone</span></i>
+            <mat-label>Insurance Agent Number</mat-label>
+            <input matNativeControl type="number" min="0" placeholder="Enter Insurance Agent Number"
+              formControlName="insuranceAgentNum" />
+            <mat-error *ngIf="
+                this.vehicleForm
+                  .get('insuranceAgentNum')
+                  ?.hasError('required') &&
+                this.vehicleForm.get('insuranceAgentNum')?.touched
+              ">
+              {{ 'Insurance Agent Number is Required' }}</mat-error>
+            <mat-error *ngIf="
+                this.vehicleForm.get('insuranceAgentNum')?.hasError('min') &&
+                this.vehicleForm.get('insuranceAgentNum')?.touched
+              ">
+              {{ 'Insurance Agent Number is Invalid' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+
+
+  <!-- Finance Provider - Text Input -->
+  <!-- <div class="input-control">
+                <i><span class="material-symbols-outlined">person</span></i>
+                <input matInput placeholder="Enter Finance Provider" formControlName="financeProvider" />
+              </div> -->
+
+  <!-- Finance Start Date - Date Input -->
+  <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">date_range</span></i>
+            <mat-label>Finance Start Date</mat-label>
+            <input matInput [matDatepicker]="picker3" placeholder="Enter Finance Start Date"
+              formControlName="financeStartDate" />
+            <mat-datepicker-toggle matSuffix [for]="picker3"></mat-datepicker-toggle>
+            <mat-datepicker #picker3></mat-datepicker>
+            <mat-error *ngIf="
+                this.vehicleForm
+                  .get('financeStartDate')
+                  ?.hasError('required') &&
+                this.vehicleForm.get('financeStartDate')?.touched
+              ">
+              {{ 'Finance Start Date is Required' }}</mat-error>
+            <mat-error *ngIf="
+                this.vehicleForm.get('financeStartDate')?.hasError('pattern') &&
+                this.vehicleForm.get('financeStartDate')?.touched
+              ">
+              {{ 'Finance Start Date is Invalid' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+
+  <!-- Finance End Date - Date Input -->
+  <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">date_range</span></i>
+            <mat-label>Finance End Date</mat-label>
+            <input matInput [matDatepicker]="picker4" placeholder="Enter Finance End Date"
+              formControlName="financeEndDate" />
+            <mat-datepicker-toggle matSuffix [for]="picker4"></mat-datepicker-toggle>
+            <mat-datepicker #picker4></mat-datepicker>
+            <mat-error *ngIf="
+                this.vehicleForm.get('financeEndDate')?.hasError('required') &&
+                this.vehicleForm.get('financeEndDate')?.touched
+              ">
+              {{ 'Finance End Date is Required' }}</mat-error>
+            <mat-error *ngIf="
+                this.vehicleForm.get('financeEndDate')?.hasError('pattern') &&
+                this.vehicleForm.get('financeEndDate')?.touched
+              ">
+              {{ 'Finance End Date is Invalid' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+
+  <!-- Purchase Cost - Numeric Input -->
+  <!-- <div class="col-lg-3 col-md-3 col-sm-3">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">currency_rupee</span></i>
+            <mat-label>Purchase Cost</mat-label>
+            <input matNativeControl type="number" min="0" placeholder="Enter Purchase Cost"
+              formControlName="purchaseCost" />
+            <mat-error *ngIf="
+                this.vehicleForm.get('purchaseCost')?.hasError('required') &&
+                this.vehicleForm.get('purchaseCost')?.touched
+              ">
+              {{ 'Purchase Cost is Required' }}</mat-error>
+            <mat-error *ngIf="
+                this.vehicleForm.get('purchaseCost')?.hasError('min') &&
+                this.vehicleForm.get('purchaseCost')?.touched
+              ">
+              {{ 'Purchase Cost is Invalid' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+
+  <!-- Finance Cost - Numeric Input -->
+  <!-- <div class="col-lg-3 col-md-3 col-sm-3">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">currency_rupee</span></i>
+            <mat-label>Finance Value</mat-label>
+            <input matNativeControl type="number" min="0" placeholder="Enter Finance Cost"
+              formControlName="financeCost" />
+            <mat-error *ngIf="
+                this.vehicleForm.get('financeCost')?.hasError('required') &&
+                this.vehicleForm.get('financeCost')?.touched
+              ">
+              {{ 'Finance Cost is Required' }}</mat-error>
+            <mat-error *ngIf="
+                this.vehicleForm.get('financeCost')?.hasError('min') &&
+                this.vehicleForm.get('financeCost')?.touched
+              ">
+              {{ 'Finance Cost is Invalid' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+
+  <!-- Downpayment - Numeric Input -->
+  <!-- <div class="col-lg-3 col-md-3 col-sm-3">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">currency_rupee</span></i>
+            <mat-label>Downpayment</mat-label>
+            <input matNativeControl type="number" min="0" placeholder="Enter Downpayment"
+              formControlName="downPayment" />
+            <mat-error *ngIf="
+                this.vehicleForm.get('downPayment')?.hasError('required') &&
+                this.vehicleForm.get('downPayment')?.touched
+              ">
+              {{ 'Downpayment is Required' }}</mat-error>
+            <mat-error *ngIf="
+                this.vehicleForm.get('downPayment')?.hasError('min') &&
+                this.vehicleForm.get('downPayment')?.touched
+              ">
+              {{ 'Downpayment is Invalid' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+
+  <!-- Interest Rate - Numeric Input -->
+  <!-- <div class="col-lg-3 col-md-3 col-sm-3">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">percent</span></i>
+            <mat-label>Interest Rate</mat-label>
+            <input matNativeControl type="number" min="0" max="100" placeholder="Enter Interest Rate"
+              formControlName="interestRate" />
+            <mat-error *ngIf="
+                this.vehicleForm.get('interestRate')?.hasError('required') &&
+                this.vehicleForm.get('interestRate')?.touched
+              ">
+              {{ 'Interest Rate is Required' }}</mat-error>
+            <mat-error *ngIf="
+                this.vehicleForm.get('interestRate')?.hasError('min') &&
+                this.vehicleForm.get('interestRate')?.touched
+              ">
+              {{ 'Interest Rate is Invalid' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+
+  <!-- Installment Count - Numeric Input -->
+  <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">calculate</span></i>
+            <mat-label>No. of Installments</mat-label>
+            <input matNativeControl type="number" min="0" placeholder="Enter Installment Count"
+              formControlName="installmentCount" />
+            <mat-error *ngIf="
+                this.vehicleForm
+                  .get('installmentCount')
+                  ?.hasError('required') &&
+                this.vehicleForm.get('installmentCount')?.touched
+              ">
+              {{ 'Installment Count is Required' }}</mat-error>
+            <mat-error *ngIf="
+                this.vehicleForm.get('installmentCount')?.hasError('min') &&
+                this.vehicleForm.get('installmentCount')?.touched
+              ">
+              {{ 'Installment Count is Invalid' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+
+  <!-- Installment Amt - Numeric Input -->
+  <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">currency_rupee</span></i>
+            <mat-label>Installment Amount</mat-label>
+            <input matNativeControl type="number" min="0" placeholder="Enter Installment Amount"
+              formControlName="installmentAmt" />
+            <mat-error *ngIf="
+                this.vehicleForm.get('installmentAmt')?.hasError('required') &&
+                this.vehicleForm.get('installmentAmt')?.touched
+              ">
+              {{ 'Installment Amount is Required' }}</mat-error>
+            <mat-error *ngIf="
+                this.vehicleForm.get('installmentAmt')?.hasError('min') &&
+                this.vehicleForm.get('installmentAmt')?.touched
+              ">
+              {{ 'Installment Amount is Invalid' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+
+  <!-- Intstallment Date - Date Input -->
+  <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">date_range</span></i>
+            <mat-label>Installment Date</mat-label>
+            <input matInput [matDatepicker]="dp6" placeholder="Enter Policy End Date"
+              formControlName="installmentDate" />
+            <mat-datepicker-toggle matSuffix [for]="dp6"></mat-datepicker-toggle>
+            <mat-datepicker #dp6></mat-datepicker>
+            <mat-error *ngIf="
+                this.vehicleForm.get('installmentDate')?.hasError('required') &&
+                this.vehicleForm.get('installmentDate')?.touched
+              ">
+              {{ 'Installment Date is Required' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+
+
+</div>

@@ -1,0 +1,10 @@
+<div class="create-dialog-box scrollable-dialog">
+  <div *ngIf="formType === 'vehicleOut'">
+    <app-tyre-retreading-out-form [inputData]="data" (formData)="getFormData($event)"
+      [modelData]="modelData"></app-tyre-retreading-out-form>
+  </div>
+  <div *ngIf="formType === 'vehicleIn'">
+    <app-tyre-retreading-in-form [inputData]="data" (formData)="getFormData($event)"
+      [modelData]="modelData"></app-tyre-retreading-in-form>
+  </div>
+</div>

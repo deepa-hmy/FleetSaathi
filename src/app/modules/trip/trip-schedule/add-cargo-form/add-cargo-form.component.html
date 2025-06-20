@@ -1,0 +1,145 @@
+<div class="create-dialog-box scrollable-dialog">
+    <div class="title d-flex align-items-center justify-content-space-between">
+        <h4 class="mb-0">Add/Edit Cargo</h4>
+        <button class="close-btn bg-transparent p-0 border-none" (click)="close(undefined)">
+            <i class="flaticon-close"></i>
+        </button>
+    </div>
+    <form [formGroup]="cargoForm">
+        <div class="row" style="overflow-y: auto;max-height: 85vh;">
+            <div class="col-lg-12 col-md-12 col-sm-12">
+                <div class="tagus-form-group without-icon">
+                    <mat-form-field appearance="fill">
+                        <mat-label>Consignor Name</mat-label>
+                        <input matInput placeholder="Enter Consignor Name" formControlName="consignorName">
+                        <!-- <mat-error *ngIf="cargoForm.get('consignorName')?.hasError('required')">
+                            Consignor Name is required
+                        </mat-error> -->
+                    </mat-form-field>
+                </div>
+            </div>
+            <div class="col-lg-12 col-md-12 col-sm-12">
+                <div class="tagus-form-group without-icon">
+                    <mat-form-field appearance="fill">
+                        <mat-label>Consignor Contact No.</mat-label>
+                        <input matInput placeholder="Enter Consignor Contact No." formControlName="consignorContactNo"
+                            maxlength="10">
+                        <!-- <mat-error *ngIf="cargoForm.get('consignorContactNo')?.hasError('required')">
+                            Consignor Contact No. is required
+                        </mat-error> -->
+                        <mat-error *ngIf="cargoForm?.get('consignorContactNo')?.hasError('pattern')">
+                            Consignor Contact No. must be 10 digits
+                        </mat-error>
+                    </mat-form-field>
+                </div>
+            </div>
+            <div class="col-lg-12 col-md-12 col-sm-12">
+                <div class="tagus-form-group without-icon">
+                    <mat-form-field appearance="fill">
+                        <mat-label>Consignee Name</mat-label>
+                        <input matInput placeholder="Enter Consignee Name" formControlName="consigneeName">
+                        <!-- <mat-error *ngIf="cargoForm.get('consigneeName')?.hasError('required')">
+                            Consignee Name is required
+                        </mat-error> -->
+                    </mat-form-field>
+                </div>
+            </div>
+            <div class="col-lg-12 col-md-12 col-sm-12">
+                <div class="tagus-form-group without-icon">
+                    <mat-form-field appearance="fill">
+                        <mat-label>Consignee Contact No.</mat-label>
+                        <input matInput placeholder="Enter Consignee Contact No." formControlName="consigneeContactNo"
+                            maxlength="10">
+                        <!-- <mat-error *ngIf="cargoForm.get('consigneeContactNo')?.hasError('required')">
+                            Consignee Contact No. is required
+                        </mat-error> -->
+                        <mat-error *ngIf="cargoForm.get('consigneeContactNo')?.hasError('pattern')">
+                            Consignee Contact No. must be 10 digits
+                        </mat-error>
+                    </mat-form-field>
+                </div>
+            </div>
+            <div class="col-lg-12 col-md-12 col-sm-12">
+                <div class="tagus-form-group without-icon">
+                    <mat-form-field appearance="fill">
+                        <mat-label>Cargo Description</mat-label>
+                        <input matInput placeholder="Enter Cargo Description" formControlName="cargoDescription">
+                        <!-- <mat-error *ngIf="cargoForm.get('cargoDescription')?.hasError('required')">
+                            Cargo Description is required
+                        </mat-error> -->
+                    </mat-form-field>
+                </div>
+            </div>
+            <div class="col-lg-12 col-md-12 col-sm-12">
+                <div class="tagus-form-group without-icon">
+                    <mat-form-field appearance="fill">
+                        <mat-label>Weight (KG)</mat-label>
+                        <input type="number" matInput placeholder="Enter Weight" formControlName="weight">
+                        <!-- <mat-error *ngIf="cargoForm.get('weight')?.hasError('required')">
+                            Weight is required
+                        </mat-error> -->
+                        <!-- <mat-error *ngIf="cargoForm.get('weight')?.hasError('invalidWeight')">
+                            Weight must be greater than 0 and have up to 3 decimal places
+                        </mat-error>
+                        <mat-error *ngIf="cargoForm.get('weight')?.hasError('maxWeightExceeded')">
+                            The cargo weight cannot be greater than {{ vehicleWeight }} KG
+                        </mat-error> -->
+                    </mat-form-field>
+                    <!-- <div>
+                        <span class="text-red">Vehicle Weight Unit</span>
+                    </div> -->
+                </div>
+            </div>
+            <div class="col-lg-12 col-md-12 col-sm-12">
+                <div class="tagus-form-group without-icon">
+                    <mat-form-field appearance="fill">
+                        <mat-label>Pick Up Location</mat-label>
+                        <mat-select formControlName="cargoPickUpLocation">
+                            <mat-option *ngFor="let location of availablePickUpLocations" [value]="location">{{ location
+                                }}</mat-option>
+                        </mat-select>
+                        <!-- <mat-error *ngIf="cargoForm.get('cargoPickUpLocation')?.hasError('required')">
+                            Pick Up Location is required
+                        </mat-error> -->
+                    </mat-form-field>
+                </div>
+            </div>
+            <div class="col-lg-12 col-md-12 col-sm-12">
+                <div class="tagus-form-group without-icon">
+                    <mat-form-field appearance="fill">
+                        <mat-label>Drop Off Location</mat-label>
+                        <mat-select formControlName="cargoDropOffLocation">
+                            <mat-option *ngFor="let location of availableDropOffLocations" [value]="location">{{
+                                location }}</mat-option>
+                        </mat-select>
+                        <!-- <mat-error *ngIf="cargoForm.get('cargoDropOffLocation')?.hasError('required')">
+                            Drop Off Location is required
+                        </mat-error> -->
+                    </mat-form-field>
+                </div>
+            </div>
+            <div class="col-lg-12 col-md-12 col-sm-12">
+                <div class="tagus-form-group without-icon">
+                    <mat-form-field appearance="fill">
+                        <mat-label>Charges (₹)</mat-label>
+                        <input type="number" matInput placeholder="Enter charges" formControlName="cargoCharges">
+                        <!-- <mat-error *ngIf="cargoForm.get('cargoCharges')?.hasError('required')">
+                            Charges are required
+                        </mat-error> -->
+                        <mat-error *ngIf="cargoForm.get('cargoCharges')?.hasError('invalidCharges')">
+                            Charges have up to 2 decimal places
+                        </mat-error>
+                    </mat-form-field>
+                </div>
+            </div>
+            <div class="col-lg-12 col-md-12 col-sm-12">
+                <div class="d-flex justify-content-space-between">
+                    <button type="submit" (click)="AddCargo()"><i class="ri-add-fill"></i>Submit</button>
+                    <button type="button" class="gray" (click)="close(undefined)">
+                        <i class="ri-close-fill"></i> Cancel
+                    </button>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>

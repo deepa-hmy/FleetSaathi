@@ -1,0 +1,43 @@
+<mat-card class="mb-25 tagus-card">
+  <mat-card-content>
+    <div
+      class="impression-box d-flex justify-content-space-between text-center">
+      <div class="d-block">
+        <div class="chart">
+          <apx-chart
+            [series]="chartOptions.series!"
+            [chart]="chartOptions.chart!"
+            [plotOptions]="chartOptions.plotOptions!"
+            [colors]="chartOptions.colors!"
+            [labels]="chartOptions.labels!"
+            [fill]="chartOptions.fill!"></apx-chart>
+        </div>
+        <h5 class="mb-0 fw-semibold gray-color">Idle Vehicles</h5>
+      </div>
+      <div class="d-block">
+        <div class="chart">
+          <apx-chart
+            [series]="chartOptions2.series!"
+            [chart]="chartOptions2.chart!"
+            [plotOptions]="chartOptions2.plotOptions!"
+            [colors]="chartOptions2.colors!"
+            [labels]="chartOptions2.labels!"
+            [fill]="chartOptions2.fill!"></apx-chart>
+        </div>
+        <h5 class="mb-0 fw-semibold gray-color">On Trip Vehicles</h5>
+      </div>
+      <div class="d-block">
+        <div class="chart">
+          <apx-chart
+            [series]="chartOptions3.series!"
+            [chart]="chartOptions3.chart!"
+            [plotOptions]="chartOptions3.plotOptions!"
+            [colors]="chartOptions3.colors!"
+            [labels]="chartOptions3.labels!"
+            [fill]="chartOptions3.fill!"></apx-chart>
+        </div>
+        <h5 class="mb-0 fw-semibold gray-color">In Maintenance Vehicles</h5>
+      </div>
+    </div>
+  </mat-card-content>
+</mat-card>

@@ -1,0 +1,423 @@
+<div class="create-dialog-box scrollable-dialog">
+  <div class="title d-flex align-items-center justify-content-space-between p-5">
+    <h5 class="mb-0"></h5>
+    <h5 class="mb-0" *ngIf="data.module === 'maintenanceSchedule'">
+      Add Service Entry
+    </h5>
+    <h5 class="mb-0" *ngIf="data.module === 'vehicleIssueEntry'">
+      Add Open Fault Entry
+    </h5>
+    <h5 class="mb-0" *ngIf="data.module === 'serviceItemMaster'">
+      Add Service Item Entry
+    </h5>
+    <h5 class="mb-0" *ngIf="data.module === 'partMaterialMaster'">
+      Add Part/ Material
+    </h5>
+    <h5 class="mb-0" *ngIf="data.module === 'labourJobMaster'">Add Labour</h5>
+    <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+      <i class="flaticon-close"></i>
+    </button>
+  </div>
+  <div class="w-100 employe-list-content"
+    *ngIf="data.module === 'labourJobMaster'||data.module === 'partMaterialMaster'">
+    <!-- <a
+        mat-flat-button
+        class="default-btn tagus small"
+        (click)="openCreateFormDialog('200ms', '100ms')">
+        <i class="ri-add-fill"></i> Create New
+      </a> -->
+    <form class="search-box position-relative me-15 d-block 
+      employ-master-serch-box employe-flex-fill">
+      <input matInput type="text" class="input-search d-block" placeholder="Search here.." name="searchValue"
+        [(ngModel)]="searchValue" (keyup)="applySearch()" />
+      <button type="submit"><i class="ri-search-line"></i></button>
+    </form>
+  </div>
+  <!-- <div class="col-lg-8 col-md-8 col-sm-8"> -->
+  <div class="flex-header" style="justify-content: space-evenly !important" *ngIf="data && data.module === 'partMaterialMaster'">
+    <mat-radio-group [(ngModel)]="selectPartMaster" (change)="onSelectionChange($event)">
+      <mat-radio-button class="example-radio-button" *ngFor="let type of partTypesMaster" [value]="type">
+        {{ type }}
+      </mat-radio-button>
+    </mat-radio-group>
+  </div>
+  <mat-card class="tagus-card" *ngIf="itemData && itemData.length; else elseBlock">
+    <mat-card-header style="padding-left: 20px"
+      *ngIf="data.module !== 'labourJobMaster' && data.module !== 'partMaterialMaster'">
+      <div class="d-flex justify-content-between align-items-center w-100">
+        <div class="header-select">
+          <mat-checkbox (change)="$event ? toggleAllRows(data.module) : null"
+            [checked]="selection.hasValue() && isAllSelected()"
+            [indeterminate]="selection.hasValue() && !isAllSelected()">
+          </mat-checkbox>
+          <h6 class="mb-0">Select All</h6>
+        </div>
+        <div class="button-add-data">
+          <a style="background-color: #5f6bec; color: white; width: 275px; text-align: center;font-size: 14px !important;"
+            mat-button (click)="addUnServiceModel('serviceItemMaster')" *ngIf="data.module === 'maintenanceSchedule'">+
+            Create
+            Unscheduled Service</a>
+
+          <a style="background-color: #5f6bec; color: white;text-align: center;" mat-button
+            *ngIf="data.module === 'serviceItemMaster'" (click)="openCreateServiceItem('200ms', '100ms')">+ Create
+            Service</a>
+          <!-- <a style="background-color: #5f6bec; color: white;text-align: center;" mat-button
+            *ngIf="data.module === 'serviceItemMaster'" (click)="openCreateFormDialog('200ms', '100ms')">+ Create
+            Service</a> -->
+
+          <a style="background-color: #5f6bec; color: white; width: 230px; text-align: center;" mat-button
+            *ngIf="data.module === 'vehicleIssueEntry'" (click)="addNewServiceItem()">+ Create New Fault</a>
+        </div>
+      </div>
+    </mat-card-header>
+    <mat-card-content class="example-buttons">
+      <!-- <div class="table-responsive"> -->
+      <ng-container *ngIf="data && data.module === 'serviceItemMaster'">
+        <div class="best-selling-products-table table-responsive">
+          <!-- Service Item Data -->
+          <table mat-table [dataSource]="itemData" multiTemplateDataRows class="mat-elevation-z8">
+            <ng-container matColumnDef="checkbox">
+              <th mat-header-cell *matHeaderCellDef></th>
+              <td mat-cell *matCellDef="let element">
+                <mat-checkbox (click)="$event.stopPropagation()"
+                  (change)="addToList(element, $event, 'serviceItemMaster')" [checked]="selection.isSelected(element)">
+                </mat-checkbox>
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="serviceItem">
+              <th mat-header-cell *matHeaderCellDef>Service Item</th>
+              <td mat-cell *matCellDef="let element">
+                <span> {{ element.itemName }}</span>
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="frequencyInTime">
+              <th mat-header-cell *matHeaderCellDef>Frequecy In Time</th>
+              <td mat-cell *matCellDef="let element">
+                {{ element.timeInterval }} {{ element.intervalType }}
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="frequencyInKm">
+              <th mat-header-cell *matHeaderCellDef>Frequecy In Kms</th>
+              <td mat-cell *matCellDef="let element">
+                {{ element.kmInterval }} km
+              </td>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="columnsToServiceItemDisplay"></tr>
+            <tr mat-row *matRowDef="let row; columns: columnsToServiceItemDisplay"></tr>
+          </table>
+        </div>
+      </ng-container>
+
+      <ng-container *ngIf="data && data.module === 'vehicleIssueEntry'">
+        <!-- Vehicle Issue Entry Data -->
+        <div class="best-selling-products-table">
+          <table mat-table [dataSource]="itemData" multiTemplateDataRows class="mat-elevation-z8">
+            <ng-container matColumnDef="checkbox">
+              <th mat-header-cell *matHeaderCellDef></th>
+              <td mat-cell *matCellDef="let element">
+                <mat-checkbox (click)="$event.stopPropagation()"
+                  (change)="addToList(element, $event, 'vehicleIssueEntry')" [checked]="selection.isSelected(element)">
+                </mat-checkbox>
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="referenceId">
+              <th mat-header-cell *matHeaderCellDef>Reference Id</th>
+              <td mat-cell *matCellDef="let element">
+                <span> {{ element.refId }}</span>
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="issueType">
+              <th mat-header-cell *matHeaderCellDef>Issue Type</th>
+              <td mat-cell *matCellDef="let element">
+                {{ getIssueType(element.issueType) }}
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="issueDescription">
+              <th mat-header-cell *matHeaderCellDef>Issue Description</th>
+              <td mat-cell *matCellDef="let element">
+                <span> {{ element.issueDescription }}</span>
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="priorityLevel">
+              <th mat-header-cell *matHeaderCellDef>Priority Level</th>
+              <td mat-cell *matCellDef="let element">
+                <span> {{ element.priorityLevel }}</span>
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="dateReported">
+              <th mat-header-cell *matHeaderCellDef>Date Reported</th>
+              <td mat-cell *matCellDef="let element">
+                <span> {{ formatDate(element?.dateReported?.toDate()) }}</span>
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="reportedBy">
+              <th mat-header-cell *matHeaderCellDef>Reported By</th>
+              <td mat-cell *matCellDef="let element">
+                <span> {{ getEmpName(element.reportedBy) }}</span>
+              </td>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="columnsToIssueEntryDisplay"></tr>
+            <tr mat-row *matRowDef="let row; columns: columnsToIssueEntryDisplay"></tr>
+          </table>
+        </div>
+      </ng-container>
+      <!-- Maintenance Schedule Data -->
+
+      <ng-container *ngIf="data && data.module === 'maintenanceSchedule'">
+        <div class="best-selling-products-table">
+          <table mat-table [dataSource]="itemData" multiTemplateDataRows class="mat-elevation-z8">
+            <ng-container matColumnDef="checkbox">
+              <th mat-header-cell *matHeaderCellDef></th>
+              <td mat-cell *matCellDef="let element">
+                <mat-checkbox (click)="$event.stopPropagation()"
+                  (change)="addToList(element, $event, 'maintenanceSchedule')"
+                  [checked]="selection.isSelected(element)">
+                </mat-checkbox>
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="itemName">
+              <th mat-header-cell *matHeaderCellDef>Item Name</th>
+              <td mat-cell *matCellDef="let element">
+                <span> {{ element.itemValue }}</span>
+                <!-- <span> {{ getValueFromId(element.itemName,"item") }}</span> -->
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="priority">
+              <th mat-header-cell *matHeaderCellDef>Priority</th>
+              <td mat-cell *matCellDef="let element" class="badge"
+                [ngClass]="element?.priorityLevel ? getBadgeColor(element.priorityLevel): null">
+                {{ element.priorityLevel }}
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="lastPerformedDate">
+              <th mat-header-cell *matHeaderCellDef>Last Performed Date</th>
+              <td mat-cell *matCellDef="let element">
+                {{ element.lastPerformedDate?.toDate() | date: 'dd/MM/YYYY' }}
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="lastPerformedKms">
+              <th mat-header-cell *matHeaderCellDef>Last Performed Kms</th>
+
+              <td mat-cell *matCellDef="let element">
+                {{ element.lastPerformedKms }}
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="nextDueKms">
+              <th mat-header-cell *matHeaderCellDef>Due Kms</th>
+              <td mat-cell *matCellDef="let element">
+                <!-- {{ element.nextDueKms}} -->
+                <span [ngClass]="getTextColorForKms(element.nextDueKms, element.lastPerformedKms)">
+                  {{ element.nextDueKms }}
+                </span>
+              </td>
+            </ng-container>
+
+            <!-- <ng-container matColumnDef="nextDueDate">
+            <th mat-header-cell *matHeaderCellDef>Due Date</th>
+              <td mat-cell *matCellDef="let element" >
+                {{ element.nextDueDate?.toDate() | date: 'dd/MM/YYYY'}}
+                {{ getBgColor(element.nextDueDate?.toDate())}}
+              </td>
+          </ng-container> -->
+            <ng-container matColumnDef="nextDueDate">
+              <th mat-header-cell *matHeaderCellDef>Due Date</th>
+              <td mat-cell *matCellDef="let element">
+                {{ element.nextDueDate?.toDate() | date: 'dd/MM/yyyy' }}
+              </td>
+            </ng-container>
+
+            <ng-container matColumnDef="remaningDays">
+              <th mat-header-cell *matHeaderCellDef>Remaning Days</th>
+              <td mat-cell *matCellDef="let element">
+                <span
+                  [ngClass]="getTextColor(element.nextDueDate?.toDate(), element.frequencyInTime, element.frequencyInTimeType)">
+                  {{ getMessage(element.nextDueDate?.toDate(), element.frequencyInTime, element.frequencyInTimeType) }}
+                </span>
+              </td>
+            </ng-container>
+
+
+            <tr mat-header-row *matHeaderRowDef="columnsToDisplay"></tr>
+            <tr mat-row *matRowDef="let row; columns: columnsToDisplay"></tr>
+          </table>
+        </div>
+      </ng-container>
+
+      <!-- Labour Job Master Data -->
+      <ng-container *ngIf="data && data.module === 'labourJobMaster'">
+        <div style="text-align: end; margin-bottom: 10px;" class="d-flex justify-content-between">
+          <!-- style="background-color: #5f6bec; color: white; width: 210px; text-align: center;" mat-button -->
+          <a style="color: #5f6bec; text-decoration: underline; cursor:pointer;" class="d-flex align-items-end"
+            (click)="addNewLabourJob()">Create
+            Labour</a>
+
+          <!-- <button mat-flat-button class="tagus"> -->
+          <button mat-flat-button class="tagus" (click)="saveData()">
+            Add Labour
+          </button>
+        </div>
+
+        <div class="best-selling-products-table">
+          <table mat-table [dataSource]="itemData" multiTemplateDataRows class="mat-elevation-z8">
+            <ng-container matColumnDef="checkbox">
+              <th mat-header-cell *matHeaderCellDef></th>
+              <td mat-cell *matCellDef="let element">
+                <mat-checkbox (click)="$event.stopPropagation()" (change)="addToList(element, $event)"
+                  [checked]="selection.isSelected(element)">
+                </mat-checkbox>
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="jobName">
+              <th mat-header-cell *matHeaderCellDef>Labour Job</th>
+              <td mat-cell *matCellDef="let element">
+                {{ element['jobName'] }}
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="description">
+              <th mat-header-cell *matHeaderCellDef>Description</th>
+              <td mat-cell *matCellDef="let element" [matTooltip]="element.description">
+                {{ truncateTitle(element['description']) }}
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="labourCost">
+              <th mat-header-cell *matHeaderCellDef>Cost (Rs)</th>
+              <td mat-cell *matCellDef="let element">
+                {{ element['labourCost'] }}
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="estimationTime">
+              <th mat-header-cell *matHeaderCellDef>Est. Man Hours</th>
+              <td mat-cell *matCellDef="let element">
+                {{ element['estimationTime'] || 0 }}
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="action">
+              <th mat-header-cell *matHeaderCellDef>Action</th>
+              <td mat-cell *matCellDef="let element">
+                {{ element['action'] }}
+              </td>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="columnsToLabourDisplay"></tr>
+            <tr mat-row *matRowDef="let row; columns: columnsToLabourDisplay"></tr>
+          </table>
+        </div>
+      </ng-container>
+
+      <!-- Part/Material Model Data -->
+      <ng-container *ngIf="data && data.module === 'partMaterialMaster'">
+        <div style="text-align: end; margin-bottom: 10px;" class="d-flex justify-content-between">
+          <!-- style="background-color: #5f6bec; color: white; width: 210px; text-align: center;" mat-button -->
+          <a style="color: #5f6bec; text-decoration: underline; cursor:pointer;" (click)="addNewPartMaster()"
+            class="d-flex align-items-end" *ngIf="selectPartMaster == 'Purchased'">
+            Create Part</a>
+
+
+          <button mat-flat-button class="tagus" (click)="saveData()">
+            Add Part
+          </button>
+        </div>
+        <div class="best-selling-products-table">
+          <table mat-table [dataSource]="itemData" multiTemplateDataRows class="mat-elevation-z8">
+            <ng-container matColumnDef="checkbox">
+              <th mat-header-cell *matHeaderCellDef></th>
+              <td mat-cell *matCellDef="let element">
+                <mat-checkbox (click)="$event.stopPropagation()" (change)="addToList(element, $event)"
+                  [checked]="selection.isSelected(element)">
+                </mat-checkbox>
+              </td>
+            </ng-container>
+            <!-- <ng-container matColumnDef="partImg">
+            <th mat-header-cell *matHeaderCellDef>Part Image</th>
+            <td mat-cell *matCellDef="let element">
+              {{ element['partImg'] }}
+            </td>
+          </ng-container> -->
+            <ng-container matColumnDef="partName">
+              <th mat-header-cell *matHeaderCellDef>Part Item</th>
+              <td mat-cell *matCellDef="let element">
+                <a class="d-flex align-items-center main-color product-info">
+                  <img src="{{
+                    element['partImg']
+                      ? element['partImg']
+                      : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'
+                  }}" alt="vehicle" />
+                  <div class="heading">
+                    {{ element['partName'] }}
+                  </div>
+                </a>
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="manufacturerName">
+              <th mat-header-cell *matHeaderCellDef>Manufacturer</th>
+              <td mat-cell *matCellDef="let element">
+                {{ element['manufacturerName'] }}
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="partNo">
+              <th mat-header-cell *matHeaderCellDef>Part No.</th>
+              <td mat-cell *matCellDef="let element">
+                {{ element['partNo'] }}
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="modelNo">
+              <th mat-header-cell *matHeaderCellDef>Model No.</th>
+              <td mat-cell *matCellDef="let element">
+                {{ element['modelNo'] }}
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="issuedQty">
+              <th mat-header-cell *matHeaderCellDef>issuedQty.</th>
+              <td mat-cell *matCellDef="let element">
+                {{ element['issuedQty'] ?? 0 }}
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="action">
+              <th mat-header-cell *matHeaderCellDef>Action</th>
+              <td mat-cell *matCellDef="let element">
+                {{ element['action'] }}
+              </td>
+            </ng-container>
+            <!-- <ng-container *ngIf="selectPartMaster == 'Purchased'">
+
+            </ng-container> -->
+            <!-- <ng-container *ngIf="selectPartMaster == 'Issued'">
+
+            </ng-container> -->
+            <tr mat-header-row *matHeaderRowDef="columnsToPartDisplay"></tr>
+            <tr mat-row *matRowDef="let row; columns: columnsToPartDisplay"></tr>
+          </table>
+        </div>
+      </ng-container>
+      <!-- </div> -->
+      <div class="row">
+        <div class="text-end" style="padding: 20px">
+          <button mat-flat-button class="gray" (click)="closeBox()" style="margin-right: 10px">
+            <i class="ri-close-fill"></i> Cancel
+          </button>
+          <a style="background-color: #5f6bec; color: white; text-align: center;font-size: 14px !important;" mat-button
+            (click)="saveData()" *ngIf="data.module === 'maintenanceSchedule' ||data.module === 'serviceItemMaster'">+
+            Add Service</a>
+          <a style="background-color: #5f6bec; color: white; text-align: center;font-size: 14px !important;" mat-button
+            (click)="saveData()" *ngIf="data.module === 'vehicleIssueEntry'">+
+            Add Fault</a>
+
+        </div>
+      </div>
+    </mat-card-content>
+  </mat-card>
+  <ng-template #elseBlock>
+    <div class="button-add-data text-end">
+      <a style="background-color: #5f6bec; color: white; width: 200px;" mat-button
+        (click)="addUnServiceModel('serviceItemMaster')" *ngIf="data.module === 'maintenanceSchedule'">+
+        UnScheduled</a>
+      <a style="background-color: #5f6bec; color: white; width: 230px; text-align: center;" mat-button
+        *ngIf="data.module === 'vehicleIssueEntry'" (click)="addNewServiceItem()">+ New Fault</a>
+    </div>
+    <div class="d-flex justify-content-center align-items-center">
+      <h6 style="padding: 20px">No Data Found</h6>
+    </div>
+  </ng-template>
+
+  <!-- </div> -->
+</div>

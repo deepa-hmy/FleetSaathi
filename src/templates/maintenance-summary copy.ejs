@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title><%= data.header %></title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.9.4/Chart.js"></script>
+
+    <style>
+      body {
+        font-family: sans-serif;
+        padding: 20px;
+      }
+      table {
+        width: 90vw;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        border: 1px solid #ddd;
+        padding: 8px;
+        text-align: left;
+      }
+      th {
+        background-color: #f2f2f2;
+      }
+      .inactive {
+        background-color: #ffdddd;
+      }
+      .active {
+        background-color: #ddffdd;
+      }
+      #pieChart {
+        height: 200px !important;
+        width: 300px !important;
+        display: block;
+        margin: auto;
+      }
+      #barChart {
+        height: 400px !important;
+        width: 400px !important;
+        display: block;
+        margin: auto;
+      }
+    </style>
+    <!-- <script src="https://cdn.jsdelivr.net/npm/chart.js"></script> -->
+    <% function formatCurrencyToDisplay(amount) { const numberAmount =
+    parseFloat(amount); if (isNaN(numberAmount)) { return "Invalid amount"; }
+    return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR",
+    minimumFractionDigits: 2, maximumFractionDigits: 2, }).format(numberAmount);
+    } %>
+  </head>
+  <body>
+    <h4>Fleet Overview</h4>
+    <ul>
+      <li>
+        Total Number of Vehicles:
+        <strong><%= data.data.overview.totalVehicles %></strong>
+      </li>
+      <li>
+        Total Number of Vehicles Serviced:
+        <strong><%= data.data.overview.totalUniqueVehicless %></strong>
+      </li>
+      <li>
+        Total Number of Services Performed:
+        <strong><%= data.data.overview.totalServicesCount %></strong>
+      </li>
+      <li>
+        Total Maintenance Cost:
+        <strong
+          ><%= formatCurrencyToDisplay(data.data.overview.totalMaintenanceCost)
+          %></strong
+        >
+      </li>
+    </ul>
+    <h4>Maintenance Activity Breakdown</h4>
+    <canvas id="myChart" style="width:100%;max-width:600px"></canvas>
+    <canvas id="pieChart"></canvas>
+    <canvas id="barChart"></canvas>
+
+
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Service Category</th>
+          <th>Number of Services</th>
+          <th>Total Parts Cost</th>
+          <th>Total Labor Cost</th>
+          <th>Total Cost</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% data.data.breakdown.forEach(activity => { %>
+        <tr>
+          <td><%= activity.category %></td>
+          <td style="text-align: right"><%= activity.count %></td>
+          <td style="text-align: right">
+            <%= formatCurrencyToDisplay(activity.totalPartCost) %>
+          </td>
+          <td style="text-align: right">
+            <%= formatCurrencyToDisplay(activity.totalLabourCost) %>
+          </td>
+          <td style="text-align: right">
+            <%= formatCurrencyToDisplay(activity.total) %>
+          </td>
+        </tr>
+        <% }); %>
+      </tbody>
+      <tbody>
+        <tr>
+          <td style="text-align: center; font-weight: bold;">Total</td>
+          <%
+            const totalPartCost = data.data.breakdown.reduce((total, activity) => total + activity.totalPartCost, 0);
+            const totalLabourCost = data.data.breakdown.reduce((total, activity) => total + activity.totalLabourCost, 0);
+            const totalServices = data.data.breakdown.reduce((total, activity) => total + activity.count, 0);
+            const totalCost = data.data.breakdown.reduce((total, activity) => total + activity.total, 0);
+          %>
+          <td style="text-align: right; font-weight: bold;"><%= totalServices %></td>
+          <td style="text-align: right; font-weight: bold;"><%= formatCurrencyToDisplay(totalPartCost) %></td>
+          <td style="text-align: right; font-weight: bold;"><%= formatCurrencyToDisplay(totalLabourCost) %></td>
+          <td style="text-align: right; font-weight: bold;"><%= formatCurrencyToDisplay(totalCost) %></td>
+        </tr>
+      </tbody>
+    </table>
+    <h4 style="padding-top: 20px">Fleet Maintenance Trends</h4>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Service Category</th>
+          <th>Average Cost per Service</th>
+          <th>Most Frequent Service Type</th>
+          <th>Highest Costing Service</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% data.data.trends.forEach(activity => { %>
+        <tr>
+          <td><%= activity.category %></td>
+          <td style="text-align: right">
+            <%= formatCurrencyToDisplay(activity.avgCost) %>
+          </td>
+          <td><%= activity.frequentService %></td>
+          <td><%= activity.highestCostingService %></td>
+        </tr>
+        <% }); %>
+      </tbody>
+    </table>
+    <h4 style="padding-top: 20px">Cost Breakdown by Vehicle Type</h4>
+    <!-- <canvas id="barChart"></canvas> -->
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Vehicle Type</th>
+          <th>Total Cost</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% data.data.vehicleBreakDown?.forEach(activity => { %>
+        <tr>
+          <td><%= activity.category %></td>
+          <td style="text-align: right">
+            <%= formatCurrencyToDisplay(activity.totalCost) %>
+          </td>
+        </tr>
+        <% }); %>
+      </tbody>
+    </table>
+    <h4 style="padding-top: 20px">Key Performance Indicators (KPIs)</h4>
+    <ul>
+      <li>
+        Average Maintenance Cost per Vehicle:
+        <strong><%= formatCurrencyToDisplay(data.data.kpi.avgCost) %></strong>
+      </li>
+      <li>
+        Average Time Between Maintenance Events:
+        <strong>-</strong>
+        <!-- <strong><%= data.data.overview.totalServicesCount %></strong> -->
+      </li>
+      <li>
+        Percentage of Planned vs. Unplanned Maintenance:
+        <strong
+          ><%= data.data.kpi.plannedPercentage %>% v/s <%=
+          data.data.kpi.unplannedPercentage %>%</strong
+        >
+      </li>
+    </ul>
+    <script>
+      const data = JSON.parse(`<%- JSON.stringify(data) %>`); 
+      var ctxPie = document.getElementById("pieChart").getContext("2d");
+      var ctxBar = document.getElementById("barChart").getContext("2d");
+      var pieChart = new Chart(ctxPie, {
+        type: "pie",
+        data: {
+          labels: data.data.breakdown.map((activity) => activity.category),
+          datasets: [
+            {
+              label: "Total Cost",
+              backgroundColor: [
+                "rgba(255, 99, 132, 0.2)",
+                "rgba(54, 162, 235, 0.2)",
+                "rgba(255, 206, 86, 0.2)",
+              ],
+              borderColor: [
+                "rgba(255, 99, 132, 1)",
+                "rgba(54, 162, 235, 1)",
+                "rgba(255, 206, 86, 1)",
+              ],
+              borderWidth: 1,
+              data: data.data.breakdown.map((activity) => {
+                const grandTotal = data.data.breakdown.reduce((sum, act) => sum + act.total, 0);
+                const percentage = (activity.total / grandTotal) * 100;
+                return percentage;
+              }),
+            },
+          ],
+        },
+        options: {},
+      });
+      const tempData = {
+        labels: ['tes1','tes2'],
+          datasets: [
+            {
+              label: "My First dataset",
+              data: [40494, 70000],
+              backgroundColor: "yellow",
+              borderColor: "black",
+              borderWidth: 1,
+            },
+          ],
+      }
+      var barChart = new Chart(ctxBar, {
+        type: "bar",
+        data: tempData,
+        options: {
+          scales: {
+            y: {
+              beginAtZero: true,        
+            },
+          },
+        }
+      });
+
+      const xValues = ["Italy", "France", "Spain", "USA", "Argentina"];
+const yValues = [55, 49, 44, 24, 15];
+const barColors = ["red", "green","blue","orange","brown"];
+
+new Chart("myChart", {
+  type: "bar",
+  data: {
+    labels: xValues,
+    datasets: [{
+      backgroundColor: barColors,
+      data: yValues
+    }]
+  },
+  options: {
+    legend: {display: false},
+    title: {
+      display: true,
+      text: "World Wine Production 2018"
+    }
+  }
+});
+      // var barChart = new Chart(ctxBar, {
+      //   type: "bar",
+      //   data: {
+      //     labels: ['tes1','tes2'],
+      //     // labels: data.data.vehicleBreakDown.map((activity) => activity.category),
+      //     datasets: [
+      //       {
+      //         label: "Vehicle Type Cost Breakdown",
+      //         backgroundColor: "rgba(75, 192, 192, 0.2)",
+      //         borderColor: "rgba(75, 192, 192, 1)",
+      //         borderWidth: 1,
+      //         data:[40494, 70000]
+      //       },           
+      //     ],
+      //   },
+      //   options: {
+      //     // scales: {
+      //     //   yAxes: [{
+      //     //     ticks: {
+      //     //       max: 150000,// Adjust this value as needed
+      //     //       beginAtZero: true,
+      //     //       stepSize: 10000
+      //     //     }
+      //     //   }]
+      //     // }
+      //   },
+      // });
+    </script>
+  </body>
+</html>

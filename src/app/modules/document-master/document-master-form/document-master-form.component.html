@@ -1,0 +1,354 @@
+<div class="vms-scrollable-dialog create-dialog-box scrollable-dialog">
+  <div class="title d-flex align-items-center justify-content-space-between new-document-header-style">
+    <h5 class="mb-0">New Document Master</h5>
+    <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+      <i class="flaticon-close"></i>
+    </button>
+  </div>
+  <form *ngIf="!showLoader; else loader" [formGroup]="docMasterForm" (ngSubmit)="submitForm()">
+    <div class="row">
+      <!-- Document Title - Text Input -->
+      <!-- <div class="col-lg-6 col-md-6 col-sm-6">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">store</span></i>
+            <mat-label>Document Title</mat-label>
+            <input
+              matInput
+              placeholder="Enter Titler"
+              formControlName="title"
+              required="true" />
+            <mat-error
+              *ngIf="
+                this.docMasterForm.get('title')?.hasError('required') &&
+                this.docMasterForm.get('title')?.touched
+              ">
+              {{ 'Title is Required' }}</mat-error
+            >
+            <mat-error
+              *ngIf="
+                this.docMasterForm
+                  .get('registrationNum')
+                  ?.hasError('pattern') &&
+                this.docMasterForm.get('registrationNum')?.touched
+              ">
+              {{ 'Title is Invalid' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div> -->
+      <div class="col-lg-6 col-md-6 col-sm-6">
+        <div class="form-field-wrap">
+          <label class="Document Title" for="">Document Title <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">store</span></i>
+            <input placeholder="Enter Name" type="text" formControlName="title" #firstInput
+              (blur)="validateDocMaster()">
+          </div>
+          <div *ngIf="docMasterForm.controls['title']?.hasError('required') && docMasterForm.controls['title'].touched">
+            <span class="text-red">Document title is required</span>
+          </div>
+          <div
+            *ngIf="docMasterForm.controls['registrationNum']?.hasError('pattern') && docMasterForm.controls['registrationNum'].touched">
+            <span class="text-red">Title is Invalid</span>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- Document Type Selection -->
+      <!-- <div class="col-lg-6 col-md-6 col-sm-6">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">store</span></i>
+            <mat-label>Document Type</mat-label>
+            <mat-select formControlName="type" placeholder="Select Document Type" required="true">
+              <mat-option *ngFor="let type of documentTypes" [value]="type.value">
+                {{ type.viewValue }}
+              </mat-option>
+            </mat-select>
+            <mat-error *ngIf="
+                this.docMasterForm.get('type')?.hasError('required') &&
+                this.docMasterForm.get('type')?.touched
+              ">
+              {{ 'Document Type is Required' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+      <div class="col-lg-6 col-md-6 col-sm-6">
+        <!-- <div class="form-field-wrap">
+          <label class="Document Type" for="">Document Type <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">store</span></i>
+            <select formControlName="type" class="form-select" placeholder="Select Document Type" required="true">
+              <option *ngFor="let type of documentTypes" [value]="type.value">{{ type.viewValue }}</option>
+            </select>
+          </div>
+          <div *ngIf="docMasterForm.controls['type']?.hasError('required') && docMasterForm.controls['type'].touched">
+            <span class="text-red">Document Type is Required</span>
+          </div>
+        </div> -->
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Document Type <span class="text-red">*</span></label>
+          <ng-container *ngIf="documentTypes">
+            <app-add-manage-option #firstInput [departmentOptions]="documentTypes" [action]='action'
+              [iconName]="'store'" [addOptionText]="'Document Type'" [addOptionButtonText1]="'Add Document Type'"
+              [addOptionButtonText2]="'Manage Document Type'" [collectionNameOption]="'DocumentType'"
+              [control]="documentTypeControl"  [canDelete]="data.canDelete"></app-add-manage-option>
+          </ng-container>
+          <!-- [canDelete]="data.canDelete" -->
+          <!-- Display validation message if 'category' is required and has been touched -->
+          <div *ngIf="checkInvalidCategory(docMasterForm.controls['type']?.value,documentTypes)">
+            <span class="text-red">'Invalid Document Type. Please choose from the options.</span>
+          </div>
+          <div *ngIf="docMasterForm.controls['type'].hasError('required') && docMasterForm.controls['type'].touched">
+            <span class="text-red">Document Type is required</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="row">
+      <!-- Document Description - Text Input -->
+      <!-- <div class="col-lg-12 col-md-12 col-sm-12">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">store</span></i>
+            <mat-label>Document Description</mat-label>
+            <textarea matInput rows="3" cols="3" placeholder="Enter Description" formControlName="description"
+              maxlength="1000"></textarea>
+            <mat-error *ngIf="
+                this.docMasterForm.get('description')?.hasError('required') &&
+                this.docMasterForm.get('description')?.touched
+              ">
+              {{ 'Description is Required' }}</mat-error>
+            <mat-error *ngIf="
+                this.docMasterForm.get('description')?.hasError('pattern') &&
+                this.docMasterForm.get('description')?.touched
+              ">
+              {{ 'Description is Invalid' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+      <div class="col-12">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Document Description</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">description</span></i>
+            <textarea class="address-area" placeholder="Enter Document Description" formControlName="description"
+              type="text"></textarea>
+          </div>
+          <!-- Display validation message if 'description' is required and has been touched -->
+          <div
+            *ngIf="docMasterForm.controls['description']?.hasError('required') && docMasterForm.controls['description'].touched">
+            <span class="text-red">Document Description is required</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <mat-divider class="mt-10 mb-10"></mat-divider>
+    <h5>Renewal Frequency</h5>
+    <div class="row">
+      <div class="col-12">
+        <h6>Renew Every :</h6>
+      </div>
+      <!-- Renewal Frequency - Numeric Input -->
+      <!-- <i><span class="material-symbols-outlined">store</span></i> -->
+      <!-- <mat-label>Renewal Frequency</mat-label> -->
+      <!-- <div class="col-lg-2 col-md-1 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <input matNativeControl type="number" min="0" formControlName="renewalFrequency" />
+            <mat-error *ngIf="
+                this.docMasterForm
+                  .get('renewalFrequency')
+                  ?.hasError('required') &&
+                this.docMasterForm.get('renewalFrequency')?.touched
+              ">
+              {{ 'Renewal Frequency is Required' }}</mat-error>
+            <mat-error *ngIf="
+                this.docMasterForm.get('renewalFrequency')?.hasError('min') &&
+                this.docMasterForm.get('renewalFrequency')?.touched
+              ">
+              {{ 'Renewal Frequency is Invalid' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+      <div class="col-lg-3 col-md-3 col-sm-3">
+        <div class="form-field-wrap">
+          <!-- <label class=">Renewal Frequency" for="">Frequency</label> -->
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">store</span></i>
+            <input placeholder="Renewal Frequency" type="number" min="0" formControlName="renewalFrequency">
+          </div>
+          <div
+            *ngIf="docMasterForm.controls['renewalFrequency']?.hasError('required') && docMasterForm.controls['renewalFrequency'].touched">
+            <span class="text-red">>Renewal Frequency is required</span>
+          </div>
+          <div
+            *ngIf="docMasterForm.controls['renewalFrequency']?.hasError('pattern') && docMasterForm.controls['renewalFrequency'].touched">
+            <span class="text-red">Renewal Frequency is Invalid</span>
+          </div>
+        </div>
+      </div>
+      <!-- Renewal Period Selction -->
+      <!-- <i><span class="material-symbols-outlined">store</span></i> -->
+      <!-- <mat-label>Renewal Period</mat-label> -->
+      <!-- <div class="col-lg-3 col-md-3 col-sm-3">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <mat-select formControlName="renewalPeriod" placeholder="Select Renewal Period">
+              <mat-option *ngFor="let renewalPeriod of timePeriod" [value]="renewalPeriod.value">
+                {{ renewalPeriod.viewValue }}
+              </mat-option>
+            </mat-select>
+            <mat-error *ngIf="
+                this.docMasterForm.get('renewalPeriod')?.hasError('required') &&
+                this.docMasterForm.get('renewalPeriod')?.touched
+              ">
+              {{ 'Renewal Period is Required' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="form-field-wrap">
+          <!-- <label class="Renewal Period" for="">Renewal Period</label> -->
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">store</span></i>
+            <select formControlName="renewalPeriod" class="form-select" placeholder="Select Renewal Period"
+              required="true">
+              <option *ngFor="let renewalPeriod of timePeriod" [value]="renewalPeriod.value">{{ renewalPeriod.viewValue
+                }}</option>
+            </select>
+          </div>
+          <div
+            *ngIf="docMasterForm.controls['renewalPeriod']?.hasError('required') && docMasterForm.controls['renewalPeriod'].touched">
+            <span class="text-red">Renewal Period is Required</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <mat-divider class="mt-10 mb-10"></mat-divider>
+    <h5>Reminder Settings</h5>
+    <div class="row">
+      <div class="col-12">
+        <h6>Remind Before :</h6>
+      </div>
+
+      <!-- Reminder Frequency - Numeric Input -->
+      <!-- <i><span class="material-symbols-outlined">store</span></i> -->
+      <!-- <mat-label>Remind Before</mat-label> -->
+      <!-- <div class="col-lg-2 col-md-1 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <input matNativeControl type="number" min="0" formControlName="reminderFrequency" />
+            <mat-error *ngIf="
+                this.docMasterForm
+                  .get('reminderFrequency')
+                  ?.hasError('required') &&
+                this.docMasterForm.get('reminderFrequency')?.touched
+              ">
+              {{ 'Reminder Time is Required' }}</mat-error>
+            <mat-error *ngIf="
+                this.docMasterForm
+                  .get('reminderFrequency')
+                  ?.hasError('pattern') &&
+                this.docMasterForm.get('reminderFrequency')?.touched
+              ">
+              {{ 'Reminder Frequency is Invalid' }}</mat-error>
+
+            <mat-error *ngIf="
+                this.docMasterForm.get('reminderFrequency')?.hasError('min') &&
+                this.docMasterForm.get('reminderFrequency')?.touched
+              ">
+              {{ 'Reminder Frequency is Invalid' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+      <div class="col-lg-3 col-md-3 col-sm-3">
+        <div class="form-field-wrap">
+          <!-- <label class=">Reminder Frequency" for="">Frequency</label> -->
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">store</span></i>
+            <input placeholder="Reminder Frequency" type="number" min="0" formControlName="reminderFrequency">
+          </div>
+          <div
+            *ngIf="docMasterForm.controls['reminderFrequency']?.hasError('required') && docMasterForm.controls['reminderFrequency'].touched">
+            <span class="text-red">>Reminder Frequency is required</span>
+          </div>
+          <div
+            *ngIf="docMasterForm.controls['reminderFrequency']?.hasError('pattern') && docMasterForm.controls['reminderFrequency'].touched">
+            <span class="text-red">Reminder Frequency is Invalid</span>
+          </div>
+          <div
+            *ngIf="docMasterForm.controls['reminderFrequency']?.hasError('min') && docMasterForm.controls['reminderFrequency'].touched">
+            <span class="text-red">Reminder Frequency is Invalid</span>
+          </div>
+        </div>
+      </div>
+      <!-- Reminder Period Selction -->
+      <!-- <i><span class="material-symbols-outlined">store</span></i> -->
+      <!-- <mat-label>Reminder Period</mat-label> -->
+      <!-- <div class="col-lg-3 col-md-3 col-sm-3">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <mat-select formControlName="reminderPeriod" placeholder="Select">
+              <mat-option *ngFor="let reminderPeriod of timePeriod" [value]="reminderPeriod.value">
+                {{ reminderPeriod.viewValue }}
+              </mat-option>
+            </mat-select>
+            <mat-error *ngIf="
+                this.docMasterForm
+                  .get('reminderPeriod')
+                  ?.hasError('required') &&
+                this.docMasterForm.get('reminderPeriod')?.touched
+              ">
+              {{ 'Reminder Period is Required' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="form-field-wrap">
+          <!-- <label class="Reminder Period" for="">Reminder Period</label> -->
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">store</span></i>
+            <select formControlName="reminderPeriod" class="form-select" placeholder="Select Reminder Period"
+              required="true">
+              <option *ngFor="let reminderPeriod of timePeriod" [value]="reminderPeriod.value">{{
+                reminderPeriod['viewValue'] }}</option>
+            </select>
+          </div>
+          <div
+            *ngIf="docMasterForm.controls['ReminderPeriod']?.hasError('required') && docMasterForm.controls['ReminderPeriod'].touched">
+            <span class="text-red">Reminder Period is Required</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="status-update">
+      <div class="tagus-form-group">
+        <mat-label>Status: </mat-label>
+        <mat-radio-group aria-label="Select an option" formControlName="status">
+          <mat-radio-button value="Active">Active</mat-radio-button>
+          <mat-radio-button value="Inactive">Inactive</mat-radio-button>
+        </mat-radio-group>
+      </div>
+    </div>
+
+    <div class="text-end">
+      <button type="button" class="gray" (click)="close()">
+        <i class="ri-close-fill"></i> Cancel
+      </button>
+      <button type="submit" *ngIf="action === 'create' && docMasterForm.valid">
+        <i class="ri-add-fill"></i> Create
+      </button>
+      <button type="submit" [disabled]="!docMasterForm.valid" *ngIf="action === 'edit' && docMasterForm.valid">
+        <i class="ri-edit-fill"></i> Update
+      </button>
+    </div>
+  </form>
+
+  <ng-template #loader>
+    <div>Loading...</div>
+  </ng-template>
+</div>

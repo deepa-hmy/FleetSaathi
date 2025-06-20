@@ -1,0 +1,189 @@
+<div class="create-dialog-box scrollable-dialog">
+  <div class="title d-flex align-items-center justify-content-space-between">
+    <h5 class="mb-0">{{data.title}}</h5>
+    <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+      <i class="flaticon-close"></i>
+    </button>
+  </div>
+  <!-- <h2 mat-dialog-title>{{data.title}}</h2> -->
+  <mat-dialog-content>
+    <form [formGroup]="endTripForm">
+
+      <ng-container *ngIf="this.data.title == 'Pause Trip'">
+        <!-- Pause Trip Date/Time -->
+        <div class="row">
+          <div class="col-lg-6 col-md-6 col-sm-6">
+            <div class="form-field-wrap">
+              <label class="employe-label">Pause Date<span class="text-red">*</span></label>
+              <div class="input-control">
+                <input required formControlName="pauseDate" [matDatepicker]="dp1" placeholder="dd/mm/yyyy"
+                  [value]="today" (click)="dp1.open()" />
+                <mat-datepicker #dp1 panelClass="example-month-picker"></mat-datepicker>
+              </div>
+              <div *ngIf="endTripForm.get('pauseDate')?.invalid && endTripForm.get('pauseDate')?.touched">
+                <div *ngIf="endTripForm.get('pauseDate')?.errors?.['required']">
+                  <span class="text-red">Pause Date is required.</span>
+                </div>
+                <div
+                  *ngIf="endTripForm.get('pauseDate')?.errors?.['isValid'] && !endTripForm.get('pauseDate')?.errors?.['required']">
+                  <span class="text-red">Pause Date must be greater than Trip Start date.</span>
+                </div>
+                <div
+                  *ngIf="endTripForm.get('pauseDate')?.errors?.['invalidDate'] && !endTripForm.get('pauseDate')?.errors?.['required']">
+                  <span class="text-red">Pause Date is invalid.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-6 col-md-6 col-sm-6">
+            <div class="form-field-wrap">
+              <label class="employe-label">Pause Time<span class="text-red">*</span></label>
+              <div class="input-control">
+                <input matInput formControlName="pauseTime" [ngxMatTimepicker]="pickerA" readonly />
+                <mat-icon matSuffix (click)="pickerA.open()">watch_later</mat-icon>
+                <ngx-mat-timepicker #pickerA></ngx-mat-timepicker>
+              </div>
+              <div *ngIf="
+               endTripForm.controls['pauseTime'].hasError('required') &&
+               endTripForm.controls['pauseTime'].touched
+               ">
+                <span class="text-red">Pause time is required</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+        <!--     
+    <div class="row">
+      <div *ngIf="data.title == 'Pause Trip'">
+        <app-add-manage-option [departmentOptions]="pauseTripReasons" [iconName]="'commute'"
+        [addOptionText]="'Pause Trip Reasons'" [addOptionButtonText1]="'Add Pause Trip Reasons'"
+        [addOptionButtonText2]="'Manage Pause Trip Reasons'" [collectionNameOption]="'reason'"
+        [control]="reason" [vehicleCategoryId]="optionId"></app-add-manage-option>
+          <div *ngIf=" endTripForm.controls[reason'].hasError('required') &&  endTripForm.controls[reason'].touched">
+        <span class="text-red">Vehicle body Type is required</span>
+      </div>
+     
+        </div> -->
+      </ng-container>
+
+      <ng-container *ngIf="this.data.title == 'Pause Trip'">
+        <label class="employe-label">{{data.reasonLabel }}<span class="text-red">*</span></label>
+        <app-add-manage-option [departmentOptions]=" this.reasonsData" [iconName]="'Pause'" [addOptionText]="'Reason'"
+          [addOptionButtonText1]="'Add Pause Trip Reasons'" [addOptionButtonText2]="'Manage Pause Trip Reasons'"
+          [collectionNameOption]="'reasonMaster'" [control]="reasoncontrol" [type]="'TripPauseReasons'"
+          [canDelete]="data.canDelete"></app-add-manage-option>
+        <div *ngIf=" endTripForm.controls['reason'].hasError('required') &&  endTripForm.controls['reason'].touched">
+          <span class="text-red">Pause Trip Reason is required</span>
+        </div>
+      </ng-container>
+
+      <ng-container *ngIf="this.data.title != 'Pause Trip'">
+        <!-- End Trip Date/Time -->
+        <div class="row">
+          <div class="col-lg-6 col-md-6 col-sm-6">
+            <div class="form-field-wrap">
+              <label class="employe-label">End Date<span class="text-red">*</span></label>
+              <div class="input-control">
+                <input required formControlName="endDate" [matDatepicker]="dp1" placeholder="dd/mm/yyyy" [value]="today"
+                  (click)="dp1.open()" />
+                <mat-datepicker #dp1 panelClass="example-month-picker"></mat-datepicker>
+              </div>
+              <div *ngIf="endTripForm.get('endDate')?.invalid && endTripForm.get('endDate')?.touched">
+                <div *ngIf="endTripForm.get('endDate')?.errors?.['required']">
+                  <span class="text-red">End Date is required.</span>
+                </div>
+              </div>
+              <div
+                *ngIf="endTripForm.get('endDate')?.errors?.['isValid'] && !endTripForm.get('endDate')?.errors?.['required']">
+                <span class="text-red">End Date must be greater than Trip Start date.</span>
+              </div>
+              <div
+                *ngIf="endTripForm.get('endDate')?.errors?.['invalidDate'] && !endTripForm.get('endDate')?.errors?.['required']">
+                <span class="text-red">End Date is invalid.</span>
+              </div>
+
+            </div>
+          </div>
+          <div class="col-lg-6 col-md-6 col-sm-6">
+            <div class="form-field-wrap">
+              <label class="employe-label">End Time<span class="text-red">*</span></label>
+              <div class="input-control">
+                <input matInput formControlName="endTime" [ngxMatTimepicker]="pickerA" readonly />
+                <mat-icon matSuffix (click)="pickerA.open()">watch_later</mat-icon>
+                <ngx-mat-timepicker #pickerA></ngx-mat-timepicker>
+              </div>
+              <div *ngIf="
+               endTripForm.controls['endTime'].hasError('required') &&
+               endTripForm.controls['endTime'].touched
+               ">
+                <span class="text-red">End time is required</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </ng-container>
+      <ng-container *ngIf="this.data.title != 'Pause Trip'">
+        <!-- <label class="employe-label" >{{data.reasonLabel }}<span class="text-red">*</span></label >
+      <app-add-manage-option [departmentOptions]="this.reasonsData" [iconName]="'commute'"
+      [addOptionText]="'Reasons'" [addOptionButtonText1]="'Add End Trip Reasons'"
+      [addOptionButtonText2]="'Manage End Trip Reasons'" [collectionNameOption]="'reasonMaster'"
+      [control]="reasoncontrol" [type]="'TripEndReasons'"  [canDelete]="false" ></app-add-manage-option> -->
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">{{data.reasonLabel}} <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">commute</span></i>
+            <input type="text" placeholder={{data.reasonLabel}} formControlName="reason" [matAutocomplete]="auto4"
+              class="example-input">
+            <mat-autocomplete #auto4="matAutocomplete">
+              <ng-container *ngFor="let item of reasonsData">
+                <mat-option [value]="item['value']">{{item['value']}}</mat-option>
+              </ng-container>
+            </mat-autocomplete>
+          </div>
+          <div *ngIf=" endTripForm.controls['reason'].hasError('required') &&  endTripForm.controls['reason'].touched">
+            <span class="text-red">End Trip Reason is required</span>
+          </div>
+        </div>
+
+      </ng-container>
+
+      <ng-container *ngIf="this.data.title != 'Pause Trip'">
+        <div class="row" style="  margin-top: 16px;">
+          <app-odometer [vehicleList]="vehicleList" [form]="data.form" [vehicleNo]="this.vehicleId"
+            [Title]='odometerTitle' [fuelDate]="endTripForm.controls['endDate'].value"
+            [control]="odometerReadingControl"></app-odometer>
+          <div *ngIf="
+              endTripForm.controls['tripEndOdometerReading'].hasError('required') &&
+              endTripForm.controls['tripEndOdometerReading'].touched
+              ">
+            <span class="text-red">Odometer reading is required</span>
+          </div>
+        </div>
+
+      </ng-container>
+
+      <!-- <mat-form-field>
+      <mat-label>{{data.reasonLabel}}</mat-label>
+      <mat-select *ngIf="data.title != 'Pause Trip'" formControlName="reason" (selectionChange)="onReasonChange($event.value)">
+        <mat-option *ngFor="let reason of endTripReasons" [value]="reason.value">{{ reason.display }}</mat-option>
+      </mat-select> 
+
+    <mat-select *ngIf="data.title == 'Pause Trip'"  formControlName="reason" (selectionChange)="onReasonChange($event.value)">
+        <mat-option *ngFor="let reason of pauseTripReasons" [value]="reason.value">{{ reason.display }}</mat-option>
+      </mat-select>  -->
+      <!-- </mat-form-field>  
+    <mat-form-field *ngIf="showCustomReason">
+      <mat-label>Other Reason</mat-label>
+      <textarea matInput formControlName="customReason" rows="5"></textarea>
+    </mat-form-field> -->
+
+    </form>
+  </mat-dialog-content>
+  <mat-dialog-actions>
+    <button mat-button (click)="onCancel()">Cancel</button>
+    <button mat-button (click)="onConfirm()" [disabled]="endTripForm.invalid">Confirm</button>
+  </mat-dialog-actions>
+</div>

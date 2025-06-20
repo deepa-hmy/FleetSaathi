@@ -1,0 +1,45 @@
+<div class="create-dialog-box scrollable-dialog">
+  <div class="d-flex align-items-center justify-content-space-between" style="margin-bottom: 20px">
+    <h4>Fuel Dashboard</h4>
+    <div>
+      <mat-form-field appearance="fill" class="example-full-width">
+        <mat-label>Enter a date range</mat-label>
+        <mat-date-range-input [rangePicker]="picker">
+          <input matStartDate placeholder="Start date" [(ngModel)]="startDate" (dateChange)="onDateChange()"/>
+          <input matEndDate placeholder="End date" [(ngModel)]="endDate" (dateChange)="onDateChange()"/>
+        </mat-date-range-input>
+        <!-- <mat-hint class="mt-5">DD/MM/YYYY – DD/MM/YYYY</mat-hint> -->
+        <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
+        <mat-date-range-picker #picker></mat-date-range-picker>
+      </mat-form-field>
+    </div>
+  </div>
+
+  <div class="row">
+    <app-fuel-counts [fuelTypesQtyAmount]="fuelTypesAmountArray"></app-fuel-counts>
+
+    <!-- Fuel Consumption Price -->
+    <div class="col-lg-12 col-md-4 col-sm-1">
+      <app-fuel-consumption [consumptionPrice]="consumptionPrice" [categories]="categoriesYear"></app-fuel-consumption>
+    </div>
+
+    <!-- Fuel By Category       -->
+    <div class="col-lg-6 col-md-4 col-sm-1">
+      <app-severity [dashboard]="'fuel'" [categories]="vehicleCategories"></app-severity>
+    </div>
+
+
+
+    <!-- Fuel Station -->
+    <div class="col-lg-6 col-md-4 col-sm-1">
+      <app-location [title]="'Fuel Station'" [locationArray]="fuelStation"
+        [totalFuelQuantity]="totalFuelQuantity"></app-location>
+    </div>
+
+
+    <div class="col-lg-12 col-md-12 col-sm-1">
+      <app-simple-card [dashboard]="'fuel'" [petroCardData]="petroCardData" [availableBalance]="totalAvailableBalance">
+      </app-simple-card>
+    </div>
+  </div>
+</div>

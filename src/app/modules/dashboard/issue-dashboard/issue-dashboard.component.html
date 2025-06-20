@@ -1,0 +1,62 @@
+<div class="create-dialog-box scrollable-dialog">
+  <div class="d-flex align-items-center justify-content-space-between" style="margin-bottom: 20px">
+    <h4>Fault Dashboard</h4>
+    <div>
+      <mat-form-field appearance="fill" class="example-full-width">
+        <mat-label>Enter a date range</mat-label>
+        <mat-date-range-input [rangePicker]="picker">
+          <input matStartDate placeholder="Start date" [(ngModel)]="startDate" (dateChange)="onDateChange()" />
+          <input matEndDate placeholder="End date" [(ngModel)]="endDate" (dateChange)="onDateChange()" />
+        </mat-date-range-input>
+        <!-- <mat-hint class="mt-5">DD/MM/YYYY – DD/MM/YYYY</mat-hint> -->
+        <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
+        <mat-date-range-picker #picker></mat-date-range-picker>
+      </mat-form-field>
+    </div>
+  </div>
+
+  <div class="row">
+    <!-- row 1 -->
+    <app-counts [dashboard]="'issue'" [openCount]="openCount" [inprogressCount]="inprogressCount"
+      [closedCount]="closedCount"></app-counts>
+
+    <!-- row 2  -->
+    <div class="col-lg-6 col-md-6 col-sm-1">
+      <app-severity [dashboard]="'issue'" [lowSeverity]="lowSeverity" [mediumSeverity]="mediumSeverity"
+        [highSeverity]="highSeverity"></app-severity>
+    </div>
+    <!-- <ng-container *ngIf="totalServiceProvider && serviceProviderData?.length > 0 "> -->
+    <ng-container *ngIf="totalServiceProvider && totalServiceProvider?.length > 0 ">
+      <div class="col-lg-6 col-md-6 col-sm-1">
+        <app-resolved-by [title]="'Faults - Resolved by'"
+          [totalServiceProvider]="totalServiceProvider"></app-resolved-by>
+      </div>
+    </ng-container>
+    <div class="col-lg-6 col-md-6 col-sm-1">
+      <app-status [dashboard]="'Issue'" [openCount]="openCount" [inprogressCount]="inprogressCount"
+        [closedCount]="closedCount"></app-status>
+    </div>
+
+    <!-- row 3 -->
+    <div class="col-lg-6 col-md-6 col-sm-1">
+      <app-categories [title]="'Types of Faults'" [categories]="categories"
+        [totalCategoryCounts]="totalCategoryCounts"></app-categories>
+    </div>
+    <div class="col-lg-12 col-md-6 col-sm-1">
+      <app-new-resolved [dashboard]="'issue'" [yearCloseCount]="yearCloseCount" [monthCloseCount]="monthCloseCount"
+      [weekCloseCount]="weekCloseCount" [yearCount]="yearCount" [monthCount]="monthCount"
+      [weekCount]="weekCount" [categories]="categoriesYear"></app-new-resolved>
+    </div>
+    <div class="col-lg-6 col-md-6 col-sm-1">
+      <app-total-issue [title]="'Total Faults'" [yearCount]="yearCount" [monthCount]="monthCount"
+        [weekCount]="weekCount" [categories]="categoriesYear" ></app-total-issue>
+    </div>
+    <div class="col-lg-3 col-md-3 col-sm-1">
+      <app-resolution-time [resolutionCount]="resolutionCount"
+        [resolutionAvgCount]="resolutionAvgCount"></app-resolution-time>
+    </div>
+
+
+   
+  </div>
+</div>

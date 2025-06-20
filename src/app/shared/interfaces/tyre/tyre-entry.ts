@@ -1,0 +1,37 @@
+export interface TyreEntry {
+  tyreSize?: any;
+  [x: string]: any;
+  modelId: any;
+  id: string;
+  tyreId: string;
+  tyreImg: string | null;
+  brandId: number;
+  brand?: number;
+  model: string;
+  size: string;
+  locationType: string;
+  tyreLocation: string;
+  location?: string;
+  purchaseDate: any;
+  supplier: string | null;
+  purchaseType: string | null;
+  cost: number | null;
+  purchaseMileage: number | null;
+  estimatedLife: number | null;
+  treadWarning: number | null;
+  treadDepth: number | null;
+  inflationPressure: number | null;
+  notes: string | null;
+  projectedLife: number;
+  warrantyPeriod: number | null;
+  warrantyKm: number | null;
+  receipt: string | null;
+  warrantyPhoto: string | null;
+  otherPhoto: string | null;
+  status: string | null;
+  tyreStatus: string | null;
+  totalRunning?: number;
+  DeadAxleKMs?: number;
+  DriveAxleKMs?: number;
+  axleTyresPosition:any;
+}

@@ -1,0 +1,170 @@
+<div class="create-dialog-box scrollable-dialog">
+    <div class="title d-flex align-items-center justify-content-space-between">
+        <h4 class="mb-0" *ngIf="flag==='part'">Edit Part</h4>
+        <h4 class="mb-0" *ngIf="flag==='labour'">Edit Labour</h4>
+        <button class="close-btn bg-transparent p-0 border-none" (click)="closeDialog(undefined)">
+            <i class="flaticon-close"></i>
+        </button>
+    </div>
+    <form [formGroup]="partForm" *ngIf="flag==='part'">
+        <div class="row">
+            <div class="col-lg-12 col-md-6 col-sm-6">
+                <div class="form-field-wrap">
+                    <label class="Document Title" for="">Part Name</label>
+                    <div class="input-control">
+                        <i><span class="material-symbols-outlined">category</span></i>
+                        <input placeholder="Enter Part Name" class="input-disabled" type="text"
+                            formControlName="partName" #firstInput readonly>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-12 col-md-6 col-sm-6">
+                <div class="form-field-wrap">
+                    <label class="Document Title" for="">Description</label>
+                    <div class="input-control">
+                        <i><span class="material-symbols-outlined">description</span></i>
+                        <input placeholder="Enter Part Description" type="text" formControlName="description">
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6 col-md-6 col-sm-6">
+                <div class="form-field-wrap">
+                    <label class="Document Title" for="">Cost</label>
+                    <div class="input-control">
+                        <i><span class="material-symbols-outlined">currency_rupee</span></i>
+                        <input placeholder="Enter Cost" type="number" formControlName="cost"
+                            (input)="calculateTaxAmt()">
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6 col-md-6 col-sm-6">
+                <div class="form-field-wrap">
+                    <label class="Document Title" for="">Quantity</label>
+                    <div class="input-control">
+                        <i><span class="material-symbols-outlined">123</span></i>
+                        <input placeholder="Enter Quantity" (input)="calculateTaxAmt()" type="number"
+                            formControlName="qty">
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6 col-md-6 col-sm-6">
+                <div class="form-field-wrap">
+                    <label class="Document Title" for="">Tax Percentage</label>
+                    <div class="input-control">
+                        <i><span class="material-symbols-outlined">money</span></i>
+                        <input placeholder="Enter Tax Percentage" type="number" formControlName="tax"
+                            (input)="calculateTaxAmt()">
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6 col-md-6 col-sm-6">
+                <div class="form-field-wrap">
+                    <label class="Document Title" for="">Tax Amount</label>
+                    <div class="input-control">
+                        <i><span class="material-symbols-outlined">currency_rupee</span></i>
+                        <input placeholder="Enter Tax Percentage" class="input-disabled" readonly type="number"
+                            formControlName="taxAmt">
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-12 col-md-6 col-sm-6">
+                <div class="form-field-wrap">
+                    <label class="Document Title" for="">Amount</label>
+                    <div class="input-control">
+                        <i><span class="material-symbols-outlined">currency_rupee</span></i>
+                        <input placeholder="Enter Quantity" class="input-disabled" readonly type="number"
+                            formControlName="amount">
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-12 col-md-12 col-sm-12">
+                <div class="d-flex justify-content-space-between">
+                    <button type="button" class="gray" (click)="closeDialog(undefined)">
+                        <i class="ri-close-fill"></i> Cancel
+                    </button>
+                    <button type="submit" (click)="UpdateEntry()"><i class="ri-edit-fill"></i>Save</button>
+                </div>
+            </div>
+        </div>
+    </form>
+    <form [formGroup]="labourForm" *ngIf="flag==='labour'">
+        <div class="row">
+            <div class="col-lg-12 col-md-6 col-sm-6">
+                <div class="form-field-wrap">
+                    <label class="Document Title" for="">Labour Job</label>
+                    <div class="input-control">
+                        <i><span class="material-symbols-outlined">category</span></i>
+                        <input placeholder="Enter Labour Job" class="input-disabled" type="text"
+                            formControlName="jobName" #firstInput readonly>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-12 col-md-6 col-sm-6">
+                <div class="form-field-wrap">
+                    <label class="Document Title" for="">Description</label>
+                    <div class="input-control">
+                        <i><span class="material-symbols-outlined">description</span></i>
+                        <input placeholder="Enter Labour Description" type="text" formControlName="description">
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6 col-md-6 col-sm-6">
+                <div class="form-field-wrap">
+                    <label class="Document Title" for="">Cost</label>
+                    <div class="input-control">
+                        <i><span class="material-symbols-outlined">currency_rupee</span></i>
+                        <input placeholder="Enter Cost" type="number" formControlName="cost"
+                            (input)="calculateTaxAmt()">
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6 col-md-6 col-sm-6">
+                <div class="form-field-wrap">
+                    <label class="Document Title" for="">Time</label>
+                    <div class="input-control">
+                        <i><span class="material-symbols-outlined">123</span></i>
+                        <input placeholder="Enter Quantity" type="number" formControlName="time">
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6 col-md-6 col-sm-6">
+                <div class="form-field-wrap">
+                    <label class="Document Title" for="">Tax Percentage</label>
+                    <div class="input-control">
+                        <i><span class="material-symbols-outlined">money</span></i>
+                        <input placeholder="Enter Tax Percentage" type="number" formControlName="tax"
+                            (input)="calculateTaxAmt()">
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6 col-md-6 col-sm-6">
+                <div class="form-field-wrap">
+                    <label class="Document Title" for="">Tax Amount</label>
+                    <div class="input-control">
+                        <i><span class="material-symbols-outlined">currency_rupee</span></i>
+                        <input placeholder="Enter Tax Percentage" class="input-disabled" readonly type="number"
+                            formControlName="taxAmt">
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-12 col-md-6 col-sm-6">
+                <div class="form-field-wrap">
+                    <label class="Document Title" for="">Amount</label>
+                    <div class="input-control">
+                        <i><span class="material-symbols-outlined">currency_rupee</span></i>
+                        <input placeholder="Enter Quantity" class="input-disabled" readonly type="number"
+                            formControlName="amount">
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-12 col-md-12 col-sm-12">
+                <div class="d-flex justify-content-space-between">
+                    <button type="button" class="gray" (click)="closeDialog(undefined)">
+                        <i class="ri-close-fill"></i> Cancel
+                    </button>
+                    <button type="submit" (click)="UpdateEntry()"><i class="ri-edit-fill"></i>Save</button>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>

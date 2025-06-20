@@ -1,0 +1,7 @@
+<ng-container
+  *ngFor="let breadcrumb of breadcrumbs; let i = index; let isLast = last">
+  <ng-container *ngIf="i > 0">{{ ' / ' }}</ng-container>
+  <span (click)="gotoPage(breadcrumb)" [ngClass]="!isLast ? 'route' : 'active'">
+    {{ breadcrumb.label }}
+  </span>
+</ng-container>

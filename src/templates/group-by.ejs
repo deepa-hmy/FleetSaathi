@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title><%= data.header %></title>
+    <style>
+      body {
+        font-family: sans-serif;
+        padding: 20px;
+      }
+      table {
+        width: 98vw;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        border: 1px solid #ddd;
+        padding: 8px;
+        text-align: left;
+      }
+      th {
+        background-color: #f2f2f2;
+      }
+      .inactive {
+        background-color: #ffdddd;
+      }
+      .active {
+        background-color: #ddffdd;
+      }
+      .header {
+        text-align: center;
+        text-decoration: underline;
+        padding: 0;
+        margin: 0;
+      }
+      .header-row {
+        display: flex;
+        justify-content: space-between;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        padding: 10px;
+        z-index: 1000;
+        width: 100%;
+      }
+      .report-header {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        padding: 10px;
+        z-index: 1000;
+        width: 100%;
+        background-color: #fff;
+      }
+    </style>
+	
+  </head>
+  <body>
+    <div>
+      <% data.data.forEach(group => { %>
+        <div class="container">  
+          <div class="header">
+            <div><h4><%= group.key %></h4></div>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <% Object.keys(group.data[0]).forEach(key => {
+                  const columnHeader = data.columns.find(column => column.columnDef === key);
+                  if (columnHeader && key !== data.groupBy) { %>
+                    <th style="width: <%= columnHeader.width || 'auto' %>"><%= columnHeader.header %></th>
+                <% } } ); %>
+              </tr>
+            </thead>
+            <tbody>
+              <%
+                let totals = {}; // Initialize an object to store totals for each column
+                group.data.forEach(row => {
+              %>      
+                <tr>
+                  <% Object.keys(row).forEach(key => {
+                    const columnHeader = data.columns.find(column => column.columnDef === key);
+                    if (columnHeader && key !== data.groupBy) {
+                      const cell = row[key];
+                      if (cell && cell.seconds) {
+                        const date = new Date(cell.seconds * 1000 + (cell.nanoseconds ? cell.nanoseconds : 0));
+                        const formattedDate = `${date.getDate()}/${date.getMonth()+1}/${date.getFullYear()}`;
+                        %>
+                        <td style="width: <%= columnHeader.width || 'auto' %>"><%= formattedDate %></td>
+                        <%
+                      } else {
+                        // Calculate total for columns with total: true
+                        if (columnHeader.total) {
+                               totals[key] = (totals[key] || 0) + (Number(cell) || 0);	
+                                 %>
+                        <td style=" text-align: right; width: <%= columnHeader.width || 'auto' %>"><%= cell %></td>
+                        <%							   
+                        }
+						else{
+						  %>
+                        <td style="width: <%= columnHeader.width || 'auto' %>"><%= cell %></td>
+                        <%
+						}
+						
+                      
+                      }
+                    }
+                  } ); %>
+                </tr>    
+              <% }); %>
+            </tbody>
+
+ <% if(data.showTotal){ %>
+ <tbody>
+              <tr>
+                <%
+                let totalColumnIndex = -1; // Variable to track the first total column index
+                let totalInserted = false; // Flag to check if "Total" has already been inserted
+
+                Object.keys(group.data[0]).forEach((key, index) => {
+                  const columnHeader = data.columns.find(column => column.columnDef === key);
+
+                  if (columnHeader && key !== data.groupBy && columnHeader.total) {
+                    if (totalColumnIndex === -1) {
+                      totalColumnIndex = index - 1; // Set the first total column index
+                    }
+
+                    if (!totalInserted) {
+                      %>
+                      <td colspan="<%= totalColumnIndex %>" style="text-align: right; font-weight: bold;">Total</td>
+                      <%
+                      totalInserted = true;
+                    }
+
+                    // Handle the total value, ensuring it's a number and formatted to two decimals
+                    let totalValue = totals[key] || 0;
+                    if (typeof totalValue === 'string') {
+                      totalValue = parseFloat(totalValue);
+                    }
+
+                    // Check if the total value is a number, and format it to two decimal places
+                    const formattedTotal = !isNaN(totalValue) ? totalValue.toFixed(2) : totalValue;
+                    %>
+                    <td style="text-align: right;"><%= formattedTotal %></td>
+                  <% } %>
+                <% }); %>
+              </tr>
+            </tbody>
+            <% } %>
+ </table>
+      </div>
+      <% }); %>
+  </div>
+ </body>
+</html>

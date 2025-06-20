@@ -1,0 +1,1137 @@
+<div class="create-dialog-box scrollable-dialog" style="background: #f7f8f7">
+  <div class="title d-flex align-items-center justify-content-space-between" style="background-color: #d8dbf5;">
+    <h4 class="mb-0">Manage Fault Tracker</h4>
+    <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+      <i class="flaticon-close"></i>
+    </button>
+  </div>
+  <div class="row" style="margin: 25px">
+    <div class="col-lg-8 col-md-8">
+      <!-- <mat-card class="single-stats-box tagus-card border-1" *ngIf="vehicleData && issueData && employee && issueType">
+        <mat-card-header class="p-0">
+          <h5 class="mb-0">Fault Summary</h5>
+        </mat-card-header>
+        <div class="border-bottom"></div>
+        <mat-card-content>
+          <div class="row">
+            <div class="col-8" style="position: relative">
+              <div class="d-flex justify-content-left align-items-center">
+                <a class="d-flex align-items-center main-color product-info">
+                  <img class="vehicle-img img-thumbnail" src="{{
+                      vehicleData.vehicleImg
+                        ? vehicleData.vehicleImg
+                        : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'
+                    }}" alt="vehicle" />
+                </a>
+                <div class="d-block">
+                  <p class="heading" style="font-size: 18px">
+                    {{ vehicleData.numberPlate }}
+                  </p>
+                  {{ vehicleData.make }} - {{ vehicleData.model }} -
+                  {{ vehicleData.yearOfManufacture }}
+                </div>
+              </div>
+            </div>
+
+            <div class="col-12">
+              <div class="d-flex align-items-center ">
+                <p class="heading" style="font-size: 18px;padding-top: 6px;">
+                  {{ issueType }} Fault
+                </p>
+
+                <div class="itemContainer">
+                  <p class="heading py-0 my-0 options-span" style="margin-bottom: 0% !important">
+                    <span   [ngClass]="{
+                      'badge-red': issueData.priorityLevel === 'High',
+                      'badge-orange': issueData.priorityLevel === 'Medium',
+                      'badge-green': issueData.priorityLevel === 'Low'
+                    }">
+                      {{ issueData.priorityLevel }}
+                    </span>
+                  </p>
+                </div>
+              </div>
+              <p>
+                Description :
+                <span class="heading">
+                  {{
+                  issueData.issueDescription
+                  ? issueData.issueDescription
+                  : '-'
+                  }}
+                </span>
+              </p>
+              <div class="border-bottom"></div>
+              <div class="pt-10">
+                <span>Reported By :</span>
+              </div>
+              <div class="user-info d-flex align-items-center">
+
+                <img class="rounded-circle" src="{{
+                    employee.profileImg
+                      ? employee.profileImg
+                      : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'
+                  }}" alt="emp" />
+                <div class="title">
+                  <h5 class="fw-semibold">{{ employee.name }}</h5>
+                  <span class="d-block muted-color">{{
+                    employee.type === 'employee'
+                    ? employee.designation
+                    : 'Driver'
+                    }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </mat-card-content>
+      </mat-card> -->
+
+
+      <div class="fault-summary-container" *ngIf="vehicleData && issueData && employee && issueType">
+        <div class="class-1">
+          <div class="class-2">
+            <div class="faults-title">
+              <div class="class-3">Fault Summary</div>
+              <div class="class-6">{{activeStage}}</div>
+              <!-- <div class="class-6">{{issueData.faultStatus}}</div> -->
+            </div>
+            <div class="class-4"></div>
+          </div>
+          <div class="class-7">
+            <div class="class-8">
+              <div class="class-9">
+                <img class="vehicle-img img-thumbnail" src="{{
+                  vehicleData.vehicleImg
+                    ? vehicleData.vehicleImg
+                    : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'
+                }}" alt="vehicle" />
+              </div>
+              <div class="class-10">
+                <div class="class-11">{{ vehicleData.numberPlate }}</div>
+                <div class="class-12">{{ getNameByIdData(vehicleData.makeListId,'make') }} - {{
+                  getNameByIdData(vehicleData.modelListId,'model') }} -
+                  {{ vehicleData.yearOfManufacture }}</div>
+              </div>
+            </div>
+            <div class="class-13">
+              <div class="class-14">
+                <div class="class-15">{{ issueType }} Fault</div>
+                <div>
+                  <div class="class-17">
+                    <span [ngClass]="{
+                      'class-16-1': issueData.priorityLevel === 'High',
+                      'class-16-2': issueData.priorityLevel === 'Medium',
+                      'class-16-3': issueData.priorityLevel === 'Low'
+                    }">
+                      {{ issueData.priorityLevel }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <div class="class-18">
+                <div class="class-19">
+                  <span class="heading" [matTooltip]="issueData.issueDescription">
+                    {{
+                    issueData.issueDescription
+                    ? shortenParagraph(issueData.issueDescription,15)
+                    : '-'
+                    }}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="class-20"></div>
+          <div class="class-21">
+            <div class="class-22">Reported By:-</div>
+            <div class="class-23">
+              <!-- <img src="https://via.placeholder.com/60x60" class="class-24"> -->
+              <img class="rounded-circle" src="{{
+                employee.profileImg
+                  ? employee.profileImg
+                  : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'
+              }}" alt="emp" class="class-24" />
+              <div class="class-25">
+                <div class="class-26">{{ employee.name }}</div>
+                <div class="class-27">{{
+                  employee.type === 'employee'
+                  ? 'Employee'
+                  : 'Driver'
+                  }}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+
+
+    </div>
+
+    <div class="col-lg-4 col-md-4">
+      <!-- <mat-card class="mb-25 tagus-card">
+        <mat-card-header class="border-bottom">
+          <h5 class="mb-0">Fault Details</h5>
+        </mat-card-header>
+        <mat-card-content *ngIf="issueData">
+          <table class="side-table">
+            <tr class="side-view">
+              <td>Reference # :</td>
+              <td class="heading-light">{{ issueData.refId }}</td>
+            </tr>
+            <tr class="side-view">
+              <td>Reference Date :</td>
+              <td class="heading-light">
+                {{ formatDate(issueData.refDate.toDate()) }}
+              </td>
+            </tr>
+            <tr class="side-view">
+              <td>Reported Date :</td>
+              <td class="heading-light">
+                {{ formatDate(issueData.dateReported.toDate()) }}
+              </td>
+            </tr>
+            <tr class="side-view">
+              <td>Assigned To :</td>
+              <td class="heading-light">-</td>
+            </tr>
+            <tr class="side-view">
+              <td>Estimated Resolution Date :</td>
+              <td class="heading-light">-</td>
+            </tr>
+            <tr class="side-view">
+              <td>Resolved/Closed Date :</td>
+              <td class="heading-light">-</td>
+            </tr>
+            <tr class="side-view">
+              <td>Repair Cost :</td>
+              <td class="heading-light">0</td>
+            </tr>
+          </table>
+        </mat-card-content>
+      </mat-card> -->
+
+      <div class="class-28">
+        <div class="class-29">
+          <div class="class-30">
+            Fault Details</div>
+          <div class="class-31">
+          </div>
+          <div class="class-32">
+
+            <div class="class-33">
+              <div class="class-34">
+                Reference # :</div>
+              <div class="class-35">
+                {{ issueData?.refId }}</div>
+            </div>
+            <div class="class-33">
+              <div class="class-34">
+                Reference Date :</div>
+              <div class="class-35">
+                {{ formatDate(issueData?.refDate?.toDate()) }}</div>
+            </div>
+            <div class="class-33">
+              <div class="class-34">
+                Reported Date :</div>
+              <div class="class-35">
+                24/10/202</div>
+            </div>
+            <div class="class-33">
+              <div class="class-34">
+                Assigned To :</div>
+              <div class="class-36">
+                -</div>
+            </div>
+            <div class="class-33">
+              <div class="class-34">
+                Estimated Resolution Date :</div>
+              <div class="class-35">
+                -</div>
+            </div>
+            <div class="class-33">
+              <div class="class-34">
+                Resolved/Closed Date :</div>
+              <div class="class-35">
+                -</div>
+            </div>
+            <div class="class-33">
+              <div class="class-34">
+                Repair Cost :</div>
+              <div class="class-35">
+                0</div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- <div class="row" style="margin: 25px">
+    <mat-card class="mb-25 tagus-card">
+      <mat-card-header class="border-bottom">
+        <h5 class="mb-0">Fault Progress Updates</h5>
+      </mat-card-header>
+      <mat-card-content>
+        <mat-stepper orientation="vertical">
+          <mat-step *ngFor="let step of steps; let i = index">
+            <ng-template matStepLabel>{{ step.label }}</ng-template>
+            <ng-template matStepContent>
+              <div style="padding: 15px">
+                <div *ngIf="step && step.label.includes('Open')">
+                  <div class="row">
+                    <div class="col-6 d-flex p-2">
+                      <p>
+                        Fault reported date:
+                        <span class="model-values">
+                          {{ step.content.dateReported }}
+                        </span>
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                <div *ngIf="step && step.label.includes('Assign')">
+                  <div class="row">
+                    <div class="col-6 d-flex p-2">
+                      <p>
+                        Assign To:
+                        <span class="model-values">
+                          {{ getAssignTo(step.content.assignTo) }}
+                        </span>
+                      </p>
+                    </div>
+                    <div class="col-6 d-flex p-2">
+                      <p>
+                        Assigned By:
+                        <span class="model-values">
+                          {{ getAssignedBy(step.content.assignedBy) }}
+                        </span>
+                      </p>
+                    </div>
+                    <div class="col-6 d-flex p-2">
+                      <p>
+                        Contact Person:
+                        <span class="model-values">
+                          {{ step.content.contactPersons }}
+                        </span>
+                      </p>
+                    </div>
+                    <div class="col-6 d-flex p-2">
+                      <p>
+                        Mobile:
+                        <span class="model-values">
+                          {{ step.content.mobile }}
+                        </span>
+                      </p>
+                    </div>
+                    <div class="col-4 d-flex p-2">
+                      <p>
+                        Assigned Date:
+                        <span class="model-values">
+                          {{
+                          step.content.assignedDate &&
+                          formatDate(step.content.assignedDate)
+                          }}
+                        </span>
+                      </p>
+                    </div>
+                    <div class="col-4 d-flex p-2">
+                      <p>
+                        Assigned Time:
+                        <span class="model-values">
+                          {{ step.content.assignedTime }}
+                        </span>
+                      </p>
+                    </div>
+                    <div class="col-4 d-flex p-2">
+                      <p>
+                        Estimated Resolution Date:
+                        <span class="model-values">
+                          {{
+                          step.content.etcDate &&
+                          formatDate(step.content.etcDate)
+                          }}
+                        </span>
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                <div *ngIf="step && step.label.includes('Awaiting Approval')">
+                  <div class="row">
+                    <div class="col-6 d-flex p-2">
+                      <p>
+                        Approval From:
+                        <span class="model-values">
+                          {{ getApproval(step.content.approvalFrom) }}
+                        </span>
+                      </p>
+                    </div>
+                    <div class="col-6 d-flex p-2">
+                      <p>
+                        Approval date:
+                        <span class="model-values">
+                          {{
+                          step.content.approvalDate &&
+                          formatDate(step.content.approvalDate)
+                          }}
+                        </span>
+                      </p>
+                    </div>
+                    <div class="col-6 d-flex p-2">
+                      <p>
+                        Estimated cost:
+                        <span class="model-values">
+                          {{ step.content.estimatedCost }}
+                        </span>
+                      </p>
+                    </div>
+                    <div class="col-6 d-flex p-2">
+                      <p>
+                        Notes:
+                        <span class="model-values">
+                          {{ step.content.notes }}
+                        </span>
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                <div *ngIf="step && step.label.includes('Awaiting Parts')">
+                  <div class="row">
+                    <div class="col-6 d-flex p-2">
+                      <p>
+                        Part's name:
+                        <span class="model-values">
+                          {{ getPartname(step.content.partName) }}
+                        </span>
+                      </p>
+                    </div>
+                    <div class="col-6 d-flex p-2">
+                      <p>
+                        Part expected by date:
+                        <span class="model-values">
+                          {{
+                          step.content.expectedDate &&
+                          formatDate(step.content.expectedDate)
+                          }}
+                        </span>
+                      </p>
+                    </div>
+                    <div class="col-6 d-flex p-2">
+                      <p>
+                        Vendor name:
+                        <span class="model-values">
+                          {{ getVendor(step.content.vendorName) }}
+                        </span>
+                      </p>
+                    </div>
+                    <div class="col-6 d-flex p-2">
+                      <p>
+                        Notes:
+                        <span class="model-values">
+                          {{ step.content.notes }}
+                        </span>
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                <div *ngIf="step && step.label.includes('Inprogress')">
+                  <div class="row">
+                    <div class="col-6 d-flex p-2">
+                      <p>
+                        Expected date:
+                        <span class="model-values">
+                          {{
+                          step.content.expectedDate &&
+                          formatDate(step.content.expectedDate)
+                          }}
+                        </span>
+                      </p>
+                    </div>
+                    <div class="col-6 d-flex p-2">
+                      <p>
+                        Notes:
+                        <span class="model-values">
+                          {{ step.content.notes }}
+                        </span>
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                <div *ngIf="step && step.label.includes('Resolved')">
+                  <div class="row">
+                    <div class="col-6 d-flex p-2">
+                      <p>
+                        Resolved against:
+                        <span class="model-values">
+                          {{ getVendor(step.content.against) }}
+                        </span>
+                      </p>
+                    </div>
+                    <div class="col-6 d-flex p-2">
+                      <p>
+                        Resolved date:
+                        <span class="model-values">
+                          {{
+                          step.content.resolvedDate &&
+                          formatDate(step.content.resolvedDate)
+                          }}
+                        </span>
+                      </p>
+                    </div>
+                    <div class="col-12 d-flex p-2">
+                      <p>
+                        Notes:
+                        <span class="model-values">
+                          {{ step.content.notes }}
+                        </span>
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                <div *ngIf="step && step.label.includes('Closed')">
+                  <div class="row">
+                    <div class="col-6 d-flex p-2">
+                      <p>
+                        Closed By:
+                        <span class="model-values">
+                          {{ step.content.closedBy }}
+                        </span>
+                      </p>
+                    </div>
+                    <div class="col-6 d-flex p-2">
+                      <p>
+                        Closed date:
+                        <span class="model-values">
+                          {{
+                          step.content.date && formatDate(step.content.date)
+                          }}
+                        </span>
+                      </p>
+                    </div>
+                    <div class="col-6 d-flex p-2">
+                      <p>
+                        Reason:
+                        <span class="model-values">
+                          {{ step.content.reason }}
+                        </span>
+                      </p>
+                    </div>
+                    <div class="col-6 d-flex p-2">
+                      <p>
+                        Notes:
+                        <span class="model-values">
+                          {{ step.content.notes }}
+                        </span>
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div>
+                <button style="margin: 10px" mat-flat-button color="primary" *ngIf="i !== 0" (click)="editStep(step)">
+                  Edit
+                </button>
+                <button mat-flat-button color="primary" *ngIf="i !== 0" (click)="deleteStep(step)">
+                  Delete
+                </button>
+              </div>
+            </ng-template>
+          </mat-step>
+        </mat-stepper>
+        <div class="col-lg-6 col-md-6">
+          <div class="tagus-form-group">
+            <mat-form-field appearance="fill">
+              <i><span class="material-symbols-outlined">location_city</span></i>
+              <mat-label>Current fault status</mat-label>
+              <input type="text" placeholder="Select fault status" matInput #autoInput1 [(ngModel)]="selectedIssueType"
+                (focus)="selectIssueType()" [matAutocomplete]="auto1" />
+              <mat-autocomplete #auto1="matAutocomplete" (optionSelected)="onOptionSelected($event)">
+                <mat-option *ngFor="let option of issueStatus" [value]="option"
+                  [disabled]="option === selectedIssueType">
+                  {{ option }}
+                </mat-option>
+              </mat-autocomplete>
+            </mat-form-field>
+          </div>
+        </div>
+        <div class="row" style="margin: 25px">
+          <div class="text-end example-buttons">
+            <button mat-raised-button class="gray" (click)="close()">
+              <i class="ri-close-fill"></i> Cancel
+            </button>
+            <button mat-raised-button class="tagus" [disabled]="steps.length < 2" (click)="save()">
+              <i class="ri-add-fill"></i> Save
+            </button>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  </div> -->
+
+  <div class="row" style="margin: 25px">
+    <mat-card class="mb-25 tagus-card">
+      <mat-card-header class="border-bottom">
+        <h5 class="mb-0">Fault Progress Updates</h5>
+      </mat-card-header>
+      <mat-card-content>
+
+        <!-- (click)="togglePanel(step.label)" -->
+        <!-- [expanded]="selectedIssueType!==''&& step.label.includes(selectedIssueType)" -->
+        <mat-accordion [multi]="false">
+          <mat-expansion-panel *ngFor="let step of steps; let i = index" style="margin:0px"
+            [expanded]="selectedIssueType!==''&& step.label.includes(activeStage)">
+            <mat-expansion-panel-header>
+              <mat-panel-title>
+                <h5>{{step.label}}</h5>
+                <div *ngIf="step && step.label.includes('Awaiting Approval')" class="awating-badge">Pending</div>
+              </mat-panel-title>
+              <mat-panel-description>
+              </mat-panel-description>
+            </mat-expansion-panel-header>
+            <div class="d-flex justify-content-space-between testing">
+
+              <div>
+                <div *ngIf="step && step.label.includes('Open')">
+                  <div class="row w-max-content">
+                    <div class="col-6 d-flex p-2 w-max-content">
+                      <p>
+                        Fault reported date:
+                        <span class="model-values">
+                          {{ step.content.dateReported }}
+                        </span>
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                <div *ngIf="step && step.label.includes('Assign')">
+                  <div class="row">
+                    <div class="col-6 d-flex p-2">
+                      <p>
+                        Assign To:
+                        <span class="model-values">
+                          {{ getAssignTo(step.content.assignTo) }}
+                          <!-- {{ step.content.assignTo }} -->
+                        </span>
+                      </p>
+                    </div>
+                    <div class="col-6 d-flex p-2">
+                      <p>
+                        Assigned By:
+                        <span class="model-values">
+                          {{ getAssignedBy(step.content.assignedBy) }}
+                          <!-- {{ step.content.assignedBy }} -->
+                        </span>
+                      </p>
+                    </div>
+                    <div class="col-6 d-flex p-2">
+                      <p>
+                        Contact Person:
+                        <span class="model-values">
+                          {{ step.content.contactPersons }}
+                        </span>
+                      </p>
+                    </div>
+                    <div class="col-6 d-flex p-2">
+                      <p>
+                        Mobile:
+                        <span class="model-values">
+                          {{ step.content.mobile }}
+                        </span>
+                      </p>
+                    </div>
+                    <div class="col-6 d-flex p-2">
+                      <p>
+                        Assigned Date:
+                        <span class="model-values">
+                          {{
+                          step.content.assignedDate &&
+                          formatDate(step.content.assignedDate)
+                          }}
+                        </span>
+                      </p>
+                    </div>
+                    <div class="col-4 d-flex p-2">
+                      <p>
+                        Assigned Time:
+                        <span class="model-values">
+                          {{ step.content.assignedTime }}
+                        </span>
+                      </p>
+                    </div>
+                    <div class="col-4 d-flex p-2">
+                      <p>
+                        Estimated Resolution Date:
+                        <span class="model-values">
+                          {{
+                          step.content.etcDate &&
+                          formatDate(step.content.etcDate)
+                          }}
+                        </span>
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                <div *ngIf="step && step.label.includes('Awaiting Approval')">
+                  <div class="row">
+                    <div class="col-6 d-flex p-2">
+                      <p>
+                        Approval From:
+                        <span class="model-values">
+                          {{ getApproval(step.content.approvalFrom) }}
+                        </span>
+                      </p>
+                    </div>
+                    <div class="col-6 d-flex p-2">
+                      <p>
+                        Send for approval on:
+                        <span class="model-values">
+                          {{
+                          step.content.approvalDate &&
+                          formatDate(step.content.approvalDate)
+                          }}
+                        </span>
+                      </p>
+                    </div>
+                    <div class="col-6 d-flex p-2">
+                      <p>
+                        Estimated cost:
+                        <span class="model-values">
+                          {{ step.content.estimatedCost }}
+                        </span>
+                      </p>
+                    </div>
+                    <div class="col-6 d-flex p-2">
+                      <p>
+                        Notes:
+                        <span class="model-values">
+                          {{ step.content.notes }}
+                        </span>
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                <div *ngIf="step && step.label.includes('Awaiting Parts')">
+                  <div class="row">
+                    <div class="col-6 d-flex p-2">
+                      <p>
+                        Part's name:
+                        <span class="model-values">
+                          {{ getPartname(step.content.partName) }}
+                        </span>
+                      </p>
+                    </div>
+                    <div class="col-6 d-flex p-2">
+                      <p>
+                        Part expected by date:
+                        <span class="model-values">
+                          {{
+                          step.content.expectedDate &&
+                          formatDate(step.content.expectedDate)
+                          }}
+                        </span>
+                      </p>
+                    </div>
+                    <div class="col-6 d-flex p-2">
+                      <p>
+                        Vendor name:
+                        <span class="model-values">
+                          {{ getVendor(step.content.vendorName) }}
+                        </span>
+                      </p>
+                    </div>
+                    <div class="col-6 d-flex p-2">
+                      <p>
+                        Notes:
+                        <span class="model-values">
+                          {{ step.content.notes }}
+                        </span>
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                <div *ngIf="step && step.label.includes('Inprogress')">
+                  <div class="row">
+                    <div class="col-6 d-flex p-2 w-max-content">
+                      <p>
+                        Expected date:
+                        <span class="model-values">
+                          {{
+                          step.content.expectedDate &&
+                          formatDate(step.content.expectedDate)
+                          }}
+                        </span>
+                      </p>
+                    </div>
+                    <div class="col-6 d-flex p-2 w-max-content">
+                      <p>
+                        Notes:
+                        <span class="model-values">
+                          {{ step.content.notes }}
+                        </span>
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                <div *ngIf="step && step.label.includes('Resolved')">
+                  <div class="row">
+                    <div class="col-6 d-flex p-2">
+                      <p>
+                        Resolved against:
+                        <span class="model-values">
+                          {{ getVendor(step.content.against) }}
+                        </span>
+                      </p>
+                    </div>
+                    <div class="col-6 d-flex p-2">
+                      <p>
+                        Resolved date:
+                        <span class="model-values">
+                          {{
+                          step.content.resolvedDate &&
+                          formatDate(step.content.resolvedDate)
+                          }}
+                        </span>
+                      </p>
+                    </div>
+                    <div class="col-12 d-flex p-2">
+                      <p>
+                        Notes:
+                        <span class="model-values">
+                          {{ step.content.notes }}
+                        </span>
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                <div *ngIf="step && step.label.includes('Closed')">
+                  <div class="row">
+                    <div class="col-6 d-flex p-2">
+                      <p>
+                        Closed By:
+                        <span class="model-values">
+                          {{ step.content.closedBy }}
+                        </span>
+                      </p>
+                    </div>
+                    <div class="col-6 d-flex p-2">
+                      <p>
+                        Closed date:
+                        <span class="model-values">
+                          {{
+                          step.content.date && formatDate(step.content.date)
+                          }}
+                        </span>
+                      </p>
+                    </div>
+                    <div class="col-6 d-flex p-2">
+                      <p>
+                        Reason:
+                        <span class="model-values">
+                          {{ step.content.reason }}
+                        </span>
+                      </p>
+                    </div>
+                    <div class="col-6 d-flex p-2">
+                      <p>
+                        Notes:
+                        <span class="model-values">
+                          {{ step.content.notes }}
+                        </span>
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="d-flex p-2">
+                <button matTooltip="Edit" type="button" class="bg-transparent border-none h-max-content"
+                  (click)="editStep(step,i)">
+                  <i class="ri-edit-line"></i>
+                </button>
+                <button matTooltip="Remove" type="button" (click)="deleteStep(step)"
+                  class="bg-transparent border-none h-max-content">
+                  <i class="ri-delete-bin-line"></i>
+                </button>
+              </div>
+            </div>
+
+          </mat-expansion-panel>
+        </mat-accordion>
+      </mat-card-content>
+      <!-- <div class="col-lg-6 col-md-6">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">location_city</span></i>
+            <mat-label>Current fault status</mat-label>
+            <input type="text" placeholder="Select fault status" matInput #autoInput1 [(ngModel)]="selectedIssueType"
+              (focus)="selectIssueType()" [matAutocomplete]="auto1" />
+            <mat-autocomplete #auto1="matAutocomplete" (optionSelected)="onOptionSelected($event)">
+              <mat-option *ngFor="let option of issueStatus" [value]="option" [disabled]="option === selectedIssueType">
+                {{ option }}
+              </mat-option>
+            </mat-autocomplete>
+          </mat-form-field>
+        </div> -->
+      <div class="form-field-wrap m-25 col-6">
+        <label>Current fault status</label>
+        <div class="input-control">
+          <i><span class="material-symbols-outlined">location_city</span></i>
+          <input type="text" placeholder="Select fault status" matInput #autoInput1 [(ngModel)]="selectedIssueType"
+            (focus)="selectIssueType()" [matAutocomplete]="auto1" />
+          <mat-autocomplete #auto1="matAutocomplete" (optionSelected)="onOptionSelected($event)">
+            <mat-option *ngFor="let option of issueStatus" [value]="option" [disabled]="option === selectedIssueType">
+              {{ option }}
+            </mat-option>
+          </mat-autocomplete>
+        </div>
+      </div>
+
+      <!-- <div class="row" style="margin: 25px">
+        <div class="text-end example-buttons">
+          <button mat-raised-button class="gray" (click)="close()">
+            <i class="ri-close-fill"></i> Cancel
+          </button>
+          <button mat-raised-button class="tagus" [disabled]="steps.length < 2" (click)="save()">
+            <i class="ri-add-fill"></i> Save
+          </button>
+        </div>
+      </div> -->
+    </mat-card>
+  </div>
+  <!-- <mat-accordion>
+    <mat-expansion-panel>
+      <mat-expansion-panel-header (click)="togglePanel()">
+        <mat-panel-title>
+          <h5>Hypothication Details</h5>
+        </mat-panel-title>
+        <mat-panel-description>
+        </mat-panel-description>
+      </mat-expansion-panel-header>
+
+    </mat-expansion-panel>
+  </mat-accordion> -->
+
+  <div class="row" style="margin: 25px">
+    <mat-card class="mb-25 tagus-card">
+      <mat-card-header class="border-bottom">
+        <h5 class="mb-0">Images/Attachment</h5>
+        <div>
+          <button mat-raised-button class="gray" (click)="triggerFileUpload()">
+            <i class="ri-upload-2-fill"></i> Upload Files
+          </button>
+        </div>
+      </mat-card-header>
+      <mat-card-content>
+        <!-- <mat-tab label="Tile View"> -->
+        <div style="
+            padding-top: 25px;
+            height: 580px;
+            overflow-y: scroll;
+            scroll-behavior: smooth;
+          " class="row justify-content-evenly" *ngIf="files && files.length">
+          <div *ngFor="let file of files" class="col-6 col-md-3 single-file-card single-card">
+            <mat-card class="mb-25 tagus-card card-box">
+              <mat-card-header class="mb-0">
+                <span class="badge dynamic-array badge-width" [ngClass]="getBgColor(file.label)">
+                  {{ transformText(file.label) }}
+                </span>
+              </mat-card-header>
+              <mat-card-content>
+                <div class="fileIcon pt-25 pb-25 text-center">
+                  <a href="{{ file.url }}" target="_blank">
+                    <img src="{{ getFileIcon(file) }}" alt="folder" class="img-thumbnail w-25 h-25 bg-primary" />
+                    <span class="d-block fw-semibold overflow-text" matTooltip="{{ file.name }}">
+                      {{ file.name }}
+                    </span>
+                  </a>
+                </div>
+                <div class="d-flex justify-content-space-between align-items-center">
+                  <span class="d-block gray-color">{{
+                    formatFileSize(file.size)
+                    }}</span>
+                </div>
+              </mat-card-content>
+            </mat-card>
+          </div>
+        </div>
+        <!-- </mat-tab> -->
+      </mat-card-content>
+    </mat-card>
+  </div>
+
+  <!-- <div class="row" style="margin: 25px">
+    <mat-card class="mb-25 tagus-card">
+      <mat-card-header class="border-bottom">
+        <h5 class="mb-0">Activity Timeline</h5>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="container-fluid">
+          <div class="row">
+            <div class="col-lg-12" style="overflow-x: auto">
+              <div class="card-body">
+                <div class="hori-timeline">
+                  <ul class="list-inline events">
+                    <div class="hori-line"></div>
+                    <li class="list-inline-item event-list" *ngFor="let step of steps; let i = index">
+                      <div class="px-4">
+                        <div class="event-date text-primary">
+                          <span [ngClass]="getBadgeColor(step.label)">
+                            {{ getTimelineLabel(step.label, 'date') }}
+                          </span>
+                        </div>
+                        <h5 class="font-size-16">
+                          {{ getTimelineLabel(step.label, 'label') }}
+                        </h5>
+                      </div>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  </div> -->
+
+  <div class="row m-25">
+    <mat-card class="mb-25 tagus-card">
+      <mat-card-header class="border-bottom">
+        <h5 class="mb-0">Activity Timeline</h5>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="container-fluid">
+          <div class="row">
+            <div class="col-lg-12" style="overflow-x: hidden" class="main-container">
+              <div class="card-body">
+                <div class="hori-timeline">
+                  <ul class="list-inline events">
+                    <div class="hori-line"></div>
+
+                    <ng-container *ngFor="let step of steps; let i = index">
+                      <div class="timeline-row" *ngIf="i % 7 === 0 && i !== 0"> </div>
+                      <li class="list-inline-item event-list">
+                        <div class="px-16">
+                          <div class="event-date text-primary">
+                            <div class="circle" [ngClass]="getBadgeColor(step.label)">
+                            </div>
+                          </div>
+                          <div>
+                            <p class="timeline-label">{{ getTimelineLabel(step.label, 'label') }}</p>
+                            <p class="timeline-date">{{ getTimelineLabel(step.label, 'date') }}</p>
+                          </div>
+                        </div>
+                      </li>
+                    </ng-container>
+
+
+                  </ul>
+
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  </div>
+
+
+  <div class="row" style="margin: 25px">
+    <mat-card class="mb-25 tagus-card">
+      <mat-card-header class="border-bottom">
+        <h5 class="mb-0">Maintenance Entry</h5>
+        <div>
+          <button mat-raised-button class="gray" (click)="addNewMaintenance()">
+            <i class="ri-add-fill"></i> Create New
+          </button>
+        </div>
+      </mat-card-header>
+      <mat-card-content>
+        <div class="" *ngIf="maintenanceData && maintenanceData.length">
+          <table mat-table [dataSource]="maintenanceData" multiTemplateDataRows class="mat-elevation-z8">
+            <ng-container matColumnDef="refNumber">
+              <th mat-header-cell *matHeaderCellDef>Reference number</th>
+              <td mat-cell *matCellDef="let element">
+                <span>-</span>
+              </td>
+              <td mat-footer-cell *matFooterCellDef>-</td>
+            </ng-container>
+            <ng-container matColumnDef="maintenanceData">
+              <th mat-header-cell *matHeaderCellDef>Maintenance Date</th>
+              <td mat-cell *matCellDef="let element">
+                {{
+                element.serviceDate &&
+                formatDate(element.serviceDate.toDate())
+                }}
+              </td>
+              <td mat-footer-cell *matFooterCellDef></td>
+            </ng-container>
+            <ng-container matColumnDef="serviceProvider">
+              <th mat-header-cell *matHeaderCellDef>Service Provider</th>
+              <td mat-cell *matCellDef="let element">
+                <span class="d-flex align-items-center product-info gray-color">
+                  <ng-container>
+                    <span class="title-emp">
+                      {{ getServiceProvider(element.serviceProvider, 'title') }}
+                    </span>
+                    <span style="margin: 0px 10px" class="badge" [ngClass]="
+                        getServiceProvider(element.serviceProvider, 'type') ===
+                        'Garage'
+                          ? 'text-outline-primary'
+                          : 'text-soft-info'
+                      ">
+                      ({{
+                      getServiceProvider(element.serviceProvider, 'type') ===
+                      'Garage'
+                      ? 'Garage'
+                      : 'Service Center'
+                      }})
+                    </span>
+                  </ng-container>
+                </span>
+                <!-- {{ element.serviceProvider }} -->
+              </td>
+              <td mat-footer-cell *matFooterCellDef>Total</td>
+            </ng-container>
+            <ng-container matColumnDef="partCost">
+              <th mat-header-cell *matHeaderCellDef>Part Cost</th>
+              <td mat-cell *matCellDef="let element">
+                {{ getCost(element, 'partCost') }}
+              </td>
+              <td mat-footer-cell *matFooterCellDef>
+                {{ getTotalValue('partCost') }}
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="labourCost">
+              <th mat-header-cell *matHeaderCellDef>Labour Cost</th>
+              <td mat-cell *matCellDef="let element">
+                {{ getCost(element, 'labourCost') }}
+              </td>
+              <td mat-footer-cell *matFooterCellDef>
+                {{ getTotalValue('labourCost') }}
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="total">
+              <th mat-header-cell *matHeaderCellDef>Total</th>
+              <td mat-cell *matCellDef="let element">
+                {{ getCost(element, 'total') }}
+              </td>
+              <td mat-footer-cell *matFooterCellDef>
+                {{ getTotalValue('total') }}
+              </td>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="columnsToDisplay"></tr>
+            <tr mat-row *matRowDef="let row; columns: columnsToDisplay"></tr>
+            <tr mat-footer-row *matFooterRowDef="columnsToDisplay; sticky: true"></tr>
+          </table>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  </div>
+
+
+</div>
+<ng-template #loader>
+  <div>Loading...</div>
+</ng-template>

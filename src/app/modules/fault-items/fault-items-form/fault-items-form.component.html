@@ -1,0 +1,112 @@
+<div class="create-dialog-box scrollable-dialog">
+  <div class="title d-flex align-items-center justify-content-space-between">
+    <h4 class="mb-0" *ngIf="action === 'create'">New Faults Item Master</h4>
+    <h4 class="mb-0" *ngIf="action === 'view' || action === 'edit'">
+      Faults Item Master
+    </h4>
+    <!-- <button matToolTip="ActivityLog" mat-fab *ngIf="action === 'view' || action === 'edit'" (click)="OpenActivityLog('200ms','100ms','docId','serviceItem')" >
+        <i class="flaticon-search"></i>
+      </button> -->
+    <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+      <i class="flaticon-close"></i>
+    </button>
+  </div>
+  <form *ngIf="!showLoader; else loader" [formGroup]="faultMasterForm" (ngSubmit)="submitForm()">
+    <div class="row">
+
+      <!-- <ng-container *ngIf="categoryData">
+              <app-add-manage-option [departmentOptions]="categoryData" [iconName]="'category'" [addOptionText]="'Category Name'" [addOptionButtonText1]="'Add Category Name'" [addOptionButtonText2]="'Manage Category Name'" [collectionNameOption]="'serviceCategoryMaster'" [control]="categorycontrol" (optionId)="getOptionId($event)"></app-add-manage-option>
+            </ng-container>  -->
+
+      <div class="col-6">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Category Name <span class="text-red">*</span> </label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">location_city</span></i>
+            <input type="text" placeholder="Select Category" matInput formControlName="categoryId" #autoInput1
+              (focus)="selectAllText('autoInput1')" [matAutocomplete]="auto6" />
+            <mat-autocomplete #auto6="matAutocomplete" (optionSelected)="onOptionSelected($event)">
+              <mat-option *ngFor="let item of categoryData" [value]="item.id">
+                {{ item.categoryName }}
+              </mat-option>
+            </mat-autocomplete>
+            <!-- <select formControlName="category" class="form-select" (change)="getOptionId($event)">
+              <option *ngFor="let item of categoryData" [value]="item.id">{{ item.categoryName }}</option>
+            </select> -->
+          </div>
+          <div *ngIf="checkInvalidCategory(faultMasterForm.controls['categoryId']?.value,categoryData)">
+            <span class="text-red">'Invalid Category Data. Please choose from the options.</span>
+          </div>
+          <div
+            *ngIf="faultMasterForm.controls['categoryId'].hasError('required') && faultMasterForm.controls['categoryId'].touched">
+            <span class="text-red">Category Name is required</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-6">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Fault Type <span class="text-red">*</span> </label>
+          <!-- <ng-container *ngIf="faultItemsService.faultTypes$">
+            <app-add-manage-option [departmentOptions]="faultData" [iconName]="'location_city'"
+              [addOptionText]="'Fault Type'" [addOptionButtonText1]="'Add fault type'"
+              [addOptionButtonText2]="'Manage fault type'" [collectionNameOption]="'faultType'"
+              [control]="faultTypecontrol" [optionFaultId]="categoryId"
+              [canDelete]="data.canDelete"></app-add-manage-option>
+          </ng-container> -->
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">location_city</span></i>
+            <input placeholder="Enter fault type" formControlName="faultType" (blur)="validateFaultMaster()"
+              type="text" />
+          </div>
+
+          <!-- <div *ngIf="checkInvalidCategory(faultMasterForm.controls['faultType']?.value,faultData)">
+            <span class="text-red">'Invalid Faults Data. Please choose from the options.</span>
+          </div> -->
+          <div
+            *ngIf="faultMasterForm.controls['faultType'].hasError('required') && faultMasterForm.controls['faultType'].touched">
+            <span class="text-red">Fault Type is required</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-12 col-md-12 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Fault Description</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">description</span></i>
+            <textarea class="address-area" placeholder="Enter service item description" formControlName="description"
+              type="text"></textarea>
+          </div>
+          <div *ngIf="faultMasterForm.controls['description'].hasError('maxlength')">
+            <span class="text-red">Maximum character limit (200) exceeded</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-12 col-md-12 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-label>Status: </mat-label>
+          <mat-radio-group aria-label="Select an option" formControlName="status">
+            <mat-radio-button value="Active">Active</mat-radio-button>
+            <mat-radio-button value="Inactive">Inactive</mat-radio-button>
+          </mat-radio-group>
+        </div>
+      </div>
+    </div>
+
+    <div class="text-end">
+      <button type="button" class="gray" (click)="close()">
+        <i class="ri-close-fill"></i> Cancel
+      </button>
+      <button type="submit" *ngIf="action === 'create' && faultMasterForm.valid">
+        <i class="ri-add-fill"></i> Create
+      </button>
+      <button type="submit" [disabled]="!faultMasterForm.valid" *ngIf="action === 'edit' && faultMasterForm.valid">
+        <i class="ri-edit-fill"></i> Update
+      </button>
+    </div>
+  </form>
+  <ng-template #loader>
+    <div>Loading...</div>
+  </ng-template>
+</div>

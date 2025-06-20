@@ -1,0 +1,32 @@
+<p>tyre-dashboard works!</p>
+
+<div class="create-dialog-box scrollable-dialog">
+    <div class="d-flex align-items-center justify-content-space-between" style="margin-bottom: 20px">
+        <h4>Fault Dashboard</h4>
+        <div>
+            <mat-form-field appearance="fill" class="example-full-width">
+                <mat-label>Enter a date range</mat-label>
+                <mat-date-range-input [rangePicker]="picker">
+                    <input matStartDate placeholder="Start date" [(ngModel)]="startDate"
+                        (dateChange)="onDateChange()" />
+                    <input matEndDate placeholder="End date" [(ngModel)]="endDate" (dateChange)="onDateChange()" />
+                </mat-date-range-input>
+                <!-- <mat-hint class="mt-5">DD/MM/YYYY – DD/MM/YYYY</mat-hint> -->
+                <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
+                <mat-date-range-picker #picker></mat-date-range-picker>
+            </mat-form-field>
+        </div>
+    </div>
+
+    <div class="row">
+        <app-counts [dashboard]="'tyre'" [idleCount]="idleCount" [onVehilce]="onVehilce" [inMaintenance]="0"
+            [damageScrap]="0"></app-counts>
+    </div>
+
+     <!--Tyres - by Make and Size breakup -->
+     <div class="col-lg-12 col-md-12 col-sm-1">
+        <app-total-issue [title]="'Tyres By Make and Size'" [tyreData]="tyreBreakUpData" [tyreCatData]="tyreCatData"
+          [categories]="categoriesYear"></app-total-issue>
+      </div>
+
+</div>

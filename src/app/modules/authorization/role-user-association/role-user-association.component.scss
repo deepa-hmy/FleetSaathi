@@ -1,0 +1,34 @@
+mat-card-content.mat-mdc-card-content {
+    max-height: 450px;
+    overflow-y: auto;
+}
+
+.mdc-menu-surface.mat-mdc-select-panel {
+    max-height: 450px !important;
+    height: 450x !important;
+}
+// .mat-mdc-table .mdc-data-table__header-row .mdc-data-table__header-cell {
+//     color: var(--blackColor);
+//     border-bottom: none;
+//     padding: 5px 5px !important; 
+//     position: relative;
+// }
+// mat-mdc-table .mdc-data-table__row .mdc-data-table__cell {
+//     padding: 5px 5px !important;
+//     color: var(--paragraphColor);
+//     border-bottom-color: #eeeeee;
+// }
+
+.selected-row{
+   // background: #757fef;
+    background: #d3e3fd;
+    pointer-events: none;
+  }
+
+/* Basic hover effect */
+.select-data:hover {
+    background-color: rgb(122, 178, 241) !important;
+    color: #000 !important;
+    cursor: pointer;
+  }
+  

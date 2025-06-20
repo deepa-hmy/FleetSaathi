@@ -1,0 +1,263 @@
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title><%= data.header %></title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+      body {
+        font-family: sans-serif;
+        padding: 20px;
+      }
+      table {
+        width: 90vw;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        border: 1px solid #ddd;
+        padding: 8px;
+        text-align: left;
+      }
+      th {
+        background-color: #f2f2f2;
+      }
+      .inactive {
+        background-color: #ffdddd;
+      }
+      .active {
+        background-color: #ddffdd;
+      }
+      #pieChart {
+        height: 200px !important;
+        width: 300px !important;
+        display: block;
+        margin: auto;
+      }
+      #barChart {
+        height: 400px !important;
+        width: 400px !important;
+        display: block;
+        margin: auto;
+      }
+    </style>  
+ 
+  </head>
+  <body>
+    <table>
+      <thead>
+        <tr>         
+          <td style="text-align: right; border: none;">         
+            <td style="text-align: right; border: none;" colspan="2">
+             <div>Date Range: <%= data.duration.startDate %>  - <%= data.duration.endDate %>  </div>
+             <div>Generated On: <%= new Date().toLocaleDateString('en-GB') %></div>             
+            </td>
+          </td>
+        </tr>
+      </thead>
+    </table>
+    <h4>Summary</h4>
+    <ul>
+      <li>
+       Total Documents Analyzed:
+        <strong> <%= data.data.summary.totalDocument %></strong>
+      </li>
+      <li>
+       Most Frequently Renewed Document Type:
+     <strong><%= data.data.summary.documentType %></strong> 
+       </li> 
+      <li>
+       Average Renewal Frequency:
+        <strong><%= data.data.summary.averageTimeInterval %></strong>
+      </li>
+      <li>
+       Documents with Overdue Renewals:
+        <strong><%= data.data.summary.overdueRenewalsCount %></strong>
+      </li>
+    </ul>
+
+    <h4 style="padding-top: 20px"> Renewal Frequency Analysis by Document Type</h4>
+    <table border="1">
+      <thead>
+        <tr>
+          <th>Document Type</th>
+          <th>Total Renewals</th>
+          <th>Average Renewal Frequency</th>
+          <th>Most Recent Renewal Date</th>
+          <th>Overdue Renewals</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% data.data.documentDetailsByDocumentType.forEach(activity => { %>
+        <tr>
+          <td><%= activity.documentType %></td>
+          <td><%= activity.totalRenewalsCount %> </td>
+          <td><%= activity.averageRenewalFrequency %></td>
+          <td><%= activity.recentRenewalDate %></td>
+          <td><%= activity.overdueRenewalsCount %></td>         
+        </tr>
+        <% }); %>
+      </tbody>
+    </table>
+
+    <h4 style="padding-top: 20px"> Renewal Frequency by Document</h4>
+    <table border="1">
+      <thead>
+        <tr>
+          <th> Document Name</th>
+          <th>Document Type</th>
+          <th>Total Renewals</th>
+          <th> Last Renewal Date</th>
+          <th> Next Renewal Date</th>
+          <th>Frequency</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% data.data.documentDetailsByDocumentName.forEach(activity => { %>
+        <tr>
+         <td><%= activity.documentName %></td>
+          <td><%= activity.documentType %></td>
+          <td><%= activity.totalRenewalsCount %> </td>
+          <td><%= activity.lastRenewalDate %></td>
+          <td><%= activity.nextRenewalDate %></td>
+          <td><%= activity.frequency %></td>       
+               
+        </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  
+  </body>
+</html>
+
+
+
+
+<!-- <!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title><%= data.header %></title>
+    <style>
+      body {
+        font-family: sans-serif;
+        padding: 20px;
+      }
+      table {
+        width: 95vw;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        border: 1px solid #ddd;
+        padding: 8px;
+        text-align: left;
+      }
+      th {
+        background-color: #f2f2f2;
+      }
+      .inactive {
+        background-color: #ffdddd;
+      }
+      .active {
+        background-color: #ddffdd;
+      }
+      .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 20px;
+        font-size: 20px;
+        page-break-before: always;
+        page-break-inside: avoid;
+      }
+      /* .generated-info {
+        text-align: right;
+      } */
+      .header-row {
+        background-color: #ffffff;
+        font-size: 18px;
+        border: none;
+      }
+    </style>
+  </head>
+  <body>
+    <table>
+      <thead>
+        <tr class="header-row" style="border: none;">
+          <td colspan="<%= data.data && data.data.length ? Math.ceil(Object.keys(data.data[0]).length / 2) : 0 %>" style="text-align: left; border: none;">            
+              <div>
+                <% if(data.filters && data.filters.length) { %>
+                  <b>Filter By</b>
+                  <% const filterValues = data.filters.map(filter => {
+                    const column = data.columns.find(column => column.columnDef === filter.column);
+                    const value = filter.values.map(value => value.charAt(0).toUpperCase() + value.slice(1)).join(' ');
+                    return `${column.header} : ${value}`
+                  }).join(', '); %>
+                  <%= ` - ${filterValues}` %>
+                <% } %>             
+              </div>
+          </td>
+          <td colspan="<%= data.data && data.data.length ? Math.ceil(Object.keys(data.data[0]).length / 2) : 0 %>" style="text-align: right; border: none;">
+            <div> Generated By: XYZ </div>
+            <div> Generated On: <%= new Date().toLocaleDateString('en-GB') %></div>
+          </td>
+        </tr>        
+        <tr>
+          <% if (Array.isArray(data.data) && data.data.length> 0) { %>
+          <% Object.keys(data.data[0]).forEach(key => { %>
+            <th>
+              <% const columnHeader = data.columns.find(column => column.columnDef === key); %>
+              <%= columnHeader ? columnHeader.header : '' %>
+            </th>
+          <% }); %>
+          <% } else { %>
+            <th>No data available</th>
+            <% } %>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (Array.isArray(data.data) && data.data.length> 0) { %>
+        <% data.data.forEach(row => { %>
+          <tbody>
+            <% Object.values(row).forEach(cell => {
+              if (cell && cell.seconds) {
+                const date = new Date(cell.seconds * 1000 + (cell.nanoseconds ? cell.nanoseconds : 0));
+                const formattedDate = `${date.getDate()}/${date.getMonth()+1}/${date.getFullYear()}`;
+                %>
+                <td><%= formattedDate %></td>
+                <%
+              } else {
+                %>
+                <td><%= cell %></td>
+                <%
+              }
+            }); %>
+          </tbody>
+        <% }); %>
+        <% } else { %>
+          <tr>
+            <td colspan="100%">No data available</td>
+          </tr>
+          <% } %>
+      </tbody>
+    </table>
+  </body>
+</html> -->
+
+
+
+
+
+
+
+
+
+
+
+
+
+

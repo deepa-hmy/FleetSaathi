@@ -1,0 +1,52 @@
+<mat-toolbar class="header-container" color="primary">
+  <div routerLink="/" class="header-container-left">
+    <h1>VMS</h1>
+  </div>
+  <span class="header-container-right">
+    <mat-menu #notificationMenu="matMenu">
+      <div
+        *ngFor="let menuItem of notificationMenuItem"
+        class="menu-item-container">
+        <button mat-menu-item class="notification-info">
+          <span>{{ menuItem?.title }}</span>
+          <h5>{{ menuItem?.date }}</h5>
+        </button>
+        <hr />
+      </div>
+      <button mat-menu-item class="notification-view-all">
+        <span>View all</span>
+      </button>
+    </mat-menu>
+    <span class="bell-icon-container" [matMenuTriggerFor]="notificationMenu">
+      <mat-icon matBadge="8" matBadgeColor="accent" class="bell-icon">
+        notifications_none
+      </mat-icon>
+    </span>
+    <mat-menu #profileMenu="matMenu" class="profile-menu-container">
+      <button mat-menu-item class="d-flex align-items-center profile-info">
+        <mat-icon color="accent">perm_identity</mat-icon>
+        <div class="d-flex flex-column profile-user-info">
+          <span class="mt-1">Imtiyaz</span>
+          <h5>imtiyaz@gmail.com</h5>
+        </div>
+      </button>
+      <hr />
+      <button mat-menu-item>
+        <mat-icon>perm_identity</mat-icon>
+        <span>Profile</span>
+      </button>
+      <button mat-menu-item>
+        <mat-icon>settings</mat-icon>
+        <span>Setting</span>
+      </button>
+      <hr />
+      <button mat-menu-item (click)="logout()">
+        <mat-icon>power_settings_new</mat-icon>
+        <span>Logout</span>
+      </button>
+    </mat-menu>
+    <button mat-mini-fab [matMenuTriggerFor]="profileMenu" color="accent">
+      <mat-icon>perm_identity</mat-icon>
+    </button>
+  </span>
+</mat-toolbar>

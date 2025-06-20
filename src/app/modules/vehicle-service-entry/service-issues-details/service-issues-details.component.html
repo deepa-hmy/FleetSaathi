@@ -1,0 +1,1278 @@
+<mat-tab-group>
+  <!-- Tab - 1  Services / Issues List -->
+  <mat-tab label="Services / Issues List" style="color:#ec5fbd !important">
+    <div class="all-btns" *ngIf="action !== 'view'">
+      <!-- <span
+        [ngClass]="getBadgeColor('maintenanceSchedule')"
+        class="add-btn badge rounded-pill"
+        (click)="addServiceModel('maintenanceSchedule')">
+        Add Scheduled Service
+      </span>
+      <span
+        [ngClass]="getBadgeColor('serviceItemMaster')"
+        class="add-btn badge rounded-pill"
+        (click)="addServiceModel('serviceItemMaster')"
+        >Add Unscheduled Service</span
+      >
+      <span
+        [ngClass]="getBadgeColor('vehicleIssueEntry')"
+        class="add-btn badge rounded-pill"
+        (click)="addServiceModel('vehicleIssueEntry')"
+        >Add Open Faults</span
+      >
+      <span
+        [ngClass]="getBadgeColor('serviceItem')"
+        class="add-btn badge rounded-pill"
+        (click)="addServiceModel('serviceItem')"
+        >Add New Fault</span
+      > -->
+      <!-- <button
+        type="button"
+        class="gray"
+        (click)="addServiceModel('maintenanceSchedule')">
+        Add Scheduled Service
+      </button>
+      <button
+        type="button"
+        class="gray"
+        (click)="addServiceModel('vehicleIssueEntry')">
+        Add Open Issues
+      </button>
+      <button
+        type="button"
+        class="gray"
+        (click)="addServiceModel('serviceItemMaster')">
+        Add Unscheduled Service
+      </button>
+      <button
+        type="button"
+        class="gray"
+        (click)="addServiceModel('serviceItem')">
+        Add New Issue
+      </button> -->
+    </div>
+    <div class="best-selling-products-table table-responsive">
+      <table mat-table [dataSource]="dataSource.value" multiTemplateDataRows class="mat-elevation-z8"
+        *ngIf="dataSource.value && dataSource.value.length">
+        <!-- Item Column -->
+        <ng-container matColumnDef="desc">
+          <th mat-header-cell *matHeaderCellDef>Service / Issue</th>
+          <td mat-cell *matCellDef="let element">
+            <span class="arrow-icons">
+              <i class="ri-arrow-down-s-line" *ngIf="expandedElement !== element"></i>
+              <i class="ri-arrow-up-s-line" *ngIf="expandedElement === element"></i>
+            </span>
+            <span class="mr-2"> {{ getValueFromId(element['desc'],"item") }} </span>
+            <!-- <span class="mr-2"> {{ element['desc']}} </span> -->
+            <!-- <span [ngClass]="getBadgeColor(element['itemType'])" class="badge rounded-pill">{{ element['itemType']
+            }}</span> -->
+            <span [ngStyle]="getBadgeColor(element['itemType'])" class="badge rounded-pill">{{
+              element['itemType']}}</span>
+          </td>
+          <td mat-footer-cell *matFooterCellDef style="font-weight: bold" class="text-end">
+            Total
+          </td>
+        </ng-container>
+
+        <!-- Labour Cost -->
+        <ng-container matColumnDef="labour">
+          <th mat-header-cell *matHeaderCellDef>Labour Cost</th>
+          <td mat-cell *matCellDef="let element">
+            {{ element['labour']?.toFixed(2) }}
+          </td>
+          <td mat-footer-cell *matFooterCellDef style="font-weight: bold">
+            {{ getTotalValue('labour')?.toFixed(2) }}
+          </td>
+        </ng-container>
+
+        <!-- Part Cost -->
+        <ng-container matColumnDef="parts">
+          <th mat-header-cell *matHeaderCellDef>Part Cost</th>
+          <td mat-cell *matCellDef="let element">
+            {{ element['parts']?.toFixed(2) }}
+            <!-- {{ getTotalValueByFlag('parts','totalAmount')?.toFixed(2) }} -->
+
+          </td>
+          <td mat-footer-cell *matFooterCellDef style="font-weight: bold">
+            {{ getTotalValue('parts')?.toFixed(2) }}
+            <!-- {{ getTotalValueByFlag('parts','totalAmount')?.toFixed(2) }} -->
+          </td>
+        </ng-container>
+
+        <!-- Total -->
+        <ng-container matColumnDef="total">
+          <th mat-header-cell *matHeaderCellDef>Total</th>
+          <td mat-cell *matCellDef="let element">
+            {{ getLabourPart(element)?.toFixed(2) }}
+          </td>
+          <td mat-footer-cell *matFooterCellDef style="font-weight: bolder">
+            {{ getTotalValue('total')?.toFixed(2) }}
+          </td>
+        </ng-container>
+
+        <!-- Action -->
+        <ng-container matColumnDef="action">
+          <th mat-header-cell *matHeaderCellDef>Action</th>
+          <td mat-cell *matCellDef="let element">
+            <span class="file-icon cursor-pointer" [class.disabled]="action === 'view'"
+              [attr.aria-readonly]="action === 'view' ? true : null"
+              (click)="action !== 'view' && removeItems(element)">
+              <i class="ri-delete-bin-5-line red-icon"></i>
+            </span>
+          </td>
+          <td mat-footer-cell *matFooterCellDef></td>
+        </ng-container>
+
+        <ng-container matColumnDef="expandedDetail">
+          <td mat-cell class="no-padding-row" *matCellDef="let element" [attr.colspan]="columnsToDisplay.length">
+            <div class="card-bg-gray example-element-detail" [@detailExpand]="
+                element === expandedElement ? 'expanded' : 'collapsed'
+              ">
+              <div class="row w-100">
+                <div class="col-12 border border-1 border-right margin-bottom-20">
+                  <!-- <div class="table-responsive"> -->
+                  <mat-card class="m-25 tagus-card mrl-10">
+                    <mat-card-content>
+                      <div class="best-selling-products-table table-responsive">
+                        <div class="expanded-row-over">
+                          <h6 class="mb-0">Labour details</h6>
+                          <button [class.disabled]="action === 'view'" [attr.aria-readonly]="
+                              action === 'view' ? true : null
+                            " type="button" class="gray" style="padding: 9px 15px 11px 20px !important;" (click)="
+                              action !== 'view' &&
+                                addSubDataModel(element, 'labourJobMaster')
+                            ">
+                            Add Labour
+                          </button>
+                        </div>
+                        <table *ngIf="
+                            element &&
+                            element.labourDetails &&
+                            element.labourDetails.length
+                          " mat-table [dataSource]="element && element.labourDetails" multiTemplateDataRows
+                          class="w-100 table-container">
+                          <!-- Item Column -->
+                          <ng-container matColumnDef="jobName">
+                            <th mat-header-cell *matHeaderCellDef>
+                              Labour Job
+                            </th>
+                            <td mat-cell *matCellDef="let item">
+                              {{ item['jobName'] }}
+                            </td>
+                            <!-- <td mat-footer-cell *matFooterCellDef></td> -->
+                            <td mat-footer-cell *matFooterCellDef class="fw-bold">Labour Total</td>
+                          </ng-container>
+
+                          <!-- Description Column -->
+                          <ng-container matColumnDef="description">
+                            <th mat-header-cell *matHeaderCellDef class="w-25">
+                              Description
+                            </th>
+                            <td [matTooltip]="item.description" mat-cell *matCellDef="let item">
+                              <div class="remove-border">
+                                <span *ngIf="!item.isEdited; else editMode">
+                                  {{ truncateTitle(item['description']) }}
+                                </span>
+                                <ng-template #editMode>
+                                  <div class="tagus-form-group without-icon input-control">
+                                    <!-- <mat-form-field
+                                      appearance="fill"
+                                      class="small-width"> -->
+                                    <input matInput #description type="text" value="{{ item.description }}" />
+                                    <!-- </mat-form-field> -->
+                                  </div>
+                                  <!-- <div
+                                    contenteditable="true"
+                                    class="editable-content"
+                                    #description
+                                    [(innerHTML)]="item.description"></div> -->
+                                </ng-template>
+                              </div>
+                            </td>
+                            <td mat-footer-cell *matFooterCellDef></td>
+                            <!-- <td mat-footer-cell *matFooterCellDef>
+                              <div class="row w-100" style="width: 100%"> -->
+                            <!-- <div class="row"> -->
+                            <!-- <div
+                                  class="col-12"
+                                  style="
+                                    display: flex;
+                                    justify-content: space-between;
+                                    padding: 10px;
+                                  "> -->
+                            <!-- <div class="text fw-bold">Sub Total :</div> -->
+                            <!-- <div class="text">
+                                    {{
+                                      getTotalLabourPartValue(
+                                        element.labourDetails,
+                                        'labourCost'
+                                      )
+                                    }}
+                                  </div> -->
+                            <!-- </div> -->
+
+                            <!-- <div class="col-12 labour-tax remove-border">
+                                  <div class="text fw-bold">Tax % :</div> -->
+                            <!-- <span *ngIf="!element || !element.isEdited">
+                                    <span class="file-icon cursor-pointer">
+                                      <i
+                                        [class.disabled]="action === 'view'"
+                                        [attr.aria-readonly]="
+                                          action === 'view' ? true : null
+                                        "
+                                        class="ri-edit-fill blue-icon"
+                                        (click)="
+                                          action !== 'view' && taxEdit(element)
+                                        "></i>
+                                    </span>
+                                    <mat-label
+                                      >{{ element.labourCostTaxValue ?? 0 }}
+                                      %
+                                    </mat-label>
+                                  </span> -->
+                            <!-- <ng-template #editMode>
+                                    <span class="file-icon cursor-pointer">
+                                      <i
+                                        class="ri-check-fill green-icon"
+                                        (click)="
+                                          getTotalLabourTaxValue(
+                                            element.labourDetails,
+                                            'labourCost',
+                                            element
+                                          )
+                                        "></i>
+                                    </span>
+                                    <div class="tagus-form-group without-icon">
+                                      <mat-form-field
+                                        appearance="fill"
+                                        class="small-width">
+                                        <input
+                                          style="text-align: end"
+                                          matInput
+                                          #labourCostTax
+                                          type="number"
+                                          value="{{
+                                            element.labourCostTaxValue
+                                          }}"
+                                          min="0" />
+                                        <span matSuffix> % </span>
+                                      </mat-form-field>
+                                    </div>
+                                  </ng-template> -->
+                            <!-- <div
+                                      contenteditable="true"
+                                      class="editable-content"
+                                      #labourCostTax
+                                      [(innerHTML)]="
+                                        element.labourCostTaxValue
+                                      "></div> -->
+                            <!-- </div> -->
+                            <!-- <div
+                                  class="col-12"
+                                  style="
+                                    display: flex;
+                                    justify-content: space-between;
+                                    padding: 10px;
+                                  "> -->
+                            <!-- <div class="text fw-bold">Total</div> -->
+                            <!-- <span> {{ element['labour'] }}</span> -->
+                            <!-- </div> -->
+                            <!-- </div> -->
+                            <!-- </div> -->
+                            <!-- </td> -->
+                          </ng-container>
+
+                          <ng-container matColumnDef="taxPer">
+                            <th mat-header-cell *matHeaderCellDef class="w-11">Tax %</th>
+                            <td mat-cell *matCellDef="let item">
+                              <div class="remove-border">
+                                <span *ngIf="!item.isEdited; else editMode">
+                                  {{ item['taxPer']?.toFixed(2) ?? 0 }}
+                                </span>
+                                <ng-template #editMode>
+                                  <div class="tagus-form-group without-icon input-control">
+                                    <input matInput #taxPer type="number" [(ngModel)]="item.taxPer" />
+                                  </div>
+                                </ng-template>
+                              </div>
+                            </td>
+                            <td mat-footer-cell *matFooterCellDef></td>
+                          </ng-container>
+
+                          <ng-container matColumnDef="taxAmount">
+                            <th mat-header-cell *matHeaderCellDef class="w-12">
+                              Tax Amt
+                            </th>
+                            <td mat-cell *matCellDef="let element" class="text-end">
+                              {{ calculateTax(element)}}
+                            </td>
+                            <!-- <td mat-footer-cell *matFooterCellDef class="fw-bold">Total</td> -->
+                            <td mat-footer-cell *matFooterCellDef class="text-end" style="font-weight: bolder">
+                              <span> {{ element['totalTaxAmt'] ? element['totalTaxAmt']?.toFixed(2) : 0}}</span>
+                            </td>
+                          </ng-container>
+
+
+                          <!-- rate -->
+                          <ng-container matColumnDef="rate">
+                            <th mat-header-cell *matHeaderCellDef class="w-11">Cost</th>
+                            <td mat-cell *matCellDef="let item">
+                              <div class="remove-border">
+                                <span *ngIf="!item.isEdited; else editMode" class="text-end">
+                                  {{ item['labourCost']?.toFixed(2) }}
+                                </span>
+                                <ng-template #editMode>
+                                  <div class="tagus-form-group without-icon input-control">
+                                    <input matInput #labourCost type="number" [(ngModel)]="item.labourCost" min="0" />
+                                  </div>
+                                </ng-template>
+                              </div>
+                            </td>
+                            <td mat-footer-cell *matFooterCellDef>
+                              <span class="text-end" style="font-weight: bolder"> {{ element['totalLabourRate']?.toFixed(2)}}</span>
+                            </td>
+                            <!-- <td mat-footer-cell *matFooterCellDef style="width: 17%">
+                              <div class="row w-100" style="width: 100%">
+                                <div class="col-12 labour-tax remove-border">
+                                  <ng-template #editMode>
+                                    <span class="file-icon cursor-pointer">
+                                      <i class="ri-check-fill green-icon" (click)="
+                                          getTotalLabourTaxValue(
+                                            element.labourDetails,
+                                            'labourCost',
+                                            element
+                                          )
+                                        "></i>
+                                    </span>
+                                    <div class="tagus-form-group without-icon input-control">
+                                      <input matInput #labourCostTax type="number" value="{{
+                                            element.labourCostTaxValue
+                                          }}" min="0" />
+                                      <span matSuffix> % </span>
+                                    </div>
+                                  </ng-template>
+                                </div>
+                                <span> {{ element['labour'] }}</span>
+                              </div>
+                            </td> -->
+                          </ng-container>
+
+
+                          <!-- Cost Column -->
+                          <ng-container matColumnDef="labourCost">
+                            <th mat-header-cell *matHeaderCellDef class="w-13">Amount</th>
+                            <td mat-cell *matCellDef="let item" class="text-end">
+                              {{ calculateTotalAmt(item)?.toFixed(2)}}
+                              <!-- <div class="remove-border">
+                                <span *ngIf="!item.isEdited; else editMode" class="text-end">
+                                  {{ item['labourCost'] }}
+                                </span>
+                                <ng-template #editMode>
+                                  <div class="tagus-form-group without-icon input-control">
+                                    <input matInput #labourCost type="number" value="{{ item.labourCost }}" min="0" />
+                                  </div>
+                                </ng-template>
+                              </div> -->
+                              <!-- (focus)="moveCursorToEnd($event)" -->
+                              <!-- {{ element['labourCost'] }} -->
+                            </td>
+                            <td mat-footer-cell *matFooterCellDef class="text-end">
+                              <div>
+                                <!-- <div class="row"> -->
+                                <!-- <div
+                                  class="col-12"
+                                  style="
+                                    display: flex;
+                                    justify-content: space-between;
+                                    padding: 10px;
+                                  "
+                                  > -->
+                                <!-- <div class="text fw-bold">Sub Total :</div> -->
+                                <!-- <div class="text">
+                                  {{
+                                    getTotalLabourPartValue(
+                                      element.labourDetails,
+                                      'labourCost'
+                                    ).toFixed(2)
+                                  }}
+                                </div> -->
+                                <!-- </div> -->
+
+                                <div class="col-12 labour-tax remove-border">
+                                  <!-- <div class="text fw-bold">Tax % :</div> -->
+                                  <!-- <span
+                                    *ngIf="
+                                      !element || !element.isEdited;
+                                      else editMode
+                                    ">
+                                    <span class="file-icon cursor-pointer">
+                                      <i
+                                        [class.disabled]="action === 'view'"
+                                        [attr.aria-readonly]="
+                                          action === 'view' ? true : null
+                                        "
+                                        class="ri-edit-fill blue-icon"
+                                        (click)="
+                                          action !== 'view' && taxEdit(element)
+                                        "></i>
+                                    </span>
+                                    <mat-label
+                                      >{{ element.labourCostTaxValue ?? 0 }}
+                                      %
+                                    </mat-label>
+                                  </span> -->
+                                  <ng-template #editMode>
+                                    <span class="file-icon cursor-pointer">
+                                      <i class="ri-check-fill green-icon" (click)="
+                                          getTotalLabourTaxValue(
+                                            element.labourDetails,
+                                            'labourCost',
+                                            element
+                                          )
+                                        "></i>
+                                    </span>
+                                    <div class="tagus-form-group without-icon input-control">
+                                      <!-- <mat-form-field
+                                        appearance="fill"
+                                        class="small-width"> -->
+                                      <!-- <mat-form-field
+                                        appearance="fill"
+                                        class="small-width"> -->
+                                      <input matInput #labourCostTax type="number" value="{{
+                                            element.labourCostTaxValue
+                                          }}" min="0" />
+                                      <span matSuffix> % </span>
+                                      <!-- </mat-form-field> -->
+                                      <!-- <input                                      
+                                        matInput
+                                        #labourCostTax
+                                        type="number"
+                                        value="{{ element.labourCostTaxValue }}"
+                                        min="0" /> -->
+                                      <!-- </mat-form-field> -->
+                                    </div>
+                                    <!-- <div
+                                      contenteditable="true"
+                                      class="editable-content"
+                                      #labourCostTax
+                                      [(innerHTML)]="
+                                        element.labourCostTaxValue
+                                      "></div> -->
+                                  </ng-template>
+                                </div>
+                                <!-- <div
+                                  class="col-12"
+                                  style="
+                                    display: flex;
+                                    justify-content: space-between;
+                                    padding: 10px;
+                                  "> -->
+                                <!-- <div class="text fw-bold">Total</div> -->
+                                <span style="font-weight: bolder"> {{ element['labour'] ? element['labour']?.toFixed(2) : 0}}</span>
+                                <!-- <span> {{ getTotalLabourCost(element['labour'])}}</span> -->
+                              </div>
+                              <!-- </div> -->
+                              <!-- </div> -->
+                            </td>
+                          </ng-container>
+
+                          <!-- Estimation time -->
+                          <ng-container matColumnDef="estimationTime">
+                            <th mat-header-cell *matHeaderCellDef class="w-13">Time (hr)</th>
+                            <!-- <th mat-header-cell *matHeaderCellDef class="w-13">Time</th> -->
+                            <td mat-cell *matCellDef="let item">
+                              <div class="remove-border">
+                                <span *ngIf="!item.isEdited; else editMode">
+                                  {{ item['estimationTime'] }}
+                                </span>
+                                <ng-template #editMode>
+                                  <div class="tagus-form-group without-icon input-control">
+                                    <!-- <mat-form-field
+                                      appearance="fill"
+                                      class="small-width"> -->
+                                    <input matInput #estimationTime type="number" value="{{ item.estimationTime }}"
+                                      min="0" />
+                                    <!-- <span matSuffix> hr </span> -->
+                                    <!-- </mat-form-field> -->
+                                  </div>
+                                  <!-- <div
+                                    contenteditable="true"
+                                    class="editable-content"
+                                    #estimationTime
+                                    [(innerHTML)]="item.estimationTime"></div> -->
+                                </ng-template>
+                              </div>
+                              <!-- {{ element['estimationTime'] }} hr -->
+                            </td>
+                            <td mat-footer-cell *matFooterCellDef></td>
+                          </ng-container>
+
+                          <!-- (click)="
+                            action !== 'view' &&
+                              actionLabour(
+                                item,
+                                'edit',
+                                element,
+                                'labourDetails'
+                              )
+                          "  -->
+                          <ng-container matColumnDef="action">
+                            <th mat-header-cell *matHeaderCellDef>Action</th>
+                            <td mat-cell *matCellDef="let item" class="text-start">
+                              <span [class.disabled]="action === 'view'" [attr.aria-readonly]="
+                                  action === 'view' ? true : null
+                                " (click)="openEditPartLabourFormDialog(item,'200ms', '100ms',element,'labour')"
+                                class="file-icon cursor-pointer" *ngIf="!item.isEdited">
+                                <i class="ri-edit-fill blue-icon"></i>
+                              </span>
+                              <span (click)="
+                                  actionLabour(
+                                    item,
+                                    'save',
+                                    element,
+                                    'labourDetails'
+                                  )
+                                " class="file-icon cursor-pointer" *ngIf="item.isEdited">
+                                <i class="ri-check-fill green-icon"></i>
+                              </span>
+                              <span class="file-icon cursor-pointer" [class.disabled]="action === 'view'"
+                                [attr.aria-readonly]="
+                                  action === 'view' ? true : null
+                                " (click)="
+                                  action !== 'view' &&
+                                    actionLabour(
+                                      item,
+                                      'delete',
+                                      element,
+                                      'labourDetails'
+                                    )
+                                ">
+                                <i class="ri-delete-bin-5-line red-icon"></i>
+                              </span>
+                            </td>
+                            <td mat-footer-cell *matFooterCellDef></td>
+                          </ng-container>
+
+                          <tr mat-header-row *matHeaderRowDef="columnsToLabourDisplay"></tr>
+                          <tr mat-row *matRowDef="
+                              let row;
+                              columns: columnsToLabourDisplay
+                            "></tr>
+                          <tr mat-footer-row *matFooterRowDef="
+                              columnsToLabourDisplay;
+                              sticky: true
+                            "></tr>
+                        </table>
+                      </div>
+                    </mat-card-content>
+                  </mat-card>
+                </div>
+                <div class="col-12 bg-success">
+                  <mat-card class="m-25 tagus-card mrl-10">
+                    <mat-card-content>
+                      <div class="best-selling-products-table table-responsive">
+                        <div class="expanded-row-over">
+                          <h6 class="mb-0">Part details</h6>
+                          <button [class.disabled]="action === 'view'" [attr.aria-readonly]="
+                              action === 'view' ? true : null
+                            " type="button" class="gray" style="padding: 9px 15px 11px 20px !important;" (click)="
+                              action !== 'view' &&
+                                addSubDataModel(element, 'partMaterialMaster')
+                            ">
+                            Add Part
+                          </button>
+                        </div>
+                        <table *ngIf="
+                            element &&
+                            element.partDetails &&
+                            element.partDetails.length
+                          " mat-table [dataSource]="element && element.partDetails" multiTemplateDataRows
+                          class="mat-elevation-z8">
+                          <!-- part number -->
+                          <ng-container matColumnDef="partName">
+                            <th mat-header-cell *matHeaderCellDef>Part Name</th>
+                            <td mat-cell *matCellDef="let item">
+                              {{ item['partName'] }}
+                            </td>
+                            <td mat-footer-cell *matFooterCellDef class="fw-bold">Part Total</td>
+                          </ng-container>
+
+                          <ng-container matColumnDef="description">
+                            <th mat-header-cell *matHeaderCellDef class="w-25">
+                              Description
+                            </th>
+                            <td [matTooltip]="item.description" mat-cell *matCellDef="let item">
+                              <div class="remove-border">
+                                <span *ngIf="!item.isEdited; else editMode">
+                                  {{ truncateTitle(item['description']) }}
+                                </span>
+                                <ng-template #editMode>
+                                  <div class="tagus-form-group without-icon input-control">
+                                    <input matInput #description type="text" value="{{ item.description }}" />
+                                  </div>
+                                </ng-template>
+                              </div>
+                            </td>
+                            <td mat-footer-cell *matFooterCellDef></td>
+                          </ng-container>
+
+                          <!-- rate -->
+                          <ng-container matColumnDef="rate">
+                            <!-- <th mat-header-cell *matHeaderCellDef>Rate</th> -->
+                            <th mat-header-cell *matHeaderCellDef>Cost</th>
+                            <td mat-cell *matCellDef="let item" class="w-11">
+                              <div class="remove-border">
+                                <span *ngIf="!item.isEdited; else editMode">
+                                  {{ item['rate']?.toFixed(2) }}
+                                </span>
+                                <ng-template #editMode>
+                                  <!-- <div
+                                  contenteditable="true"
+                                  class="editable-content"
+                                  #rate
+                                  [(innerHTML)]="item.rate"></div> -->
+                                  <div class="tagus-form-group without-icon input-control">
+                                    <!-- <mat-form-field
+                                      appearance="fill"
+                                      class="small-width"> -->
+                                    <input matInput #rate type="number" [(ngModel)]="item.rate"
+                                      value="{{ item.rate?.toFixed(2) }}" />
+                                    <!-- </mat-form-field> -->
+                                  </div>
+                                </ng-template>
+                                <!-- {{ element['rate'] ?? 0 }} -->
+                              </div>
+                            </td>
+                            <td mat-footer-cell *matFooterCellDef style="font-weight: bolder">
+                              {{ totalPartRate?.toFixed(2) ?? 0 }}
+                            </td>
+                          </ng-container>
+
+                          <!-- Quantity -->
+                          <ng-container matColumnDef="quantity">
+                            <th mat-header-cell *matHeaderCellDef>Qty</th>
+                            <td mat-cell *matCellDef="let item" class="w-11">
+                              <div class="remove-border">
+                                <!-- {{ element['quantity'] ?? 1 }} -->
+                                <span *ngIf="!item.isEdited; else editMode">
+                                  {{ item['quantity']?.toFixed(2) }}
+                                </span>
+                                <ng-template #editMode>
+                                  <div class="tagus-form-group without-icon input-control">
+                                    <!-- <mat-form-field
+                                      appearance="fill"
+                                      class="small-width"> -->
+                                    <input matInput #quantity type="number" value="{{ item.quantity?.toFixed(2) }}" />
+                                    <!-- </mat-form-field> -->
+                                  </div>
+                                  <!-- <div
+                                  contenteditable="true"
+                                  class="editable-content"
+                                  #quantity
+                                  [(innerHTML)]="item.quantity"></div> -->
+                                </ng-template>
+                              </div>
+                            </td>
+                            <td mat-footer-cell *matFooterCellDef></td>
+                          </ng-container>
+
+                          <!-- Tax % -->
+                          <ng-container matColumnDef="taxPer">
+                            <th mat-header-cell *matHeaderCellDef class="w-11">Tax %</th>
+                            <td mat-cell *matCellDef="let item">
+                              <div class="remove-border">
+                                <span *ngIf="!item.isEdited; else editMode">
+                                  <!-- {{ item['taxPer']?.toFixed(2) }} -->
+                                  {{ getTaxPer(item) }}
+                                </span>
+                                <ng-template #editMode>
+                                  <div class="tagus-form-group without-icon input-control">
+                                    <!-- <mat-form-field
+                                      appearance="fill"
+                                      class="small-width"> -->
+                                    <input matInput #taxPer type="number" [(ngModel)]="item.taxPer"
+                                      value="{{ getTaxPer(item) }}" />
+                                    <!-- value="{{ item.taxPer?.toFixed(2) }}" /> -->
+                                    <!-- </mat-form-field> -->
+                                  </div>
+                                  <!-- <div
+                                    contenteditable="true"
+                                    class="editable-content"
+                                    #taxPer
+                                    [(innerHTML)]="item.taxPer"></div> -->
+                                </ng-template>
+                              </div>
+                              <!-- {{ element['taxPer'] ?? 0 }} -->
+                            </td>
+                            <td mat-footer-cell *matFooterCellDef></td>
+                          </ng-container>
+
+                          <!-- Tax Amount -->
+                          <ng-container matColumnDef="taxAmount" class="w-12">
+                            <th mat-header-cell *matHeaderCellDef>
+                              Tax Amt
+                            </th>
+                            <td mat-cell *matCellDef="let element" class="text-end">
+                              <!-- {{ (element['taxAmount']).toFixed(2) ?? 0 }} -->
+                              {{ calculateTaxForPart(element)?.toFixed(2) }}
+                            </td>
+                            <td mat-footer-cell *matFooterCellDef class="text-end" style="font-weight: bolder">
+                              <!-- {{ totalPartTaxAmt ? totalPartTaxAmt.toFixed(2) : 0 }} -->
+                              {{ getTotalValueByFlag(element.partDetails,'parts','taxAmt')?.toFixed(2) }}
+
+                            </td>
+
+                          </ng-container>
+
+                          <!-- cost -->
+                          <ng-container matColumnDef="cost">
+                            <th mat-header-cell *matHeaderCellDef class="w-13">Amount</th>
+                            <td mat-cell *matCellDef="let element" class="text-end">
+                              {{ (element['cost'])?.toFixed(2) ?? 0 }}
+                              <!-- {{ calculateTotalAmtForPart(element).toFixed(2) }} -->
+                            </td>
+                            <td mat-footer-cell *matFooterCellDef class="text-end" style="font-weight: bolder">
+                              {{ getTotalLabourPartValue(element.partDetails,'cost')?.toFixed(2) }}
+                              <!-- {{ getTotalValueByFlag('parts','totalAmount').toFixed(2) }} -->
+                            </td>
+                          </ng-container>
+
+                          <!-- Cost Column -->
+                          <ng-container matColumnDef="action">
+                            <th mat-header-cell *matHeaderCellDef>Action</th>
+                            <td mat-cell *matCellDef="let item" class="text-start">
+                              <!-- (click)="
+                                action !== 'view' &&
+                                  actionLabour(
+                                    item,
+                                    'edit',
+                                    element,
+                                    'partDetails'
+                                  )
+                              "  -->
+                              <span [class.disabled]="action === 'view'" [attr.aria-readonly]="
+                                  action === 'view' ? true : null" class="file-icon cursor-pointer"
+                                (click)="openEditPartLabourFormDialog(item,'200ms', '100ms',element,'part')"
+                                *ngIf="!item.isEdited && item?.['type'] !== 'Issued'">
+                                <i class="ri-edit-fill blue-icon"></i>
+                              </span>
+                              <span class="file-icon cursor-pointer" (click)="
+                                  actionLabour(
+                                    item,
+                                    'save',
+                                    element,
+                                    'partDetails'
+                                  )
+                                " *ngIf="item.isEdited">
+                                <i class="ri-check-fill green-icon"></i>
+                              </span>
+                              <span class="file-icon cursor-pointer" [class.disabled]="action === 'view'"
+                                [attr.aria-readonly]="
+                                  action === 'view' ? true : null" (click)="
+                                  action !== 'view' &&
+                                    actionLabour(
+                                      item,
+                                      'delete',
+                                      element,
+                                      'partDetails'
+                                    )
+                                ">
+                                <i class="ri-delete-bin-5-line red-icon"></i>
+                              </span>
+                            </td>
+                            <td mat-footer-cell *matFooterCellDef></td>
+                          </ng-container>
+
+                          <tr mat-header-row *matHeaderRowDef="columnsToPartDisplay"></tr>
+                          <tr mat-row *matRowDef="
+                              let row;
+                              columns: columnsToPartDisplay
+                            "></tr>
+                          <tr mat-footer-row *matFooterRowDef="
+                              columnsToPartDisplay;
+                              sticky: true
+                            "></tr>
+                        </table>
+                      </div>
+                    </mat-card-content>
+                  </mat-card>
+                </div>
+              </div>
+            </div>
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="columnsToDisplay"></tr>
+        <tr mat-row *matRowDef="let element; columns: columnsToDisplay" class="example-element-row"
+          [class.example-expanded-row]="expandedElement === element" (click)="
+            expandedElement = expandedElement === element ? null : element
+          "></tr>
+        <tr mat-row *matRowDef="let row; columns: ['expandedDetail']" class="example-detail-row"></tr>
+        <tr mat-footer-row *matFooterRowDef="columnsToDisplay; sticky: true"></tr>
+      </table>
+    </div>
+  </mat-tab>
+
+  <!-- Tab - 2  Labour List -->
+  <mat-tab label="Labour List">
+    <table mat-table [dataSource]="dataSource.value" multiTemplateDataRows class="mat-elevation-z8"
+      *ngIf="dataSource.value && dataSource.value.length">
+      <ng-container matColumnDef="item">
+        <th mat-header-cell *matHeaderCellDef>Service Item</th>
+        <td mat-cell *matCellDef="let element">
+          <!-- {{ element.desc }} -->
+          {{ getValueFromId(element['desc'],"item") }}
+          <!-- <span [ngStyle]="getBadgeColor(element['itemType'])" class="badge rounded-pill">{{ element['itemType']
+            }}</span> -->
+          <!-- <span [ngClass]="getBadgeColor(element['itemType'])" class="badge rounded-pill">{{ element['desc']
+            }}</span> -->
+          <!-- <span class="mr-2"> {{ getValueFromId(element['desc'],"item") }} </span> -->
+        </td>
+        <td mat-footer-cell *matFooterCellDef></td>
+      </ng-container>
+
+      <ng-container matColumnDef="desc">
+        <th mat-header-cell *matHeaderCellDef>Description</th>
+        <td mat-cell *matCellDef="let element">
+          <div *ngIf="
+              element && element.labourDetails && element.labourDetails.length;
+              else elseBlock
+            ">
+            <div *ngFor="let labourDetail of element.labourDetails" [matTooltip]="labourDetail?.description">
+              <!-- {{ labourDetail.description }} -->
+              {{ truncateTitle(labourDetail?.description) }}
+            </div>
+          </div>
+        </td>
+        <td mat-footer-cell *matFooterCellDef></td>
+      </ng-container>
+
+      <ng-container matColumnDef="labour">
+        <th mat-header-cell *matHeaderCellDef>Labour</th>
+        <td *matCellDef="let element">
+          <div *ngIf="
+              element && element.labourDetails && element.labourDetails.length;
+              else elseBlock
+            ">
+            <div *ngFor="let labourDetail of element.labourDetails">
+              {{ labourDetail.jobName }}
+            </div>
+          </div>
+        </td>
+        <td mat-footer-cell *matFooterCellDef></td>
+      </ng-container>
+
+      <ng-container matColumnDef="time">
+        <th mat-header-cell *matHeaderCellDef>Time</th>
+        <td mat-cell *matCellDef="let element">
+          <div *ngIf="
+              element && element.labourDetails && element.labourDetails.length;
+              else elseBlock
+            ">
+            <div *ngFor="let labourDetail of element.labourDetails">
+              {{ labourDetail.estimationTime }} hr
+            </div>
+          </div>
+        </td>
+        <td mat-footer-cell *matFooterCellDef></td>
+        <!-- <td mat-footer-cell *matFooterCellDef>Total Cost</td> -->
+      </ng-container>
+
+      <ng-container matColumnDef="taxPer">
+        <th mat-header-cell *matHeaderCellDef>Tax %</th>
+        <td mat-cell *matCellDef="let element">
+          <div *ngIf="
+              element && element.labourDetails && element.labourDetails.length;
+              else elseBlock
+            ">
+            <div *ngFor="let labourDetail of element.labourDetails">
+              <!-- {{ partDetail.taxPer?.toFixed(2) }} % -->
+              {{ getTaxPer(labourDetail)}} %
+            </div>
+          </div>
+        </td>
+        <td mat-footer-cell *matFooterCellDef></td>
+      </ng-container>
+
+      <ng-container matColumnDef="taxAmt">
+        <th mat-header-cell *matHeaderCellDef>Tax Amount</th>
+        <td mat-cell *matCellDef="let element">
+          <div *ngIf="
+              element && element.labourDetails && element.labourDetails.length;
+              else elseBlock
+            ">
+            <div *ngFor="let labourDetail of element.labourDetails">
+              <!-- {{ labourDetail.taxAmount }} -->
+              {{ calculateTax(labourDetail)}}
+            </div>
+          </div>
+        </td>
+        <td mat-footer-cell *matFooterCellDef>Total Cost</td>
+      </ng-container>
+
+      <ng-container matColumnDef="cost">
+        <th mat-header-cell *matHeaderCellDef>Cost</th>
+        <td *matCellDef="let element">
+          <div *ngIf="
+              element && element.labourDetails && element.labourDetails.length;
+              else elseBlock
+            ">
+            <div *ngFor="let labourDetail of element.labourDetails">
+              {{ labourDetail.labourCost }}
+            </div>
+          </div>
+        </td>
+        <td mat-footer-cell *matFooterCellDef>
+
+        </td>
+      </ng-container>
+      <!-- <ng-container matColumnDef="labourCost">
+        <th mat-header-cell *matHeaderCellDef>Amount</th>
+        <td *matCellDef="let element">
+          {{ calculateTotalAmt(element)?.toFixed(2)}}
+        </td>
+        <td mat-footer-cell *matFooterCellDef>
+        </td>
+      </ng-container> -->
+      <ng-container matColumnDef="labourCost">
+        <th mat-header-cell *matHeaderCellDef class="w-13">Amount</th>
+        <td mat-cell *matCellDef="let element" class="text-end">
+          <div *ngIf="
+          element && element.labourDetails && element.labourDetails.length;
+          else elseBlock
+        ">
+            <div *ngFor="let labourDetail of element.labourDetails">
+              <!-- {{ labourDetail.labourCost }} -->
+              {{ calculateTotalAmtForLabour(labourDetail,"labour")}}
+            </div>
+          </div>
+          <!-- {{ calculateTotalAmt(item)?.toFixed(2)}} -->
+          <!-- <div class="remove-border">
+            <span *ngIf="!item.isEdited; else editMode" class="text-end">
+              {{ item['labourCost'] }}
+            </span>
+            <ng-template #editMode>
+              <div class="tagus-form-group without-icon input-control">
+                <input matInput #labourCost type="number" value="{{ item.labourCost }}" min="0" />
+              </div>
+            </ng-template>
+          </div> -->
+          <!-- (focus)="moveCursorToEnd($event)" -->
+          <!-- {{ element['labourCost'] }} -->
+        </td>
+        <td mat-footer-cell *matFooterCellDef class="text-end">{{ getTotalValue('labour')?.toFixed(2) }}</td>
+      </ng-container>
+      <!-- {{ getTotalValue('labour') }} -->
+
+      <!-- <ng-container matColumnDef="taxPer">
+        <th mat-header-cell *matHeaderCellDef>Tax %</th>
+        <td mat-cell *matCellDef="let element">
+          <div
+            *ngIf="
+              element && element.labourDetails && element.labourDetails.length;
+              else elseBlock
+            ">
+            <div *ngFor="let partDetail of element.labourDetails">
+              {{ partDetail.taxPer }} %
+            </div>
+          </div>
+        </td>
+        <td mat-footer-cell *matFooterCellDef></td>
+      </ng-container>
+
+      <ng-container matColumnDef="taxAmt">
+        <th mat-header-cell *matHeaderCellDef>Tax Amount</th>
+        <td mat-cell *matCellDef="let element">
+          <div
+            *ngIf="
+              element && element.labourDetails && element.labourDetails.length;
+              else elseBlock
+            ">
+            <div *ngFor="let labourDetails of element.labourDetails">
+              {{ labourDetails.taxAmount }}
+            </div>
+          </div>
+        </td>
+        <td mat-footer-cell *matFooterCellDef>Total Cost</td>
+      </ng-container> -->
+
+      <!-- Action -->
+      <ng-container matColumnDef="action">
+        <th mat-header-cell *matHeaderCellDef style="text-align: center;">Action</th>
+        <td *matCellDef="let element" style="text-align: center;">
+          <span class="file-icon cursor-pointer" [class.disabled]="action === 'view'"
+            [attr.aria-readonly]="action === 'view' ? true : null" (click)="action !== 'view' && removeItems(element)">
+            <i class="ri-delete-bin-5-line red-icon"></i>
+          </span>
+        </td>
+        <td mat-footer-cell *matFooterCellDef></td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="displayedLabourTabColumns"></tr>
+      <tr mat-row *matRowDef="let row; columns: displayedLabourTabColumns"></tr>
+      <tr mat-footer-row *matFooterRowDef="displayedLabourTabColumns; sticky: true"></tr>
+    </table>
+  </mat-tab>
+
+  <!-- Tab - 3  Part List -->
+  <mat-tab label="Parts List">
+    <!-- <table mat-table [dataSource]="dataSource.value" multiTemplateDataRows class="mat-elevation-z8"
+      *ngIf="dataSource.value && dataSource.value.length">
+      <ng-container matColumnDef="item">
+        <th mat-header-cell *matHeaderCellDef>Service Item</th>
+        <td mat-cell *matCellDef="let element">
+          {{ element.desc ?? 'itemType' }}
+          <span [ngClass]="getBadgeColor(element['itemType'])" class="badge rounded-pill">{{ element['desc']
+            }}</span>
+        </td>
+        <td mat-footer-cell *matFooterCellDef></td>
+      </ng-container>
+
+
+      <ng-container matColumnDef="part">
+        <th mat-header-cell *matHeaderCellDef>Part Name</th>
+        <td mat-cell *matCellDef="let element">
+          <div *ngIf="
+              element && element.partDetails && element.partDetails.length;
+              else elseBlock
+            ">
+            <div *ngFor="let partDetail of element.partDetails">
+              {{ partDetail.partName }}
+            </div>
+          </div>
+        </td>
+        <td mat-footer-cell *matFooterCellDef></td>
+      </ng-container>
+
+      <ng-container matColumnDef="rate">
+        <th mat-header-cell *matHeaderCellDef>Cost</th>
+        <td mat-cell *matCellDef="let element">
+          <div *ngIf="
+              element && element.partDetails && element.partDetails.length;
+              else elseBlock
+            ">
+            <div *ngFor="let partDetail of element.partDetails">
+              {{ partDetail.rate }}
+            </div>
+          </div>
+        </td>
+        <td mat-footer-cell *matFooterCellDef></td>
+      </ng-container>
+
+      <ng-container matColumnDef="qty">
+        <th mat-header-cell *matHeaderCellDef>Quantity</th>
+        <td mat-cell *matCellDef="let element">
+          <div *ngIf="
+              element && element.partDetails && element.partDetails.length;
+              else elseBlock
+            ">
+            <div *ngFor="let partDetail of element.partDetails">
+              {{ partDetail.quantity }}
+            </div>
+          </div>
+        </td>
+        <td mat-footer-cell *matFooterCellDef></td>
+      </ng-container>
+
+      <ng-container matColumnDef="taxPer">
+        <th mat-header-cell *matHeaderCellDef>Tax %</th>
+        <td mat-cell *matCellDef="let element">
+          <div *ngIf="
+              element && element.partDetails && element.partDetails.length;
+              else elseBlock
+            ">
+            <div *ngFor="let partDetail of element.partDetails">
+              {{ getTaxPer(partDetail) }} %
+            </div>
+          </div>
+        </td>
+        <td mat-footer-cell *matFooterCellDef></td>
+      </ng-container>
+
+      <ng-container matColumnDef="taxAmt">
+        <th mat-header-cell *matHeaderCellDef>Tax Amount</th>
+        <td mat-cell *matCellDef="let element">
+          <div *ngIf="
+              element && element.partDetails && element.partDetails.length;
+              else elseBlock
+            ">
+            <div *ngFor="let partDetail of element.partDetails">
+              {{ partDetail.taxAmount }}
+            </div>
+          </div>
+        </td>
+        <td mat-footer-cell *matFooterCellDef>Total Cost</td>
+      </ng-container>
+
+      <ng-container matColumnDef="cost">
+        <th mat-header-cell *matHeaderCellDef>Cost</th>
+        <td mat-cell *matCellDef="let element">
+          <div *ngIf="
+              element && element.partDetails && element.partDetails.length;
+              else elseBlock
+            ">
+            <div *ngFor="let partDetail of element.partDetails">
+              {{ partDetail.cost }}
+            </div>
+          </div>
+        </td>
+        <td mat-footer-cell *matFooterCellDef>
+          {{ getTotalValue('parts') }}
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="action">
+        <th mat-header-cell *matHeaderCellDef style="text-align: center;">Action</th>
+        <td mat-footer-cell *matFooterCellDef></td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="displayedPartTabColumns"></tr>
+      <tr mat-row *matRowDef="let row; columns: displayedPartTabColumns"></tr>
+      <tr mat-footer-row *matFooterRowDef="displayedPartTabColumns; sticky: true"></tr>
+    </table> -->
+
+    <table mat-table [dataSource]="dataSource.value" class="mat-elevation-z8">
+
+      <ng-container matColumnDef="item">
+        <th mat-header-cell *matHeaderCellDef>Item</th>
+        <td mat-cell *matCellDef="let element">
+          <!-- {{ element.itemType }} -->
+          {{ getValueFromId(element['desc'],"item") }}
+        </td>
+        <td mat-footer-cell *matFooterCellDef></td>
+      </ng-container>
+
+      <ng-container matColumnDef="part">
+        <th mat-header-cell *matHeaderCellDef>Part Name</th>
+        <td mat-cell *matCellDef="let element">
+          <div *ngFor="let p of element.partDetails">{{ p.partName }}</div>
+        </td>
+        <td mat-footer-cell *matFooterCellDef></td>
+      </ng-container>
+
+      <ng-container matColumnDef="rate">
+        <th mat-header-cell *matHeaderCellDef>Cost</th>
+        <td mat-cell *matCellDef="let element">
+          <div *ngIf="
+              element && element.partDetails && element.partDetails.length;
+              else elseBlock
+            ">
+            <div *ngFor="let partDetail of element.partDetails">
+              {{ partDetail.rate }}
+            </div>
+          </div>
+        </td>
+        <td mat-footer-cell *matFooterCellDef></td>
+      </ng-container>
+
+      <ng-container matColumnDef="qty">
+        <th mat-header-cell *matHeaderCellDef>Qty</th>
+        <td mat-cell *matCellDef="let element">
+          <div *ngIf="
+              element && element.partDetails && element.partDetails.length;
+              else elseBlock
+            ">
+            <div *ngFor="let partDetail of element.partDetails">
+              {{ partDetail.quantity }}
+            </div>
+          </div>
+        </td>
+        <td mat-footer-cell *matFooterCellDef></td>
+      </ng-container>
+
+      <ng-container matColumnDef="taxPer">
+        <th mat-header-cell *matHeaderCellDef>Tax %</th>
+        <td mat-cell *matCellDef="let element">
+          <div *ngIf="
+              element && element.partDetails && element.partDetails.length;
+              else elseBlock
+            ">
+            <div *ngFor="let partDetail of element.partDetails">
+              {{ getTaxPer(partDetail) }} %
+            </div>
+          </div>
+        </td>
+        <td mat-footer-cell *matFooterCellDef></td>
+      </ng-container>
+
+      <ng-container matColumnDef="taxAmt">
+        <th mat-header-cell *matHeaderCellDef>Tax Amount</th>
+        <td mat-cell *matCellDef="let element">
+          <div *ngIf="
+              element && element.partDetails && element.partDetails.length;
+              else elseBlock
+            ">
+            <div *ngFor="let partDetail of element.partDetails">
+              {{ partDetail?.taxAmount?.toFixed(2) }}
+            </div>
+          </div>
+        </td>
+        <td mat-footer-cell *matFooterCellDef>Total Cost</td>
+      </ng-container>
+
+      <ng-container matColumnDef="cost">
+        <th mat-header-cell *matHeaderCellDef>Amount</th>
+        <td mat-cell *matCellDef="let element">
+          <div *ngIf="
+              element && element.partDetails && element.partDetails.length;
+              else elseBlock
+            ">
+            <div *ngFor="let partDetail of element.partDetails">
+              {{ partDetail?.cost?.toFixed(2) }}
+            </div>
+          </div>
+        </td>
+        <!-- <td mat-footer-cell *matFooterCellDef> {{ totalPartRate?.toFixed(2) ?? 0 }}</td> -->
+        <td mat-footer-cell *matFooterCellDef>
+          <!-- {{ totalPartRate?.toFixed(2) ?? 0 }} -->
+          {{ getTotalValue('parts')?.toFixed(2) }}
+        </td>
+
+      </ng-container>
+      <!-- <ng-container matColumnDef="partCost">
+        <th mat-header-cell *matHeaderCellDef class="w-13">Amount</th>
+        <td mat-cell *matCellDef="let element" class="text-end">
+          <div *ngIf="
+          element && element.partDetails && element.partDetails.length;
+          else elseBlock
+        ">
+            <div *ngFor="let partDetail of element.partDetails">
+              {{ partDetail?.cost}}
+            </div>
+          </div>
+        </td>
+        <td mat-footer-cell *matFooterCellDef class="text-end"></td>
+      </ng-container> -->
+      <ng-container matColumnDef="action">
+        <th mat-header-cell *matHeaderCellDef style="text-align: center;">Action</th>
+        <!-- <td mat-footer-cell *matFooterCellDef>aaaaa</td> -->
+        <!-- <td mat-footer-cell *matFooterCellDef>
+          {{ totalPartRate?.toFixed(2) ?? 0 }}
+        </td> -->
+        <!-- <td mat-footer-cell *matFooterCellDef>aaaaa</td> -->
+      </ng-container>
+
+      <!-- <tr mat-header-row *matHeaderRowDef="['item', 'part', 'rate' , 'qty','taxPer', 'taxAmt', 'cost']"></tr>
+      <tr mat-row *matRowDef="let row; columns: ['item', 'part', 'rate', 'qty','taxPer', 'taxAmt', 'cost']"></tr> -->
+      <tr mat-header-row *matHeaderRowDef="['item', 'part', 'rate' , 'qty','taxPer', 'taxAmt', 'cost']"></tr>
+      <tr mat-row *matRowDef="let row; columns: ['item', 'part', 'rate', 'qty','taxPer', 'taxAmt', 'cost']">
+      </tr>
+      <tr mat-footer-row *matFooterRowDef="['item', 'part', 'rate', 'qty','taxPer', 'taxAmt', 'cost']"></tr>
+      <!-- <tr mat-footer-row *matFooterRowDef="[ 'cost', 'action']"></tr> -->
+
+    </table>
+    <!-- displayedPartTabColumns -->,
+
+  </mat-tab>
+</mat-tab-group>
+
+<!-- <td *matCellDef="let element" style="text-align: center;">
+  <span class="file-icon cursor-pointer" [class.disabled]="action === 'view'"
+    [attr.aria-readonly]="action === 'view' ? true : null" (click)="action !== 'view' && removeItems(element)">
+    <i class="ri-delete-bin-5-line red-icon"></i>
+  </span>
+</td> -->
+
+<ng-template #elseBlock>
+  <p>-</p>
+</ng-template>

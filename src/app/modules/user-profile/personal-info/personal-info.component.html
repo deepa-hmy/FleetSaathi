@@ -1,0 +1,46 @@
+<mat-card
+  class="mb-25 personal-info-card tagus-card"
+  style="height: 100%"
+  [class.component-dark-theme]="themeService.isDark()">
+  <mat-card-header class="border-bottom">
+    <h5 class="mb-0">Personal Information</h5>
+  </mat-card-header>
+  <mat-card-content>
+    <!-- <span class="d-block fw-semibold mb-5">About Me:</span>
+    <p>
+      {{ userData?.description }}
+    </p> -->
+    <ul class="list ps-0 mb-0">
+      <li>
+        <span class="fw-semibold d-inline-block">Full Name:</span>
+        <span class="gray-color">{{ userData?.fullName }}</span>
+      </li>
+      <li>
+        <span class="fw-semibold d-inline-block">Mobile:</span>
+        <span class="gray-color">{{ userData?.mobile }}</span>
+      </li>
+      <li>
+        <span class="fw-semibold d-inline-block">Email:</span>
+        <span class="gray-color">{{ userData?.email }}</span>
+      </li>
+      <li>
+        <span class="fw-semibold d-inline-block">Role:</span>
+        <span class="gray-color">{{ userData?.role }}</span>
+      </li>
+      <li>
+        <span class="fw-semibold d-inline-block">Gender:</span>
+        <span class="gray-color">{{ userData?.gender }}</span>
+      </li>
+      <li>
+        <span class="fw-semibold d-inline-block">D.O.B:</span>
+        <span class="gray-color">{{ userData?.dob?.toDate() | date }}</span>
+      </li>
+      <li>
+        <span class="fw-semibold d-inline-block">Password</span>
+        <span class="gray-color"
+          ><a (click)="resetPass()">Reset Password</a></span
+        >
+      </li>
+    </ul>
+  </mat-card-content>
+</mat-card>

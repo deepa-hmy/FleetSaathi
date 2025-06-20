@@ -1,0 +1,1470 @@
+<!doctype html>
+<html class="no-js" lang="">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="x-ua-compatible" content="ie=edge">
+        <title>vms-dev documentation</title>
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+
+        <link rel="icon" type="image/x-icon" href="../images/favicon.ico">
+	   <link rel="stylesheet" href="../styles/style.css">
+        <link rel="stylesheet" href="../styles/dark.css">
+    </head>
+    <body>
+
+        <div class="navbar navbar-default navbar-fixed-top d-block d-sm-none">
+            <a href="../" class="navbar-brand">vms-dev documentation</a>
+            <button type="button" class="btn btn-default btn-menu ion-ios-menu" id="btn-menu"></button>
+        </div>
+
+        <div class="xs-menu menu" id="mobile-menu">
+                <div id="book-search-input" role="search"><input type="text" placeholder="Type to search"></div>            <compodoc-menu></compodoc-menu>
+        </div>
+
+        <div class="container-fluid main">
+           <div class="row main">
+               <div class="hidden-xs menu">
+                   <compodoc-menu mode="normal"></compodoc-menu>
+               </div>
+               <!-- START CONTENT -->
+               <div class="content injectable">
+                   <div class="content-data">
+
+
+
+
+
+
+
+
+<ol class="breadcrumb">
+  <li class="breadcrumb-item">Injectables</li>
+  <li class="breadcrumb-item" >VehicleTypeMasterService</li>
+</ol>
+
+<ul class="nav nav-tabs" role="tablist">
+        <li class="nav-item">
+            <a href="#info" 
+                class="nav-link"
+                class="nav-link active"
+                role="tab" id="info-tab" data-bs-toggle="tab" data-link="info">Info</a>
+        </li>
+        <li class="nav-item">
+            <a href="#source" 
+                class="nav-link"
+                
+                role="tab" id="source-tab" data-bs-toggle="tab" data-link="source">Source</a>
+        </li>
+</ul>
+
+<div class="tab-content">
+    <div class="tab-pane fade active in" id="info">
+        <p class="comment">
+            <h3>File</h3>
+        </p>
+        <p class="comment">
+            <code>src/app/vehicle-type-master/vehicle-type-master.service.ts</code>
+        </p>
+
+
+
+
+
+            <section data-compodoc="block-index">
+    <h3 id="index">Index</h3>
+    <table class="table table-sm table-bordered index-table">
+        <tbody>
+                <tr>
+                    <td class="col-md-4">
+                        <h6><b>Properties</b></h6>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <ul class="index-list">
+                            <li>
+                                <a href="#axleConfigurations$" >axleConfigurations$</a>
+                            </li>
+                            <li>
+                                <a href="#bodyTypes$" >bodyTypes$</a>
+                            </li>
+                            <li>
+                                <a href="#emissionStandards$" >emissionStandards$</a>
+                            </li>
+                            <li>
+                                <a href="#engineTypes$" >engineTypes$</a>
+                            </li>
+                            <li>
+                                <a href="#fuelTypes$" >fuelTypes$</a>
+                            </li>
+                            <li>
+                                <a href="#transmissionTypes$" >transmissionTypes$</a>
+                            </li>
+                            <li>
+                                <a href="#vehicleCategories$" >vehicleCategories$</a>
+                            </li>
+                            <li>
+                                <a href="#vehicleTypeMaster$" >vehicleTypeMaster$</a>
+                            </li>
+                        </ul>
+                    </td>
+                </tr>
+
+                <tr>
+                    <td class="col-md-4">
+                        <h6><b>Methods</b></h6>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <ul class="index-list">
+                            <li>
+                                <a href="#createVehicleTypeMaster" >createVehicleTypeMaster</a>
+                            </li>
+                            <li>
+                                <a href="#deleteVehicleTypeMaster" >deleteVehicleTypeMaster</a>
+                            </li>
+                            <li>
+                                <a href="#getAllVehicleTypeMaster" >getAllVehicleTypeMaster</a>
+                            </li>
+                            <li>
+                                <a href="#getAxleConfigurations" >getAxleConfigurations</a>
+                            </li>
+                            <li>
+                                <a href="#getBodyTypes" >getBodyTypes</a>
+                            </li>
+                            <li>
+                                <a href="#getEmissionStandards" >getEmissionStandards</a>
+                            </li>
+                            <li>
+                                <a href="#getEngineTypes" >getEngineTypes</a>
+                            </li>
+                            <li>
+                                <a href="#getFuelTypes" >getFuelTypes</a>
+                            </li>
+                            <li>
+                                <a href="#getTransmissionTypes" >getTransmissionTypes</a>
+                            </li>
+                            <li>
+                                <a href="#getVehicleCategories" >getVehicleCategories</a>
+                            </li>
+                            <li>
+                                <a href="#getVehicleTypeMaster" >getVehicleTypeMaster</a>
+                            </li>
+                            <li>
+                                <a href="#updateVehicleTypeMaster" >updateVehicleTypeMaster</a>
+                            </li>
+                        </ul>
+                    </td>
+                </tr>
+
+
+
+
+
+        </tbody>
+    </table>
+</section>
+
+            <section data-compodoc="block-constructor">
+    <h3 id="constructor">Constructor</h3>
+        <table class="table table-sm table-bordered">
+            <tbody>
+                <tr>
+                    <td class="col-md-4">
+<code>constructor(backendService: <a href="../injectables/BackendService.html" target="_self">BackendService</a>, toasterService: <a href="../injectables/ToasterService.html" target="_self">ToasterService</a>)</code>
+                    </td>
+                </tr>
+                        <tr>
+                            <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="20" class="link-to-prism">src/app/vehicle-type-master/vehicle-type-master.service.ts:20</a></div>
+                            </td>
+                        </tr>
+
+                <tr>
+                    <td class="col-md-4">
+                            <div>
+                                    <b>Parameters :</b>
+                                    <table class="params">
+                                        <thead>
+                                            <tr>
+                                                <td>Name</td>
+                                                    <td>Type</td>
+                                                <td>Optional</td>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                                <tr>
+                                                        <td>backendService</td>
+                                                  
+                                                        <td>
+                                                                        <code><a href="../injectables/BackendService.html" target="_self" >BackendService</a></code>
+                                                        </td>
+                                                  
+                                                    <td>
+                                                            No
+                                                    </td>
+                                                    
+                                                </tr>
+                                                <tr>
+                                                        <td>toasterService</td>
+                                                  
+                                                        <td>
+                                                                        <code><a href="../injectables/ToasterService.html" target="_self" >ToasterService</a></code>
+                                                        </td>
+                                                  
+                                                    <td>
+                                                            No
+                                                    </td>
+                                                    
+                                                </tr>
+                                        </tbody>
+                                    </table>
+                            </div>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+</section>
+
+            <section data-compodoc="block-methods">
+    
+    <h3 id="methods">
+        Methods
+    </h3>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="createVehicleTypeMaster"></a>
+                    <span class="name">
+                        <span ><b>createVehicleTypeMaster</b></span>
+                        <a href="#createVehicleTypeMaster"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>createVehicleTypeMaster(formData: <a href="../interfaces/VehicleTypeMaster.html" target="_self">VehicleTypeMaster</a>)</code>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-line">Defined in <a href="" data-line="133"
+                            class="link-to-prism">src/app/vehicle-type-master/vehicle-type-master.service.ts:133</a></div>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-description"><p>Creates a new vehicle type master</p>
+</div>
+
+                    <div class="io-description">
+                        <b>Parameters :</b>
+                        
+                        <table class="params">
+                            <thead>
+                                <tr>
+                                    <td>Name</td>
+                                    <td>Type</td>
+                                    <td>Optional</td>
+                                    <td>Description</td>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>formData</td>
+                                    <td>
+                                                <code><a href="../interfaces/VehicleTypeMaster.html" target="_self" >VehicleTypeMaster</a></code>
+                                    </td>
+
+                                    <td>
+                                        No
+                                    </td>
+
+
+                                    <td>
+                                        <ul>
+<li>The data to be added</li>
+</ul>
+
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div>
+                    </div>
+                    <div class="io-description">
+                        <b>Returns : </b>        <code><a href="https://www.typescriptlang.org/docs/handbook/basic-types.html" target="_blank" >any</a></code>
+
+                    </div>
+                    <div class="io-description">
+                        <p>boolean - true if successful, false if failed</p>
+
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="deleteVehicleTypeMaster"></a>
+                    <span class="name">
+                        <span ><b>deleteVehicleTypeMaster</b></span>
+                        <a href="#deleteVehicleTypeMaster"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>deleteVehicleTypeMaster(id: <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank">string</a>)</code>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-line">Defined in <a href="" data-line="205"
+                            class="link-to-prism">src/app/vehicle-type-master/vehicle-type-master.service.ts:205</a></div>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-description"><p>Deletes a vehicle type master</p>
+</div>
+
+                    <div class="io-description">
+                        <b>Parameters :</b>
+                        
+                        <table class="params">
+                            <thead>
+                                <tr>
+                                    <td>Name</td>
+                                    <td>Type</td>
+                                    <td>Optional</td>
+                                    <td>Description</td>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>id</td>
+                                    <td>
+                                                <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank" >string</a></code>
+                                    </td>
+
+                                    <td>
+                                        No
+                                    </td>
+
+
+                                    <td>
+                                        <ul>
+<li>The id of the document</li>
+</ul>
+
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div>
+                    </div>
+                    <div class="io-description">
+                        <b>Returns : </b>        <code><a href="https://www.typescriptlang.org/docs/handbook/basic-types.html" target="_blank" >any</a></code>
+
+                    </div>
+                    <div class="io-description">
+                        <p>boolean - true if successful, false if failed</p>
+
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="getAllVehicleTypeMaster"></a>
+                    <span class="name">
+                        <span ><b>getAllVehicleTypeMaster</b></span>
+                        <a href="#getAllVehicleTypeMaster"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>getAllVehicleTypeMaster()</code>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-line">Defined in <a href="" data-line="120"
+                            class="link-to-prism">src/app/vehicle-type-master/vehicle-type-master.service.ts:120</a></div>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-description"><p>Gets the data for vehicle type master</p>
+<div><pre class="line-numbers"><code class="language-html">getVehicleTypeMaster().subscribe((document) =&gt; {
+console.log(&#39;getVehicleTypeMaster&#39;, document);
+});</code></pre></div></div>
+
+                    <div>
+                        <b>Example :</b>
+                        <div>
+                            <pre class="line-numbers"><code class="language-html">getVehicleTypeMaster().subscribe((document) =&amp;gt; {
+console.log(&amp;#39;getVehicleTypeMaster&amp;#39;, document);
+});</code></pre>
+                        </div>
+                    </div>
+                    <div class="io-description">
+                        <b>Returns : </b>    <code>Observable&lt;{}&gt;</code>
+
+                    </div>
+                    <div class="io-description">
+                        <p>Observable of documents</p>
+
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="getAxleConfigurations"></a>
+                    <span class="name">
+                        <span ><b>getAxleConfigurations</b></span>
+                        <a href="#getAxleConfigurations"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>getAxleConfigurations()</code>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-line">Defined in <a href="" data-line="105"
+                            class="link-to-prism">src/app/vehicle-type-master/vehicle-type-master.service.ts:105</a></div>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-description"><p>Gets the data for axle configurations dropdown</p>
+</div>
+
+                    <div>
+                    </div>
+                    <div class="io-description">
+                        <b>Returns : </b>        <code><a href="https://www.typescriptlang.org/docs/handbook/basic-types.html" target="_blank" >void</a></code>
+
+                    </div>
+                    <div class="io-description">
+                        <p>Observable of documents</p>
+
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="getBodyTypes"></a>
+                    <span class="name">
+                        <span ><b>getBodyTypes</b></span>
+                        <a href="#getBodyTypes"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>getBodyTypes()</code>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-line">Defined in <a href="" data-line="53"
+                            class="link-to-prism">src/app/vehicle-type-master/vehicle-type-master.service.ts:53</a></div>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-description"><p>Gets the data for body types dropdown</p>
+</div>
+
+                    <div>
+                    </div>
+                    <div class="io-description">
+                        <b>Returns : </b>        <code><a href="https://www.typescriptlang.org/docs/handbook/basic-types.html" target="_blank" >void</a></code>
+
+                    </div>
+                    <div class="io-description">
+                        <p>Observable of documents</p>
+
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="getEmissionStandards"></a>
+                    <span class="name">
+                        <span ><b>getEmissionStandards</b></span>
+                        <a href="#getEmissionStandards"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>getEmissionStandards()</code>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-line">Defined in <a href="" data-line="94"
+                            class="link-to-prism">src/app/vehicle-type-master/vehicle-type-master.service.ts:94</a></div>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-description"><p>Gets the data for emission standards dropdown</p>
+</div>
+
+                    <div>
+                    </div>
+                    <div class="io-description">
+                        <b>Returns : </b>        <code><a href="https://www.typescriptlang.org/docs/handbook/basic-types.html" target="_blank" >void</a></code>
+
+                    </div>
+                    <div class="io-description">
+                        <p>Observable of documents</p>
+
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="getEngineTypes"></a>
+                    <span class="name">
+                        <span ><b>getEngineTypes</b></span>
+                        <a href="#getEngineTypes"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>getEngineTypes()</code>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-line">Defined in <a href="" data-line="63"
+                            class="link-to-prism">src/app/vehicle-type-master/vehicle-type-master.service.ts:63</a></div>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-description"><p>Gets the data for engine types dropdown
+ @returns Observable of documents</p>
+</div>
+
+                    <div>
+                    </div>
+                    <div class="io-description">
+                        <b>Returns : </b>        <code><a href="https://www.typescriptlang.org/docs/handbook/basic-types.html" target="_blank" >void</a></code>
+
+                    </div>
+                    <div class="io-description">
+                        <p>Observable of documents</p>
+
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="getFuelTypes"></a>
+                    <span class="name">
+                        <span ><b>getFuelTypes</b></span>
+                        <a href="#getFuelTypes"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>getFuelTypes()</code>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-line">Defined in <a href="" data-line="73"
+                            class="link-to-prism">src/app/vehicle-type-master/vehicle-type-master.service.ts:73</a></div>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-description"><p>Gets the data for fuel types dropdown</p>
+</div>
+
+                    <div>
+                    </div>
+                    <div class="io-description">
+                        <b>Returns : </b>        <code><a href="https://www.typescriptlang.org/docs/handbook/basic-types.html" target="_blank" >void</a></code>
+
+                    </div>
+                    <div class="io-description">
+                        <p>Observable of documents</p>
+
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="getTransmissionTypes"></a>
+                    <span class="name">
+                        <span ><b>getTransmissionTypes</b></span>
+                        <a href="#getTransmissionTypes"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>getTransmissionTypes()</code>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-line">Defined in <a href="" data-line="83"
+                            class="link-to-prism">src/app/vehicle-type-master/vehicle-type-master.service.ts:83</a></div>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-description"><p>Gets the data for transmission types dropdown</p>
+</div>
+
+                    <div>
+                    </div>
+                    <div class="io-description">
+                        <b>Returns : </b>        <code><a href="https://www.typescriptlang.org/docs/handbook/basic-types.html" target="_blank" >void</a></code>
+
+                    </div>
+                    <div class="io-description">
+                        <p>Observable of documents</p>
+
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="getVehicleCategories"></a>
+                    <span class="name">
+                        <span ><b>getVehicleCategories</b></span>
+                        <a href="#getVehicleCategories"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>getVehicleCategories()</code>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-line">Defined in <a href="" data-line="42"
+                            class="link-to-prism">src/app/vehicle-type-master/vehicle-type-master.service.ts:42</a></div>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-description"><p>Gets the data for vehicle categories dropdown</p>
+</div>
+
+                    <div>
+                    </div>
+                    <div class="io-description">
+                        <b>Returns : </b>        <code><a href="https://www.typescriptlang.org/docs/handbook/basic-types.html" target="_blank" >void</a></code>
+
+                    </div>
+                    <div class="io-description">
+                        <p>Observable of documents</p>
+
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="getVehicleTypeMaster"></a>
+                    <span class="name">
+                        <span ><b>getVehicleTypeMaster</b></span>
+                        <a href="#getVehicleTypeMaster"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>getVehicleTypeMaster(id: <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank">string</a>)</code>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-line">Defined in <a href="" data-line="165"
+                            class="link-to-prism">src/app/vehicle-type-master/vehicle-type-master.service.ts:165</a></div>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-description"><p>Gets the data for a vehicle type master</p>
+<div><pre class="line-numbers"><code class="language-html">getVehicleTypeMaster(&#39;1234567890&#39;).subscribe((document) =&gt; {
+ console.log(&#39;getVehicleTypeMaster&#39;, document);
+});</code></pre></div></div>
+
+                    <div class="io-description">
+                        <b>Parameters :</b>
+                        
+                        <table class="params">
+                            <thead>
+                                <tr>
+                                    <td>Name</td>
+                                    <td>Type</td>
+                                    <td>Optional</td>
+                                    <td>Description</td>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>id</td>
+                                    <td>
+                                                <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank" >string</a></code>
+                                    </td>
+
+                                    <td>
+                                        No
+                                    </td>
+
+
+                                    <td>
+                                        <ul>
+<li>The id of the document</li>
+</ul>
+
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div>
+                        <b>Example :</b>
+                        <div>
+                            <pre class="line-numbers"><code class="language-html">getVehicleTypeMaster(&amp;#39;1234567890&amp;#39;).subscribe((document) =&amp;gt; {
+ console.log(&amp;#39;getVehicleTypeMaster&amp;#39;, document);
+});</code></pre>
+                        </div>
+                    </div>
+                    <div class="io-description">
+                        <b>Returns : </b>        <code><a href="https://www.typescriptlang.org/docs/handbook/basic-types.html" target="_blank" >any</a></code>
+
+                    </div>
+                    <div class="io-description">
+                        <p>Observable of document</p>
+
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="updateVehicleTypeMaster"></a>
+                    <span class="name">
+                        <span ><b>updateVehicleTypeMaster</b></span>
+                        <a href="#updateVehicleTypeMaster"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>updateVehicleTypeMaster(id: <a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank">string</a>, formData: <a href="../interfaces/VehicleTypeMaster.html" target="_self">VehicleTypeMaster</a>)</code>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-line">Defined in <a href="" data-line="179"
+                            class="link-to-prism">src/app/vehicle-type-master/vehicle-type-master.service.ts:179</a></div>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-description"><p>Updates a vehicle type master</p>
+<div><pre class="line-numbers"><code class="language-html">updateVehicleTypeMaster(formData).then((success) =&gt; {
+console.log(&#39;updateVehicleTypeMaster&#39;, success);
+});</code></pre></div></div>
+
+                    <div class="io-description">
+                        <b>Parameters :</b>
+                        
+                        <table class="params">
+                            <thead>
+                                <tr>
+                                    <td>Name</td>
+                                    <td>Type</td>
+                                    <td>Optional</td>
+                                    <td>Description</td>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>id</td>
+                                    <td>
+                                                <code><a href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/string" target="_blank" >string</a></code>
+                                    </td>
+
+                                    <td>
+                                        No
+                                    </td>
+
+
+                                    <td>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>formData</td>
+                                    <td>
+                                                <code><a href="../interfaces/VehicleTypeMaster.html" target="_self" >VehicleTypeMaster</a></code>
+                                    </td>
+
+                                    <td>
+                                        No
+                                    </td>
+
+
+                                    <td>
+                                        <ul>
+<li>The data to be updated</li>
+</ul>
+
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div>
+                        <b>Example :</b>
+                        <div>
+                            <pre class="line-numbers"><code class="language-html">updateVehicleTypeMaster(formData).then((success) =&amp;gt; {
+console.log(&amp;#39;updateVehicleTypeMaster&amp;#39;, success);
+});</code></pre>
+                        </div>
+                    </div>
+                    <div class="io-description">
+                        <b>Returns : </b>        <code><a href="https://www.typescriptlang.org/docs/handbook/basic-types.html" target="_blank" >any</a></code>
+
+                    </div>
+                    <div class="io-description">
+                        <p>boolean - true if successful, false if failed</p>
+
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</section>
+            <section data-compodoc="block-properties">
+    
+    <h3 id="inputs">
+        Properties
+    </h3>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="axleConfigurations$"></a>
+                    <span class="name">
+                        <span ><b>axleConfigurations$</b></span>
+                        <a href="#axleConfigurations$"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Type : </i>    <code>Observable&lt;DocumentData[]&gt;</code>
+
+                    </td>
+                </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="19" class="link-to-prism">src/app/vehicle-type-master/vehicle-type-master.service.ts:19</a></div>
+                        </td>
+                    </tr>
+
+
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="bodyTypes$"></a>
+                    <span class="name">
+                        <span ><b>bodyTypes$</b></span>
+                        <a href="#bodyTypes$"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Type : </i>    <code>Observable&lt;DocumentData[]&gt;</code>
+
+                    </td>
+                </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="14" class="link-to-prism">src/app/vehicle-type-master/vehicle-type-master.service.ts:14</a></div>
+                        </td>
+                    </tr>
+
+
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="emissionStandards$"></a>
+                    <span class="name">
+                        <span ><b>emissionStandards$</b></span>
+                        <a href="#emissionStandards$"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Type : </i>    <code>Observable&lt;DocumentData[]&gt;</code>
+
+                    </td>
+                </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="18" class="link-to-prism">src/app/vehicle-type-master/vehicle-type-master.service.ts:18</a></div>
+                        </td>
+                    </tr>
+
+
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="engineTypes$"></a>
+                    <span class="name">
+                        <span ><b>engineTypes$</b></span>
+                        <a href="#engineTypes$"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Type : </i>    <code>Observable&lt;DocumentData[]&gt;</code>
+
+                    </td>
+                </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="15" class="link-to-prism">src/app/vehicle-type-master/vehicle-type-master.service.ts:15</a></div>
+                        </td>
+                    </tr>
+
+
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="fuelTypes$"></a>
+                    <span class="name">
+                        <span ><b>fuelTypes$</b></span>
+                        <a href="#fuelTypes$"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Type : </i>    <code>Observable&lt;DocumentData[]&gt;</code>
+
+                    </td>
+                </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="16" class="link-to-prism">src/app/vehicle-type-master/vehicle-type-master.service.ts:16</a></div>
+                        </td>
+                    </tr>
+
+
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="transmissionTypes$"></a>
+                    <span class="name">
+                        <span ><b>transmissionTypes$</b></span>
+                        <a href="#transmissionTypes$"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Type : </i>    <code>Observable&lt;DocumentData[]&gt;</code>
+
+                    </td>
+                </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="17" class="link-to-prism">src/app/vehicle-type-master/vehicle-type-master.service.ts:17</a></div>
+                        </td>
+                    </tr>
+
+
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="vehicleCategories$"></a>
+                    <span class="name">
+                        <span ><b>vehicleCategories$</b></span>
+                        <a href="#vehicleCategories$"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Type : </i>    <code>Observable&lt;DocumentData[]&gt;</code>
+
+                    </td>
+                </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="13" class="link-to-prism">src/app/vehicle-type-master/vehicle-type-master.service.ts:13</a></div>
+                        </td>
+                    </tr>
+
+
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="vehicleTypeMaster$"></a>
+                    <span class="name">
+                        <span ><b>vehicleTypeMaster$</b></span>
+                        <a href="#vehicleTypeMaster$"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Type : </i>    <code>Observable&lt;DocumentData[]&gt;</code>
+
+                    </td>
+                </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="20" class="link-to-prism">src/app/vehicle-type-master/vehicle-type-master.service.ts:20</a></div>
+                        </td>
+                    </tr>
+
+
+        </tbody>
+    </table>
+</section>
+
+    </div>
+
+
+    <div class="tab-pane fade  tab-source-code" id="source">
+        <pre class="line-numbers compodoc-sourcecode"><code class="language-typescript">import { Injectable } from &#x27;@angular/core&#x27;;
+import { BackendService } from &#x27;../shared/services/backend.service&#x27;;
+import { VehicleTypeMaster } from &#x27;../shared/interfaces/vehicle-type-master&#x27;;
+import { DocumentReference } from &#x27;@angular/fire/firestore&#x27;;
+import { ToasterService } from &#x27;../shared/services/toaster.service&#x27;;
+import { Observable } from &#x27;rxjs&#x27;;
+import { DocumentData } from &#x27;@angular/fire/firestore&#x27;;
+
+@Injectable({
+  providedIn: &#x27;root&#x27;,
+})
+export class VehicleTypeMasterService {
+  vehicleCategories$: Observable&lt;DocumentData[]&gt;;
+  bodyTypes$: Observable&lt;DocumentData[]&gt;;
+  engineTypes$: Observable&lt;DocumentData[]&gt;;
+  fuelTypes$: Observable&lt;DocumentData[]&gt;;
+  transmissionTypes$: Observable&lt;DocumentData[]&gt;;
+  emissionStandards$: Observable&lt;DocumentData[]&gt;;
+  axleConfigurations$: Observable&lt;DocumentData[]&gt;;
+  vehicleTypeMaster$: Observable&lt;DocumentData[]&gt;;
+
+  constructor(
+    private backendService: BackendService,
+    private toasterService: ToasterService
+  ) {
+    this.getVehicleCategories();
+    this.getBodyTypes();
+    this.getEngineTypes();
+    this.getFuelTypes();
+    this.getTransmissionTypes();
+    this.getEmissionStandards();
+    this.getAxleConfigurations();
+  }
+
+  //vehicleCategories
+  /**
+   * Gets the data for vehicle categories dropdown
+   *
+   * @returns Observable of documents
+   *
+   */
+  getVehicleCategories() {
+    this.vehicleCategories$ &#x3D;
+      this.backendService.getCollection(&#x27;vehicleCategories&#x27;);
+  }
+
+  //bodyTypes
+  /**
+   * Gets the data for body types dropdown
+   * @returns Observable of documents
+   *
+   */
+  getBodyTypes() {
+    this.bodyTypes$ &#x3D; this.backendService.getCollection(&#x27;bodyTypes&#x27;);
+  }
+
+  //engineTypes
+  /**
+   * Gets the data for engine types dropdown
+   *  @returns Observable of documents
+   *
+   */
+  getEngineTypes() {
+    this.engineTypes$ &#x3D; this.backendService.getCollection(&#x27;engineTypes&#x27;);
+  }
+
+  //fuelTypes
+  /**
+   * Gets the data for fuel types dropdown
+   * @returns Observable of documents
+   *
+   */
+  getFuelTypes() {
+    this.fuelTypes$ &#x3D; this.backendService.getCollection(&#x27;fuelTypes&#x27;);
+  }
+
+  //transmissionTypes
+  /**
+   * Gets the data for transmission types dropdown
+   * @returns Observable of documents
+   *
+   */
+  getTransmissionTypes() {
+    this.transmissionTypes$ &#x3D;
+      this.backendService.getCollection(&#x27;transmissionTypes&#x27;);
+  }
+
+  //emissionStandards
+  /**
+   * Gets the data for emission standards dropdown
+   * @returns Observable of documents
+   *
+   */
+  getEmissionStandards() {
+    this.emissionStandards$ &#x3D;
+      this.backendService.getCollection(&#x27;emissionStandards&#x27;);
+  }
+
+  //axleConfigurations
+  /**
+   * Gets the data for axle configurations dropdown
+   * @returns Observable of documents
+   *
+   * */
+  getAxleConfigurations() {
+    this.axleConfigurations$ &#x3D;
+      this.backendService.getCollection(&#x27;axleConfigurations&#x27;);
+  }
+
+  //get vehicleTypeMaster
+  /**
+   * Gets the data for vehicle type master
+   * @returns Observable of documents
+   * @example
+   * getVehicleTypeMaster().subscribe((document) &#x3D;&gt; {
+   * console.log(&#x27;getVehicleTypeMaster&#x27;, document);
+   * });
+   *
+   * */
+  getAllVehicleTypeMaster() {
+    this.vehicleTypeMaster$ &#x3D;
+      this.backendService.getCollection(&#x27;vehicleTypeMaster&#x27;);
+    return this.vehicleTypeMaster$;
+  }
+
+  //create vehicleTypeMaster
+  /**
+   * Creates a new vehicle type master
+   * @param formData - The data to be added
+   * @returns boolean - true if successful, false if failed
+   *
+   */
+  createVehicleTypeMaster(formData: VehicleTypeMaster) {
+    console.log(&#x27;creatVehicleTypeMaster&#x27;, formData.description);
+    this.toasterService.showLoader(&#x27;Creating...&#x27;);
+    return this.backendService
+      .addDocument(&#x27;vehicleTypeMaster&#x27;, formData)
+      .then((documentReference: DocumentReference) &#x3D;&gt; {
+        // the documentReference provides access to the newly created document
+        console.log(&#x27;creatVehicleTypeMaster success&#x27;, documentReference);
+        this.toasterService.closeLoader();
+        this.toasterService.success(&#x27;Vehicle Type Master Created&#x27;);
+        return true;
+      })
+      .catch(error &#x3D;&gt; {
+        console.error(&#x27;creatVehicleTypeMaster error&#x27;, error);
+        this.toasterService.showToasterWithAction(
+          &#x27;Vehicle Type Master Creation Failed&#x27;,
+          &#x27;Ok&#x27;
+        );
+        return false;
+      });
+  }
+
+  // get vehicleTypeMaster
+  /**
+   * Gets the data for a vehicle type master
+   * @param id - The id of the document
+   * @returns Observable of document
+   * @example
+   * getVehicleTypeMaster(&#x27;1234567890&#x27;).subscribe((document) &#x3D;&gt; {
+   *  console.log(&#x27;getVehicleTypeMaster&#x27;, document);
+   * });
+   * */
+  getVehicleTypeMaster(id: string) {
+    return this.backendService.getDocument(&#x27;vehicleTypeMaster&#x27;, id);
+  }
+
+  //update vehicleTypeMaster
+  /**
+   * Updates a vehicle type master
+   * @param formData - The data to be updated
+   * @returns boolean - true if successful, false if failed
+   * @example
+   * updateVehicleTypeMaster(formData).then((success) &#x3D;&gt; {
+   * console.log(&#x27;updateVehicleTypeMaster&#x27;, success);
+   * });
+   * */
+  updateVehicleTypeMaster(id: string, formData: VehicleTypeMaster) {
+    console.log(&#x27;updateVehicleTypeMaster&#x27;, formData);
+    this.toasterService.showLoader(&#x27;Updating...&#x27;);
+    return this.backendService
+      .updateDocument(&#x27;vehicleTypeMaster&#x27;, id, formData)
+      .then(() &#x3D;&gt; {
+        this.toasterService.closeLoader();
+        this.toasterService.success(&#x27;Vehicle Type Master Updated&#x27;);
+        return true;
+      })
+      .catch(error &#x3D;&gt; {
+        console.error(&#x27;updateVehicleTypeMaster error&#x27;, error);
+        this.toasterService.showToasterWithAction(
+          &#x27;Vehicle Type Master Update Failed&#x27;,
+          &#x27;Ok&#x27;
+        );
+        return false;
+      });
+  }
+
+  // delete a vehicleTypeMaster
+  /**
+   * Deletes a vehicle type master
+   * @param id - The id of the document
+   * @returns boolean - true if successful, false if failed
+   * */
+  deleteVehicleTypeMaster(id: string) {
+    console.log(&#x27;deleteVehicleTypeMaster&#x27;, id);
+    this.toasterService.showLoader(&#x27;Deleting...&#x27;);
+    return this.backendService
+      .deleteDocument(&#x27;vehicleTypeMaster&#x27;, id)
+      .then(() &#x3D;&gt; {
+        this.toasterService.closeLoader();
+        this.toasterService.success(&#x27;Vehicle Type Master Deleted&#x27;);
+        return true;
+      })
+      .catch(error &#x3D;&gt; {
+        console.error(&#x27;deleteVehicleTypeMaster error&#x27;, error);
+        this.toasterService.showToasterWithAction(
+          &#x27;Vehicle Type Master Deletion Failed&#x27;,
+          &#x27;Ok&#x27;
+        );
+        return false;
+      });
+  }
+}
+</code></pre>
+    </div>
+
+</div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+                   </div><div class="search-results">
+    <div class="has-results">
+        <h1 class="search-results-title"><span class='search-results-count'></span> results matching "<span class='search-query'></span>"</h1>
+        <ul class="search-results-list"></ul>
+    </div>
+    <div class="no-results">
+        <h1 class="search-results-title">No results matching "<span class='search-query'></span>"</h1>
+    </div>
+</div>
+</div>
+               <!-- END CONTENT -->
+           </div>
+       </div>
+
+          <label class="dark-mode-switch">
+               <input type="checkbox">
+               <span class="slider">
+                    <svg class="slider-icon" viewBox="0 0 24 24" fill="none" height="20" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" width="20" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"></path>
+                    </svg>
+               </span>
+          </label>
+
+       <script>
+            var COMPODOC_CURRENT_PAGE_DEPTH = 1;
+            var COMPODOC_CURRENT_PAGE_CONTEXT = 'injectable';
+            var COMPODOC_CURRENT_PAGE_URL = 'VehicleTypeMasterService.html';
+            var MAX_SEARCH_RESULTS = 15;
+       </script>
+
+       <script src="../js/libs/custom-elements.min.js"></script>
+       <script src="../js/libs/lit-html.js"></script>
+
+       <script src="../js/menu-wc.js" defer></script>
+       <script nomodule src="../js/menu-wc_es5.js" defer></script>
+
+       <script src="../js/libs/bootstrap-native.js"></script>
+
+       <script src="../js/libs/es6-shim.min.js"></script>
+       <script src="../js/libs/EventDispatcher.js"></script>
+       <script src="../js/libs/promise.min.js"></script>
+       <script src="../js/libs/zepto.min.js"></script>
+
+       <script src="../js/compodoc.js"></script>
+
+       <script src="../js/tabs.js"></script>
+       <script src="../js/menu.js"></script>
+       <script src="../js/libs/clipboard.min.js"></script>
+       <script src="../js/libs/prism.js"></script>
+       <script src="../js/sourceCode.js"></script>
+          <script src="../js/search/search.js"></script>
+          <script src="../js/search/lunr.min.js"></script>
+          <script src="../js/search/search-lunr.js"></script>
+          <script src="../js/search/search_index.js"></script>
+       <script src="../js/lazy-load-graphs.js"></script>
+
+
+    </body>
+</html>

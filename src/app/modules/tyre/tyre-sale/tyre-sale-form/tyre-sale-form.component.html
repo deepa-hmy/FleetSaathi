@@ -1,0 +1,356 @@
+<div class="create-dialog-box scrollable-dialog">
+  <div class="title d-flex align-items-center justify-content-space-between">
+    <h5 class="mb-0" *ngIf="action === 'create'">New Tyre Sale</h5>
+    <h5 class="mb-0" *ngIf="action === 'view' || action === 'edit'">
+      Tyre Sale
+    </h5>
+    <button matToolTip="ActivityLog" mat-fab *ngIf="action === 'view' || action === 'edit'"
+      (click)="OpenActivityLog('200ms', '100ms', 'docId', 'Tyre Sale')">
+      <i class="flaticon-search"></i>
+    </button>
+    <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+      <i class="flaticon-close"></i>
+    </button>
+  </div>
+  <form *ngIf="!showLoader; else loader" [formGroup]="TyreSaleForm" (ngSubmit)="submitTyreSaleForm()">
+    <mat-divider class="mt-10 mb-10"></mat-divider>
+    <h5>Customer Information</h5>
+    <div class="row">
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <!-- <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i
+              ><span class="material-symbols-outlined"
+                >electric_rickshaw</span
+              ></i
+            >
+            <mat-label>Customer Name</mat-label>
+            <input
+              matInput
+              required
+              placeholder="Select Customer Name"
+              formControlName="customerName"
+              (input)="filterCustomerName($event)"
+              [matAutocomplete]="auto1"
+              (focus)="selectAllText('autoInput1')"
+              #autoInput1 />
+            <mat-autocomplete
+              #auto1="matAutocomplete"
+              (optionSelected)="onOptionSelected($event, 'customerName')">
+              <mat-option
+                *ngFor="let item of filteredCustomerName"
+                [value]="item">
+                {{ item }}
+              </mat-option>
+            </mat-autocomplete>
+            <mat-error
+              *ngIf="
+                this.TyreSaleForm.get('customerName')?.hasError('required') &&
+                this.TyreSaleForm.get('customerName')?.touched
+              ">
+              {{ 'Customer Name is Required' }}</mat-error
+            >
+          </mat-form-field>
+        </div> -->
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Customer Name <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">electric_rickshaw</span></i>
+            <input matInput required placeholder="Select Customer Name" formControlName="customerName"
+              (input)="filterCustomerName($event)" [matAutocomplete]="auto1" (focus)="selectAllText('autoInput1')"
+              #autoInput1 />
+            <mat-autocomplete #auto1="matAutocomplete" (optionSelected)="onOptionSelected($event, 'customerName')">
+              <mat-option *ngFor="let item of filteredCustomerName" [value]="item">
+                {{ item }}
+              </mat-option>
+            </mat-autocomplete>
+          </div>
+          <div
+            *ngIf="TyreSaleForm.controls['customerName'].hasError('required') && TyreSaleForm.controls['customerName'].touched">
+            <span class="text-red">Customer Name is Required</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <!-- <div class="tagus-form-group mb-5 gray-color">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">distance</span></i>
+            <mat-label>Contact Number</mat-label>
+            <input
+              matInput
+              placeholder="Enter contact number"
+              required
+              type="number"
+              [min]="0"
+              formControlName="contactNumber" />
+              <mat-error
+              *ngIf="
+                this.TyreSaleForm.get('contactNumber')?.hasError('required') &&
+                this.TyreSaleForm.get('contactNumber')?.touched
+              ">
+              {{ 'Contact Number is Required' }}</mat-error
+            >  
+          </mat-form-field>
+        </div> -->
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Contact Number <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">distance</span></i>
+            <input placeholder="Enter contact number" required type="number" [min]="0"
+              formControlName="contactNumber" />
+          </div>
+          <div
+            *ngIf="TyreSaleForm.controls['contactNumber'].hasError('required') && TyreSaleForm.controls['contactNumber'].touched">
+            <span class="text-red">Contact Number is Required</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <!-- <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">date_range</span></i>
+            <mat-label>Sale Date</mat-label>
+            <input
+              matInput
+              formControlName="saleDate"
+              placeholder="Select or Enter sale date"
+              [matDatepicker]="dp1"
+              [max]="today" />
+            <mat-datepicker-toggle
+              matSuffix
+              [for]="dp1"></mat-datepicker-toggle>
+            <mat-datepicker #dp1 panelClass="example-month-picker">
+            </mat-datepicker>
+            <mat-hint class="mat-hint">Ex. DD/MM/YYYY</mat-hint>
+            <mat-error
+              *ngIf="
+                TyreSaleForm.get('saleDate')?.hasError('required') &&
+                TyreSaleForm.get('saleDate')?.touched
+              ">
+              {{ 'Sale date is required' }}</mat-error
+            >
+          </mat-form-field>
+        </div> -->
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Sale Date <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">date_range</span></i>
+            <input [matDatepicker]="picker" formControlName="saleDate" placeholder="dd/mm/yyyy" (click)="picker.open()">
+            <mat-datepicker #picker></mat-datepicker>
+          </div>
+          <div
+            *ngIf="TyreSaleForm.controls['saleDate'].hasError('required') && TyreSaleForm.controls['saleDate'].touched">
+            <span class="text-red">Sale Date is Required</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <mat-divider class="mt-10 mb-10"></mat-divider>
+    <h5>Tyre Information</h5>
+
+    <div class="row">
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <!-- <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i
+              ><span class="material-symbols-outlined"
+                >electric_rickshaw</span
+              ></i
+            >
+            <mat-label>tyre</mat-label>
+            <input
+              matInput
+              required
+              placeholder="Select Tyre"
+              formControlName="tyre"
+              (input)="filterTyre($event)"
+              [matAutocomplete]="auto2"
+              (focus)="selectAllText('autoInput2')"
+              #autoInput2 />
+            <mat-autocomplete
+              #auto2="matAutocomplete"
+              (optionSelected)="onOptionSelected($event, 'tyre')">
+              <mat-option
+                *ngFor="let item of filteredTyreEntry"
+                [value]="item.id">
+                {{ item.tyreId }}
+              </mat-option>
+            </mat-autocomplete>
+            <mat-error
+              *ngIf="
+                this.TyreSaleForm.get('tyre')?.hasError('required') &&
+                this.TyreSaleForm.get('tyre')?.touched
+              ">
+              {{ 'Tyre is Required' }}</mat-error
+            >
+          </mat-form-field>
+        </div> -->
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">tyre <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">electric_rickshaw</span></i>
+            <input matInput required placeholder="Select Tyre" formControlName="tyre" (input)="filterTyre($event)"
+              [matAutocomplete]="auto2" (focus)="selectAllText('autoInput2')" #autoInput2 />
+            <mat-autocomplete #auto2="matAutocomplete" (optionSelected)="onOptionSelected($event, 'tyre')">
+              <mat-option *ngFor="let item of filteredTyreEntry" [value]="item.id">
+                {{ item.tyreId }}
+              </mat-option>
+            </mat-autocomplete> 
+          </div>
+          <div *ngIf="TyreSaleForm.controls['tyre'].hasError('required') && TyreSaleForm.controls['tyre'].touched">
+            <span class="text-red">Tyre is Required</span>
+          </div>
+          <div *ngIf="checkInvalidDepartment(TyreSaleForm.controls['tyre'].value,tyreEntry)">
+            <span class="text-red">Invalid Tyre. Please choose from the options.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <!-- <div class="tagus-form-group">
+            <mat-form-field appearance="fill">
+              <i><span class="material-symbols-outlined">attach_money</span></i>
+              <mat-label>Sale Price</mat-label>
+              <input
+                matNativeControl
+                type="number"
+                min="0"
+                placeholder="Enter Sale Price"
+                formControlName="salePrice" />
+              <mat-error
+                *ngIf="
+                  this.TyreSaleForm
+                    .get('salePrice')
+                    ?.hasError('required') &&
+                  this.TyreSaleForm.get('salePrice')?.touched
+                ">
+                {{ 'Sale Price is Required' }}</mat-error
+              >
+            </mat-form-field>
+          </div> -->
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Sale Price <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">attach_money</span></i>
+            <input type="number" min="0" placeholder="Enter Sale Price" formControlName="salePrice" />
+          </div>
+          <div
+            *ngIf="TyreSaleForm.controls['salePrice'].hasError('required') && TyreSaleForm.controls['salePrice'].touched">
+            <span class="text-red">Sale Price is Required</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <!-- <div class="tagus-form-group">
+            <mat-form-field appearance="fill">
+              <i
+                ><span class="material-symbols-outlined"
+                  >electric_rickshaw</span
+                ></i
+              >
+              <mat-label>Sale Condition</mat-label>
+              <input
+                matInput
+                required
+                placeholder="Select Sale Condition"
+                formControlName="saleCondition"
+                (input)="filterSaleCondition($event)"
+                [matAutocomplete]="auto3"
+                (focus)="selectAllText('autoInput3')"
+                #autoInput3 />
+              <mat-autocomplete
+                #auto3="matAutocomplete"
+                (optionSelected)="
+                  onOptionSelected($event, 'saleCondition')
+                ">
+                <mat-option
+                  *ngFor="let item of filteredSaleCondition"
+                  [value]="item.value">
+                  {{ item.viewValue }}
+                </mat-option>
+              </mat-autocomplete>
+              <mat-error
+                *ngIf="
+                  this.TyreSaleForm.get('saleCondition')?.hasError(
+                    'required'
+                  ) && this.TyreSaleForm.get('saleCondition')?.touched
+                ">
+                {{ 'Sale Condition is Required' }}</mat-error
+              >
+            </mat-form-field>
+          </div>
+      </div> -->
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Sale Condition <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">electric_rickshaw</span></i>
+            <input
+                matInput
+                required
+                placeholder="Select Sale Condition"
+                formControlName="saleCondition"
+                (input)="filterSaleCondition($event)"
+                [matAutocomplete]="auto3"
+                (focus)="selectAllText('autoInput3')"
+                #autoInput3 />
+              <mat-autocomplete
+                #auto3="matAutocomplete"
+                (optionSelected)="
+                  onOptionSelected($event, 'saleCondition')
+                ">
+                <mat-option
+                  *ngFor="let item of filteredSaleCondition"
+                  [value]="item.viewValue">
+                  {{ item.viewValue }}
+                </mat-option>
+              </mat-autocomplete>
+          </div>
+          <div *ngIf="TyreSaleForm.controls['saleCondition'].hasError('required') && TyreSaleForm.controls['saleCondition'].touched">
+            <span class="text-red">Sale Condition is Required</span>
+          </div>
+          <div *ngIf="checkInvalidDepartment(TyreSaleForm.controls['saleCondition'].value,tyreSaleConditions)">
+            <span class="text-red">Invalid Sale Condition. Please choose from the options.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-lg-6 col-md-6 col-sm-6">
+        <!-- <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">electric_rickshaw</span></i>
+            <mat-label>Notes:</mat-label>
+            <textarea matInput formControlName="notes" cols="35" rows="1" placeholder="Enter Notes"></textarea>
+          </mat-form-field>
+        </div> -->
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Note:</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">electric_rickshaw</span></i>
+            <textarea class="address-area" formControlName="notes" cols="35" rows="1" placeholder="Enter Notes"></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="text-end">
+      <button type="button" class="gray" (click)="close()">
+        <i class="ri-close-fill"></i> Cancel
+      </button>
+      <button type="submit" [disabled]="!TyreSaleForm.valid" *ngIf="action === 'create' && TyreSaleForm.valid">
+        <i class="ri-add-fill"></i> Create
+      </button>
+      <button type="submit" [disabled]="!TyreSaleForm.valid" *ngIf="action === 'edit' && TyreSaleForm.valid">
+        <i class="ri-edit-fill"></i> Update
+      </button>
+    </div>
+  </form>
+  <ng-template #loader>
+    <div>Loading...</div>
+  </ng-template>
+</div>

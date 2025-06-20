@@ -1,0 +1,57 @@
+<app-header></app-header>
+<mat-sidenav-container class="example-container" autosize>
+  <mat-sidenav
+    #sidenav
+    class="example-sidenav"
+    mode="side"
+    opened="true"
+    (mouseenter)="mouseenter()"
+    (mouseleave)="mouseleave()">
+    <mat-nav-list>
+      <mat-list-item (click)="changeExpendHandler()">
+        <div class="item-container">
+          <mat-icon mat-list-icon>menu</mat-icon>
+        </div>
+      </mat-list-item>
+      <mat-list-item routerLink="/dashboard">
+        <div class="item-container">
+          <mat-icon mat-list-icon>dashboard</mat-icon>
+          <span class="full-width" *ngIf="isExpanded || isShowing"
+            >Dashboard</span
+          >
+        </div>
+      </mat-list-item>
+      <mat-list-item (click)="showSubmenu = !showSubmenu" class="parent">
+        <div class="item-container">
+          <mat-icon mat-list-icon>settings</mat-icon>
+          <span class="full-width" *ngIf="isExpanded || isShowing"
+            >Settings</span
+          >
+          <mat-icon
+            class="menu-button"
+            [ngClass]="{ rotated: showSubmenu }"
+            *ngIf="isExpanded || isShowing"
+            >expand_more</mat-icon
+          >
+        </div>
+      </mat-list-item>
+      <div
+        class="submenu"
+        [ngClass]="{ expanded: showSubmenu }"
+        *ngIf="isShowing || isExpanded">
+        <mat-list-item
+          (click)="showSubSubMenu = !showSubSubMenu"
+          class="parent"
+          routerLink="/setting/user">
+          <div class="item-container">
+            <mat-icon>perm_identity</mat-icon>
+            <span class="full-width" *ngIf="isExpanded || isShowing">User</span>
+          </div>
+        </mat-list-item>
+      </div>
+    </mat-nav-list>
+  </mat-sidenav>
+  <div class="example-sidenav-content">
+    <router-outlet></router-outlet>
+  </div>
+</mat-sidenav-container>

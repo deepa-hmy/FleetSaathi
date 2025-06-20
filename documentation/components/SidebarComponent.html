@@ -1,0 +1,2076 @@
+<!doctype html>
+<html class="no-js" lang="">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="x-ua-compatible" content="ie=edge">
+        <title>vms-dev documentation</title>
+        <meta name="description" content="">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+
+        <link rel="icon" type="image/x-icon" href="../images/favicon.ico">
+	   <link rel="stylesheet" href="../styles/style.css">
+        <link rel="stylesheet" href="../styles/dark.css">
+    </head>
+    <body>
+
+        <div class="navbar navbar-default navbar-fixed-top d-block d-sm-none">
+            <a href="../" class="navbar-brand">vms-dev documentation</a>
+            <button type="button" class="btn btn-default btn-menu ion-ios-menu" id="btn-menu"></button>
+        </div>
+
+        <div class="xs-menu menu" id="mobile-menu">
+                <div id="book-search-input" role="search"><input type="text" placeholder="Type to search"></div>            <compodoc-menu></compodoc-menu>
+        </div>
+
+        <div class="container-fluid main">
+           <div class="row main">
+               <div class="hidden-xs menu">
+                   <compodoc-menu mode="normal"></compodoc-menu>
+               </div>
+               <!-- START CONTENT -->
+               <div class="content component">
+                   <div class="content-data">
+
+
+
+
+<ol class="breadcrumb">
+  <li class="breadcrumb-item">Components</li>
+  <li class="breadcrumb-item"
+  >
+  SidebarComponent</li>
+</ol>
+
+<ul class="nav nav-tabs" role="tablist">
+        <li class="nav-item">
+            <a href="#info" class="nav-link active"
+                role="tab" id="info-tab" data-bs-toggle="tab" data-link="info">Info</a>
+        </li>
+        <li class="nav-item">
+            <a href="#source" class="nav-link"
+                role="tab" id="source-tab" data-bs-toggle="tab" data-link="source">Source</a>
+        </li>
+        <li class="nav-item">
+            <a href="#templateData" class="nav-link"
+                role="tab" id="templateData-tab" data-bs-toggle="tab" data-link="template">Template</a>
+        </li>
+        <li class="nav-item">
+            <a href="#styleData" class="nav-link"
+                role="tab" id="styleData-tab" data-bs-toggle="tab" data-link="style">Styles</a>
+        </li>
+        <li class="nav-item">
+            <a href="#tree" class="nav-link"
+                role="tab" id="tree-tab" data-bs-toggle="tab" data-link="dom-tree">DOM Tree</a>
+        </li>
+</ul>
+
+<div class="tab-content">
+    <div class="tab-pane fade active in" id="info"><p class="comment">
+    <h3>File</h3>
+</p>
+<p class="comment">
+    <code>src/app/components/common/sidebar/sidebar.component.ts</code>
+</p>
+
+
+
+
+
+
+<section data-compodoc="block-metadata">
+    <h3>Metadata</h3>
+    <table class="table table-sm table-hover metadata">
+        <tbody>
+
+
+
+
+
+
+
+
+
+
+
+
+            <tr>
+                <td class="col-md-3">selector</td>
+                <td class="col-md-9"><code>app-sidebar</code></td>
+            </tr>
+
+
+
+            <tr>
+                <td class="col-md-3">styleUrls</td>
+                <td class="col-md-9"><code>./sidebar.component.scss</code></td>
+            </tr>
+
+
+
+            <tr>
+                <td class="col-md-3">templateUrl</td>
+                <td class="col-md-9"><code>./sidebar.component.html</code></td>
+            </tr>
+
+
+
+
+
+
+
+
+        </tbody>
+    </table>
+</section>
+
+    <section data-compodoc="block-index">
+    <h3 id="index">Index</h3>
+    <table class="table table-sm table-bordered index-table">
+        <tbody>
+                <tr>
+                    <td class="col-md-4">
+                        <h6><b>Properties</b></h6>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <ul class="index-list">
+                            <li>
+                                <a href="#isToggled" >isToggled</a>
+                            </li>
+                            <li>
+                                <a href="#panelOpenState" >panelOpenState</a>
+                            </li>
+                            <li>
+                                    <span class="modifier">Public</span>
+                                <a href="#themeService" >themeService</a>
+                            </li>
+                        </ul>
+                    </td>
+                </tr>
+
+                <tr>
+                    <td class="col-md-4">
+                        <h6><b>Methods</b></h6>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <ul class="index-list">
+                            <li>
+                                <a href="#toggle" >toggle</a>
+                            </li>
+                            <li>
+                                <a href="#toggleHideSidebarTheme" >toggleHideSidebarTheme</a>
+                            </li>
+                            <li>
+                                <a href="#toggleSidebarTheme" >toggleSidebarTheme</a>
+                            </li>
+                        </ul>
+                    </td>
+                </tr>
+
+
+
+
+
+        </tbody>
+    </table>
+</section>
+
+    <section data-compodoc="block-constructor">
+    <h3 id="constructor">Constructor</h3>
+        <table class="table table-sm table-bordered">
+            <tbody>
+                <tr>
+                    <td class="col-md-4">
+<code>constructor(toggleService: <a href="../injectables/ToggleService.html" target="_self">ToggleService</a>, themeService: <a href="../injectables/CustomizerSettingsService.html" target="_self">CustomizerSettingsService</a>)</code>
+                    </td>
+                </tr>
+                        <tr>
+                            <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="14" class="link-to-prism">src/app/components/common/sidebar/sidebar.component.ts:14</a></div>
+                            </td>
+                        </tr>
+
+                <tr>
+                    <td class="col-md-4">
+                            <div>
+                                    <b>Parameters :</b>
+                                    <table class="params">
+                                        <thead>
+                                            <tr>
+                                                <td>Name</td>
+                                                    <td>Type</td>
+                                                <td>Optional</td>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                                <tr>
+                                                        <td>toggleService</td>
+                                                  
+                                                        <td>
+                                                                        <code><a href="../injectables/ToggleService.html" target="_self" >ToggleService</a></code>
+                                                        </td>
+                                                  
+                                                    <td>
+                                                            No
+                                                    </td>
+                                                    
+                                                </tr>
+                                                <tr>
+                                                        <td>themeService</td>
+                                                  
+                                                        <td>
+                                                                        <code><a href="../injectables/CustomizerSettingsService.html" target="_self" >CustomizerSettingsService</a></code>
+                                                        </td>
+                                                  
+                                                    <td>
+                                                            No
+                                                    </td>
+                                                    
+                                                </tr>
+                                        </tbody>
+                                    </table>
+                            </div>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+</section>
+
+
+
+
+
+    <section data-compodoc="block-methods">
+    
+    <h3 id="methods">
+        Methods
+    </h3>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="toggle"></a>
+                    <span class="name">
+                        <span ><b>toggle</b></span>
+                        <a href="#toggle"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>toggle()</code>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-line">Defined in <a href="" data-line="25"
+                            class="link-to-prism">src/app/components/common/sidebar/sidebar.component.ts:25</a></div>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+
+                    <div class="io-description">
+                        <b>Returns : </b>        <code><a href="https://www.typescriptlang.org/docs/handbook/basic-types.html" target="_blank" >void</a></code>
+
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="toggleHideSidebarTheme"></a>
+                    <span class="name">
+                        <span ><b>toggleHideSidebarTheme</b></span>
+                        <a href="#toggleHideSidebarTheme"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>toggleHideSidebarTheme()</code>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-line">Defined in <a href="" data-line="33"
+                            class="link-to-prism">src/app/components/common/sidebar/sidebar.component.ts:33</a></div>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+
+                    <div class="io-description">
+                        <b>Returns : </b>        <code><a href="https://www.typescriptlang.org/docs/handbook/basic-types.html" target="_blank" >void</a></code>
+
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="toggleSidebarTheme"></a>
+                    <span class="name">
+                        <span ><b>toggleSidebarTheme</b></span>
+                        <a href="#toggleSidebarTheme"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+            <tr>
+                <td class="col-md-4">
+<code>toggleSidebarTheme()</code>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+                    <div class="io-line">Defined in <a href="" data-line="29"
+                            class="link-to-prism">src/app/components/common/sidebar/sidebar.component.ts:29</a></div>
+                </td>
+            </tr>
+
+
+            <tr>
+                <td class="col-md-4">
+
+                    <div class="io-description">
+                        <b>Returns : </b>        <code><a href="https://www.typescriptlang.org/docs/handbook/basic-types.html" target="_blank" >void</a></code>
+
+                    </div>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</section>
+    <section data-compodoc="block-properties">
+    
+    <h3 id="inputs">
+        Properties
+    </h3>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="isToggled"></a>
+                    <span class="name">
+                        <span ><b>isToggled</b></span>
+                        <a href="#isToggled"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Default value : </i><code>false</code>
+                    </td>
+                </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="14" class="link-to-prism">src/app/components/common/sidebar/sidebar.component.ts:14</a></div>
+                        </td>
+                    </tr>
+
+
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="panelOpenState"></a>
+                    <span class="name">
+                        <span ><b>panelOpenState</b></span>
+                        <a href="#panelOpenState"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Default value : </i><code>false</code>
+                    </td>
+                </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="12" class="link-to-prism">src/app/components/common/sidebar/sidebar.component.ts:12</a></div>
+                        </td>
+                    </tr>
+
+
+        </tbody>
+    </table>
+    <table class="table table-sm table-bordered">
+        <tbody>
+            <tr>
+                <td class="col-md-4">
+                    <a name="themeService"></a>
+                    <span class="name">
+                            <span class="modifier">Public</span>
+                        <span ><b>themeService</b></span>
+                        <a href="#themeService"><span class="icon ion-ios-link"></span></a>
+                    </span>
+                </td>
+            </tr>
+                <tr>
+                    <td class="col-md-4">
+                        <i>Type : </i>        <code><a href="../injectables/CustomizerSettingsService.html" target="_self" >CustomizerSettingsService</a></code>
+
+                    </td>
+                </tr>
+                    <tr>
+                        <td class="col-md-4">
+                                <div class="io-line">Defined in <a href="" data-line="18" class="link-to-prism">src/app/components/common/sidebar/sidebar.component.ts:18</a></div>
+                        </td>
+                    </tr>
+
+
+        </tbody>
+    </table>
+</section>
+
+</div>
+
+
+    <div class="tab-pane fade  tab-source-code" id="source">
+        <pre class="line-numbers compodoc-sourcecode"><code class="language-typescript">import { Component } from &#x27;@angular/core&#x27;;
+import { ToggleService } from &#x27;../header/toggle.service&#x27;;
+import { CustomizerSettingsService } from &#x27;../../customizer-settings/customizer-settings.service&#x27;;
+
+@Component({
+    selector: &#x27;app-sidebar&#x27;,
+    templateUrl: &#x27;./sidebar.component.html&#x27;,
+    styleUrls: [&#x27;./sidebar.component.scss&#x27;]
+})
+export class SidebarComponent {
+
+    panelOpenState &#x3D; false;
+
+    isToggled &#x3D; false;
+
+    constructor(
+        private toggleService: ToggleService,
+        public themeService: CustomizerSettingsService
+    ) {
+        this.toggleService.isToggled$.subscribe(isToggled &#x3D;&gt; {
+            this.isToggled &#x3D; isToggled;
+        });
+    }
+
+    toggle() {
+        this.toggleService.toggle();
+    }
+
+    toggleSidebarTheme() {
+        this.themeService.toggleSidebarTheme();
+    }
+
+    toggleHideSidebarTheme() {
+        this.themeService.toggleHideSidebarTheme();
+    }
+
+}</code></pre>
+    </div>
+
+    <div class="tab-pane fade " id="templateData">
+        <pre class="line-numbers"><code class="language-html">&lt;div
+  class&#x3D;&quot;sidebar-area bg-white box-shadow&quot;
+  [ngClass]&#x3D;&quot;{ active: isToggled }&quot;
+  [class.dark-sidebar]&#x3D;&quot;themeService.isSidebarDark()&quot;
+  [class.right-sidebar]&#x3D;&quot;themeService.isRightSidebar()&quot;
+  [class.hide-sidebar]&#x3D;&quot;themeService.isHideSidebar()&quot;&gt;
+  &lt;div class&#x3D;&quot;logo bg-white&quot;&gt;
+    &lt;a routerLink&#x3D;&quot;/&quot; class&#x3D;&quot;d-flex align-items-center&quot;&gt;
+      &lt;img src&#x3D;&quot;assets/img/logo-icon.png&quot; alt&#x3D;&quot;logo&quot; /&gt;
+      &lt;span&gt;Tagus&lt;/span&gt;
+    &lt;/a&gt;
+  &lt;/div&gt;
+  &lt;div class&#x3D;&quot;burger-menu&quot; (click)&#x3D;&quot;toggle()&quot; [ngClass]&#x3D;&quot;{ active: isToggled }&quot;&gt;
+    &lt;span class&#x3D;&quot;top-bar&quot;&gt;&lt;/span&gt;
+    &lt;span class&#x3D;&quot;middle-bar&quot;&gt;&lt;/span&gt;
+    &lt;span class&#x3D;&quot;bottom-bar&quot;&gt;&lt;/span&gt;
+  &lt;/div&gt;
+  &lt;ng-scrollbar visibility&#x3D;&quot;hover&quot; style&#x3D;&quot;height: 100vh&quot;&gt;
+    &lt;div class&#x3D;&quot;sidebar-inner&quot;&gt;
+      &lt;div class&#x3D;&quot;sidebar-menu&quot;&gt;
+        &lt;mat-accordion&gt;
+          &lt;!-- &lt;span class&#x3D;&quot;sub-title gray-color&quot;&gt;VMS&lt;/span&gt; --&gt;
+          &lt;a
+            routerLink&#x3D;&quot;/vehicle-type-master&quot;
+            class&#x3D;&quot;sidebar-menu-link&quot;
+            routerLinkActive&#x3D;&quot;active&quot;
+            [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;&gt;
+            &lt;i class&#x3D;&quot;flaticon-to-do-list&quot;&gt;&lt;/i&gt;
+            &lt;span class&#x3D;&quot;title&quot;&gt;Vehicle Type Master&lt;/span&gt;
+          &lt;/a&gt;
+
+          &lt;!-- &lt;span class&#x3D;&quot;sub-title gray-color&quot;&gt;MAIN&lt;/span&gt;
+          &lt;mat-expansion-panel
+            (opened)&#x3D;&quot;panelOpenState &#x3D; true&quot;
+            (closed)&#x3D;&quot;panelOpenState &#x3D; true&quot;&gt;
+            &lt;mat-expansion-panel-header&gt;
+              &lt;mat-panel-title&gt;
+                &lt;i class&#x3D;&quot;flaticon-menu-1&quot;&gt;&lt;/i&gt;
+                &lt;span class&#x3D;&quot;title&quot;&gt;Dashboard&lt;/span&gt;
+                &lt;span class&#x3D;&quot;badge&quot;&gt;4&lt;/span&gt;
+              &lt;/mat-panel-title&gt;
+            &lt;/mat-expansion-panel-header&gt;
+            &lt;ul class&#x3D;&quot;sidebar-sub-menu&quot;&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  eCommerce
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/analytics&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Analytics
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/project-management&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Project Management
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/lms-courses&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  LMS Courses
+                &lt;/a&gt;
+              &lt;/li&gt;
+            &lt;/ul&gt;
+          &lt;/mat-expansion-panel&gt;
+          &lt;span class&#x3D;&quot;sub-title gray-color&quot;&gt;APPS&lt;/span&gt;
+          &lt;mat-expansion-panel
+            (opened)&#x3D;&quot;panelOpenState &#x3D; true&quot;
+            (closed)&#x3D;&quot;panelOpenState &#x3D; true&quot;&gt;
+            &lt;mat-expansion-panel-header&gt;
+              &lt;mat-panel-title&gt;
+                &lt;i class&#x3D;&quot;flaticon-layer&quot;&gt;&lt;/i&gt;
+                &lt;span class&#x3D;&quot;title&quot;&gt;File Manager&lt;/span&gt;
+                &lt;span class&#x3D;&quot;badge three&quot;&gt;3&lt;/span&gt;
+              &lt;/mat-panel-title&gt;
+            &lt;/mat-expansion-panel-header&gt;
+            &lt;ul class&#x3D;&quot;sidebar-sub-menu&quot;&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/file-manager&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  My Drive
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/file-manager/assets&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Assets
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/file-manager/projects&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Projects
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/file-manager/personal&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Personal
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/file-manager/templates&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Templates
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/file-manager/documents&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Documents
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/file-manager/media&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Media
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/file-manager/recent-files&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Recent Files
+                &lt;/a&gt;
+              &lt;/li&gt;
+            &lt;/ul&gt;
+          &lt;/mat-expansion-panel&gt;
+          &lt;a
+            routerLink&#x3D;&quot;/to-do-list&quot;
+            class&#x3D;&quot;sidebar-menu-link&quot;
+            routerLinkActive&#x3D;&quot;active&quot;
+            [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;&gt;
+            &lt;i class&#x3D;&quot;flaticon-to-do-list&quot;&gt;&lt;/i&gt;
+            &lt;span class&#x3D;&quot;title&quot;&gt;To Do List&lt;/span&gt;
+          &lt;/a&gt;
+          &lt;a
+            routerLink&#x3D;&quot;/calendar&quot;
+            class&#x3D;&quot;sidebar-menu-link&quot;
+            routerLinkActive&#x3D;&quot;active&quot;
+            [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;&gt;
+            &lt;i class&#x3D;&quot;flaticon-calendar&quot;&gt;&lt;/i&gt;
+            &lt;span class&#x3D;&quot;title&quot;&gt;Calendar&lt;/span&gt;
+          &lt;/a&gt;
+          &lt;a
+            routerLink&#x3D;&quot;/contacts&quot;
+            class&#x3D;&quot;sidebar-menu-link&quot;
+            routerLinkActive&#x3D;&quot;active&quot;
+            [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;&gt;
+            &lt;i class&#x3D;&quot;flaticon-user-1&quot;&gt;&lt;/i&gt;
+            &lt;span class&#x3D;&quot;title&quot;&gt;Contacts&lt;/span&gt;
+          &lt;/a&gt;
+          &lt;mat-expansion-panel
+            (opened)&#x3D;&quot;panelOpenState &#x3D; true&quot;
+            (closed)&#x3D;&quot;panelOpenState &#x3D; true&quot;&gt;
+            &lt;mat-expansion-panel-header&gt;
+              &lt;mat-panel-title&gt;
+                &lt;i class&#x3D;&quot;flaticon-envelope&quot;&gt;&lt;/i&gt;
+                &lt;span class&#x3D;&quot;title&quot;&gt;Email&lt;/span&gt;
+              &lt;/mat-panel-title&gt;
+            &lt;/mat-expansion-panel-header&gt;
+            &lt;ul class&#x3D;&quot;sidebar-sub-menu&quot;&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;email&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Inbox
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/email/compose&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Compose
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/email/read&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Read Email
+                &lt;/a&gt;
+              &lt;/li&gt;
+            &lt;/ul&gt;
+          &lt;/mat-expansion-panel&gt;
+          &lt;a
+            routerLink&#x3D;&quot;/chat&quot;
+            class&#x3D;&quot;sidebar-menu-link&quot;
+            routerLinkActive&#x3D;&quot;active&quot;
+            [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;&gt;
+            &lt;i class&#x3D;&quot;flaticon-comment&quot;&gt;&lt;/i&gt;
+            &lt;span class&#x3D;&quot;title&quot;&gt;Chat&lt;/span&gt;
+          &lt;/a&gt;
+          &lt;span class&#x3D;&quot;sub-title gray-color&quot;&gt;PAGES&lt;/span&gt;
+          &lt;mat-expansion-panel
+            (opened)&#x3D;&quot;panelOpenState &#x3D; true&quot;
+            (closed)&#x3D;&quot;panelOpenState &#x3D; true&quot;&gt;
+            &lt;mat-expansion-panel-header&gt;
+              &lt;mat-panel-title&gt;
+                &lt;i class&#x3D;&quot;flaticon-phone-call&quot;&gt;&lt;/i&gt;
+                &lt;span class&#x3D;&quot;title&quot;&gt;Contact List&lt;/span&gt;
+                &lt;span class&#x3D;&quot;badge two&quot;&gt;4&lt;/span&gt;
+              &lt;/mat-panel-title&gt;
+            &lt;/mat-expansion-panel-header&gt;
+            &lt;ul class&#x3D;&quot;sidebar-sub-menu&quot;&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/members-grid&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Members Grid
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/members-grid-2&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Members Grid 2
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/members-list&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Members List
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/member-profile&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Member Profile
+                &lt;/a&gt;
+              &lt;/li&gt;
+            &lt;/ul&gt;
+          &lt;/mat-expansion-panel&gt;
+          &lt;mat-expansion-panel
+            (opened)&#x3D;&quot;panelOpenState &#x3D; true&quot;
+            (closed)&#x3D;&quot;panelOpenState &#x3D; true&quot;&gt;
+            &lt;mat-expansion-panel-header&gt;
+              &lt;mat-panel-title&gt;
+                &lt;i class&#x3D;&quot;flaticon-printer&quot;&gt;&lt;/i&gt;
+                &lt;span class&#x3D;&quot;title&quot;&gt;Invoice&lt;/span&gt;
+              &lt;/mat-panel-title&gt;
+            &lt;/mat-expansion-panel-header&gt;
+            &lt;ul class&#x3D;&quot;sidebar-sub-menu&quot;&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/invoice&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Invoice List
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/invoice-details&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Invoice Details
+                &lt;/a&gt;
+              &lt;/li&gt;
+            &lt;/ul&gt;
+          &lt;/mat-expansion-panel&gt;
+          &lt;mat-expansion-panel
+            (opened)&#x3D;&quot;panelOpenState &#x3D; true&quot;
+            (closed)&#x3D;&quot;panelOpenState &#x3D; true&quot;&gt;
+            &lt;mat-expansion-panel-header&gt;
+              &lt;mat-panel-title&gt;
+                &lt;i class&#x3D;&quot;flaticon-resume&quot;&gt;&lt;/i&gt;
+                &lt;span class&#x3D;&quot;title&quot;&gt;Projects&lt;/span&gt;
+              &lt;/mat-panel-title&gt;
+            &lt;/mat-expansion-panel-header&gt;
+            &lt;ul class&#x3D;&quot;sidebar-sub-menu&quot;&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/projects/clients&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Clients
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/projects/team&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Team
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/projects&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Projects
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/projects/kanban-board&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Kanban Board
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/projects/tasks&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Tasks
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/projects/users&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Users
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/projects/project-create&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Project Create
+                &lt;/a&gt;
+              &lt;/li&gt;
+            &lt;/ul&gt;
+          &lt;/mat-expansion-panel&gt;
+          &lt;mat-expansion-panel
+            (opened)&#x3D;&quot;panelOpenState &#x3D; true&quot;
+            (closed)&#x3D;&quot;panelOpenState &#x3D; true&quot;&gt;
+            &lt;mat-expansion-panel-header&gt;
+              &lt;mat-panel-title&gt;
+                &lt;i class&#x3D;&quot;flaticon-bookmark&quot;&gt;&lt;/i&gt;
+                &lt;span class&#x3D;&quot;title&quot;&gt;Courses&lt;/span&gt;
+              &lt;/mat-panel-title&gt;
+            &lt;/mat-expansion-panel-header&gt;
+            &lt;ul class&#x3D;&quot;sidebar-sub-menu&quot;&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/courses&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Browse Courses
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/course-details&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Course Details
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/lesson-preview&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Lesson Preview
+                &lt;/a&gt;
+              &lt;/li&gt;
+            &lt;/ul&gt;
+          &lt;/mat-expansion-panel&gt;
+          &lt;mat-expansion-panel
+            (opened)&#x3D;&quot;panelOpenState &#x3D; true&quot;
+            (closed)&#x3D;&quot;panelOpenState &#x3D; true&quot;&gt;
+            &lt;mat-expansion-panel-header&gt;
+              &lt;mat-panel-title&gt;
+                &lt;i class&#x3D;&quot;flaticon-graph&quot;&gt;&lt;/i&gt;
+                &lt;span class&#x3D;&quot;title&quot;&gt;Analytics&lt;/span&gt;
+              &lt;/mat-panel-title&gt;
+            &lt;/mat-expansion-panel-header&gt;
+            &lt;ul class&#x3D;&quot;sidebar-sub-menu&quot;&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/analytics/customers&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Customers
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/analytics/reports&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Reports
+                &lt;/a&gt;
+              &lt;/li&gt;
+            &lt;/ul&gt;
+          &lt;/mat-expansion-panel&gt;
+          &lt;mat-expansion-panel
+            (opened)&#x3D;&quot;panelOpenState &#x3D; true&quot;
+            (closed)&#x3D;&quot;panelOpenState &#x3D; true&quot;&gt;
+            &lt;mat-expansion-panel-header&gt;
+              &lt;mat-panel-title&gt;
+                &lt;i class&#x3D;&quot;flaticon-shopping-cart-2&quot;&gt;&lt;/i&gt;
+                &lt;span class&#x3D;&quot;title&quot;&gt;eCommerce&lt;/span&gt;
+              &lt;/mat-panel-title&gt;
+            &lt;/mat-expansion-panel-header&gt;
+            &lt;ul class&#x3D;&quot;sidebar-sub-menu&quot;&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ecommerce/products&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Products
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ecommerce/product-details&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Product Details
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ecommerce/create&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Create Product
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ecommerce/orders&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Orders
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ecommerce/order-details&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Order Details
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ecommerce/customers&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Customers
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ecommerce/cart&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Cart
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ecommerce/checkout&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Checkout
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ecommerce/sellers&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Sellers
+                &lt;/a&gt;
+              &lt;/li&gt;
+            &lt;/ul&gt;
+          &lt;/mat-expansion-panel&gt;
+          &lt;mat-expansion-panel
+            (opened)&#x3D;&quot;panelOpenState &#x3D; true&quot;
+            (closed)&#x3D;&quot;panelOpenState &#x3D; true&quot;&gt;
+            &lt;mat-expansion-panel-header&gt;
+              &lt;mat-panel-title&gt;
+                &lt;i class&#x3D;&quot;flaticon-setting&quot;&gt;&lt;/i&gt;
+                &lt;span class&#x3D;&quot;title&quot;&gt;UI Elements&lt;/span&gt;
+              &lt;/mat-panel-title&gt;
+            &lt;/mat-expansion-panel-header&gt;
+            &lt;ul class&#x3D;&quot;sidebar-sub-menu&quot;&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ui-kit/alerts&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Alerts
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ui-kit/autocomplete&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Autocomplete
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ui-kit/avatars&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Avatars
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ui-kit/accordion&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Accordion
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ui-kit/badges&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Badges
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ui-kit/breadcrumb&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Breadcrumb
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ui-kit/button-toggle&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Button Toggle
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ui-kit/buttons&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Buttons
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ui-kit/cards&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Cards
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ui-kit/carousels&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Carousels
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ui-kit/checkbox&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Checkbox
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ui-kit/chips&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Chips
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ui-kit/color-picker&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Color Picker
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ui-kit/datepicker&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Datepicker
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ui-kit/dialog&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Dialog
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ui-kit/divider&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Divider
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ui-kit/drag-drop&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Drag &amp; Drop
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ui-kit/expansion&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Expansion
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ui-kit/form-field&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Form Field
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ui-kit/grid&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Grid
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ui-kit/images&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Images
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ui-kit/input&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Input
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ui-kit/list&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  List
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ui-kit/listbox&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Listbox
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ui-kit/menus&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Menus
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ui-kit/pagination&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Pagination
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ui-kit/progress-bar&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Progress Bar
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ui-kit/radio&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Radio
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ui-kit/select&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Select
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ui-kit/sidenav&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Sidenav
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ui-kit/slide-toggle&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Slide Toggle
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ui-kit/slider&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Slider
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ui-kit/spacing&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Spacing
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ui-kit/snackbar&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Snackbar
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ui-kit/stepper&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Stepper
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ui-kit/table&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Table
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ui-kit/tabs&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Tabs
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ui-kit/toolbar&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Toolbar
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ui-kit/tooltip&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Tooltip
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ui-kit/tree&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Tree
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ui-kit/typography&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Typography
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/ui-kit/videos&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Videos
+                &lt;/a&gt;
+              &lt;/li&gt;
+            &lt;/ul&gt;
+          &lt;/mat-expansion-panel&gt;
+          &lt;mat-expansion-panel
+            (opened)&#x3D;&quot;panelOpenState &#x3D; true&quot;
+            (closed)&#x3D;&quot;panelOpenState &#x3D; true&quot;&gt;
+            &lt;mat-expansion-panel-header&gt;
+              &lt;mat-panel-title&gt;
+                &lt;i class&#x3D;&quot;flaticon-flash&quot;&gt;&lt;/i&gt;
+                &lt;span class&#x3D;&quot;title&quot;&gt;Icons&lt;/span&gt;
+              &lt;/mat-panel-title&gt;
+            &lt;/mat-expansion-panel-header&gt;
+            &lt;ul class&#x3D;&quot;sidebar-sub-menu&quot;&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/icons/flaticon&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Flaticon
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/icons/remixicon&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Remixicon
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/icons/material&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Material Icons
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/icons/material-symbols&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Material Symbols
+                &lt;/a&gt;
+              &lt;/li&gt;
+            &lt;/ul&gt;
+          &lt;/mat-expansion-panel&gt;
+          &lt;mat-expansion-panel
+            (opened)&#x3D;&quot;panelOpenState &#x3D; true&quot;
+            (closed)&#x3D;&quot;panelOpenState &#x3D; true&quot;&gt;
+            &lt;mat-expansion-panel-header&gt;
+              &lt;mat-panel-title&gt;
+                &lt;i class&#x3D;&quot;flaticon-diskette&quot;&gt;&lt;/i&gt;
+                &lt;span class&#x3D;&quot;title&quot;&gt;Tables&lt;/span&gt;
+              &lt;/mat-panel-title&gt;
+            &lt;/mat-expansion-panel-header&gt;
+            &lt;ul class&#x3D;&quot;sidebar-sub-menu&quot;&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/tables/basic&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Basic Table
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/tables/data&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Data Table
+                &lt;/a&gt;
+              &lt;/li&gt;
+            &lt;/ul&gt;
+          &lt;/mat-expansion-panel&gt;
+          &lt;mat-expansion-panel
+            (opened)&#x3D;&quot;panelOpenState &#x3D; true&quot;
+            (closed)&#x3D;&quot;panelOpenState &#x3D; true&quot;&gt;
+            &lt;mat-expansion-panel-header&gt;
+              &lt;mat-panel-title&gt;
+                &lt;i class&#x3D;&quot;flaticon-swipe&quot;&gt;&lt;/i&gt;
+                &lt;span class&#x3D;&quot;title&quot;&gt;Forms&lt;/span&gt;
+              &lt;/mat-panel-title&gt;
+            &lt;/mat-expansion-panel-header&gt;
+            &lt;ul class&#x3D;&quot;sidebar-sub-menu&quot;&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/forms/basic&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Basic Elements
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/forms/advanced&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Advanced Elements
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/forms/wizard&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Wizard
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/forms/editors&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Editors
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/forms/file-uploader&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  File Uploader
+                &lt;/a&gt;
+              &lt;/li&gt;
+            &lt;/ul&gt;
+          &lt;/mat-expansion-panel&gt;
+          &lt;mat-expansion-panel
+            (opened)&#x3D;&quot;panelOpenState &#x3D; true&quot;
+            (closed)&#x3D;&quot;panelOpenState &#x3D; true&quot;&gt;
+            &lt;mat-expansion-panel-header&gt;
+              &lt;mat-panel-title&gt;
+                &lt;i class&#x3D;&quot;flaticon-pie-chart-3&quot;&gt;&lt;/i&gt;
+                &lt;span class&#x3D;&quot;title&quot;&gt;Charts&lt;/span&gt;
+              &lt;/mat-panel-title&gt;
+            &lt;/mat-expansion-panel-header&gt;
+            &lt;ul class&#x3D;&quot;sidebar-sub-menu&quot;&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/charts/apexcharts&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Apexcharts
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/charts/echarts&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Echarts
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/charts/chartjs&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Chartjs
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/charts/gauge&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Gauge
+                &lt;/a&gt;
+              &lt;/li&gt;
+            &lt;/ul&gt;
+          &lt;/mat-expansion-panel&gt;
+          &lt;mat-expansion-panel
+            (opened)&#x3D;&quot;panelOpenState &#x3D; true&quot;
+            (closed)&#x3D;&quot;panelOpenState &#x3D; true&quot;&gt;
+            &lt;mat-expansion-panel-header&gt;
+              &lt;mat-panel-title&gt;
+                &lt;i class&#x3D;&quot;flaticon-lock&quot;&gt;&lt;/i&gt;
+                &lt;span class&#x3D;&quot;title&quot;&gt;Authentication&lt;/span&gt;
+              &lt;/mat-panel-title&gt;
+            &lt;/mat-expansion-panel-header&gt;
+            &lt;ul class&#x3D;&quot;sidebar-sub-menu&quot;&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/authentication/login&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Login
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/authentication/register&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Register
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/authentication/signin-signup&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Signin - Signup
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/authentication/forgot-password&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Forgot Password
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/authentication/reset-password&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Reset Password
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/authentication/confirm-mail&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Confirm Mail
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/authentication/lock-screen&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Lock Screen
+                &lt;/a&gt;
+              &lt;/li&gt;
+            &lt;/ul&gt;
+          &lt;/mat-expansion-panel&gt;
+          &lt;mat-expansion-panel
+            (opened)&#x3D;&quot;panelOpenState &#x3D; true&quot;
+            (closed)&#x3D;&quot;panelOpenState &#x3D; true&quot;&gt;
+            &lt;mat-expansion-panel-header&gt;
+              &lt;mat-panel-title&gt;
+                &lt;i class&#x3D;&quot;flaticon-copy&quot;&gt;&lt;/i&gt;
+                &lt;span class&#x3D;&quot;title&quot;&gt;Extra Pages&lt;/span&gt;
+              &lt;/mat-panel-title&gt;
+            &lt;/mat-expansion-panel-header&gt;
+            &lt;ul class&#x3D;&quot;sidebar-sub-menu&quot;&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/pricing&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Pricing
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/timeline&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Timeline
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/faq&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  FAQ
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/gallery&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Gallery
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/testimonials&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Testimonials
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/search&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Search
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/blank-page&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Blank Page
+                &lt;/a&gt;
+              &lt;/li&gt;
+            &lt;/ul&gt;
+          &lt;/mat-expansion-panel&gt;
+          &lt;mat-expansion-panel
+            (opened)&#x3D;&quot;panelOpenState &#x3D; true&quot;
+            (closed)&#x3D;&quot;panelOpenState &#x3D; true&quot;&gt;
+            &lt;mat-expansion-panel-header&gt;
+              &lt;mat-panel-title&gt;
+                &lt;i class&#x3D;&quot;flaticon-information&quot;&gt;&lt;/i&gt;
+                &lt;span class&#x3D;&quot;title&quot;&gt;Errors&lt;/span&gt;
+              &lt;/mat-panel-title&gt;
+            &lt;/mat-expansion-panel-header&gt;
+            &lt;ul class&#x3D;&quot;sidebar-sub-menu&quot;&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/not-found&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  404
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/error-500&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  500
+                &lt;/a&gt;
+              &lt;/li&gt;
+            &lt;/ul&gt;
+          &lt;/mat-expansion-panel&gt;
+          &lt;a
+            routerLink&#x3D;&quot;/maps&quot;
+            class&#x3D;&quot;sidebar-menu-link&quot;
+            routerLinkActive&#x3D;&quot;active&quot;
+            [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;&gt;
+            &lt;i class&#x3D;&quot;flaticon-world&quot;&gt;&lt;/i&gt;
+            &lt;span class&#x3D;&quot;title&quot;&gt;Google Maps&lt;/span&gt;
+          &lt;/a&gt;
+          &lt;a
+            routerLink&#x3D;&quot;/notifications&quot;
+            class&#x3D;&quot;sidebar-menu-link&quot;
+            routerLinkActive&#x3D;&quot;active&quot;
+            [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;&gt;
+            &lt;i class&#x3D;&quot;flaticon-bell&quot;&gt;&lt;/i&gt;
+            &lt;span class&#x3D;&quot;title&quot;&gt;Notifications&lt;/span&gt;
+          &lt;/a&gt;
+          &lt;mat-expansion-panel
+            (opened)&#x3D;&quot;panelOpenState &#x3D; true&quot;
+            (closed)&#x3D;&quot;panelOpenState &#x3D; true&quot;&gt;
+            &lt;mat-expansion-panel-header&gt;
+              &lt;mat-panel-title&gt;
+                &lt;i class&#x3D;&quot;flaticon-setting&quot;&gt;&lt;/i&gt;
+                &lt;span class&#x3D;&quot;title&quot;&gt;Settings&lt;/span&gt;
+              &lt;/mat-panel-title&gt;
+            &lt;/mat-expansion-panel-header&gt;
+            &lt;ul class&#x3D;&quot;sidebar-sub-menu&quot;&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/profile&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Profile
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/account&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Account
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/security&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Security
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/connections&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Connections
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/privacy-policy&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Privacy Policy
+                &lt;/a&gt;
+              &lt;/li&gt;
+              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                &lt;a
+                  routerLink&#x3D;&quot;/terms-conditions&quot;
+                  routerLinkActive&#x3D;&quot;active&quot;
+                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                  Terms &amp; Conditions
+                &lt;/a&gt;
+              &lt;/li&gt;
+            &lt;/ul&gt;
+          &lt;/mat-expansion-panel&gt;
+          &lt;mat-expansion-panel
+            (opened)&#x3D;&quot;panelOpenState &#x3D; true&quot;
+            (closed)&#x3D;&quot;panelOpenState &#x3D; true&quot;&gt;
+            &lt;mat-expansion-panel-header&gt;
+              &lt;mat-panel-title&gt;
+                &lt;i class&#x3D;&quot;flaticon-down-filled-triangular-arrow&quot;&gt;&lt;/i&gt;
+                &lt;span class&#x3D;&quot;title&quot;&gt;Multi Level Menu&lt;/span&gt;
+              &lt;/mat-panel-title&gt;
+            &lt;/mat-expansion-panel-header&gt;
+            &lt;mat-accordion&gt;
+              &lt;ul class&#x3D;&quot;sidebar-sub-menu&quot;&gt;
+                &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                  &lt;a
+                    href&#x3D;&quot;javascript:void(0)&quot;
+                    routerLinkActive&#x3D;&quot;active&quot;
+                    [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                    class&#x3D;&quot;sidemenu-link&quot;&gt;
+                    First
+                  &lt;/a&gt;
+                &lt;/li&gt;
+                &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                  &lt;mat-expansion-panel
+                    (opened)&#x3D;&quot;panelOpenState &#x3D; true&quot;
+                    (closed)&#x3D;&quot;panelOpenState &#x3D; true&quot;&gt;
+                    &lt;mat-expansion-panel-header&gt;
+                      &lt;mat-panel-title&gt; Second &lt;/mat-panel-title&gt;
+                    &lt;/mat-expansion-panel-header&gt;
+                    &lt;ul class&#x3D;&quot;sidebar-sub-menu&quot;&gt;
+                      &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                        &lt;a
+                          href&#x3D;&quot;javascript:void(0)&quot;
+                          routerLinkActive&#x3D;&quot;active&quot;
+                          [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                          class&#x3D;&quot;sidemenu-link&quot;&gt;
+                          Second 1
+                        &lt;/a&gt;
+                      &lt;/li&gt;
+                      &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                        &lt;mat-accordion&gt;
+                          &lt;mat-expansion-panel
+                            (opened)&#x3D;&quot;panelOpenState &#x3D; true&quot;
+                            (closed)&#x3D;&quot;panelOpenState &#x3D; true&quot;&gt;
+                            &lt;mat-expansion-panel-header&gt;
+                              &lt;mat-panel-title&gt; Second 2 &lt;/mat-panel-title&gt;
+                            &lt;/mat-expansion-panel-header&gt;
+                            &lt;ul class&#x3D;&quot;sidebar-sub-menu&quot;&gt;
+                              &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                                &lt;a
+                                  href&#x3D;&quot;javascript:void(0)&quot;
+                                  routerLinkActive&#x3D;&quot;active&quot;
+                                  [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                                  class&#x3D;&quot;sidemenu-link&quot;&gt;
+                                  Third 1
+                                &lt;/a&gt;
+                              &lt;/li&gt;
+                            &lt;/ul&gt;
+                          &lt;/mat-expansion-panel&gt;
+                        &lt;/mat-accordion&gt;
+                      &lt;/li&gt;
+                    &lt;/ul&gt;
+                  &lt;/mat-expansion-panel&gt;
+                &lt;/li&gt;
+                &lt;li class&#x3D;&quot;sidemenu-item&quot;&gt;
+                  &lt;a
+                    href&#x3D;&quot;javascript:void(0)&quot;
+                    routerLinkActive&#x3D;&quot;active&quot;
+                    [routerLinkActiveOptions]&#x3D;&quot;{ exact: true }&quot;
+                    class&#x3D;&quot;sidemenu-link&quot;&gt;
+                    Third
+                  &lt;/a&gt;
+                &lt;/li&gt;
+              &lt;/ul&gt;
+            &lt;/mat-accordion&gt;
+          &lt;/mat-expansion-panel&gt; --&gt;
+        &lt;/mat-accordion&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/ng-scrollbar&gt;
+&lt;/div&gt;
+</code></pre>
+    </div>
+
+    <div class="tab-pane fade " id="styleData">
+                <p class="comment">
+                    <code>./sidebar.component.scss</code>
+                </p>
+                <pre class="line-numbers"><code class="language-scss">// The CSS is Available on the _sidebar.scss file because of Angular Material CSS didn&#x27;t work in Component CSS.</code></pre>
+    </div>
+
+    <div class="tab-pane fade " id="tree">
+        <div id="tree-container"></div>
+        <div class="tree-legend">
+            <div class="title">
+                <b>Legend</b>
+            </div>
+            <div>
+                <div class="color htmlelement"></div><span>Html element</span>
+            </div>
+            <div>
+                <div class="color component"></div><span>Component</span>
+            </div>
+            <div>
+                <div class="color directive"></div><span>Html element with directive</span>
+            </div>
+        </div>
+    </div>
+
+    
+</div>
+
+<script src="../js/libs/vis.min.js"></script>
+<script src="../js/libs/htmlparser.js"></script>
+<script src="../js/libs/deep-iterator.js"></script>
+<script>
+        var COMPONENT_TEMPLATE = '<div><div  class="sidebar-area bg-white box-shadow"  [ngClass]="{ active: isToggled }"  [class.dark-sidebar]="themeService.isSidebarDark()"  [class.right-sidebar]="themeService.isRightSidebar()"  [class.hide-sidebar]="themeService.isHideSidebar()">  <div class="logo bg-white">    <a routerLink="/" class="d-flex align-items-center">      <img src="assets/img/logo-icon.png" alt="logo" />      <span>Tagus</span>    </a>  </div>  <div class="burger-menu" (click)="toggle()" [ngClass]="{ active: isToggled }">    <span class="top-bar"></span>    <span class="middle-bar"></span>    <span class="bottom-bar"></span>  </div>  <ng-scrollbar visibility="hover" style="height: 100vh">    <div class="sidebar-inner">      <div class="sidebar-menu">        <mat-accordion>          <!-- <span class="sub-title gray-color">VMS</span> -->          <a            routerLink="/vehicle-type-master"            class="sidebar-menu-link"            routerLinkActive="active"            [routerLinkActiveOptions]="{ exact: true }">            <i class="flaticon-to-do-list"></i>            <span class="title">Vehicle Type Master</span>          </a>          <!-- <span class="sub-title gray-color">MAIN</span>          <mat-expansion-panel            (opened)="panelOpenState = true"            (closed)="panelOpenState = true">            <mat-expansion-panel-header>              <mat-panel-title>                <i class="flaticon-menu-1"></i>                <span class="title">Dashboard</span>                <span class="badge">4</span>              </mat-panel-title>            </mat-expansion-panel-header>            <ul class="sidebar-sub-menu">              <li class="sidemenu-item">                <a                  routerLink="/"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  eCommerce                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/analytics"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Analytics                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/project-management"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Project Management                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/lms-courses"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  LMS Courses                </a>              </li>            </ul>          </mat-expansion-panel>          <span class="sub-title gray-color">APPS</span>          <mat-expansion-panel            (opened)="panelOpenState = true"            (closed)="panelOpenState = true">            <mat-expansion-panel-header>              <mat-panel-title>                <i class="flaticon-layer"></i>                <span class="title">File Manager</span>                <span class="badge three">3</span>              </mat-panel-title>            </mat-expansion-panel-header>            <ul class="sidebar-sub-menu">              <li class="sidemenu-item">                <a                  routerLink="/file-manager"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  My Drive                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/file-manager/assets"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Assets                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/file-manager/projects"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Projects                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/file-manager/personal"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Personal                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/file-manager/templates"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Templates                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/file-manager/documents"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Documents                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/file-manager/media"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Media                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/file-manager/recent-files"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Recent Files                </a>              </li>            </ul>          </mat-expansion-panel>          <a            routerLink="/to-do-list"            class="sidebar-menu-link"            routerLinkActive="active"            [routerLinkActiveOptions]="{ exact: true }">            <i class="flaticon-to-do-list"></i>            <span class="title">To Do List</span>          </a>          <a            routerLink="/calendar"            class="sidebar-menu-link"            routerLinkActive="active"            [routerLinkActiveOptions]="{ exact: true }">            <i class="flaticon-calendar"></i>            <span class="title">Calendar</span>          </a>          <a            routerLink="/contacts"            class="sidebar-menu-link"            routerLinkActive="active"            [routerLinkActiveOptions]="{ exact: true }">            <i class="flaticon-user-1"></i>            <span class="title">Contacts</span>          </a>          <mat-expansion-panel            (opened)="panelOpenState = true"            (closed)="panelOpenState = true">            <mat-expansion-panel-header>              <mat-panel-title>                <i class="flaticon-envelope"></i>                <span class="title">Email</span>              </mat-panel-title>            </mat-expansion-panel-header>            <ul class="sidebar-sub-menu">              <li class="sidemenu-item">                <a                  routerLink="email"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Inbox                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/email/compose"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Compose                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/email/read"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Read Email                </a>              </li>            </ul>          </mat-expansion-panel>          <a            routerLink="/chat"            class="sidebar-menu-link"            routerLinkActive="active"            [routerLinkActiveOptions]="{ exact: true }">            <i class="flaticon-comment"></i>            <span class="title">Chat</span>          </a>          <span class="sub-title gray-color">PAGES</span>          <mat-expansion-panel            (opened)="panelOpenState = true"            (closed)="panelOpenState = true">            <mat-expansion-panel-header>              <mat-panel-title>                <i class="flaticon-phone-call"></i>                <span class="title">Contact List</span>                <span class="badge two">4</span>              </mat-panel-title>            </mat-expansion-panel-header>            <ul class="sidebar-sub-menu">              <li class="sidemenu-item">                <a                  routerLink="/members-grid"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Members Grid                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/members-grid-2"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Members Grid 2                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/members-list"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Members List                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/member-profile"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Member Profile                </a>              </li>            </ul>          </mat-expansion-panel>          <mat-expansion-panel            (opened)="panelOpenState = true"            (closed)="panelOpenState = true">            <mat-expansion-panel-header>              <mat-panel-title>                <i class="flaticon-printer"></i>                <span class="title">Invoice</span>              </mat-panel-title>            </mat-expansion-panel-header>            <ul class="sidebar-sub-menu">              <li class="sidemenu-item">                <a                  routerLink="/invoice"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Invoice List                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/invoice-details"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Invoice Details                </a>              </li>            </ul>          </mat-expansion-panel>          <mat-expansion-panel            (opened)="panelOpenState = true"            (closed)="panelOpenState = true">            <mat-expansion-panel-header>              <mat-panel-title>                <i class="flaticon-resume"></i>                <span class="title">Projects</span>              </mat-panel-title>            </mat-expansion-panel-header>            <ul class="sidebar-sub-menu">              <li class="sidemenu-item">                <a                  routerLink="/projects/clients"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Clients                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/projects/team"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Team                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/projects"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Projects                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/projects/kanban-board"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Kanban Board                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/projects/tasks"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Tasks                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/projects/users"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Users                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/projects/project-create"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Project Create                </a>              </li>            </ul>          </mat-expansion-panel>          <mat-expansion-panel            (opened)="panelOpenState = true"            (closed)="panelOpenState = true">            <mat-expansion-panel-header>              <mat-panel-title>                <i class="flaticon-bookmark"></i>                <span class="title">Courses</span>              </mat-panel-title>            </mat-expansion-panel-header>            <ul class="sidebar-sub-menu">              <li class="sidemenu-item">                <a                  routerLink="/courses"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Browse Courses                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/course-details"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Course Details                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/lesson-preview"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Lesson Preview                </a>              </li>            </ul>          </mat-expansion-panel>          <mat-expansion-panel            (opened)="panelOpenState = true"            (closed)="panelOpenState = true">            <mat-expansion-panel-header>              <mat-panel-title>                <i class="flaticon-graph"></i>                <span class="title">Analytics</span>              </mat-panel-title>            </mat-expansion-panel-header>            <ul class="sidebar-sub-menu">              <li class="sidemenu-item">                <a                  routerLink="/analytics/customers"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Customers                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/analytics/reports"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Reports                </a>              </li>            </ul>          </mat-expansion-panel>          <mat-expansion-panel            (opened)="panelOpenState = true"            (closed)="panelOpenState = true">            <mat-expansion-panel-header>              <mat-panel-title>                <i class="flaticon-shopping-cart-2"></i>                <span class="title">eCommerce</span>              </mat-panel-title>            </mat-expansion-panel-header>            <ul class="sidebar-sub-menu">              <li class="sidemenu-item">                <a                  routerLink="/ecommerce/products"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Products                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ecommerce/product-details"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Product Details                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ecommerce/create"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Create Product                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ecommerce/orders"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Orders                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ecommerce/order-details"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Order Details                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ecommerce/customers"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Customers                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ecommerce/cart"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Cart                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ecommerce/checkout"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Checkout                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ecommerce/sellers"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Sellers                </a>              </li>            </ul>          </mat-expansion-panel>          <mat-expansion-panel            (opened)="panelOpenState = true"            (closed)="panelOpenState = true">            <mat-expansion-panel-header>              <mat-panel-title>                <i class="flaticon-setting"></i>                <span class="title">UI Elements</span>              </mat-panel-title>            </mat-expansion-panel-header>            <ul class="sidebar-sub-menu">              <li class="sidemenu-item">                <a                  routerLink="/ui-kit/alerts"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Alerts                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ui-kit/autocomplete"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Autocomplete                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ui-kit/avatars"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Avatars                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ui-kit/accordion"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Accordion                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ui-kit/badges"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Badges                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ui-kit/breadcrumb"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Breadcrumb                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ui-kit/button-toggle"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Button Toggle                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ui-kit/buttons"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Buttons                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ui-kit/cards"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Cards                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ui-kit/carousels"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Carousels                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ui-kit/checkbox"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Checkbox                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ui-kit/chips"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Chips                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ui-kit/color-picker"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Color Picker                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ui-kit/datepicker"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Datepicker                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ui-kit/dialog"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Dialog                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ui-kit/divider"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Divider                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ui-kit/drag-drop"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Drag & Drop                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ui-kit/expansion"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Expansion                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ui-kit/form-field"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Form Field                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ui-kit/grid"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Grid                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ui-kit/images"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Images                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ui-kit/input"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Input                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ui-kit/list"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  List                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ui-kit/listbox"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Listbox                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ui-kit/menus"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Menus                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ui-kit/pagination"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Pagination                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ui-kit/progress-bar"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Progress Bar                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ui-kit/radio"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Radio                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ui-kit/select"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Select                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ui-kit/sidenav"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Sidenav                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ui-kit/slide-toggle"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Slide Toggle                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ui-kit/slider"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Slider                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ui-kit/spacing"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Spacing                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ui-kit/snackbar"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Snackbar                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ui-kit/stepper"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Stepper                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ui-kit/table"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Table                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ui-kit/tabs"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Tabs                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ui-kit/toolbar"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Toolbar                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ui-kit/tooltip"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Tooltip                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ui-kit/tree"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Tree                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ui-kit/typography"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Typography                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/ui-kit/videos"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Videos                </a>              </li>            </ul>          </mat-expansion-panel>          <mat-expansion-panel            (opened)="panelOpenState = true"            (closed)="panelOpenState = true">            <mat-expansion-panel-header>              <mat-panel-title>                <i class="flaticon-flash"></i>                <span class="title">Icons</span>              </mat-panel-title>            </mat-expansion-panel-header>            <ul class="sidebar-sub-menu">              <li class="sidemenu-item">                <a                  routerLink="/icons/flaticon"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Flaticon                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/icons/remixicon"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Remixicon                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/icons/material"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Material Icons                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/icons/material-symbols"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Material Symbols                </a>              </li>            </ul>          </mat-expansion-panel>          <mat-expansion-panel            (opened)="panelOpenState = true"            (closed)="panelOpenState = true">            <mat-expansion-panel-header>              <mat-panel-title>                <i class="flaticon-diskette"></i>                <span class="title">Tables</span>              </mat-panel-title>            </mat-expansion-panel-header>            <ul class="sidebar-sub-menu">              <li class="sidemenu-item">                <a                  routerLink="/tables/basic"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Basic Table                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/tables/data"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Data Table                </a>              </li>            </ul>          </mat-expansion-panel>          <mat-expansion-panel            (opened)="panelOpenState = true"            (closed)="panelOpenState = true">            <mat-expansion-panel-header>              <mat-panel-title>                <i class="flaticon-swipe"></i>                <span class="title">Forms</span>              </mat-panel-title>            </mat-expansion-panel-header>            <ul class="sidebar-sub-menu">              <li class="sidemenu-item">                <a                  routerLink="/forms/basic"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Basic Elements                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/forms/advanced"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Advanced Elements                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/forms/wizard"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Wizard                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/forms/editors"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Editors                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/forms/file-uploader"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  File Uploader                </a>              </li>            </ul>          </mat-expansion-panel>          <mat-expansion-panel            (opened)="panelOpenState = true"            (closed)="panelOpenState = true">            <mat-expansion-panel-header>              <mat-panel-title>                <i class="flaticon-pie-chart-3"></i>                <span class="title">Charts</span>              </mat-panel-title>            </mat-expansion-panel-header>            <ul class="sidebar-sub-menu">              <li class="sidemenu-item">                <a                  routerLink="/charts/apexcharts"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Apexcharts                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/charts/echarts"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Echarts                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/charts/chartjs"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Chartjs                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/charts/gauge"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Gauge                </a>              </li>            </ul>          </mat-expansion-panel>          <mat-expansion-panel            (opened)="panelOpenState = true"            (closed)="panelOpenState = true">            <mat-expansion-panel-header>              <mat-panel-title>                <i class="flaticon-lock"></i>                <span class="title">Authentication</span>              </mat-panel-title>            </mat-expansion-panel-header>            <ul class="sidebar-sub-menu">              <li class="sidemenu-item">                <a                  routerLink="/authentication/login"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Login                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/authentication/register"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Register                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/authentication/signin-signup"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Signin - Signup                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/authentication/forgot-password"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Forgot Password                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/authentication/reset-password"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Reset Password                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/authentication/confirm-mail"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Confirm Mail                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/authentication/lock-screen"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Lock Screen                </a>              </li>            </ul>          </mat-expansion-panel>          <mat-expansion-panel            (opened)="panelOpenState = true"            (closed)="panelOpenState = true">            <mat-expansion-panel-header>              <mat-panel-title>                <i class="flaticon-copy"></i>                <span class="title">Extra Pages</span>              </mat-panel-title>            </mat-expansion-panel-header>            <ul class="sidebar-sub-menu">              <li class="sidemenu-item">                <a                  routerLink="/pricing"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Pricing                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/timeline"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Timeline                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/faq"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  FAQ                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/gallery"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Gallery                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/testimonials"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Testimonials                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/search"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Search                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/blank-page"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Blank Page                </a>              </li>            </ul>          </mat-expansion-panel>          <mat-expansion-panel            (opened)="panelOpenState = true"            (closed)="panelOpenState = true">            <mat-expansion-panel-header>              <mat-panel-title>                <i class="flaticon-information"></i>                <span class="title">Errors</span>              </mat-panel-title>            </mat-expansion-panel-header>            <ul class="sidebar-sub-menu">              <li class="sidemenu-item">                <a                  routerLink="/not-found"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  404                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/error-500"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  500                </a>              </li>            </ul>          </mat-expansion-panel>          <a            routerLink="/maps"            class="sidebar-menu-link"            routerLinkActive="active"            [routerLinkActiveOptions]="{ exact: true }">            <i class="flaticon-world"></i>            <span class="title">Google Maps</span>          </a>          <a            routerLink="/notifications"            class="sidebar-menu-link"            routerLinkActive="active"            [routerLinkActiveOptions]="{ exact: true }">            <i class="flaticon-bell"></i>            <span class="title">Notifications</span>          </a>          <mat-expansion-panel            (opened)="panelOpenState = true"            (closed)="panelOpenState = true">            <mat-expansion-panel-header>              <mat-panel-title>                <i class="flaticon-setting"></i>                <span class="title">Settings</span>              </mat-panel-title>            </mat-expansion-panel-header>            <ul class="sidebar-sub-menu">              <li class="sidemenu-item">                <a                  routerLink="/profile"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Profile                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/account"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Account                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/security"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Security                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/connections"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Connections                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/privacy-policy"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Privacy Policy                </a>              </li>              <li class="sidemenu-item">                <a                  routerLink="/terms-conditions"                  routerLinkActive="active"                  [routerLinkActiveOptions]="{ exact: true }"                  class="sidemenu-link">                  Terms & Conditions                </a>              </li>            </ul>          </mat-expansion-panel>          <mat-expansion-panel            (opened)="panelOpenState = true"            (closed)="panelOpenState = true">            <mat-expansion-panel-header>              <mat-panel-title>                <i class="flaticon-down-filled-triangular-arrow"></i>                <span class="title">Multi Level Menu</span>              </mat-panel-title>            </mat-expansion-panel-header>            <mat-accordion>              <ul class="sidebar-sub-menu">                <li class="sidemenu-item">                  <a                    href="javascript:void(0)"                    routerLinkActive="active"                    [routerLinkActiveOptions]="{ exact: true }"                    class="sidemenu-link">                    First                  </a>                </li>                <li class="sidemenu-item">                  <mat-expansion-panel                    (opened)="panelOpenState = true"                    (closed)="panelOpenState = true">                    <mat-expansion-panel-header>                      <mat-panel-title> Second </mat-panel-title>                    </mat-expansion-panel-header>                    <ul class="sidebar-sub-menu">                      <li class="sidemenu-item">                        <a                          href="javascript:void(0)"                          routerLinkActive="active"                          [routerLinkActiveOptions]="{ exact: true }"                          class="sidemenu-link">                          Second 1                        </a>                      </li>                      <li class="sidemenu-item">                        <mat-accordion>                          <mat-expansion-panel                            (opened)="panelOpenState = true"                            (closed)="panelOpenState = true">                            <mat-expansion-panel-header>                              <mat-panel-title> Second 2 </mat-panel-title>                            </mat-expansion-panel-header>                            <ul class="sidebar-sub-menu">                              <li class="sidemenu-item">                                <a                                  href="javascript:void(0)"                                  routerLinkActive="active"                                  [routerLinkActiveOptions]="{ exact: true }"                                  class="sidemenu-link">                                  Third 1                                </a>                              </li>                            </ul>                          </mat-expansion-panel>                        </mat-accordion>                      </li>                    </ul>                  </mat-expansion-panel>                </li>                <li class="sidemenu-item">                  <a                    href="javascript:void(0)"                    routerLinkActive="active"                    [routerLinkActiveOptions]="{ exact: true }"                    class="sidemenu-link">                    Third                  </a>                </li>              </ul>            </mat-accordion>          </mat-expansion-panel> -->        </mat-accordion>      </div>    </div>  </ng-scrollbar></div></div>'
+    var COMPONENTS = [{'name': 'AcAudienceOverviewComponent', 'selector': 'app-ac-audience-overview'},{'name': 'AccordionComponent', 'selector': 'app-accordion'},{'name': 'AccordionTogglesComponent', 'selector': 'app-accordion-toggles'},{'name': 'AccountComponent', 'selector': 'app-account'},{'name': 'AcStatusComponent', 'selector': 'app-ac-status'},{'name': 'ActivityTimelineComponent', 'selector': 'app-activity-timeline'},{'name': 'AddEventDialogBox', 'selector': 'add-event-dialog'},{'name': 'AddEventDialogBox', 'selector': 'add-event-dialog'},{'name': 'AddRemoveArrayBasedDatasourceTableComponent', 'selector': 'app-add-remove-array-based-datasource-table'},{'name': 'AddRemoveObservableBasedDatasourceTableComponent', 'selector': 'app-add-remove-observable-based-datasource-table'},{'name': 'AddTaskDialogBox', 'selector': 'add-task-dialog'},{'name': 'AdvancedFormComponent', 'selector': 'app-advanced-form'},{'name': 'AlertsComponent', 'selector': 'app-alerts'},{'name': 'AnalyticsActivityComponent', 'selector': 'app-analytics-activity'},{'name': 'AnalyticsAudienceOverviewComponent', 'selector': 'app-analytics-audience-overview'},{'name': 'AnalyticsComponent', 'selector': 'app-analytics'},{'name': 'AnalyticsCustomersComponent', 'selector': 'app-analytics-customers'},{'name': 'AnalyticsGenderComponent', 'selector': 'app-analytics-gender'},{'name': 'AnalyticsLanguageComponent', 'selector': 'app-analytics-language'},{'name': 'AnalyticsReportsComponent', 'selector': 'app-analytics-reports'},{'name': 'AnalyticsStatsComponent', 'selector': 'app-analytics-stats'},{'name': 'AnalyticsStatusComponent', 'selector': 'app-analytics-status'},{'name': 'AnalyticsTotalRevenueComponent', 'selector': 'app-analytics-total-revenue'},{'name': 'ApexchartsComponent', 'selector': 'app-apexcharts'},{'name': 'AppComponent', 'selector': 'app-root'},{'name': 'AppsComponent', 'selector': 'app-apps'},{'name': 'ArAverageReportComponent', 'selector': 'app-ar-average-report'},{'name': 'ArBrowserUsedTrafficReportsComponent', 'selector': 'app-ar-browser-used-traffic-reports'},{'name': 'ArRevenueReportComponent', 'selector': 'app-ar-revenue-report'},{'name': 'ArSessionsComponent', 'selector': 'app-ar-sessions'},{'name': 'AudienceOverviewComponent', 'selector': 'app-audience-overview'},{'name': 'AutocompleteComponent', 'selector': 'app-autocomplete'},{'name': 'AutocompleteOverviewComponent', 'selector': 'app-autocomplete-overview'},{'name': 'AvatarsComponent', 'selector': 'app-avatars'},{'name': 'BadgesComponent', 'selector': 'app-badges'},{'name': 'BarChartjsComponent', 'selector': 'app-bar-chartjs'},{'name': 'BasicAreaChartComponent', 'selector': 'app-basic-area-chart'},{'name': 'BasicBoxplotChartComponent', 'selector': 'app-basic-boxplot-chart'},{'name': 'BasicBubbleChartComponent', 'selector': 'app-basic-bubble-chart'},{'name': 'BasicCandlestickChartComponent', 'selector': 'app-basic-candlestick-chart'},{'name': 'BasicColumnChartComponent', 'selector': 'app-basic-column-chart'},{'name': 'BasicDateRangeComponent', 'selector': 'app-basic-date-range'},{'name': 'BasicFormComponent', 'selector': 'app-basic-form'},{'name': 'BasicHeatmapChartComponent', 'selector': 'app-basic-heatmap-chart'},{'name': 'BasicLineChartComponent', 'selector': 'app-basic-line-chart'},{'name': 'BasicPieChartComponent', 'selector': 'app-basic-pie-chart'},{'name': 'BasicPolarChartComponent', 'selector': 'app-basic-polar-chart'},{'name': 'BasicRadarChartComponent', 'selector': 'app-basic-radar-chart'},{'name': 'BasicRadialbarChartComponent', 'selector': 'app-basic-radialbar-chart'},{'name': 'BasicRangeAreaChartComponent', 'selector': 'app-basic-range-area-chart'},{'name': 'BasicScatterChartComponent', 'selector': 'app-basic-scatter-chart'},{'name': 'BasicTableComponent', 'selector': 'app-basic-table'},{'name': 'BasicTimelineChartComponent', 'selector': 'app-basic-timeline-chart'},{'name': 'BasicTreemapChartComponent', 'selector': 'app-basic-treemap-chart'},{'name': 'BestSellingProductsComponent', 'selector': 'app-best-selling-products'},{'name': 'BigFormDialogComponent', 'selector': 'app-big-form-dialog'},{'name': 'BlankPageComponent', 'selector': 'app-blank-page'},{'name': 'BreadcrumbComponent', 'selector': 'app-breadcrumb'},{'name': 'BrowserUsedTrafficReportsComponent', 'selector': 'app-browser-used-traffic-reports'},{'name': 'BrushLineChartComponent', 'selector': 'app-brush-line-chart'},{'name': 'BubbleChartjsComponent', 'selector': 'app-bubble-chartjs'},{'name': 'ButtonsComponent', 'selector': 'app-buttons'},{'name': 'ButtonToggleComponent', 'selector': 'app-button-toggle'},{'name': 'CalendarComponent', 'selector': 'app-calendar'},{'name': 'CardsComponent', 'selector': 'app-cards'},{'name': 'CarouselsComponent', 'selector': 'app-carousels'},{'name': 'ChartjsComponent', 'selector': 'app-chartjs'},{'name': 'ChatComponent', 'selector': 'app-chat'},{'name': 'ChatSidebarComponent', 'selector': 'app-chat-sidebar'},{'name': 'CheckboxComponent', 'selector': 'app-checkbox'},{'name': 'ChipsAutocompleteComponent', 'selector': 'app-chips-autocomplete'},{'name': 'ChipsComponent', 'selector': 'app-chips'},{'name': 'ChipsDadComponent', 'selector': 'app-chips-dad'},{'name': 'ChipsWithFcComponent', 'selector': 'app-chips-with-fc'},{'name': 'ChipsWithInputComponent', 'selector': 'app-chips-with-input'},{'name': 'CircleRadialbarChartComponent', 'selector': 'app-circle-radialbar-chart'},{'name': 'CircularRadialbarChartComponent', 'selector': 'app-circular-radialbar-chart'},{'name': 'ColorPickerComponent', 'selector': 'app-color-picker'},{'name': 'CompletedTasksComponent', 'selector': 'app-completed-tasks'},{'name': 'ComposeEmailComponent', 'selector': 'app-compose-email'},{'name': 'ConfirmationDialogComponent', 'selector': 'app-confirmation-dialog'},{'name': 'ConfirmMailComponent', 'selector': 'app-confirm-mail'},{'name': 'ConnectedSortingDdComponent', 'selector': 'app-connected-sorting-dd'},{'name': 'ConnectionsComponent', 'selector': 'app-connections'},{'name': 'ContactListComponent', 'selector': 'app-contact-list'},{'name': 'ContactsComponent', 'selector': 'app-contacts'},{'name': 'CourseDetailsComponent', 'selector': 'app-course-details'},{'name': 'CoursesComponent', 'selector': 'app-courses'},{'name': 'CreatedCoursesComponent', 'selector': 'app-created-courses'},{'name': 'CreateDocumentDialogBox', 'selector': 'create-document-dialog-box'},{'name': 'CreateDocumentDialogBox', 'selector': 'create-document-dialog-box'},{'name': 'CreateFileDialogBox', 'selector': 'create-file-dialog-box'},{'name': 'CreateFolderDialogBox', 'selector': 'create-folder-dialog-box'},{'name': 'CreateProductComponent', 'selector': 'app-create-product'},{'name': 'CreateUserDialogBox', 'selector': 'create-user-dialog'},{'name': 'CreateUserDialogBox', 'selector': 'create-user-dialog'},{'name': 'CreateUserDialogBox', 'selector': 'create-user-dialog'},{'name': 'CreateVideoDialogBox', 'selector': 'video-dialog'},{'name': 'CreateVideoDialogBox', 'selector': 'video-dialog'},{'name': 'CustomizerSettingsComponent', 'selector': 'app-customizer-settings'},{'name': 'DashboardComponent', 'selector': 'app-dashboard'},{'name': 'DashedLineChartComponent', 'selector': 'app-dashed-line-chart'},{'name': 'DatalabelsColumnChartComponent', 'selector': 'app-datalabels-column-chart'},{'name': 'DataTableComponent', 'selector': 'app-data-table'},{'name': 'DatepickerComponent', 'selector': 'app-datepicker'},{'name': 'DatepickerCustomIconComponent', 'selector': 'app-datepicker-custom-icon'},{'name': 'DatepickerInlineCalendarComponent', 'selector': 'app-datepicker-inline-calendar'},{'name': 'DatepickerPcComponent', 'selector': 'app-datepicker-pc'},{'name': 'DatepickerSvComponent', 'selector': 'app-datepicker-sv'},{'name': 'DatepickerYmPickerComponent', 'selector': 'app-datepicker-ym-picker'},{'name': 'DateRangePcrComponent', 'selector': 'app-date-range-pcr'},{'name': 'DateRangePfiComponent', 'selector': 'app-date-range-pfi'},{'name': 'DatetimeAreaChartComponent', 'selector': 'app-datetime-area-chart'},{'name': 'DialogComponent', 'selector': 'app-dialog'},{'name': 'DialogElementsExampleDialog', 'selector': 'dialog-elements-example-dialog'},{'name': 'DialogFromMenuExampleDialog', 'selector': 'dialog-from-menu-dialog'},{'name': 'DisabledDatepickerComponent', 'selector': 'app-disabled-datepicker'},{'name': 'DistributedColumnChartComponent', 'selector': 'app-distributed-column-chart'},{'name': 'DividerComponent', 'selector': 'app-divider'},{'name': 'DoughnutChartjsComponent', 'selector': 'app-doughnut-chartjs'},{'name': 'DpActionButtonComponent', 'selector': 'app-dp-action-button'},{'name': 'DpOpenMethodComponent', 'selector': 'app-dp-open-method'},{'name': 'DragDropComponent', 'selector': 'app-drag-drop'},{'name': 'DrawerEbsComponent', 'selector': 'app-drawer-ebs'},{'name': 'DsAutocompleteComponent', 'selector': 'app-ds-autocomplete'},{'name': 'DtTasksComponent', 'selector': 'app-dt-tasks'},{'name': 'DtTeamMembersComponent', 'selector': 'app-dt-team-members'},{'name': 'EchartsComponent', 'selector': 'app-echarts'},{'name': 'EcommerceActivityTimelineComponent', 'selector': 'app-ecommerce-activity-timeline'},{'name': 'EcommerceComponent', 'selector': 'app-ecommerce'},{'name': 'EcommerceImpressionsComponent', 'selector': 'app-ecommerce-impressions'},{'name': 'EcommerceRatingsComponent', 'selector': 'app-ecommerce-ratings'},{'name': 'EcommerceStatsComponent', 'selector': 'app-ecommerce-stats'},{'name': 'EditorsComponent', 'selector': 'app-editors'},{'name': 'EmailComponent', 'selector': 'app-email'},{'name': 'EmailSidebarComponent', 'selector': 'app-email-sidebar'},{'name': 'EnrolledCoursesComponent', 'selector': 'app-enrolled-courses'},{'name': 'EventsEchartComponent', 'selector': 'app-events-echart'},{'name': 'ExpandableRowsTableComponent', 'selector': 'app-expandable-rows-table'},{'name': 'ExpansionComponent', 'selector': 'app-expansion'},{'name': 'FaqComponent', 'selector': 'app-faq'},{'name': 'FfWithLabelComponent', 'selector': 'app-ff-with-label'},{'name': 'FileManagerComponent', 'selector': 'app-file-manager'},{'name': 'FileUploaderComponent', 'selector': 'app-file-uploader'},{'name': 'FilterAutocompleteComponent', 'selector': 'app-filter-autocomplete'},{'name': 'FilteringTableComponent', 'selector': 'app-filtering-table'},{'name': 'FlaticonComponent', 'selector': 'app-flaticon'},{'name': 'FmAssetsComponent', 'selector': 'app-fm-assets'},{'name': 'FmDocumentsComponent', 'selector': 'app-fm-documents'},{'name': 'FmMediaComponent', 'selector': 'app-fm-media'},{'name': 'FmPersonalComponent', 'selector': 'app-fm-personal'},{'name': 'FmProjectsComponent', 'selector': 'app-fm-projects'},{'name': 'FmRecentFilesComponent', 'selector': 'app-fm-recent-files'},{'name': 'FmSidebarComponent', 'selector': 'app-fm-sidebar'},{'name': 'FmTemplatesComponent', 'selector': 'app-fm-templates'},{'name': 'FooterComponent', 'selector': 'app-footer'},{'name': 'FooterRowTableComponent', 'selector': 'app-footer-row-table'},{'name': 'ForgotPasswordComponent', 'selector': 'app-forgot-password'},{'name': 'FormDialogComponent', 'selector': 'app-form-dialog'},{'name': 'FormFieldComponent', 'selector': 'app-form-field'},{'name': 'GalleryComponent', 'selector': 'app-gallery'},{'name': 'GaugeComponent', 'selector': 'app-gauge'},{'name': 'GithubAreaChartComponent', 'selector': 'app-github-area-chart'},{'name': 'GradientLineChartComponent', 'selector': 'app-gradient-line-chart'},{'name': 'GradientRadialbarChartComponent', 'selector': 'app-gradient-radialbar-chart'},{'name': 'GridComponent', 'selector': 'app-grid'},{'name': 'HeaderComponent', 'selector': 'app-header'},{'name': 'ImagesComponent', 'selector': 'app-images'},{'name': 'InitOptsEchartComponent', 'selector': 'app-init-opts-echart'},{'name': 'InputComponent', 'selector': 'app-input'},{'name': 'InstanceEchartComponent', 'selector': 'app-instance-echart'},{'name': 'InternalErrorComponent', 'selector': 'app-internal-error'},{'name': 'InvoiceComponent', 'selector': 'app-invoice'},{'name': 'InvoiceDetailsComponent', 'selector': 'app-invoice-details'},{'name': 'IssuesSummaryComponent', 'selector': 'app-issues-summary'},{'name': 'LessonPreviewComponent', 'selector': 'app-lesson-preview'},{'name': 'LineAreaChartComponent', 'selector': 'app-line-area-chart'},{'name': 'LineColumnAreaChartComponent', 'selector': 'app-line-column-area-chart'},{'name': 'LineColumnChartComponent', 'selector': 'app-line-column-chart'},{'name': 'ListboxComponent', 'selector': 'app-listbox'},{'name': 'ListComponent', 'selector': 'app-list'},{'name': 'LiveVisitsOnOurSiteComponent', 'selector': 'app-live-visits-on-our-site'},{'name': 'LmsActiveCourseComponent', 'selector': 'app-lms-active-course'},{'name': 'LmsCourseCompletionComponent', 'selector': 'app-lms-course-completion'},{'name': 'LmsCoursesComponent', 'selector': 'app-lms-courses'},{'name': 'LmsCreatedComponent', 'selector': 'app-lms-created'},{'name': 'LmsCurrentCoursesComponent', 'selector': 'app-lms-current-courses'},{'name': 'LmsEnrolledComponent', 'selector': 'app-lms-enrolled'},{'name': 'LmsEnrolledCreatedComponent', 'selector': 'app-lms-enrolled-created'},{'name': 'LmsExperienceComponent', 'selector': 'app-lms-experience'},{'name': 'LmsHoursSpentComponent', 'selector': 'app-lms-hours-spent'},{'name': 'LmsInstructorsComponent', 'selector': 'app-lms-instructors'},{'name': 'LmsMessagesComponent', 'selector': 'app-lms-messages'},{'name': 'LmsPlanningComponent', 'selector': 'app-lms-planning'},{'name': 'LmsProgressComponent', 'selector': 'app-lms-progress'},{'name': 'LmsStatsComponent', 'selector': 'app-lms-stats'},{'name': 'LmsStatusComponent', 'selector': 'app-lms-status'},{'name': 'LmsStudentsComponent', 'selector': 'app-lms-students'},{'name': 'LoadingEchartComponent', 'selector': 'app-loading-echart'},{'name': 'LockScreenComponent', 'selector': 'app-lock-screen'},{'name': 'LoginComponent', 'selector': 'app-login'},{'name': 'LogoutComponent', 'selector': 'app-logout'},{'name': 'MapsComponent', 'selector': 'app-maps'},{'name': 'MaterialIconsComponent', 'selector': 'app-material-icons'},{'name': 'MaterialSymbolsComponent', 'selector': 'app-material-symbols'},{'name': 'MemberProfileComponent', 'selector': 'app-member-profile'},{'name': 'MembersGrid2Component', 'selector': 'app-members-grid2'},{'name': 'MembersGridComponent', 'selector': 'app-members-grid'},{'name': 'MembersListComponent', 'selector': 'app-members-list'},{'name': 'MenuDialogComponent', 'selector': 'app-menu-dialog'},{'name': 'MenusComponent', 'selector': 'app-menus'},{'name': 'MergeEchartComponent', 'selector': 'app-merge-echart'},{'name': 'MissingAreaChartComponent', 'selector': 'app-missing-area-chart'},{'name': 'MonochromePolarChartComponent', 'selector': 'app-monochrome-polar-chart'},{'name': 'MpActivityTimelineComponent', 'selector': 'app-mp-activity-timeline'},{'name': 'MpMyTasksComponent', 'selector': 'app-mp-my-tasks'},{'name': 'MpOverviewComponent', 'selector': 'app-mp-overview'},{'name': 'MpPersonalInfoComponent', 'selector': 'app-mp-personal-info'},{'name': 'MpStatsComponent', 'selector': 'app-mp-stats'},{'name': 'MultipleHeaderFooterTableComponent', 'selector': 'app-multiple-header-footer-table'},{'name': 'MultipleRadarChartComponent', 'selector': 'app-multiple-radar-chart'},{'name': 'MultipleRadialbarChartComponent', 'selector': 'app-multiple-radialbar-chart'},{'name': 'MultipleYaxisChartComponent', 'selector': 'app-multiple-yaxis-chart'},{'name': 'MyTasksComponent', 'selector': 'app-my-tasks'},{'name': 'NegativeAreaChartComponent', 'selector': 'app-negative-area-chart'},{'name': 'NewCustomersComponent', 'selector': 'app-new-customers'},{'name': 'NewVsReturingComponent', 'selector': 'app-new-vs-returing'},{'name': 'NotFoundComponent', 'selector': 'app-not-found'},{'name': 'NotificationsComponent', 'selector': 'app-notifications'},{'name': 'OgAutocompleteComponent', 'selector': 'app-og-autocomplete'},{'name': 'OverviewComponent', 'selector': 'app-overview'},{'name': 'PaginationComponent', 'selector': 'app-pagination'},{'name': 'PaginationTableComponent', 'selector': 'app-pagination-table'},{'name': 'PClientsComponent', 'selector': 'app-p-clients'},{'name': 'PersonalInfoComponent', 'selector': 'app-personal-info'},{'name': 'PiAutocompleteComponent', 'selector': 'app-pi-autocomplete'},{'name': 'PieChartjsComponent', 'selector': 'app-pie-chartjs'},{'name': 'PieDonutChartComponent', 'selector': 'app-pie-donut-chart'},{'name': 'PieMonochromeChartComponent', 'selector': 'app-pie-monochrome-chart'},{'name': 'PizzaPartyAnnotatedComponent', 'selector': 'snack-bar-annotated-component-example-snack'},{'name': 'PKanbanBoardComponent', 'selector': 'app-p-kanban-board'},{'name': 'PmActivityTimelineComponent', 'selector': 'app-pm-activity-timeline'},{'name': 'PmAllProjectsComponent', 'selector': 'app-pm-all-projects'},{'name': 'PmStatsComponent', 'selector': 'app-pm-stats'},{'name': 'PmTeamMembersComponent', 'selector': 'app-pm-team-members'},{'name': 'PmTotalUsersComponent', 'selector': 'app-pm-total-users'},{'name': 'PolarChartjsComponent', 'selector': 'app-polar-chartjs'},{'name': 'PolygonRadarChartComponent', 'selector': 'app-polygon-radar-chart'},{'name': 'PoStatsComponent', 'selector': 'app-po-stats'},{'name': 'PricingComponent', 'selector': 'app-pricing'},{'name': 'PrivacyPolicyComponent', 'selector': 'app-privacy-policy'},{'name': 'ProductDetailsComponent', 'selector': 'app-product-details'},{'name': 'ProductsCartComponent', 'selector': 'app-products-cart'},{'name': 'ProductsCheckoutComponent', 'selector': 'app-products-checkout'},{'name': 'ProductsComponent', 'selector': 'app-products'},{'name': 'ProductsCustomersComponent', 'selector': 'app-products-customers'},{'name': 'ProductSellersComponent', 'selector': 'app-product-sellers'},{'name': 'ProductsOrderDetailsComponent', 'selector': 'app-products-order-details'},{'name': 'ProductsOrdersComponent', 'selector': 'app-products-orders'},{'name': 'ProfileComponent', 'selector': 'app-profile'},{'name': 'ProgressBarComponent', 'selector': 'app-progress-bar'},{'name': 'ProjectCreateComponent', 'selector': 'app-project-create'},{'name': 'ProjectManagementComponent', 'selector': 'app-project-management'},{'name': 'ProjectsComponent', 'selector': 'app-projects'},{'name': 'PTasksComponent', 'selector': 'app-p-tasks'},{'name': 'PtCompletedComponent', 'selector': 'app-pt-completed'},{'name': 'PTeamComponent', 'selector': 'app-p-team'},{'name': 'PtOverviewComponent', 'selector': 'app-pt-overview'},{'name': 'PtPerformanceComponent', 'selector': 'app-pt-performance'},{'name': 'PUsersComponent', 'selector': 'app-p-users'},{'name': 'RadarChartjsComponent', 'selector': 'app-radar-chartjs'},{'name': 'RadioComponent', 'selector': 'app-radio'},{'name': 'RangeColumnChartComponent', 'selector': 'app-range-column-chart'},{'name': 'ReadEmailComponent', 'selector': 'app-read-email'},{'name': 'RecentOrdersComponent', 'selector': 'app-recent-orders'},{'name': 'RegisterComponent', 'selector': 'app-register'},{'name': 'RemixiconComponent', 'selector': 'app-remixicon'},{'name': 'ResetPasswordComponent', 'selector': 'app-reset-password'},{'name': 'RetrievingDataHttpTableComponent', 'selector': 'app-retrieving-data-http-table'},{'name': 'RevenueReportComponent', 'selector': 'app-revenue-report'},{'name': 'RevenueStatusComponent', 'selector': 'app-revenue-status'},{'name': 'RippleTableComponent', 'selector': 'app-ripple-table'},{'name': 'RotatedLabelsColumnChartComponent', 'selector': 'app-rotated-labels-column-chart'},{'name': 'SalesAnalyticsComponent', 'selector': 'app-sales-analytics'},{'name': 'SalesByLocationsComponent', 'selector': 'app-sales-by-locations'},{'name': 'ScatterChartjsComponent', 'selector': 'app-scatter-chartjs'},{'name': 'SearchComponent', 'selector': 'app-search'},{'name': 'SecurityComponent', 'selector': 'app-security'},{'name': 'SelectComponent', 'selector': 'app-select'},{'name': 'SelectionTableComponent', 'selector': 'app-selection-table'},{'name': 'SessionsByCountriesComponent', 'selector': 'app-sessions-by-countries'},{'name': 'SessionsDeviceComponent', 'selector': 'app-sessions-device'},{'name': 'SidebarComponent', 'selector': 'app-sidebar'},{'name': 'SidenavComponent', 'selector': 'app-sidenav'},{'name': 'SigninSignupComponent', 'selector': 'app-signin-signup'},{'name': 'SimpleAutocompleteComponent', 'selector': 'app-simple-autocomplete'},{'name': 'SimpleEchartComponent', 'selector': 'app-simple-echart'},{'name': 'SliderComponent', 'selector': 'app-slider'},{'name': 'SlideToggleComponent', 'selector': 'app-slide-toggle'},{'name': 'SnackbarComponent', 'selector': 'app-snackbar'},{'name': 'SnackbarWithCcComponent', 'selector': 'app-snackbar-with-cc'},{'name': 'SnackbarWithCpComponent', 'selector': 'app-snackbar-with-cp'},{'name': 'SortingPaginationFilteringTableComponent', 'selector': 'app-sorting-pagination-filtering-table'},{'name': 'SortingTableComponent', 'selector': 'app-sorting-table'},{'name': 'SpacingComponent', 'selector': 'app-spacing'},{'name': 'SplineAreaChartComponent', 'selector': 'app-spline-area-chart'},{'name': 'StackedAreaChartComponent', 'selector': 'app-stacked-area-chart'},{'name': 'StackedChipsComponent', 'selector': 'app-stacked-chips'},{'name': 'StackedColumnChartComponent', 'selector': 'app-stacked-column-chart'},{'name': 'StatsComponent', 'selector': 'app-stats'},{'name': 'SteplineLineChartComponent', 'selector': 'app-stepline-line-chart'},{'name': 'StepperComponent', 'selector': 'app-stepper'},{'name': 'StepperResponsiveComponent', 'selector': 'app-stepper-responsive'},{'name': 'StickyColumnsTableComponent', 'selector': 'app-sticky-columns-table'},{'name': 'StickyFooterTableComponent', 'selector': 'app-sticky-footer-table'},{'name': 'StickyHeaderTableComponent', 'selector': 'app-sticky-header-table'},{'name': 'StrokedRadialbarChartComponent', 'selector': 'app-stroked-radialbar-chart'},{'name': 'StylingColumnsTableComponent', 'selector': 'app-styling-columns-table'},{'name': 'SyncingLineChartComponent', 'selector': 'app-syncing-line-chart'},{'name': 'TableComponent', 'selector': 'app-table'},{'name': 'TableDynamicallyColumnsDisplayedComponent', 'selector': 'app-table-dynamically-columns-displayed'},{'name': 'TabsComponent', 'selector': 'app-tabs'},{'name': 'TaskDetailsComponent', 'selector': 'app-task-details'},{'name': 'TaskDistributionComponent', 'selector': 'app-task-distribution'},{'name': 'TasksComponent', 'selector': 'app-tasks'},{'name': 'TasksPerformanceComponent', 'selector': 'app-tasks-performance'},{'name': 'TeamMembersListComponent', 'selector': 'app-team-members-list'},{'name': 'TerminalsComponent', 'selector': 'app-terminals'},{'name': 'TermsConditionsComponent', 'selector': 'app-terms-conditions'},{'name': 'TestimonialsComponent', 'selector': 'app-testimonials'},{'name': 'ThemeEchartComponent', 'selector': 'app-theme-echart'},{'name': 'TimelineComponent', 'selector': 'app-timeline'},{'name': 'ToDoListComponent', 'selector': 'app-to-do-list'},{'name': 'ToolbarComponent', 'selector': 'app-toolbar'},{'name': 'TooltipComponent', 'selector': 'app-tooltip'},{'name': 'TooltipShowHideDelayComponent', 'selector': 'app-tooltip-show-hide-delay'},{'name': 'TotalTransactionsComponent', 'selector': 'app-total-transactions'},{'name': 'TreeComponent', 'selector': 'app-tree'},{'name': 'TreeWithCheckboxComponent', 'selector': 'app-tree-with-checkbox'},{'name': 'TreeWithDdComponent', 'selector': 'app-tree-with-dd'},{'name': 'TreeWithPldComponent', 'selector': 'app-tree-with-pld'},{'name': 'TypographyComponent', 'selector': 'app-typography'},{'name': 'VehicleTypeMasterComponent', 'selector': 'app-vehicle-type-master'},{'name': 'VehicleTypeMasterFormComponent', 'selector': 'app-vehicle-type-master-form'},{'name': 'VideosComponent', 'selector': 'app-videos'},{'name': 'VimeoPopupComponent', 'selector': 'app-vimeo-popup'},{'name': 'VisitorsAgeComponent', 'selector': 'app-visitors-age'},{'name': 'VisitsByDayComponent', 'selector': 'app-visits-by-day'},{'name': 'WelcomeDashboardComponent', 'selector': 'app-welcome-dashboard'},{'name': 'WizardFormComponent', 'selector': 'app-wizard-form'},{'name': 'YoutubePopupComponent', 'selector': 'app-youtube-popup'},{'name': 'ZoomableLineChartComponent', 'selector': 'app-zoomable-line-chart'}];
+    var DIRECTIVES = [];
+    var ACTUAL_COMPONENT = {'name': 'SidebarComponent'};
+</script>
+<script src="../js/tree.js"></script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                   </div><div class="search-results">
+    <div class="has-results">
+        <h1 class="search-results-title"><span class='search-results-count'></span> results matching "<span class='search-query'></span>"</h1>
+        <ul class="search-results-list"></ul>
+    </div>
+    <div class="no-results">
+        <h1 class="search-results-title">No results matching "<span class='search-query'></span>"</h1>
+    </div>
+</div>
+</div>
+               <!-- END CONTENT -->
+           </div>
+       </div>
+
+          <label class="dark-mode-switch">
+               <input type="checkbox">
+               <span class="slider">
+                    <svg class="slider-icon" viewBox="0 0 24 24" fill="none" height="20" stroke="#000" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" width="20" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"></path>
+                    </svg>
+               </span>
+          </label>
+
+       <script>
+            var COMPODOC_CURRENT_PAGE_DEPTH = 1;
+            var COMPODOC_CURRENT_PAGE_CONTEXT = 'component';
+            var COMPODOC_CURRENT_PAGE_URL = 'SidebarComponent.html';
+            var MAX_SEARCH_RESULTS = 15;
+       </script>
+
+       <script src="../js/libs/custom-elements.min.js"></script>
+       <script src="../js/libs/lit-html.js"></script>
+
+       <script src="../js/menu-wc.js" defer></script>
+       <script nomodule src="../js/menu-wc_es5.js" defer></script>
+
+       <script src="../js/libs/bootstrap-native.js"></script>
+
+       <script src="../js/libs/es6-shim.min.js"></script>
+       <script src="../js/libs/EventDispatcher.js"></script>
+       <script src="../js/libs/promise.min.js"></script>
+       <script src="../js/libs/zepto.min.js"></script>
+
+       <script src="../js/compodoc.js"></script>
+
+       <script src="../js/tabs.js"></script>
+       <script src="../js/menu.js"></script>
+       <script src="../js/libs/clipboard.min.js"></script>
+       <script src="../js/libs/prism.js"></script>
+       <script src="../js/sourceCode.js"></script>
+          <script src="../js/search/search.js"></script>
+          <script src="../js/search/lunr.min.js"></script>
+          <script src="../js/search/search-lunr.js"></script>
+          <script src="../js/search/search_index.js"></script>
+       <script src="../js/lazy-load-graphs.js"></script>
+
+
+    </body>
+</html>

@@ -1,0 +1,469 @@
+<mat-card class="mb-25 tagus-card">
+  <mat-card-header>
+    <div class="d-flex align-items-center flex-column w-100">
+      <!-- <div class="d-flex align-items-center w-100"> -->
+      <div class="w-100 d-flex align-items-start justify-content-between flex-wrap search-div">
+        <!-- fxLayoutGap="25px" -->
+
+        <!-- [disabled]="!accessRoles?.all && !accessRoles?.canAdd" -->
+        <!-- <button mat-flat-button class="default-btn tagus small"
+            (click)="openCreateFormDialog('200ms', '100ms', 'create',null)">
+            <i class="ri-add-fill"></i> Plan Trip
+          </button> -->
+        <form class="search-box position-relative d-none d-md-block ">
+          <input matInput type="text" class="input-search d-block" placeholder="Search here.." name="searchValue"
+            [(ngModel)]="searchValue" (ngModelChange)="processTripData(tripInformation)" />
+          <button type="submit"><i class="ri-search-line"></i></button>
+        </form>
+        <div>
+          <button mat-flat-button class="default-btn tagus small" style="margin-right: 5px;"
+            (click)="openCreateFormDialog('200ms', '100ms', 'create',null,'Plan Trip')"
+            [disabled]="!getAccessRole?.canAdd">
+            <i class="ri-add-fill"></i> Plan Trip
+          </button>
+
+          <button mat-flat-button class="default-btn tagus small"
+            (click)="openCreateFormDialog('200ms', '100ms', 'create',null,'Add Trip')"
+            [disabled]="!getAccessRole?.canAdd">
+            <i class="ri-add-fill"></i> Add Trip
+          </button>
+        </div>
+      </div>
+      <!-- </div> -->
+      <div class="d-flex align-items-center justify-content-center w-100" style="margin-top: 10px;">
+        <!-- Vehicle Selection -->
+        <div class="d-flex align-items-center w-100 row">
+          <!-- NEW -->
+          <div class="col-lg-3 col-md-3 col-sm-1">
+            <div class="tagus-form-group">
+              <mat-form-field appearance="fill">
+                <i><span class="material-symbols-outlined">groups</span></i>
+                <mat-label>Select Vehicle</mat-label>
+                <mat-select [(ngModel)]="selectedVehicle" (ngModelChange)="getFilteredTripData()" multiple>
+                  <mat-form-field appearance="fill" style="width: 100%;">
+                    <input matInput #vehicleInput (keyup)="findVehicle(vehicleInput.value)"
+                      placeholder="Search Vehicle">
+                    <mat-icon matSuffix>search</mat-icon>
+                  </mat-form-field>
+                  <mat-option *ngFor="let element of tempVehicleList" [value]="element.numberPlate">
+                    <table>
+                      <tr>
+                        <td>
+                          <span class="d-flex align-items-center product-info gray-color">
+                            <ng-container>
+                              <img class="vehicle-pic"
+                                src="{{element.vehicleImg ? element.vehicleImg : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'}}"
+                                alt="vehicle" />
+                              <div class="title">
+                                <span>{{ element.numberPlate }}</span>
+                                {{ element.yearOfManufacture }} -
+                                {{ element.make }} - {{ element.model }}
+                              </div>
+                            </ng-container>
+                          </span>
+                        </td>
+                      </tr>
+                    </table>
+                  </mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
+          </div>
+          <!-- NNEWe -->
+          <div class="col-lg-3 col-md-3 col-sm-1">
+            <div class="tagus-form-group">
+              <mat-form-field appearance="fill">
+                <i><span class="material-symbols-outlined">groups</span></i>
+                <mat-label>Select Driver</mat-label>
+                <mat-select [(ngModel)]="selectedDrivers" (ngModelChange)="getFilteredTripData()" multiple>
+                  <mat-form-field appearance="fill">
+                    <input matInput #driverInput (keyup)="findDriver(driverInput.value)" placeholder="Search Driver">
+                    <mat-icon matSuffix>search</mat-icon>
+                  </mat-form-field>
+                  <mat-option *ngFor="let element of tempDriverList" [value]="element.name">
+                    <table>
+                      <tr>
+                        <td>
+                          <span class="d-flex align-items-center product-info gray-color">
+                            <ng-container>
+                              <img class="logo-pic"
+                                src="{{element.profileImg ? element.profileImg : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'}}"
+                                alt="emp" />
+                              <span class="title-emp"> {{ element.name }} </span>
+                            </ng-container>
+                          </span>
+                        </td>
+                      </tr>
+                    </table>
+                  </mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
+          </div>
+          <div class="col-lg-3 col-md-3 col-sm-1">
+            <div class="tagus-form-group">
+              <mat-form-field appearance="fill">
+                <i><span class="material-symbols-outlined">interactive_space</span></i>
+                <mat-label>Select Status</mat-label>
+                <mat-select [(ngModel)]="selectedStatuses" (ngModelChange)="getFilteredTripData()" multiple>
+                  <mat-form-field appearance="fill">
+                    <input matInput #statusInput (keyup)="findStatus(statusInput.value)" placeholder="Search Status">
+                    <mat-icon matSuffix>search</mat-icon>
+                  </mat-form-field>
+                  <mat-option *ngFor="let element of tempStatusList" [value]="element.value">
+                    <div class="best-selling-products-table table-responsive">
+                      <span class="title-emp"> {{ element.key }} </span>
+                    </div>
+                  </mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
+          </div>
+          <!-- <div class="col-lg-3 col-md-3 col-sm-1">
+            <div class="tagus-form-group without-icon relative">
+              <mat-form-field appearance="fill">
+                <input [value]="selectedDate.startDate +' - '+ selectedDate.endDate" class="report-date" matInput />
+              </mat-form-field>
+              <input (click)="$event.preventDefault(); $event.stopPropagation(); toggleDateSelector()"
+                placeholder="select Date" type="text" ngxDaterangepickerMd id="dateSelector"
+                formControlName="selectedDate" [customRangeDirection]="true" [showWeekNumbers]="true"
+                [showCustomRangeLabel]="true" [linkedCalendars]="true" [ranges]="ranges" applyLabel="Apply"
+                [alwaysShowCalendars]="true" [locale]="{ applyLabel: 'ok', format: 'DD/MM/YYYY' }"
+                (datesUpdated)="datesUpdated($event)" class="form-control rangeDateInput datepickerInput" />
+            </div>
+          </div> -->
+        </div>
+      </div>
+    </div>
+  </mat-card-header>
+  <mat-card-content>
+    <div class="document-listing-container">
+      <!-- <div class="document-listing-column"> -->
+      <div class="completed-trips-list">
+        <div class="d-flex document-listing-header w-max-content g-5px">
+          <h4>Planned Trips</h4>
+          <select [(ngModel)]="selectedPeriodPlanned"
+            (change)="filterTripsByPeriod(selectedPeriodPlanned,'planned','tripPlanned')">
+            <option *ngFor="let period of plannedTimePeriods">{{ period }}</option>
+          </select>
+        </div>
+        <!-- <div class="document-listing-items">
+          <div class="document-card document-card-planned"
+            *ngFor="let document of getFilteredTrips(tripCardInfo, [tripStatus.Scheduled], selectedPeriodPlanned)"
+            (click)="openCreateFormDialog('200ms', '100ms', 'edit',document)">
+            <div class="image-container">
+              <img [src]="document.vehicleImg" alt="Vehicle Photo" class="vehicle-img">
+            </div>
+            <div class="document-details">
+              <h3>{{ document.tripTitle }}</h3>
+              <p>{{ document.numberPlate }}</p>
+              <p>Estimated Trip Date & Time: {{ convertDateToString(document.startDate) + ' - ' +
+                convertDateToString(document.endDate) }}</p>
+              <p>Driver:
+                <span class="driver-info">
+                  <img [src]="document.driverImg" class="driver-img" alt="Driver Photo"> {{ document.driverName }}
+                </span>
+              </p>
+              <div class="buttons">
+                <button class="view-button" (click)="startTrip(document.tripId,document.vehicleId!=undefined?document.vehicleId :'') ; $event.stopPropagation()">Start
+                  Trip</button>
+                <button class="resume-button" (click)="cancelTrip(document.tripId); $event.stopPropagation()">Cancel
+                  Trip</button>
+              </div>
+            </div>
+          </div>
+        </div> -->
+
+        <!-- <div class="document-listing-items">
+          <div class="row">
+            <div class="document-card document-card-planned"
+              *ngFor="let document of getFilteredTrips(tripCardInfo, [tripStatus.Scheduled], selectedPeriodPlanned)"
+              (click)="openCreateFormDialog('200ms', '100ms', 'edit',document)">
+              <div class="col-12">
+
+                <div class="vehicle-info d-flex align-items-center">
+                  <div class="vehilce-image me-2">
+                    <img [src]="document.vehicleImg" alt="Vehicle Photo" class="vehicle-img">
+                  </div>
+                  <div class="vehicle-data">
+                    <h3>{{ document.tripTitle }}</h3>
+                    <p>{{ document.numberPlate }}</p>
+                  </div>
+                </div>
+                <div class="driver-info d-flex align-items-center">
+                  <div class="driver-image me-2">
+                    <img [src]="document.driverImg" class="driver-img" alt="Driver Photo">
+                  </div>
+                  <div class="driver-data">
+                    <p>Driver:</p>
+                    <p class="driver-name">{{ document.driverName }}</p>
+                  </div>
+                </div>
+
+
+                <div class="document-details trip-details d-flex align-items-center justify-content-between">
+                  <div class="trip-dates">
+                    <p>Start Date </p> <span> : {{ convertDateToString(document.startDate) }}</span>
+                    <p>End Date </p> <span> : {{ convertDateToString(document.endDate) }}</span>
+                  </div>
+
+                  <div class="control-button">
+                    <button class="view-button"
+                      (click)="startTrip(document.tripId,document.vehicleId!=undefined?document.vehicleId :'') ; $event.stopPropagation()">Start
+                      Trip</button>
+                    <button class="resume-button" (click)="cancelTrip(document.tripId); $event.stopPropagation()">Cancel
+                      Trip</button>
+                  </div>
+
+                </div>
+              </div>
+            </div>
+          </div>
+        </div> -->
+        <!-- *ngFor="let document of filteredPlannedTrips" -->
+
+
+        <div class="document-planned-trip-list" *ngFor="let document of filteredPlannedTrips"
+          (click)="openCreateFormDialog('200ms', '100ms', 'edit',document,'Edit Trip')">
+          <div class="class-1 mb-5">
+            <div class="class-2">
+              <div class="class-3">
+                <div class="class-4">
+                  <img [src]="document.vehicleImg" alt="Vehicle Photo" class="vehicle-img">
+                  <div class="class-6">
+                    <div class="class-7">{{ document.numberPlate }}</div>
+                    <div class="class-8">{{ document.tripTitle }}</div>
+                  </div>
+                </div>
+                <div class="class-9">
+                  <img [src]="document.driverImg" class="driver-img" alt="Driver Photo">
+                  <div><span class="class-10">Driver: <br></span><span class="class-11">{{ document.driverName }}</span>
+                  </div>
+                </div>
+                <div class="class-12">
+                  <div class="class-13"><span class="class-14">Start Date: </span><span class="class-15">{{
+                      convertDateToString(document.startDate) }}
+                      <br></span><span class="class-14">Est. End Date:</span><span class="class-15"> {{
+                      convertDateToString(document.endDate) }}</span></div>
+                  <div class="class-16">
+                    <div class="class-17">
+                      <div class="class-18 mx-1" matTooltip="Start trip"
+                        (click)="startTrip(document.tripId,document.vehicleId!=undefined?document.vehicleId :'') ; $event.stopPropagation()">
+                        <img src="../../../../assets/img/trip-icons/start.png" class="manage-icon" alt="icons">
+                      </div>
+                      <div class="class-19" (click)="cancelTrip(document.tripId); $event.stopPropagation()"
+                        matTooltip="Cancel trip">
+                        <img src="../../../../assets/img/trip-icons/close.png" class="manage-icon" alt="icons">
+                      </div>
+                    </div>
+                    <!-- <div class="class-20">
+                      <div class="class-21"></div>
+                      <div class="class-22"></div>
+                    </div> -->
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- <div class="document-listing-column"> -->
+      <div class="completed-trips-list">
+        <div class="document-listing-header">
+          <h4>Ongoing Trips</h4>
+          <select [(ngModel)]="selectedPeriodOngoing"
+            (change)="filterTripsByPeriod(selectedPeriodOngoing,'ongoing','tripActual')">
+            <option *ngFor="let period of timePeriods">{{ period }}</option>
+          </select>
+        </div>
+        <!-- <div class="document-listing-items">
+          <div class="document-card document-card-ongoing"
+            *ngFor="let document of getFilteredTrips(tripCardInfo, [tripStatus.Ongoing,  tripStatus.Paused] , selectedPeriodOngoing)"
+            (click)="openCreateFormDialog('200ms', '100ms', 'edit',document)">
+            <div class="image-container">
+              <img [src]="document.vehicleImg" alt="Vehicle Photo" class="vehicle-img">
+            </div>
+            <div class="document-details">
+              <h3>{{ document.tripTitle }}</h3>
+              <p>{{ document.numberPlate }}</p>
+              <p>Driver:
+                <span class="driver-info">
+                  <img [src]="document.driverImg" class="driver-img" alt="Driver Photo"> {{ document.driverName }}
+                </span>
+              </p>
+              <p>Estimated Trip Date & Time: {{ convertDateToString(document.startDate) + ' - ' +
+                convertDateToString(document.endDate) }}</p>
+              <p class="upcoming">ETA: {{ calculateDuration(document.endDate) }}</p>
+              <div class="progress-bar-container">
+                <mat-progress-bar mode="determinate"
+                  [value]="calculateProgress(document.startDate, document.endDate)"></mat-progress-bar>
+                <span class="progress-percentage">{{ calculateProgress(document.startDate, document.endDate) | number:
+                  '1.0-0' }}%</span>
+              </div>
+              <div class="buttons">
+                <button class="view-button"
+                  (click)="openCreateFormDialog('200ms', '100ms','edit',document); $event.stopPropagation()">Live
+                  Tracking</button>
+                <button *ngIf="document.status !=  tripStatus.Paused" class="resume-button"
+                  (click)="pauseTrip(document.tripId,document); $event.stopPropagation()">Pause
+                  Trip</button>
+                <button *ngIf="document.status ==  tripStatus.Paused" class="resume-button"
+                  (click)="resumeTrip(document.tripId,document); $event.stopPropagation()">Resume Trip</button>
+                <button class="end-button" (click)="endTrip(document.tripId,document); $event.stopPropagation()">End
+                  Trip</button>
+              </div>
+            </div>
+          </div>
+        </div> -->
+
+
+        <!-- *ngFor="let document of getFilteredTrips(tripCardInfo, [tripStatus.Ongoing,  tripStatus.Paused] , selectedPeriodOngoing)" -->
+        <div class="document-ongoing-trip-list" *ngFor="let document of filteredOngoingTrips"
+          (click)="openCreateFormDialog('200ms', '100ms', 'edit',document,'Edit Trip')">
+          <div class="class-1">
+            <div class="class-2">
+              <div class="class-3">
+                <div class="class-4">
+                  <img [src]="document.vehicleImg" alt="Vehicle Photo" class="vehicle-img">
+                  <div class="class-6">
+                    <div class="tracking-trip w-100">
+                      <div class="class-7">{{ document.numberPlate }}</div>
+                      <div class="class-8">{{ document.tripTitle }}</div>
+                    </div>
+                    <div class="progress-bar-container">
+                      <mat-progress-bar mode="determinate"
+                        [value]="calculateProgress(document.startDate, document.endDate)"></mat-progress-bar>
+                      <span class="progress-percentage">{{ calculateProgress(document.startDate, document.endDate) |
+                        number:
+                        '1.0-0' }}%</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="class-9">
+                  <img [src]="document.driverImg" class="driver-img" alt="Driver Photo">
+                  <div><span class="class-10">Driver: <br></span><span class="class-11">{{ document.driverName }}</span>
+                  </div>
+                </div>
+                <div class="class-12">
+                  <div class="class-13"><span class="class-14">Start Date: </span><span class="class-15">{{
+                      convertDateToString(document.startDate) }}
+                      <br></span><span class="class-14">Est. End Date:</span><span class="class-15"> {{
+                      convertDateToString(document.endDate) }}</span></div>
+                  <div class="class-16">
+                    <div class="class-17">
+                      <!-- <div class="class-18 me-1"
+                        (click)="openCreateFormDialog('200ms', '100ms','edit',document); $event.stopPropagation()">
+                        <img src="../../../../assets/img/trip-icons/start.png" class="manage-icon" alt="icons">
+                      </div> -->
+                      <div *ngIf="document.status !=  tripStatus.Paused" class="class-19 me-1" matTooltip="Pause trip"
+                        (click)="pauseTrip(document.tripId,document); $event.stopPropagation()">
+                        <img src="../../../../assets/img/trip-icons/Pause.png" class="manage-icon" alt="icons">
+                      </div>
+                      <div *ngIf="document.status ==  tripStatus.Paused" class="class-19 me-1" matTooltip="Resume trip"
+                        (click)="resumeTrip(document.tripId,document); $event.stopPropagation()">
+                        <img src="../../../../assets/img/trip-icons/Play.png" class="manage-icon" alt="icons">
+                      </div>
+                      <div class="class-20" (click)="endTrip(document.tripId,document); $event.stopPropagation()"
+                        matTooltip="End trip">
+                        <img src="../../../../assets/img/trip-icons/stop.png" class="manage-icon" alt="icons">
+                      </div>
+                    </div>
+                    <!-- <div class="class-20">
+                    <div class="class-21"></div>
+                    <div class="class-22"></div>
+                  </div> -->
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="completed-trips-list">
+        <div class="document-listing-header d-flex w-max-content g-5px">
+          <h4>Completed Trips</h4>
+          <select [(ngModel)]="selectedPeriodCompleted"
+            (change)="filterTripsByPeriod(selectedPeriodCompleted,'completed','tripCompleted')">
+            <option *ngFor="let period of completedTimePeriods">{{ period }}</option>
+          </select>
+        </div>
+
+        <!-- <div class="document-listing-items">
+          <div class="document-card document-card-completed"
+            (click)="openCreateFormDialog('200ms', '100ms', 'edit', document)"
+            *ngFor="let document of getFilteredTrips(tripCardInfo, [tripStatus.Completed], selectedPeriodCompleted)">
+            <div class="image-container">
+              <img [src]="document.vehicleImg" alt="Vehicle Photo" class="vehicle-img">
+            </div>
+            <div class="document-details">
+              <h3>{{ document.tripTitle }}</h3>
+              <p>{{ document.numberPlate }}</p>
+              <p>Actual Start Date/Time & Actual End Date/Time: {{ convertDateToString(document.startDate) + ' - ' +
+                convertDateToString(document.endDate) }}</p>
+              <p>Driver:
+                <span class="driver-info">
+                  <img [src]="document.driverImg" class="driver-img" alt="Driver Photo"> {{ document.driverName }}
+                </span>
+              </p>
+              <div class="buttons">
+                <button class="view-button"
+                  (click)="openCreateFormDialog('200ms', '100ms', 'view', document); $event.stopPropagation()">View Trip
+                  Details</button>
+                <button *ngIf="document.status !=  tripStatus.Completed" class="resume-button"
+                  (click)="resumeTrip(document.tripId,document); $event.stopPropagation()">Resume Trip</button>
+              </div>
+            </div>
+          </div>
+        </div> -->
+
+        <!-- *ngFor="let document of getFilteredTrips(tripCardInfo, [tripStatus.Completed], selectedPeriodCompleted)" -->
+        <div class="document-planned-trip-list" *ngFor="let document of filteredCompletedTrips"
+          (click)="openCreateFormDialog('200ms', '100ms', 'edit',document,'Edit Trip')">
+          <div class="class-1">
+            <div class="class-2">
+              <div class="class-3">
+                <div class="class-4">
+                  <img [src]="document.vehicleImg" alt="Vehicle Photo" class="vehicle-img">
+                  <div class="class-6">
+                    <div class="class-7">{{ document.numberPlate }}</div>
+                    <div class="class-8">{{ document.tripTitle }}</div>
+                  </div>
+                </div>
+                <div class="class-9">
+                  <img [src]="document.driverImg" class="driver-img" alt="Driver Photo">
+                  <div><span class="class-10">Driver: <br></span><span class="class-11">{{ document.driverName }}</span>
+                  </div>
+                </div>
+                <div class="class-12">
+                  <div class="class-13"><span class="class-14">Start Date: </span><span class="class-15">{{
+                      convertDateToString(document.startDate) }}
+                      <br></span><span class="class-14">Est. End Date:</span><span class="class-15"> {{
+                      convertDateToString(document.endDate) }}</span></div>
+                  <div class="class-16">
+                    <div class="class-17">
+                      <div class="class-18 mx-1"
+                        (click)="openCreateFormDialog('200ms', '100ms', 'view', document,'Edit Trip'); $event.stopPropagation()"
+                        matTooltip="Manage trip">
+                        <img src="../../../../assets/img/trip-icons/schedule.png" class="manage-icon" alt="icons">
+                      </div>
+                      <div class="class-19" (click)="resumeTrip(document.tripId,document); $event.stopPropagation()"
+                        *ngIf="document.status !=  tripStatus.Completed" matTooltip="Resume trip">
+                        <img src="../../../../assets/img/trip-icons/restart.png" class="manage-icon" alt="icons">
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </mat-card-content>
+</mat-card>

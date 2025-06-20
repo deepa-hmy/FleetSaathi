@@ -1,0 +1,68 @@
+<div class="document-listing-container">
+    <div class="document-listing-column">
+      <div class="document-listing-header">
+        <h2>Expired Documents</h2>
+        <select [(ngModel)]="selectedPeriod">
+          <option *ngFor="let period of timePeriods">{{ period }}</option>
+        </select>
+      </div>
+      <div class="document-listing-items">
+        <div class="document-card" *ngFor="let document of expiredDocuments">
+          <img [src]="document.vehiclePhoto" alt="Vehicle Photo">
+          <div class="document-details">
+            <h3>{{ document.title }}</h3>
+            <p>Type: {{ document.type }}</p>
+            <p>Vehicle No.: {{ document.vehicleNo }}</p>
+            <p class="expired">Expired: {{ document.dueDate | date:'MMM d, yyyy' }}</p>
+            <p>Estimated Cost: ${{ document.estimatedCost }}</p>
+            <button (click)="renewDocument(document)">Renew Now</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  
+    <div class="document-listing-column">
+      <div class="document-listing-header">
+        <h2>Upcoming Due</h2>
+        <select [(ngModel)]="selectedPeriod">
+          <option *ngFor="let period of timePeriods">{{ period }}</option>
+        </select>
+      </div>
+      <div class="document-listing-items">
+        <div class="document-card" *ngFor="let document of upcomingDocuments">
+          <img [src]="document.vehiclePhoto" alt="Vehicle Photo">
+          <div class="document-details">
+            <h3>{{ document.title }}</h3>
+            <p>Type: {{ document.type }}</p>
+            <p>Vehicle No.: {{ document.vehicleNo }}</p>
+            <p class="upcoming">Due: {{ document.dueDate | date:'MMM d, yyyy' }}</p>
+            <p>Estimated Cost: ${{ document.estimatedCost }}</p>
+            <button (click)="renewDocument(document)">Renew Now</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  
+    <div class="document-listing-column">
+      <div class="document-listing-header">
+        <h2>Renewal Completed</h2>
+        <select [(ngModel)]="selectedPeriod">
+          <option *ngFor="let period of timePeriods">{{ period }}</option>
+        </select>
+      </div>
+      <div class="document-listing-items">
+        <div class="document-card" *ngFor="let document of completedDocuments">
+          <img [src]="document.vehiclePhoto" alt="Vehicle Photo">
+          <div class="document-details">
+            <h3>{{ document.title }}</h3>
+            <p>Type: {{ document.type }}</p>
+            <p>Vehicle No.: {{ document.vehicleNo }}</p>
+            <p class="completed">Next Due: {{ document.dueDate | date:'MMM d, yyyy' }}</p>
+            <p>Actual Cost: ${{ document.actualCost }}</p>
+            <button (click)="viewDetails(document)">View Details</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  

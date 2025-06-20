@@ -1,0 +1,21 @@
+{
+    "git.autofetch": true,
+    "angular.experimental-ivy": true,
+    "editor.suggest.snippetsPreventQuickSuggestions": false,
+    "editor.inlineSuggest.enabled": true,
+    "[html]": {
+      "editor.defaultFormatter": "vscode.html-language-features",
+      "editor.codeActionsOnSave": {
+        "source.fixAll.eslint": "explicit"
+      },
+      "editor.formatOnSave": false
+    },
+    "[typescript]": {
+      // "editor.defaultFormatter": "esbenp.prettier-vscode",
+      "editor.defaultFormatter": "vscode.typescript-language-features",
+      "editor.codeActionsOnSave": {
+        "source.fixAll.eslint": "explicit"
+      },
+      "editor.formatOnSave": false
+    },
+  }

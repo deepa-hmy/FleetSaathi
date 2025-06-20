@@ -1,0 +1,276 @@
+<div class="create-dialog-box scrollable-dialog">
+  <div class="title d-flex align-items-center justify-content-space-between">
+    <h4 class="mb-0" *ngIf="action === 'create'">New Service Item Master</h4>
+    <h4 class="mb-0" *ngIf="action === 'view' || action === 'edit'">
+      Service Item Master
+    </h4>
+    <button matToolTip="ActivityLog" mat-fab *ngIf="action === 'view' || action === 'edit'"
+      (click)="OpenActivityLog('200ms','100ms','docId','serviceItem')">
+      <!-- <span class="material-symbols-outlined" >manage_search</span> -->
+      <i class="flaticon-search"></i>
+    </button>
+    <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+      <i class="flaticon-close"></i>
+    </button>
+  </div>
+  <form *ngIf="!showLoader; else loader" [formGroup]="itemMasterForm" (ngSubmit)="submitForm()">
+    <div class="row">
+      <!-- <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">toc</span></i>
+            <mat-label>Service item name<span>*</span></mat-label>
+            <input
+              matInput
+              #firstInput
+              oninput="let p=this.selectionStart;this.value=this.value.toUpperCase();this.setSelectionRange(p, p);"
+              placeholder="Enter service item name"
+              formControlName="itemName" />
+            <mat-error
+              *ngIf="
+                this.itemMasterForm.get('itemName')?.hasError('required') &&
+                this.itemMasterForm.get('itemName')?.touched
+              ">
+              {{ 'Service item name is required' }}</mat-error
+            >
+            <mat-error
+              *ngIf="itemMasterForm.get('itemName')?.hasError('maxlength')">
+              {{ 'Maximum character limit (50) exceeded' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div> -->
+
+      <div class="col-6">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Service item name <span class="text-red">*</span> </label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">toc</span></i>
+            <input #firstInput placeholder="Enter Service item name" type="text" formControlName="itemName"
+              (blur)="validateItemMaster()">
+          </div>
+          <div
+            *ngIf="itemMasterForm.controls['itemName'].hasError('required') && itemMasterForm.controls['itemName'].touched">
+            <span class="text-red">Service item name is required</span>
+          </div>
+          <div *ngIf="itemMasterForm.controls['itemName'].hasError('maxlength')">
+            <span class="text-red">Maximum character limit (50) exceeded</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">category</span></i>
+            <mat-label>Category name</mat-label>
+            <mat-select
+              placeholder="Select category name"
+              formControlName="category"
+              required="true">
+              <mat-option
+                *ngFor="let item of categoryData"
+                [value]="item['id']">
+                {{ item['categoryName'] }}
+              </mat-option>
+            </mat-select>
+            <mat-error
+              *ngIf="
+                itemMasterForm.get('category')?.hasError('required') &&
+                itemMasterForm.get('category')?.touched
+              ">
+              {{ 'Category name is required' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div> -->
+
+      <div class="col-6">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Category name <span class="text-red">*</span> </label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">category</span></i>
+            <!-- <select class="form-select" formControlName="category" required="true">
+              <option
+                *ngFor="let item of categoryData"
+                [value]="item['id']">
+                {{ item['categoryName'] }}
+              </option>
+            </select> -->
+
+            <input type="text" placeholder="Select Category" formControlName="categoryId" [matAutocomplete]="auto5"
+              class="example-input">
+            <!-- (optionSelected)="onOptionSelectedLocation($event)" -->
+            <mat-autocomplete #auto5="matAutocomplete">
+              <ng-container *ngFor="let item of categoryData">
+                <mat-option [value]="item?.categoryName">{{ item?.categoryName }}</mat-option>
+              </ng-container>
+            </mat-autocomplete>
+          </div>
+
+          <!-- <ng-container *ngIf="categoryMasterService.serviceCategoryMaster$">
+            <app-add-manage-option [departmentOptions]="categoryData" [iconName]="'category'" [addOptionText]="'Category Name'" [addOptionButtonText1]="'Add Category Name'" [addOptionButtonText2]="'Manage Category Name'" [collectionNameOption]="'serviceCategoryMaster'" [control]="categorycontrol" [canDelete]="data.canDelete" ></app-add-manage-option>
+          </ng-container>  -->
+          <div *ngIf="checkInvalidDepartment(itemMasterForm.controls['categoryId'].value,categoryData)">
+            <span class="text-red">'Invalid Categroy. Please choose from the options.</span>
+          </div>
+          <div
+            *ngIf="itemMasterForm.controls['categoryId'].hasError('required') && itemMasterForm.controls['categoryId'].touched">
+            <span class="text-red">Category name is required</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- <div class="col-lg-12 col-md-12 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">edit</span></i>
+            <mat-label>Service item description</mat-label>
+            <textarea
+              matInput
+              placeholder="Enter service item description"
+              formControlName="description"></textarea>
+            <mat-error
+              *ngIf="itemMasterForm.get('description')?.hasError('maxlength')">
+              {{ 'Maximum character limit (200) exceeded' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div> -->
+
+      <div class="col-lg-12 col-md-12 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Service item description</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">description</span></i>
+            <textarea class="address-area" placeholder="Enter service item description" formControlName="description"
+              type="text"></textarea>
+          </div>
+          <div *ngIf="itemMasterForm.controls['description'].hasError('maxlength')">
+            <span class="text-red">Maximum character limit (200) exceeded</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <mat-divider class="mt-10 mb-10"></mat-divider>
+    <h5>Service frequency</h5>
+    <div class="row">
+      <!-- <div class="col-lg-4 col-md-4 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">date_range</span></i>
+            <mat-label>Time interval</mat-label>
+            <input
+              matInput
+              placeholder="Enter time interval"
+              type="number"
+              min="0"
+              (keypress)="onKeyPress($event)"
+              formControlName="timeInterval" />
+          </mat-form-field>
+        </div>
+      </div> -->
+
+      <div class="col-4">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Time interval</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">date_range</span></i>
+            <input placeholder="Enter time interval" type="number" min="0" (keypress)="onKeyPress($event)"
+              formControlName="timeInterval" />
+          </div>
+        </div>
+      </div>
+
+      <!-- <div class="col-lg-2 col-md-2 col-sm-1">
+        <div class="tagus-form-group without-icon">
+          <mat-form-field appearance="fill">
+            <mat-label>Every</mat-label>
+            <mat-select formControlName="intervalType">
+              <mat-option value="Days"> Days </mat-option>
+              <mat-option value="Months"> Months </mat-option>
+              <mat-option value="Years"> Years </mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+      </div> -->
+
+      <div class="col-4">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Every</label>
+          <div class="input-control">
+            <select class="form-select" formControlName="intervalType">
+              <option value="Days"> Days </option>
+              <option value="Months"> Months </option>
+              <option value="Years"> Years </option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">distance</span></i>
+            <mat-label>Kms interval</mat-label>
+            <input
+              matInput
+              placeholder="Enter Kms interval"
+              type="number"
+              min="0"
+              (keypress)="onKeyPress($event)"
+              formControlName="kmInterval" />
+            <span class="" style="white-space: nowrap" matSuffix>
+              Every Kms
+            </span>
+            <mat-error
+              *ngIf="itemMasterForm.get('kmInterval')?.hasError('maxlength')">
+              {{ 'Maximum character limit (50) exceeded' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div> -->
+
+      <div class="col-4">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Kms interval</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">date_range</span></i>
+            <input placeholder="Enter Kms interval" type="number" min="0" (keypress)="onKeyPress($event)"
+              formControlName="kmInterval" />
+          </div>
+        </div>
+        <div *ngIf="itemMasterForm.controls['kmInterval'].hasError('maxlength')">
+          <span class="text-red">Maximum character limit (50) exceeded</span>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="status-update">
+      <div class="tagus-form-group">
+        <mat-label>Status: </mat-label>
+        <mat-radio-group aria-label="Select an option" formControlName="status">
+          <mat-radio-button value="Active">Active</mat-radio-button>
+          <mat-radio-button value="Inactive">Inactive</mat-radio-button>
+        </mat-radio-group>
+      </div>
+    </div>
+
+    <div class="text-end">
+      <button type="button" class="gray" (click)="close()">
+        <i class="ri-close-fill"></i> Cancel
+      </button>
+      <button type="submit" *ngIf="action === 'create' && itemMasterForm.valid">
+        <i class="ri-add-fill"></i> Create
+      </button>
+      <button type="submit" [disabled]="!itemMasterForm.valid" *ngIf="action === 'edit' && itemMasterForm.valid">
+        <i class="ri-edit-fill"></i> Update
+      </button>
+    </div>
+  </form>
+  <ng-template #loader>
+    <div>Loading...</div>
+  </ng-template>
+</div>

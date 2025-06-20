@@ -1,0 +1,376 @@
+<div class="vms-scrollable-dialog create-dialog-box scrollable-dialog">
+  <div class="title d-flex align-items-center justify-content-space-between">
+    <h4 class="mb-0">New Document Entry</h4>
+    <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+      <i class="flaticon-close"></i>
+    </button>
+  </div>
+  <form
+    *ngIf="!showLoader; else loader"
+    [formGroup]="docEntryForm"
+    (ngSubmit)="submitForm()">
+    <div class="row">
+      <!-- Vehicle Selection -->
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">category</span></i>
+            <mat-label>Vehicle</mat-label>
+            <mat-select
+              placeholder="Select A Vehicle"
+              formControlName="vehicleId"
+              required="true"
+              (selectionChange)="selectedVehicle($event.value)">
+              <mat-option
+                *ngFor="let item of vehicleService.vehicleMaster$ | async"
+                [value]="item['id']">
+                {{
+                  item['numberPlate'] +
+                    ': ' +
+                    item['make'] +
+                    ' ' +
+                    item['model']
+                }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+      </div>
+      <!-- Document Master Selection -->
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">store</span></i>
+            <mat-label>Document</mat-label>
+            <mat-select
+              placeholder="Select A Document Master"
+              formControlName="docMasterId"
+              required="true"
+              (selectionChange)="selectedDocMaster($event.value)">
+              <mat-option
+                *ngFor="
+                  let item of documentMasterService.documentMaster$ | async
+                "
+                [value]="item['id']">
+                {{ item['title'] }}
+              </mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+      </div>
+      <!-- Document Type Selection -->
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">store</span></i>
+            <mat-label>Type</mat-label>
+            <mat-select
+              formControlName="type"
+              placeholder="Select Document Type">
+              <mat-option
+                *ngFor="let type of documentTypes"
+                [value]="type.value">
+                {{ type.viewValue }}
+              </mat-option>
+            </mat-select>
+            <mat-error
+              *ngIf="
+                this.docEntryForm.get('type')?.hasError('required') &&
+                this.docEntryForm.get('type')?.touched
+              ">
+              {{ 'Document Type is Required' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div>
+    </div>
+    <div class="row">
+      <!-- Last Renewal Date -  Date Input -->
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">date_range</span></i>
+            <!-- <i><span class="material-symbols-outlined">store</span></i> -->
+            <mat-label>Last Renewal Date</mat-label>
+            <input
+              matInput
+              [matDatepicker]="picker"
+              placeholder="Last Renewal Date"
+              formControlName="lastRenewal"
+              required="true"
+              (dateChange)="selectedRenewalDate()" />
+            <mat-datepicker-toggle
+              matSuffix
+              [for]="picker"></mat-datepicker-toggle>
+            <mat-datepicker #picker></mat-datepicker>
+            <mat-error
+              *ngIf="
+                this.docEntryForm.get('lastRenewal')?.hasError('required') &&
+                this.docEntryForm.get('lastRenewal')?.touched
+              ">
+              {{ 'Last Renewal Date is Required' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div>
+      <!-- Next Renewal Date - Date Input -->
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">date_range</span></i>
+            <mat-label>Next Renewal Date</mat-label>
+            <input
+              matInput
+              [matDatepicker]="picker2"
+              placeholder="Next Renewal Date"
+              formControlName="nextRenewal"
+              required="true" />
+            <mat-datepicker-toggle
+              matSuffix
+              [for]="picker2"></mat-datepicker-toggle>
+            <mat-datepicker #picker2></mat-datepicker>
+            <mat-error
+              *ngIf="
+                this.docEntryForm.get('nextRenewal')?.hasError('required') &&
+                this.docEntryForm.get('nextRenewal')?.touched
+              ">
+              {{ 'Next Renewal Date is Required' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div>
+      <!-- Status Type Selection -->
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">store</span></i>
+            <mat-label>Status</mat-label>
+            <mat-select
+              formControlName="status"
+              placeholder="Select Document Status">
+              <mat-option
+                *ngFor="let status of documentStatus"
+                [value]="status.value">
+                {{ status.viewValue }}
+              </mat-option>
+            </mat-select>
+            <mat-error
+              *ngIf="
+                this.docEntryForm.get('status')?.hasError('required') &&
+                this.docEntryForm.get('status')?.touched
+              ">
+              {{ 'Document Status is Required' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div>
+    </div>
+    <div class="row">
+      <!-- Document File - Image File Input -->
+      <div class="col-lg-4 col-md-4 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill" *ngIf="enableCreateButton">
+            <mat-label>Document File</mat-label>
+            <input
+              #fileInput
+              style="display: none"
+              type="file"
+              (change)="uploadFile($event, 'docUrl')" />
+            <br />
+            <button
+              mat-raised-button
+              type="button"
+              *ngIf="enableCreateButton"
+              color="red"
+              (click)="triggerFile(fileInput)">
+              <span>{{ 'Upload New File' }}</span>
+            </button>
+            <input
+              matInput
+              style="display: none"
+              placeholder="Enter Vehicle Photo"
+              formControlName="docUrl" />
+            <mat-error
+              *ngIf="
+                this.docEntryForm.get('docUrl')?.hasError('required') &&
+                this.docEntryForm.get('docUrl')?.touched
+              ">
+              {{ 'Document File is Required' }}</mat-error
+            >
+            <mat-error
+              *ngIf="
+                this.docEntryForm.get('docUrl')?.hasError('pattern') &&
+                this.docEntryForm.get('docUrl')?.touched
+              ">
+              {{ 'Document File is Invalid' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div>
+      <div class="col-lg-4 col-md-4 col-sm-1">
+        <button
+          *ngIf="docEntryForm.controls['docUrl'].value"
+          mat-raised-button
+          type="button"
+          color="primary"
+          (click)="downloadFile(docEntryForm.controls['docUrl'].value)">
+          <span>{{ 'Download  File' }}</span>
+        </button>
+      </div>
+    </div>
+    <mat-divider class="mt-10 mb-10"></mat-divider>
+    <h5>Renewal Frequency</h5>
+    <div class="row">
+      <div class="col-lg-2 col-md-2 col-sm-2 vms-center-text">
+        <h6>Renew Every :</h6>
+      </div>
+      <!-- Renewal Frequency - Numeric Input -->
+      <div class="col-lg-2 col-md-1 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <!-- <i><span class="material-symbols-outlined">store</span></i> -->
+            <!-- <mat-label>Renewal Frequency</mat-label> -->
+            <input
+              matNativeControl
+              type="number"
+              min="0"
+              formControlName="renewalFrequency"
+              (change)="selectedRenewalDate()" />
+            <mat-error
+              *ngIf="
+                this.docEntryForm
+                  .get('renewalFrequency')
+                  ?.hasError('required') &&
+                this.docEntryForm.get('renewalFrequency')?.touched
+              ">
+              {{ 'Renewal Frequency is Required' }}</mat-error
+            >
+            <mat-error
+              *ngIf="
+                this.docEntryForm.get('renewalFrequency')?.hasError('min') &&
+                this.docEntryForm.get('renewalFrequency')?.touched
+              ">
+              {{ 'Renewal Frequency is Invalid' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div>
+      <!-- Renewal Period Selction -->
+      <div class="col-lg-3 col-md-3 col-sm-3">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <!-- <i><span class="material-symbols-outlined">store</span></i> -->
+            <!-- <mat-label>Renewal Period</mat-label> -->
+            <mat-select
+              formControlName="renewalPeriod"
+              placeholder="Select Renewal Period"
+              (selectionChange)="selectedRenewalDate()">
+              <mat-option
+                *ngFor="let renewalPeriod of timePeriod"
+                [value]="renewalPeriod.value">
+                {{ renewalPeriod.viewValue }}
+              </mat-option>
+            </mat-select>
+            <mat-error
+              *ngIf="
+                this.docEntryForm.get('renewalPeriod')?.hasError('required') &&
+                this.docEntryForm.get('renewalPeriod')?.touched
+              ">
+              {{ 'Renewal Period is Required' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div>
+    </div>
+    <mat-divider class="mt-10 mb-10"></mat-divider>
+    <h5>Reminder Settings</h5>
+    <div class="row">
+      <div class="col-lg-2 col-md-2 col-sm-2 vms-center-text">
+        <h6>Remind Before :</h6>
+      </div>
+
+      <!-- Reminder Frequency - Numeric Input -->
+      <div class="col-lg-2 col-md-1 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <!-- <i><span class="material-symbols-outlined">store</span></i> -->
+            <!-- <mat-label>Remind Before</mat-label> -->
+            <input
+              matNativeControl
+              type="number"
+              min="0"
+              formControlName="reminderFrequency" />
+            <mat-error
+              *ngIf="
+                this.docEntryForm
+                  .get('reminderFrequency')
+                  ?.hasError('required') &&
+                this.docEntryForm.get('reminderFrequency')?.touched
+              ">
+              {{ 'Reminder Time is Required' }}</mat-error
+            >
+            <mat-error
+              *ngIf="
+                this.docEntryForm
+                  .get('reminderFrequency')
+                  ?.hasError('pattern') &&
+                this.docEntryForm.get('reminderFrequency')?.touched
+              ">
+              {{ 'Reminder Frequency is Invalid' }}</mat-error
+            >
+
+            <mat-error
+              *ngIf="
+                this.docEntryForm.get('reminderFrequency')?.hasError('min') &&
+                this.docEntryForm.get('reminderFrequency')?.touched
+              ">
+              {{ 'Reminder Frequency is Invalid' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div>
+      <!-- Reminder Period Selction -->
+      <div class="col-lg-3 col-md-3 col-sm-3">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <!-- <i><span class="material-symbols-outlined">store</span></i> -->
+            <!-- <mat-label>Reminder Period</mat-label> -->
+            <mat-select formControlName="reminderPeriod" placeholder="Select">
+              <mat-option
+                *ngFor="let reminderPeriod of timePeriod"
+                [value]="reminderPeriod.value">
+                {{ reminderPeriod.viewValue }}
+              </mat-option>
+            </mat-select>
+            <mat-error
+              *ngIf="
+                this.docEntryForm.get('reminderPeriod')?.hasError('required') &&
+                this.docEntryForm.get('reminderPeriod')?.touched
+              ">
+              {{ 'Reminder Period is Required' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div>
+    </div>
+
+    <div class="text-end">
+      <button type="button" class="gray" (click)="close()">
+        <i class="ri-close-fill"></i> Cancel
+      </button>
+      <button type="submit" *ngIf="action === 'create' && docEntryForm.valid">
+        <i class="ri-add-fill"></i> Create
+      </button>
+      <button
+        type="submit"
+        [disabled]="!docEntryForm.valid"
+        *ngIf="action === 'edit' && docEntryForm.valid">
+        <i class="ri-edit-fill"></i> Update
+      </button>
+    </div>
+  </form>
+
+  <ng-template #loader>
+    <div>Loading...</div>
+  </ng-template>
+</div>

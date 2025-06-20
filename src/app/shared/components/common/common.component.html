@@ -1,0 +1,333 @@
+<ng-container *ngIf="type == 'Association-Modal'">
+  <mat-card class="mb-25 tagus-card employe-list-wrapper">
+    <mat-card-header class="p-5 flex-column w-100">
+      <div class="text-end w-100">
+        <button type="button" class="gray" (click)="close()">
+          <i class="ri-close-fill"></i>
+        </button>
+      </div>
+      <div class="title text-center w-100">
+        <h5 class="mb-0 .bg-info">EMPLOYEE ASSOCIATION DATA</h5>
+      </div>
+      <div class="search-box position-relative d-block employ-master-serch-box employe-flex-fill mt-5 border">
+        <input matInput type="text" class="input-search d-block" placeholder="Search here.." name="searchValue"
+          [(ngModel)]="searchValue" (keyup)="applySearch()" />
+        <button type="submit"><i class="ri-search-line"></i></button>
+      </div>
+    </mat-card-header>
+    <mat-card-content>
+      <div class="row">
+        <div class="col-12 col-sm-12 col-md-6 col-lg-6">
+          <div class="vehicle-title text-center">
+            <h6 class="mb-2">Vehicle Association</h6>
+          </div>
+          <table mat-table #dataTable [dataSource]="vehicleDataSource" matSort cdkDropList
+            cdkDropListOrientation="horizontal" (cdkDropListDropped)="drop($event)">
+            <ng-container *ngFor="let column of columnConfigs" [matColumnDef]="column.columnDef">
+              <th mat-sort-header mat-header-cell cdkDrag *matHeaderCellDef mat-sort-header
+                [disabled]="!column.sortable">
+                <div class="header-cell-container">
+                  <ng-container *ngIf="columnFilteringEnabled && column.filterable">
+                  </ng-container>
+                  <ng-container *ngIf="!columnFilteringEnabled || !column.filterable">
+                    {{ column.header }}
+                  </ng-container>
+                </div>
+              </th>
+
+              <td mat-cell *matCellDef="let element">
+                <!-- <span>{{ getNameById(column.cell(element),column.columnDef) }}</span> -->
+                <span>{{ column.cell(element) }}</span>
+              </td>
+            </ng-container>
+            <!-- <ng-container matColumnDef="action" stickyEnd>
+                            <th mat-header-cell *matHeaderCellDef aria-label="row actions" class="w-25">
+                                &nbsp;
+                            </th>
+                            <td mat-cell *matCellDef="let element">
+                            </td>
+                        </ng-container> -->
+
+            <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+            <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+          </table>
+          <div class="container" *ngIf="vehicleData?.length == 0">
+            <div class="row">
+              <div class="col-12">
+                <h5 class="text-center">Data is Not Available</h5>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12 col-sm-12 col-md-6 col-lg-6">
+          <div class="vehicle-title text-center">
+            <h6 class="mb-2">Vehicle Association</h6>
+          </div>
+          <table mat-table #dataTable [dataSource]="locationDataSource" matSort cdkDropList
+            cdkDropListOrientation="horizontal" (cdkDropListDropped)="drop1($event)">
+            <ng-container *ngFor="let column of columnConfigLocation" [matColumnDef]="column.columnDef">
+              <th mat-sort-header mat-header-cell cdkDrag *matHeaderCellDef mat-sort-header
+                [disabled]="!column.sortable">
+                <div class="header-cell-container">
+                  <ng-container *ngIf="columnFilteringEnabled && column.filterable">
+                  </ng-container>
+                  <ng-container *ngIf="!columnFilteringEnabled || !column.filterable">
+                    {{ column.header }}
+                  </ng-container>
+                </div>
+              </th>
+
+              <td mat-cell *matCellDef="let element">
+                <span>{{ column.cell(element) }}</span>
+              </td>
+            </ng-container>
+
+            <tr mat-header-row *matHeaderRowDef="displayedColumns1"></tr>
+            <tr mat-row *matRowDef="let row; columns: displayedColumns1"></tr>
+          </table>
+          <div class="container" *ngIf="locationData?.length == 0">
+            <div class="row">
+              <div class="col-12">
+                <h5 class="text-center">Data is Not Available</h5>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </mat-card-content>
+  </mat-card>
+</ng-container>
+
+
+<ng-container *ngIf="type == 'city-state'">
+  <div class="input-control">
+    <i><span class="material-symbols-outlined">location_city</span></i>
+
+    <input matInput placeholder="Select City" [formControl]="control ?? dummyControl" [matAutocomplete]="auto" />
+    <mat-autocomplete #auto="matAutocomplete" (optionSelected)="onOptionSelectedOption($event)">
+      <mat-option *ngFor="let item of cityData" [value]="item['city']">
+        {{ item['city'] }}
+      </mat-option>
+    </mat-autocomplete>
+
+    <span [ngClass]="{'input-disabled': !canDelete}" class="material-symbols-outlined" mat-button
+      [matMenuTriggerFor]="menu">more_vert</span>
+
+    <mat-menu #menu="matMenu">
+      <button mat-menu-item (click)="AddNewCity('add')">Add City</button>
+      <button mat-menu-item (click)="AddNewCity('showTable')">Manage City</button>
+    </mat-menu>
+  </div>
+</ng-container>
+
+
+
+<ng-container *ngIf="type == 'odoMeterHistory'">
+  <mat-card class="mb-25 tagus-card employe-list-wrapper">
+    <mat-card-header class="d-inline p-5">
+      <div class="title d-flex align-items-center justify-content-between w-100">
+        <h5 class="mb-0">Vehicle Running History Of ({{this.data?.vehicleName}}) Till : {{this.data?.date |
+          date:'dd/MM/yyyy' }}</h5>
+        <hr>
+        <div class="head-button">
+          <button class="bg-transparent p-0 border-none" (click)="close()">
+            <i class="flaticon-close"></i>
+          </button>
+        </div>
+      </div>
+    </mat-card-header>
+    <mat-card-content>
+      <div class="mat-elevation-z8 tagus-mat-table">
+        <table mat-table #dataTable1 [dataSource]="odoMeterDataSource" matSort cdkDropList
+          cdkDropListOrientation="horizontal" (cdkDropListDropped)="drop2($event)">
+          <ng-container *ngFor="let column of columnConfigOdometer" [matColumnDef]="column.columnDef">
+            <th mat-sort-header mat-header-cell cdkDrag *matHeaderCellDef mat-sort-header [disabled]="!column.sortable">
+              <div class="header-cell-container">
+                <ng-container *ngIf="columnFilteringEnabled1 && column.filterable">
+                </ng-container>
+                <ng-container *ngIf="!columnFilteringEnabled1 || !column.filterable">
+                  {{ column.header }}
+                </ng-container>
+              </div>
+            </th>
+
+            <td mat-cell *matCellDef="let element">
+              <div
+                *ngIf="column.cell(element) === 'undefined' || column.cell(element) === 'null'; else conditionMetBlock">
+                <p> </p>
+              </div>
+              <ng-template #conditionMetBlock>
+                <div *ngIf="column.columnDef == 'date';
+                        then thenBlock;
+                        else elseBlock
+                      "></div>
+              </ng-template>
+              <ng-template #thenBlock>
+                <div [matTooltip]="column.cell(element)" [class.truncate-cell]="column.cell(element).length > 25">
+                  {{ column.cell(element) | date:'dd/MM/yyyy' }}
+                </div>
+              </ng-template>
+              <ng-template #elseBlock><span>{{ column.cell(element) }}</span></ng-template>
+            </td>
+          </ng-container>
+          <!-- <ng-container matColumnDef="action" stickyEnd> -->
+          <!-- <th mat-header-cell *matHeaderCellDef aria-label="row actions" class="w-25">
+                &nbsp;
+              </th>
+              <td mat-cell *matCellDef="let element">
+                <button matTooltip="Edit" type="button" class="bg-transparent border-none position-relative"
+                  (click)="openEditFormDialog('200ms', '100ms', element)">
+                  <i class="ri-edit-line"></i>
+                </button>
+                <button matTooltip="Remove" type="button" class="bg-transparent border-none position-relative"
+                  (click)="deleteRecord(element.id)">
+                  <i class="ri-delete-bin-line"></i>
+                </button>
+              </td> -->
+          <!-- </ng-container> -->
+
+          <tr mat-header-row *matHeaderRowDef="displayedColumns2"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns2"></tr>
+        </table>
+      </div>
+    </mat-card-content>
+  </mat-card>
+</ng-container>
+
+
+<ng-container *ngIf="type == 'tyre-card'">
+  <div class="col-lg-12 col-md-12 col-sm-12" *ngIf="!selectedTyre">
+    <div class="form-field-wrap">
+      <label class="employe-label">Search Tyre<span class="text-red">*</span></label>
+      <div class="input-control">
+        <i><span class="material-symbols-outlined">search</span></i>
+        <input #firstInput (keyup)="applyFilter($event)" placeholder="Search vehicle" />
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-12 col-md-12 col-sm-12">
+    <mat-card class="mb-25 tagus-card" *ngIf="tyreData?.length && !selectedTyre">
+      <mat-card-content class="dropdownMaintaince-vehicle-card">
+        <div class="best-selling-products-table table-responsive">
+          <table class="table">
+            <tbody>
+              <tr *ngFor="let element of tyreData" class="clickable">
+                <td class="gray-color" (click)="tyreSelect(element)">
+                  <a class="d-flex align-items-center main-color product-info">
+                    <img
+                      [src]="element.tyreImg || 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'"
+                      alt="vehicle" />
+                    <div class="title">
+                      <span>{{ element?.tyreId }}</span>
+                      <p> {{ element?.brand }} - {{
+                        element?.model}} - {{ element?.tyreSize }}</p>
+                    </div>
+                  </a>
+                </td>
+                <td (click)="tyreSelect(element)" class="vehicle-type">
+                  <div class="loc-kms">
+                    <p class="vehicle-type">
+                      {{element?.location}}
+                    </p>
+                    <p class="mt-2">Run: {{element?.totalRunning ?? 0}} Kms</p>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-card class="mb-25 tagus-card" *ngIf="selectedTyre"
+      style="border: 1px solid #b1b5c3 !important; background-color: white !important;">
+      <mat-card-content>
+        <div class="best-selling-products-table table-responsive card-view">
+          <table class="table" style="margin-bottom: 0px;">
+            <tbody>
+              <tr>
+                <td class="gray-color no-top-border">
+                  <div class="d-flex align-items-center main-color product-info img-icon">
+                    <div class="image">
+                      <img
+                        [src]="selectedTyre.tyreImg || 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'"
+                        alt="product" style="margin-left: 0px;" />
+                    </div>
+                    <div class="title option-list"
+                      style="background-color: white !important;padding: 4px;margin-left: 4px;margin-right: auto;">
+                      <span class="card-title">{{ selectedTyre.tyreId
+                        }}</span>
+                      <p class="text-size card-content">{{ selectedTyre?.brand }} - {{
+                        selectedTyre?.model }} - {{selectedTyre?.tyreSize}}</p>
+                    </div>
+                    <div class="loc-kms">
+                      <p class="vehicle-type">
+                        {{selectedTyre?.location}}
+                      </p>
+                      <p>Run: {{selectedTyre?.totalRunning ?? 0}} Kms</p>
+                    </div>
+                    <div class="action-icons" style="margin-top: -50px; font-size: x-large;" *ngIf="action != 'view'">
+                      <mat-icon class="close-icon" (click)="deSelectTyre(selectedTyre)">close</mat-icon>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </mat-card-content>
+    </mat-card>
+  </div>
+</ng-container>
+
+
+<ng-container *ngIf="data?.type == 'available-quantity'">
+  <mat-card class="mb-25 tagus-card employe-list-wrapper">
+    <mat-card-header class="p-5 flex-column w-100">
+      <div class="text-end w-100">
+        <button type="button" class="gray" (click)="close()">
+          <i class="ri-close-fill"></i>
+        </button>
+      </div>
+      <div class="title text-center w-100">
+        <h5 class="mb-0 .bg-info">Parts Availability Data</h5>
+      </div>
+    </mat-card-header>
+    <mat-card-content>
+      <div class="row">
+        <div class="col-12 col-sm-12 col-md-6 col-lg-6">
+          <table mat-table #dataTable [dataSource]="partsdataSoruce" matSort cdkDropList
+            cdkDropListOrientation="horizontal" (cdkDropListDropped)="drop($event)">
+            <ng-container *ngFor="let column of columnConfigParts" [matColumnDef]="column.columnDef">
+              <th mat-sort-header mat-header-cell cdkDrag *matHeaderCellDef mat-sort-header
+                [disabled]="!column.sortable">
+                <div class="header-cell-container" [style.width]="column.width">
+                  <ng-container *ngIf="columnFilteringEnabled && column.filterable">
+                  </ng-container>
+                  <ng-container *ngIf="!columnFilteringEnabled || !column.filterable">
+                    {{ column.header }}
+                  </ng-container>
+                </div>
+              </th>
+              <td mat-cell *matCellDef="let element">
+                <span class="text-center">{{ column.cell(element) }}</span>
+              </td>
+            </ng-container>
+            <tr mat-header-row *matHeaderRowDef="displayedColumns3"></tr>
+            <tr mat-row *matRowDef="let row; columns: displayedColumns3"></tr>
+          </table>
+          <div class="container" *ngIf="partsdataSoruce?.data?.length == 0">
+            <div class="row">
+              <div class="col-12">
+                <h5 class="text-center">Data is Not Available</h5>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </mat-card-content>
+  </mat-card>
+</ng-container>

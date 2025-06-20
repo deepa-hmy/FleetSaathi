@@ -1,0 +1,42 @@
+<mat-card class="mb-25 tagus-card h-350px">
+  <mat-card-header class="border-bottom">
+    <h5 class="mb-0">{{ title }}</h5>
+      <button
+        type="button"
+        mat-button
+        class="position-relative btn bg-transparent border-none text-black"
+        [matMenuTriggerFor]="monthMenu"> {{selectedValue}} </button>
+      <mat-menu #monthMenu="matMenu" class="monthMenu" xPosition="before">
+        <button
+          mat-menu-item
+          type="button"
+          class="bg-transparent border-none"
+          (click)="onMenuSelect('All')">
+          All
+        </button>
+        <button
+          mat-menu-item
+          type="button"
+          class="bg-transparent border-none"
+          (click)="onMenuSelect('Schedule')">
+          Schedule
+        </button>
+        <button
+          mat-menu-item
+          type="button"
+          class="bg-transparent border-none"
+          (click)="onMenuSelect('Unschedule')">
+          Unschedule
+        </button>
+      </mat-menu>
+  </mat-card-header>
+  <mat-card-content>
+    <div class="chart sessionsByCountriesChart ">
+      <apx-chart style="height: 400px; width: 100%;" [series]="chartOptions.series!" [chart]="chartOptions.chart!"
+        [dataLabels]="chartOptions.dataLabels!" [plotOptions]="chartOptions.plotOptions!" [yaxis]="chartOptions.yaxis!"
+        [legend]="chartOptions.legend!" [fill]="chartOptions.fill!" [stroke]="chartOptions.stroke!"
+        [tooltip]="chartOptions.tooltip!" [xaxis]="chartOptions.xaxis!" [colors]="chartOptions.colors!"
+        [grid]="chartOptions.grid!"></apx-chart>
+    </div>
+  </mat-card-content>
+</mat-card>

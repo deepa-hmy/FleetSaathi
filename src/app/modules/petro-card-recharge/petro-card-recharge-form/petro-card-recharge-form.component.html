@@ -1,0 +1,486 @@
+<div class="create-dialog-box scrollable-dialog">
+  <div class="title d-flex align-items-center justify-content-space-between">
+    <h4 class="mb-0" *ngIf="action === 'create'">New Petro Card Recharge</h4>
+    <h4 class="mb-0" *ngIf="action === 'view' || action === 'edit'">
+      Petro Card Recharge
+    </h4>
+    <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+      <i class="flaticon-close"></i>
+    </button>
+  </div>
+  <form *ngIf="!showLoader; else loader" [formGroup]="itemMasterForm" (ngSubmit)="submitForm()">
+    <div class="row">
+      <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="refrence-group text-center">
+          <label class="employe-label" for="">Reference Number</label>
+          <div class="refrenceId">
+            <p class="bolder fs-5 text-center">
+              {{
+              itemMasterForm.controls['referenceNumber'].value
+              ? itemMasterForm.controls['referenceNumber'].value
+              : '-'
+              }}
+            </p>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Reference date<span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">date_range</span></i>
+            <input formControlName="referenceDate" [matDatepicker]="dp1" placeholder="dd/mm/yyyy"
+              (click)="dp1.open()" />
+            <mat-datepicker #dp1 startView="month" panelClass="example-month-picker"></mat-datepicker>
+          </div>
+          <div *ngIf="
+              itemMasterForm.get('referenceDate')?.hasError('required') &&
+              itemMasterForm.get('referenceDate')?.touched
+            ">
+            <span class="text-red">Reference date is required</span>
+          </div>
+          <div *ngIf="
+              itemMasterForm.get('referenceDate')?.hasError('invalidDate') &&
+              itemMasterForm.get('referenceDate')?.touched
+            ">
+            <span class="text-red">Reference date is invalid</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Petro card<span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">credit_card</span></i>
+            <input type="text" placeholder="Select petro card" class="example-input" formControlName="petroCardNumber"
+              #autoInput1 (focus)="selectAllText('autoInput1')" [matAutocomplete]="auto1" required />
+            <mat-autocomplete #auto1="matAutocomplete" (optionSelected)="onOptionSelected($event, 'petroCardNumber')">
+              <mat-option *ngFor="let option of petroCardData" [value]="option?.cardNumber">
+                {{ option?.cardNumber }}
+              </mat-option>
+            </mat-autocomplete>
+          </div>
+          <div *ngIf="
+              itemMasterForm.controls['petroCardNumber'].hasError('required') &&
+              itemMasterForm.controls['petroCardNumber'].touched
+            ">
+            <span class="text-red">Petro card is required</span>
+          </div>
+          <!-- <div
+            *ngIf="
+              itemMasterForm.controls['petroCardNumber']?.hasError(
+                'invalidIssueType'
+              ) &&
+              itemMasterForm.controls['petroCardNumber'].value !==
+                itemMasterForm.controls['petroCardNumber'].value
+            ">
+            <span class="text-red"
+              >Invalid petro card. Please choose from the options.</span
+            >
+          </div> -->
+          <div *ngIf="checkInvalidDepartment(itemMasterForm.controls['petroCardNumber'].value,petroCardData)">
+            <span class="text-red">Invalid issuing company. Please choose from the options.</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Recharge date<span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">date_range</span></i>
+            <input formControlName="rechargeDate" [matDatepicker]="dp2" placeholder="dd/mm/yyyy" (click)="dp2.open()" />
+            <mat-datepicker #dp2 startView="month" panelClass="example-month-picker"></mat-datepicker>
+          </div>
+          <div *ngIf="
+              itemMasterForm.get('rechargeDate')?.hasError('required') &&
+              itemMasterForm.get('rechargeDate')?.touched
+            ">
+            <span class="text-red">Recharge date is required</span>
+          </div>
+          <div *ngIf="
+              itemMasterForm.get('rechargeDate')?.hasError('invalidDate') &&
+              itemMasterForm.get('rechargeDate')?.touched
+            ">
+            <span class="text-red">Recharge date is invalid</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label">Amount<span class="text-red">*</span>
+          </label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">account_balance
+              </span></i>
+            <input formControlName="amount" placeholder="Enter amount" type="number" (keypress)="onKeyPress($event)"
+              min="0" required />
+          </div>
+          <div *ngIf="
+                itemMasterForm.get('amount')?.hasError('required') &&
+                itemMasterForm.get('amount')?.touched
+              ">
+            <span class="text-red">Amount is required</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Payment mode<span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">price_change</span></i>
+            <input type="text" placeholder="Select payment mode" class="example-input" formControlName="paymentMode"
+              #autoInput2 (focus)="selectAllText('autoInput2')" [matAutocomplete]="auto2" required />
+            <mat-autocomplete #auto2="matAutocomplete" (optionSelected)="onOptionSelected($event, 'paymentMode')">
+              <mat-option *ngFor="let option of statusList" [value]="option">
+                <span class="options-span">
+                  <i *ngIf="option === 'Cash'"><span class="material-symbols-outlined">currency_rupee
+                    </span></i>
+                  <i *ngIf="option === 'Card'"><span class="material-symbols-outlined">add_card </span></i>
+                  <i *ngIf="option === 'UPI'"><span class="material-symbols-outlined">double_arrow
+                    </span></i>
+                  <i *ngIf="option === 'Net Banking'"><span class="material-symbols-outlined">assured_workload
+                    </span></i>
+                  <i *ngIf="option === 'Credit Card'"><span class="material-symbols-outlined">credit_card
+                    </span></i>
+                  <span class="option-text"> {{ option }} </span>
+                </span>
+              </mat-option>
+            </mat-autocomplete>
+          </div>
+          <div *ngIf="
+              itemMasterForm.controls['paymentMode'].hasError('required') &&
+              itemMasterForm.controls['paymentMode'].touched
+            ">
+            <span class="text-red">Payment mode is required</span>
+          </div>
+          <div *ngIf="
+              itemMasterForm.controls['paymentMode']?.hasError(
+                'invalidPaymentMode'
+              ) &&
+              itemMasterForm.controls['paymentMode'].value !==
+                itemMasterForm.controls['paymentMode'].value
+            ">
+            <span class="text-red">Invalid payment mode. Please choose from the options.</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-12 col-md-12 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label">Remarks </label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">edit</span></i>
+            <textarea class="address-area" placeholder="Enter your remarks" formControlName="remarks"></textarea>
+          </div>
+        </div>
+      </div>
+      <!-- <div class="col-lg-12 col-md-12 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-label>Status: </mat-label>
+          <mat-radio-group aria-label="Select an option" formControlName="status">
+            <mat-radio-button value="Active">Active</mat-radio-button>
+            <mat-radio-button value="Inactive">Inactive</mat-radio-button>
+          </mat-radio-group>
+        </div>
+      </div> -->
+    </div>
+    <div class="text-end">
+      <button type="button" class="gray" (click)="close()">
+        <i class="ri-close-fill"></i> Cancel
+      </button>
+      <button type="submit" [disabled]="!itemMasterForm.valid" *ngIf="action === 'create' && itemMasterForm.valid">
+        <i class="ri-add-fill"></i> Create
+      </button>
+      <button type="submit" [disabled]="!itemMasterForm.valid" *ngIf="action === 'edit' && itemMasterForm.valid">
+        <i class="ri-edit-fill"></i> Update
+      </button>
+    </div>
+  </form>
+  <ng-template #loader>
+    <div>Loading...</div>
+  </ng-template>
+</div>
+<!-- <div class="create-dialog-box scrollable-dialog">
+  <div class="title d-flex align-items-center justify-content-space-between">
+    <h4 class="mb-0" *ngIf="action === 'create'">New Petro Card Recharge</h4>
+    <h4 class="mb-0" *ngIf="action === 'view' || action === 'edit'">
+      Petro Card Recharge
+    </h4>
+    <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+      <i class="flaticon-close"></i>
+    </button>
+  </div>
+  <form
+    *ngIf="!showLoader; else loader"
+    [formGroup]="itemMasterForm"
+    (ngSubmit)="submitForm()">
+    <div class="row">
+      <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">123</span></i>
+            <mat-label>Enter reference number<span>*</span></mat-label>
+            <input
+              matInput
+              #firstInput
+              placeholder="Enter reference number"
+              formControlName="referenceNumber" />
+            <mat-error
+              *ngIf="
+                this.itemMasterForm
+                  .get('referenceNumber')
+                  ?.hasError('required') &&
+                this.itemMasterForm.get('referenceNumber')?.touched
+              ">
+              {{ 'Reference number is required' }}</mat-error
+            >
+            <mat-error
+              *ngIf="
+                itemMasterForm.get('referenceNumber')?.hasError('maxlength')
+              ">
+              {{ 'Maximum character limit (50) exceeded' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div>
+      <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">date_range</span></i>
+            <mat-label>Reference date </mat-label>
+            <input
+              matInput
+              required
+              formControlName="referenceDate"
+              placeholder="Select or Enter Reference Date"
+              (focus)="dp1.open()"
+              [matDatepicker]="dp1" />
+            <mat-datepicker-toggle
+              matSuffix
+              [for]="dp1"></mat-datepicker-toggle>
+            <mat-datepicker
+              #dp1
+              startView="multi-year"
+              panelClass="example-month-picker">
+            </mat-datepicker>
+            <mat-hint class="mat-hint">Ex. DD/MM/YYYY</mat-hint>
+            <mat-error
+              *ngIf="
+                itemMasterForm.get('referenceDate')?.hasError('required') &&
+                itemMasterForm.get('referenceDate')?.touched
+              ">
+              {{ 'Reference date is required' }}</mat-error
+            >
+            <mat-error
+              *ngIf="
+                itemMasterForm.get('referenceDate')?.hasError('invalidDate') &&
+                itemMasterForm.get('referenceDate')?.touched
+              ">
+              {{ 'Reference date is invalid' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div>
+      <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">credit_card</span></i>
+            <mat-label>Select petro card</mat-label>
+            <input
+              type="text"
+              placeholder="Select petro card"
+              matInput
+              formControlName="petroCardNumber"
+              #autoInput1
+              (focus)="selectAllText('autoInput1')"
+              [matAutocomplete]="auto1"
+              required />
+            <mat-autocomplete
+              #auto1="matAutocomplete"
+              (optionSelected)="onOptionSelected($event, 'petroCardNumber')">
+              <mat-option
+                *ngFor="let option of petroCardData"
+                [value]="option?.cardNumber">
+                {{ option?.cardNumber }}
+              </mat-option>
+            </mat-autocomplete>
+            <mat-error
+              *ngIf="
+                itemMasterForm.get('petroCardNumber')?.hasError('required') &&
+                itemMasterForm.get('petroCardNumber')?.touched
+              ">
+              {{ 'Petro card is required' }}</mat-error
+            >
+            <mat-error
+              *ngIf="
+                itemMasterForm
+                  .get('petroCardNumber')
+                  ?.hasError('invalidCardNumber') &&
+                itemMasterForm.get('petroCardNumber')?.value
+              ">
+              {{ 'Invalid petro card. Please choose from the options.' }}
+            </mat-error>
+          </mat-form-field>
+        </div>
+      </div>
+      <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">date_range</span></i>
+            <mat-label>Recharge date </mat-label>
+            <input
+              matInput
+              required
+              formControlName="rechargeDate"
+              placeholder="Select or Enter Recharge Date"
+              (focus)="dp2.open()"
+              [matDatepicker]="dp2" />
+            <mat-datepicker-toggle
+              matSuffix
+              [for]="dp2"></mat-datepicker-toggle>
+            <mat-datepicker
+              #dp2
+              startView="multi-year"
+              panelClass="example-month-picker">
+            </mat-datepicker>
+            <mat-hint class="mat-hint">Ex. DD/MM/YYYY</mat-hint>
+            <mat-error
+              *ngIf="
+                itemMasterForm.get('rechargeDate')?.hasError('required') &&
+                itemMasterForm.get('rechargeDate')?.touched
+              ">
+              {{ 'Recharge date is required' }}</mat-error
+            >
+            <mat-error
+              *ngIf="
+                itemMasterForm.get('rechargeDate')?.hasError('invalidDate') &&
+                itemMasterForm.get('rechargeDate')?.touched
+              ">
+              {{ 'Recharge date is invalid' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div>
+      <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i
+              ><span class="material-symbols-outlined"
+                >account_balance
+              </span></i
+            >
+            <mat-label>Enter amount</mat-label>
+            <input
+              matInput
+              required
+              type="number"
+              (keypress)="onKeyPress($event)"
+              min="0"
+              placeholder="Enter amount"
+              formControlName="amount" />
+            <mat-error
+              *ngIf="
+                this.itemMasterForm.get('amount')?.hasError('required') &&
+                this.itemMasterForm.get('amount')?.touched
+              ">
+              {{ 'Amount is required' }}</mat-error
+            >
+          </mat-form-field>
+        </div>
+      </div>
+      <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">price_change</span></i>
+            <mat-label>Payment Mode</mat-label>
+            <input
+              type="text"
+              placeholder="Select Payment Mode"
+              matInput
+              formControlName="paymentMode"
+              #autoInput3
+              (focus)="selectAllText('autoInput3')"
+              [matAutocomplete]="auto3"
+              required />
+            <mat-autocomplete
+              #auto3="matAutocomplete"
+              (optionSelected)="onOptionSelected($event, 'paymentMode')">
+              <mat-option *ngFor="let option of statusList" [value]="option">
+                <span class="options-span">
+                  <i *ngIf="option === 'Cash'"
+                    ><span class="material-symbols-outlined"
+                      >currency_rupee
+                    </span></i
+                  >
+                  <i *ngIf="option === 'Card'"
+                    ><span class="material-symbols-outlined">add_card </span></i
+                  >
+                  <i *ngIf="option === 'UPI'"
+                    ><span class="material-symbols-outlined"
+                      >double_arrow
+                    </span></i
+                  >
+                  <i *ngIf="option === 'Net Banking'"
+                    ><span class="material-symbols-outlined"
+                      >assured_workload
+                    </span></i
+                  >
+                  <i *ngIf="option === 'Credit Card'"
+                    ><span class="material-symbols-outlined"
+                      >credit_card
+                    </span></i
+                  >
+                  <span class="option-text"> {{ option }} </span>
+                </span>
+              </mat-option>
+            </mat-autocomplete>
+            <mat-error
+              *ngIf="
+                itemMasterForm.get('paymentMode')?.hasError('required') &&
+                itemMasterForm.get('paymentMode')?.touched
+              ">
+              {{ 'Payment mode is required' }}</mat-error
+            >
+            <mat-error
+              *ngIf="
+                itemMasterForm
+                  .get('paymentMode')
+                  ?.hasError('invalidPaymentMode') &&
+                itemMasterForm.get('paymentMode')?.value
+              ">
+              {{ 'Invalid payment mode. Please choose from the options.' }}
+            </mat-error>
+          </mat-form-field>
+        </div>
+      </div>
+      <div class="col-lg-12 col-md-12 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">edit</span></i>
+            <mat-label>Remarks</mat-label>
+            <textarea
+              matInput
+              placeholder="Enter your remarks"
+              formControlName="remarks"></textarea>
+          </mat-form-field>
+        </div>
+      </div>
+    </div>
+    <div class="text-end">
+      <button type="button" class="gray" (click)="close()">
+        <i class="ri-close-fill"></i> Cancel
+      </button>
+      <button type="submit" *ngIf="action === 'create' && itemMasterForm.valid">
+        <i class="ri-add-fill"></i> Create
+      </button>
+      <button
+        type="submit"
+        [disabled]="!itemMasterForm.valid"
+        *ngIf="action === 'edit' && itemMasterForm.valid">
+        <i class="ri-edit-fill"></i> Update
+      </button>
+    </div>
+  </form>
+  <ng-template #loader>
+    <div>Loading...</div>
+  </ng-template>
+</div> -->

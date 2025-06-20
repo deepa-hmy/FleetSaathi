@@ -1,0 +1,91 @@
+<header 
+class="header-area bg-white border-bottom-radius box-shadow mb-20">
+<div class="d-md-flex align-items-center justify-content-space-between">
+    <div class="d-md-flex align-items-center justify-content-space-between">
+      <ul class="header-right-side d-flex align-items-center">
+        <li>
+            <mat-select matTooltip="Select Dashboard" style="padding:10px;background-color: #f5f5f9;width:200px;height:45px; border-radius:10px;margin-right:10px;" 
+              [(value)]="flexibleDashboardService.selectDashboard"
+              placeholder="Select Dashboard Name"
+              (selectionChange)="dashboardLayoutSelection($event)">
+          <mat-option *ngFor="let dashboard of dashboardList" [value]="dashboard._name">{{dashboard._name}}</mat-option>
+      </mat-select>
+        </li>
+        <li>
+          <button matTooltip="Add" mat-icon-button 
+          class="btn p-0 border-none rounded-circle position-relative"
+          (click)="createNewDashboard('300ms', '100ms')">
+            <mat-icon>add</mat-icon>
+          </button>
+        </li>
+
+        <li>
+          <ng-container *ngIf="lockedDashboard">
+            <button matTooltip="Edit" mat-icon-button 
+            class="btn p-0 border-none rounded-circle position-relative"
+            (click)="editDashboard()">
+              <mat-icon>edit</mat-icon>
+              </button>
+          </ng-container>
+      
+          <ng-container *ngIf="!lockedDashboard">
+            <button matTooltip="Save" mat-icon-button 
+            class="btn p-0 border-none rounded-circle position-relative"
+            (click)="saveDashboard()">
+              <mat-icon>save</mat-icon>
+            </button>
+          </ng-container>
+        </li>
+        <li>
+          <button matTooltip="Delete" mat-icon-button 
+          class="btn p-0 border-none rounded-circle position-relative"
+          (click)="deleteDashboard('300ms', '100ms')">
+            <mat-icon>delete</mat-icon>
+          </button>
+        </li>
+        <li>
+          <button matTooltip="Share" mat-icon-button 
+          class="btn p-0 border-none rounded-circle position-relative"
+          (click)="shareDashboard('300ms', '100ms')">
+            <mat-icon>share</mat-icon>
+          </button>
+        </li>
+      </ul>
+      </div>
+        <div class="d-md-flex align-items-center justify-content-space-between">
+        <ul class="header-right-side d-flex align-items-center">
+        <li>
+          <button matTooltip="Refresh" mat-icon-button 
+          class="btn p-0 border-none rounded-circle position-relative"
+          (click)="refreshscreen()" aria-label="Example icon-button with heart icon">
+            <mat-icon>refresh</mat-icon>
+          </button>
+        </li>
+        <li>
+          <button matTooltip="Full Screen" mat-icon-button 
+          class="btn p-0 border-none rounded-circle position-relative"
+          (click)="fullscreen()" aria-label="Example icon-button with share icon">
+            <mat-icon>fullscreen</mat-icon>
+          </button>
+        </li>
+        <li>
+          <button matTooltip="Auto Arrange" mat-icon-button 
+          class="btn p-0 border-none rounded-circle position-relative"
+           (click)="autoarrange()" aria-label="Example icon-button with share icon">
+            <mat-icon>settings_backup_restore</mat-icon>
+          </button>
+        </li>
+        <li>
+          <button matTooltip="Factory Reset" mat-icon-button 
+          class="btn p-0 border-none rounded-circle position-relative"
+          (click)="factoryreset()" aria-label="Example icon-button with share icon">
+            <mat-icon>wrap_text</mat-icon>
+          </button>
+        </li>
+        <li>
+          <app-dashboard-widgets></app-dashboard-widgets>
+        </li>
+        </ul>
+  </div>
+</div>
+</header>

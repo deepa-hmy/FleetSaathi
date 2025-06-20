@@ -1,0 +1,38 @@
+<div class="create-dialog-box">
+    <div class="title d-flex align-items-center justify-content-space-between">
+        <h4 class="mb-0">Notification Details</h4>
+        <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+            <i class="flaticon-close"></i>
+        </button>
+    </div>
+    <mat-card class="enrolled-created-box tagus-card">
+        <mat-card-content>
+            <mat-tab-group mat-stretch-tabs="false" mat-align-tabs="start" animationDuration="0ms">
+                <mat-tab label="Dashboard">
+                    <app-notification-content-info [notificationData]="data"
+                        [channelType]="notificationType.DashBoard" (cancelClicked)="close()"></app-notification-content-info>
+                        <!-- <app-schedule-configuration></app-schedule-configuration> -->
+                    <!-- <app-enrolled-courses></app-enrolled-courses> -->
+                </mat-tab>
+                <mat-tab label="Email">
+                    <app-notification-content-info [notificationData]="data"
+                        [channelType]="notificationType.Email" (cancelClicked)="close()"></app-notification-content-info>
+                        <!-- <app-schedule-configuration></app-schedule-configuration> -->
+                    <!-- <app-created-courses></app-created-courses> -->
+                </mat-tab>
+                <mat-tab label="WhatsApp">
+                    <app-notification-content-info [notificationData]="data"
+                        [channelType]="notificationType.WhatsApp" (cancelClicked)="close()"></app-notification-content-info>
+                        <!-- <app-schedule-configuration></app-schedule-configuration> -->
+                    <!-- <app-created-courses></app-created-courses> -->
+                </mat-tab>
+                <mat-tab label="SMS">
+                    <app-notification-content-info [notificationData]="data"
+                        [channelType]="notificationType.SMS" (cancelClicked)="close()"></app-notification-content-info>
+                        <!-- <app-schedule-configuration></app-schedule-configuration> -->
+                    <!-- <app-created-courses></app-created-courses> -->
+                </mat-tab>
+            </mat-tab-group>
+        </mat-card-content>
+    </mat-card>
+</div>

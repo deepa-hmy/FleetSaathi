@@ -1,0 +1,26 @@
+<mat-card class="mb-25 tagus-card employ-master-wrapper">
+  <mat-card-header class="employmaster-custom-header">
+    <div class="d-flex align-items-center flex-column">
+      <!-- <div class="d-flex align-items-center w-100">
+        <a
+          mat-flat-button
+          class="default-btn tagus small"
+          (click)="openCreateFormDialog('200ms', '100ms')">
+          <i class="ri-add-fill"></i> add New
+        </a>
+      </div> -->
+    </div>
+  </mat-card-header>
+  <mat-card-content>
+    <mat-tab-group
+      dynamicHeight
+      (selectedTabChange)="onTabSelectionChange($event)">
+      <mat-tab label="Employee">
+        <app-employee-list></app-employee-list>
+      </mat-tab>
+      <mat-tab label="Driver">
+        <app-driver-list></app-driver-list>
+      </mat-tab>
+    </mat-tab-group>
+  </mat-card-content>
+</mat-card>

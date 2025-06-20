@@ -1,0 +1,112 @@
+<mat-card class="mb-25 tagus-card total-users-box">
+  <mat-card-header class="border-bottom">
+    <h5 class="mb-0" *ngIf="dashboard === 'issue'">Faults - by Severity</h5>
+    <h5 class="mb-0" *ngIf="dashboard === 'service'">Service Types</h5>
+    <h5 class="mb-0" *ngIf="dashboard === 'vehicleCategory'">
+      Vehicle By Cagtegory
+    </h5>
+    <h5 class="mb-0" *ngIf="dashboard === 'documentCategory'">
+      Documents Non Compliant(Exprired/Missing) By Cagtegory
+    </h5>
+    <h5 class="mb-0" *ngIf="dashboard === 'vehicleFuelType'">
+      Vehicle By Fuel Type
+    </h5>
+    <h5 class="mb-0" *ngIf="dashboard === 'vehicleConsumption'">
+      Vehicle Wise Consumption
+    </h5>
+    <h5 class="mb-0" *ngIf="dashboard === 'fuel'">Fuel By Vehicle Category</h5>
+    <h5 class="mb-0" *ngIf="dashboard === 'trip'">
+      Completed Trips By Vehicle Category
+    </h5>
+    <h5 class="mb-0" *ngIf="dashboard === 'docRenewalCount'">
+      Documents renewal efficiency
+    </h5>
+  </mat-card-header>
+  <mat-card-content>
+    <div class="chart">
+      <apx-chart [series]="chartOptions.series!" [chart]="chartOptions.chart!" [colors]="chartOptions.colors!"
+        [tooltip]="chartOptions.tooltip!" [stroke]="chartOptions.stroke!" [dataLabels]="chartOptions.dataLabels!"
+        [legend]="chartOptions.legend!" [labels]="chartOptions.labels!"></apx-chart>
+    </div>
+    <ul class="list d-flex align-items-center justify-content-space-between text-center mb-0"
+      *ngIf="dashboard === 'issue'">
+      <li class="muted-color fw-medium down">
+        <span class="d-block">High</span>
+        <span class="gray-color d-inline-block position-relative"><i class="flaticon-right-arrow"></i> {{ highSeverity
+          }}</span>
+      </li>
+      <li class="muted-color fw-medium">
+        <span class="d-block">Medium</span>
+        <span class="gray-color d-inline-block position-relative"><i class="flaticon-right-arrow"></i> {{ mediumSeverity
+          }}</span>
+      </li>
+      <li class="muted-color fw-medium down">
+        <span class="d-block">Low</span>
+        <span class="gray-color d-inline-block position-relative"><i class="flaticon-right-arrow"></i>{{ lowSeverity
+          }}</span>
+      </li>
+    </ul>
+    <ul class="list d-flex align-items-center justify-content-space-between text-center mb-0"
+      *ngIf="dashboard === 'docRenewalCount'">
+      <li class="muted-color fw-medium down">
+        <span class="d-block">OnTime Renewal count</span>
+        <span class="gray-color d-inline-block position-relative"> {{ renewalCount }}</span>
+        <!-- <i class="flaticon-right-arrow"></i> -->
+      </li>
+    </ul>
+    <ul class="list d-flex align-items-center justify-content-space-between text-center mb-0"
+      *ngIf="dashboard === 'service'">
+      <li class="muted-color fw-medium down">
+        <span class="d-block">Schedule</span>
+        <span class="gray-color d-inline-block position-relative"> {{ scheduleCount }}</span>
+        <!-- <i class="flaticon-right-arrow"></i> -->
+      </li>
+      <li class="muted-color fw-medium down">
+        <span class="d-block">Unschedule</span>
+        <span class="gray-color d-inline-block position-relative">{{ unscheduleCount }}</span>
+        <!-- <i class="flaticon-right-arrow"></i> -->
+      </li>
+    </ul>
+    <ul class="list d-flex align-items-center justify-content-space-between text-center mb-0" *ngIf="
+        dashboard === 'vehicleCategory' || dashboard === 'vehicleFuelType' || dashboard === 'documentCategory' || dashboard === 'vehicleConsumption'">
+      <li class="muted-color fw-medium down" *ngFor="let item of chartOptions.labels; let i = index">
+        <span class="d-block">{{ item }}</span>
+        <span class="gray-color d-inline-block position-relative">
+          {{ categories[i]?.[item] || 0 }}
+        </span>
+      </li>
+    </ul>
+    <!-- <ul class="list d-flex align-items-center justify-content-space-between text-center mb-0 p-0 g-10px"
+      *ngIf="dashboard === 'fuel'">
+      <li class="muted-color fw-medium down" *ngFor="let item of chartOptions.labels; let i = index">
+        <span class="d-block">{{ item }}</span>
+        <span class="gray-color d-inline-block position-relative p-0 m-0 g-10px">
+          {{ categories[i]?.[item] || 0 }}
+        </span>
+      </li>
+    </ul> -->
+
+    <ul class="list d-flex align-items-center justify-content-space-between text-center mb-0 p-0 g-10px"
+      *ngIf="dashboard === 'fuel'">
+      <li class="muted-color fw-medium down" *ngFor="let item of categories">
+        <span class="d-block">{{ item.label }}</span>
+        <span class="gray-color d-inline-block position-relative p-0 m-0 g-10px">
+          {{ item.fuelAmount || 0 }}
+        </span>
+      </li>
+    </ul>
+
+
+
+    <ul class="list d-flex align-items-center justify-content-space-between text-center mb-0 p-0" *ngIf="
+        dashboard === 'trip'
+      ">
+      <li class="muted-color fw-medium down" *ngFor="let item of chartOptions.labels; let i = index">
+        <span class="d-block">{{ item }}</span>
+        <span class="gray-color d-inline-block position-relative p-0">₹ 
+          {{ categories[i]?.[item] || 0 }}
+        </span>
+      </li>
+    </ul>
+  </mat-card-content>
+</mat-card>

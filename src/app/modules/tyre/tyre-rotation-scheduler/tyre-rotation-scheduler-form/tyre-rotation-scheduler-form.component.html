@@ -1,0 +1,210 @@
+<div class="create-dialog-box scrollable-dialog">
+  <div class="title d-flex align-items-center justify-content-space-between">
+    <h5 class="mb-0" *ngIf="action === 'create'">New Tyre Rotation Scheduler</h5>
+    <h5 class="mb-0" *ngIf="action === 'view' || action === 'edit'">
+      Tyre Rotation Scheduler
+    </h5>
+    <button matToolTip="ActivityLog" mat-fab *ngIf="action === 'view' || action === 'edit'" (click)="
+        OpenActivityLog('200ms', '100ms', 'docId', 'Tyre Rotation Scheduler')
+      ">
+      <i class="flaticon-search"></i>
+    </button>
+    <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+      <i class="flaticon-close"></i>
+    </button>
+  </div>
+  <form *ngIf="!showLoader; else loader" [formGroup]="tyreRotationSchedulerForm"
+    (ngSubmit)="submitTyreRotationScheduler()">
+    <div class="row">
+      <div class="col-lg-6 col-md-6 col-sm-1">
+          <!-- <mat-form-field appearance="fill">
+            <i
+              ><span class="material-symbols-outlined"
+                >electric_rickshaw</span
+              ></i
+            >
+            <mat-label>Vehicle</mat-label>
+            <input
+              matInput
+              required
+              placeholder="Select vehicle"
+              formControlName="vehicle"
+              (input)="filterTyreVehicle($event)"
+              [matAutocomplete]="auto1"
+              (focus)="selectAllText('autoInput1')"
+              #autoInput1
+             />
+            <mat-autocomplete
+              #auto1="matAutocomplete"
+              (optionSelected)="onOptionSelected($event, 'vehicle')">
+              <mat-option
+                *ngFor="let item of filteredVehicle"
+                [value]="item.id">
+                {{ item.numberPlate }}
+              </mat-option>
+            </mat-autocomplete>
+            <mat-error
+              *ngIf="
+                this.tyreRotationSchedulerForm.get('vehicle')?.hasError('required') &&
+                this.tyreRotationSchedulerForm.get('vehicle')?.touched
+              ">
+              {{ 'Vehicle is Required' }}</mat-error
+            >
+          </mat-form-field> -->
+          <div class="form-field-wrap">
+            <label class="employe-label" for="">Vehicle <span class="text-red">*</span></label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">electric_rickshaw</span></i>
+              <input placeholder="Select vehicle" formControlName="vehicle" (input)="filterTyreVehicle($event)"
+                [matAutocomplete]="auto1" (focus)="selectAllText('autoInput1')" #autoInput1 />
+              <mat-autocomplete #auto1="matAutocomplete" (optionSelected)="onOptionSelected($event, 'vehicle')">
+                <mat-option *ngFor="let item of filteredVehicle" [value]="item.id">
+                  {{ item.numberPlate }}
+                </mat-option>
+              </mat-autocomplete>
+            </div>
+            <div
+              *ngIf="tyreRotationSchedulerForm.controls['vehicle'].hasError('required') && tyreRotationSchedulerForm.controls['vehicle'].touched">
+              <span class="text-red">Vehicle is Required</span>
+            </div>
+          </div>
+      </div>
+
+      <div class="col-lg-6 col-md-6 col-sm-1">
+        <!-- <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">distance</span></i>
+            <mat-label>Rotation Interval in KMs</mat-label>
+            <input
+              matInput
+              placeholder="Enter rotation interval in Kms"
+              type="number"
+              min="0"
+              (keypress)="onKeyPress($event)"
+              formControlName="rotationInterval"
+              required />
+            <mat-error
+              *ngIf="
+                this.tyreRotationSchedulerForm
+                  .get('rotationInterval')
+                  ?.hasError('required') &&
+                this.tyreRotationSchedulerForm.get('rotationInterval')?.touched
+              ">
+              {{ 'Rotation Interval is Required' }}</mat-error
+            >
+            <mat-error
+              *ngIf="
+                tyreRotationSchedulerForm
+                  .get('rotationInterval')
+                  ?.hasError('maxlength')
+              ">
+              {{ 'Maximum character limit (50) exceeded' }}</mat-error
+            >
+          </mat-form-field>
+        </div> -->
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Rotation Interval in KMs <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">distance</span></i>
+            <input placeholder="Enter rotation interval in Kms" type="number" min="0" (keypress)="onKeyPress($event)"
+              formControlName="rotationInterval" required />
+          </div>
+          <div
+            *ngIf="tyreRotationSchedulerForm.controls['rotationInterval'].hasError('required') && tyreRotationSchedulerForm.controls['rotationInterval'].touched">
+            <span class="text-red">Rotation Interval is is required</span>
+          </div>
+          <div *ngIf="this.tyreRotationSchedulerForm.get('rotationInterval')?.hasError('maxlength')">
+            <span class="text-red">'Maximum character limit (50) exceeded'</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="form-field-wrap">
+          <label>Rotation Interval Period</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">date_range</span></i>
+            <input [maxlength]="4" (keypress)="onKeyPress($event)" placeholder="Enter rotation period"
+              formControlName="rotationIntervalPeriod" />
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6 col-md-6 col-sm-1">
+        <!-- <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <i><span class="material-symbols-outlined">date_range</span></i>
+            <mat-label>Last Rotation Date</mat-label>
+            <input matInput formControlName="lastRotationDate" placeholder="Select or Enter last rotation date"
+              [matDatepicker]="dp1" [max]="today" />
+            <mat-datepicker-toggle matSuffix [for]="dp1"></mat-datepicker-toggle>
+            <mat-datepicker #dp1 panelClass="example-month-picker">
+            </mat-datepicker>
+            <mat-hint class="mat-hint">Ex. DD/MM/YYYY</mat-hint>
+            <mat-error *ngIf="
+                tyreRotationSchedulerForm
+                  .get('lastRotationDate')
+                  ?.hasError('required') &&
+                tyreRotationSchedulerForm.get('lastRotationDate')?.touched
+              ">
+              {{ 'Last rotation date is required' }}</mat-error>
+          </mat-form-field>
+        </div> -->
+        
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Last Rotation Date <span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">date_range</span></i>
+            <input [matDatepicker]="picker" formControlName="lastRotationDate" placeholder="dd/mm/yyyy"
+              (click)="picker.open()">
+            <mat-datepicker #picker></mat-datepicker>
+          </div>
+          <div
+            *ngIf="tyreRotationSchedulerForm.controls['lastRotationDate'].hasError('required') && tyreRotationSchedulerForm.controls['lastRotationDate'].touched">
+            <span class="text-red">Last Rotation Date is Required</span>
+          </div>
+        </div>
+      </div>
+      
+      <div class="col-lg-3 col-md-3 col-sm-1">
+        <div class="form-field-wrap">
+          <!-- <label for="">Period</label> -->
+          <div class="input-control">
+            <select class="form-select" formControlName="rotationIntervalPeriodType">
+              <option value="Days"> Days </option>
+              <option value="Months"> Months </option>
+              <option value="Years"> Years </option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-12 col-md-12 col-sm-1">
+        <div class="tagus-form-group">
+          <mat-label>Status: </mat-label>
+          <mat-radio-group aria-label="Select an option" formControlName="status">
+            <mat-radio-button value="Active">Active</mat-radio-button>
+            <mat-radio-button value="Inactive">Inactive</mat-radio-button>
+          </mat-radio-group>
+        </div>
+      </div>
+      <div class="col mt-1 text-end">
+          <button type="button" class="gray" (click)="close()">
+            <i class="ri-close-fill"></i> Cancel
+          </button>
+          <button type="submit" [disabled]="!tyreRotationSchedulerForm.valid"
+            *ngIf="action === 'create' && tyreRotationSchedulerForm.valid">
+            <i class="ri-add-fill"></i> Create
+          </button>
+          <button type="submit" [disabled]="!tyreRotationSchedulerForm.valid"
+            *ngIf="action === 'edit' && tyreRotationSchedulerForm.valid">
+            <i class="ri-edit-fill"></i> Update
+          </button>
+        </div>
+    </div>
+  </form>
+  <ng-template #loader>
+    <div>Loading...</div>
+  </ng-template>
+</div>

@@ -1,0 +1,383 @@
+<div class="vms-scrollable-dialog create-dialog-box scrollable-dialog">
+  <!-- Header -->
+  <div class="title d-flex align-items-center justify-content-space-between">
+    <h4 class="mb-0" *ngIf="action === 'create'">New Document Schedule</h4>
+    <h4 class="mb-0" *ngIf="action === 'edit'">Edit Document Schedule</h4>
+    <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+      <i class="flaticon-close"></i>
+    </button>
+  </div>
+  <!-- Form -->
+  <form *ngIf="!showLoader; else loader" [formGroup]="docScheduleForm" (ngSubmit)="handleSubmit()">
+    <!-- Row 1 -->
+    <div class="row d-flex justify-content-center align-items-center">
+      <!-- Selected Vehicle -->
+      <div class="col-lg-6 col-md-6 col-sm-6">
+        <!-- <mat-card class="mb-25 tagus-card" *ngIf="vehicle !== undefined && vehicle !== null">
+          <mat-card-content>
+            <div class="best-selling-products-table table-responsive">
+              <table class="table">
+                <tbody>
+                  <tr class="">
+                    <td class="gray-color">
+                      <a class="d-flex align-items-center main-color product-info img-icon">
+                        <img
+                          src="{{ vehicle.vehicleImg ? vehicle.vehicleImg : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'}}"
+                          alt="product" />
+                        <div class="title option-list" style="background: white;">
+                          <span>{{ vehicle.numberPlate }}</span>
+                          <p class="text-size">
+                            {{ vehicle.yearOfManufacture }} -
+                            {{getIdByName(vehicle.makeListId,'make')}} -
+                            {{getIdByName(vehicle.modelListId,'model') }}
+                          </p>
+                        </div>
+                      </a>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </mat-card-content>
+        </mat-card> -->
+        <app-vehicle-card [action]="'view'" [selectedVehicle]="vehicle">
+          <!-- (vehicleSelected)="selectVehicle($event)" (vehicleDeselected)="deSelectVehicle($event)"
+        (filterApplied)="onFilterApplied($event)" (inputFocus)="onInputFocus($event)"
+        (inputBlur)="onInputBlur($event)" -->
+        </app-vehicle-card>
+      </div>
+
+    </div>
+    <div>
+
+      <!-- Document Master Selection -->
+      <div class="row">
+
+        <div class="col-lg-4 col-md-4 col-sm-6">
+          <!-- <div class="row">
+          <h5 *ngIf="selectedDocument === undefined || selectedDocument === 'undefined'">
+            Select Document
+          </h5>
+          <h5 *ngIf="selectedDocument !== undefined && selectedDocument !== 'undefined'">
+            Selected Document
+          </h5>
+          <div class="col-lg-12 col-md-12 col-sm-12"
+            *ngIf="data.action !== 'view' && (selectedDocument === undefined || selectedDocument === 'undefined')">
+            <div class="tagus-form-group">
+              <mat-form-field appearance="fill">
+                <i><span class="material-symbols-outlined">search</span></i>
+                <mat-label>Search Document</mat-label>
+                <input (keyup)="applyFilterDocument($event, 'filterValue2')" matInput #filterValue2
+                  (focus)="onInputFocusDocument('filterValue2')" (blur)="onInputBlurDocument('filterValue2')"
+                  placeholder="Search Document" />
+              </mat-form-field>
+            </div>
+          </div>
+          <div class="col-lg-12 col-md-12 col-sm-12">
+            <mat-card class="mb-25 tagus-card" *ngIf="tempDocumentTitlesList && tempDocumentTitlesList.length && data.action !== 'view' 
+              && (selectedDocument === undefined || selectedDocument === 'undefined')">
+              <mat-card-content>
+                <div class="best-selling-products-table table-responsive">
+                  <table class="table">
+                    <tbody>
+                      <tr *ngFor="let element of tempDocumentTitlesList" class="clickable">
+                        <td class="gray-color" (click)="selectDocument(element)">
+                          <a class="d-flex align-items-center main-color product-info">
+                            <div class="title" style="background: white;">
+                              <span>{{ element.title }}</span>
+                            </div>
+                          </a>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </mat-card-content>
+            </mat-card>
+            <mat-card class="mb-25 tagus-card"
+              *ngIf="selectedDocument !== undefined && selectedDocument !== 'undefined'">
+              <mat-card-content>
+                <div class="best-selling-products-table table-responsive">
+                  <table class="table">
+                    <tbody>
+                      <tr class="">
+                        <td class="gray-color">
+                          <a class="d-flex align-items-center main-color product-info img-icon">
+                            <div class="title option-list" style="background: white;">
+                              <span>{{ selectedDocument.title }}</span>
+                            </div>
+                          </a>
+                        </td>
+                        <td>
+                          <div class="action-icons" *ngIf="data.action !== 'view'">
+                            <i class="ri-close-circle-line" (click)="deSelectDocument(selectedDocument)"></i>
+                          </div>
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </mat-card-content>
+            </mat-card>
+          </div>
+        </div> -->
+
+          <div class="form-field-wrap">
+            <!-- <label class="employe-label" for=""
+              *ngIf="selectedDocument === undefined || selectedDocument === 'undefined'">Search
+              Document <span class="text-red">*</span></label>
+          <label class="employe-label" for=""
+              *ngIf="selectedDocument !== undefined && selectedDocument !== 'undefined'">Selected
+              vehicle</label> -->
+
+            <label>Search Document <span class="text-red">*</span></label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">search</span></i>
+              <!-- <input (keyup)="applyFilterDocument($event, ' <input type="text" placeholder="Select Vehicle Make" formControlName="makeListId" [matAutocomplete]="auto2"
+class="example-input">')" matInput #filterValue2
+                  (focus)="onInputFocusDocument('filterValue2')"
+                  (blur)="onInputBlurDocument('filterValue2')" placeholder="Search Document" /> -->
+              <input type="text" #firstInput placeholder="Select Document" formControlName="docMasterId"
+                (blur)="validateDocSchedule()" [matAutocomplete]="auto2" class="example-input">
+              <mat-autocomplete #auto2="matAutocomplete" (optionSelected)="onOptionSelected($event, 'make')">
+                <ng-container *ngFor="let item of allDocumentTitles">
+                  <mat-option [value]="item['title']">{{item['title']}}</mat-option>
+                </ng-container>
+              </mat-autocomplete>
+            </div>
+            <div
+              *ngIf="checkInvalidCategory(docScheduleForm.controls['docMasterId']?.value,allDocumentTitles,originalDocumentTitles)">
+              <span class="text-red">'Invalid Document. Please choose from the options.</span>
+            </div>
+            <div
+              *ngIf="docScheduleForm.controls['docMasterId'].hasError('required') && docScheduleForm.controls['docMasterId'].touched">
+              <span class="text-red">Document is required</span>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-4 col-md-4 col-sm-6">
+          <div class="form-field-wrap">
+            <!-- <mat-form-field appearance="fill"> -->
+            <label>Type</label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">store</span></i>
+              <mat-select formControlName="type" required="true" placeholder="Select Document Type">
+                <mat-option *ngFor="let type of documentTypes" [value]="type.value">
+                  {{ type.value }}
+                </mat-option>
+              </mat-select>
+            </div>
+            <mat-error *ngIf="
+                  docScheduleForm.get('type')?.hasError('required') &&
+                  docScheduleForm.get('type')?.touched
+                ">
+              {{ 'Document Type is Required' }}</mat-error>
+            <!-- </mat-form-field> -->
+          </div>
+        </div>
+        <div class="col-lg-4 col-md-4 col-sm-6">
+          <div class="form-field-wrap">
+            <!-- <mat-form-field appearance="fill"> -->
+            <label>Last renewed Date</label>
+            <div class="input-control">
+
+              <i><span class="material-symbols-outlined">date_range</span></i>
+              <input matInput [matDatepicker]="picker" required="true" placeholder="Last Renewal Date"
+                formControlName="lastRenewed" (dateChange)="selectedRenewalDate()" (click)="picker.open()" />
+              <!-- <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle> -->
+              <mat-datepicker #picker></mat-datepicker>
+            </div>
+            <mat-error *ngIf="
+                  docScheduleForm.get('lastRenewed')?.hasError('required') &&
+                  docScheduleForm.get('lastRenewed')?.touched
+                ">
+              {{ 'Last Renewed Date is Required' }}</mat-error>
+            <!-- </mat-form-field> -->
+          </div>
+        </div>
+      </div>
+      <!-- <div class="form-field-wrap">
+        <label>Make <span class="text-red">*</span></label>
+        <div class="input-control">
+          <i><span class="material-symbols-outlined">settings</span></i>
+          <input type="text" placeholder="Select Vehicle Make" formControlName="docMasterId" [matAutocomplete]="auto2"
+            #filterValue2 class="example-input">
+          <mat-autocomplete #auto2="matAutocomplete" (optionSelected)="onOptionSelected($event, 'make')">
+            <ng-container *ngFor="let item of tempDocumentTitlesList">
+              <mat-option [value]="item['id']">{{item['value']}}</mat-option>
+            </ng-container>
+          </mat-autocomplete>
+        </div>
+
+        <div *ngIf="checkInvalidCategory(docScheduleForm.controls['docMasterId']?.value,tempDocumentTitlesList)">
+          <span class="text-red">'Invalid Make. Please choose from the options.</span>
+        </div>
+
+        <mat-error *ngIf="
+    this.docScheduleForm.get('docMasterId')?.hasError('required') &&
+            this.docScheduleForm.get('docMasterId')?.touched
+          ">
+          {{ 'Document is Required' }}</mat-error>
+      </div> -->
+    </div>
+
+    <!-- Row 2 -->
+    <!-- <div class="row"> -->
+    <!-- Document Type Selection -->
+
+    <!-- Last Renewal Date -  Date Input -->
+
+    <!-- </div> -->
+
+    <!-- Row 3 -->
+    <mat-divider class="mt-10 mb-10"></mat-divider>
+    <h5>Renewal Frequency</h5>
+    <div class="row">
+      <!-- <div class="col-lg-4 col-md-4 col-sm-3 vms-center-text"> -->
+      <!-- </div> -->
+      <!-- Renewal Frequency - Numeric Input -->
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <label>Renew Every :</label>
+
+        <div class="form-field-wrap d-flex g-20px">
+          <!-- <mat-form-field appearance="fill"> -->
+          <div class="w-half">
+
+            <div class="input-control">
+              <input matNativeControl type="number" min="0" required="true" formControlName="renewalFrequency"
+                (change)="selectedRenewalDate()" />
+            </div>
+            <mat-error *ngIf="
+                docScheduleForm
+                  .get('renewalFrequency')
+                  ?.hasError('required') &&
+                docScheduleForm.get('renewalFrequency')?.touched
+              ">
+              {{ 'Renewal Frequency is Required' }}</mat-error>
+            <mat-error *ngIf="
+                docScheduleForm.get('renewalFrequency')?.hasError('min') &&
+                docScheduleForm.get('renewalFrequency')?.touched
+              ">
+              {{ 'Renewal Frequency is Invalid' }}</mat-error>
+          </div>
+          <div class="w-half">
+            <div class="input-control">
+              <!-- <mat-form-field appearance="fill"> -->
+              <mat-select formControlName="renewalPeriod" required="true" placeholder="Select Renewal Period"
+                (selectionChange)="selectedRenewalDate()">
+                <mat-option *ngFor="let renewalPeriod of timePeriod" [value]="renewalPeriod.value">
+                  {{ renewalPeriod.viewValue }}
+                </mat-option>
+              </mat-select>
+              <mat-error *ngIf="
+          docScheduleForm.get('renewalPeriod')?.hasError('required') &&
+          docScheduleForm.get('renewalPeriod')?.touched
+        ">
+                {{ 'Renewal Period is Required' }}</mat-error>
+              <!-- </mat-form-field> -->
+            </div>
+          </div>
+          <!-- </mat-form-field> -->
+        </div>
+      </div>
+
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="form-field-wrap">
+          <!-- <mat-form-field appearance="fill"> -->
+          <label>Next Renewal Date</label>
+          <div class="input-control">
+
+            <i><span class="material-symbols-outlined">date_range</span></i>
+            <input matInput required="true" [matDatepicker]="picker2" (click)="picker.open()"
+              placeholder="Next Renewal Date" formControlName="nextRenewal" />
+            <!-- <mat-datepicker-toggle matSuffix [for]="picker2"></mat-datepicker-toggle> -->
+            <mat-datepicker #picker2></mat-datepicker>
+          </div>
+          <mat-error *ngIf="
+                docScheduleForm.get('nextRenewal')?.hasError('required') &&
+                docScheduleForm.get('nextRenewal')?.touched
+              ">
+            {{ 'Next Renewal Date is Required' }}</mat-error>
+          <!-- </mat-form-field> -->
+        </div>
+      </div>
+      <!-- Status Type Selection -->
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="form-field-wrap">
+          <!-- <mat-form-field appearance="fill"> -->
+          <label>Status</label>
+          <div class="input-control">
+
+            <i><span class="material-symbols-outlined">store</span></i>
+            <mat-select formControlName="docStatus" placeholder="Select Document Status">
+              <mat-option *ngFor="let status of documentStatus" required="true" [value]="status.value">
+                {{ status.viewValue }}
+              </mat-option>
+            </mat-select>
+          </div>
+          <mat-error *ngIf="
+                docScheduleForm.get('docStatus')?.hasError('required') &&
+                docScheduleForm.get('docStatus')?.touched
+              ">
+            {{ 'Document Status is Required' }}</mat-error>
+          <!-- </mat-form-field> -->
+        </div>
+      </div>
+      <div class="col-lg-4 col-md-4 col-sm-4">
+        <div class="status-update">
+          <div class="tagus-form-group">
+            <mat-label>Status: </mat-label>
+            <mat-radio-group aria-label="Select an option" formControlName="status">
+              <mat-radio-button value="Active">Active</mat-radio-button>
+              <mat-radio-button value="Inactive">Inactive</mat-radio-button>
+            </mat-radio-group>
+          </div>
+        </div>
+      </div>
+      <!-- Renewal Period Selction -->
+      <!-- <div class="col-lg-3 col-md-3 col-sm-3">
+        <div class="tagus-form-group">
+          <mat-form-field appearance="fill">
+            <mat-select formControlName="renewalPeriod" required="true" placeholder="Select Renewal Period"
+              (selectionChange)="selectedRenewalDate()">
+              <mat-option *ngFor="let renewalPeriod of timePeriod" [value]="renewalPeriod.value">
+                {{ renewalPeriod.viewValue }}
+              </mat-option>
+            </mat-select>
+            <mat-error *ngIf="
+                docScheduleForm.get('renewalPeriod')?.hasError('required') &&
+                docScheduleForm.get('renewalPeriod')?.touched
+              ">
+              {{ 'Renewal Period is Required' }}</mat-error>
+          </mat-form-field>
+        </div>
+      </div> -->
+    </div>
+
+    <!-- Row 4 -->
+    <div class="row">
+      <!-- Next Renewal Date - Date Input -->
+
+    </div>
+
+    <!-- Actions -->
+    <div class="text-end">
+      <button type="button" class="gray" (click)="close()">
+        <i class="ri-close-fill"></i> Cancel
+      </button>
+      <button type="submit"
+        *ngIf="action === 'create' && docScheduleForm.valid && docScheduleForm.controls['docMasterId'].value">
+        <i class="ri-add-fill"></i> Create
+      </button>
+      <button type="submit" [disabled]="!docScheduleForm.valid"
+        *ngIf="action === 'edit' && docScheduleForm.valid && docScheduleForm.controls['docMasterId'].value">
+        <i class="ri-edit-fill"></i> Update
+      </button>
+    </div>
+  </form>
+
+  <!-- Loader Template -->
+  <ng-template #loader>
+    <div>Loading...</div>
+  </ng-template>
+</div>

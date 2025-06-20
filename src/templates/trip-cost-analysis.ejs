@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title><%= data.header %></title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+      body {
+        font-family: sans-serif;
+        padding: 20px;
+      }
+      table {
+        width: 90vw;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        border: 1px solid #ddd;
+        padding: 8px;
+        text-align: left;
+      }
+      th {
+        background-color: #f2f2f2;
+      }
+      .inactive {
+        background-color: #ffdddd;
+      }
+      .active {
+        background-color: #ddffdd;
+      }
+      li {
+        margin-bottom: 10px;
+      }
+    </style>
+     <!-- <script src="https://cdn.jsdelivr.net/npm/chart.js"></script> -->
+    <% function formatCurrencyToDisplay(amount) { const numberAmount =
+    parseFloat(amount); if (isNaN(numberAmount)) { return "Invalid amount"; }
+    return new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR",
+    minimumFractionDigits: 2, maximumFractionDigits: 2, }).format(numberAmount);
+    } %> 
+ 
+  </head>
+  <body>
+    <%  if (data.data.length===0) {%>
+   <div style="display:flex; justify-content:center; align-item:center;">	
+   <h6> No Data Found</h6>
+   </div>
+   <%  } else{ %>
+  <table>  
+      <thead>	  
+        <tr>         
+          <td style="text-align: right; border: none;">         
+            <td style="text-align: right; border: none;" colspan="2">
+             <div>Date Range: <%= data.duration.startDate %>  - <%= data.duration.endDate %>  </div>
+             <div>Generated On: <%= new Date().toLocaleDateString('en-GB') %></div>             
+            </td>
+          </td>
+        </tr>
+      </thead>
+    </table>  
+    <h3>Overview</h3>
+    <ul>
+      <li>
+       Total Trips:
+        <strong> <%= data.data.tripOverview.totalTrips %></strong>
+      </li>
+      <li>
+      Total Cost:
+     <strong><%= formatCurrencyToDisplay(data.data.tripOverview.totalCost) %></strong> 
+       </li> 
+      <li>
+      Average Cost per Trip:
+        <strong><%= formatCurrencyToDisplay(data.data.tripOverview.averageCostPerTrip )%></strong>
+      </li>
+      <li>
+      Total Distance Covered:
+        <strong><%= data.data.tripOverview.totalDistanceCovered%>Km</strong>
+      </li>
+	   <li>
+     Average Cost per Kilometer:
+        <strong><%= formatCurrencyToDisplay(data.data.tripOverview.averageCostPerKm) %></strong>
+      </li>
+    </ul>
+
+   <h3 style="margin-top: 30px; padding-top: 20px;">Trip Details</h3>  
+    <table border="1">
+      <thead>
+        <tr> 
+<th>SR No.</th>        
+ <th>Vehicle No</th> 
+ <th>Start Location</th> 
+ <th>End Location</th> 
+ <th>Distance (km)</th>
+ <th>Fuel Cost (₹)</th>
+ <th>Toll Cost (₹)</th>
+ <!--<th>Maintenance Cost (₹)</th> -->
+<th>Other Expenses (₹)</th>
+<th>Total Cost (₹)</th> 
+<th>Cost per km (₹)	</th> 
+        </tr>
+      </thead>
+      <tbody>
+        <% data.data.tripDetails.forEach((activity,Index) => { %>
+          <td><%= Index + 1 %></td>
+		  <td><%= activity.vehicleNo %></td>          
+		  <td><%= activity.startLocation %></td> 
+		  <td><%= activity.endLocation %></td> 
+		  <td  style="text-align: right"><%= activity.distance %></td> 
+		  <td  style="text-align: right"><%=  activity.fuelCost %></td> 
+		  <td  style="text-align: right"><%=  activity.tollCost %></td> 
+		 <!--  <td  style="text-align: right"><%=  activity.maintenanceCost %></td> -->
+		  <td  style="text-align: right"><%= activity.otherExpenses %></td> 
+		  <td  style="text-align: right"><%= activity.totalCost %></td> 
+		  <td  style="text-align: right"><%= activity.costperkm %></td> 
+        </tr>
+        <% }); %>
+      </tbody>
+	    <tbody>
+        <tr>
+          <td style="text-align: center; font-weight: bold;">Total</td>
+		  <td></td>
+		  <td></td>
+		  <td></td>
+          <%
+            const totalDistance = data.data.tripDetails.reduce((total, activity) => total + activity.distance, 0);
+            const totalFuelCost = data.data.tripDetails.reduce((total, activity) => total + activity.fuelCost, 0);
+            const totalTollcost = data.data.tripDetails.reduce((total, activity) => total + activity.tollCost, 0);
+            const totalOtherExpenses = data.data.tripDetails.reduce((total, activity) => total + activity.otherExpenses, 0);
+		    const totalCost = data.data.tripDetails.reduce((total, activity) => total + activity.totalCost, 0);
+			
+          %>
+          <td style="text-align: right; font-weight: bold;"><%= totalDistance %> Km</td>        
+          <td style="text-align: right; font-weight: bold;"><%= formatCurrencyToDisplay(totalFuelCost) %></td>
+          <td style="text-align: right; font-weight: bold;"><%= formatCurrencyToDisplay(totalTollcost) %></td>
+		  <td style="text-align: right; font-weight: bold;"><%= formatCurrencyToDisplay(totalOtherExpenses) %></td>
+		  <td style="text-align: right; font-weight: bold;"><%= formatCurrencyToDisplay(totalCost) %></td>
+		  <td style="text-align: right; font-weight: bold;"><%= formatCurrencyToDisplay(data.data.totalCostPerKm) %></td>
+        </tr>
+      </tbody>  
+    </table>
+	
+	
+	 <h3 style="margin-top: 30px; padding-top: 20px;">Expense Breakdown</h3>  
+    <table border="1">
+      <thead>
+        <tr>         
+    <th>Expense Category</th> 
+    <th style="text-align: center">Total Amount (₹)</th> 
+    <th style="text-align: center">Percentage of Total Cost (%)</th> 
+        </tr>
+      </thead>
+      <tbody>
+        <% data.data.tripExpenseBreakdown.forEach(activity => { %>
+        <tr>
+          <td><%= activity.category %></td> 
+		  <td  style="text-align: right"><%= activity.amount %></td> 
+		  <td  style="text-align: right"><%= activity.percentage %></td> 		
+        </tr>
+        <% }); %>
+      </tbody>
+    </table>
+	
+	<h3 style="margin-top: 30px; padding-top: 20px;">Insights and Observations</h3>
+    <ul>
+      <li>
+       Most Expensive Trip:
+        <strong> <%= data.data.InsightsandObservations.mostExpensiveTrip %></strong>
+      </li>
+      <li>
+      Least Expensive Trip: 
+     <strong><%= data.data.InsightsandObservations.leastExpensiveTrip %></strong> 
+       </li>    
+      <li>
+    Highest Fuel Cost: 
+        <strong><%= data.data.InsightsandObservations.highestFuelCostTrip %></strong>
+      </li>	
+    </ul>
+    <% } %>
+  </body>
+</html>
+

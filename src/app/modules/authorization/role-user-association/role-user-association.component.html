@@ -1,0 +1,157 @@
+<mat-card class="mb-25 tagus-card">
+    <mat-card-header>
+        <div class="d-flex align-items-center">
+
+            <div class="d-flex radio-btn">
+                <label for="user">User</label>
+                <input type="radio" id="user" name="role" value="user" class="mx-2" (change)="Cancel()" [(ngModel)]="selectedRole" />
+                
+                <label for="employee">Employee</label>
+                <input type="radio" id="employee" name="role" value="employee" class="mx-2" (change)="Cancel()" [(ngModel)]="selectedRole" />
+            </div>
+            
+              
+
+            <div class="d-flex w-100">
+                <form class="search-box position-relative">
+                    <input id="myInput" matInput type="text" class="input-search d-block" placeholder="Search here.."
+                        name="searchValue" [(ngModel)]="searchValue" (keyup)="applySearch()" />
+                    <!-- (keyup)="myFunction()" -->
+                    <button type="submit"><i class="ri-search-line"></i></button>
+                </form>
+            </div>
+        </div>
+    </mat-card-header>
+    <form>
+
+        <mat-divider class="mt-10 mb-10"></mat-divider>
+
+        <div class="row">
+            <div class="col-lg-6 col-md-6" [ngClass]="{'order-first': selectedRole === 'user'}" >
+             <h6 class="text-center">Role</h6>
+                <mat-card class="mb-25 tagus-card">
+                    <mat-card-content>
+                        <div class="mat-elevation-z8 tagus-mat-table">
+                            <table mat-table #dataTable matSort [dataSource]="roledataSource" cdkDropList
+                                cdkDropListOrientation="horizontal" (cdkDropListDropped)="drop($event)"
+                                data-name="mytable">
+
+                                <ng-container matColumnDef="select">
+                                    <th mat-header-cell *matHeaderCellDef>
+                                    </th>
+                                    <!-- [aria-label]="checkboxLabel()" -->
+                                    <td mat-cell *matCellDef="let row">
+                                        <mat-checkbox (click)="$event.stopPropagation()"
+                                            (change)="onRoleCheckChanged(row, $event)"
+                                            [checked]="roleselection.isSelected(row)"></mat-checkbox>
+
+                                    </td>
+                                </ng-container>
+
+                                <ng-container matColumnDef="roleName">
+                                    <th mat-header-cell *matHeaderCellDef mat-sort-header>Role Name</th>
+                                    <td mat-cell *matCellDef="let element"  (click)="selectedRole === 'user' ? RoleClick(element) : null"> <a>{{
+                                            element.roleName
+                                            }}</a></td>
+                                </ng-container>
+                                <ng-container matColumnDef="roleDescription">
+                                    <th mat-header-cell *matHeaderCellDef mat-sort-header>Role Description</th>
+                                    <!-- <td mat-cell *matCellDef="let element">{{ getCategory(element.vehicleTypeMaster)}} </td> -->
+                                    <td mat-cell *matCellDef="let element"><span (mousedown)="$event.stopPropagation()"
+                                            (click)="check($event)"> {{element.roleDescription}} </span>
+                                    </td>
+                                </ng-container>
+
+
+                                <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+                                <tr class="select-data" mat-row *matRowDef="let row; columns: displayedColumns"
+                                    (click)="roleselection.toggle(row)"
+                                    [ngClass]="{ 'selected-row' :selectedrow1 === row.id    }"></tr>
+                            </table>
+
+                        </div>
+
+                    </mat-card-content>
+                </mat-card>
+            </div>
+
+            <!-- </div> -->
+
+
+            <!-- <div class="row"> -->
+
+            <div class="col-lg-6 col-md-6" [ngClass]="{'order-first': selectedRole === 'employee'}" >
+             <h6 class="text-center">Employee</h6>
+                <mat-card class="mb-25 tagus-card">
+                    <mat-card-content>
+                        <div class="mat-elevation-z8 tagus-mat-table">
+                            <table mat-table #empdatatable matSort [dataSource]="empdataSource" cdkDropList
+                                cdkDropListOrientation="horizontal" (cdkDropListDropped)="drop1($event)"
+                                data-name="mytable">
+
+                                <ng-container matColumnDef="select1">
+                                    <th mat-header-cell *matHeaderCellDef>
+                                    </th>
+                                    <td mat-cell *matCellDef="let row; ">
+                                        <mat-checkbox (click)="$event.stopPropagation()"
+                                            (change)="onEmpCheckChanged(row, $event)"
+                                            [checked]="empselection.isSelected(row)"></mat-checkbox>
+                                        
+                                    </td>
+                                </ng-container>
+                                <ng-container matColumnDef="profileImg">
+                                    <th mat-header-cell *matHeaderCellDef>Employee Image</th>
+                                    <td mat-cell *matCellDef="let element">
+                                        <img src="{{
+                element.profileImg
+                  ? element.profileImg
+                  : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'
+              }}" class="profile-img" (mousedown)="$event.stopPropagation()" (click)="check($event)" />
+                                    </td>
+
+                                </ng-container>
+
+                                <ng-container matColumnDef="name">
+                                    <th mat-header-cell *matHeaderCellDef mat-sort-header>Employee Name</th>
+                                    <td mat-cell *matCellDef="let element" (click)="selectedRole === 'employee' ? EmpClick(element) : null"><a> {{
+                                            element.name }}</a></td>
+                                </ng-container>
+
+                                <ng-container matColumnDef="designation">
+                                    <th mat-header-cell *matHeaderCellDef mat-sort-header>Designation</th>
+                                    <td mat-cell *matCellDef="let element"><span (mousedown)="$event.stopPropagation()"
+                                            (click)="check($event)">{{ getNameById(element.designation) }}</span></td>
+                                </ng-container>
+
+
+
+
+                                <tr mat-header-row *matHeaderRowDef="displayedColumns1"></tr>
+                                <tr class="select-data" mat-row *matRowDef="let row; columns: displayedColumns1"
+                                    (click)="empselection.toggle(row)"
+                                    [ngClass]="{ 'selected-row' :selectedrow === row.id  }"></tr>
+                            </table>
+
+                        </div>
+
+
+                    </mat-card-content>
+                </mat-card>
+            </div>
+            <div class="text-end">
+                <button type="button" mat-flat-button class="tagus" (click)="Cancel()">
+                    <i class="ri-close-fill"></i> Cancel
+                </button>
+            </div>
+
+
+
+        </div>
+
+    </form>
+
+    <ng-template #loader>
+        <div>Loading...</div>
+    </ng-template>
+
+</mat-card>

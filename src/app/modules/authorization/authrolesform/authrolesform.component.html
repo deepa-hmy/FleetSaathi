@@ -1,0 +1,81 @@
+<div class="create-dialog-box scrollable-dialog">
+    <div class="title d-flex align-items-center justify-content-space-between">
+      <ng-container *ngIf="data.action === 'edit'; then editBlock else newRoleBlock">
+      </ng-container>
+      
+      <ng-template #editBlock>
+        <h4 class="mb-0">Edit Role</h4>
+      </ng-template>
+      
+      <ng-template #newRoleBlock>
+        <ng-container *ngIf="data.action === 'view'; then viewRole else defaultRole">
+        </ng-container>
+      </ng-template>
+      
+      <ng-template #viewRole>
+        <h4 class="mb-0">View Role</h4>
+      </ng-template>
+      
+      <ng-template #defaultRole>
+        <h4 class="mb-0">New Role</h4>
+      </ng-template>
+            
+      <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+        <i class="flaticon-close"></i>
+      </button>
+    </div>
+    <form *ngIf="!showLoader; else loader" [formGroup]="authRoleForm" (ngSubmit)="submitauthRoleForm()">
+      <div class="row">
+        <div class="col-lg-12">
+          <div class="form-field-wrap">
+            <label class="employe-label" for="">Role Title</label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">badge</span></i>
+              <input #firstInput placeholder="Enter Role Title" formControlName="roleName" type="text">
+            </div>
+            <!-- Display validation message if 'make' is required and has been touched -->
+            <div *ngIf="authRoleForm.controls['roleName'].hasError('required') && authRoleForm.controls['roleName'].touched">
+              <span class="text-red">Role Title is required</span>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-12">
+          <div class="form-field-wrap">
+            <label class="employe-label" for="">Role Description</label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">description</span></i>
+              <textarea class="address-area" placeholder="Enter Description" formControlName="roleDescription" type="text"></textarea>
+            </div>
+            <!-- Display validation message if 'roleDescription' is required and has been touched -->
+            <div *ngIf="authRoleForm.controls['roleDescription'].hasError('required') && authRoleForm.controls['roleDescription'].touched">
+              <span class="text-red">Role description is required</span>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-12 col-md-12 col-sm-1">
+          <div class="tagus-form-group">
+            <mat-label>Status: </mat-label>
+            <mat-radio-group aria-label="Select an option" formControlName="status">
+              <mat-radio-button value="Active">Active</mat-radio-button>
+              <mat-radio-button value="Inactive">Inactive</mat-radio-button>
+            </mat-radio-group>
+          </div>
+        </div>
+      </div>
+
+      <div class="text-end">
+        <button type="button" class="gray" (click)="close()">
+          <i class="ri-close-fill"></i> Cancel
+        </button>
+        <button type="submit" [disabled]="!authRoleForm.valid" *ngIf="action === 'create' && authRoleForm.valid">
+          <i class="ri-add-fill"></i> Create
+        </button>
+        <button type="submit" [disabled]="!authRoleForm.valid" *ngIf="action === 'edit' && authRoleForm.valid">
+          <i class="ri-edit-fill"></i> Update
+        </button>
+      </div>
+    </form>
+    <ng-template #loader>
+      <div>Loading...</div>
+    </ng-template>
+  </div>
