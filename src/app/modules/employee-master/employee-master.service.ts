@@ -81,6 +81,7 @@ export class EmployeeMasterService {
           return data.sort((a, b) => a['value'].localeCompare(b['value']));
         })
       );
+      return this.employeeDepartment$;
   }
 
   // employeeDesignation
@@ -97,6 +98,7 @@ export class EmployeeMasterService {
           return data.sort((a, b) => a['value'].localeCompare(b['value']));
         })
       );
+      return this.employeeDesignation$;
   }
 
 
@@ -303,6 +305,7 @@ export class EmployeeMasterService {
       title: formData.name,
       documentId: id,
     };
+    
     //check if duplicate employee/driver name exists
     // const nameExists = await this.backendService.checkUniqueKeyWhileEdit(
     //   'employeeMaster',
@@ -352,6 +355,25 @@ export class EmployeeMasterService {
     //     return false;
     //   }
     // }
+
+    const obj: UserProfile = {
+      email: formData?.emailId,
+      fullName: formData?.name,
+      mobile: formData?.contactNumber1,
+      role: 'Manager',
+      status: false,
+      empId: '',
+      type: formData.type,
+      AID : localStorage.getItem('AID')
+    };
+
+    console.log("obj",obj);
+      if (currentactivityObjData?.createLoginAccount == false && formData?.createLoginAccount == true) {
+          let userData = await this.profileService.createUserProfile(<UserProfile>obj)
+          console.log("userData",userData);
+          console.log("userData id",userData.user.uid);
+          formData['uid'] = userData.user.uid;
+        }
     return this.backendService
       .updateDocumentNew('employeeMaster', id, formData, activityObj,activityCompareData)
       .then(() => {

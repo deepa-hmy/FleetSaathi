@@ -304,8 +304,8 @@ export class EmployeeFormComponent {
       if (locationControl) {
         locationControl.valueChanges.subscribe(location => {
           this.locationMasterService.locationMaster$.subscribe(data => {
-          this.locationData = this.filterOptions(data, location, 'location');
-          console.log("this.locationData", this.locationData)
+            this.locationData = this.filterOptions(data, location, 'location');
+            console.log("this.locationData", this.locationData)
           });
         });
       }
@@ -358,43 +358,34 @@ export class EmployeeFormComponent {
 
   }
 
-  initializeData() {
-    forkJoin({
-      employeeDepartment: firstValueFrom(this.employeeMasterService.employeeDepartment$),
-      employeeDesignation: firstValueFrom(this.employeeMasterService.employeeDesignation$),
-      locationMaster: firstValueFrom(this.locationMasterService.locationMaster$),
-      locationData: firstValueFrom(this.locationMasterService.getAllLocationMaster("Active")),
-      options: firstValueFrom(this.locationMasterService.cityStateLists$)
-    }).subscribe((res) => {
-      console.log("res123", res)
-      // )
-      this.desiOptions = res.employeeDesignation
-      this.allDesiOptions = res.employeeDesignation
-      this.deptOptions = res.employeeDepartment
-      this.AllDeptOptions = res.employeeDepartment
-      this.options = res.options
-      this.AllOptions = res.options
-      this.locationData = res.locationData
-      this.AllLocationData = res.locationData
+  async initializeData() {
+    this.deptOptions = await firstValueFrom(this.employeeMasterService.getEmployeeDepartment());
+    this.desiOptions = await firstValueFrom(this.employeeMasterService.getEmployeeDesignation());
+    this.locationData = await firstValueFrom(this.locationMasterService.getAllLocationMaster("Active"));
+    this.options = await firstValueFrom(this.locationMasterService.getCityStateLists());
+    // )
+    // locationMaster: firstValueFrom(this.locationMasterService.locationMaster$),
+    this.allDesiOptions = [...this.desiOptions]
+    this.AllDeptOptions = [...this.deptOptions]
+    this.AllOptions = [...this.options]
+    this.AllLocationData = [...this.locationData]
 
 
-      // console.log("this.desiOptions", this.desiOptions, "this.deptOptions", this.deptOptions, "this.options", this.options);
-      console.log("locationData",this.locationData)
+    // console.log("this.desiOptions", this.desiOptions, "this.deptOptions", this.deptOptions, "this.options", this.options);
+    console.log("locationData", this.locationData)
 
-      if (this.data.action === 'edit') {
-        this.action = 'edit';
-        this.handlePatchData()
-      }
-      else if (this.data.action === 'view') {
-        this.action = 'view';
-        this.enableCreateButton = false;
-        this.employeeForm.disable();
-        this.handlePatchData()
-      } else {
-        this.action = 'create';
-      }
-
-    })
+    if (this.data.action === 'edit') {
+      this.action = 'edit';
+      this.handlePatchData()
+    }
+    else if (this.data.action === 'view') {
+      this.action = 'view';
+      this.enableCreateButton = false;
+      this.employeeForm.disable();
+      this.handlePatchData()
+    } else {
+      this.action = 'create';
+    }
   }
 
   handlePatchData() {
@@ -448,9 +439,12 @@ export class EmployeeFormComponent {
         }
 
         if (this.employeeForm.value.resignDate !== null)
-          this.displayResignDate = true;
-
-        this.hasChange = false;
+           this.displayResignDate = true;
+           this.hasChange = false;
+           
+           setTimeout(()=>{
+            this.currentactivityObjData = this.employeeForm?.value;
+           },500)
       });
   }
 
@@ -934,7 +928,7 @@ export class EmployeeFormComponent {
     // this.employeeForm.get(controlName)!.setValue(event);
     const tempValue = event.option.value;
     console.log("tempValue", tempValue);
-    let filterData = this.locationData.find((item:any) => item.id == tempValue)
+    let filterData = this.locationData.find((item: any) => item.id == tempValue)
     console.log("filterData", filterData);
     this.employeeForm.controls['locationId'].setValue(filterData?.locationName)
   }
@@ -1151,8 +1145,9 @@ export class EmployeeFormComponent {
 
   async validateEmpMaster() {
     const employeeCode = this.employeeForm.controls['employeeCode']?.value?.toUpperCase()?.trim();
-    const employeeName = this.employeeForm.controls['name']?.value?.toUpperCase()?.trim();
-    if (employeeCode || employeeName) {
+    // const employeeName = this.employeeForm.controls['name']?.value?.toUpperCase()?.trim();
+    console.log("employeeCode", employeeCode);
+    if (employeeCode) {
       let query = [where('employeeCode', '==', employeeCode), where('status', '==', 'Delete')]
       await this.validationService.validateAndRecover(
         'employeeMaster',
@@ -1165,35 +1160,35 @@ export class EmployeeFormComponent {
       );
       if (this.data.action === 'create') {
         const queries = [where('employeeCode', '==', employeeCode)]
-        let q = [where('name', '==', employeeName)]
+        // let q = [where('name', '==', employeeName)]
         await this.validationService.checkDuplicationOnCreate(
           'employeeMaster',
           'employeeCode',
           this.employeeForm.controls['employeeCode'],
           queries
         );;
-        await this.validationService.checkDuplicationOnCreate(
-          'employeeMaster',
-          'employeeName',
-          this.employeeForm.controls['name'],
-          q
-        );;
+        // await this.validationService.checkDuplicationOnCreate(
+        //   'employeeMaster',
+        //   'employeeName',
+        //   this.employeeForm.controls['name'],
+        //   q
+        // );;
       }
       if (this.data.action === 'edit') {
         const queries = [where('employeeCode', '==', employeeCode), where(documentId(), '!=', this.data?.id)]
-        let q = [where('name', '==', employeeName), where(documentId(), '!=', this.data?.id)]
+        // let q = [where('name', '==', employeeName), where(documentId(), '!=', this.data?.id)]
         await this.validationService.checkDuplicationWhileUpdate(
           'employeeMaster',
           'employeeCode',
           this.employeeForm.controls['employeeCode'],
           queries
         );
-        await this.validationService.checkDuplicationWhileUpdate(
-          'employeeMaster',
-          'employeeName',
-          this.employeeForm.controls['name'],
-          q
-        );
+        // await this.validationService.checkDuplicationWhileUpdate(
+        //   'employeeMaster',
+        //   'employeeName',
+        //   this.employeeForm.controls['name'],
+        //   q
+        // );
       }
     }
   }

@@ -16,8 +16,7 @@
         <label class="employe-label" for="">Employe Name <span class="text-red">*</span></label>
         <div class="input-control">
           <i><span class="material-symbols-outlined">badge</span></i>
-          <input #firstInput placeholder="Enter Employe Name" type="text" formControlName="name"
-            (blur)="validateEmpMaster()">
+          <input #firstInput placeholder="Enter Employe Name" type="text" formControlName="name">
         </div>
         <div *ngIf="employeeForm.controls['name'].hasError('required') && employeeForm.controls['name'].touched">
           <span class="text-red">Employee name is required</span>

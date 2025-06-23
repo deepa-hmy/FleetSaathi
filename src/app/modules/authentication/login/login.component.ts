@@ -109,9 +109,10 @@ export class LoginComponent {
 
   async getdata() {
     try {
+      console.log("this.loginForm.value",this.loginForm.value);
       await this.authService.addUser(this.loginForm.value.email)
         .then(res => {
-          //console.log(res)   
+          console.log("res.data",res)   
           this.userdata = res.data;
           const objdata = this.userdata;
           const obj = objdata.user;
