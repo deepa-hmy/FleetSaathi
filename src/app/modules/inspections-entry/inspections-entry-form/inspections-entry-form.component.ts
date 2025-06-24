@@ -448,8 +448,17 @@ export class InspectionsEntryFormComponent {
     }
     console.log("handleFuelEntry", scm);
     this.formatDates(scm);
-    this.fuelEntryForm.patchValue(scm as any);
     const vehicle = await this.vehicleRegisterService.getVehicleMaster(scm['vehicle'])
+    this.fuelEntryForm.patchValue(scm as any);
+    console.log("this.copyDriverList", this.copyDriverList)
+    const inspector = this.copyDriverList.find(x =>x.id == scm?.['inspector'])?.name 
+    console.log("inspectorName", inspector)
+
+    const tempOne = this.totalTemplates.find(x =>x.id == scm?.['template'])?.templateName
+    console.log("templateName", tempOne)
+    this.fuelEntryForm.patchValue({ template: tempOne })
+
+    this.fuelEntryForm.patchValue({ inspector: inspector })
     this.selectedVehicle = vehicle
     this.fuelEntryForm.patchValue({ vehicle: vehicle!['id'] });
 
@@ -1509,6 +1518,19 @@ export class InspectionsEntryFormComponent {
     console.log("this.fuelEntryForm", this.fuelEntryForm.value)
     console.log("this.fuelEntryForm", this.fuelEntryForm.value.result)
     if (this.fuelEntryForm.valid) {
+
+      let inspectorName = this.fuelEntryForm.value.inspector;
+      let templateName = this.fuelEntryForm.value.template;
+
+      console.log("inspectorName", inspectorName)
+      console.log("templateName", templateName)
+
+      const tempOne = this.copytemplatesList.find(x => x.templateName == templateName)?.id
+      const inspector = this.copyDriverList.find(x => x.name == inspectorName)?.id
+
+      this.fuelEntryForm.patchValue({ inpector: inspector })
+      this.fuelEntryForm.patchValue({ template: tempOne })
+
       if (this.fuelEntryForm.value.result === 'repairNeeded') {
         this.faultItemList.map((item: any) => {
           if (item && item.faultItem && item.faultItem.dateReported) {
@@ -1574,23 +1596,53 @@ export class InspectionsEntryFormComponent {
               let filterByTemplate = templateList.find((x: any) => x?.template && x?.template?.trim() == formData?.template?.trim())
               console.log("filterByTemplate", filterByTemplate);
 
-              let frequencyInTime = filterByTemplate?.frequencyInTime ?? 1;
-              let frequencyInTimeType = (filterByTemplate?.frequencyInTimeType)?.toLowerCase() ?? 'days';
-              let inspectionDate = formData?.inspectionDate instanceof Timestamp ? formData.inspectionDate?.toDate() : formData.inspectionDate;
-              let nextDueDate = (moment(inspectionDate).add(frequencyInTime, frequencyInTimeType))?.toDate();
-              let lastPerformedDate = formData?.inspectionDate;
-              let lastPerformedKms = formData?.odometerReading; filterByTemplate?.id,
-                console.log("nextDueDate", nextDueDate)
-              console.log("lastPerformedDate", lastPerformedDate)
-              console.log("lastPerformedKms", lastPerformedKms)
-              filterByTemplate['lastPerformedDate'] = lastPerformedDate;
-              filterByTemplate['nextDueDate'] = nextDueDate;
-              filterByTemplate['lastPerformedKms'] = lastPerformedKms;
+              if (inspectionSchedule && filterByTemplate) {
+                let frequencyInTime = filterByTemplate?.frequencyInTime ?? 1;
+                let frequencyInTimeType = (filterByTemplate?.frequencyInTimeType)?.toLowerCase() ?? 'days';
+                let inspectionDate = formData?.inspectionDate instanceof Timestamp ? formData.inspectionDate?.toDate() : formData.inspectionDate;
+                let nextDueDate = (moment(inspectionDate).add(frequencyInTime, frequencyInTimeType))?.toDate();
+                let lastPerformedDate = formData?.inspectionDate;
+                let lastPerformedKms = formData?.odometerReading; filterByTemplate?.id,
+                  console.log("nextDueDate", nextDueDate)
+                console.log("lastPerformedDate", lastPerformedDate)
+                console.log("lastPerformedKms", lastPerformedKms)
+                filterByTemplate['lastPerformedDate'] = lastPerformedDate;
+                filterByTemplate['nextDueDate'] = nextDueDate;
+                filterByTemplate['lastPerformedKms'] = lastPerformedKms;
 
-              console.log("inspectionSchedule final data", inspectionSchedule)
-              this.inspectionScheduleService.updateInspectionSchedule(inspectionSchedule?.id, inspectionSchedule).then((success => {
-                console.log("updateInspectionSchedule", success)
-              }))
+                console.log("inspectionSchedule final data", inspectionSchedule)
+                this.inspectionScheduleService.updateInspectionSchedule(inspectionSchedule?.id, inspectionSchedule).then((success => {
+                  console.log("updateInspectionSchedule", success)
+                }))
+              }
+              // else {
+              //     // Transform form values to match the new structure
+              //     const updatedValues = {
+              //       docMasterId: formData?.docMasterId ?? null,
+              //       lastRenewed: formData?.validityPeriodFromDate ?? null,
+              //       nextRenewal: formData?.validityPeriodToDate ?? null,
+              //       renewalCost: formData?.renewalCost ?? null,
+              //       renewalFrequency: this.docMasterData!['renewalFrequency'] ?? 1,
+              //       renewalPeriod: this.docMasterData!['renewalPeriod'] ?? '30',
+              //       docStatus: 'COMPLETED',
+              //       title: this.docMasterData!['title'] ?? null,
+              //       type: this.docMasterData!['type'] ?? null,
+              //       status: 'Active',
+              //       vehicleId: formValues?.vehicleId ?? null,
+              //     };
+
+              //     try {
+              //       const data = await this.documentScheduleService.createDocumentSchedule(updatedValues, logDesc);
+              //       console.log("createDocumentSchedule", data);
+
+              //       if (data) {
+              //         // Assuming resetForm doesn't cause re-subscription
+              //         this.resetForm();
+              //       }
+              //     } catch (error) {
+              //       console.error("Create failed", error);
+              //     }
+              //   }
             });
 
         })
@@ -1657,17 +1709,17 @@ export class InspectionsEntryFormComponent {
     console.log("tempValue", tempValue);
     console.log("controlName", controlName);
     if (controlName == 'inspector') {
-      console.log("copyDriverList",this.copyDriverList);
+      console.log("copyDriverList", this.copyDriverList);
       let inspector = this.copyDriverList.find((item: any) => item.id == tempValue);
-      console.log("inspector",inspector);
-      
+      console.log("inspector", inspector);
+
       this.fuelEntryForm.patchValue({ inspector: inspector?.name });
     }
     else if (controlName == 'template') {
       let driver = this.copytemplatesList.find((item: any) => item.id == tempValue);
-      console.log("copytemplatesList Data Of Template",driver);
+      console.log("copytemplatesList Data Of Template", driver);
       this.fuelEntryForm.patchValue({ template: driver.templateName });
-      this.fuelItemList = [...driver?.['templateItemList'],...this?.fuelItemList];
+      this.fuelItemList = [...driver?.['templateItemList'], ...this?.fuelItemList];
     }
 
   }

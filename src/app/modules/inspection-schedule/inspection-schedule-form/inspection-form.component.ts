@@ -360,9 +360,9 @@ export class InspectionFormComponent {
       .getAllInspectionTemplate("Active")
       .subscribe(async (data: any) => {
         this.tempData = await data;
-        this.tempData.map((item: any) => {
+        this.tempData?.map((item: any) => {
           console.log('item', item);
-          if (item.id === val) {
+          if (item?.id === val) {
             this.maintenanceTemplateForm.patchValue({ templateName: item });
             console.log(
               'this.maintenanceTemplateForm.',
