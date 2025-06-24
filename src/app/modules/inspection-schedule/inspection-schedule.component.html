@@ -239,7 +239,7 @@
                   </ng-template>
                   <ng-template #elseBlock>
                     <ng-container *ngIf="column.columnDef!=='status'">
-                      {{ column.cell(element) }}
+                      <span [ngClass]="column.columnDef=='docStatus'? 'badge' : '' "> {{ column.cell(element) }} </span>
                     </ng-container>
                     <ng-container *ngIf="column.columnDef==='status'">
                       <span class="badge" [ngClass]="getBgColor(column.cell(element))">

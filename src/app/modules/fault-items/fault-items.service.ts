@@ -92,8 +92,7 @@ export class FaultItemsService {
     console.log("type", type);
     if (type == "Active") {
       let queries = [where('status', '==', 'Active'),
-      where("isSampleMode", "==",
-        this.backendService.isSampleMode.value.isSampleMode),
+      where("isSampleMode", "in", [this.backendService.isSampleMode.value.isSampleMode, 'both']),
       orderBy('categoryName', 'asc')]
       this.category$ = this.backendService.
         getCollection('serviceCategoryMaster', queries);
@@ -101,8 +100,7 @@ export class FaultItemsService {
     }
     if (type == "both") {
       let queries = [where('status', 'in', ['Active', 'Inactive']),
-      where("isSampleMode", "==",
-        this.backendService.isSampleMode.value.isSampleMode),
+      where("isSampleMode", "in", [this.backendService.isSampleMode.value.isSampleMode, 'both']),
       orderBy('categoryName', 'asc')]
       this.category$ = this.backendService.
         getCollection('serviceCategoryMaster', queries);
@@ -111,7 +109,7 @@ export class FaultItemsService {
     if (type) {
       let query = [where(type, '==', true),
       orderBy("categoryName", "asc"),
-      where("isSampleMode", "==", this.backendService.isSampleMode.value.isSampleMode),
+      where("isSampleMode", "in", [this.backendService.isSampleMode.value.isSampleMode, 'both']),
       where('status', 'in', ['Active', 'Inactive'])];
       this.category$ = this.backendService
         .getCollection(

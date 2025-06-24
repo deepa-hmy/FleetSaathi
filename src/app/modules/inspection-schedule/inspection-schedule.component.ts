@@ -66,6 +66,7 @@ export class InspectionScheuleComponent {
     'lastPerformedDate',
     'nextDueDate',
     'status',
+    'docStatus',
     'action',
   ];
 
@@ -152,7 +153,7 @@ export class InspectionScheuleComponent {
         columnDef: 'nextDueDate',
         header: 'Next Due Date',
         cell: (element: any) => {
-          const date: any = element.nextDueDate;
+          const date: any = element?.nextDueDate;
           if (date && date instanceof Timestamp) {
             return this.formatDate(date.toDate());
           } else return '-';
@@ -165,7 +166,7 @@ export class InspectionScheuleComponent {
         columnDef: 'frequencyInTime',
         header: 'Frequency (In Time)',
         cell: (element: any) =>
-          `${element.frequencyInTime} ${element.frequencyInTimeType}`,
+          `${element.frequencyInTime} ${element?.frequencyInTimeType}`,
         sortable: true,
         filterable: true,
         width: '100px',
@@ -173,7 +174,7 @@ export class InspectionScheuleComponent {
       {
         columnDef: 'frequencyInKm',
         header: 'Frequency (In Kms)',
-        cell: (element: any) => `${element.frequencyInKm} Km`,
+        cell: (element: any) => `${element?.frequencyInKm} Km`,
         sortable: true,
         filterable: true,
         width: '100px',
@@ -181,12 +182,39 @@ export class InspectionScheuleComponent {
       {
         columnDef: 'status',
         header: 'Status',
-        cell: (element: any) => `${element.status}`,
+        cell: (element: any) => `${element?.status}`,
+        sortable: true,
+        filterable: true,
+        width: '100px',
+      },
+      {
+        columnDef: 'docStatus',
+        header: 'Inspection Status',
+        cell: (element: any) => `${this.getInspectioinStatus(element?.nextDueDate)}`,
         sortable: true,
         filterable: true,
         width: '100px',
       },
     ];
+  }
+
+  getInspectioinStatus(dueDate: any) {
+    const nextDueDate = dueDate instanceof Timestamp ? dueDate.toDate() : dueDate;
+    const today = new Date();
+    const next15Days = new Date(today);
+    next15Days.setDate(today.getDate() + 15);
+    console.log("today", today)
+    console.log("nextDueDate", nextDueDate)
+    console.log("next30Days", next15Days)
+    if (nextDueDate < today) {
+      return "EXPIRED";
+    }
+    else if (nextDueDate <= next15Days) {
+      return "UPCOMING";
+    }
+    else {
+      return "COMPLETED";
+    }
   }
 
   initializeData() {

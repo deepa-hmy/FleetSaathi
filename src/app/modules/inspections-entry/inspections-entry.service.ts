@@ -47,18 +47,18 @@ export class InspectionsEntryService {
       title: formData.inspectionDate,
     };
     // check if duplicate card number exists
-    const numberExists = formData.inspectionDate ? await this.backendService.checkUniqueKeyWhileCreate(
-      'inspectionEntry',
-      'inspectionDate',
-      formData.inspectionDate
-    ) : null;
-    if (numberExists) {
-      this.toasterService.showToasterWithAction(
-        'Invalid Reference Date Failed: Duplicate Reference Date',
-        'Ok'
-      );
-      return false;
-    }
+    // const numberExists = formData.inspectionDate ? await this.backendService.checkUniqueKeyWhileCreate(
+    //   'inspectionEntry',
+    //   'inspectionDate',
+    //   formData.inspectionDate
+    // ) : null;
+    // if (numberExists) {
+    //   this.toasterService.showToasterWithAction(
+    //     'Invalid Reference Date Failed: Duplicate Reference Date',
+    //     'Ok'
+    //   );
+    //   return false;
+    // }
     try {
       console.log('data', formData.inspectionDate);
       const data = await this.docService.docAllocation(

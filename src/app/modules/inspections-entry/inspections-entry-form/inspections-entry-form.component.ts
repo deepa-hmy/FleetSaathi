@@ -288,7 +288,7 @@ export class InspectionsEntryFormComponent {
   filterOptions(options: any[], value: string, control: string): any[] {
     // if (value === null || value === undefined || value === '' && control === 'template') { return this.templatesList };
     if ((value === null || value === undefined || value === '') && control === 'template') {
-      return this.templatesList;
+      return this.copytemplatesList;
     }
 
     if (value === null || value === undefined || value === '') {
@@ -1555,48 +1555,48 @@ export class InspectionsEntryFormComponent {
       console.log("formData", formData)
 
 
-      // this.fuelEntryService
-      //   .createInspectionsEntry(<InspectionsEntry>this.fuelEntryForm.value)
-      //   .then((success: any) => {
-      //     if (success) {
-      //       this.dialogRef.close();
-      //     }
-      //     this.showLoader = false;
-      //     this.inspectionScheduleService
-      //       .getInspectionScheduleByVehicle(this?.selectedVehicle?.id)
-      //       .then((data: any) => {
-      //         let inspectionSchedule = data?.[0];
-      //         console.log("getInspectionScheduleByVehicle data", data);
-      //         let templateList = inspectionSchedule?.templateList;
-      //         console.log("getInspectionScheduleByVehicle", templateList);
-      //         console.log("formData.template:", formData.template);
+      this.fuelEntryService
+        .createInspectionsEntry(<InspectionsEntry>this.fuelEntryForm.value)
+        .then((success: any) => {
+          if (success) {
+            this.dialogRef.close();
+          }
+          this.showLoader = false;
+          this.inspectionScheduleService
+            .getInspectionScheduleByVehicle(this?.selectedVehicle?.id)
+            .then((data: any) => {
+              let inspectionSchedule = data?.[0];
+              console.log("getInspectionScheduleByVehicle data", data);
+              let templateList = inspectionSchedule?.templateList;
+              console.log("getInspectionScheduleByVehicle", templateList);
+              console.log("formData.template:", formData.template);
 
-      //         let filterByTemplate = templateList.find((x: any) => x?.template && x?.template?.trim() == formData?.template?.trim())
-      //         console.log("filterByTemplate", filterByTemplate);
+              let filterByTemplate = templateList.find((x: any) => x?.template && x?.template?.trim() == formData?.template?.trim())
+              console.log("filterByTemplate", filterByTemplate);
 
-      //         let frequencyInTime = filterByTemplate?.frequencyInTime ?? 1;
-      //         let frequencyInTimeType = (filterByTemplate?.frequencyInTimeType)?.toLowerCase() ?? 'days';
-      //         let inspectionDate = formData?.inspectionDate instanceof Timestamp ? formData.inspectionDate?.toDate() : formData.inspectionDate;
-      //         let nextDueDate = (moment(inspectionDate).add(frequencyInTime, frequencyInTimeType))?.toDate();
-      //         let lastPerformedDate = formData?.inspectionDate;
-      //         let lastPerformedKms = formData?.odometerReading; filterByTemplate?.id,
-      //           console.log("nextDueDate", nextDueDate)
-      //         console.log("lastPerformedDate", lastPerformedDate)
-      //         console.log("lastPerformedKms", lastPerformedKms)
-      //         filterByTemplate['lastPerformedDate'] = lastPerformedDate;
-      //         filterByTemplate['nextDueDate'] = nextDueDate;
-      //         filterByTemplate['lastPerformedKms'] = lastPerformedKms;
+              let frequencyInTime = filterByTemplate?.frequencyInTime ?? 1;
+              let frequencyInTimeType = (filterByTemplate?.frequencyInTimeType)?.toLowerCase() ?? 'days';
+              let inspectionDate = formData?.inspectionDate instanceof Timestamp ? formData.inspectionDate?.toDate() : formData.inspectionDate;
+              let nextDueDate = (moment(inspectionDate).add(frequencyInTime, frequencyInTimeType))?.toDate();
+              let lastPerformedDate = formData?.inspectionDate;
+              let lastPerformedKms = formData?.odometerReading; filterByTemplate?.id,
+                console.log("nextDueDate", nextDueDate)
+              console.log("lastPerformedDate", lastPerformedDate)
+              console.log("lastPerformedKms", lastPerformedKms)
+              filterByTemplate['lastPerformedDate'] = lastPerformedDate;
+              filterByTemplate['nextDueDate'] = nextDueDate;
+              filterByTemplate['lastPerformedKms'] = lastPerformedKms;
 
-      //         console.log("inspectionSchedule final data", inspectionSchedule)
-      //         this.inspectionScheduleService.updateInspectionSchedule(inspectionSchedule?.id, inspectionSchedule).then((success => {
-      //           console.log("updateInspectionSchedule", success)
-      //         }))
-      //       });
+              console.log("inspectionSchedule final data", inspectionSchedule)
+              this.inspectionScheduleService.updateInspectionSchedule(inspectionSchedule?.id, inspectionSchedule).then((success => {
+                console.log("updateInspectionSchedule", success)
+              }))
+            });
 
-      //   })
-      //   .catch(() => {
-      //     this.showLoader = false;
-      //   });
+        })
+        .catch(() => {
+          this.showLoader = false;
+        });
     }
   }
 
