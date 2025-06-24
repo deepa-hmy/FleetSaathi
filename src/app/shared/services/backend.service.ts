@@ -2050,19 +2050,22 @@ export class BackendService {
       const roleBasedAuthData: any = [];
       const accountUserId = localStorage.getItem('AccountuserID');
       const loginType = accountUserId === userId ? "Owner" : "User";
+      console.log("loginType",loginType);      
+      console.log("userId",userId);      
+      console.log("module",module);      
+      console.log("page",page);      
       if (loginType != "Owner") {
         const dbUserRoleAssociation = collection(this.db, 'accounts/' + AID + '/roleUserAssociation');
         const q1 = query(dbUserRoleAssociation, where('UserID', '==', userId));
         const querySnapshotUserRoleAssociation = await getDocs(q1);
         if (querySnapshotUserRoleAssociation.empty) return false;
         else {
-
           // console.log(querySnapshotUserRoleAssociation.docs);
           const roleIdValues = querySnapshotUserRoleAssociation.docs.map(
             (item: any) => item.data().RoleID
 
           );
-          // console.log(roleIdValues);
+          console.log("roleIdValues",roleIdValues);
           // const query1: any = [
           //   where('roleId', 'in', roleIdValues),
           //   where('module', '==', 'master'),
@@ -2071,11 +2074,12 @@ export class BackendService {
 
           const dbCollectionRoleBasedAuth = collection(this.db, 'accounts/' + AID + '/rolesBasedAuthorization');
 
-          const q2 = query(dbCollectionRoleBasedAuth, where('roleId', 'in', roleIdValues),
-            where('featureName', '==', module), where('page', 'in', [page, '']));
+          // const q2 = query(dbCollectionRoleBasedAuth, where('roleId', 'in', roleIdValues),
+          //   where('featureName', '==', module), where('page', 'in', [page, '']));
+          const q2 = query(dbCollectionRoleBasedAuth, where('roleId', 'in', roleIdValues),where('page', 'in', [page, '']));
 
           const querySnapshotRoleBasedAuth = await getDocs(q2);
-          // console.log(querySnapshotRoleBasedAuth.docs)
+          console.log("querySnapshotRoleBasedAuth.docs",querySnapshotRoleBasedAuth.docs)
           if (querySnapshotRoleBasedAuth.empty) return false;
           else {
             // return querySnapshot2.docs.map((x:any) => x.data()); 

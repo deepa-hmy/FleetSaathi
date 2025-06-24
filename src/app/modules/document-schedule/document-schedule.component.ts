@@ -254,15 +254,14 @@ export class DocumentScheduleComponent
     console.log("notificationRecipientRoles", notificationRecipientRoles);
 
     // first for the notificationRecipientRoles
-    const roleList = notificationRecipientRoles.filter((x: any) => x.notificationId == notificationId);
+    const roleList = notificationRecipientRoles?.filter((x: any) => x.notificationId == notificationId);
     console.log("roleList", roleList);
 
     const roleUserAssociation = await firstValueFrom(this.backendService.getCollection('roleUserAssociation'));
 
     const roleUserList = Array.from(
       new Map(
-        roleUserAssociation
-          .filter(x => roleList.map((y: any) => y.userIdOrRoleId).includes(x?.['RoleID']))
+        roleUserAssociation?.filter(x => roleList?.map((y: any) => y.userIdOrRoleId).includes(x?.['RoleID']))
           .map(x => [x?.['UserID'], x])
       ).values()
     );

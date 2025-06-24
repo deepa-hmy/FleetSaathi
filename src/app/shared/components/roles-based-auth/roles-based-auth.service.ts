@@ -121,7 +121,7 @@ export class RolesBasedAuthService {
     return this.backendService
       .getRoleBasedAuthData(userId, module, page)
       .then(data => {
-        console.log(data);
+        console.log("getRolesBasedAuthorization",data);
         return data;
       })
       .catch(err => {
