@@ -673,8 +673,8 @@ export class DocumentScheduleComponent
       console.log(`Dialog result: ${result}`);
       if (result) {
         console.log('DELETE REQUEST ', id);
-        // this.documentScheduleService.deleteDocumentSchedule(id).then();
-        this.documentScheduleService.deleteDocumentScheduleWithFlag(id, formData).then();
+        this.documentScheduleService.deleteDocumentSchedule(id).then();
+        // this.documentScheduleService.deleteDocumentScheduleWithFlag(id, formData).then();
       }
     });
   }

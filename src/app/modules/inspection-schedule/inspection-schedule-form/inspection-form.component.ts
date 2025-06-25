@@ -188,7 +188,6 @@ export class InspectionFormComponent {
       frequencyInTimeType: [null, Validators.compose([])],
       frequencyInKm: [null, Validators.compose([])],
       templateItemList: [null, Validators.compose([])],
-      status: ['Active'],
     });
   }
 

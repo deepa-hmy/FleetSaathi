@@ -65,7 +65,7 @@ export class InspectionScheuleComponent {
     'templateName',
     'lastPerformedDate',
     'nextDueDate',
-    'status',
+    // 'status',
     'docStatus',
     'action',
   ];
@@ -179,14 +179,14 @@ export class InspectionScheuleComponent {
         filterable: true,
         width: '100px',
       },
-      {
-        columnDef: 'status',
-        header: 'Status',
-        cell: (element: any) => `${element?.status}`,
-        sortable: true,
-        filterable: true,
-        width: '100px',
-      },
+      // {
+      //   columnDef: 'status',
+      //   header: 'Status',
+      //   cell: (element: any) => `${element?.status}`,
+      //   sortable: true,
+      //   filterable: true,
+      //   width: '100px',
+      // },
       {
         columnDef: 'docStatus',
         header: 'Inspection Status',
