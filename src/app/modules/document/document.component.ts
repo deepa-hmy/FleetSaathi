@@ -1,14 +1,15 @@
 //Common Imports
-import { ChangeDetectorRef, Component } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, ViewChild } from '@angular/core';
 import {
   MatDialog,
   MatDialogConfig,
   MatDialogRef,
 } from '@angular/material/dialog';
 import { ScrollStrategy, ScrollStrategyOptions } from '@angular/cdk/overlay';
-import { Subject, take, takeUntil } from 'rxjs';
+import { firstValueFrom, Subject, take, takeUntil } from 'rxjs';
 import * as moment from 'moment';
-
+import * as pdfMake from 'pdfmake/build/pdfmake';
+import * as XLSX from 'xlsx';
 //Module Imports
 import { DocumentRenewalFormComponent } from './document-renewal-form/document-renewal-form.component';
 import { DocumentService } from './document.service';
@@ -24,6 +25,12 @@ import { ConfirmationDialogComponent } from 'src/app/shared/components/confirmat
 import { DocumentScheduleService } from '../document-schedule/document-schedule.service';
 import { DocumentMasterService } from '../document-master/document-master.service';
 import { BackendService } from 'src/app/shared/services/backend.service';
+import { ColumnConfig } from 'src/app/shared/interfaces/column-config';
+import { MatSort } from '@angular/material/sort';
+import { MatPaginator } from '@angular/material/paginator';
+import { MatTableDataSource } from '@angular/material/table';
+import { ActivityLogDetailComponent } from 'src/app/shared/components/activitylog/activitylog-detail/activitylog-detail.component';
+import { CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
 
 @Component({
   selector: 'app-document',
@@ -43,6 +50,8 @@ export class DocumentComponent {
   documentTypes: any[] = [];
   tempDocumentTypes: any[] = [];
   selectedTypes: any[] = [];
+  selectedRole: string = 'card';
+
 
   allDocumentRenewalData: DocumentRenewalModel[] = [];
   filterDocumentRenewalData: any = [];
@@ -67,6 +76,19 @@ export class DocumentComponent {
   documentMasterData: import("@angular/fire/firestore").DocumentData[];
   vehicleMake: any[] = [];
   vehicleModel: any[] = [];
+  columnFilteringEnabled = false;
+  filters: { [key: string]: string[] } = {};
+  activeFilters: { column: string; values: string[] }[] = [];
+  dataSource = new MatTableDataSource<any>();
+  originalData: any[] = [];
+
+  filteredData = [];
+  vehicleList: any = [];
+  empList: any = [];
+
+  @ViewChild(MatPaginator) paginator: MatPaginator;
+  @ViewChild(MatSort) sort: MatSort;
+  @ViewChild('dataTable', { read: ElementRef }) table: ElementRef;
 
   constructor(
     public dialog: MatDialog,
@@ -83,80 +105,341 @@ export class DocumentComponent {
   ) {
 
     this.getAccessRoles();
-    this.documentMasterService.getAllDocumentTypes().subscribe(data => {
-      this.documentTypeData = data;
-    })
+  }
 
-    this.vehicleService.vehicleMakes().subscribe((data: any) => {
-      this.vehicleMake = data
-    })
-    this.vehicleService.vehicleModels().subscribe((data: any) => {
-      this.vehicleModel = data
-    })
+
+  async ngOnInit() {
+    this.displayedColumns = this.defaultColumns.slice();
+    this.columnConfigs = [
+      {
+        columnDef: 'vehicleId',
+        header: 'VehicleId Name',
+        cell: (element: any) => `${element?.vehicleName}`,
+        sortable: true,
+        filterable: true,
+        width: '100px',
+      },
+      {
+        columnDef: 'docMasterId',
+        header: 'Document Name',
+        cell: (element: any) => `${element.docName}`,
+        sortable: true,
+        filterable: true,
+        width: '100px',
+      },
+      {
+        columnDef: 'type',
+        header: 'Document Type',
+        cell: (element: any) => `${element?.docType}`,
+        sortable: true,
+        filterable: true,
+        width: '100px',
+      },
+      {
+        columnDef: 'validityPeriodToDate',
+        header: 'Validity To',
+        cell: (element: any) => {
+          const validityPeriodToDate: any = element?.validityPeriodToDate instanceof Timestamp ? element?.validityPeriodToDate.toDate() : element?.validityPeriodToDate;
+          if (validityPeriodToDate) {
+            return this.formatDate(validityPeriodToDate);
+          } else return '-';
+        },
+        sortable: true,
+        filterable: true,
+        width: '100px',
+      },
+      {
+        columnDef: 'validityPeriodFromDate',
+        header: 'Validity From',
+        cell: (element: any) => {
+          const validityPeriodFromDate: any = element?.validityPeriodFromDate instanceof Timestamp ? element?.validityPeriodFromDate.toDate() : element?.validityPeriodFromDate;
+          if (validityPeriodFromDate) {
+            return this.formatDate(validityPeriodFromDate);
+          } else return '-';
+        },
+        sortable: true,
+        filterable: true,
+        width: '100px',
+      },
+      {
+        columnDef: 'receiptDate',
+        header: 'Receipt Date',
+        cell: (element: any) => {
+          const receiptDate: any = element?.receiptDate instanceof Timestamp ? element?.receiptDate.toDate() : element?.receiptDate;
+          if (receiptDate) {
+            return this.formatDate(receiptDate);
+          } else return '-';
+        },
+        sortable: true,
+        filterable: true,
+        width: '100px',
+      },
+      {
+        columnDef: 'receiptNumber',
+        header: 'Receipt Number',
+        cell: (element: any) => `${element.receiptNumber}`,
+        sortable: true,
+        filterable: true,
+        width: '100px',
+      },
+      {
+        columnDef: 'renewalCost',
+        header: 'Renewal Cost',
+        cell: (element: any) => `${element.renewalCost}`,
+        sortable: true,
+        filterable: true,
+        width: '100px',
+      },
+      {
+        columnDef: 'otherCharges',
+        header: 'Other Charges',
+        cell: (element: any) => `${element.otherCharges}`,
+        sortable: true,
+        filterable: true,
+        width: '100px',
+      },
+      {
+        columnDef: 'remarks',
+        header: 'Remarks',
+        cell: (element: any) => `${element.remarks}`,
+        sortable: true,
+        filterable: true,
+        width: '100px',
+      }
+    ];
+
+    this.documentTypeData = await firstValueFrom(this.documentMasterService.getAllDocumentTypes());
+
+    this.vehicleMake = await firstValueFrom(this.vehicleService.vehicleMakes())
+    this.vehicleModel = await firstValueFrom(this.vehicleService.vehicleModels())
     this.scrollStrategy = this.scrollStrategyOptions.noop();
+
+    this.documentMasterData = await firstValueFrom(this.documentService.getAllDocumentMaster())
 
     // this.backendService.getAllVehicleMasterOfLoggedInUser().subscribe((data) => {
     //   console.log("this.userVehicles", data);
     //   this.userVehicles = data
     // })
 
-    this.documentService
-      .getVehicles()
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: res => {
+    let res = await firstValueFrom(this.documentService.getVehicles().pipe(takeUntil(this.destroy$)))
+    res.forEach((item: any) => {
+      const makeData = this.vehicleMake.find((make: any) => make.id === item.makeListId);
+      item['make'] = makeData ? makeData.value : null;
 
-          res.forEach((item: any) => {
-            const makeData = this.vehicleMake.find((make: any) => make.id === item.makeListId);
-            item['make'] = makeData ? makeData.value : null;
-
-            const modelData = this.vehicleModel.find((model: any) => model.id === item.modelListId);
-            item['model'] = modelData ? modelData.value : null;
-          });
-
-          this.allVehicles = res;
-          console.log("this.allVehicles123", res);
-
-          this.findVehicle(null);
-          this.findType(null);
-          this.documentService.getAllDocumentSchedules().subscribe(DocumentScheduleInfo => {
-            console.log("DocumentScheduleInfo", DocumentScheduleInfo);
-            this.allDocumentScheduleData = DocumentScheduleInfo;
-            // this.documentService.getAllDocumentRenewals().subscribe(DocumentRenewalInfo => {
-            //   this.allDocumentRenewalData = DocumentRenewalInfo;
-            //   console.log("allDocumentRenewalData", this.allDocumentRenewalData);
-            this.processData();
-            // });
-          });
-        },
-      });
-
-    this.documentService.getAllDocumentRenewals().subscribe(DocumentRenewalInfo => {
-      this.DocumentRenewalData = DocumentRenewalInfo;
-      console.log("DocumentRenewalData", this.DocumentRenewalData);
-
-      this.documentMasterService.getAllDocumentTypes().subscribe((data) => {
-        this.documentTypes = data
-        this.tempDocumentTypes = data
-        console.log("documentTypes", data);
-        // this.storeValueToIdInDocument('type', data, this.DocumentRenewalData, 'documentRenewal')
-      })
-
-      // this.allDocumentRenewalData = DocumentRenewalInfo;
-      if (this.DocumentRenewalData) {
-        this.processDataRenewal()
-      }
+      const modelData = this.vehicleModel.find((model: any) => model.id === item.modelListId);
+      item['model'] = modelData ? modelData.value : null;
     });
 
-    this.documentService.getAllDocumentMaster().subscribe(data => {
-      console.log("documentMaster$", data);
-      this.documentMasterData = data;
-    })
+    this.allVehicles = res;
+    console.log("this.allVehicles123", res);
+
+    await this.findVehicle(null);
+    await this.findType(null);
+    this.allDocumentScheduleData = await firstValueFrom(this.documentService.getAllDocumentSchedules())
+    console.log("this.allDocumentScheduleData", this.allDocumentScheduleData);
+    await this.processData();
+
+    let DocumentRenewalInfo = await firstValueFrom(this.documentService.getAllDocumentRenewals());
+    this.DocumentRenewalData = [...DocumentRenewalInfo];
+    // 'vehicleId','docMasterId','type',
+    DocumentRenewalInfo.forEach((item: any) => {
+      const docData = this.documentMasterData.find((doc: any) => doc.id === item.docMasterId);
+      item['docName'] = docData ? docData?.['title'] : null;
+
+      const vehicleData = this.allVehicles.find((vehicle: any) => vehicle.id === item.vehicleId);
+      item['vehicleName'] = vehicleData ? vehicleData?.numberPlate : null;
+
+      const docTypeData = this.documentTypeData.find((docType: any) => docType.id === item.type);
+      item['docType'] = docTypeData ? docTypeData?.value : null;
+    });
+
+    console.log("DocumentRenewalData", this.DocumentRenewalData);
+    this.dataSource.data = DocumentRenewalInfo;
+    this.originalData = DocumentRenewalInfo;
+    this.documentTypes = await firstValueFrom(this.documentMasterService.getAllDocumentTypes())
+    this.tempDocumentTypes = [...this.documentTypes]
+    console.log("documentTypes", this.documentTypes);
+
+    // this.allDocumentRenewalData = DocumentRenewalInfo;
+    if (this.DocumentRenewalData) {
+      this.processDataRenewal()
+    }
+
+    // this.documentService
+    //   .getVehicles()
+    //   .pipe(takeUntil(this.destroy$))
+    //   .subscribe({
+    //     next: res => {
+
+    //       res.forEach((item: any) => {
+    //         const makeData = this.vehicleMake.find((make: any) => make.id === item.makeListId);
+    //         item['make'] = makeData ? makeData.value : null;
+
+    //         const modelData = this.vehicleModel.find((model: any) => model.id === item.modelListId);
+    //         item['model'] = modelData ? modelData.value : null;
+    //       });
+
+    //       this.allVehicles = res;
+    //       console.log("this.allVehicles123", res);
+
+    //       this.findVehicle(null);
+    //       this.findType(null);
+    //       this.documentService.getAllDocumentSchedules().subscribe(DocumentScheduleInfo => {
+    //         console.log("DocumentScheduleInfo", DocumentScheduleInfo);
+    //         this.allDocumentScheduleData = DocumentScheduleInfo;
+    //         // this.documentService.getAllDocumentRenewals().subscribe(DocumentRenewalInfo => {
+    //         //   this.allDocumentRenewalData = DocumentRenewalInfo;
+    //         //   console.log("allDocumentRenewalData", this.allDocumentRenewalData);
+    //         this.processData();
+    //         // });
+    //       });
+    //     },
+    //   });
+
+    // this.documentService.getAllDocumentRenewals().subscribe(DocumentRenewalInfo => {
+    //   this.DocumentRenewalData = [...DocumentRenewalInfo];
+    //   console.log("DocumentRenewalData", this.DocumentRenewalData);
+    //   this.dataSource.data = DocumentRenewalInfo;
+    //   this.originalData = DocumentRenewalInfo;
+    //   this.documentMasterService.getAllDocumentTypes().subscribe((data) => {
+    //     this.documentTypes = data
+    //     this.tempDocumentTypes = data
+    //     console.log("documentTypes", data);
+    //     // this.storeValueToIdInDocument('type', data, this.DocumentRenewalData, 'documentRenewal')
+    //   })
+
+    //   // this.allDocumentRenewalData = DocumentRenewalInfo;
+    //   if (this.DocumentRenewalData) {
+    //     this.processDataRenewal()
+    //   }
+    // });
+  }
+  columnConfigs: ColumnConfig[] = [];
+
+  displayedColumns: string[] = [];
+  defaultColumns: string[] = [
+    'vehicleId',
+    'docMasterId',
+    'type',
+    'receiptNumber',
+    'receiptDate',
+    'renewalCost',
+    'action',
+  ];
+
+  restoreDefaultColumns() {
+    this.displayedColumns = this.defaultColumns.slice();
   }
 
+  formatDate(date: Date) {
+    const d = new Date(date);
+    let month = '' + (d.getMonth() + 1);
+    let day = '' + d.getDate();
+    const year = d.getFullYear();
+    if (month.length < 2) month = '0' + month;
+    if (day.length < 2) day = '0' + day;
+    return [day, month, year].join('/');
+  }
 
-  ngOnInit(): void {
-    // Nothing here
+  selectColumn($event: MouseEvent, col: string) {
+    // prevent menu from closing
+    $event.stopPropagation();
+    $event.preventDefault();
+    // toggle selected state on clicked column
+    const index = this.displayedColumns.indexOf(col);
+    if (index > -1) {
+      // only splice array when item is found
+      this.displayedColumns.splice(index, 1); // 2nd parameter means remove one item only
+    } else {
+      this.displayedColumns.splice(this.displayedColumns.length - 1, 0, col);
+    }
+  }
+
+  toggleColumnFiltering() {
+    this.resetFilters();
+    this.columnFilteringEnabled = !this.columnFilteringEnabled;
+  }
+
+  resetFilters() {
+    this.filters = {};
+    this.applyFilters();
+    const inputElements = document.getElementsByClassName(
+      'filter-input'
+    ) as HTMLCollectionOf<HTMLInputElement>;
+    for (let i = 0; i < inputElements.length; i++) {
+      inputElements[i].value = '';
+    }
+  }
+
+  applyFilters() {
+    const activeFilters = Object.entries(this.filters).reduce(
+      (acc, [column, values]) => {
+        if (values.length > 0) {
+          acc.push({ column, values });
+        }
+        return acc;
+      },
+      [] as { column: string; values: string[] }[]
+    );
+
+    this.activeFilters = activeFilters;
+
+    if (activeFilters.length === 0) {
+      this.dataSource.filter = '';
+      this.dataSource.data = this.originalData;
+      this.applySearch();
+      return;
+    }
+
+    this.dataSource.filterPredicate = (data: any, filter: string) => {
+      const filters = JSON.parse(filter) as {
+        column: string;
+        values: string[];
+      }[];
+
+      for (const filterItem of filters) {
+        const { column, values } = filterItem;
+        let found = false;
+        for (const value of values) {
+          if (data[column].toLowerCase().includes(value.toLowerCase())) {
+            found = true;
+            break;
+          }
+        }
+        if (!found) {
+          return false;
+        }
+      }
+      return true;
+    };
+
+    this.dataSource.filter = JSON.stringify(activeFilters);
+    const searchValue = this.searchValue.trim().toLowerCase();
+
+    if (!searchValue || searchValue === '') {
+      this.applySearch();
+    }
+  }
+
+  applySearch() {
+    const searchValue = this.searchValue.trim().toLowerCase();
+    if (searchValue !== '') {
+      const filteredData =
+        this.columnFilteringEnabled && this.activeFilters.length > 0
+          ? this.dataSource.filteredData
+          : this.originalData;
+
+      const filteredAndSearchedData = filteredData.filter(data =>
+        Object.values(data).some((value: any) => {
+          if (value) {
+            return value.toString().toLowerCase().includes(searchValue);
+          }
+        })
+      );
+      this.dataSource.data = filteredAndSearchedData;
+    } else {
+      this.dataSource.data = this.originalData;
+    }
   }
 
   async getAccessRoles() {
@@ -179,12 +462,135 @@ export class DocumentComponent {
         return { ...acc, ...newObj };
       }, {});
 
-      // console.log("flattenedArray",flattenedArray);
+      console.log("flattenedArray", flattenedArray);
 
 
       this.accessRoles = flattenedArray;
     } catch (error) {
       console.log('Error while fetching data:', error);
+    }
+  }
+
+  exportAsExcel() {
+    const ws: XLSX.WorkSheet = XLSX.utils.table_to_sheet(
+      this.table.nativeElement
+    ); //converts a DOM TABLE element to a worksheet
+    const wb: XLSX.WorkBook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+
+    /* save to file */
+    XLSX.writeFile(wb, 'ReportIssueEntry.xlsx');
+  }
+
+  exportAsPDF() {
+    const ws: XLSX.WorkSheet = XLSX.utils.table_to_sheet(
+      this.table.nativeElement
+    ); //converts a DOM TABLE element to a worksheet
+    const wb: XLSX.WorkBook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+
+    /* save to file */
+    const json = XLSX.utils.sheet_to_json(ws);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const docDefinition: any = {
+      pageSize: 'A4',
+      content: [
+        { text: 'Report Issue Entry', style: 'header' },
+        this._table(json, Object.getOwnPropertyNames(json[0])),
+      ],
+    };
+    pdfMake.createPdf(docDefinition).download('Report Issue Entry' + '.pdf');
+  }
+
+  _buildTableBody(data: any[], cols: any[]) {
+    const body = [];
+    body.push(cols);
+    data.forEach(function (row: { [x: string]: { toString: () => any } }) {
+      // reg obj doesn't have forEach
+      const dataRow: any[] = [];
+      cols.forEach(function (column: string | number) {
+        dataRow.push(row[column].toString());
+      });
+      body.push(dataRow);
+    });
+    return body;
+  }
+
+  _table(data: any, cols: any) {
+    return {
+      table: {
+        headerRows: 1,
+        body: this._buildTableBody(data, cols),
+      },
+    };
+  }
+
+  openActivityLog(
+    enterAnimationDuration: string,
+    exitAnimationDuration: string,
+    Page: string
+  ): void {
+    const dialogConfig = new MatDialogConfig();
+    dialogConfig.width = '80vw';
+    dialogConfig.maxWidth = '90vw';
+    dialogConfig.height = '90vh';
+    dialogConfig.maxHeight = '90vh';
+    dialogConfig.enterAnimationDuration = enterAnimationDuration;
+    dialogConfig.exitAnimationDuration = exitAnimationDuration;
+    dialogConfig.disableClose = true;
+    dialogConfig.data = {
+      action: 'ListPage',
+      Page: Page,
+    };
+    const dialogRef = this.dialog.open(
+      ActivityLogDetailComponent,
+      dialogConfig
+    );
+    dialogRef.afterClosed().subscribe(result => {
+      console.log(`ActivitylogDetail Dialog result: ${result}`);
+    });
+  }
+
+  drop(event: CdkDragDrop<string[]>) {
+    moveItemInArray(
+      this.displayedColumns,
+      event.previousIndex,
+      event.currentIndex
+    );
+  }
+
+  removeFilter(column: string, value: string) {
+    if (this.filters[column]) {
+      const index = this.filters[column].indexOf(value);
+      if (index !== -1) {
+        this.filters[column].splice(index, 1);
+        if (this.filters[column].length === 0) {
+          delete this.filters[column];
+        }
+      }
+    }
+    this.applyFilters();
+  }
+
+  applyFilterOnEnter(event: KeyboardEvent, column: string) {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      const value = (event.target as HTMLInputElement).value;
+      if (value) {
+        if (!this.filters[column]) {
+          this.filters[column] = [];
+        }
+        this.filters[column].push(value);
+      }
+
+      this.applyFilters();
+      // Clear the filter input value
+      const inputElement = document.getElementById(
+        `filterInput_${column}`
+      ) as HTMLInputElement;
+      if (inputElement) {
+        inputElement.value = '';
+      }
     }
   }
 
