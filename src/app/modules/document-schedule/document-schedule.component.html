@@ -145,13 +145,13 @@
            <ng-container *ngIf="column.columnDef !== 'status' && column.columnDef !== 'docStatus'">
               {{ column.cell(element) }}
             </ng-container>
-            <ng-container *ngIf="column.columnDef == 'status'">
+            <!-- <ng-container *ngIf="column.columnDef == 'status'">
               <div class="example-badges">
                 <span class="badge" [ngClass]="getBgColor(column.cell(element))">
                   {{ column.cell(element) }}
                 </span>
               </div>
-            </ng-container>
+            </ng-container> -->
             <ng-container *ngIf="column.columnDef == 'docStatus'">
               <div class="example-badges">
                 <span class="badge">

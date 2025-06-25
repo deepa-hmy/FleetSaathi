@@ -109,7 +109,7 @@ export class DocumentScheduleEntryFormComponent implements OnInit, OnDestroy {
         disabled: true
       }),
       docMasterId: [null, Validators.required],
-      status: ["Active"],
+      // status: ["Active"],
       docStatus: [null],
       renewalFrequency: [30],
       renewalPeriod: [1],

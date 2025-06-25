@@ -63,7 +63,7 @@ export class DocumentScheduleComponent
     // 'title',
     'documentTitle',
     'typeValue',
-    'status',
+    // 'status',
     'docStatus',
     'renewalFrequency',
     'renewalPeriod',
@@ -80,7 +80,7 @@ export class DocumentScheduleComponent
     'lastRenewed',
     'nextRenewal',
     'docStatus',
-    'status',
+    // 'status',
     'action',
   ];
   displayedColumns: string[] = [];
@@ -100,14 +100,14 @@ export class DocumentScheduleComponent
     //   filterable: true,
     //   width: '100px',
     // },
-    {
-      columnDef: 'status',
-      header: 'Status',
-      cell: (element: DocumentSchedule) => `${element.status}`,
-      sortable: true,
-      filterable: true,
-      width: '100px',
-    },
+    // {
+    //   columnDef: 'status',
+    //   header: 'Status',
+    //   cell: (element: DocumentSchedule) => `${element.status}`,
+    //   sortable: true,
+    //   filterable: true,
+    //   width: '100px',
+    // },
     {
       columnDef: 'documentTitle',
       header: 'Document Name',
