@@ -19,6 +19,7 @@ export class DocumentService {
 
   documentMaster$: Observable<DocumentData[]>;
   documentRenewals$: Observable<DocumentData[]>;
+  documentSchedules$: Observable<DocumentData[]>;
 
   constructor(
     private backendService: BackendService,
@@ -88,15 +89,15 @@ export class DocumentService {
       const query = [where('nextRenewal.seconds', '>=', Math.floor(todayTimestamp / 1000)),
       where('nextRenewal.seconds', '<=', Math.floor(next90DaysTimestamp / 1000))]
 
-      return this.backendService.getCollection<DocumentSchedule>('documentSchedule', query);
+      return this.documentSchedules$ = this.backendService.getCollection<DocumentSchedule>('documentSchedule', query);
     }
 
-    return this.backendService.getCollection<DocumentSchedule>('documentSchedule');
+    return this.documentSchedules$ = this.backendService.getCollection<DocumentSchedule>('documentSchedule');
   }
 
   getAllDocumentRenewals() {
     let query = [orderBy('receiptDate', 'desc'), where("isSampleMode", "in", [this.backendService.isSampleMode.value.isSampleMode, 'both'])];
-    return this.backendService.getCollection('documentRenewal', query);
+    return this.documentRenewals$ = this.backendService.getCollection('documentRenewal', query);
   }
 
   getAllFileUpload() {

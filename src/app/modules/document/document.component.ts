@@ -235,35 +235,52 @@ export class DocumentComponent {
 
     await this.findVehicle(null);
     await this.findType(null);
-    this.allDocumentScheduleData = await firstValueFrom(this.documentService.getAllDocumentSchedules())
-    console.log("this.allDocumentScheduleData", this.allDocumentScheduleData);
-    await this.processData();
+    // await this.getTableData(); 
+    await firstValueFrom(this.documentService.getAllDocumentSchedules())
+    await this.documentService.documentSchedules$.subscribe(async(data:any) => {
+      this.allDocumentScheduleData = data
+      await this.processData();
+      console.log("this.allDocumentScheduleData", this.allDocumentScheduleData);
+    })
 
-    let DocumentRenewalInfo = await firstValueFrom(this.documentService.getAllDocumentRenewals());
-    this.DocumentRenewalData = [...DocumentRenewalInfo];
-    // 'vehicleId','docMasterId','type',
-    DocumentRenewalInfo.forEach((item: any) => {
-      const docData = this.documentMasterData.find((doc: any) => doc.id === item.docMasterId);
-      item['docName'] = docData ? docData?.['title'] : null;
+    await firstValueFrom(this.documentService.getAllDocumentRenewals());
+    await this.documentService.documentRenewals$.subscribe((DocumentRenewalInfo) => {
 
-      const vehicleData = this.allVehicles.find((vehicle: any) => vehicle.id === item.vehicleId);
-      item['vehicleName'] = vehicleData ? vehicleData?.numberPlate : null;
+      // this.DocumentRenewalData = [...DocumentRenewalInfo];
+      this.DocumentRenewalData = DocumentRenewalInfo;
 
-      const docTypeData = this.documentTypeData.find((docType: any) => docType.id === item.type);
-      item['docType'] = docTypeData ? docTypeData?.value : null;
-    });
+      DocumentRenewalInfo.forEach((item: any) => {
+        const docData = this.documentMasterData.find((doc: any) => doc.id === item.docMasterId);
+        item['docName'] = docData ? docData?.['title'] : null;
 
-    console.log("DocumentRenewalData", this.DocumentRenewalData);
-    this.dataSource.data = DocumentRenewalInfo;
-    this.originalData = DocumentRenewalInfo;
+        const vehicleData = this.allVehicles.find((vehicle: any) => vehicle.id === item.vehicleId);
+        item['vehicleName'] = vehicleData ? vehicleData?.numberPlate : null;
+
+        const docTypeData = this.documentTypeData.find((docType: any) => docType.id === item.type);
+        item['docType'] = docTypeData ? docTypeData?.value : null;
+
+        item['receiptDate'] = item?.receiptDate instanceof Timestamp ? item?.receiptDate.toDate() : item?.receiptDate;
+
+      })
+
+      let sortedData = DocumentRenewalInfo.sort((a: any, b: any) => b.receiptDate - a.receiptDate);
+
+      console.log("DocumentRenewalData", this.DocumentRenewalData);
+      console.log("DocumentRenewalInfo", sortedData);
+      this.dataSource.data = sortedData;
+      this.originalData = sortedData;
+
+      // this.allDocumentRenewalData = DocumentRenewalInfo;
+      if (this.DocumentRenewalData) {
+        this.processDataRenewal()
+      }
+    })
+
     this.documentTypes = await firstValueFrom(this.documentMasterService.getAllDocumentTypes())
     this.tempDocumentTypes = [...this.documentTypes]
     console.log("documentTypes", this.documentTypes);
 
-    // this.allDocumentRenewalData = DocumentRenewalInfo;
-    if (this.DocumentRenewalData) {
-      this.processDataRenewal()
-    }
+
 
     // this.documentService
     //   .getVehicles()
@@ -314,6 +331,12 @@ export class DocumentComponent {
     //   }
     // });
   }
+
+
+  async getTableData() {
+
+  }
+
   columnConfigs: ColumnConfig[] = [];
 
   displayedColumns: string[] = [];
@@ -619,7 +642,7 @@ export class DocumentComponent {
       action: action,
       vehicleId: document?.vehicleId,
       docMasterId: document?.docMasterId,
-      documentData: document?.documentData,
+      documentData: document?.documentData ?? document,
       hasAuthortiyToUpdate: hasAuthortiyToUpdate,
       type: type,
       documents: this.documentMasterData,
@@ -1407,7 +1430,7 @@ export class DocumentComponent {
             vehicleImg: vehicleInfo.vehicleImg,
             numberPlate: vehicleInfo.numberPlate,
             dueDate: scheduleData[0]?.nextRenewal?.toDate(),
-            receiptDate: renewalData?.receiptDate?.toDate(),
+            receiptDate: renewalData?.receiptDate instanceof Timestamp ? renewalData.receiptDate.toDate() : renewalData?.receiptDate,
             cost: renewalData.otherCharges != null ? renewalData.renewalCost + renewalData.otherCharges : renewalData.renewalCost,
             docMasterId: renewalData.docMasterId,
             vehicleId: renewalData.vehicleId,
@@ -1532,15 +1555,19 @@ export class DocumentComponent {
   }
 
 
-  chekFirstDocumentOfVehicle(vehicleId: string, receiptDate: any): boolean {
+  chekFirstDocumentOfVehicle(vehicleId: string, receiptDate: any, type: any = null): boolean {
     if (!this.filterDocumentRenewalData || this.filterDocumentRenewalData.length === 0) {
+      // console.log("filterDocumentRenewalData false");
       return false;
     }
     const filterVehicleData = this.filterDocumentRenewalData
       .filter((x: any) => x.vehicleId === vehicleId)
       .sort((a: any, b: any) => new Date(b.receiptDate).getTime() - new Date(a.receiptDate).getTime());
 
-    return filterVehicleData.length > 0 && new Date(filterVehicleData[0].receiptDate).getTime() === new Date(receiptDate).getTime();
+    // console.log("filterVehicleData",type,vehicleId,receiptDate,filterVehicleData)
+    const result = filterVehicleData.length > 0 && new Date(filterVehicleData[0].receiptDate).getTime() === new Date(receiptDate).getTime();
+    // console.log("filterDocumentRenewalData result",result);
+    return result
   }
 
 

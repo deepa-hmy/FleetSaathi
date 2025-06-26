@@ -4,7 +4,7 @@ import { MAT_DIALOG_DATA, MatDialog, MatDialogConfig, MatDialogRef } from '@angu
 import * as moment from 'moment';
 import { firstValueFrom, forkJoin, Subject, take, takeUntil } from 'rxjs';
 import { MatInput } from '@angular/material/input';
-import { DocumentData } from '@angular/fire/firestore';
+import { DocumentData, Timestamp } from '@angular/fire/firestore';
 import {
   MAT_DATE_LOCALE,
   MAT_DATE_FORMATS,
@@ -421,9 +421,9 @@ export class DocumentRenewalFormComponent implements OnInit, OnDestroy {
         title: this.documentData.title ?? null,
         type: type?.value ?? null,
         receiptNumber: this.documentData.receiptNumber ?? null,
-        receiptDate: this.documentData.receiptDate.toDate() ?? new Date(),
-        validityPeriodFromDate: this.documentData.validityPeriodFromDate.toDate() ?? new Date(),
-        validityPeriodToDate: this.documentData.validityPeriodToDate.toDate() ?? null,
+        receiptDate: this.documentData?.receiptDate instanceof Timestamp ? this.documentData?.receiptDate.toDate() : this.documentData?.receiptDate,
+        validityPeriodFromDate: this.documentData?.validityPeriodFromDate instanceof Timestamp ? this.documentData?.validityPeriodFromDate.toDate() : this.documentData?.validityPeriodFromDate,
+        validityPeriodToDate: this.documentData?.validityPeriodToDate instanceof Timestamp ? this.documentData?.validityPeriodToDate.toDate() : this.documentData?.validityPeriodToDate ,
         renewalCost: this.documentData.renewalCost ?? null,
         otherCharges: this.documentData.otherCharges ?? null,
         document: this.documentData.document ?? null,
@@ -459,9 +459,9 @@ export class DocumentRenewalFormComponent implements OnInit, OnDestroy {
         title: this.documentData.title ?? null,
         type: type?.value ?? null,
         receiptNumber: this.documentData.receiptNumber ?? null,
-        receiptDate: this.documentData.receiptDate.toDate() ?? new Date(),
-        validityPeriodFromDate: this.documentData.validityPeriodFromDate.toDate() ?? new Date(),
-        validityPeriodToDate: this.documentData.validityPeriodToDate.toDate() ?? null,
+        receiptDate: this.documentData?.receiptDate instanceof Timestamp ? this.documentData.receiptDate.toDate() : this.documentData?.receiptDate,
+         validityPeriodFromDate: this.documentData?.validityPeriodFromDate instanceof Timestamp ? this.documentData?.validityPeriodFromDate.toDate() : this.documentData?.validityPeriodFromDate,
+        validityPeriodToDate: this.documentData?.validityPeriodToDate instanceof Timestamp ? this.documentData?.validityPeriodToDate.toDate() : this.documentData?.validityPeriodToDate ,
         renewalCost: this.documentData.renewalCost ?? null,
         otherCharges: this.documentData.otherCharges ?? null,
         document: this.documentData.document ?? null,
@@ -1238,8 +1238,6 @@ export class DocumentRenewalFormComponent implements OnInit, OnDestroy {
 
         this.documentData.lastRenewed = formData.validityPeriodFromDate;
         this.documentData.nextRenewal = formData.validityPeriodToDate;
-
-
 
         await this.convertMomentToDate(this.documentData)
 

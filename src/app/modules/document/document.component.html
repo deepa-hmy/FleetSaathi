@@ -425,7 +425,8 @@
                         <form class="search-box position-relative me-15 d-block 
           employ-master-serch-box employe-flex-fill">
                             <input matInput type="text" class="input-search d-block" placeholder="Search here.."
-                                name="searchValue" [(ngModel)]="searchValue" (ngModelChange)="processData();processDataRenewal()"/>
+                                name="searchValue" [(ngModel)]="searchValue"
+                                (ngModelChange)="processData();processDataRenewal()" />
                             <button type="submit"><i class="ri-search-line"></i></button>
                         </form>
                         <div class="header-btn-gap">
@@ -557,22 +558,29 @@
                                 &nbsp;
                             </th>
                             <td mat-cell *matCellDef="let element; let i = index">
+                                
                                 <button [disabled]="!accessRoles?.all && !accessRoles?.canView" matTooltip="View"
                                     type="button" class="bg-transparent border-none position-relative"
                                     (click)="openCreateUpdateFormDialog('200ms', '100ms', 'view', element)">
                                     <i class="ri-eye-line"></i>
                                 </button>
-                                <button [disabled]="!accessRoles?.all && !accessRoles?.canEdit" matTooltip="Edit"
-                                    type="button" class="bg-transparent border-none position-relative"
-                                    (click)="openCreateUpdateFormDialog('200ms', '100ms', 'edit', element, i === 0, 'editDocument')">
-                                    <i class="ri-edit-line"></i>
-                                </button>
-                                <button [disabled]="!accessRoles?.all && !accessRoles?.canDelete"
-                                    matTooltip="Remove" type="button"
-                                    class="bg-transparent border-none position-relative"
-                                    (click)="deleteRecord(element)">
-                                    <i class="ri-delete-bin-line"></i>
-                                </button>
+
+                                <ng-container *ngIf="chekFirstDocumentOfVehicle(element.vehicleId,element.receiptDate,'table')">
+                                    <!-- <ng-container *ngIf="i === 0"> -->
+                                    <button matTooltip="Edit" type="button"
+                                        class="bg-transparent text-dark border-none position-relative p-1"
+                                        (click)="openCreateUpdateFormDialog('200ms', '100ms', 'edit', element, i === 0, 'editDocument')">
+                                        <i class="ri-edit-line"></i>
+                                    </button>
+                                </ng-container>
+                                <ng-container *ngIf="chekFirstDocumentOfVehicle(element.vehicleId,element.receiptDate)">
+                                    <!-- <ng-container *ngIf="i === 0"> -->
+                                    <button matTooltip="Remove" type="button"
+                                        class="bg-transparent text-dark border-none position-relative p-1"
+                                        (click)="deleteRecord(element)">
+                                        <i class="ri-delete-bin-line"></i>
+                                    </button>
+                                </ng-container>
                             </td>
                         </ng-container>
                         <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
