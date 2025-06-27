@@ -33,6 +33,8 @@ import { Timestamp } from '@angular/fire/firestore';
 import { BulkImportService } from 'src/app/shared/components/bulk-import/bulk-import.service';
 import { TyreSizeService } from '../tyre/tyre-size/tyre-size.service';
 import { TyreEntryService } from '../tyre/tyre-entry/tyre-entry.service';
+import { DocumentService } from '../document/document.service';
+import { DocumentMasterService } from '../document-master/document-master.service';
 
 @Component({
   selector: 'app-import-export',
@@ -51,6 +53,7 @@ export class ImportExportComponent {
   { title: "Tyre", page: "tyreEntry", template: "Tyre" },
   { title: "Employee", page: "employeeMaster", template: "EmployeeMaster" },
   { title: "Driver", page: "driverMaster", template: "EmployeeMasterDriver" },
+  { title: "Document Schedule", page: "documentSchedule", template: "DocumentSchedule" },
   { title: "Vendor", page: "vendorMaster", template: "VendorMaster" }]
 
   defaultColumns: string[] = [
@@ -94,6 +97,7 @@ export class ImportExportComponent {
   vehicleTypeMasterData: any;
   vehicleCategorieData: any;
   vendorMasterData: any
+  documentSchedule: any = [];
   tyreSize: TyreSize[] = []
   // tyreEntry:TyreEntry[]=[]
   driverData: EmployeeMaster[] = []
@@ -113,6 +117,8 @@ export class ImportExportComponent {
     public vtmService: VehicleTypeMasterService,
     private locationMasterService: LocationMasterService,
     public tyreService: TyreSizeService,
+    private documentService: DocumentService,
+    private documentMasterService: DocumentMasterService,
     private backendService: BackendService,
     private tyreEntryService: TyreEntryService,
     private bulkimportService: BulkImportService,
@@ -134,15 +140,17 @@ export class ImportExportComponent {
       fuelTypes: this.vtmService.fuelTypes$.pipe(take(1)),
       tyreBrands: firstValueFrom(this.tyreEntryService.getTyreBrands()),
       tyreModals: firstValueFrom(this.tyreEntryService.getModelsFromTyreEntry()),
-
+      documentMaster: firstValueFrom(this.documentService.getAllDocumentMaster()),
+      documentType: firstValueFrom(this.documentMasterService.getAllDocumentTypes()),
       vehicleMakes: firstValueFrom(this.vehicleService.vehicleMakes()),
       vehicleModels: firstValueFrom(this.vehicleService.vehicleModels()),
       vehicleTypeMaster: firstValueFrom(this.vtmService.getAllVehicleTypeMaster()),
-      classOption: firstValueFrom(this.employeeMasterService.vehicleClassForImport$),
+      classOption: firstValueFrom(this.employeeMasterService?.getVehicleClassForImport()),
       issueAuth: firstValueFrom(this.employeeMasterService.employeeIssueAuthority$),
       locations: firstValueFrom(this.locationMasterService.getAllLocationMaster()),
       depts: firstValueFrom(this.employeeMasterService.employeeDepartment$),
       vehicleMaster: firstValueFrom(this.backendService.getAllVehicleMasterOfLoggedInUser()),
+      documentSchedule: firstValueFrom(this.documentService.getAllDocumentSchedules()),
       desigs: firstValueFrom(this.employeeMasterService.employeeDesignation$)
     }).subscribe(
       (results) => {
@@ -151,6 +159,26 @@ export class ImportExportComponent {
         this.vehicleModel = results.vehicleModels;
         this.locations = results.locations
         this.vehicleTypeMasterData = results.vehicleTypeMaster;
+        this.documentSchedule = results.documentSchedule;
+
+        const timePeriod = [
+          { value: 1, viewValue: 'Days' },
+          { value: 30, viewValue: 'Months' },
+          { value: 365, viewValue: 'Years' },
+        ];
+        this.documentSchedule.forEach((item: any) => {
+          const docData = results.documentMaster.find((doc: any) => doc.id === item.docMasterId);
+          item['docName'] = docData ? docData?.['title'] : null;
+
+          const vehicleData = results.vehicleMaster.find((vehicle: any) => vehicle.id === item.vehicleId);
+          item['vehicleName'] = vehicleData ? vehicleData?.['numberPlate'] : null;
+
+          const docTypeData = results.documentType.find((docType: any) => docType.id === item.type);
+          item['docType'] = docTypeData ? docTypeData?.['value'] : null;
+
+          const time = timePeriod.find((data: any) => data.value === item.renewalPeriod);
+          item['renewalPeriod'] = time ? time?.['viewValue'] : null;
+        })
 
         console.log('All data initialized:', results);
         // this.getAllVehicleMasterOfLoggedIn();
@@ -1574,6 +1602,92 @@ export class ImportExportComponent {
     },
   ];
 
+  //  this.documentSchedule 
+  DocumentScheduleConfigs: ColumnConfig[] = [
+    {
+      columnDef: 'Vehicle Name',
+      header: 'Vehicle Name',
+      cell: (element: any) => `${element?.vehicleName}`,
+      sortable: true,
+      filterable: true,
+      width: '100px',
+    },
+    {
+      columnDef: 'Document Name',
+      header: 'Document Name',
+      cell: (element: any) => `${element.docName}`,
+      sortable: true,
+      filterable: true,
+      width: '100px',
+    },
+    {
+      columnDef: 'Document Type',
+      header: 'Document Type',
+      cell: (element: any) => `${element?.docType}`,
+      sortable: true,
+      filterable: true,
+      width: '100px',
+    },
+    {
+      columnDef: 'Last renewed Date',
+      header: 'Last renewed Date',
+      cell: (element: any) => {
+        const lastRenewed: any = element?.lastRenewed instanceof Timestamp ? element?.lastRenewed.toDate() : element?.lastRenewed;
+        if (lastRenewed) {
+          return this.formatDate(lastRenewed);
+        } else return '-';
+      },
+      sortable: true,
+      filterable: true,
+      width: '100px',
+    },
+    {
+      columnDef: 'Next Renewal Date',
+      header: 'Next Renewal Date',
+      cell: (element: any) => {
+        const nextRenewal: any = element?.nextRenewal instanceof Timestamp ? element?.nextRenewal.toDate() : element?.nextRenewal;
+        if (nextRenewal) {
+          return this.formatDate(nextRenewal);
+        } else return '-';
+      },
+      sortable: true,
+      filterable: true,
+      width: '100px',
+    },
+    {
+      columnDef: 'Renewal Cost',
+      header: 'Renewal Cost',
+      cell: (element: any) => `${element.renewalCost}`,
+      sortable: true,
+      filterable: true,
+      width: '100px',
+    },
+    {
+      columnDef: 'Renewal Frequency',
+      header: 'Renewal Frequency',
+      cell: (element: any) => `${element.renewalFrequency}`,
+      sortable: true,
+      filterable: true,
+      width: '100px',
+    },
+    {
+      columnDef: 'Renewal Period',
+      header: 'Renewal Period',
+      cell: (element: any) => `${element.renewalPeriod}`,
+      sortable: true,
+      filterable: true,
+      width: '100px',
+    },
+    {
+      columnDef: 'Document Status',
+      header: 'Document Status',
+      cell: (element: any) => `${element.docStatus}`,
+      sortable: true,
+      filterable: true,
+      width: '100px',
+    }
+  ];
+
   TyreEntryColumnConfigs: ColumnConfig[] = [
     {
       columnDef: 'tyreId',
@@ -1887,6 +2001,9 @@ export class ImportExportComponent {
     }
     if (template === 'Tyre') {
       this.exportAsExcel(this.TyreEntryColumnConfigs, this.tyreEntry, template)
+    }
+    if (template === 'DocumentSchedule') {
+      this.exportAsExcel(this.DocumentScheduleConfigs, this.documentSchedule, template)
     }
   }
 

@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { collection, doc, DocumentData, documentId, DocumentReference, Firestore, getDocs, query, Timestamp, updateDoc, where } from '@angular/fire/firestore';
-import { Observable,  firstValueFrom, map } from 'rxjs';
+import { Observable, firstValueFrom, map } from 'rxjs';
 import { BackendService } from 'src/app/shared/services/backend.service';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
 import { UserRolesAssociation } from '../../interfaces/user-roles-association';
@@ -13,6 +13,8 @@ import { EmployeeMasterService } from 'src/app/modules/employee-master/employee-
 import { number } from 'echarts';
 import { TyreSizeService } from 'src/app/modules/tyre/tyre-size/tyre-size.service';
 import { TyreEntryService } from 'src/app/modules/tyre/tyre-entry/tyre-entry.service';
+import { DocumentMasterService } from 'src/app/modules/document-master/document-master.service';
+import { DocumentService } from 'src/app/modules/document/document.service';
 export interface ValidationConfig {
   fieldName?: string;
   fieldType?: any;
@@ -36,32 +38,32 @@ export interface ValidationsConfig {
 })
 
 export class BulkImportService {
-validationRules$: Observable<DocumentData[]>;
-private documents$: Observable<any[]>;
-vehicleClassForImport$: Observable<DocumentData[]>;
-cityStateListsForImport$:Observable<DocumentData[]>;
-vehicleMake:any=[];
-vehicleModel:any=[];
-vehicleTypeMaster:any[];
-vehicleCategories:any=[];
-loactionMaster:any=[];
-vehicleMasterData:any=[];
-ownershipTypes = [
-  { value: 'OWNED', viewValue: 'Owned' },
-  { value: 'ATTACHED', viewValue: 'Attached' },
-  { value: 'RENTED', viewValue: 'Rented' },
-];
-tyreLoationType=[ 
-  {value:'Vehicle',viewValue:'vehicle'},
-  {value:'Warehouse',viewValue:'Warehouse'}
-]
+  validationRules$: Observable<DocumentData[]>;
+  private documents$: Observable<any[]>;
+  vehicleClassForImport$: Observable<DocumentData[]>;
+  cityStateListsForImport$: Observable<DocumentData[]>;
+  vehicleMake: any = [];
+  vehicleModel: any = [];
+  vehicleTypeMaster: any[];
+  vehicleCategories: any = [];
+  loactionMaster: any = [];
+  vehicleMasterData: any = [];
+  ownershipTypes = [
+    { value: 'OWNED', viewValue: 'Owned' },
+    { value: 'ATTACHED', viewValue: 'Attached' },
+    { value: 'RENTED', viewValue: 'Rented' },
+  ];
+  tyreLoationType = [
+    { value: 'Vehicle', viewValue: 'vehicle' },
+    { value: 'Warehouse', viewValue: 'Warehouse' }
+  ]
 
-tyreConstruction=[ 
-  {value:'Radial',viewValue:'radial'},
-  {value:'Bias',viewValue:'bias'}
-]
+  tyreConstruction = [
+    { value: 'Radial', viewValue: 'radial' },
+    { value: 'Bias', viewValue: 'bias' }
+  ]
 
-  
+
 
   issueAuths: any = [];
   classOptions: any = [];
@@ -75,12 +77,16 @@ tyreConstruction=[
   transmissionTypes: any = [];
   axleConfigurations: any = [];
   tyreSizes: any = [];
-  emissionStandards: any = []; 
-  vendorMasterData:any=[];
-  tyreEntryData:any=[];
-  filteredLoactionMaster:any=[];
+  emissionStandards: any = [];
+  vendorMasterData: any = [];
+  tyreEntryData: any = [];
+  filteredLoactionMaster: any = [];
   tyreModals: any = []
   tyreBrands: any = [];
+
+  documentMaster: any = [];
+  documentType: any = [];
+  documentSchedule: any = [];
 
   constructor(
     private backendService: BackendService,
@@ -91,7 +97,9 @@ tyreConstruction=[
     private tyreSizeService: TyreSizeService,
     private vendorMasterService: VendorMasterService,
     private locationMasterService: LocationMasterService,
-    private tyreEntryService:TyreEntryService,
+    private tyreEntryService: TyreEntryService,
+    private documentMasterService: DocumentMasterService,
+    private documentService: DocumentService,
   ) {
 
   }
@@ -128,8 +136,10 @@ tyreConstruction=[
         tyreEntryData,
         locationMasterData,
         tyreBrands,
-        tyreModals
-       
+        tyreModals,
+        documentMaster,
+        documentType,
+        documentSchedule,
       ] =
         await Promise.all([
           firstValueFrom(this.vtmService.vehicleMakes$),
@@ -156,7 +166,10 @@ tyreConstruction=[
           firstValueFrom(this.locationMasterService.getAllLocationMaster('Active')),
           firstValueFrom(this.tyreEntryService?.getTyreBrands()),
           firstValueFrom(this.tyreEntryService?.getModelsFromTyreEntry()),
-      
+          firstValueFrom(this.documentService.getAllDocumentMaster()),
+          firstValueFrom(this.documentMasterService.getAllDocumentTypes()),
+          firstValueFrom(this.documentService.getAllDocumentSchedules()),
+
 
         ]);
       this.vehicleMake = vehicleMakes;
@@ -164,8 +177,8 @@ tyreConstruction=[
       this.bodyTypes = bodyTypes;
       this.engineTypes = engineTypes;
       this.emissionStandards = emissionStandards;
-	     this.transmissionTypes = transmissionTypes ; 
-      this.fuelTypes = fuelTypes;     
+      this.transmissionTypes = transmissionTypes;
+      this.fuelTypes = fuelTypes;
       this.axleConfigurations = axleConfigurations
       this.vehicleTypeMaster = vehicleTypeMaster;
       this.vehicleCategories = vehicleCategories;
@@ -174,17 +187,20 @@ tyreConstruction=[
       this.vendorMasterData = vendorMasterData
       this.vendorServices = vendorServices
       this.cityStateLists = cityStateLists
-	   this.driverData = driverData
+      this.driverData = driverData
       this.classOptions = classOption
       this.issueAuths = issueAuths
-      this.empData = empData ;   
+      this.empData = empData;
       this.tyreSizes = tyreSizes;
-      this.tyreEntryData=tyreEntryData;
-      this.loactionMaster = locationMasterData; 
-      this.tyreBrands = tyreBrands
-      this.tyreModals = tyreModals
-  
-          
+      this.tyreEntryData = tyreEntryData;
+      this.loactionMaster = locationMasterData;
+      this.tyreBrands = tyreBrands;
+      this.tyreModals = tyreModals;
+      this.documentMaster = documentMaster;
+      this.documentType = documentType;
+      this.documentSchedule = documentSchedule;
+
+
 
     } catch (error) {
       console.error('Error during initialization:', error);
@@ -194,19 +210,19 @@ tyreConstruction=[
 
 
   getVehicleClassForImport() {
-   return this.vehicleClassForImport$ = this.backendService.getCollection('vehicleClass');
-   
+    return this.vehicleClassForImport$ = this.backendService.getCollection('vehicleClass');
+
   }
 
   getCityStateLists() {
     return this.cityStateListsForImport$ = this.backendService
       .getCollection('cityStateLists')
-      
-    
+
+
 
 
   }
-  
+
 
 
   async saveDataAsPerPageName(pageName: any, data: any) {
@@ -214,11 +230,11 @@ tyreConstruction=[
     let allSuccess = true;
     const savePromises: Promise<boolean>[] = [];
     const modelUpdates: { collection: string, id: string, data: any }[] = [];
-  
+
     for (const row of data) {
       let importData = { ...row };
       let activityObj: any = {};
-  
+
       switch (pageName) {
         case 'vehicleMaster':
           collectionName = 'vehicleMaster';
@@ -227,21 +243,21 @@ tyreConstruction=[
           importData['vehicleImg'] = "assets/img/vehicleImage.jpg";
           importData['ownershipType'] = importData['ownershipType']?.toString().toUpperCase();
           importData['numberPlate'] = importData['numberPlate']?.replace(/\s/g, '')?.toString().toUpperCase();
-          importData['axleConfiguration'] = importData['axleConfiguration']?.toString().toLowerCase()?? null;
-          importData['financeEndDate'] = importData['financeEndDate'] ? this.convertToTimestamp(importData['financeEndDate']):null;
-          importData['financeStartDate'] = importData['financeStartDate'] ? this.convertToTimestamp(importData['financeStartDate']):null;
-          importData['installmentDate'] = importData['installmentDate'] ? this.convertToTimestamp(importData['installmentDate']):null;
-          importData['policyEndDate'] = importData['policyEndDate']?this.convertToTimestamp(importData['policyEndDate']):null;
-          importData['policyStartDate'] = importData['policyStartDate']?this.convertToTimestamp(importData['policyStartDate']):null;
-          importData['registrationDate'] = importData['registrationDate']?this.convertToTimestamp(importData['registrationDate']):null;
-          importData['registrationEndDate'] = importData['registrationEndDate']?this.convertToTimestamp(importData['registrationEndDate']):null;
-               
+          importData['axleConfiguration'] = importData['axleConfiguration']?.toString().toLowerCase() ?? null;
+          importData['financeEndDate'] = importData['financeEndDate'] ? this.convertToTimestamp(importData['financeEndDate']) : null;
+          importData['financeStartDate'] = importData['financeStartDate'] ? this.convertToTimestamp(importData['financeStartDate']) : null;
+          importData['installmentDate'] = importData['installmentDate'] ? this.convertToTimestamp(importData['installmentDate']) : null;
+          importData['policyEndDate'] = importData['policyEndDate'] ? this.convertToTimestamp(importData['policyEndDate']) : null;
+          importData['policyStartDate'] = importData['policyStartDate'] ? this.convertToTimestamp(importData['policyStartDate']) : null;
+          importData['registrationDate'] = importData['registrationDate'] ? this.convertToTimestamp(importData['registrationDate']) : null;
+          importData['registrationEndDate'] = importData['registrationEndDate'] ? this.convertToTimestamp(importData['registrationEndDate']) : null;
+
           const vehicleMasterData = this.getVehicleTypeMaster(importData['makeListId'], importData['modelListId']);
           if (vehicleMasterData) {
             importData['vehicleTypeMaster'] = vehicleMasterData.id ?? null;
             importData['vehicleTypeMasterCategory'] = this.getValueById(vehicleMasterData.categoryId, 'vehicleCategory');
           }
-  
+
           activityObj = {
             module: 'master',
             page: 'vehicleMaster',
@@ -249,11 +265,11 @@ tyreConstruction=[
             title: importData.numberPlate,
           };
           break;
-  
+
         case 'vendorMaster':
           collectionName = 'vendorMaster';
           importData['status'] = importData['status'] ?? 'Active';
-          importData['vendorName'] = importData['vendorName']?.toString().toUpperCase();        
+          importData['vendorName'] = importData['vendorName']?.toString().toUpperCase();
           activityObj = {
             module: 'master',
             page: 'vendorMaster',
@@ -261,7 +277,7 @@ tyreConstruction=[
             title: importData.vendorName,
           };
           break;
-  
+
         case 'employeeMaster':
           collectionName = 'employeeMaster';
           importData['status'] = importData['status'] ?? 'Active';
@@ -269,8 +285,8 @@ tyreConstruction=[
           importData['employeeCode'] = importData['employeeCode']?.toString().trim().toUpperCase();
           importData['differentAddress'] = importData['differentAddress'] ?? false;
           importData['type'] = 'employee';
-          importData['birthDate'] = importData['birthDate']?this.convertToTimestamp(importData['birthDate']):null;
-          importData['joinDate'] = importData['joinDate']?this.convertToTimestamp(importData['joinDate']):null;
+          importData['birthDate'] = importData['birthDate'] ? this.convertToTimestamp(importData['birthDate']) : null;
+          importData['joinDate'] = importData['joinDate'] ? this.convertToTimestamp(importData['joinDate']) : null;
           importData['profileImg'] = "../assets/img/user/anonymous.png";
           importData['city1'] = importData['city1']?.toString().toUpperCase().trim();
           importData['state1'] = importData['state1']?.toString().toUpperCase().trim();
@@ -282,7 +298,7 @@ tyreConstruction=[
             importData['correspondenceAddress'] = importData['permanentAddress'];
             importData['pincode1'] = importData['pincode2'];
           }
-  
+
           activityObj = {
             module: 'master',
             page: 'employeeMaster',
@@ -290,19 +306,38 @@ tyreConstruction=[
             title: importData.name,
           };
           break;
-  
+
+        case 'documentSchedule':
+          collectionName = 'documentSchedule';
+          importData['lastRenewed'] = importData['lastRenewed'] ? this.convertToTimestamp(importData['lastRenewed']) : null;
+          importData['nextRenewal'] = importData['nextRenewal'] ? this.convertToTimestamp(importData['nextRenewal']) : null;
+          const timePeriod = [
+            { value: 1, viewValue: 'Days' },
+            { value: 30, viewValue: 'Months' },
+            { value: 365, viewValue: 'Years' },
+          ];
+          importData['renewalPeriod'] = timePeriod.find((data: any) => data?.viewValue === importData.renewalPeriod)?.value ?? null;
+          let vehicleName = this.vehicleMasterData.find((data: any) => data.id == importData['vehicleId'])?.numberPlate ?? null;
+          activityObj = {
+            module: 'master',
+            page: 'documentSchedule',
+            action: 'create',
+            title: vehicleName,
+          };
+          break;
+
         case 'driverMaster':
           collectionName = 'employeeMaster';
           importData['status'] = importData['status'] ?? 'Active';
           importData['name'] = importData['driverName']?.toString().trim().toUpperCase();
           importData['employeeCode'] = importData['employeeCode']?.toString().toUpperCase();
           importData['differentAddress'] = importData['differentAddress'] ?? false;
-          importData['type'] = 'driver';         
-          importData['birthDate'] =importData['birthDate']? this.convertToTimestamp(importData['birthDate']):null;
-          importData['joinDate'] = importData['joinDate']?this.convertToTimestamp(importData['joinDate']):null;
-          importData['validTill'] = importData['validTill']?this.convertToTimestamp(importData['validTill']):null;
-          importData['issueDate'] = importData['issueDate']?this.convertToTimestamp(importData['issueDate']):null;
-          importData['profileImg'] = "../assets/img/user/anonymous.png";  
+          importData['type'] = 'driver';
+          importData['birthDate'] = importData['birthDate'] ? this.convertToTimestamp(importData['birthDate']) : null;
+          importData['joinDate'] = importData['joinDate'] ? this.convertToTimestamp(importData['joinDate']) : null;
+          importData['validTill'] = importData['validTill'] ? this.convertToTimestamp(importData['validTill']) : null;
+          importData['issueDate'] = importData['issueDate'] ? this.convertToTimestamp(importData['issueDate']) : null;
+          importData['profileImg'] = "../assets/img/user/anonymous.png";
           importData['city1'] = importData['city1']?.toString().toUpperCase().trim();
           importData['state1'] = importData['state1']?.toString().toUpperCase().trim();
           importData['city2'] = importData['city2']?.toString().toUpperCase().trim();
@@ -313,7 +348,7 @@ tyreConstruction=[
             importData['correspondenceAddress'] = importData['permanentAddress'];
             importData['pincode1'] = importData['pincode2'];
           }
-  
+
           activityObj = {
             module: 'master',
             page: 'employeeMaster',
@@ -321,32 +356,32 @@ tyreConstruction=[
             title: importData.name,
           };
           break;
-  
+
         case 'vehicleTypeMaster':
           collectionName = 'vehicleTypeMaster';
           importData['status'] = importData['status'] ?? 'Active';
           importData['driverAxle'] = typeof importData['driverAxle'] === 'string'
             ? importData['driverAxle'].split(',').map(item => item.trim())
             : [];
-          
-  
+
+
           if (importData['vehicleFuelType'] === null) {
             const fuelType = this.fuelTypes.find((x: any) => x.id === importData['fuelTypeId'])?.value ?? '';
             importData['vehicleFuelType'] = ['Diesel', 'Petrol'].includes(fuelType) ? 'Ltr' :
-                                            fuelType === 'CNG' ? 'Kg' :
-                                            fuelType === 'Electric' ? 'Kw' : '';
+              fuelType === 'CNG' ? 'Kg' :
+                fuelType === 'Electric' ? 'Kw' : '';
           }
-  
-        
-            modelUpdates.push({
-              collection: 'vehicleModel',
-              id: row['modelId'],
-              data: { makeId: row['makeId'] }
-            });
-        
-  
+
+
+          modelUpdates.push({
+            collection: 'vehicleModel',
+            id: row['modelId'],
+            data: { makeId: row['makeId'] }
+          });
+
+
           delete importData['modelId_Exist'];
-  
+
           activityObj = {
             module: 'master',
             page: 'vehicleTypeMaster',
@@ -354,26 +389,26 @@ tyreConstruction=[
             title: 'vehicleTypeMaster',
           };
           break;
-  
+
         case 'tyreEntry':
           collectionName = 'tyreEntry';
           importData['status'] = importData['locationType'] === 'warehouse' ? "InStock" : "Mounted";
           importData['tyreStatus'] = importData['tyreStatus'] ?? 'Active';
           importData['tyreImg'] = "assets/img/tyre/unmount.png";
-          importData['purchaseDate'] = importData['purchaseDate']?this.convertToTimestamp(importData['purchaseDate']):null;
+          importData['purchaseDate'] = importData['purchaseDate'] ? this.convertToTimestamp(importData['purchaseDate']) : null;
           importData['tyreId'] = importData['tyreId'].toString();
           delete importData['entryType'];
-  
-        //  if (row['modelId_Exist'] === false) {
-            modelUpdates.push({
-              collection: 'tyreModals',
-              id: row['modelId'],
-              data: { tyreBrandId: row['brandId'] }
-            });
-        //  }
-  
+
+          //  if (row['modelId_Exist'] === false) {
+          modelUpdates.push({
+            collection: 'tyreModals',
+            id: row['modelId'],
+            data: { tyreBrandId: row['brandId'] }
+          });
+          //  }
+
           delete importData['modelId_Exist'];
-  
+
           activityObj = {
             module: 'master',
             page: 'tyreEntry',
@@ -381,12 +416,12 @@ tyreConstruction=[
             title: importData.tyreId,
           };
           break;
-  
+
         case 'tyreSize':
           collectionName = 'tyreSize';
           importData['status'] = importData['status'] ?? 'Active';
           importData['tyreConstruction'] = importData['tyreConstruction']?.toLowerCase();
-  
+
           activityObj = {
             module: 'master',
             page: 'tyreSize',
@@ -395,7 +430,7 @@ tyreConstruction=[
           };
           break;
       }
-  
+
       savePromises.push(
         this.bulkImportSave(importData, activityObj, collectionName)
           .then(success => {
@@ -409,9 +444,9 @@ tyreConstruction=[
           })
       );
     }
-  
+
     await Promise.all(savePromises);
-  
+
     //  Perform batch update for all modelIds (vehicleModel / tyreModals)
     for (const update of modelUpdates) {
       try {
@@ -421,55 +456,55 @@ tyreConstruction=[
         allSuccess = false;
       }
     }
-  
+
     return allSuccess;
   }
 
 
 
-convertToTimestamp(dateInput: string | Date): Timestamp {
-  let parsedDate: Date;
+  convertToTimestamp(dateInput: string | Date): Timestamp {
+    let parsedDate: Date;
 
-  if (typeof dateInput === 'string') {
-    // Try to parse "dd/mm/yyyy"
-    if (dateInput.includes('/')) {
-      const [day, month, year] = dateInput.split('/');
-      parsedDate = new Date(`${year}-${month}-${day}`);
+    if (typeof dateInput === 'string') {
+      // Try to parse "dd/mm/yyyy"
+      if (dateInput.includes('/')) {
+        const [day, month, year] = dateInput.split('/');
+        parsedDate = new Date(`${year}-${month}-${day}`);
+      } else {
+        // Try parsing it as a full date string
+        parsedDate = new Date(dateInput);
+      }
+    } else if (dateInput instanceof Date) {
+      parsedDate = dateInput;
     } else {
-      // Try parsing it as a full date string
-      parsedDate = new Date(dateInput);
+      throw new Error('Invalid date format');
     }
-  } else if (dateInput instanceof Date) {
-    parsedDate = dateInput;
-  } else {
-    throw new Error('Invalid date format');
+
+    if (isNaN(parsedDate.getTime())) {
+      throw new Error('Invalid date value');
+    }
+
+    return Timestamp.fromDate(parsedDate);
   }
 
-  if (isNaN(parsedDate.getTime())) {
-    throw new Error('Invalid date value');
-  }
 
-  return Timestamp.fromDate(parsedDate);
-}
- 
-
-  getIdByValue(value: any, fieldType: any,pageName:any) {
+  getIdByValue(value: any, fieldType: any, pageName: any) {
     let documentId: any = null;
     if (fieldType.collectionRef === 'vehicleMake' && value) {
       documentId = this.vehicleMake.find((res: any) => res.value.trim().toLowerCase() === value.trim().toLowerCase())?.id ?? null
       console.log('vehicleMake', documentId)
     }
     else if (fieldType.collectionRef === 'vehicleModel' && value) {
-      documentId = this.vehicleModel.find((res: any) => res.value.trim().toLowerCase()=== value.trim().toLowerCase())?.id ?? null
+      documentId = this.vehicleModel.find((res: any) => res.value.trim().toLowerCase() === value.trim().toLowerCase())?.id ?? null
       console.log('vehicleModel', documentId)
     }
     else if (fieldType.collectionRef === 'location' && value) {
-      if(pageName==="tyreEntry"){
+      if (pageName === "tyreEntry") {
         documentId = this.filteredLoactionMaster.find((res: any) => res.locationName.toLowerCase().trim() === value.toLowerCase().trim())?.id ?? null
-    
-      }else{
-      documentId = this.loactionMaster.find((res: any) => res.locationName.toLowerCase().trim() === value.toLowerCase().trim())?.id ?? null
-    
+
+      } else {
+        documentId = this.loactionMaster.find((res: any) => res.locationName.toLowerCase().trim() === value.toLowerCase().trim())?.id ?? null
+
       }
       console.log('location', documentId)
     }
@@ -483,20 +518,29 @@ convertToTimestamp(dateInput: string | Date): Timestamp {
     }
     else if (fieldType.collectionRef === 'tyreSize' && value) {
       documentId = this.tyreSizes.find((res: any) => res?.sizeCode?.toLowerCase().trim() === value?.toLowerCase().trim())?.id ?? null
-   
     }
-    else if (fieldType.collectionRef === 'vehicleMaster' && value ) {
-      if(pageName==="tyreEntry"){
+    else if (fieldType.collectionRef === 'documentMaster' && value) {
+      documentId = this.documentMaster.find((res: any) => res?.title?.toLowerCase().trim() === value?.toLowerCase().trim())?.id ?? null
+    }
+    else if (fieldType.collectionRef === 'DocumentType' && value) {
+      documentId = this.documentType.find((res: any) => res?.value?.toLowerCase().trim() === value?.toLowerCase().trim())?.id ?? null
+    }
+    else if (fieldType.collectionRef === 'vehicleMaster' && value) {
+      if (pageName === "tyreEntry") {
         documentId = this.vehicleMasterData.find((res: any) => res.numberPlate.toLowerCase().trim() === value.toLowerCase().trim())?.id ?? null
-    
-      }else{
-      documentId = this.vehicleMasterData.find((res: any) => res.numberPlate.toLowerCase().trim() === value.toLowerCase().trim())?.id ?? null
-    
+
+      }
+      // else if(pageName === "documentSchedule") {
+      //   documentId = this.vehicleMasterData.find((res: any) => res.numberPlate.toLowerCase().trim() === value.toLowerCase().trim())?.id ?? null
+      // }
+      else {
+        documentId = this.vehicleMasterData.find((res: any) => res.numberPlate.toLowerCase().trim() === value.toLowerCase().trim())?.id ?? null
+
       }
       console.log('location', documentId)
-    } 
-    else if(fieldType.collectionRef==="fuelTypes" && value) {
-      documentId= this.fuelTypes.find((x: any) => x.value?.toLowerCase()?.trim() === value?.toLowerCase()?.trim())?.id;
+    }
+    else if (fieldType.collectionRef === "fuelTypes" && value) {
+      documentId = this.fuelTypes.find((x: any) => x.value?.toLowerCase()?.trim() === value?.toLowerCase()?.trim())?.id;
     }
     else if (fieldType.collectionRef === 'vendorMaster' && value) {
       documentId = this.vendorMasterData.find((res: any) => res?.vendorName?.toLowerCase()?.trim() === value?.toLowerCase()?.trim())?.id ?? null
@@ -528,7 +572,7 @@ convertToTimestamp(dateInput: string | Date): Timestamp {
   // async createCustomField(value: string, collectionName: string,row:any,fieldName:any) {
   //   let param: any = [];  
   //   if(collectionName==="cityStateLists"){ 
-       
+
   //     param = {collection:collectionName, state: row['Correspondence State'].toString().trim().toUpperCase()??'',
   //       isSampleMode:'both' ,
   //       city:row['Correspondence City'].toString().trim().toUpperCase()
@@ -537,7 +581,7 @@ convertToTimestamp(dateInput: string | Date): Timestamp {
   //   else{
   //     param = { collection:collectionName,value: value.toString().toUpperCase(),isSampleMode:'both' };
   //   }
-  
+
   //   let newField = await this.backendService.addOption( collectionName,param)
   //   return newField;
   // }
@@ -550,19 +594,19 @@ convertToTimestamp(dateInput: string | Date): Timestamp {
       let city = '';
 
       // Determine city/state based on the field name
-      if (fieldName === 'city1' ) {
+      if (fieldName === 'city1') {
         city = row['Correspondence City']?.toString().trim().toUpperCase() || '';
         state = row['Correspondence State']?.toString().trim().toUpperCase() || '';
-      } else if (fieldName === 'city2' ) {
+      } else if (fieldName === 'city2') {
         city = row['Permanent City']?.toString().trim().toUpperCase() || '';
         state = row['Permanent State']?.toString().trim().toUpperCase() || '';
-      } else if (fieldName === 'city' ) {
+      } else if (fieldName === 'city') {
         city = row['City']?.toString().trim().toUpperCase() || '';
         state = row['State']?.toString().trim().toUpperCase() || '';
       }
 
       // If state is empty, skip creation
-      if (!state || !city ) {      
+      if (!state || !city) {
         return null;
       }
 
@@ -589,7 +633,7 @@ convertToTimestamp(dateInput: string | Date): Timestamp {
     //     tyreBrandId: extraData['brandId']
     //   };
     // }
-    else{
+    else {
       param = {
         collection: collectionName,
         value: value.toString().trim().toUpperCase(),
@@ -601,30 +645,30 @@ convertToTimestamp(dateInput: string | Date): Timestamp {
     return newField;
   }
 
-  async getDataByValue(value: string, collectionName: string,row:any,fieldName:any) {
-    console.log(fieldName,row,value);
-    let queries :any=[];
-    let state=''; let city='';
-    if(collectionName==='cityStateLists'){
+  async getDataByValue(value: string, collectionName: string, row: any, fieldName: any) {
+    console.log(fieldName, row, value);
+    let queries: any = [];
+    let state = ''; let city = '';
+    if (collectionName === 'cityStateLists') {
       if (fieldName === "city1") {
         state = row['Correspondence State']?.toString().trim().toUpperCase() ?? '';
-        city=row['Correspondence City']?.toString().trim().toUpperCase() ?? '';
-      } else if (fieldName === 'city2' ) {
+        city = row['Correspondence City']?.toString().trim().toUpperCase() ?? '';
+      } else if (fieldName === 'city2') {
         state = row['Permanent State']?.toString().trim().toUpperCase() ?? '';
-        city=row['Permanent City']?.toString().trim().toUpperCase() ?? '';
+        city = row['Permanent City']?.toString().trim().toUpperCase() ?? '';
       }
-      else if (fieldName === 'city' ) {
+      else if (fieldName === 'city') {
         state = row['State']?.toString().trim().toUpperCase() ?? '';
-        city=row['City']?.toString().trim().toUpperCase() ?? '';
+        city = row['City']?.toString().trim().toUpperCase() ?? '';
       }
-      if(!state){
+      if (!state) {
         return [];
       }
-      else{
+      else {
         queries = [where("city", "==", city)];
       }
-   
-     
+
+
     }
     // else if(fieldName==='modelId' && collectionName==='vehicleModel'){
     //  let make= row['Make']?.toString().toUpperCase().trim();
@@ -637,31 +681,31 @@ convertToTimestamp(dateInput: string | Date): Timestamp {
     //   queries = [where("value", "==", value.toString().toUpperCase()),
     //   where("makeId", "==", makeId)      
     // ]; 
-      
+
     // }
     else {
-      queries = [where("value", "==", value.toString().toUpperCase())];  
-    }  
+      queries = [where("value", "==", value.toString().toUpperCase())];
+    }
     const documents$ = this.backendService.getCollection(collectionName, queries);
     return await firstValueFrom(documents$); // Await as a Promise
   }
 
 
- 
- 
 
 
-  async bulkImportSave(formData: any,activityObj:any,collectionName:string) {
-    console.log('ImportData', formData); 
-   // this.toasterService.showLoader('Creating...');
+
+
+  async bulkImportSave(formData: any, activityObj: any, collectionName: string) {
+    console.log('ImportData', formData);
+    // this.toasterService.showLoader('Creating...');
 
     return this.backendService
       .addDocumentNew(collectionName, formData, activityObj)
       .then((documentReference: DocumentReference) => {
         // the documentReference provides access to the newly created document
         console.log('Data Import Success', documentReference);
-       // this.toasterService.closeLoader();
-       // this.toasterService.success('Import Data Successfully');
+        // this.toasterService.closeLoader();
+        // this.toasterService.success('Import Data Successfully');
         return true;
       })
       .catch(error => {
@@ -684,7 +728,7 @@ convertToTimestamp(dateInput: string | Date): Timestamp {
   checkInvalidData(formValue: any, data: any[], fieldName: string): boolean {
     if (formValue && fieldName) {
       const normalizedInput = String(formValue).trim().toLowerCase();
-  
+
       const result = !data.some((option: any) => {
         const fieldValue = option?.[fieldName];
         return (
@@ -692,7 +736,7 @@ convertToTimestamp(dateInput: string | Date): Timestamp {
           String(fieldValue).trim().toLowerCase() === formValue.trim().toLowerCase()
         );
       });
-  
+
       return result; // true = invalid, false = valid
     }
     return false;
@@ -703,13 +747,13 @@ convertToTimestamp(dateInput: string | Date): Timestamp {
       let data: any = [];
       data = this.dataObjs["vehicleTypeMasterValidations"];
       //data= this.dataObjs["employeeMasterValidations"];
-//       driverMasterValidations
-// employeeMasterValidations
-// tyreEntryValidations
-// tyreSizeValidations
-// vehicleMasterValidations
-// vehicleTypeMasterValidations
-// vendorMasterValidations
+      //       driverMasterValidations
+      // employeeMasterValidations
+      // tyreEntryValidations
+      // tyreSizeValidations
+      // vehicleMasterValidations
+      // vehicleTypeMasterValidations
+      // vendorMasterValidations
 
       await this.backendService
         .updateImportValidationCollection("validations", "vehicleTypeMasterValidations", data);
@@ -837,9 +881,9 @@ convertToTimestamp(dateInput: string | Date): Timestamp {
       "ReminderSentTo": { fieldName: "reminderSentTo" },
       "RTO Authority": { fieldName: "rtoAuth" },
     },
-	
+
     "employeeMasterValidations": {
-      									
+
 
       "Employee Name": {
         fieldName: "employeeName",
@@ -850,7 +894,7 @@ convertToTimestamp(dateInput: string | Date): Timestamp {
         required: true,
         maxLength: 50
       },
-   
+
 
 
       "Employee Code": {
@@ -936,7 +980,7 @@ convertToTimestamp(dateInput: string | Date): Timestamp {
         fieldName: "state1",
         fieldType: {
           collectionRef: "cityStateLists",
-          foreignKeyRefCollection:"cityStateLists",
+          foreignKeyRefCollection: "cityStateLists",
           type: "Foreign Key",
         },
         required: true
@@ -964,19 +1008,19 @@ convertToTimestamp(dateInput: string | Date): Timestamp {
         fieldName: "state2",
         fieldType: {
           collectionRef: "cityStateLists",
-          foreignKeyRefCollection:"cityStateLists",
+          foreignKeyRefCollection: "cityStateLists",
           type: "Foreign Key",
         },
         required: false
       },
       "Permanent Pincode": {
-        fieldName: "pincode2",      
+        fieldName: "pincode2",
         required: false
       },
       "Primary Contact Number": {
-        fieldName: "contactNumber1", 
+        fieldName: "contactNumber1",
         pattern: "^(\\+91|91)?[6-9]\\d{9}$",
-        required: true    
+        required: true
       },
       "Alternate Contact Number": {
         fieldName: "contactNumber2",
@@ -1026,16 +1070,16 @@ convertToTimestamp(dateInput: string | Date): Timestamp {
         required: true,
         saveAsId: true
       },
-      "status": { fieldName: "status" },      
+      "status": { fieldName: "status" },
       "Email Id": {
-        fieldName: "primaryEmailId",      
+        fieldName: "primaryEmailId",
         required: false
       },
       "Alternate Email Id": {
-        fieldName: "alternateEmailId",     
+        fieldName: "alternateEmailId",
         required: false
       },
-    
+
       "Address": {
         fieldName: "address",
         required: true
@@ -1052,7 +1096,7 @@ convertToTimestamp(dateInput: string | Date): Timestamp {
         fieldName: "state",
         fieldType: {
           collectionRef: "cityStateLists",
-          foreignKeyRefCollection:"cityStateLists",
+          foreignKeyRefCollection: "cityStateLists",
           type: "Foreign Key",
         },
         required: true
@@ -1067,7 +1111,7 @@ convertToTimestamp(dateInput: string | Date): Timestamp {
       "Parmenent Address": {
         fieldName: "permanentAddress",
         required: true
-      },    
+      },
       "Primary Contact Number": {
         fieldName: "primaryContactNumber",
         pattern: "^(\\+91|91)?[6-9]\\d{9}$",
@@ -1138,7 +1182,7 @@ convertToTimestamp(dateInput: string | Date): Timestamp {
         required: true
       },
       "Email Id": {
-        fieldName: "emailId",       
+        fieldName: "emailId",
         required: true
       },
       "Join Date": {
@@ -1171,21 +1215,21 @@ convertToTimestamp(dateInput: string | Date): Timestamp {
       "Class Of Vehicle": {
         fieldName: "classOfVehicleId",
         fieldType: {
-          collectionRef: "vehicleClass",        
+          collectionRef: "vehicleClass",
           type: "custom",
 
         },
-        saveAsId:true,
+        saveAsId: true,
         required: true
       },
       "Issuing Authority": {
         fieldName: "issuingAuthorityId",
         fieldType: {
-          collectionRef: "employeeIssueAuthority",        
+          collectionRef: "employeeIssueAuthority",
           type: "custom",
 
         },
-        saveAsId:true,
+        saveAsId: true,
         required: true
       },
       "Licence Number": {
@@ -1210,7 +1254,7 @@ convertToTimestamp(dateInput: string | Date): Timestamp {
         fieldName: "state1",
         fieldType: {
           collectionRef: "cityStateLists",
-          foreignKeyRefCollection:"cityStateLists",
+          foreignKeyRefCollection: "cityStateLists",
           type: "Foreign Key",
         },
         required: true
@@ -1223,7 +1267,7 @@ convertToTimestamp(dateInput: string | Date): Timestamp {
         required: true
       },
       "Correspondence Address": {
-        fieldName: "correspondenceAddress",      
+        fieldName: "correspondenceAddress",
         required: true
       },
       "Permanent Address": {
@@ -1246,7 +1290,7 @@ convertToTimestamp(dateInput: string | Date): Timestamp {
         fieldName: "state2",
         fieldType: {
           collectionRef: "cityStateLists",
-          foreignKeyRefCollection:"cityStateLists",
+          foreignKeyRefCollection: "cityStateLists",
           type: "Foreign Key",
         },
         required: true
@@ -1371,7 +1415,7 @@ convertToTimestamp(dateInput: string | Date): Timestamp {
       "Fuel Type": {
         fieldName: "fuelTypeId",
         required: true,
-        saveAsId:true,
+        saveAsId: true,
         fieldType: {
           collectionRef: "fuelTypes",
           foreignKeyRefCollection: "fuelTypes",
@@ -1486,7 +1530,7 @@ convertToTimestamp(dateInput: string | Date): Timestamp {
       },
       "Driver Axle": {
         fieldName: "driverAxle",
-        dataType:"Array",
+        dataType: "Array",
         required: true
       },
       "Spare Count": {
@@ -1501,10 +1545,10 @@ convertToTimestamp(dateInput: string | Date): Timestamp {
           foreignKeyRefCollection: "tyreSize",
           type: "Foreign Key",
         },
-        saveAsId:true,
+        saveAsId: true,
       }
     },
-    "tyreEntryValidations":{
+    "tyreEntryValidations": {
       "Axle Tyres Position": {
         fieldName: "axleTyresPosition",
         required: false,
@@ -1512,9 +1556,9 @@ convertToTimestamp(dateInput: string | Date): Timestamp {
       "Brand": {
         fieldName: "brandId",
         required: true,
-        fieldType:{
-          collectionRef:"tyreBrands",        
-          type:"custom"
+        fieldType: {
+          collectionRef: "tyreBrands",
+          type: "custom"
         },
         saveAsId: true
       },
@@ -1548,9 +1592,9 @@ convertToTimestamp(dateInput: string | Date): Timestamp {
       "Model": {
         fieldName: "modelId",
         required: true,
-        fieldType:{
-          collectionRef:"tyreModals",       
-          type:"custom"
+        fieldType: {
+          collectionRef: "tyreModals",
+          type: "custom"
         },
         saveAsId: true
       },
@@ -1566,7 +1610,7 @@ convertToTimestamp(dateInput: string | Date): Timestamp {
         fieldName: "projectedLife",
         required: true,
       },
-      "Purchase Date": {      
+      "Purchase Date": {
         fieldName: "purchaseDate",
         required: false,
 
@@ -1586,10 +1630,10 @@ convertToTimestamp(dateInput: string | Date): Timestamp {
       "Size": {
         fieldName: "size",
         required: true,
-        fieldType:{
-          collectionRef:"tyreSize",  
-          foreignKeyRefCollection:"tyreSize"  ,    
-          type:"Foreign Key"
+        fieldType: {
+          collectionRef: "tyreSize",
+          foreignKeyRefCollection: "tyreSize",
+          type: "Foreign Key"
         },
         saveAsId: true
       },
@@ -1600,10 +1644,10 @@ convertToTimestamp(dateInput: string | Date): Timestamp {
       "Supplier": {
         fieldName: "supplier",
         required: true,
-        fieldType:{
-          collectionRef:"vendorMaster",  
-          foreignKeyRefCollection:"vendorMaster"  ,    
-          type:"Foreign Key"
+        fieldType: {
+          collectionRef: "vendorMaster",
+          foreignKeyRefCollection: "vendorMaster",
+          type: "Foreign Key"
         },
         saveAsId: true
       },
@@ -1626,9 +1670,9 @@ convertToTimestamp(dateInput: string | Date): Timestamp {
       "Tyre Id": {
         fieldName: "tyreId",
         required: true,
-        fieldType:{
-          collectionRef:"tyreEntry", 
-          type:"Unique Key"
+        fieldType: {
+          collectionRef: "tyreEntry",
+          type: "Unique Key"
         }
       },
       "Tyre Image": {
@@ -1645,7 +1689,7 @@ convertToTimestamp(dateInput: string | Date): Timestamp {
             warehouse: "location",
             vehicle: "vehicleMaster"
           },
-        controllingField:"Location Type"
+          controllingField: "Location Type"
         },
       },
       "Warranty KM": {
@@ -1665,7 +1709,7 @@ convertToTimestamp(dateInput: string | Date): Timestamp {
         required: false,
       }
     },
-    
+
     "tyreSizeValidations": {
       "Size code": {
         fieldName: "sizeCode",

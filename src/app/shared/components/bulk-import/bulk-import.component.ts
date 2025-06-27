@@ -1,5 +1,5 @@
 import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, Inject, OnInit, ViewChild } from '@angular/core';
-import { FormBuilder,FormGroup,Validators } from '@angular/forms';
+import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ToasterService } from '../../services/toaster.service';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { BulkImportService } from './bulk-import.service';
@@ -43,28 +43,28 @@ type ValidationRules = {
   templateUrl: './bulk-import.component.html',
   styleUrls: ['./bulk-import.component.scss']
 })
-export class BulkImportComponent implements OnInit,AfterViewInit {
-  
-@ViewChild('paginator') paginator: MatPaginator;
-@ViewChild('paginator2') paginator2: MatPaginator;
+export class BulkImportComponent implements OnInit, AfterViewInit {
 
-@ViewChild(MatStepper) stepper: MatStepper;
-@ViewChild('dataTable', { read: MatSort, static: true }) sort: MatSort;
-@ViewChild('dataTable2', { read: MatSort, static: true }) sort2: MatSort;
-@ViewChild('dataTable', { read: ElementRef }) dataTable: ElementRef;
-@ViewChild('dataTable2', { read: ElementRef }) dataTable2: ElementRef;
-stepperOrientation: Observable<StepperOrientation>;
-firstFormGroup = this._formBuilder.group({
-  firstCtrl: ['', Validators.required],
-});
-secondFormGroup = this._formBuilder.group({
-  secondCtrl: ['', Validators.required],
-});
-thirdFormGroup = this._formBuilder.group({
-  thirdCtrl: ['', Validators.required],
-});
-form:FormGroup;
-validationRules:any;
+  @ViewChild('paginator') paginator: MatPaginator;
+  @ViewChild('paginator2') paginator2: MatPaginator;
+
+  @ViewChild(MatStepper) stepper: MatStepper;
+  @ViewChild('dataTable', { read: MatSort, static: true }) sort: MatSort;
+  @ViewChild('dataTable2', { read: MatSort, static: true }) sort2: MatSort;
+  @ViewChild('dataTable', { read: ElementRef }) dataTable: ElementRef;
+  @ViewChild('dataTable2', { read: ElementRef }) dataTable2: ElementRef;
+  stepperOrientation: Observable<StepperOrientation>;
+  firstFormGroup = this._formBuilder.group({
+    firstCtrl: ['', Validators.required],
+  });
+  secondFormGroup = this._formBuilder.group({
+    secondCtrl: ['', Validators.required],
+  });
+  thirdFormGroup = this._formBuilder.group({
+    thirdCtrl: ['', Validators.required],
+  });
+  form: FormGroup;
+  validationRules: any;
 
   files: File[] = [];
   exceldata: any;
@@ -91,9 +91,9 @@ validationRules:any;
   finalImportData: any = [];
   finalImportDataSource = new MatTableDataSource();
   private idCache = new Map();
-private customFieldCache: Map<string, any> = new Map();
-private processingCustomFields: Map<string, Promise<any>> = new Map();
-showLoader:boolean=false;
+  private customFieldCache: Map<string, any> = new Map();
+  private processingCustomFields: Map<string, Promise<any>> = new Map();
+  showLoader: boolean = false;
   constructor(
     private fb: FormBuilder,
     public toasterService: ToasterService,
@@ -119,7 +119,7 @@ showLoader:boolean=false;
       if (this.data.pageName) {
         const response = res.find((res: any) => res.id === this.data.pageName + 'Validations');
         if (response) {
-           console.log(response);
+          console.log("response", response);
           this.valrules = response;
         }
         else {
@@ -133,11 +133,11 @@ showLoader:boolean=false;
 
   }
   ngAfterViewInit(): void {
-    if(this.finalImportDataSource){
-      this.finalImportDataSource.paginator=this.paginator2;
-      this.finalImportDataSource.sort=this.sort2;
+    if (this.finalImportDataSource) {
+      this.finalImportDataSource.paginator = this.paginator2;
+      this.finalImportDataSource.sort = this.sort2;
     }
-   
+
   }
   async ngOnInit() {
 
@@ -158,7 +158,7 @@ showLoader:boolean=false;
     // this.finalImportDataSource.sort=this.sort2;
   }
 
-  
+
 
 
   onSelect(event: any) {
@@ -231,13 +231,7 @@ showLoader:boolean=false;
   }
 
   downloadTemplate() {
- //console.log(this.data.template);
-  
-  if(this.data.template!="" ){
-//     this.httpClient.get("/"+this.data.pageName+".xlsx",{responseType:'text'}).subscribe(res=>{
-// console.log(res);
-//     })
-   window.open("../assets/"+this.data.template+ ".xlsx");
+    //console.log(this.data.template);
 
     if (this.data.template != "") {
       //     this.httpClient.get("/"+this.data.pageName+".xlsx",{responseType:'text'}).subscribe(res=>{
@@ -245,45 +239,53 @@ showLoader:boolean=false;
       //     })
       window.open("../assets/" + this.data.template + ".xlsx");
 
-    }
-  }
-}
-async applyValidation(){
-  this.showErrorRows =true;
-  if (!this.valrules) {
-    console.error('Validation rules are not defined.');
-    return;
-  }
+      if (this.data.template != "") {
+        //     this.httpClient.get("/"+this.data.pageName+".xlsx",{responseType:'text'}).subscribe(res=>{
+        // console.log(res);
+        //     })
+        window.open("../assets/" + this.data.template + ".xlsx");
 
-
-  this.exceldata= this.filelist.filter((row: any) => row.delete !== false).map((row:any,index:any) => {
-    let isValid=true;    
-    // console.log("row",row);
-    // const validationRule =this.valrules;
-    for (const [key, rule] of Object.entries(this.valrules)) {    
-      const value = row[key]; 
-      if(key!="id"){
-     // console.log('val' ,value)
-     // const validationRule = rule as ValidationRule;
-      const {isError ,errorMessage}=this.validateAndGetError(value,key,row)
-      //console.log(isError,errorMessage)
-      if(isError ){
-        isValid =false;
-        break;
       }
-    
     }
   }
-//  console.log('errormsg',errorMessage);
-    return { ...row, isValid  };
-  }); 
+  async applyValidation() {
+    this.showErrorRows = true;
+    if (!this.valrules) {
+      console.error('Validation rules are not defined.');
+      return;
+    }
+
+
+    this.exceldata = this.filelist.filter((row: any) => row.delete !== false).map((row: any, index: any) => {
+      let isValid = true;
+      // console.log("row",row);
+      // const validationRule =this.valrules;
+      for (const [key, rule] of Object.entries(this.valrules)) {
+        const value = row[key];
+        console.log("key", key, "value", value);
+
+        if (key != "id") {
+          // console.log('val' ,value)
+          // const validationRule = rule as ValidationRule;
+          const { isError, errorMessage } = this.validateAndGetError(value, key, row)
+          console.log("isError", isError, errorMessage)
+          if (isError) {
+            isValid = false;
+            break;
+          }
+
+        }
+      }
+      //  console.log('errormsg',errorMessage);
+      return { ...row, isValid };
+    });
     // Debugging: Log filtered exceldata
-//console.log('Excel Data:', this.exceldata);
+    //console.log('Excel Data:', this.exceldata);
 
 
 
-  
-}
+
+  }
 
   setTyreSizeCode(row: any, index: any) {
     const tyreConstructionType =
@@ -292,7 +294,7 @@ async applyValidation(){
         : row['Tyre construction'] == 'bias'
           ? 'B'
           : '';
-   // console.log("tyreConstruction", row['Tyre construction']);
+    // console.log("tyreConstruction", row['Tyre construction']);
     const sizecode = `${row['Tyre width']}/${row['Aspect ratio']
       } ${tyreConstructionType}${row['Tyre diameter']
       } ${row['Load index']
@@ -300,26 +302,30 @@ async applyValidation(){
 
     return sizecode;
   }
-checkRequiredColumns(columns: any, valrules: any) {
-  let displaycolumns: any = [];
+  checkRequiredColumns(columns: any, valrules: any) {
+    let displaycolumns: any = [];
 
-  // Iterate over the original headers and filter based on validation rules
-  for (const column of columns) {
-    const validationRule = valrules[column]; // Fetch the validation rule for this column
+    // Iterate over the original headers and filter based on validation rules
+    for (const column of columns) {
+      const validationRule = valrules[column]; // Fetch the validation rule for this column
 
-    // If the column exists in valrules and is required, add it to displaycolumns
-    if (validationRule && validationRule.required) {
-      displaycolumns.push(column);
+      // If the column exists in valrules and is required, add it to displaycolumns
+      if (validationRule && validationRule.required) {
+        displaycolumns.push(column);
+      }
     }
-  }
 
- // console.log(displaycolumns, 'displaycolumns');
-  return displaycolumns;
-}
+    // console.log(displaycolumns, 'displaycolumns');
+    return displaycolumns;
+  }
 
 
   loadExceldata() {
     try {
+      console.log("this.file", this.file);
+      console.log("this.files", this.files);
+      console.log("this.filelist", this.filelist);
+      console.log("this.exceldata", this.exceldata);
 
       //load Excel data 
       if (this.files.length > 0) {
@@ -346,20 +352,20 @@ checkRequiredColumns(columns: any, valrules: any) {
 
   }
 
-  private isValidPattern(value: any, pattern: any): boolean {  
+  private isValidPattern(value: any, pattern: any): boolean {
     //vehicle valid No:MH12AB1238
     //vehicle Invalid No:MH ,MH12 etc 
-   
-    const cleanedValue = String(value).trim();   
+
+    const cleanedValue = String(value).trim();
     const correctedPattern = pattern.replace(/\\\\/g, '\\'); // Fix extra escaping     
     const regex = new RegExp(correctedPattern);
     //console.log(value,pattern)
     return regex.test(cleanedValue);
-  
+
   }
 
   private isValidEmail(value: any): boolean {
-   // const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    // const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
     const regex = new RegExp(emailRegex);
     // console.log("emailRegex.test(value) value", emailRegex.test(value))
@@ -379,7 +385,7 @@ checkRequiredColumns(columns: any, valrules: any) {
   }
   //check valid number field
   private isValidNumber(value: any): boolean {
-   return !isNaN(Number(value));
+    return !isNaN(Number(value));
     // return numberField ? true : false;
   }
 
@@ -421,35 +427,35 @@ checkRequiredColumns(columns: any, valrules: any) {
   //to check foreign keys ref for specified filed
   private isValidFieldType(validationRuleCondition: any, value: any, disCol: any, row: any, dataType: any) {
     // Check if the condition involves a foreign key validation
-    let controllingValue:any="";
-    let { foreignKeyRefCollection, collectionRef, type ,controllingField} = validationRuleCondition;
- const checkValidity = (valueToCheck: string, collectionToValidate: any[],fieldName:any) => {
-        const isValid = this.bulkimportService.checkInvalidData(valueToCheck, collectionToValidate,fieldName);
-        return !isValid;
-      };
+    let controllingValue: any = "";
+    let { foreignKeyRefCollection, collectionRef, type, controllingField } = validationRuleCondition;
+    const checkValidity = (valueToCheck: string, collectionToValidate: any[], fieldName: any) => {
+      const isValid = this.bulkimportService.checkInvalidData(valueToCheck, collectionToValidate, fieldName);
+      return !isValid;
+    };
 
-      const checkValidArray = (arrayToCheck: string[], validValues: string[]) => {
-        // console.log("arrayToCheck", arrayToCheck, "validatingArray", validatingArray);
+    const checkValidArray = (arrayToCheck: string[], validValues: string[]) => {
+      // console.log("arrayToCheck", arrayToCheck, "validatingArray", validatingArray);
 
-        const isValid = arrayToCheck.every(item => validValues.includes(item?.toLowerCase()))
-        return isValid
+      const isValid = arrayToCheck.every(item => validValues.includes(item?.toLowerCase()))
+      return isValid
 
-      }
-      
+    }
+
     if (typeof foreignKeyRefCollection === 'object' && controllingField) {
       if (row?.[controllingField]) {
-         controllingValue = row?.[controllingField].toLowerCase();  
+        controllingValue = row?.[controllingField].toLowerCase();
         collectionRef = foreignKeyRefCollection?.[controllingValue];
       }
       else {
         return false;
       }
-    } 
-   
-      //check the validation here    
-     
-      // Handle specific foreign key reference collections
-   if (validationRuleCondition?.type === 'Foreign Key' && collectionRef) {
+    }
+
+    //check the validation here    
+
+    // Handle specific foreign key reference collections
+    if (validationRuleCondition?.type === 'Foreign Key' && collectionRef) {
       switch (collectionRef) {
         case 'vehicleMake':
           const makeListData = [...new Map(this.bulkimportService.vehicleTypeMaster?.map((item: any) => [item['makeId']?.toUpperCase(), item])).values()];
@@ -459,7 +465,7 @@ checkRequiredColumns(columns: any, valrules: any) {
             makeListData.some((make: any) => make['makeId'] === vehicleMake['id'])
           );
           // console.log('vehicleMake',vehicleMakeId,value)
-          return checkValidity(value, this.vehicleMakeList,"value");
+          return checkValidity(value, this.vehicleMakeList, "value");
 
         case 'vehicleModel':
           const vehicleMakeIdForModel = this.bulkimportService.vehicleMake?.find((res: any) => res.value === row['Make'])?.id ?? '';
@@ -471,53 +477,57 @@ checkRequiredColumns(columns: any, valrules: any) {
             filteredModels.some(model => vehicle.id === model.modelId)
           );
           // console.log('vehicleModel', this.vehicleModelList, this.bulkimportService.vehicleModel)
-          return checkValidity(value.trim(), this.vehicleModelList,"value");
+          return checkValidity(value.trim(), this.vehicleModelList, "value");
 
-        case 'location': 
-           let locationMasterData:any=[];  
-             if(this.valrules?.id === "tyreEntryValidations") {
-              if(controllingValue==='warehouse'){
-              locationMasterData=this.bulkimportService.filteredLoactionMaster;
-              }
-             }
-             else{
-              locationMasterData=this.bulkimportService.loactionMaster;
-             }    
-          return checkValidity(value.trim(), locationMasterData,"locationName");
+        case 'location':
+          let locationMasterData: any = [];
+          if (this.valrules?.id === "tyreEntryValidations") {
+            if (controllingValue === 'warehouse') {
+              locationMasterData = this.bulkimportService.filteredLoactionMaster;
+            }
+          }
+          else {
+            locationMasterData = this.bulkimportService.loactionMaster;
+          }
+          return checkValidity(value.trim(), locationMasterData, "locationName");
         case 'vehicleCategories':
           //  console.log('value',checkValidity(value.trim(), this.bulkimportService.loactionMaster))
-          return checkValidity(value.trim(), this.bulkimportService.vehicleCategories,"categoryName");
+          return checkValidity(value.trim(), this.bulkimportService.vehicleCategories, "categoryName");
         case 'fuelTypes':
           //  console.log('value',checkValidity(value.trim(), this.bulkimportService.loactionMaster))
-          return checkValidity(value.trim(), this.bulkimportService.fuelTypes,"value");
-        case 'axleConfigurations':        
-          return checkValidity(value.trim()?.toString().toLowerCase(), this.bulkimportService.axleConfigurations,"value");
-      
-        case 'transmissionTypes':        
-          return checkValidity(value.trim(), this.bulkimportService.transmissionTypes,"value");
-      
-        case 'tyreSize':        
-           return checkValidity(value.trim(), this.bulkimportService.tyreSizes,"sizeCode");           
-      
+          return checkValidity(value.trim(), this.bulkimportService.fuelTypes, "value");
+        case 'DocumentType':
+          return checkValidity(value.trim(), this.bulkimportService.documentType, "value");
+        case 'documentMaster':
+          return checkValidity(value.trim(), this.bulkimportService.documentMaster, "title");
+        case 'axleConfigurations':
+          return checkValidity(value.trim()?.toString().toLowerCase(), this.bulkimportService.axleConfigurations, "value");
+
+        case 'transmissionTypes':
+          return checkValidity(value.trim(), this.bulkimportService.transmissionTypes, "value");
+
+        case 'tyreSize':
+          return checkValidity(value.trim(), this.bulkimportService.tyreSizes, "sizeCode");
+
         case 'vendorServices':
           const services = value.split(',')
           const validValues = this.bulkimportService.vendorServices.map((item: any) => item?.key?.toLowerCase())
           return checkValidArray(services, validValues);
           break;
-          case 'cityStateLists':
+        case 'cityStateLists':
           let isValid: boolean = true;
           const cityStateKeyPair = [{
             citykey: "Parmenent City", stateKey: "Parmenent State"
           }, { citykey: "Correspondence City", stateKey: "Correspondence State" },
             , { citykey: "City", stateKey: "State" },
           ]
-          let stateFieldname=cityStateKeyPair.find(res=>res?.citykey===disCol)?.stateKey??'';
+          let stateFieldname = cityStateKeyPair.find(res => res?.citykey === disCol)?.stateKey ?? '';
           const state = value?.toString().toLowerCase().trim();
           const city = row[stateFieldname]?.toString().toLowerCase().trim();
           if (city && state) {
-            let data = this.bulkimportService.cityStateLists.find((res: any) => 
-            res.state.toLowerCase().trim() === state
-            && res.city.toLowerCase().trim() === city) ?? [];
+            let data = this.bulkimportService.cityStateLists.find((res: any) =>
+              res.state.toLowerCase().trim() === state
+              && res.city.toLowerCase().trim() === city) ?? [];
             if (data && !Array.isArray(data)) {
               isValid = true;
             }
@@ -528,17 +538,20 @@ checkRequiredColumns(columns: any, valrules: any) {
           return isValid;
           break;
         case 'vehicleMaster':
-          let vehicleMasterData:any=[];
-          if(this.valrules?.id === "tyreEntryValidations") {
-            if(controllingValue==='vehicle'){
-              vehicleMasterData=this.bulkimportService.vehicleMasterData;
+          let vehicleMasterData: any = [];
+          if (this.valrules?.id === "tyreEntryValidations") {
+            if (controllingValue === 'vehicle') {
+              vehicleMasterData = this.bulkimportService.vehicleMasterData;
             }
           }
-          return checkValidity(value.trim(), vehicleMasterData,"numberPlate");
-          break; 
-          case 'vendorMaster':        
-          return checkValidity(value.trim(), this.bulkimportService.vendorMasterData,"vendorName");         
-            
+          if (this.valrules?.id === "documentScheduleValidations") {
+           return checkValidity(value.trim(), this.bulkimportService.vehicleMasterData, "numberPlate");
+          }
+          return checkValidity(value.trim(), vehicleMasterData, "numberPlate");
+          break;
+        case 'vendorMaster':
+          return checkValidity(value.trim(), this.bulkimportService.vendorMasterData, "vendorName");
+
         default:
           return true; // If the foreign key reference collection is not recognized, return true (invalid)
       }
@@ -672,27 +685,27 @@ checkRequiredColumns(columns: any, valrules: any) {
 
           break;
 
-          case 'Tyre Id':
-            const tyreEntryData = this.bulkimportService.tyreEntryData;  
-            //check in collection if exist or not      
-            const isUniquetyreEntryData = !tyreEntryData.some((item: any) => item['tyreId'] === value);           
-            let isUniqueInFileList: boolean = true;  
-            //check in rows if any other row contains same data or not
-            const matchingRowsInFile = this.exceldata?.filter((file: any) => file['Tyre Id'] === value);
-            
-            if (matchingRowsInFile?.length > 1) {
-              isUniqueInFileList = false;
-            }        
-  
-            const isUnique = isUniquetyreEntryData && isUniqueInFileList;
-  
-            return isUnique;
-         
-  
-            break;
-            
+        case 'Tyre Id':
+          const tyreEntryData = this.bulkimportService.tyreEntryData;
+          //check in collection if exist or not      
+          const isUniquetyreEntryData = !tyreEntryData.some((item: any) => item['tyreId'] === value);
+          let isUniqueInFileList: boolean = true;
+          //check in rows if any other row contains same data or not
+          const matchingRowsInFile = this.exceldata?.filter((file: any) => file['Tyre Id'] === value);
+
+          if (matchingRowsInFile?.length > 1) {
+            isUniqueInFileList = false;
+          }
+
+          const isUnique = isUniquetyreEntryData && isUniqueInFileList;
+
+          return isUnique;
+
+
+          break;
+
         case 'Size code': {
-          const tyreSizes = this.bulkimportService.tyreSizes;        
+          const tyreSizes = this.bulkimportService.tyreSizes;
           const isUniqueIndriverData = !tyreSizes.some((item: any) => item['sizeCode']?.toString().toLowerCase() === value.toLowerCase());
           let NumberPlateInRow: any;
           let isUniqueInFileList: boolean = true;
@@ -714,25 +727,25 @@ checkRequiredColumns(columns: any, valrules: any) {
 
           break;
 
-          case 'Employee Code': {
-            const empData = this.bulkimportService.empData;           
-            const isUniqueIndriverData = !empData.some((item: any) => item['employeeCode']?.toString().trim().toLowerCase() === value.toString().trim().toLowerCase());
-            let NumberPlateInRow: any;
-            let isUniqueInFileList: boolean = true;
-  
-            const matchingRowsInFile = this.exceldata?.filter((file: any) => file['Employee Code']?.toString().trim().toLowerCase() === value.toString().trim().toLowerCase());
-           
-            if (matchingRowsInFile?.length > 1) {
-              isUniqueInFileList = false;
-            }
-  
-            const isUnique = isUniqueIndriverData && isUniqueInFileList;
-  
-            return isUnique;
+        case 'Employee Code': {
+          const empData = this.bulkimportService.empData;
+          const isUniqueIndriverData = !empData.some((item: any) => item['employeeCode']?.toString().trim().toLowerCase() === value.toString().trim().toLowerCase());
+          let NumberPlateInRow: any;
+          let isUniqueInFileList: boolean = true;
+
+          const matchingRowsInFile = this.exceldata?.filter((file: any) => file['Employee Code']?.toString().trim().toLowerCase() === value.toString().trim().toLowerCase());
+
+          if (matchingRowsInFile?.length > 1) {
+            isUniqueInFileList = false;
           }
-  
-            break;
-  
+
+          const isUnique = isUniqueIndriverData && isUniqueInFileList;
+
+          return isUnique;
+        }
+
+          break;
+
 
         default:
           return true; // If the foreign key reference collection is not recognized, return true (valid)
@@ -740,7 +753,7 @@ checkRequiredColumns(columns: any, valrules: any) {
     }
     else if (validationRuleCondition?.type === 'static') {
       return this.isValidStaticDropdown(value, disCol, row);
-    }  
+    }
 
 
     return true
@@ -748,7 +761,7 @@ checkRequiredColumns(columns: any, valrules: any) {
 
 
   private isValidStaticDropdown(value: any, disCol: any, row: any) {
-    let isValid: boolean = true; let ownerShipData: any = []; let tyreLocationTypeData: any = [];let tyreConstruction: any=[];
+    let isValid: boolean = true; let ownerShipData: any = []; let tyreLocationTypeData: any = []; let tyreConstruction: any = [];
     if (disCol === 'Ownership Type') {
       ownerShipData = this.bulkimportService.ownershipTypes.find(res => res.viewValue.toLowerCase() === value.toLowerCase()) ?? [];
       if (ownerShipData.length === 0) {
@@ -761,11 +774,11 @@ checkRequiredColumns(columns: any, valrules: any) {
         isValid = false;
       }
     }
-     else if (disCol === "Tyre construction") {
-        tyreConstruction = this.bulkimportService.tyreConstruction.find(res => res.value.toLowerCase() === value.toLowerCase()) ?? [];
-        if (Array.isArray(tyreConstruction)) {
-          isValid = false;
-        }
+    else if (disCol === "Tyre construction") {
+      tyreConstruction = this.bulkimportService.tyreConstruction.find(res => res.value.toLowerCase() === value.toLowerCase()) ?? [];
+      if (Array.isArray(tyreConstruction)) {
+        isValid = false;
+      }
 
     }
     return isValid
@@ -815,10 +828,10 @@ checkRequiredColumns(columns: any, valrules: any) {
 
   // validation method with error msg
   validateAndGetError(value: any, disCol: any, element: any): { isError: boolean, errorMessage: any } {
-   // console.log(this.valrules?.id)
-    // console.log("value: any, disCol: any, element: any", value, disCol, element)
+    // console.log(this.valrules?.id)
+    console.log("value: any, disCol: any, element: any", value, disCol, element)
     let hasError = false; // Custom validation logic
-    let hasErrorForPage = false; 
+    let hasErrorForPage = false;
     const errorMessage = [];
     let dataType: 'string' | 'email' | 'date' | 'number' | 'Array';
 
@@ -827,87 +840,116 @@ checkRequiredColumns(columns: any, valrules: any) {
     // }
     for (const [key, rule] of Object.entries(this.valrules)) {
       const validationRule = rule as ValidationRule;
+      console.log("key", key, "rule", rule);
+
       if (disCol === key) {
         dataType = validationRule.dataType;
         if (validationRule.required && (value === null || value === undefined || value === '')) {
           errorMessage.push(key + ' is required');
         }
-       
+
         if (this.valrules?.id === "vehicleTypeMasterValidations" || key === "Category" || key === "Make" || key === "Model") {
-           const category = element['Category'] ? element['Category']?.toString() : '';
-           const make = element['Make'] ? element['Make']?.toString() : '';
-           const model = element['Model'] ? element['Model']?.toString() : '';
-          
-           if (key === "Category" || key === "Make" || key === "Model") {
-            const catId = this.bulkimportService.vehicleCategories?.find((x:any) => x.value?.toString()?.toUpperCase()?.trim() === category?.toString().toUpperCase()?.trim());
-            const makeId = this.bulkimportService.vehicleMake?.find((x:any) => x.value?.toString().toUpperCase()?.trim() === make?.toString().toUpperCase()?.trim());
-            const modelId = this.bulkimportService.vehicleModel?.find((x:any) => x.value?.toString().toUpperCase()?.trim() === model?.toString().toUpperCase()?.trim()
-             && x?.makeId == makeId?.id);
-          
+          const category = element['Category'] ? element['Category']?.toString() : '';
+          const make = element['Make'] ? element['Make']?.toString() : '';
+          const model = element['Model'] ? element['Model']?.toString() : '';
+
+          if (key === "Category" || key === "Make" || key === "Model") {
+            const catId = this.bulkimportService.vehicleCategories?.find((x: any) => x.value?.toString()?.toUpperCase()?.trim() === category?.toString().toUpperCase()?.trim());
+            const makeId = this.bulkimportService.vehicleMake?.find((x: any) => x.value?.toString().toUpperCase()?.trim() === make?.toString().toUpperCase()?.trim());
+            const modelId = this.bulkimportService.vehicleModel?.find((x: any) => x.value?.toString().toUpperCase()?.trim() === model?.toString().toUpperCase()?.trim()
+              && x?.makeId == makeId?.id);
+
             const fieldExists = this.bulkimportService.vehicleTypeMaster?.find(x =>
-             x?.makeId === makeId?.id &&
-             x?.modelId === modelId?.id &&
-             x?.categoryId === catId?.id
+              x?.makeId === makeId?.id &&
+              x?.modelId === modelId?.id &&
+              x?.categoryId === catId?.id
             );
-          
+
             const matchingRowsInFile = this.exceldata?.filter((file: any) =>
-             file['Category']?.toString().toUpperCase().trim() === category.toUpperCase().trim() &&
-             file['Make']?.toString().toUpperCase().trim() === make.toUpperCase().trim() &&
-             file['Model']?.toString().toUpperCase().trim() === model.toUpperCase().trim()
+              file['Category']?.toString().toUpperCase().trim() === category.toUpperCase().trim() &&
+              file['Make']?.toString().toUpperCase().trim() === make.toUpperCase().trim() &&
+              file['Model']?.toString().toUpperCase().trim() === model.toUpperCase().trim()
             );
-          
+
             const isDuplicateInFile = matchingRowsInFile && matchingRowsInFile.length > 1;
-          
+
             if (fieldExists || isDuplicateInFile) {
-             errorMessage.push("Duplicate Vehicle Type");
+              errorMessage.push("Duplicate Vehicle Type");
             }
-           }
           }
-         if (this.valrules?.id === "tyreEntryValidations" && key === "Location Type") {
+        }
+
+        if (this.valrules?.id === "documentScheduleValidations" || key === "Vehicle Name" || key === "Document Name") {
+          const vehicleName = element['Vehicle Name'] ? element['Vehicle Name']?.toString() : '';
+          const DocName = element['Document Name'] ? element['Document Name']?.toString() : '';
+
+          if (key === "Vehicle Name" || key === "Document Name") {
+            const vehicleId = this.bulkimportService.vehicleMasterData?.find((x: any) => x.numberPlate?.toString()?.toUpperCase()?.trim() === vehicleName?.toString().toUpperCase()?.trim());
+            const documentId = this.bulkimportService.documentMaster?.find((x: any) => x.title?.toString().toUpperCase()?.trim() === DocName?.toString().toUpperCase()?.trim());
+
+            const fieldExists = this.bulkimportService.documentSchedule?.find((x: any) =>
+              x?.vehicleId === vehicleId?.id &&
+              x?.docMasterId === documentId?.id
+            );
+
+            const matchingRowsInFile = this.exceldata?.filter((file: any) =>
+              file['Vehicle Name']?.toString().toUpperCase().trim() === vehicleName.toUpperCase().trim() &&
+              file['Document Name']?.toString().toUpperCase().trim() === DocName.toUpperCase().trim()
+            );
+
+            const isDuplicateInFile = matchingRowsInFile && matchingRowsInFile.length > 1;
+
+            if (fieldExists || isDuplicateInFile) {
+              errorMessage.push("Duplicate Document Type");
+            }
+          }
+        }
+
+        if (this.valrules?.id === "tyreEntryValidations" && key === "Location Type") {
           let type = element[key];
           let make = element['Make'];
-          let model = element['Model'];         
+          let model = element['Model'];
           if (type !== "vehicle" && type !== 'warehouse') {
             errorMessage.push("Invalid Location type");
-           
-          }       
+
+          }
         }
         //for tyre size
-        if(this.valrules?.id==="tyreSizeEntryValidation" && key){
-         let sizeCode = this.setTyreSizeCode(element,"");
-         if(sizeCode.toLowerCase().trim()!= element['size code'].toLowerCase().trim()){
-          errorMessage.push('Invalid Tyre Size code');
-       
-         }
+        if (this.valrules?.id === "tyreSizeEntryValidation" && key) {
+          let sizeCode = this.setTyreSizeCode(element, "");
+          if (sizeCode.toLowerCase().trim() != element['size code'].toLowerCase().trim()) {
+            errorMessage.push('Invalid Tyre Size code');
+
+          }
         }
 
 
-        if(this.valrules?.id==="driverMasterValidations" && key){
+        if (this.valrules?.id === "driverMasterValidations" && key) {
           const driverCode = element['Driver Code'] ? element['Driver Code']?.toString().toLowerCase() : '';
-           const licenceNumber = element['Licence Number'] ? element['Licence Number']?.toString().toLowerCase() : '';         
-          
-           if (key === "Driver Code" || key === "Licence Number") {
-           
-            const fieldExists = this.bulkimportService.driverData?.find((x:any) =>
-             x?.employeeCode.toLowerCase() === driverCode &&
-             x?.licenceNo.toLowerCase() ===licenceNumber            
-            );
-          
-            const matchingRowsInFile = this.exceldata?.filter((file: any) =>
-             file['Driver Code']?.toString().toLowerCase().trim() === driverCode &&
-             file['Licence Number']?.toString().toLowerCase().trim() === licenceNumber
-           
-            );
-          
-            const isDuplicateInFile = matchingRowsInFile && matchingRowsInFile.length > 1;
-          
-            if (fieldExists || isDuplicateInFile) {
-             errorMessage.push("Duplicate Driver Code And Licence Number");
-            }
-           }
-         }
+          const licenceNumber = element['Licence Number'] ? element['Licence Number']?.toString().toLowerCase() : '';
 
-        if (this.valrules?.id === "driverMasterValidations" && key && key ==='Issuing Authority' ) {
+          if (key === "Driver Code" || key === "Licence Number") {
+
+            const fieldExists = this.bulkimportService.driverData?.find((x: any) =>
+              x?.employeeCode.toLowerCase() === driverCode &&
+              x?.licenceNo.toLowerCase() === licenceNumber
+            );
+
+            const matchingRowsInFile = this.exceldata?.filter((file: any) =>
+              file['Driver Code']?.toString().toLowerCase().trim() === driverCode &&
+              file['Licence Number']?.toString().toLowerCase().trim() === licenceNumber
+
+            );
+
+            const isDuplicateInFile = matchingRowsInFile && matchingRowsInFile.length > 1;
+
+            if (fieldExists || isDuplicateInFile) {
+              errorMessage.push("Duplicate Driver Code And Licence Number");
+            }
+          }
+        }
+
+        if (this.valrules?.id === "driverMasterValidations" && key && key === 'Issuing Authority') {
           let licenceNumber = element['Licence Number']?.toString().toLowerCase().trim();
           let issuingAuthority = element['Issuing Authority']?.toString().toLowerCase().trim();
           if (issuingAuthority != licenceNumber.substring(0, 4)) {
@@ -917,17 +959,17 @@ checkRequiredColumns(columns: any, valrules: any) {
         }
         if (this.valrules?.id === "vehicleTypeMasterValidations" && key === 'Tyre Size') {
           const tyreSizes = this.bulkimportService.tyreSizes || [];
-          const validSizeCodes = tyreSizes.map((x: any) => x.sizeCode?.toLowerCase().trim());        
+          const validSizeCodes = tyreSizes.map((x: any) => x.sizeCode?.toLowerCase().trim());
           const values = value?.toString().split(',').map((v: string) => v.trim().toLowerCase()) || [];
-          const invalidValues = values.filter((v:any) => !validSizeCodes.includes(v));
-        
+          const invalidValues = values.filter((v: any) => !validSizeCodes.includes(v));
+
           if (invalidValues.length > 0) {
             errorMessage.push(`Invalid Tyre Size(s): ${invalidValues.join(', ')}`);
           }
         }
-     
 
-      
+
+
         if (value === null || value === undefined || value === '') {
 
         }
@@ -957,33 +999,36 @@ checkRequiredColumns(columns: any, valrules: any) {
 
           }
           if (validationRule.condition && !this.isValidCondition(validationRule.condition, value, disCol, element, dataType)) {
-            if (this.valrules?.id === "employeeMasterValidations" && disCol==="Join Date") {
+            if (this.valrules?.id === "employeeMasterValidations" && disCol === "Join Date") {
               errorMessage.push('Join Date must be greater than Birth Date');
             }
           }
           //dont check for vehicleTypeMaster tyreSize
-          if (validationRule.fieldType && dataType!=="Array"  && !this.isValidFieldType(validationRule.fieldType, value?.toString().trim(), disCol, element, dataType)) {
+          if (validationRule.fieldType && dataType !== "Array" && !this.isValidFieldType(validationRule.fieldType, value?.toString().trim(), disCol, element, dataType)) {
             if (validationRule.fieldType.type === 'Foreign Key') {
               errorMessage.push('Invalid ' + value + "." + disCol + " not found");
             }
             else if (validationRule?.fieldType?.type === 'Unique Key') {
-              errorMessage.push(value + " already exists in " + validationRule?.fieldType?.collectionRef+' or some other row also contains the same value');
+              errorMessage.push(value + " already exists in " + validationRule?.fieldType?.collectionRef + ' or some other row also contains the same value');
             }
             else if (validationRule?.fieldType?.type === 'static') {
               errorMessage.push('Invalid ' + value + "." + disCol + " not found");
             }
-       
+
 
           }
-         
+
         }
 
       }
     }
-    if (errorMessage.length > 0 ) {
+    if (errorMessage.length > 0) {
       return { isError: !hasError, errorMessage };
 
     }
+
+    console.log("errorMessage", errorMessage);
+
 
     return { isError: hasError, errorMessage };
   }
@@ -1062,8 +1107,8 @@ checkRequiredColumns(columns: any, valrules: any) {
     const pageSize = this.paginator?.pageSize ?? this.dataSource.data.length;
     return index + pageIndex * pageSize;
   }
-  
-   
+
+
 
   editRow(element: any, index: any) {
     const actualIndex = this.getGlobalIndex(index);
@@ -1093,15 +1138,15 @@ checkRequiredColumns(columns: any, valrules: any) {
   }
 
   isEditing(index: any, column: any) {
-   
+
     const actualIndex = this.getGlobalIndex(index);
     const key = `${actualIndex}-${column}`;
     //console.log("start1",key,this.isEditKey[key]); 
-    if(this.data.pageName==="tyreSize"){
-      if(column==="Size code"){
+    if (this.data.pageName === "tyreSize") {
+      if (column === "Size code") {
         return this.isEditKey.hasOwnProperty(key) ? false : false;
       }
-    }    
+    }
     return this.isEditKey.hasOwnProperty(key) ? this.isEditKey[key] : false;
 
   }
@@ -1115,10 +1160,10 @@ checkRequiredColumns(columns: any, valrules: any) {
       //  const rowindex=this.exceldata.find((item:any)=>);
       //  if(rowindex!=-1){
       this.filelist[actualIndex][column] = element[column];//update data
-      if(this.data.pageName==="tyreSize"){
-       const sizecode= this.setTyreSizeCode(element,index);
-       this.filelist[actualIndex]['Size code'] =sizecode;
-      } 
+      if (this.data.pageName === "tyreSize") {
+        const sizecode = this.setTyreSizeCode(element, index);
+        this.filelist[actualIndex]['Size code'] = sizecode;
+      }
       this.applyValidation();//apply vaidation
       this.exceldata = this.exceldata?.filter((row: any) => !row.delete);
       this.dataSource.data = this.exceldata;//update datasource
@@ -1151,24 +1196,24 @@ checkRequiredColumns(columns: any, valrules: any) {
         consfirmDialogRef.afterClosed().subscribe(result => {
           if (result) {
             this.stepper.next();
-              
-        // this.exceldata= this.filelist;
-        this.finalImportData=this.exceldata;
-        this.finalImportData = this.finalImportData.filter((row: any) => !row.delete && row.isValid);
-        this.finalImportDataSource.data =this.finalImportData;
-        //console.log('load Excel data', this.finalImportDataSource.data)
-       setTimeout(()=>{
-        this.finalImportDataSource.paginator = this.paginator2;
-        this.finalImportDataSource.sort = this.sort2;
-  
-       });
-       
-     
-      }
-      
-      else {
-        this.finalImportData=null;
-        this.finalImportDataSource.data = [];  
+
+            // this.exceldata= this.filelist;
+            this.finalImportData = this.exceldata;
+            this.finalImportData = this.finalImportData.filter((row: any) => !row.delete && row.isValid);
+            this.finalImportDataSource.data = this.finalImportData;
+            //console.log('load Excel data', this.finalImportDataSource.data)
+            setTimeout(() => {
+              this.finalImportDataSource.paginator = this.paginator2;
+              this.finalImportDataSource.sort = this.sort2;
+
+            });
+
+
+          }
+
+          else {
+            this.finalImportData = null;
+            this.finalImportDataSource.data = [];
           }
         })
       };
@@ -1181,155 +1226,157 @@ checkRequiredColumns(columns: any, valrules: any) {
   }
 
 
-async importData() {
-  try {
-    if (this.finalImportData.length === 0) return;
+  async importData() {
+    try {
+      if (this.finalImportData.length === 0) return;
 
-    const pageName = this.data.pageName;
-    this.toasterService.showLoader('Importing...');
-    this.showLoader=true;
+      const pageName = this.data.pageName;
+      this.toasterService.showLoader('Importing...');
+      this.showLoader = true;
 
-    console.log("this.finalImportData", this.finalImportData);
-    const transformedData = await this.mapDataToFieldNames(this.finalImportData);
-    console.log("transformedData", transformedData);
-    
-    const saveSuccess = await this.bulkimportService.saveDataAsPerPageName(pageName, transformedData);
+      console.log("this.finalImportData", this.finalImportData);
+      const transformedData = await this.mapDataToFieldNames(this.finalImportData);
+      console.log("transformedData", transformedData);
 
-    this.toasterService.closeLoader();
-    this.showLoader=false;
-    if (saveSuccess) {
-      this.dialogRef.close();
-      this.toasterService.success("Data Saved Successfully");
-      this.showLoader=false;
-    } else {
-      this.toasterService.showToaster("Error occurred while saving data");
-      this.showLoader=false;
+      const saveSuccess = await this.bulkimportService.saveDataAsPerPageName(pageName, transformedData);
+
+      this.toasterService.closeLoader();
+      this.showLoader = false;
+      if (saveSuccess) {
+        this.dialogRef.close();
+        this.toasterService.success("Data Saved Successfully");
+        this.showLoader = false;
+      } else {
+        this.toasterService.showToaster("Error occurred while saving data");
+        this.showLoader = false;
+      }
+    } catch (error) {
+      this.toasterService.closeLoader();
+      console.error('Error while importing data:', error);
+      this.toasterService.showToaster("An error occurred while importing the data");
+      this.showLoader = false;
     }
-  } catch (error) {
-    this.toasterService.closeLoader();
-    console.error('Error while importing data:', error);
-    this.toasterService.showToaster("An error occurred while importing the data");
-    this.showLoader=false;
   }
-}
 
-async mapDataToFieldNames(data: any[]) {
-  return await Promise.all(data.map(row => this.mapSingleRow(row)));
-}
-
+  async mapDataToFieldNames(data: any[]) {
+    return await Promise.all(data.map(row => this.mapSingleRow(row)));
+  }
 
 
 
-async mapSingleRow(row: any): Promise<any> {
-  const rowMappedData: any = {};
 
-  for (const [key, rule] of Object.entries(this.valrules)) {
-    const validationRule = rule as any;
-    const fieldName = validationRule.fieldName;
+  async mapSingleRow(row: any): Promise<any> {
+    const rowMappedData: any = {};
 
-    if (!key || key === 'id') continue;
-    const value = row[key];
-    let validationFieldType: any = [];
+    for (const [key, rule] of Object.entries(this.valrules)) {
+      const validationRule = rule as any;
+      const fieldName = validationRule.fieldName;
 
-    // Get foreign key collection if applicable
-    if (typeof validationRule?.fieldType?.foreignKeyRefCollection === 'object') {
-      const controllingValue = this.data.pageName === "tyreEntry" ? row['Location Type']?.toLowerCase() : '';
-      validationFieldType = {
-        fieldName: validationRule.fieldName,
-        collectionRef: validationRule.fieldType.foreignKeyRefCollection?.[controllingValue],
-        foreignKeyRefCollection: validationRule.fieldType.foreignKeyRefCollection?.[controllingValue]
-      };
-    } else {
-      validationFieldType = validationRule?.fieldType;
-    }
+      if (!key || key === 'id') continue;
+      const value = row[key];
+      let validationFieldType: any = [];
 
-    // Handle array type
-    // if (validationRule?.dataType === "Array") {
-    //   rowMappedData[fieldName] = row[key];
-    // }
-    if (validationRule?.dataType === "Array") {
-      if (validationRule?.saveAsId === true ) {
-        const mappedIds = []; 
-        const val=  row[key]?.toString().trim() ||'' ;
-       console.log(val);
-        const values = val.split(',').map((v: any) => v.trim());
-        for (const val of values) {
-          if (val) {
-            const id = await this.getCachedId(val?.toString().trim().toLowerCase(), validationFieldType, this.data.pageName);
-            if (id) mappedIds.push(id);
+      // Get foreign key collection if applicable
+      if (typeof validationRule?.fieldType?.foreignKeyRefCollection === 'object') {
+        console.log("typeof validationRule?.fieldType?.foreignKeyRefCollection === 'object'");
+        const controllingValue = this.data.pageName === "tyreEntry" ? row['Location Type']?.toLowerCase() : '';
+        validationFieldType = {
+          fieldName: validationRule.fieldName,
+          collectionRef: validationRule.fieldType.foreignKeyRefCollection?.[controllingValue],
+          foreignKeyRefCollection: validationRule.fieldType.foreignKeyRefCollection?.[controllingValue]
+        };
+      } else {
+        validationFieldType = validationRule?.fieldType;
+      }
+
+      // Handle array type
+      // if (validationRule?.dataType === "Array") {
+      //   rowMappedData[fieldName] = row[key];
+      // }
+      if (validationRule?.dataType === "Array") {
+        console.log("validationRule?.dataType === array");
+        if (validationRule?.saveAsId === true) {
+          const mappedIds = [];
+          const val = row[key]?.toString().trim() || '';
+          console.log(val);
+          const values = val.split(',').map((v: any) => v.trim());
+          for (const val of values) {
+            if (val) {
+              const id = await this.getCachedId(val?.toString().trim().toLowerCase(), validationFieldType, this.data.pageName);
+              if (id) mappedIds.push(id);
+            }
+          }
+          rowMappedData[fieldName] = mappedIds;
+        } else {
+          rowMappedData[fieldName] = row[key];
+        }
+      }
+
+      // Handle custom fields
+      else if (validationRule?.fieldType?.type === 'custom' && value) {
+        const collection = validationRule.fieldType.collectionRef;
+        const valueKey = value?.toString().trim().toUpperCase();
+        let cacheKey = '';
+        // if() pending add condtion for vehicle model 
+        cacheKey = `${collection}:${valueKey}`;
+
+        // Check cache
+        let cachedRecord = this.customFieldCache.get(cacheKey);
+
+        if (!cachedRecord) {
+          // If someone is already creating this value, wait for them
+          if (!this.processingCustomFields.has(cacheKey)) {
+            const processingPromise = (async () => {
+              const existing = await this.bulkimportService.getDataByValue(valueKey, collection, row, fieldName);
+              if (existing && existing.length > 0) return existing[0];
+
+              const created = await this.bulkimportService.createCustomField(valueKey, collection, row, fieldName);
+              if (created && created.id) {
+                this.customFieldCache.set(cacheKey, created);
+                this.processingCustomFields.delete(cacheKey);
+                return created;
+              } else {
+                this.processingCustomFields.delete(cacheKey);
+                return null;
+              }
+            })();
+
+            this.processingCustomFields.set(cacheKey, processingPromise);
+          }
+
+          cachedRecord = await this.processingCustomFields.get(cacheKey);
+          if (cachedRecord) {
+            this.customFieldCache.set(cacheKey, cachedRecord);
+          } else {
+            //  rowMappedData[fieldName + "_Exist"] = false;
+            rowMappedData[fieldName] = null;
+            continue;
           }
         }
-        rowMappedData[fieldName] = mappedIds;
-      } else {    
-        rowMappedData[fieldName] = row[key];
+
+        //  rowMappedData[fieldName + "_Exist"] = true;
+        rowMappedData[fieldName] = validationRule.saveAsId === true ? cachedRecord.id : valueKey;
+      }
+
+      // Handle normal FK lookup
+      else if (validationRule?.saveAsId === true && value && validationRule?.dataType != 'Array') {
+        rowMappedData[fieldName] = await this.getCachedId(value?.toString().trim().toLowerCase(), validationFieldType, this.data.pageName);
+      }
+
+      // Regular fields
+      else {
+        rowMappedData[fieldName] = value ?? null;
       }
     }
 
-    // Handle custom fields
-    else if (validationRule?.fieldType?.type === 'custom' && value) {
-      const collection = validationRule.fieldType.collectionRef;
-      const valueKey = value?.toString().trim().toUpperCase();
-      let cacheKey ='';
-     // if() pending add condtion for vehicle model 
-      cacheKey= `${collection}:${valueKey}`;
-
-      // Check cache
-      let cachedRecord = this.customFieldCache.get(cacheKey);
-
-      if (!cachedRecord) {
-        // If someone is already creating this value, wait for them
-        if (!this.processingCustomFields.has(cacheKey)) {
-          const processingPromise = (async () => {
-            const existing = await this.bulkimportService.getDataByValue(valueKey, collection,row,fieldName);
-            if (existing && existing.length > 0) return existing[0];
-
-            const created = await this.bulkimportService.createCustomField(valueKey, collection, row,fieldName);
-            if (created && created.id) {
-              this.customFieldCache.set(cacheKey, created);
-              this.processingCustomFields.delete(cacheKey);
-              return created;
-            } else {
-              this.processingCustomFields.delete(cacheKey);
-              return null;
-            }
-          })();
-
-          this.processingCustomFields.set(cacheKey, processingPromise);
-        }
-
-        cachedRecord = await this.processingCustomFields.get(cacheKey);
-        if (cachedRecord) {
-          this.customFieldCache.set(cacheKey, cachedRecord);
-        } else {
-        //  rowMappedData[fieldName + "_Exist"] = false;
-          rowMappedData[fieldName] = null;
-          continue;
-        }
-      }
-
-    //  rowMappedData[fieldName + "_Exist"] = true;
-      rowMappedData[fieldName] = validationRule.saveAsId === true ? cachedRecord.id : valueKey;
-    }
-
-    // Handle normal FK lookup
-    else if (validationRule?.saveAsId === true  && value && validationRule?.dataType!='Array' ) {
-      rowMappedData[fieldName] = await this.getCachedId(value?.toString().trim().toLowerCase(), validationFieldType, this.data.pageName);
-    }
-
-    // Regular fields
-    else {
-      rowMappedData[fieldName] = value ?? null;
-    }
-  }  
-
-  return rowMappedData;
-}
+    return rowMappedData;
+  }
 
 
   async getCachedId(value: string, type: any, pageName: string) {
     const key = `${type?.collectionRef}:${value}`;
     if (this.idCache.has(key)) return this.idCache.get(key);
-  
+
     const id = await this.bulkimportService.getIdByValue(value?.toString().toLowerCase(), type, pageName);
     this.idCache.set(key, id);
     return id;
