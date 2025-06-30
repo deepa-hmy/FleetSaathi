@@ -1641,27 +1641,27 @@ export class ImportExportComponent {
       filterable: true,
       width: '100px',
     },
-    {
-      columnDef: 'Next Renewal Date',
-      header: 'Next Renewal Date',
-      cell: (element: any) => {
-        const nextRenewal: any = element?.nextRenewal instanceof Timestamp ? element?.nextRenewal.toDate() : element?.nextRenewal;
-        if (nextRenewal) {
-          return this.formatDate(nextRenewal);
-        } else return '-';
-      },
-      sortable: true,
-      filterable: true,
-      width: '100px',
-    },
-    {
-      columnDef: 'Renewal Cost',
-      header: 'Renewal Cost',
-      cell: (element: any) => `${element.renewalCost}`,
-      sortable: true,
-      filterable: true,
-      width: '100px',
-    },
+    // {
+    //   columnDef: 'Next Renewal Date',
+    //   header: 'Next Renewal Date',
+    //   cell: (element: any) => {
+    //     const nextRenewal: any = element?.nextRenewal instanceof Timestamp ? element?.nextRenewal.toDate() : element?.nextRenewal;
+    //     if (nextRenewal) {
+    //       return this.formatDate(nextRenewal);
+    //     } else return '-';
+    //   },
+    //   sortable: true,
+    //   filterable: true,
+    //   width: '100px',
+    // },
+    // {
+    //   columnDef: 'Renewal Cost',
+    //   header: 'Renewal Cost',
+    //   cell: (element: any) => `${element.renewalCost}`,
+    //   sortable: true,
+    //   filterable: true,
+    //   width: '100px',
+    // },
     {
       columnDef: 'Renewal Frequency',
       header: 'Renewal Frequency',
@@ -1678,14 +1678,14 @@ export class ImportExportComponent {
       filterable: true,
       width: '100px',
     },
-    {
-      columnDef: 'Document Status',
-      header: 'Document Status',
-      cell: (element: any) => `${element.docStatus}`,
-      sortable: true,
-      filterable: true,
-      width: '100px',
-    }
+    // {
+    //   columnDef: 'Document Status',
+    //   header: 'Document Status',
+    //   cell: (element: any) => `${element.docStatus}`,
+    //   sortable: true,
+    //   filterable: true,
+    //   width: '100px',
+    // }
   ];
 
   TyreEntryColumnConfigs: ColumnConfig[] = [

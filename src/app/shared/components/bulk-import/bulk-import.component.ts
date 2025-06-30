@@ -829,7 +829,7 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
   // validation method with error msg
   validateAndGetError(value: any, disCol: any, element: any): { isError: boolean, errorMessage: any } {
     // console.log(this.valrules?.id)
-    console.log("value: any, disCol: any, element: any", value, disCol, element)
+    // console.log("value: any, disCol: any, element: any", value, disCol, element)
     let hasError = false; // Custom validation logic
     let hasErrorForPage = false;
     const errorMessage = [];
@@ -840,7 +840,7 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
     // }
     for (const [key, rule] of Object.entries(this.valrules)) {
       const validationRule = rule as ValidationRule;
-      console.log("key", key, "rule", rule);
+      // console.log("key", key, "rule", rule);
 
       if (disCol === key) {
         dataType = validationRule.dataType;
@@ -1027,7 +1027,7 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
 
     }
 
-    console.log("errorMessage", errorMessage);
+    // console.log("errorMessage", errorMessage);
 
 
     return { isError: hasError, errorMessage };
@@ -1201,7 +1201,7 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
             this.finalImportData = this.exceldata;
             this.finalImportData = this.finalImportData.filter((row: any) => !row.delete && row.isValid);
             this.finalImportDataSource.data = this.finalImportData;
-            //console.log('load Excel data', this.finalImportDataSource.data)
+            console.log('load Excel data', this.finalImportDataSource.data)
             setTimeout(() => {
               this.finalImportDataSource.paginator = this.paginator2;
               this.finalImportDataSource.sort = this.sort2;
@@ -1239,6 +1239,7 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
       console.log("transformedData", transformedData);
 
       const saveSuccess = await this.bulkimportService.saveDataAsPerPageName(pageName, transformedData);
+      
 
       this.toasterService.closeLoader();
       this.showLoader = false;

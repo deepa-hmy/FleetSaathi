@@ -15,6 +15,7 @@ import { TyreSizeService } from 'src/app/modules/tyre/tyre-size/tyre-size.servic
 import { TyreEntryService } from 'src/app/modules/tyre/tyre-entry/tyre-entry.service';
 import { DocumentMasterService } from 'src/app/modules/document-master/document-master.service';
 import { DocumentService } from 'src/app/modules/document/document.service';
+import * as moment from 'moment';
 export interface ValidationConfig {
   fieldName?: string;
   fieldType?: any;
@@ -309,14 +310,40 @@ export class BulkImportService {
 
         case 'documentSchedule':
           collectionName = 'documentSchedule';
-          importData['lastRenewed'] = importData['lastRenewed'] ? this.convertToTimestamp(importData['lastRenewed']) : null;
-          importData['nextRenewal'] = importData['nextRenewal'] ? this.convertToTimestamp(importData['nextRenewal']) : null;
           const timePeriod = [
-            { value: 1, viewValue: 'Days' },
-            { value: 30, viewValue: 'Months' },
-            { value: 365, viewValue: 'Years' },
+            { value: 1, unit: 'days' },
+            { value: 30, unit: 'months' },
+            { value: 365, unit: 'years' },
           ];
-          importData['renewalPeriod'] = timePeriod.find((data: any) => data?.viewValue === importData.renewalPeriod)?.value ?? null;
+
+          importData['lastRenewed'] = importData['lastRenewed'] ? this.convertToTimestamp(importData['lastRenewed']) : null;
+          let lastRenew = importData['lastRenewed'] instanceof Timestamp ? importData['lastRenewed']?.toDate() : importData['lastRenewed'];
+          let docData = this.documentMaster.find((data: any) => data.id == importData['docMasterId']) ?? null;
+          console.log("docData", docData);
+          let periodName = timePeriod.find((data: any) => data.value == docData?.renewalPeriod)?.unit ?? null;
+          console.log("periodName", periodName, docData?.renewalFrequency);
+          console.log("importData['lastRenewed']", importData['lastRenewed']);
+          console.log("lastRenew", lastRenew);
+
+          importData['renewalPeriod'] = Number(docData?.renewalPeriod ?? 1);
+          importData['renewalFrequency'] = Number(docData?.renewalFrequency ?? 30);
+          importData['type'] = docData?.type ?? null;
+          let nextRenewal: any = null;
+
+          // Only add if both frequency and unit are valid
+          if (importData['lastRenewed'] && docData?.renewalFrequency && periodName) {
+            nextRenewal = moment(lastRenew).add(docData.renewalFrequency, periodName);
+          }
+
+          if (nextRenewal && moment.isMoment(nextRenewal)) {
+            importData['nextRenewal'] = nextRenewal.toDate();
+          }
+          else {
+            importData['nextRenewal'] = nextRenewal ? this.convertToTimestamp(nextRenewal) : null;
+          }
+
+          console.log("final Import Data", importData);
+
           let vehicleName = this.vehicleMasterData.find((data: any) => data.id == importData['vehicleId'])?.numberPlate ?? null;
           activityObj = {
             module: 'master',
