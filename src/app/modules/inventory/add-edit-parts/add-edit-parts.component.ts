@@ -125,14 +125,16 @@ export class AddEditPartsComponent implements OnInit {
 
   @Input() partAction: string;
   @Input() partType: string;
-  @Input() partWarehouse: string;
+  @Input() warehouseId: string;
   @Input() partHide: boolean = true;
   @Output() sendData = new EventEmitter<any>();
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['partAction'] && changes['partType'] && changes['partWarehouse'] && changes['partHide']) {
+    if (changes['partAction'] && changes['partType'] && changes['warehouseId'] && changes['partHide']) {
       this.action = this.partAction;
       this.type = this.partType;
       this.hide = this.partHide;
+      this.hide = this.partHide;
+      this.warehouseId = this.warehouseId;
       // this.getAvailableStock(this.partWarehouse);
     }
   }
@@ -554,7 +556,7 @@ export class AddEditPartsComponent implements OnInit {
       );
     data.totalValue = this.partsForm.get('totalValue')?.value || '0';
     console.log("data", data);
-    let warehouse = this?.data?.warehouse;
+    let warehouse = this?.data?.warehouse ?? this.warehouseId;
     console.log("this.data.warehouse", warehouse);
     let checkWhichFiledExistFormData = ['part', 'make', 'model'];
     let filteredFormData: { [key: string]: any } = {};

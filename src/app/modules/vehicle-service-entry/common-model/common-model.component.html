@@ -311,7 +311,7 @@
       <ng-container *ngIf="data.module === 'partMaterialMaster'">
 
         <ng-container *ngIf="selectPartMaster == 'Purchased'">
-          <app-add-edit-parts [partAction]="'action'" [partType]="'supplierInward'" [partWarehouse]="'Id'" [partHide]="false" (sendData)="getPartsData($event)" />
+          <app-add-edit-parts [partAction]="'action'" [partType]="'supplierInward'" [warehouseId]="warehouseId" [partHide]="false" (sendData)="getPartsData($event)" />
         </ng-container>
 
         <!-- <div style="text-align: end; margin-bottom: 10px;" class="d-flex justify-content-between">
