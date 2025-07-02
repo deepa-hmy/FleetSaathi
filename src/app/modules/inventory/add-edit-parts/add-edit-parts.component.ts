@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, Inject, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, EventEmitter, Inject, Input, OnInit, Output, SimpleChanges } from '@angular/core';
 import {
   FormBuilder,
   FormGroup,
@@ -77,6 +77,7 @@ export class AddEditPartsComponent implements OnInit {
   readonly separatorKeysCodes = [ENTER, COMMA] as const;
   partsBreakUp: any;
   totalPartsQty: any;
+  hide: boolean = false;
   constructor(
     public backendService: BackendService,
     public validationService: ValidationService,
@@ -120,6 +121,22 @@ export class AddEditPartsComponent implements OnInit {
     this.modelControl = this.partsForm.controls['model'] as FormControl;
   }
   // [ngClass]="{'disabled-input': !data.hasAuthortiyToUpdate}" 
+
+
+  @Input() partAction: string;
+  @Input() partType: string;
+  @Input() partWarehouse: string;
+  @Input() partHide: boolean = true;
+  @Output() sendData = new EventEmitter<any>();
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['partAction'] && changes['partType'] && changes['partWarehouse'] && changes['partHide']) {
+      this.action = this.partAction;
+      this.type = this.partType;
+      this.hide = this.partHide;
+      // this.getAvailableStock(this.partWarehouse);
+    }
+  }
+
   async ngOnInit() {
     console.log("this.partsForm.availableQty", this.partsForm.get('availableQty')?.value);
     this.action = 'create';
@@ -128,8 +145,6 @@ export class AddEditPartsComponent implements OnInit {
       this.getPartData(),
       // this.getVehicleMake(),
     ]);
-
-
 
     await this.partsForm.valueChanges.subscribe(values => {
       const makeId = this.copyMakeList.find(
@@ -549,7 +564,7 @@ export class AddEditPartsComponent implements OnInit {
         filteredFormData[field] = data[field];
       }
     });
-    if (this.data.action === 'create') {
+    if (this.data.action === 'create' || this.action === 'create') {
       if (this.serialNumbers && this.serialNumbers.length > 0) {
         data.partSerialNumber = this.serialNumbers;
         this.inventoryService
@@ -587,14 +602,16 @@ export class AddEditPartsComponent implements OnInit {
               );
             } else {
               this.dialogRef.close({ data });
+              this.sendData.emit(data);
               existingSerials = [];
             }
           });
       } else {
         this.dialogRef.close({ data });
+        this.sendData.emit(data);
       }
     }
-    if (this.data.action === 'edit') {
+    if (this.data.action === 'edit' || this.action === 'edit') {
       if (this.serialNumbers && this.serialNumbers.length > 0) {
         this.inventoryService
           .checkSerialNumbersInExisting(this.data?.id)

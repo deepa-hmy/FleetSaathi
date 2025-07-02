@@ -35,6 +35,7 @@ import { CommonComponent } from './components/common/common.component';
 import { ProgressBarComponent } from './components/progress-bar/progress-bar.component';
 import { CityStateComponent } from './components/city-state/city-state.component';
 import { DocumentDashboardComponent } from '../modules/dashboard/document-dashboard/document-dashboard.component';
+import { AddEditPartsComponent } from '../modules/inventory/add-edit-parts/add-edit-parts.component';
 
 
 // import { FileManagerComponent } from './components/file-manager/file-manager.component';
@@ -57,6 +58,7 @@ import { DocumentDashboardComponent } from '../modules/dashboard/document-dashbo
     CommonComponent,
     ProgressBarComponent,
     CityStateComponent,
+    AddEditPartsComponent
    ],
   imports: [CommonModule, MaterialModule, NgxEditorModule, ImageCropperModule, NgxMatTimepickerModule, MatChipsModule],
   exports: [
@@ -70,7 +72,8 @@ import { DocumentDashboardComponent } from '../modules/dashboard/document-dashbo
     VehicleCardComponent,
     TyreCardComponent,
     ProgressBarComponent,
-    CommonComponent
+    CommonComponent,
+    AddEditPartsComponent
   ],
   providers: [
     DatePipe,

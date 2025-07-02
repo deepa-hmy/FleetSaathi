@@ -450,4 +450,11 @@ export class VehicleServiceEntryService {
         return false;
       });
   }
+
+
+  getLocaitonMaster() {
+    const queries = [where('locationType', 'array-contains', 'Office'), orderBy('locationName', 'desc') ];
+    return this.backendService.getCollection('locationMaster',queries);
+  }
+
 }
