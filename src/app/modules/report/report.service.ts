@@ -1908,8 +1908,9 @@ export class ReportsService {
         {
           columnDef: 'Expiry Date',
           header: 'Expiry Date',
-          cell: (element: any) =>
-            element.lastRenewal != undefined || null ? `${this.formatDate((element.lastRenewal as Timestamp).toDate())}` : '',
+          cell: (element: any) => `${this.formatDate((element?.lastRenewed instanceof Timestamp
+            ? element?.lastRenewed.toDate()
+            : element?.lastRenewed))}`,
           sortable: true,
           filterable: true,
           width: '100px',
@@ -2126,8 +2127,9 @@ export class ReportsService {
         {
           columnDef: 'Next Renewal',
           header: 'Next Renewal',
-          cell: (element: any) =>
-            `${this.formatDate((element.nextRenewal as Timestamp).toDate())}`,
+          cell: (element: any) => `${this.formatDate((element?.nextRenewal instanceof Timestamp
+            ? element?.nextRenewal.toDate()
+            : element?.nextRenewal))}`,
           sortable: true,
           filterable: true,
           width: '100px',
@@ -2135,8 +2137,9 @@ export class ReportsService {
         {
           columnDef: 'Expiry Date',
           header: 'Expiry Date',
-          cell: (element: any) =>
-            element.lastRenewal != undefined || null ? `${this.formatDate((element.lastRenewal as Timestamp).toDate())}` : '',
+          cell: (element: any) => `${this.formatDate((element?.lastRenewed instanceof Timestamp
+            ? element?.lastRenewed.toDate()
+            : element?.lastRenewed))}`,
           sortable: true,
           filterable: true,
           width: '100px',
@@ -4135,7 +4138,7 @@ export class ReportsService {
 
   async getWarehousewiseStockMovementReport(selectedModuleName: any, collectionName: any, stockOutwardData: any, startDate: any, endDate: any) {
     const data = this.availableStockData;
-    console.log("availableStockData",this.availableStockData);    
+    console.log("availableStockData", this.availableStockData);
     const dataArray: any = [];
     let unitOfMeasurementData = await firstValueFrom(this.backendService.getCollection('unitOfMeasurement'));
     const start = this.normalizeDate(this.parseDate(startDate));
@@ -4187,7 +4190,7 @@ export class ReportsService {
           outwardQty: outwardQty + " " + uomName,
           netMovement: netMovement + " " + uomName,
           closingStock: closingStock + " " + uomName,
-          warehouse : item.warehouseId
+          warehouse: item.warehouseId
           // openingStock: item.receivedQty,
           // inwardQty: inwardQty,
           // outwardQty: outwardQty,
