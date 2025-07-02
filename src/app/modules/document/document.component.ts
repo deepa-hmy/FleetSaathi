@@ -237,7 +237,7 @@ export class DocumentComponent {
     await this.findType(null);
     // await this.getTableData(); 
     await firstValueFrom(this.documentService.getAllDocumentSchedules())
-    await this.documentService.documentSchedules$.subscribe(async(data:any) => {
+    await this.documentService.documentSchedules$.subscribe(async (data: any) => {
       this.allDocumentScheduleData = data
       await this.processData();
       console.log("this.allDocumentScheduleData", this.allDocumentScheduleData);
@@ -879,13 +879,8 @@ export class DocumentComponent {
         .sort((a: any, b: any) => {
           const dateA = a.dueDate instanceof Timestamp ? a?.dueDate?.toDate() : a?.dueDate;
           const dateB = b.dueDate instanceof Timestamp ? b?.dueDate?.toDate() : b?.dueDate;
-          // Sort by receiptDate in descending order
-          if (dateA > dateB) {
-            return -1;
-          }
-          if (dateA < dateB) {
-            return 1;
-          }
+          if (dateA < dateB) return -1;
+          if (dateA > dateB) return 1;
           return 0;
         });
 
@@ -911,7 +906,14 @@ export class DocumentComponent {
             const nextRenewalOnly = new Date(nextRenewal?.setHours(0, 0, 0, 0));
             const currentDateOnly = new Date(currentDate?.setHours(0, 0, 0, 0));
             return nextRenewalOnly && nextRenewalOnly <= currentDateOnly;
-          })
+          }).sort((a: any, b: any) => {
+            const dateA = a.dueDate instanceof Timestamp ? a?.dueDate?.toDate() : a?.dueDate;
+            const dateB = b.dueDate instanceof Timestamp ? b?.dueDate?.toDate() : b?.dueDate;
+            // Sort by dueDate in ascending order
+            if (dateA < dateB) return -1;
+            if (dateA > dateB) return 1;
+            return 0;
+          });
           this.filteredRenewalDocumentsLength = this.filterDocumentRenewalData.length;
           return;
         // pastDate.setDate(currentDate.getDate() - 30);
@@ -927,20 +929,13 @@ export class DocumentComponent {
         console.log("currentDateOnly", currentDateOnly)
         console.log("currentDate", currentDate)
         return nextRenewalOnly && nextRenewalOnly <= currentDateOnly && nextRenewal >= pastDate;
-      })
-
-        .sort((a: any, b: any) => {
-          const dateA = a.dueDate instanceof Timestamp ? a?.dueDate?.toDate() : a?.dueDate;
-          const dateB = b.dueDate instanceof Timestamp ? b?.dueDate?.toDate() : b?.dueDate;
-          // Sort by receiptDate in descending order
-          if (dateA > dateB) {
-            return -1;
-          }
-          if (dateA < dateB) {
-            return 1;
-          }
-          return 0;
-        });
+      }).sort((a: any, b: any) => {
+        const dateA = a.dueDate instanceof Timestamp ? a?.dueDate?.toDate() : a?.dueDate;
+        const dateB = b.dueDate instanceof Timestamp ? b?.dueDate?.toDate() : b?.dueDate;
+        if (dateA < dateB) return -1;
+        if (dateA > dateB) return 1;
+        return 0;
+      });
 
       console.log("filterDocumentScheduleDataForExpired", this.filterDocumentScheduleDataForExpired);
       this.filteredRenewalDocumentsLength = this.filterDocumentRenewalData.length;
