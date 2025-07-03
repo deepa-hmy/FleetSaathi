@@ -123,10 +123,10 @@ export class DocumentService {
   getDocumentRenewalByVehicleIdAndDocumentMasterIdWithReceiptDate(vehicleId: any, docMasterId: any, receiptDate: Timestamp) {
     console.log("vehicleId", vehicleId);
     console.log("docMasterId", docMasterId);
-    console.log("receiptDate", receiptDate.toDate());
+    console.log("receiptDate", receiptDate);
 
     // Create a Timestamp from the receiptDate parameter if it is not already a Timestamp
-    const receiptTimestamp = receiptDate instanceof Timestamp ? receiptDate : Timestamp.fromDate(receiptDate);
+    const receiptTimestamp = receiptDate instanceof Timestamp ? receiptDate.toDate() : receiptDate;
 
     return this.backendService.getCollection<DocumentRenewalModel>('documentRenewal', [
       where('vehicleId', '==', vehicleId),

@@ -63,7 +63,7 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
         `${element.markAsFav ?? false}`,
       sortable: true,
       filterable: true,
-      width: '100px',
+      width: '70px',
       custom: true,
     },
     {
@@ -72,7 +72,7 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
       cell: (element: any) => `${element.reportName ?? ''}`,
       sortable: true,
       filterable: true,
-      width: '100px',
+      width: '130px',
     },
     {
       columnDef: 'reportDescription',
@@ -80,7 +80,7 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
       cell: (element: any) => `${element.reportDes ?? ''}`,
       sortable: true,
       filterable: true,
-      width: '100px',
+      width: '160px',
     },
     {
       columnDef: 'moduleName',

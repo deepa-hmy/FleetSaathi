@@ -25,7 +25,7 @@
                     class="dynamic-array">{{
                     transformText(key)
                     }}</span></a>
-              </li> 
+              </li>
             </ul>
           </mat-card-content>
         </mat-card>
@@ -151,18 +151,18 @@
                   </div>
                 </div>
               </mat-tab>
-              <mat-tab label="Tile View" >
+              <mat-tab label="Tile View">
                 <div class="row justify-content-evenly bg-gray">
                   <div *ngFor="let file of files" class="col-6 col-md-3 single-file-card">
-                    <mat-card class="mb-25 card-box"  >
-                      <mat-card-header class="mb-0 d-flex justify-content-space-between align-items-center card-header" >
-                        <span class="badge dynamic-array badge-width" [ngClass]="getBgColor(file.label)" >
+                    <mat-card class="mb-25 card-box">
+                      <mat-card-header class="mb-0 d-flex justify-content-space-between align-items-center card-header">
+                        <span class="badge dynamic-array badge-width" [ngClass]="getBgColor(file.label)">
                           {{ transformText(file.label) }}
                         </span>
-                        <div class="action-buttons d-flex align-items-center" >
+                        <div class="action-buttons d-flex align-items-center">
                           <button type="button" class="position-relative dot-btn p-0 bg-transparent border-none mx-1">
-                            <span *ngIf="action !== 'view'" class="cursor-pointer"
-                              (click)="fileTags(file)" matTooltip="{{ getSpecificTag(file) }}">
+                            <span *ngIf="action !== 'view'" class="cursor-pointer" (click)="fileTags(file)"
+                              matTooltip="{{ getSpecificTag(file) }}">
                               <!-- sell -->
                               <i class="ri-price-tag-3-line text-primary"></i>
                             </span>
@@ -172,14 +172,15 @@
                             <i class="ri-delete-bin-line text-danger"></i>
                           </button>
                         </div>
-                        
+
                       </mat-card-header>
-                      <mat-card-content  class="image-div">
-                        <div class="fileIcon text-center" >
+                      <mat-card-content class="image-div">
+                        <div class="fileIcon text-center">
                           <a href="{{ file.url }}" target="_blank">
                             <img src="{{ getFileIcon(file) }}" alt="folder"
                               class="img-thumbnail w-25 h-25 bg-primary" />
-                            <span class="d-block fw-semibold overflow-text display-name" matTooltip="{{ file.displayName }}">
+                            <span class="d-block fw-semibold overflow-text display-name"
+                              matTooltip="{{ file.displayName }}">
                               {{ file.displayName }}
                             </span>
                             <span class="d-block gray-color file-size">{{
