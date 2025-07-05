@@ -94,7 +94,7 @@ export class DocumentRenewalFormComponent implements OnInit, OnDestroy {
     private cdref: ChangeDetectorRef,
     @Inject(MAT_DIALOG_DATA)
     public data: {
-      type: string; action: string; vehicleId: string; docMasterId: string, documentData: any, hasAuthortiyToUpdate: boolean, documents: any, documentTypes: any
+      type: string; action: string; vehicleId: string; docMasterId: string, documentData: any, hasAuthortiyToUpdate: boolean, documents: any, documentTypes: any, id: string
     }
   ) {
     console.log("dialog data", data);
@@ -210,39 +210,25 @@ export class DocumentRenewalFormComponent implements OnInit, OnDestroy {
     }
     else if (this.data.action === 'edit' && this.data.type === 'editDocument') {
       this.action = 'edit';
-      this.backendService?.getAllVehicleMasterOfLoggedInUser().subscribe(data => {
-        // console.log("documentData", data);
-        this.vehicleList = data;
-        this.selectedVehicle = this.vehicleList.find((x: { id: any; }) => x.id == this.documentData.vehicleId);
-      });
+      let documentRenewalData = await this.documentService.getDocumentRenewal(this.data.id)
+      console.log("documentRenewalData", documentRenewalData);
+      this.docRenewalForm.patchValue(documentRenewalData as any)
 
-      // if (this.allDocumentTitles) {
-      console.log("this.allDocumentTitles", this.data.documents);
-      this.selectedDocument = this.data.documents.find((x: { id: any; }) => x.id == this.data.docMasterId || x.id == this.data.documentData.title);
-      const type = this.data?.documentTypes?.find((x: any) => x.id === this.data?.documentData?.type)
+      this.vehicleList = await firstValueFrom(this.backendService?.getAllVehicleMasterOfLoggedInUser());
+      this.selectedVehicle = this.vehicleList.find((x: { id: any; }) => x.id == this.documentData.vehicleId);
+      this.selectedDocument = this.data.documents.find((x: any) => x.id == documentRenewalData?.['docMasterId']);
+      const type = this.data?.documentTypes.find((x: any) => x.id === documentRenewalData?.['type'])
       console.log("this.selectedDocument", this.selectedDocument);
-      console.log("this.type", type);
-
-      // }
 
       this.docRenewalForm.patchValue({
         vehicleId: this.documentData.vehicleId ?? null,
         docMasterId: this.selectedDocument.title ?? null,
         title: this.documentData.title ?? null,
         type: type?.value ?? null,
-        receiptNumber: this.documentData.receiptNumber ?? null,
-        receiptDate: this.documentData?.receiptDate instanceof Timestamp ? this.documentData?.receiptDate.toDate() : this.documentData?.receiptDate,
-        validityPeriodFromDate: this.documentData?.validityPeriodFromDate instanceof Timestamp ? this.documentData?.validityPeriodFromDate.toDate() : this.documentData?.validityPeriodFromDate,
-        validityPeriodToDate: this.documentData?.validityPeriodToDate instanceof Timestamp ? this.documentData?.validityPeriodToDate.toDate() : this.documentData?.validityPeriodToDate,
-        renewalCost: this.documentData.renewalCost ?? null,
-        otherCharges: this.documentData.otherCharges ?? null,
-        document: this.documentData.document ?? null,
-        purchaseReceipt: this.documentData.purchaseReceipt ?? null,
-        others: this.documentData.others ?? null,
-        remarks: this.documentData.remarks ?? null,
-        createdAt: this.documentData.createdAt ?? null
+        receiptDate: documentRenewalData?.['receiptDate'] instanceof Timestamp ? documentRenewalData?.['receiptDate'].toDate() : documentRenewalData?.['receiptDate'],
+        validityPeriodFromDate: documentRenewalData?.['validityPeriodFromDate'] instanceof Timestamp ? documentRenewalData?.['validityPeriodFromDate'].toDate() : documentRenewalData?.['validityPeriodFromDate'],
+        validityPeriodToDate: documentRenewalData?.['validityPeriodToDate'] instanceof Timestamp ? documentRenewalData?.['validityPeriodToDate'].toDate() : documentRenewalData?.['validityPeriodToDate']
       });
-
 
       this.docRenewalForm.controls['docMasterId'].disable()
 
@@ -251,35 +237,27 @@ export class DocumentRenewalFormComponent implements OnInit, OnDestroy {
     }
     else if (this.data.action === 'view') {
       this.action = 'view';
-      this.backendService?.getAllVehicleMasterOfLoggedInUser().subscribe(data => {
-        this.vehicleList = data;
-        this.selectedVehicle = this.vehicleList.find((x: { id: any; }) => x.id == this.documentData.vehicleId);
-      });
-      // this.documentService.getAllDocumentMaster().subscribe(data => {
-      //   this.allDocumentTitles = data;
-      // });
-      this.selectedDocument = this.data.documents.find((x: { id: any; }) => x.id == this.data.docMasterId || this.data.documentData.title);
-      const type = this.data?.documentTypes.find((x: any) => x.id === this.data?.documentData?.type)
+
+      let documentRenewalData = await this.documentService.getDocumentRenewal(this.data.id)
+      console.log("documentRenewalData", documentRenewalData);
+      this.docRenewalForm.patchValue(documentRenewalData as any)
+
+      this.vehicleList = await firstValueFrom(this.backendService?.getAllVehicleMasterOfLoggedInUser());
+      this.selectedVehicle = this.vehicleList.find((x: { id: any; }) => x.id == this.documentData.vehicleId);
+      this.selectedDocument = this.data.documents.find((x: any) => x.id == documentRenewalData?.['docMasterId']);
+      const type = this.data?.documentTypes.find((x: any) => x.id === documentRenewalData?.['type'])
       console.log("this.selectedDocument", this.selectedDocument);
 
-      this.docRenewalForm.disable();
       this.docRenewalForm.patchValue({
         vehicleId: this.documentData.vehicleId ?? null,
         docMasterId: this.selectedDocument.title ?? null,
         title: this.documentData.title ?? null,
         type: type?.value ?? null,
-        receiptNumber: this.documentData.receiptNumber ?? null,
-        receiptDate: this.documentData?.receiptDate instanceof Timestamp ? this.documentData.receiptDate.toDate() : this.documentData?.receiptDate,
-        validityPeriodFromDate: this.documentData?.validityPeriodFromDate instanceof Timestamp ? this.documentData?.validityPeriodFromDate.toDate() : this.documentData?.validityPeriodFromDate,
-        validityPeriodToDate: this.documentData?.validityPeriodToDate instanceof Timestamp ? this.documentData?.validityPeriodToDate.toDate() : this.documentData?.validityPeriodToDate,
-        renewalCost: this.documentData.renewalCost ?? null,
-        otherCharges: this.documentData.otherCharges ?? null,
-        document: this.documentData.document ?? null,
-        purchaseReceipt: this.documentData.purchaseReceipt ?? null,
-        others: this.documentData.others ?? null,
-        remarks: this.documentData.remarks ?? null,
-        createdAt: this.documentData.createdAt
+        receiptDate: documentRenewalData?.['receiptDate'] instanceof Timestamp ? documentRenewalData?.['receiptDate'].toDate() : documentRenewalData?.['receiptDate'],
+        validityPeriodFromDate: documentRenewalData?.['validityPeriodFromDate'] instanceof Timestamp ? documentRenewalData?.['validityPeriodFromDate'].toDate() : documentRenewalData?.['validityPeriodFromDate'],
+        validityPeriodToDate: documentRenewalData?.['validityPeriodToDate'] instanceof Timestamp ? documentRenewalData?.['validityPeriodToDate'].toDate() : documentRenewalData?.['validityPeriodToDate']
       });
+      this.docRenewalForm.disable();
       this.hasChange = false;
     }
   }

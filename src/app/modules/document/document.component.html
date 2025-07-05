@@ -370,21 +370,21 @@
                                         <div class="action-btn d-flex justify-content-end mt-4">
                                             <button matTooltip="View" type="button"
                                                 class="bg-transparent text-dark border-none position-relative p-1"
-                                                (click)="openCreateUpdateFormDialog('200ms', '100ms', 'view', document)">
+                                                (click)="openViewFormDialog('200ms', '100ms', 'view', document)">
                                                 <i class="ri-eye-line"></i>
                                             </button>
                                             <ng-container
-                                                *ngIf="chekFirstDocumentOfVehicle(document.vehicleId,document.receiptDate)">
+                                                *ngIf="chekFirstDocumentOfVehicle(document.vehicleId,document.receiptDate,document.docMasterId)">
                                                 <!-- <ng-container *ngIf="i === 0"> -->
                                                 <button matTooltip="Edit" type="button"
                                                     class="bg-transparent text-dark border-none position-relative p-1"
-                                                    (click)="openCreateUpdateFormDialog('200ms', '100ms', 'edit', document, i === 0, 'editDocument')">
+                                                    (click)="openEditFormDialog('200ms', '100ms', 'edit', document, i === 0, 'editDocument')">
                                                     <i class="ri-edit-line"></i>
                                                 </button>
                                             </ng-container>
 
                                             <ng-container
-                                                *ngIf="chekFirstDocumentOfVehicle(document.vehicleId,document.receiptDate)">
+                                                *ngIf="chekFirstDocumentOfVehicle(document.vehicleId,document.receiptDate,document.docMasterId)">
                                                 <!-- <ng-container *ngIf="i === 0"> -->
                                                 <button matTooltip="Remove" type="button"
                                                     class="bg-transparent text-dark border-none position-relative p-1"
@@ -561,19 +561,19 @@
                                 
                                 <button [disabled]="!accessRoles?.all && !accessRoles?.canView" matTooltip="View"
                                     type="button" class="bg-transparent border-none position-relative"
-                                    (click)="openCreateUpdateFormDialog('200ms', '100ms', 'view', element)">
+                                    (click)="openViewFormDialog('200ms', '100ms', 'view', element)">
                                     <i class="ri-eye-line"></i>
                                 </button>
 
-                                <ng-container *ngIf="chekFirstDocumentOfVehicle(element.vehicleId,element.receiptDate,'table')">
+                                <ng-container *ngIf="chekFirstDocumentOfVehicle(element.vehicleId,element.receiptDate,element.docMasterId)">
                                     <!-- <ng-container *ngIf="i === 0"> -->
                                     <button matTooltip="Edit" type="button"
                                         class="bg-transparent text-dark border-none position-relative p-1"
-                                        (click)="openCreateUpdateFormDialog('200ms', '100ms', 'edit', element, i === 0, 'editDocument')">
+                                        (click)="openEditFormDialog('200ms', '100ms', 'edit', element, i === 0, 'editDocument')">
                                         <i class="ri-edit-line"></i>
                                     </button>
                                 </ng-container>
-                                <ng-container *ngIf="chekFirstDocumentOfVehicle(element.vehicleId,element.receiptDate)">
+                                <ng-container *ngIf="chekFirstDocumentOfVehicle(element.vehicleId,element.receiptDate,element.docMasterId)">
                                     <!-- <ng-container *ngIf="i === 0"> -->
                                     <button matTooltip="Remove" type="button"
                                         class="bg-transparent text-dark border-none position-relative p-1"

@@ -661,6 +661,69 @@ export class DocumentComponent {
     });
   }
 
+  openViewFormDialog(enterAnimationDuration: string,
+    exitAnimationDuration: string, action: string, document?: any){
+    console.log("document in parent", document);
+
+    const dialogConfig = new MatDialogConfig();
+    dialogConfig.enterAnimationDuration = enterAnimationDuration;
+    dialogConfig.exitAnimationDuration = exitAnimationDuration;
+    dialogConfig.disableClose = true;
+    dialogConfig.data = {
+      action: action,
+      vehicleId: document?.vehicleId,
+      docMasterId: document?.docMasterId,
+      documentData: document?.documentData ?? document,
+      type: null,
+      id:document?.documentData?.id ?? document?.id,
+      hasAuthortiyToUpdate: null,
+      documents: this.documentMasterData,
+      documentTypes: this.documentTypeData,
+
+    };
+
+    const dialogRef = this.dialog.open(
+      DocumentRenewalFormComponent,
+      dialogConfig
+    );
+
+    dialogRef.afterClosed().subscribe(result => {
+      this.cdRef.detectChanges();
+      console.log(`DocumentRenewalFormComponent Dialog result: ${result}`);
+    });
+  }
+
+  openEditFormDialog(enterAnimationDuration: string,
+    exitAnimationDuration: string, action: string, document?: any,hasAuthortiyToUpdate: any = null, type: any = null){
+    console.log("document in parent", document);
+
+    const dialogConfig = new MatDialogConfig();
+    dialogConfig.enterAnimationDuration = enterAnimationDuration;
+    dialogConfig.exitAnimationDuration = exitAnimationDuration;
+    dialogConfig.disableClose = true;
+    dialogConfig.data = {
+      action: action,
+      vehicleId: document?.vehicleId,
+      docMasterId: document?.docMasterId,
+      documentData: document?.documentData ?? document,
+      type: type,
+      id:document?.documentData?.id ?? document?.id,
+      hasAuthortiyToUpdate: hasAuthortiyToUpdate,
+      documents: this.documentMasterData,
+      documentTypes: this.documentTypeData,
+    };
+
+    const dialogRef = this.dialog.open(
+      DocumentRenewalFormComponent,
+      dialogConfig
+    );
+
+    dialogRef.afterClosed().subscribe(result => {
+      this.cdRef.detectChanges();
+      console.log(`DocumentRenewalFormComponent Dialog result: ${result}`);
+    });
+  }
+
   deleteRecord(documentData: any) {
     console.log("document", documentData);
     //show confirmation dialog
@@ -1550,13 +1613,14 @@ export class DocumentComponent {
   }
 
 
-  chekFirstDocumentOfVehicle(vehicleId: string, receiptDate: any, type: any = null): boolean {
+  chekFirstDocumentOfVehicle(vehicleId: string, receiptDate: any, title: any = null): boolean {
+
     if (!this.filterDocumentRenewalData || this.filterDocumentRenewalData.length === 0) {
       // console.log("filterDocumentRenewalData false");
       return false;
     }
     const filterVehicleData = this.filterDocumentRenewalData
-      .filter((x: any) => x.vehicleId === vehicleId)
+      .filter((x: any) => x.vehicleId === vehicleId && x.docMasterId === title)
       .sort((a: any, b: any) => new Date(b.receiptDate).getTime() - new Date(a.receiptDate).getTime());
 
     // console.log("filterVehicleData",type,vehicleId,receiptDate,filterVehicleData)
