@@ -713,7 +713,12 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
         (data: any) => {
           //console.log(data,'reportdata')
           let reportData = [];
-          reportData = data;
+          reportData = data?.sort(
+            (a: any, b: any) => {
+              const dateA = a?.lastRenewed instanceof Timestamp ? a?.lastRenewed.toDate() : a?.lastRenewed;
+              const dateB = b?.lastRenewed instanceof Timestamp ? b?.lastRenewed.toDate() : b?.lastRenewed;
+              return dateA - dateB; // Sort in ascending order (latest first)
+            });
           this.originalData = reportData;
           // this.dataSource.data= [];      
           this.dataSource.data = reportData;

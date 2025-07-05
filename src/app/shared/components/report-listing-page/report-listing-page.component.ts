@@ -208,12 +208,13 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
   // }
 
   getTableData() {
+    this.dataSource.data = [];
     this.dataSource = new MatTableDataSource<any>([]);
     this.dataSource.paginator = this.paginator;
     this.dataSource.sort = this.sort;
     this.dataSource.data = this.tableData;
     this.originalData = this.tableData;
-    console.log(this.dataSource.data);
+    console.log("this.dataSource.data",this.dataSource.data);
   }
 
   deleteElement(element: any): void {
@@ -279,11 +280,14 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
 
     this.reportService
       .updateReport(element.id, obj, 'favorite')
-      .then(success => {
+      .then(async(success) => {
         this.showLoader = false;
         if (success) {
-          this.reportService.triggerOnInit();
-
+          await this.reportService.getTableDataForAllReports();
+          this.tableData = [];
+          this.tableData = this.reportService.data;
+          await this.reportService.triggerOnInit();
+          await this.getTableData();
         }
       })
       .catch(() => {

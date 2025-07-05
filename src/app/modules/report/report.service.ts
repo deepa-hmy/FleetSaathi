@@ -1,5 +1,5 @@
-import { inject, Injectable, OnInit } from '@angular/core';
-import { BehaviorSubject, Observable, first, firstValueFrom, from, map, skip, switchMap } from 'rxjs';
+import { ChangeDetectorRef, inject, Injectable, OnInit } from '@angular/core';
+import { BehaviorSubject, Observable, Subscription, filter, first, firstValueFrom, from, map, skip, switchMap } from 'rxjs';
 import { BackendService } from '../../shared/services/backend.service';
 import { ToasterService } from '../../shared/services/toaster.service';
 import { DocumentReference, Timestamp, where } from '@angular/fire/firestore';
@@ -36,6 +36,8 @@ import { object } from '@angular/fire/database';
 import { CompanyMasterService } from '../company-master/company-master.service';
 import { DocumentService } from '../document/document.service';
 import { PetroCardService } from '../petro-card/petro-card.service';
+import { RolesBasedAuthService } from 'src/app/shared/components/roles-based-auth/roles-based-auth.service';
+import { NavigationEnd, Router } from '@angular/router';
 
 var _ = require('lodash');
 
@@ -82,6 +84,7 @@ export class ReportsService {
   documentMaster: any;
   showDateFilter: boolean;
   reportModuleName: any;
+  routeChangeSubscription: Subscription;
   serviceProviderData: any;
   vendorMastereData: any;
   locationMastereData: any;
@@ -119,8 +122,19 @@ export class ReportsService {
     { key: 'Net Banking', value: 'netBanking' },
   ];
 
+  dataSub: Subscription;
+  customDocuments$: Observable<any[]>;
+  systemDocuments$: Observable<any[]>;
+  data: any;
+  accessRoles: any = [];
+
+  // constructor(,public reportService: ReportsService) {
+  //   this.reportService.getTableData();
+  // }
+
   constructor(
     public backendService: BackendService,
+    private router: Router,
     private toasterService: ToasterService,
     private authService: AuthService,
     public vehicleService: VehicleRegisterService,
@@ -134,6 +148,7 @@ export class ReportsService {
     public companyMasterService: CompanyMasterService,
     private documentService: DocumentService,
     private petroCardService: PetroCardService,
+    private rolesBasedAuthService: RolesBasedAuthService,
   ) {
     this.setUserInfo();
     // this.getCompanyDetails();
@@ -4608,6 +4623,86 @@ export class ReportsService {
 
   getDataFromCollection(collectionName: any) {
     return this.backendService.getCollection(collectionName)
+  }
+
+
+  async getTableDataForAllReports() {
+    const URL = this.router.url.split('-');
+    console.log("URL", URL);
+    // this.collection = URL.pop();
+    this.reportModuleName = URL.pop();
+    console.log("reportModuleName", this.reportModuleName);
+
+    // this.routeChangeSubscription = this.router.events.pipe(filter(event => event instanceof NavigationEnd))
+    //   .subscribe(async (list: any) => {
+    //     const url = list.url.split('-');
+    //     // this.collection = url.pop();  
+    // this.reportModuleName = url.pop();
+    await this.getForTableData();
+    // });
+
+    console.log("routeChangeSubscription", this.routeChangeSubscription);
+  }
+
+  async getForTableData() {
+    if (this.dataSub) this.dataSub?.unsubscribe();
+
+    // this.dataSub = this.getData().subscribe((data: any) => {
+    const data: any = await firstValueFrom(this.getData());
+    const reportNames = [...new Set(data.map((item: any) => item.selectedModuleName))];
+    await Promise.all(reportNames.map((page: any) => this.getAccessRoles(page)));
+    this.data = data.filter(
+      (res: any) =>
+        //res.userId == this.authService.userSubject.getValue()?.uid 
+        // && res.selectedCollection == this.collection && res.type == 'system'
+        res.reportModuleName === this.reportModuleName
+        && res.type === 'system'
+        && this.accessRoles[res.selectedModuleName]?.some((rights: any) => rights.canView === true)
+
+    ).map((item: any) => ({
+      ...item,
+      rights: this.accessRoles[item.selectedModuleName] || []
+    })).sort((a: any, b: any) => {
+      // Sort so items with markAsFav === true come first
+      if (a.markAsFav === b.markAsFav) return 0;
+      return a.markAsFav ? -1 : 1;
+    });
+    console.log('logggg', this.data);
+  }
+
+  getData() {
+    this.documents$ = this.backendService.getCollection('systemReport');
+    return this.documents$;
+  }
+
+
+  async getAccessRoles(pageName: any) {
+    if (this.accessRoles[pageName]) {
+      return;
+    }
+    try {
+      const data: any =
+        await this.rolesBasedAuthService.getRolesBasedAuthorization(
+          this.authService.userSubject.getValue()?.uid as string,
+          'Report',
+          pageName
+        );
+
+      // const flattenedArray = data.reduce((result: any, currentObject: any) => {
+      //   return { ...result, ...currentObject };
+      // }, {});
+      if (data) {
+        this.accessRoles[pageName] = data;
+
+      }
+      else {
+        this.accessRoles[pageName] = [];
+      }
+
+
+    } catch (error) {
+      console.log('Error while fetching data:', error);
+    }
   }
 
 }
