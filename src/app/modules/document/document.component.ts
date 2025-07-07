@@ -1658,6 +1658,24 @@ export class DocumentComponent {
 
 
 
+  chekFirstDocumentOfVehicleByListing(vehicleId: string, receiptDate: any, title: any = null): boolean {
+
+    if (!this.DocumentRenewalData || this.DocumentRenewalData.length === 0) {
+      // console.log("filterDocumentRenewalData false");
+      return false;
+    }
+    const filterVehicleData = this.DocumentRenewalData
+      .filter((x: any) => x.vehicleId === vehicleId && x.docMasterId === title)
+      .sort((a: any, b: any) => new Date(b.receiptDate).getTime() - new Date(a.receiptDate).getTime());
+
+    // console.log("filterVehicleData",type,vehicleId,receiptDate,filterVehicleData)
+    const result = filterVehicleData.length > 0 && new Date(filterVehicleData[0].receiptDate).getTime() === new Date(receiptDate).getTime();
+    // console.log("filterDocumentRenewalData result",result);
+    return result
+  }
+
+
+
   // Destroy Cleanup
   ngOnDestroy(): void {
     this.destroy$.next(true);
