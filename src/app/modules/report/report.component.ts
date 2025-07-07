@@ -47,6 +47,7 @@ import { VehicleRegisterService } from '../vehicle-register/vehicle-register.ser
 import { MAT_MOMENT_DATE_ADAPTER_OPTIONS, MomentDateAdapter } from '@angular/material-moment-adapter';
 import { DateAdapter, MAT_DATE_FORMATS, MAT_DATE_LOCALE } from '@angular/material/core';
 import { MY_FORMATS } from '../employee-master/employee-master.component';
+import { BackendService } from 'src/app/shared/services/backend.service';
 
 
 (pdfMake as any).vfs = pdfFonts.pdfMake.vfs;
@@ -132,6 +133,7 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
     public reportService: ReportsService,
     private fb: FormBuilder,
     private toasterService: ToasterService,
+    private backendService: BackendService,
     private authService: AuthService,
     private themeService: CustomizerSettingsService,
     private _snackBar: MatSnackBar,
@@ -141,6 +143,7 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
     public categoryMasterService: ServiceCategoryMasterService,
     public serviceItemMasterService: ServiceItemMasterService,
   ) {
+    this.backendService.hideHeader = false;
     this.loginUserId = this.authService.userSubject.getValue()?.uid;
     //console.log("this.loginUserId",this.loginUserId);
     //console.log("this.reportService.moduleList",this.reportService?.moduleList);
@@ -229,6 +232,7 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.triggerSubscription) {
       this.triggerSubscription.unsubscribe();
     }
+    this.backendService.hideHeader = true;
   }
 
   async getAccessRoles() {
@@ -444,39 +448,67 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
+  // applyGrouping() {
+  //   const prepareData: { [key: string]: any } = {};
+  //   console.log(this.dataSource.data, 'data')
+  //   console.log("this.reportService.groupbyColumn", this.reportService.groupbyColumn)
+  //   // Group data by the selected group column
+  //   this.dataSource.data.forEach((e: any) => {
+  //     const groupValue = e[this.reportService.groupbyColumn];
+  //     console.log("groupValue", groupValue);
+  //     prepareData[groupValue] = prepareData[groupValue] ? [...prepareData[groupValue], e] : [e];
+  //   });
+
+  //   console.log('prepareData', prepareData);
+
+  //   const sortedGroupKeys = Object.keys(prepareData).sort();
+  //   console.log('sortedGroupKeys', sortedGroupKeys);
+
+  //   // Flatten the grouped data, adding groupLength for the first row in each group and sorting group rows
+  //   const groupedData = sortedGroupKeys
+  //     .map((groupValue: string) => {
+  //       const group = prepareData[groupValue];
+  //       return group.map((row: any, i: number) => ({
+  //         ...row,
+  //         groupLength: i === group.length - 1 ? group.length : -1,  // Show groupLength only for last row of group
+  //         isLastInGroup: i === group.length - 1, // Mark last row in each group
+  //       }));
+  //     })
+  //     .flat();
+
+  //   console.log('groupedData', groupedData);
+
+  //   // Update the dataSource with the grouped data
+  //   this.dataSource.data = groupedData;
+  // }
+
+// Update applyGrouping() Logicnly to the first item in each group and mark others to leave the first column empty.
   applyGrouping() {
-    const prepareData: { [key: string]: any } = {};
-    console.log(this.dataSource.data, 'data')
-    console.log("this.reportService.groupbyColumn", this.reportService.groupbyColumn)
-    // Group data by the selected group column
-    this.dataSource.data.forEach((e: any) => {
-      const groupValue = e[this.reportService.groupbyColumn];
-      console.log("groupValue", groupValue);
-      prepareData[groupValue] = prepareData[groupValue] ? [...prepareData[groupValue], e] : [e];
-    });
+  const prepareData: { [key: string]: any[] } = {};
 
-    console.log('prepareData', prepareData);
+  // Group the data by selected column
+  this.dataSource.data.forEach((e: any) => {
+    const groupValue = e[this.reportService.groupbyColumn];
+    prepareData[groupValue] = prepareData[groupValue]
+      ? [...prepareData[groupValue], e]
+      : [e];
+  });
 
-    const sortedGroupKeys = Object.keys(prepareData).sort();
-    console.log('sortedGroupKeys', sortedGroupKeys);
+  const sortedGroupKeys = Object.keys(prepareData).sort();
 
-    // Flatten the grouped data, adding groupLength for the first row in each group and sorting group rows
-    const groupedData = sortedGroupKeys
-      .map((groupValue: string) => {
-        const group = prepareData[groupValue];
-        return group.map((row: any, i: number) => ({
-          ...row,
-          groupLength: i === group.length - 1 ? group.length : -1,  // Show groupLength only for last row of group
-          isLastInGroup: i === group.length - 1, // Mark last row in each group
-        }));
-      })
-      .flat();
+  // Process grouped data with showGroupName flag
+  const groupedData = sortedGroupKeys.flatMap((groupValue: string) => {
+    const group = prepareData[groupValue];
 
-    console.log('groupedData', groupedData);
+    return group.map((row: any, index: number) => ({
+      ...row,
+      showGroupName: index === 0, // only first row of the group shows group name
+    }));
+  });
 
-    // Update the dataSource with the grouped data
-    this.dataSource.data = groupedData;
-  }
+  this.dataSource.data = groupedData;
+}
+
 
 
 

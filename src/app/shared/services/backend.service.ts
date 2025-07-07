@@ -45,6 +45,7 @@ export class BackendService {
   db: Firestore = inject(Firestore); // inject Cloud Firestore
   functions: Functions = inject(Functions);
   loggedInVehicleMaster$: Observable<DocumentData[]>;
+  hideHeader: boolean = true;
 
 
   async checkUniqueVehicle(vehicle: string, collectionName: string) {

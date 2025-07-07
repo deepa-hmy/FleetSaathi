@@ -19,6 +19,7 @@ export class ModuleComponent implements OnInit, OnDestroy {
   data: any;
   collection: any;
   reportModuleName: any;
+  loggedingUserId: any;
   routeChangeSubscription: Subscription;
   accessRoles: any = [];
 
@@ -30,11 +31,15 @@ export class ModuleComponent implements OnInit, OnDestroy {
     private reportService: ReportsService,
     private rolesBasedAuthService: RolesBasedAuthService,
   ) {
+    this.loggedingUserId = this.authService.userSubject.getValue()?.uid ?? '';
 
   }
-  ngOnInit() {
+
+  async ngOnInit() {
+    await this.reportService.getLoggedingUserId()
     const URL = this.router.url.split('-');
     console.log("URL", URL);
+    console.log("this.reportService.loggedingUserId", this.reportService.loggedingUserId);
     // this.collection = URL.pop();
     this.reportModuleName = URL.pop();
     console.log("reportModuleName", this.reportModuleName);
@@ -76,14 +81,29 @@ export class ModuleComponent implements OnInit, OnDestroy {
         && res.type === 'system'
         && this.accessRoles[res.selectedModuleName]?.some((rights: any) => rights.canView === true)
 
-    ).map((item: any) => ({
-      ...item,
-      rights: this.accessRoles[item.selectedModuleName] || []
-    })).sort((a: any, b: any) => {
-      // Sort so items with markAsFav === true come first
-      if (a.markAsFav === b.markAsFav) return 0;
-      return a.markAsFav ? -1 : 1;
-    });
+    )
+      .map((item: any) => {
+        const rights = this.accessRoles[item.selectedModuleName] || [];
+
+        // If markAsFav is true, ensure it's only true if user is in specificLoggedingUser array
+        const isFav = item.markAsFav === true &&
+          Array.isArray(item.specificLoggedingUser) &&
+          item.specificLoggedingUser.includes(this.loggedingUserId);
+        return {
+          ...item,
+          rights,
+          markAsFav: isFav  // update markAsFav accordingly
+        };
+      })
+      // .map((item: any) => ({
+      //   ...item,
+      //   rights: this.accessRoles[item.selectedModuleName] || []
+      // }))
+      .sort((a: any, b: any) => {
+        // Sort so items with markAsFav === true come first
+        if (a.markAsFav === b.markAsFav) return 0;
+        return a.markAsFav ? -1 : 1;
+      });
     console.log('logggg', this.data);
     this.cd.markForCheck();
     // });

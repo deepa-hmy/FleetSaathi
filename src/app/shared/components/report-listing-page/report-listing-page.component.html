@@ -53,7 +53,8 @@
             cdkDrag
             *matHeaderCellDef
             mat-sort-header
-            [disabled]="!column.sortable" [ngStyle]="{ width: column.width }">
+            [disabled]="!column.sortable">
+             <!-- [ngStyle]="{ width: column.width }" -->
             <div class="header-cell-container">
               <ng-container
                 *ngIf="!columnFilteringEnabled || !column.filterable">

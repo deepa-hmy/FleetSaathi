@@ -126,6 +126,7 @@ export class ReportsService {
   customDocuments$: Observable<any[]>;
   systemDocuments$: Observable<any[]>;
   data: any;
+  loggedingUserId: any;
   accessRoles: any = [];
 
   // constructor(,public reportService: ReportsService) {
@@ -157,6 +158,11 @@ export class ReportsService {
     this.getServiceProviderData();
     this.Initialize();
 
+  }
+
+
+  getLoggedingUserId(){
+    this.loggedingUserId = this.authService.userSubject.getValue()?.uid ?? '';
   }
 
 
@@ -4659,10 +4665,19 @@ export class ReportsService {
         && res.type === 'system'
         && this.accessRoles[res.selectedModuleName]?.some((rights: any) => rights.canView === true)
 
-    ).map((item: any) => ({
-      ...item,
-      rights: this.accessRoles[item.selectedModuleName] || []
-    })).sort((a: any, b: any) => {
+    ).map((item: any) => {
+      const rights = this.accessRoles[item.selectedModuleName] || [];
+
+      // If markAsFav is true, ensure it's only true if user is in specificLoggedingUser array
+      const isFav = item.markAsFav === true &&
+        Array.isArray(item.specificLoggedingUser) &&
+        item.specificLoggedingUser.includes(this.loggedingUserId);
+      return {
+        ...item,
+        rights,
+        markAsFav: isFav  // update markAsFav accordingly
+      };
+    }).sort((a: any, b: any) => {
       // Sort so items with markAsFav === true come first
       if (a.markAsFav === b.markAsFav) return 0;
       return a.markAsFav ? -1 : 1;

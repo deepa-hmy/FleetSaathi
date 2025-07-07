@@ -98,22 +98,22 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
       filterable: true,
       width: '100px',
     },
-    {
-      columnDef: 'lastSchedule',
-      header: 'Last Run',
-      cell: (element: any) => this.getLastSchedule(element),
-      sortable: true,
-      filterable: true,
-      width: '100px',
-    },
-    {
-      columnDef: 'nextSchedule',
-      header: 'Next Run',
-      cell: (element: any) => this.getNextSchedule(element),
-      sortable: true,
-      filterable: true,
-      width: '100px',
-    },
+    // {
+    //   columnDef: 'lastSchedule',
+    //   header: 'Last Run',
+    //   cell: (element: any) => this.getLastSchedule(element),
+    //   sortable: true,
+    //   filterable: true,
+    //   width: '100px',
+    // },
+    // {
+    //   columnDef: 'nextSchedule',
+    //   header: 'Next Run',
+    //   cell: (element: any) => this.getNextSchedule(element),
+    //   sortable: true,
+    //   filterable: true,
+    //   width: '100px',
+    // },
   ];
   columnFilteringEnabled = false;
   displayedColumns: any[] = [
@@ -122,8 +122,8 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
     'reportDescription',
     'moduleName',
     'reportType',
-    'lastSchedule',
-    'nextSchedule',
+    // 'lastSchedule',
+    // 'nextSchedule',
     'action',
   ];
   exportOption = ExportOption;
@@ -134,6 +134,7 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
   dataSub: Subscription;
   originalData: any[] = [];
   accessRoles: any;
+
 
   constructor(
     private route: Router,
@@ -147,6 +148,7 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
   ) {
   }
   ngOnInit(): void {
+    console.log("this.reportService.loggedingUserId", this.reportService.loggedingUserId);
     this.reportService.getVehiclesDetails();
     this.reportService.getEmployeeDetails();
     // this.reportService.getCompanyDetails();
@@ -214,7 +216,7 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
     this.dataSource.sort = this.sort;
     this.dataSource.data = this.tableData;
     this.originalData = this.tableData;
-    console.log("this.dataSource.data",this.dataSource.data);
+    console.log("this.dataSource.data", this.dataSource.data);
   }
 
   deleteElement(element: any): void {
@@ -235,7 +237,23 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
     //   fav = fav.filter((res:any)=>res != this.authService.userSubject.getValue()?.uid)
     // }
     const obj: any = {};
+    const userId = this.reportService.loggedingUserId;
+    element.specificLoggedingUser = element.specificLoggedingUser || [];
+    console.log("obj.specificLoggedingUser", element.specificLoggedingUser);
+    const index = element.specificLoggedingUser.indexOf(userId);
+
+    if (index > -1) {
+      // User already in the list → remove
+      element.specificLoggedingUser.splice(index, 1);
+    } else {
+      // User not in the list → add
+      element.specificLoggedingUser.push(userId);
+    }
+
+    console.log("Updated specificLoggedingUser:", element.specificLoggedingUser);
+
     obj.selectedCollection = element.selectedCollection ?? '';
+    obj.specificLoggedingUser = element.specificLoggedingUser ?? '';
     obj.selectedColumns = element.selectedColumns ?? '';
     obj.defaultColumns = element.defaultColumns ?? [];
     obj.selectedModuleName = element.selectedModuleName ?? '';
@@ -280,7 +298,7 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
 
     this.reportService
       .updateReport(element.id, obj, 'favorite')
-      .then(async(success) => {
+      .then(async (success) => {
         this.showLoader = false;
         if (success) {
           await this.reportService.getTableDataForAllReports();
