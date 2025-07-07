@@ -426,7 +426,7 @@
           employ-master-serch-box employe-flex-fill">
                             <input matInput type="text" class="input-search d-block" placeholder="Search here.."
                                 name="searchValue" [(ngModel)]="searchValue"
-                                (ngModelChange)="processData();processDataRenewal()" />
+                                (ngModelChange)="filterDocument()" />
                             <button type="submit"><i class="ri-search-line"></i></button>
                         </form>
                         <div class="header-btn-gap">

@@ -662,7 +662,7 @@ export class DocumentComponent {
   }
 
   openViewFormDialog(enterAnimationDuration: string,
-    exitAnimationDuration: string, action: string, document?: any){
+    exitAnimationDuration: string, action: string, document?: any) {
     console.log("document in parent", document);
 
     const dialogConfig = new MatDialogConfig();
@@ -675,7 +675,7 @@ export class DocumentComponent {
       docMasterId: document?.docMasterId,
       documentData: document?.documentData ?? document,
       type: null,
-      id:document?.documentData?.id ?? document?.id,
+      id: document?.documentData?.id ?? document?.id,
       hasAuthortiyToUpdate: null,
       documents: this.documentMasterData,
       documentTypes: this.documentTypeData,
@@ -694,7 +694,7 @@ export class DocumentComponent {
   }
 
   openEditFormDialog(enterAnimationDuration: string,
-    exitAnimationDuration: string, action: string, document?: any,hasAuthortiyToUpdate: any = null, type: any = null){
+    exitAnimationDuration: string, action: string, document?: any, hasAuthortiyToUpdate: any = null, type: any = null) {
     console.log("document in parent", document);
 
     const dialogConfig = new MatDialogConfig();
@@ -707,7 +707,7 @@ export class DocumentComponent {
       docMasterId: document?.docMasterId,
       documentData: document?.documentData ?? document,
       type: type,
-      id:document?.documentData?.id ?? document?.id,
+      id: document?.documentData?.id ?? document?.id,
       hasAuthortiyToUpdate: hasAuthortiyToUpdate,
       documents: this.documentMasterData,
       documentTypes: this.documentTypeData,
@@ -903,6 +903,24 @@ export class DocumentComponent {
   //   // }
   // }
 
+  //'docName' vehicleName docType receiptDate
+  filterDocument() {
+    if (this.searchValue && this.searchValue.trim() !== '') {
+      const search = this.searchValue.toLowerCase();
+
+      this.dataSource.data = this.originalData.filter(item =>
+        (item?.docName?.toLowerCase().includes(search)) ||
+        (item?.receiptNumber?.toLowerCase().includes(search)) ||
+        (item.renewalCost?.toString().toLowerCase().includes(search)) ||
+        (item?.vehicleName?.toLowerCase().includes(search)) ||
+        (item?.docType?.toLowerCase().includes(search)) ||
+        (new Date(item?.receiptDate)?.toLocaleDateString()?.toLowerCase().includes(search))
+      );
+    } else {
+      // If search is empty, reset to original data
+      this.dataSource.data = [...this.originalData];
+    }
+  }
 
 
   getFilteredDocuments(selectedPeriod: string, documentListtype: string) {
