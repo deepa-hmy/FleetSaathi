@@ -112,15 +112,15 @@ export class DocumentComponent {
     this.displayedColumns = this.defaultColumns.slice();
     this.columnConfigs = [
       {
-        columnDef: 'vehicleId',
-        header: 'VehicleId Name',
+        columnDef: 'vehicleName',
+        header: 'Vehicle Name',
         cell: (element: any) => `${element?.vehicleName}`,
         sortable: true,
         filterable: true,
         width: '100px',
       },
       {
-        columnDef: 'docMasterId',
+        columnDef: 'docName',
         header: 'Document Name',
         cell: (element: any) => `${element.docName}`,
         sortable: true,
@@ -128,7 +128,7 @@ export class DocumentComponent {
         width: '100px',
       },
       {
-        columnDef: 'type',
+        columnDef: 'docType',
         header: 'Document Type',
         cell: (element: any) => `${element?.docType}`,
         sortable: true,
@@ -341,9 +341,9 @@ export class DocumentComponent {
 
   displayedColumns: string[] = [];
   defaultColumns: string[] = [
-    'vehicleId',
-    'docMasterId',
-    'type',
+    'vehicleName',
+    'docName',
+    'docType',
     'receiptNumber',
     'receiptDate',
     'renewalCost',
@@ -405,6 +405,8 @@ export class DocumentComponent {
       [] as { column: string; values: string[] }[]
     );
 
+    console.log('applyFilters activeFilters', activeFilters);
+
     this.activeFilters = activeFilters;
 
     if (activeFilters.length === 0) {
@@ -445,12 +447,16 @@ export class DocumentComponent {
   }
 
   applySearch() {
+    console.log("this.activeFilters", this.activeFilters);
     const searchValue = this.searchValue.trim().toLowerCase();
     if (searchValue !== '') {
       const filteredData =
         this.columnFilteringEnabled && this.activeFilters.length > 0
           ? this.dataSource.filteredData
           : this.originalData;
+
+      console.log("filteredData", filteredData);
+
 
       const filteredAndSearchedData = filteredData.filter(data =>
         Object.values(data).some((value: any) => {
@@ -596,9 +602,12 @@ export class DocumentComponent {
   }
 
   applyFilterOnEnter(event: KeyboardEvent, column: string) {
+    console.log("event.key", event.key, column)
     if (event.key === 'Enter') {
       event.preventDefault();
       const value = (event.target as HTMLInputElement).value;
+      console.log("value", value)
+      console.log("this.filters", this.filters)
       if (value) {
         if (!this.filters[column]) {
           this.filters[column] = [];
