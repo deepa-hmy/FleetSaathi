@@ -30,6 +30,7 @@ import { formatDate } from '@angular/common';
 import { DocumentReportService } from '../../services/document-report.service';
 import { MaintenanceReportService } from '../../services/maintenance-report.service';
 import { TripReportsService } from '../../services/trip-reports.service';
+import { ValidationService } from '../../services/validation.service';
 
 @Component({
   selector: 'app-report-listing-page',
@@ -139,6 +140,7 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
   constructor(
     private route: Router,
     public reportService: ReportsService,
+    public loaderService: ValidationService,
     private rolesBasedAuthService: RolesBasedAuthService,
     public authService: AuthService,
     public reportNewService: ReportNewService,
@@ -399,6 +401,7 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
 
 
   async printReport(elements: any) {
+    this.loaderService.showLoader = true;
     this.updateFields(elements);
     let data: any = []
     let startDate: any; let endDate: any; const currentDate = new Date();
@@ -465,6 +468,8 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
         this.reportService.printPdf(data, startDate, endDate);
       } else {
         console.log("No data available.");
+        this.loaderService.showLoader = false;
+
       }
 
     }
@@ -476,6 +481,7 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
           this.reportService.printPdf(data, startDate, endDate);
 
         }
+        this.loaderService.showLoader = false;
       });
 
     }

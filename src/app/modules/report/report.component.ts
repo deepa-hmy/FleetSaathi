@@ -495,16 +495,22 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
   });
 
   const sortedGroupKeys = Object.keys(prepareData).sort();
+  console.log("sortedGroupKeys",sortedGroupKeys)
 
   // Process grouped data with showGroupName flag
   const groupedData = sortedGroupKeys.flatMap((groupValue: string) => {
     const group = prepareData[groupValue];
 
+    console.log("group",group)
+    
     return group.map((row: any, index: number) => ({
       ...row,
       showGroupName: index === 0, // only first row of the group shows group name
     }));
   });
+  
+  console.log("groupedData",groupedData)
+  
 
   this.dataSource.data = groupedData;
 }

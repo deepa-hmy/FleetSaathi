@@ -38,6 +38,7 @@ import { DocumentService } from '../document/document.service';
 import { PetroCardService } from '../petro-card/petro-card.service';
 import { RolesBasedAuthService } from 'src/app/shared/components/roles-based-auth/roles-based-auth.service';
 import { NavigationEnd, Router } from '@angular/router';
+import { ValidationService } from 'src/app/shared/services/validation.service';
 
 var _ = require('lodash');
 
@@ -149,6 +150,7 @@ export class ReportsService {
     public companyMasterService: CompanyMasterService,
     private documentService: DocumentService,
     private petroCardService: PetroCardService,
+    private loaderService: ValidationService,
     private rolesBasedAuthService: RolesBasedAuthService,
   ) {
     this.setUserInfo();
@@ -161,7 +163,7 @@ export class ReportsService {
   }
 
 
-  getLoggedingUserId(){
+  getLoggedingUserId() {
     this.loggedingUserId = this.authService.userSubject.getValue()?.uid ?? '';
   }
 
@@ -4461,15 +4463,17 @@ export class ReportsService {
           const a = document.createElement('a');
           a.href = url;
           // a.download = `${this.reportName}.pdf`;
-
+          
           a.style.display = 'none';
           document.body.appendChild(a);
           //a.click();
           setTimeout(() => {
             document.body.removeChild(a);
             window.URL.revokeObjectURL(url);
+            // this.loaderService.showLoader = false;
           }, 0);
         } catch (error) {
+          this.loaderService.showLoader = false;
           console.error('Error generating PDF:', error);
         }
       },

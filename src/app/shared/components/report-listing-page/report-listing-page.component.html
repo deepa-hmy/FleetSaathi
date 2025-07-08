@@ -3,20 +3,12 @@
     <div class="d-flex align-items-center flex-column">
       <div class="d-flex align-items-center w-100 mt-5">
         <form class="search-box position-relative me-15 d-none d-md-block">
-          <input
-            matInput
-            type="text"
-            class="input-search d-block"
-            placeholder="Search here.."
-            name="searchValue"
-            [(ngModel)]="searchValue"
-            (keyup)="applySearch()" />
+          <input matInput type="text" class="input-search d-block" placeholder="Search here.." name="searchValue"
+            [(ngModel)]="searchValue" (keyup)="applySearch()" />
           <button type="submit"><i class="ri-search-line"></i></button>
         </form>
       </div>
-      <div
-        class="d-flex align-items-center w-100"
-        *ngIf="activeFilters.length > 0">
+      <div class="d-flex align-items-center w-100" *ngIf="activeFilters.length > 0">
         <mat-chip-listbox>
           <button mat-fab extended (click)="resetFilters()">
             <mat-icon>clear_all</mat-icon>
@@ -36,28 +28,14 @@
   </mat-card-header>
   <mat-card-content>
     <div class="mat-elevation-z8 tagus-mat-table">
-      <table
-        mat-table
-        #dataTable
-        [dataSource]="dataSource"
-        matSort
-        cdkDropList
-        cdkDropListOrientation="horizontal"
+      <table mat-table #dataTable [dataSource]="dataSource" matSort cdkDropList cdkDropListOrientation="horizontal"
         (cdkDropListDropped)="drop($event)">
         <!-- Data Columns -->
-        <ng-container
-          *ngFor="let column of columnConfigs"
-          [matColumnDef]="column.columnDef">
-          <th
-            mat-header-cell
-            cdkDrag
-            *matHeaderCellDef
-            mat-sort-header
-            [disabled]="!column.sortable">
-             <!-- [ngStyle]="{ width: column.width }" -->
+        <ng-container *ngFor="let column of columnConfigs" [matColumnDef]="column.columnDef">
+          <th mat-header-cell cdkDrag *matHeaderCellDef mat-sort-header [disabled]="!column.sortable">
+            <!-- [ngStyle]="{ width: column.width }" -->
             <div class="header-cell-container">
-              <ng-container
-                *ngIf="!columnFilteringEnabled || !column.filterable">
+              <ng-container *ngIf="!columnFilteringEnabled || !column.filterable">
                 {{ column.header }}
               </ng-container>
             </div>
@@ -68,18 +46,12 @@
             </ng-container>
             <ng-container *ngIf="column.custom">
               <ng-container *ngIf="element.markAsFav">
-                <img
-                  src="../../../assets/img/icon/icons8-fillstar-50.png"
-                  width="25px"
-                  height="25px"
-                  alt=""  (click)="favoriteReport(false,element)"/>
+                <img src="../../../assets/img/icon/icons8-fillstar-50.png" width="25px" height="25px" alt=""
+                  (click)="favoriteReport(false,element)" />
               </ng-container>
               <ng-container *ngIf="!element.markAsFav">
-                <img
-                  src="../../../assets/img/icon/icons8-star-50.png"
-                  width="25px"
-                  height="25px"
-                  alt=""  (click)="favoriteReport(true,element)"/>
+                <img src="../../../assets/img/icon/icons8-star-50.png" width="25px" height="25px" alt=""
+                  (click)="favoriteReport(true,element)" />
               </ng-container>
             </ng-container>
           </td>
@@ -91,35 +63,25 @@
             &nbsp;
           </th>
           <td mat-cell *matCellDef="let element">
-            <button  [disabled]="!element.rights?.[0]?.all && !element.rights?.[0]?.canView"
-              (click)="reportNavigate(element)"
-              matTooltip="View"
-              type="button"
+            <button [disabled]="!element.rights?.[0]?.all && !element.rights?.[0]?.canView"
+              (click)="reportNavigate(element)" matTooltip="View" type="button"
               class="bg-transparent border-none position-relative">
               <i class="ri-eye-line"></i>
             </button>
-             <!-- (click)="exportReport(element, exportOption.PDF)" -->
+            <!-- (click)="exportReport(element, exportOption.PDF)" -->
             <button
-              [disabled]="!element.rights?.[0]?.all && !element.rights?.[0]?.canPrint  || element?.selectedModuleName==='Maintenance History Report'"             
-              (click)="printReport(element)"
-              matTooltip="Print"
-              type="button"
+              [disabled]="!element.rights?.[0]?.all && !element.rights?.[0]?.canPrint  || element?.selectedModuleName==='Maintenance History Report'"
+              (click)="printReport(element)" matTooltip="Print" type="button"
               class="bg-transparent border-none position-relative">
               <i class="ri-printer-line"></i>
             </button>
-            <button
-              [disabled]="!element.rights?.[0]?.all && !element.rights?.[0]?.canExport"
-              (click)="exportReport(element, exportOption.CSV)"
-              matTooltip="Export"
-              type="button"
+            <button [disabled]="!element.rights?.[0]?.all && !element.rights?.[0]?.canExport"
+              (click)="exportReport(element, exportOption.CSV)" matTooltip="Export" type="button"
               class="bg-transparent border-none position-relative">
               <i class="ri-upload-line"></i>
             </button>
-            <button
-              *ngIf="element.type === 'custom' && element.rights?.[0]?.all  && element?.rights?.[0]?.canDelete"
-              (click)="deleteElement(element)"
-              matTooltip="Delete"
-              type="button"
+            <button *ngIf="element.type === 'custom' && element.rights?.[0]?.all  && element?.rights?.[0]?.canDelete"
+              (click)="deleteElement(element)" matTooltip="Delete" type="button"
               class="bg-transparent border-none position-relative">
               <i class="ri-delete-bin-line"></i>
             </button>
@@ -129,9 +91,7 @@
         <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
         <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
       </table>
-      <mat-paginator
-        [pageSizeOptions]="getPageSizeOptions()"
-        showFirstLastButtons>
+      <mat-paginator [pageSizeOptions]="getPageSizeOptions()" showFirstLastButtons>
       </mat-paginator>
     </div>
   </mat-card-content>
@@ -139,3 +99,5 @@
 <ng-template #loader>
   <div>Loading...</div>
 </ng-template>
+
+<app-progress-bar [loaderMessage]="'Generating Pdf...'"></app-progress-bar>
