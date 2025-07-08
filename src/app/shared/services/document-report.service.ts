@@ -248,13 +248,13 @@ export class DocumentReportService {
     return new Date(year, monthIndex).getTime(); // Create Date object using the year and month index
   }
 
-  getDocumentRenewalCostAnalysisDataReport() {
+  async getDocumentRenewalCostAnalysisDataReport() {
     const DocumentRenewalCostAnalysisData: any = [];
     this.keymetrics = this.getKeyMatricsData();
     if (this.keymetrics) {
       this.keymetrics.sort((a: any, b: any) => this.parseMonthYear(a.monthyear) - this.parseMonthYear(b.monthyear));
     }
-    const forecastOfFutureCosts = this.getforecastOfFutureCosts();
+    const forecastOfFutureCosts = await this.getforecastOfFutureCosts();
     if (forecastOfFutureCosts.length > 0) {
       this.forecastOfFutureCosts = forecastOfFutureCosts.filter(res => res.projectedRenewalCosts != 0);
       this.forecastOfFutureCosts.sort((a: any, b: any) => this.parseMonthYear(a.monthyear) - this.parseMonthYear(b.monthyear));
@@ -427,7 +427,7 @@ export class DocumentReportService {
   getRenewalFreqAnlyReportAsPerDateRange( startDate: any, endDate: any) {
     const currentDate = new Date();
     let documentRenewalDateAsPerDateRange: any = [];
-    documentRenewalDateAsPerDateRange = this.documentRenewalData.filter((x: any) => {
+    documentRenewalDateAsPerDateRange = this.documentRenewalData?.filter((x: any) => {
       const receiptDate = x?.receiptDate instanceof Timestamp ? x?.receiptDate?.toDate() : x?.receiptDate;    
       const receiptDateOnly = new Date(receiptDate?.setHours(0, 0, 0, 0));
       const startDateOnly = new Date(startDate?.setHours(0, 0, 0, 0));
@@ -456,9 +456,9 @@ export class DocumentReportService {
   
   async getDocumentRenewalFrequencyAnlysisReportData(startDate:any,endDate:any) {
     const DocumentRenewalFrequencyAnlysisReportData: any = []; 
-   const res= this.getRenewalFreqAnlyReportAsPerDateRange(startDate,endDate);
+   const res= await this.getRenewalFreqAnlyReportAsPerDateRange(startDate,endDate);
       if(res){
-      const { typeSummary, docMasterIdSummary,overallSummary } = this.getRenewalFrequencyAnalysisData(res);
+      const { typeSummary, docMasterIdSummary,overallSummary } = await this.getRenewalFrequencyAnalysisData(res);
       this.summary=overallSummary;
       this.documentDetailsByDocumentType = typeSummary;
       this.documentDetailsByDocumentName = docMasterIdSummary;

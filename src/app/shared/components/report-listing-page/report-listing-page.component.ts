@@ -1,5 +1,6 @@
 import {
   AfterViewInit,
+  ChangeDetectorRef,
   Component,
   ElementRef,
   Input,
@@ -31,6 +32,9 @@ import { DocumentReportService } from '../../services/document-report.service';
 import { MaintenanceReportService } from '../../services/maintenance-report.service';
 import { TripReportsService } from '../../services/trip-reports.service';
 import { ValidationService } from '../../services/validation.service';
+import { ReportService } from '../../services/report.service';
+import { DomSanitizer } from '@angular/platform-browser';
+import { ToasterService } from '../../services/toaster.service';
 
 @Component({
   selector: 'app-report-listing-page',
@@ -147,10 +151,16 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
     private documentReportService: DocumentReportService,
     private maintenanceReport: MaintenanceReportService,
     private tripReportService: TripReportsService,
+    private sharedReportService: ReportService,
+    private sanitizer: DomSanitizer,
+    public cdRef: ChangeDetectorRef,
+    public toasterServices: ToasterService,
+
   ) {
   }
   ngOnInit(): void {
     console.log("this.reportService.loggedingUserId", this.reportService.loggedingUserId);
+    this.sharedReportService.getCompanyDetails();
     this.reportService.getVehiclesDetails();
     this.reportService.getEmployeeDetails();
     // this.reportService.getCompanyDetails();
@@ -422,18 +432,54 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
         data = this.documentReportService.getDocumentExpiryReportData(startDate, endDate); ''
       }
       else if (this.reportService.selectedModuleName === 'Document Renewal Cost Analysis') {
-        data = this.documentReportService.getDocumentRenewalCostAnalysisDataReport();
+        data = await this.documentReportService.getDocumentRenewalCostAnalysisDataReport();
+        const company = this.sharedReportService?.companyDetails[0];
+        const obj: any = {
+          header: 'Document Renewal Cost Analysis',
+          layout: 'portrait',
+          companyName: company?.companyName ?? null,
+          companyLogo: company?.companyLogo ?? 'test',
+          tempalate: 'document-renewal-cost-analysis',
+          duration: {
+            startDate: moment(this.startDate).format('DD-MM-YYYY'),
+            endDate: moment(this.endDate).format('DD-MM-YYYY'),
+          },
+          preparedBy: localStorage.getItem('loginUserName'),
+          Timeframe: this.documentReportService.getFinancialYear()
+        };
+        obj['data'] = data;
+        this.exportAsPDF(obj)
+        return;
       }
       else if (this.reportService.selectedModuleName === 'Renewal Frequency Analysis Report') {
 
         const reportEndDate = new Date(currentDate);
         const reportStartDate = new Date(reportEndDate);
         reportStartDate.setDate(reportStartDate.getDate() - 120);
-        startDate = moment(reportStartDate).format('DD/MM/YYYY');
-        endDate = moment(reportEndDate).format('DD/MM/YYYY');
-
+        // startDate = moment(reportStartDate).format('DD/MM/YYYY');
+        // endDate = moment(reportEndDate).format('DD/MM/YYYY');
 
         data = await this.documentReportService.getDocumentRenewalFrequencyAnlysisReportData(reportStartDate, reportEndDate);
+        console.log('reportData', data);
+        const company = await this.sharedReportService?.companyDetails[0];
+        const obj: any = {
+          header: 'Renewal Frequency Analysis Report',
+          layout: 'portrait',
+          companyName: company?.companyName ?? null,
+          companyLogo: company?.companyLogo ?? 'test',
+          tempalate: 'renewal-frequency-analysis',
+          duration: {
+            startDate: moment(this.startDate).format('DD/MM/YYYY'),
+            endDate: moment(this.endDate).format('DD/MM/YYYY'),
+          },
+          preparedBy: localStorage.getItem('loginUserName'),
+        };
+        obj['data'] = data;
+
+        this.exportAsPDF(obj)
+
+        return;
+
       }
       else if (this.reportService.selectedModuleName === 'Maintenance Cost Report') {
 
@@ -487,6 +533,47 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
     }
 
 
+  }
+
+
+  exportAsPDF(obj: any) {
+    this.sharedReportService.exportAsPDF(obj).subscribe({
+      next: data => {
+        const dataArray: any = Object.values(data.data);
+        try {
+          // console.log('data', dataArray);
+          const uint8Array = new Uint8Array(dataArray);
+          const blob = new Blob([uint8Array], {
+            type: 'application/pdf',
+          });
+          // const url = window.URL.createObjectURL(blob);
+          // const scale = 1.2;
+          // const pdfUrlWithScale = `${url}#zoom=${scale * 100}`;
+          // // this.pdfBlobUrl =
+          // this.sanitizer.bypassSecurityTrustResourceUrl(pdfUrlWithScale);
+          // this.cdRef.detectChanges();
+
+          const url = window.URL.createObjectURL(blob);
+          window.open(url, '_blank');
+          const a = document.createElement('a');
+          a.href = url;
+          // a.download = `${this.reportName}.pdf`;
+          a.style.display = 'none';
+          document.body.appendChild(a);
+          //a.click();
+          setTimeout(() => {
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+            this.loaderService.showLoader = false
+          }, 0);
+
+        } catch (error) {
+          console.error('Error generating PDF:', error);
+          this.loaderService.showLoader = false
+          this.toasterServices.error('Error generating pdf...');
+        }
+      },
+    });
   }
 
   private getWeekdayNumber(dayName: string): number {
