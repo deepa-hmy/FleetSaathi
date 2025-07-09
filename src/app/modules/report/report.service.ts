@@ -152,6 +152,8 @@ export class ReportsService {
     private petroCardService: PetroCardService,
     private loaderService: ValidationService,
     private rolesBasedAuthService: RolesBasedAuthService,
+    private toasterServices: ToasterService,
+
   ) {
     this.setUserInfo();
     // this.getCompanyDetails();
@@ -451,13 +453,13 @@ export class ReportsService {
     });
   }
 
-  // getCompanyDetails() {
-  //   this.backendService
-  //     .getCollection<CompanyMaster>('companyMaster')
-  //     .subscribe(data => {
-  //       this.companyDetails = data;
-  //     });
-  // }
+  getCompanyDetails() {
+    this.backendService
+      .getCollection<CompanyMaster>('companyMaster')
+      .subscribe(data => {
+        this.companyDetails = data;
+      });
+  }
 
   getEmployeeDetails() {
     this.getAllEmployees().subscribe((emp: any) => {
@@ -4462,23 +4464,26 @@ export class ReportsService {
           window.open(url, '_blank');
           const a = document.createElement('a');
           a.href = url;
+          this.toasterServices.showToaster("PDF generating Successfull");
           // a.download = `${this.reportName}.pdf`;
-          
+
           a.style.display = 'none';
           document.body.appendChild(a);
           //a.click();
           setTimeout(() => {
             document.body.removeChild(a);
             window.URL.revokeObjectURL(url);
-            // this.loaderService.showLoader = false;
+            this.loaderService.showLoader = false;
           }, 0);
         } catch (error) {
           this.loaderService.showLoader = false;
+          this.toasterServices.showToaster("Error generating PDF");
           console.error('Error generating PDF:', error);
         }
       },
       error: error => {
         console.log('this error form server message', error);
+          this.toasterServices.showToaster("Error generating PDF From Server");
       },
     });
   }

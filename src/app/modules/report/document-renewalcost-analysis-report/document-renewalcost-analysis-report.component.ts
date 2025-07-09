@@ -90,8 +90,8 @@ export class DocumentRenewalcostAnalysisReportComponent {
 
   }
 
-  generatePDF() {
-    const reportData = this.documentReportService.getDocumentRenewalCostAnalysisDataReport();
+  async generatePDF() {
+    const reportData = await this.documentReportService.getDocumentRenewalCostAnalysisDataReport();
     console.log('reportData', reportData);
     const company = this.sharedReportService?.companyDetails[0];
     const obj: any = {
@@ -124,7 +124,8 @@ export class DocumentRenewalcostAnalysisReportComponent {
           this.pdfBlobUrl =
             this.sanitizer.bypassSecurityTrustResourceUrl(pdfUrlWithScale);
           this.cdRef.detectChanges();
-          this.validationServices.showLoader = false
+          this.validationServices.showLoader = false;
+          this.toasterServices.error('PDF Generating Successfull...');
         } catch (error) {
           console.error('Error generating PDF:', error);
           this.validationServices.showLoader = false

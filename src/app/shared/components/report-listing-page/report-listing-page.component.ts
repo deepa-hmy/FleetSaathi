@@ -160,7 +160,6 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
   }
   ngOnInit(): void {
     console.log("this.reportService.loggedingUserId", this.reportService.loggedingUserId);
-    this.sharedReportService.getCompanyDetails();
     this.reportService.getVehiclesDetails();
     this.reportService.getEmployeeDetails();
     // this.reportService.getCompanyDetails();
@@ -425,11 +424,28 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
     }
     if (this.reportService.isCommonView !== true) {
       if (this.reportService.selectedModuleName === 'Document Expiration Report') {
-
         startDate = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
         endDate = new Date(startDate);
         endDate.setDate(startDate.getDate() + 90);
-        data = this.documentReportService.getDocumentExpiryReportData(startDate, endDate); ''
+        data = await this.documentReportService.getDocumentExpiryReportData(startDate, endDate); ''
+        console.log('reportData', data);
+        const company = this.sharedReportService?.companyDetails[0];
+        const obj: any = {
+          header: 'Document Expiration Report',
+          layout: 'portrait',
+          companyName: company?.companyName ?? null,
+          companyLogo: company?.companyLogo ?? 'test',
+          tempalate: 'document-expiry',
+          duration: {
+            startDate: moment(this.startDate).format('DD-MM-YYYY'),
+            endDate: moment(this.endDate).format('DD-MM-YYYY'),
+          },
+          preparedBy: localStorage.getItem('loginUserName') != "undefined" ? localStorage.getItem('loginUserName') : '',
+        };
+        obj['data'] = data;
+        console.log('obj', obj);
+        this.exportAsPDF(obj)
+        return;
       }
       else if (this.reportService.selectedModuleName === 'Document Renewal Cost Analysis') {
         data = await this.documentReportService.getDocumentRenewalCostAnalysisDataReport();
@@ -525,9 +541,11 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
         if (data && data.length > 0) {
           //print PDF
           this.reportService.printPdf(data, startDate, endDate);
-
         }
-        this.loaderService.showLoader = false;
+        else {
+          this.toasterServices.showToaster("No data available");
+          this.loaderService.showLoader = false;
+        }
       });
 
     }
@@ -560,6 +578,7 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
           // a.download = `${this.reportName}.pdf`;
           a.style.display = 'none';
           document.body.appendChild(a);
+          this.toasterServices.error('PDF Generating Successfull...');
           //a.click();
           setTimeout(() => {
             document.body.removeChild(a);

@@ -48,6 +48,7 @@ import { MAT_MOMENT_DATE_ADAPTER_OPTIONS, MomentDateAdapter } from '@angular/mat
 import { DateAdapter, MAT_DATE_FORMATS, MAT_DATE_LOCALE } from '@angular/material/core';
 import { MY_FORMATS } from '../employee-master/employee-master.component';
 import { BackendService } from 'src/app/shared/services/backend.service';
+import { ValidationService } from 'src/app/shared/services/validation.service';
 
 
 (pdfMake as any).vfs = pdfFonts.pdfMake.vfs;
@@ -142,6 +143,7 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
     public reportIssueEntryService: ReportIssueEntryService,
     public categoryMasterService: ServiceCategoryMasterService,
     public serviceItemMasterService: ServiceItemMasterService,
+    public validationService: ValidationService,
   ) {
     this.backendService.hideHeader = false;
     this.loginUserId = this.authService.userSubject.getValue()?.uid;
@@ -1142,7 +1144,7 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   printReport() {
-
+    this.validationService.showLoader = true;
     this.reportService.printPdf(this.dataSource.data, this.reportForm.value.selectedDate.startDate, this.reportForm.value.selectedDate.endDate);
   }
 
