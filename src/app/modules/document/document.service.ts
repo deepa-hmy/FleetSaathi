@@ -95,6 +95,10 @@ export class DocumentService {
     return this.documentSchedules$ = this.backendService.getCollection<DocumentSchedule>('documentSchedule');
   }
 
+  getDocumentSchedules() {
+    return this.backendService.getCollection('documentSchedule');
+  }
+
   getAllDocumentRenewals() {
     let query = [orderBy('receiptDate', 'desc'), where("isSampleMode", "in", [this.backendService.isSampleMode.value.isSampleMode, 'both'])];
     return this.documentRenewals$ = this.backendService.getCollection('documentRenewal', query);

@@ -84,13 +84,6 @@ export class DocumentScheduleService {
 
   getDocMasterIdOfDocumentScheduleByVehicleId(vehicleId: string, type?: string) {
     let queries = [where('vehicleId', '==', vehicleId), where('isSampleMode', 'in', [this.backendService.isSampleMode.value.isSampleMode, 'both'])]
-    if (type === "Active") {
-      queries.push(where('status', '==', 'Active'))
-    }
-    if (type === "both") {
-      queries.push(where('status', 'in', ['Active', 'Inactive']))
-    }
-
     return this.backendService.getCollection('documentSchedule', queries);
   }
 

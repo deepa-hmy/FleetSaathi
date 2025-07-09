@@ -150,7 +150,7 @@ export class ImportExportComponent {
       locations: firstValueFrom(this.locationMasterService.getAllLocationMaster()),
       depts: firstValueFrom(this.employeeMasterService.employeeDepartment$),
       vehicleMaster: firstValueFrom(this.backendService.getAllVehicleMasterOfLoggedInUser()),
-      documentSchedule: firstValueFrom(this.documentService.getAllDocumentSchedules()),
+      documentSchedule: firstValueFrom(this.documentService.getDocumentSchedules()),
       desigs: firstValueFrom(this.employeeMasterService.employeeDesignation$)
     }).subscribe(
       (results) => {
