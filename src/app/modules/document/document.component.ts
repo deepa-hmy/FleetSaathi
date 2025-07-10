@@ -236,8 +236,8 @@ export class DocumentComponent {
     await this.findVehicle(null);
     await this.findType(null);
     // await this.getTableData(); 
-    await firstValueFrom(this.documentService.getAllDocumentSchedules())
-    await this.documentService.documentSchedules$.subscribe(async (data: any) => {
+    await firstValueFrom(this.documentService.getDocumentSchedules()) // working
+    await this.documentService.docSchedules$.subscribe(async (data: any) => {
       this.allDocumentScheduleData = data
       await this.processData();
       console.log("this.allDocumentScheduleData", this.allDocumentScheduleData);
@@ -1393,7 +1393,8 @@ export class DocumentComponent {
 
     data.forEach((data: any) => {
       const vehicleInfo: any = this.allVehicles.find((x: { id: any; }) => x.id == data.vehicleId);
-      // console.log("this.allVehicles",this.allVehicles ,vehicleInfo);
+      console.log("vehicleInfo",vehicleInfo,data.vehicleId);
+      // console.log("data.vehicleId != null && data.docMasterId != null",data.vehicleId != null && data.docMasterId != null);
       if (vehicleInfo) {
         if (data.vehicleId != null && data.docMasterId != null) {
           console.log("on condition");
@@ -1412,7 +1413,7 @@ export class DocumentComponent {
           });
         }
       }
-      // console.log("this.documentCardInfo",this.documentCardInfo);
+      console.log("this.documentCardInfo",this.documentCardInfo);
 
     });
 

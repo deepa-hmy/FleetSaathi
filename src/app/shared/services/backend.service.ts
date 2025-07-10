@@ -2811,6 +2811,9 @@ export class BackendService {
         queries.unshift(where("status", "in", ["Active", "Inactive"]));
       }
 
+      console.log("queries", queries);
+      
+
       return (this.loggedInVehicleMaster$ = this.getCollection("vehicleMaster", queries));
     }
     else {

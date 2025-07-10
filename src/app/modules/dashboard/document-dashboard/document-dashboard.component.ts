@@ -66,6 +66,9 @@ export class DocumentDashboardComponent {
 
 
   async countSetup() {
+    this.activeCompliant = 0;
+    this.expiredCount = 0;
+    this.upForRenewal = 0;
     console.log("this.documentSceheduleData", this.documentSceheduleData);
     console.log("this.documentRenewalData", this.documentRenewalData);
 
@@ -88,6 +91,23 @@ export class DocumentDashboardComponent {
     }).length;
 
     console.log("upForRenewal", this.upForRenewal);
+
+    let expiredCount = this.documentSceheduleData.filter((x: any) => {
+      const nextRenewal = x?.nextRenewal instanceof Timestamp
+        ? x?.nextRenewal?.toDate()
+        : x?.nextRenewal;
+
+      const nextRenewalOnly = nextRenewal
+        ? new Date(nextRenewal.setHours(0, 0, 0, 0))
+        : null;
+
+      if (nextRenewalOnly) {
+        console.log(`nextRenewalOnly ${nextRenewalOnly} <  currentDateOnly ${currentDateOnly}`, nextRenewalOnly < currentDateOnly);
+      }
+
+      return nextRenewalOnly && nextRenewalOnly < currentDateOnly;
+    });
+    console.log("expiredCount_-", expiredCount);
 
     this.expiredCount = this.documentSceheduleData.filter((x: any) => {
       const nextRenewal = x?.nextRenewal instanceof Timestamp
@@ -158,7 +178,7 @@ export class DocumentDashboardComponent {
 
     await this.createRenewalTrends(filterdocumentRenewalData)
 
-    await this.renewalCounts(filterdocumentSceheduleData,filterdocumentRenewalData)
+    await this.renewalCounts(filterdocumentSceheduleData, filterdocumentRenewalData)
 
     // this.documentSceheduleData = this.documentSceheduleData.filter((x:any)=>{
     //   const nextRenewalDate = x.nextRenewal instanceof Timestamp ? x.nextRenewal?.toDate() : x.nextRenewal;
@@ -232,32 +252,32 @@ export class DocumentDashboardComponent {
   // this.renewalCount 
   renewalCounts(sceheduleData: any[], renewalData: any[]) {
     this.renewalCount = 0;
-  
+
     sceheduleData.forEach((schedule) => {
       const matchingRenewal = renewalData.find(
         (renewal) =>
           renewal.vehicleId === schedule.vehicleId &&
           renewal.docMasterId === schedule.docMasterId
       );
-  
+
       if (matchingRenewal) {
-        const receiptDate = matchingRenewal?.receiptDate instanceof Timestamp 
-          ? matchingRenewal.receiptDate.toDate() 
+        const receiptDate = matchingRenewal?.receiptDate instanceof Timestamp
+          ? matchingRenewal.receiptDate.toDate()
           : new Date(matchingRenewal?.receiptDate);
-  
-        const nextRenewalDate = schedule?.nextRenewal instanceof Timestamp 
-          ? schedule.nextRenewal.toDate() 
+
+        const nextRenewalDate = schedule?.nextRenewal instanceof Timestamp
+          ? schedule.nextRenewal.toDate()
           : new Date(schedule?.nextRenewal);
-  
+
         if (receiptDate && nextRenewalDate && receiptDate <= nextRenewalDate) {
           this.renewalCount++;
         }
       }
     });
-  
+
     console.log("Total Renewal Count:", this.renewalCount);
   }
-  
+
 
   getNameById(id: any, type: string) {
     if (type == 'docTilte') {

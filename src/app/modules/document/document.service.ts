@@ -20,6 +20,8 @@ export class DocumentService {
   documentMaster$: Observable<DocumentData[]>;
   documentRenewals$: Observable<DocumentData[]>;
   documentSchedules$: Observable<DocumentData[]>;
+  docSchedules$: Observable<DocumentData[]>;
+
 
   constructor(
     private backendService: BackendService,
@@ -58,8 +60,9 @@ export class DocumentService {
   }
 
   getVehicles() {
-    // return this.backendService.getCollection<VehicleMaster>('vehicleMaster');
-    return this.backendService.getAllVehicleMasterOfLoggedInUser("Active");
+    let query = [where('status', '==', 'Active'), where("isSampleMode", "in", [this.backendService.isSampleMode.value.isSampleMode, 'both'])]
+    return this.backendService.getCollection('vehicleMaster',query);
+    // return this.backendService.getAllVehicleMasterOfLoggedInUser("Active");
   }
 
   getAllDocumentSchedules(period: string = '') {
@@ -96,7 +99,8 @@ export class DocumentService {
   }
 
   getDocumentSchedules() {
-    return this.backendService.getCollection('documentSchedule');
+    this.docSchedules$ = this.backendService.getCollection('documentSchedule');
+    return this.docSchedules$;
   }
 
   getAllDocumentRenewals() {
@@ -144,10 +148,10 @@ export class DocumentService {
     return this.backendService.getCollection('documentSchedule', [where('vehicleId', '==', vehicleId), where('docMasterId', '==', docMasterId)]);
   }
 
-  getScheduleByVehIdAndDocIdAndType(vehicleId: string, docMasterId: string, type:string) {
-    console.log("vehicleId,docMasterId,type",vehicleId,docMasterId,type)
+  getScheduleByVehIdAndDocIdAndType(vehicleId: string, docMasterId: string, type: string) {
+    console.log("vehicleId,docMasterId,type", vehicleId, docMasterId, type)
     // return this.backendService.getCollection<DocumentSchedule>('documentSchedule', [where('vehicleId', '==', vehicleId), where('docMasterId', '==', docMasterId)]);
-    return this.backendService.getCollection('documentSchedule', [where('vehicleId', '==', vehicleId), where('docMasterId', '==', docMasterId),where('type', '==', type)]);
+    return this.backendService.getCollection('documentSchedule', [where('vehicleId', '==', vehicleId), where('docMasterId', '==', docMasterId), where('type', '==', type)]);
   }
 
   getDocumentsWithVehicleId(vehicleId: string) {
@@ -224,7 +228,7 @@ export class DocumentService {
   }
 
   // Update Document Renewal
-  updateDocumentRenewal(docRenewalId: string, formData:any, logDesc: string) {
+  updateDocumentRenewal(docRenewalId: string, formData: any, logDesc: string) {
     console.log('updateDocumentRenewal', formData);
     const activityObj = {
       module: 'document',
@@ -291,7 +295,7 @@ export class DocumentService {
     //   documentId: data?.id ?? null
     // };
 
-    let queries = [where('vehicleId', '==', data?.vehicleId), where('docMasterId', '==', data?.docMasterId),where('type', '==', data?.documentType)]
+    let queries = [where('vehicleId', '==', data?.vehicleId), where('docMasterId', '==', data?.docMasterId), where('type', '==', data?.documentType)]
 
     return this.backendService.deleteDocument('documentSchedule', data?.id, queries).then(() => {
       this.toasterService.closeLoader();
