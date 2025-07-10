@@ -275,7 +275,7 @@ export class DocumentReportService {
     let earliestDate: Date | null = null;
     let latestDate: Date | null = null;
     this.documentRenewalData.forEach((data: any) => {
-      const vehicleData = this.vehicleMasterData.find((vehicle: any) => vehicle.id === data.vehicleId && vehicle.status === 'Active') ?? '';
+      const vehicleData = this.vehicleMasterData.find((vehicle: any) => vehicle.id === data.vehicleId && vehicle.status === 'Active' && (vehicle.ownershipType === 'OWNED' ||vehicle.ownershipType === 'ATTACHED')) ?? '';
       const documentMaster = this.documentMasterData.find((document: any) => document.id === data.docMasterId) ?? '';
       if (vehicleData === '' || documentMaster === '') {
         return;
@@ -365,7 +365,7 @@ export class DocumentReportService {
     let renewalCost = 0;
 
     this.documentScheduleData.forEach((data: any) => {
-      const vehicleData = this.vehicleMasterData.find((vehicle: any) => vehicle.id === data.vehicleId && vehicle.status === 'Active') ?? '';
+      const vehicleData = this.vehicleMasterData.find((vehicle: any) => vehicle.id === data.vehicleId && vehicle.status === 'Active' && (vehicle.ownershipType === 'OWNED' ||vehicle.ownershipType === 'ATTACHED')) ?? '';
       const documentMaster = this.documentMasterData.find((document: any) => document.id === data.docMasterId) ?? '';
       if (vehicleData === '' || documentMaster === '') {
         return;
@@ -434,7 +434,11 @@ export class DocumentReportService {
       const endDateOnly = new Date(endDate?.setHours(0, 0, 0, 0));
       const currentDateOnly = new Date(currentDate.setHours(0, 0, 0, 0));     
       const inDateRange = receiptDateOnly && receiptDateOnly >= startDateOnly &&  receiptDateOnly <= endDateOnly
-      return  inDateRange;
+      const vehicleId = x?.vehicleId ;
+      const matchingVehicle = this.vehicleMasterData.find(
+        (x: any) => x.id === vehicleId
+      );
+      return  inDateRange && (matchingVehicle.ownershipType === 'OWNED' || matchingVehicle.ownershipType === 'ATTACHED');
     })
       .sort((a: any, b: any) => {
         const dateA = a.receiptDate instanceof Timestamp ? a?.receiptDate?.toDate() : a?.receiptDate;

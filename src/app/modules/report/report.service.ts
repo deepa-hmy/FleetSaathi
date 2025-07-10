@@ -428,6 +428,29 @@ export class ReportsService {
             console.log("Report received:", report);
             return report;
           }
+          else if (selectedModuleName === "Upcoming Document Expiry") {           
+            const report = await this.getUpcomingDocumentExpiryReport(
+              selectedModuleName, collectionName, filteredDocuments
+            );
+           // console.log("Report received:", report);
+            return report;
+          }
+          // Document Inventory
+          else if (selectedModuleName === "Document Inventory") {           
+            const report = await this.getDocumentInventoryReport(
+              selectedModuleName, collectionName, filteredDocuments
+            );
+           // console.log("Report received:", report);
+            return report;
+          }
+          else if (selectedModuleName === "Document Renewal Register") {           
+            const report = await this.getDocumentRenewalRegisteReport(
+              selectedModuleName, collectionName, filteredDocuments
+            );
+           // console.log("Report received:", report);
+            return report;
+          }
+          // Document Renewal Registe
           else {
             return filteredDocuments;
           }
@@ -1943,7 +1966,7 @@ export class ReportsService {
       ],
     },
     {
-      name: 'Document Expiry Tracker',
+      name: 'Upcoming Document Expiry',
       collectionName: 'documentSchedule',
       selectedColumns: [
         'Title',
@@ -4283,6 +4306,55 @@ export class ReportsService {
   }
 
 
+  getUpcomingDocumentExpiryReport(selectedModuleName:any,collectionName:any,data:any){
+    const currentDate = new Date();
+    const futureDate = new Date();
+    const pastDate = new Date();
+   futureDate.setDate(currentDate.getDate() + 30);
+   const filterData = data?.filter((x: any) => {
+    const nextRenewal = x?.nextRenewal instanceof Timestamp ? x?.nextRenewal?.toDate() : x?.nextRenewal;
+    const nextRenewalOnly = new Date(nextRenewal?.setHours(0, 0, 0, 0));
+    const currentDateOnly = new Date(currentDate?.setHours(0, 0, 0, 0));
+    console.log("currentDateOnly", currentDateOnly)
+    console.log("futureDate", futureDate)
+    return nextRenewalOnly && nextRenewalOnly >= currentDateOnly && nextRenewal <= futureDate;
+  })
+    .sort((a: any, b: any) => {
+      const dateA = a.nextRenewal instanceof Timestamp ? a?.nextRenewal?.toDate() : a?.nextRenewal;
+      const dateB = b.nextRenewal instanceof Timestamp ? b?.nextRenewal?.toDate() : b?.nextRenewal;
+      if (dateA < dateB) return -1;
+      if (dateA > dateB) return 1;
+      return 0;
+    });
+  return filterData??[];
+}
+
+getDocumentInventoryReport(selectedModuleName:any,collectionName:any,data:any){
+  const filterData = data?.filter((x: any) => {
+    const vehicleId = x?.vehicleId ;
+    const matchingVehicle = this.allVehicles.find(
+      (x: any) => x.id === vehicleId
+    );
+    return matchingVehicle && (matchingVehicle?.ownershipType === 'OWNED' ||matchingVehicle?.ownershipType === 'ATTACHED'); 
+  })   
+  return filterData??[];
+
+}
+
+getDocumentRenewalRegisteReport(selectedModuleName:any,collectionName:any,data:any){
+  const filterData = data?.filter((x: any) => {
+    const vehicleId = x?.vehicleId ;
+    const matchingVehicle = this.allVehicles.find(
+      (x: any) => x.id === vehicleId
+    );
+    return matchingVehicle && (matchingVehicle?.ownershipType === 'OWNED' ||matchingVehicle?.ownershipType === 'ATTACHED'); 
+  })   
+  return filterData??[];
+
+}
+
+
+
 
 
   getFormatedAmount(amount: any) {
@@ -4572,8 +4644,7 @@ export class ReportsService {
     return formattedValue.replace('.00', '');
   }
 
-  getShowTotalFlag(selectedModuleName: any) {
-    let showTotalFlag = false;
+  getShowTotalFlag(selectedModuleName: any) {    let showTotalFlag = false;
     if (selectedModuleName === 'Fuel Register' || selectedModuleName === 'Fuel Summary'
       || selectedModuleName === 'Document Renewal Register' || selectedModuleName === 'Trip Summary') {
       showTotalFlag = true;
