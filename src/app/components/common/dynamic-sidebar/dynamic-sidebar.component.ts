@@ -124,7 +124,7 @@ export class DynamicSidebarComponent implements OnInit {
       link: 'documentReports',
       pages:['Document Expiration Report','Document Renewal Cost Analysis',
             'Renewal Frequency Analysis Report', 'Document Inventory','Document Renewal Register' ,
-            'Document Expiry Tracker','Missing / Expired Document']
+            'Upcoming Document Expiry','Missing / Expired Document']
     },  
     {
       id: 3,
