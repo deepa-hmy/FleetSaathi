@@ -58,6 +58,7 @@ export class LoginComponent {
             })
             .catch(err => {
               console.log('err', err);
+              console.log('err.code', err?.code);
               let errMsg = '';
               switch (err.code) {
                 case 'auth/invalid-email':
@@ -75,11 +76,14 @@ export class LoginComponent {
                 case 'auth/wrong-password':
                   errMsg = 'Invalid email or password.';
                   break;
+                case 'auth/invalid-login-credentials':
+                  errMsg = 'Invalid email or password.';
+                  break;
                 default:
                   errMsg = 'Something went wrong. Please try again later.';
                   break;
               }
-              this.toasterService.error(errMsg);
+              this.toasterService.showToaster(errMsg);
             });
         } else {
           this.toasterService.error('accounts grace period expired');
@@ -112,7 +116,11 @@ export class LoginComponent {
       console.log("this.loginForm.value",this.loginForm.value);
       await this.authService.addUser(this.loginForm.value.email)
         .then(res => {
-          console.log("res.data",res)   
+          console.log("res.data",res) 
+          if (!res.data || Object.keys(res.data).length === 0 || (res.data as any).error == "Account not found"){ 
+            this.toasterService.showToaster("User Not Exist With This Email");
+            return;
+          }  
           this.userdata = res.data;
           const objdata = this.userdata;
           const obj = objdata.user;
