@@ -20,6 +20,8 @@ export class DocumentService {
   documentMaster$: Observable<DocumentData[]>;
   documentRenewals$: Observable<DocumentData[]>;
   documentSchedules$: Observable<DocumentData[]>;
+  docSchedules$: Observable<DocumentData[]>;
+
 
   constructor(
     private backendService: BackendService,
@@ -58,8 +60,9 @@ export class DocumentService {
   }
 
   getVehicles() {
-    // return this.backendService.getCollection<VehicleMaster>('vehicleMaster');
-    return this.backendService.getAllVehicleMasterOfLoggedInUser("Active");
+    let query = [where('status', '==', 'Active'), where("isSampleMode", "in", [this.backendService.isSampleMode.value.isSampleMode, 'both'])]
+    return this.backendService.getCollection('vehicleMaster',query);
+    // return this.backendService.getAllVehicleMasterOfLoggedInUser("Active");
   }
 
   getAllDocumentSchedules(period: string = '') {
@@ -95,6 +98,11 @@ export class DocumentService {
     return this.documentSchedules$ = this.backendService.getCollection<DocumentSchedule>('documentSchedule');
   }
 
+  getDocumentSchedules() {
+    this.docSchedules$ = this.backendService.getCollection('documentSchedule');
+    return this.docSchedules$;
+  }
+
   getAllDocumentRenewals() {
     let query = [orderBy('receiptDate', 'desc'), where("isSampleMode", "in", [this.backendService.isSampleMode.value.isSampleMode, 'both'])];
     return this.documentRenewals$ = this.backendService.getCollection('documentRenewal', query);
@@ -123,10 +131,10 @@ export class DocumentService {
   getDocumentRenewalByVehicleIdAndDocumentMasterIdWithReceiptDate(vehicleId: any, docMasterId: any, receiptDate: Timestamp) {
     console.log("vehicleId", vehicleId);
     console.log("docMasterId", docMasterId);
-    console.log("receiptDate", receiptDate.toDate());
+    console.log("receiptDate", receiptDate);
 
     // Create a Timestamp from the receiptDate parameter if it is not already a Timestamp
-    const receiptTimestamp = receiptDate instanceof Timestamp ? receiptDate : Timestamp.fromDate(receiptDate);
+    const receiptTimestamp = receiptDate instanceof Timestamp ? receiptDate.toDate() : receiptDate;
 
     return this.backendService.getCollection<DocumentRenewalModel>('documentRenewal', [
       where('vehicleId', '==', vehicleId),
@@ -140,10 +148,10 @@ export class DocumentService {
     return this.backendService.getCollection('documentSchedule', [where('vehicleId', '==', vehicleId), where('docMasterId', '==', docMasterId)]);
   }
 
-  getScheduleByVehIdAndDocIdAndType(vehicleId: string, docMasterId: string, type:string) {
-    console.log("vehicleId,docMasterId,type",vehicleId,docMasterId,type)
+  getScheduleByVehIdAndDocIdAndType(vehicleId: string, docMasterId: string, type: string) {
+    console.log("vehicleId,docMasterId,type", vehicleId, docMasterId, type)
     // return this.backendService.getCollection<DocumentSchedule>('documentSchedule', [where('vehicleId', '==', vehicleId), where('docMasterId', '==', docMasterId)]);
-    return this.backendService.getCollection('documentSchedule', [where('vehicleId', '==', vehicleId), where('docMasterId', '==', docMasterId),where('type', '==', type)]);
+    return this.backendService.getCollection('documentSchedule', [where('vehicleId', '==', vehicleId), where('docMasterId', '==', docMasterId), where('type', '==', type)]);
   }
 
   getDocumentsWithVehicleId(vehicleId: string) {
@@ -220,7 +228,7 @@ export class DocumentService {
   }
 
   // Update Document Renewal
-  updateDocumentRenewal(docRenewalId: string, formData:any, logDesc: string) {
+  updateDocumentRenewal(docRenewalId: string, formData: any, logDesc: string) {
     console.log('updateDocumentRenewal', formData);
     const activityObj = {
       module: 'document',
@@ -287,7 +295,7 @@ export class DocumentService {
     //   documentId: data?.id ?? null
     // };
 
-    let queries = [where('vehicleId', '==', data?.vehicleId), where('docMasterId', '==', data?.docMasterId),where('type', '==', data?.documentType)]
+    let queries = [where('vehicleId', '==', data?.vehicleId), where('docMasterId', '==', data?.docMasterId), where('type', '==', data?.documentType)]
 
     return this.backendService.deleteDocument('documentSchedule', data?.id, queries).then(() => {
       this.toasterService.closeLoader();

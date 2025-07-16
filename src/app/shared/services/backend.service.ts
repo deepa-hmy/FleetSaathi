@@ -45,6 +45,7 @@ export class BackendService {
   db: Firestore = inject(Firestore); // inject Cloud Firestore
   functions: Functions = inject(Functions);
   loggedInVehicleMaster$: Observable<DocumentData[]>;
+  hideHeader: boolean = true;
 
 
   async checkUniqueVehicle(vehicle: string, collectionName: string) {
@@ -2809,6 +2810,9 @@ export class BackendService {
       } else if (type === "both") {
         queries.unshift(where("status", "in", ["Active", "Inactive"]));
       }
+
+      console.log("queries", queries);
+      
 
       return (this.loggedInVehicleMaster$ = this.getCollection("vehicleMaster", queries));
     }

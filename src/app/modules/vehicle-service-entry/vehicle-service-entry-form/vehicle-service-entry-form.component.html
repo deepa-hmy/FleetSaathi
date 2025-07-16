@@ -118,6 +118,13 @@
             (filterApplied)="onFilterApplied($event)" (inputFocus)="onInputFocus($event)"
             (inputBlur)="onInputBlur($event)">
           </app-vehicle-card>
+          <div *ngIf="selectedVehicle?.vehicleStatus === 'In-service'">
+            <!-- <p style="color:#137af8">vehicle in service</p> -->
+            <span class="text-blue" style="font-size: 12px">vehicle is on Service</span>
+          </div>
+          <div *ngIf="selectedVehicle?.vehicleStatus === 'onTrip'">
+            <span class="text-blue" style="font-size: 12px">vehicle is on Trip </span>
+          </div>
         </div>
         <div class="col-lg-4 col-md-4 col-sm-1">
           <!-- <div class="col-lg-6 col-md-6 col-sm-1"> -->
@@ -191,8 +198,8 @@
             </label>
             <div class="input-control">
               <i><span class="material-symbols-outlined">date_range</span></i>
-              <input formControlName="serviceDate" [matDatepicker]="dp2" placeholder="dd/mm/yyyy"
-                (click)="dp2.open()" [max]="today"/>
+              <input formControlName="serviceDate" [matDatepicker]="dp2" placeholder="dd/mm/yyyy" (click)="dp2.open()"
+                [max]="today" />
               <mat-datepicker #dp2 startView="month" panelClass="example-month-picker"></mat-datepicker>
             </div>
             <div *ngIf="
@@ -233,7 +240,8 @@
             <label class="employe-label" for="">Reference Date <span class="text-red">*</span></label>
             <div class="input-control">
               <i><span class="material-symbols-outlined">date_range</span></i>
-              <input formControlName="refDate" [matDatepicker]="dp3" placeholder="dd/mm/yyyy" (click)="dp3.open()" [max]="today"/>
+              <input formControlName="refDate" [matDatepicker]="dp3" placeholder="dd/mm/yyyy" (click)="dp3.open()"
+                [max]="today" />
               <mat-datepicker #dp3 startView="month" panelClass="example-month-picker"></mat-datepicker>
 
             </div>

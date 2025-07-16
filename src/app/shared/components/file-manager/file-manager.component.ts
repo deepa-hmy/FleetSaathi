@@ -94,7 +94,8 @@ export class NewFileManagerComponent {
       this.uploadService
         .getFileUpload(element)
         .then((e: any) => {
-          // console.log('eeeeeeee', e);
+          console.log('eeeeeeee', e);
+          console.log('this.files', this.files);
           e['id'] = element;
           this.files.push(e);
           this.allFiles.push(e);

@@ -529,9 +529,9 @@ export class BulkImportService {
       if (pageName === "tyreEntry") {
         documentId = this.filteredLoactionMaster.find((res: any) => res.locationName.toLowerCase().trim() === value.toLowerCase().trim())?.id ?? null
 
-      } else {
+      } 
+      else {
         documentId = this.loactionMaster.find((res: any) => res.locationName.toLowerCase().trim() === value.toLowerCase().trim())?.id ?? null
-
       }
       console.log('location', documentId)
     }

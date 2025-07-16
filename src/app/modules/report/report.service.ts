@@ -1,5 +1,5 @@
-import { inject, Injectable, OnInit } from '@angular/core';
-import { BehaviorSubject, Observable, first, firstValueFrom, from, map, skip, switchMap } from 'rxjs';
+import { ChangeDetectorRef, inject, Injectable, OnInit } from '@angular/core';
+import { BehaviorSubject, Observable, Subscription, filter, first, firstValueFrom, from, map, skip, switchMap } from 'rxjs';
 import { BackendService } from '../../shared/services/backend.service';
 import { ToasterService } from '../../shared/services/toaster.service';
 import { DocumentReference, Timestamp, where } from '@angular/fire/firestore';
@@ -36,6 +36,9 @@ import { object } from '@angular/fire/database';
 import { CompanyMasterService } from '../company-master/company-master.service';
 import { DocumentService } from '../document/document.service';
 import { PetroCardService } from '../petro-card/petro-card.service';
+import { RolesBasedAuthService } from 'src/app/shared/components/roles-based-auth/roles-based-auth.service';
+import { NavigationEnd, Router } from '@angular/router';
+import { ValidationService } from 'src/app/shared/services/validation.service';
 
 var _ = require('lodash');
 
@@ -82,6 +85,7 @@ export class ReportsService {
   documentMaster: any;
   showDateFilter: boolean;
   reportModuleName: any;
+  routeChangeSubscription: Subscription;
   serviceProviderData: any;
   vendorMastereData: any;
   locationMastereData: any;
@@ -119,8 +123,20 @@ export class ReportsService {
     { key: 'Net Banking', value: 'netBanking' },
   ];
 
+  dataSub: Subscription;
+  customDocuments$: Observable<any[]>;
+  systemDocuments$: Observable<any[]>;
+  data: any;
+  loggedingUserId: any;
+  accessRoles: any = [];
+
+  // constructor(,public reportService: ReportsService) {
+  //   this.reportService.getTableData();
+  // }
+
   constructor(
     public backendService: BackendService,
+    private router: Router,
     private toasterService: ToasterService,
     private authService: AuthService,
     public vehicleService: VehicleRegisterService,
@@ -134,6 +150,10 @@ export class ReportsService {
     public companyMasterService: CompanyMasterService,
     private documentService: DocumentService,
     private petroCardService: PetroCardService,
+    private loaderService: ValidationService,
+    private rolesBasedAuthService: RolesBasedAuthService,
+    private toasterServices: ToasterService,
+
   ) {
     this.setUserInfo();
     // this.getCompanyDetails();
@@ -142,6 +162,11 @@ export class ReportsService {
     this.getServiceProviderData();
     this.Initialize();
 
+  }
+
+
+  getLoggedingUserId() {
+    this.loggedingUserId = this.authService.userSubject.getValue()?.uid ?? '';
   }
 
 
@@ -403,6 +428,38 @@ export class ReportsService {
             console.log("Report received:", report);
             return report;
           }
+          else if (selectedModuleName === "Upcoming Document Expiry") {
+            const report = await this.getUpcomingDocumentExpiryReport(
+              selectedModuleName, collectionName, filteredDocuments
+            );
+            // console.log("Report received:", report);
+            return report;
+          }
+          // Document Inventory
+          else if (selectedModuleName === "Vehicle Document") {
+            const report = await this.getDocumentInventoryReport(
+              selectedModuleName, collectionName, filteredDocuments
+            );
+            // console.log("Report received:", report);
+            return report;
+          }
+          else if (selectedModuleName === "Renewal Register") {
+            const report = await this.getDocumentRenewalRegisteReport(
+              selectedModuleName, collectionName, filteredDocuments
+            );
+            // console.log("Report received:", report);
+            return report;
+          }
+          else if (selectedModuleName === "Missing / Expired Document") {
+            let today = new Date();
+            const report = filteredDocuments.filter((date: any) => {
+              const nextRenewalDate = date?.nextRenewal instanceof Timestamp ? date?.nextRenewal.toDate() : date?.nextRenewal;
+              return nextRenewalDate < today;
+            })
+            console.log("Missing / Expired Document", report);
+            return report;
+          }
+          // Document Renewal Registe
           else {
             return filteredDocuments;
           }
@@ -428,13 +485,13 @@ export class ReportsService {
     });
   }
 
-  // getCompanyDetails() {
-  //   this.backendService
-  //     .getCollection<CompanyMaster>('companyMaster')
-  //     .subscribe(data => {
-  //       this.companyDetails = data;
-  //     });
-  // }
+  getCompanyDetails() {
+    this.backendService
+      .getCollection<CompanyMaster>('companyMaster')
+      .subscribe(data => {
+        this.companyDetails = data;
+      });
+  }
 
   getEmployeeDetails() {
     this.getAllEmployees().subscribe((emp: any) => {
@@ -1820,7 +1877,7 @@ export class ReportsService {
       name: 'Missing / Expired Document',
       collectionName: 'documentSchedule',
       selectedColumns: [
-        ' Title',
+        'Title',
         'Vehicle',
         'Year',
         'Make',
@@ -1908,8 +1965,9 @@ export class ReportsService {
         {
           columnDef: 'Expiry Date',
           header: 'Expiry Date',
-          cell: (element: any) =>
-            element.lastRenewal != undefined || null ? `${this.formatDate((element.lastRenewal as Timestamp).toDate())}` : '',
+          cell: (element: any) => `${this.formatDate((element?.lastRenewed instanceof Timestamp
+            ? element?.lastRenewed.toDate()
+            : element?.lastRenewed))}`,
           sortable: true,
           filterable: true,
           width: '100px',
@@ -1917,7 +1975,7 @@ export class ReportsService {
       ],
     },
     {
-      name: 'Document Expiry Tracker',
+      name: 'Upcoming Document Expiry',
       collectionName: 'documentSchedule',
       selectedColumns: [
         'Title',
@@ -2026,7 +2084,7 @@ export class ReportsService {
       ],
     },
     {
-      name: 'Document Inventory',
+      name: 'Vehicle Document',
       collectionName: 'documentSchedule',
       selectedColumns: [
         'Title',
@@ -2126,8 +2184,9 @@ export class ReportsService {
         {
           columnDef: 'Next Renewal',
           header: 'Next Renewal',
-          cell: (element: any) =>
-            `${this.formatDate((element.nextRenewal as Timestamp).toDate())}`,
+          cell: (element: any) => `${this.formatDate((element?.nextRenewal instanceof Timestamp
+            ? element?.nextRenewal.toDate()
+            : element?.nextRenewal))}`,
           sortable: true,
           filterable: true,
           width: '100px',
@@ -2135,8 +2194,9 @@ export class ReportsService {
         {
           columnDef: 'Expiry Date',
           header: 'Expiry Date',
-          cell: (element: any) =>
-            element.lastRenewal != undefined || null ? `${this.formatDate((element.lastRenewal as Timestamp).toDate())}` : '',
+          cell: (element: any) => `${this.formatDate((element?.lastRenewed instanceof Timestamp
+            ? element?.lastRenewed.toDate()
+            : element?.lastRenewed))}`,
           sortable: true,
           filterable: true,
           width: '100px',
@@ -2145,7 +2205,7 @@ export class ReportsService {
     },
 
     {
-      name: 'Document Renewal Register',
+      name: 'Renewal Register',
       collectionName: 'documentRenewal',
       selectedColumns: [
         'Vehicle Number',
@@ -4135,7 +4195,7 @@ export class ReportsService {
 
   async getWarehousewiseStockMovementReport(selectedModuleName: any, collectionName: any, stockOutwardData: any, startDate: any, endDate: any) {
     const data = this.availableStockData;
-    console.log("availableStockData",this.availableStockData);    
+    console.log("availableStockData", this.availableStockData);
     const dataArray: any = [];
     let unitOfMeasurementData = await firstValueFrom(this.backendService.getCollection('unitOfMeasurement'));
     const start = this.normalizeDate(this.parseDate(startDate));
@@ -4187,7 +4247,7 @@ export class ReportsService {
           outwardQty: outwardQty + " " + uomName,
           netMovement: netMovement + " " + uomName,
           closingStock: closingStock + " " + uomName,
-          warehouse : item.warehouseId
+          warehouse: item.warehouseId
           // openingStock: item.receivedQty,
           // inwardQty: inwardQty,
           // outwardQty: outwardQty,
@@ -4255,6 +4315,55 @@ export class ReportsService {
   }
 
 
+  getUpcomingDocumentExpiryReport(selectedModuleName: any, collectionName: any, data: any) {
+    const currentDate = new Date();
+    const futureDate = new Date();
+    const pastDate = new Date();
+    futureDate.setDate(currentDate.getDate() + 30);
+    const filterData = data?.filter((x: any) => {
+      const nextRenewal = x?.nextRenewal instanceof Timestamp ? x?.nextRenewal?.toDate() : x?.nextRenewal;
+      const nextRenewalOnly = new Date(nextRenewal?.setHours(0, 0, 0, 0));
+      const currentDateOnly = new Date(currentDate?.setHours(0, 0, 0, 0));
+      console.log("currentDateOnly", currentDateOnly)
+      console.log("futureDate", futureDate)
+      return nextRenewalOnly && nextRenewalOnly >= currentDateOnly && nextRenewal <= futureDate;
+    })
+      .sort((a: any, b: any) => {
+        const dateA = a.nextRenewal instanceof Timestamp ? a?.nextRenewal?.toDate() : a?.nextRenewal;
+        const dateB = b.nextRenewal instanceof Timestamp ? b?.nextRenewal?.toDate() : b?.nextRenewal;
+        if (dateA < dateB) return -1;
+        if (dateA > dateB) return 1;
+        return 0;
+      });
+    return filterData ?? [];
+  }
+
+  getDocumentInventoryReport(selectedModuleName: any, collectionName: any, data: any) {
+    const filterData = data?.filter((x: any) => {
+      const vehicleId = x?.vehicleId;
+      const matchingVehicle = this.allVehicles.find(
+        (x: any) => x.id === vehicleId
+      );
+      return matchingVehicle && (matchingVehicle?.ownershipType === 'OWNED' || matchingVehicle?.ownershipType === 'ATTACHED');
+    })
+    return filterData ?? [];
+
+  }
+
+  getDocumentRenewalRegisteReport(selectedModuleName: any, collectionName: any, data: any) {
+    const filterData = data?.filter((x: any) => {
+      const vehicleId = x?.vehicleId;
+      const matchingVehicle = this.allVehicles.find(
+        (x: any) => x.id === vehicleId
+      );
+      return matchingVehicle && (matchingVehicle?.ownershipType === 'OWNED' || matchingVehicle?.ownershipType === 'ATTACHED');
+    })
+    return filterData ?? [];
+
+  }
+
+
+
 
 
   getFormatedAmount(amount: any) {
@@ -4278,9 +4387,9 @@ export class ReportsService {
       showTotal = true;
     }
 
-    else if (this.selectedModuleName === 'Document Expiration Report'
-      || this.selectedModuleName === 'Document Renewal Cost Analysis' ||
-      this.selectedModuleName === 'Renewal Frequency Analysis Report'
+    else if (this.selectedModuleName === 'Document Expiration Analysis'
+      || this.selectedModuleName === 'Renewal Cost Analysis' ||
+      this.selectedModuleName === 'Renewal Frequency Analysis'
       || this.selectedModuleName === 'Maintenance Cost Report' ||
       this.selectedModuleName === 'Maintenance Summary Report' ||
       this.selectedModuleName === 'Trip Cost Analysis Report') {
@@ -4436,6 +4545,7 @@ export class ReportsService {
           window.open(url, '_blank');
           const a = document.createElement('a');
           a.href = url;
+          this.toasterServices.showToaster("PDF generating Successfull");
           // a.download = `${this.reportName}.pdf`;
 
           a.style.display = 'none';
@@ -4444,13 +4554,17 @@ export class ReportsService {
           setTimeout(() => {
             document.body.removeChild(a);
             window.URL.revokeObjectURL(url);
+            this.loaderService.showLoader = false;
           }, 0);
         } catch (error) {
+          this.loaderService.showLoader = false;
+          this.toasterServices.showToaster("Error generating PDF");
           console.error('Error generating PDF:', error);
         }
       },
       error: error => {
         console.log('this error form server message', error);
+        this.toasterServices.showToaster("Error generating PDF From Server");
       },
     });
   }
@@ -4542,7 +4656,7 @@ export class ReportsService {
   getShowTotalFlag(selectedModuleName: any) {
     let showTotalFlag = false;
     if (selectedModuleName === 'Fuel Register' || selectedModuleName === 'Fuel Summary'
-      || selectedModuleName === 'Document Renewal Register' || selectedModuleName === 'Trip Summary') {
+      || selectedModuleName === 'Renewal Register' || selectedModuleName === 'Trip Summary') {
       showTotalFlag = true;
     }
     return showTotalFlag;
@@ -4605,6 +4719,95 @@ export class ReportsService {
 
   getDataFromCollection(collectionName: any) {
     return this.backendService.getCollection(collectionName)
+  }
+
+
+  async getTableDataForAllReports() {
+    const URL = this.router.url.split('-');
+    console.log("URL", URL);
+    // this.collection = URL.pop();
+    this.reportModuleName = URL.pop();
+    console.log("reportModuleName", this.reportModuleName);
+
+    // this.routeChangeSubscription = this.router.events.pipe(filter(event => event instanceof NavigationEnd))
+    //   .subscribe(async (list: any) => {
+    //     const url = list.url.split('-');
+    //     // this.collection = url.pop();  
+    // this.reportModuleName = url.pop();
+    await this.getForTableData();
+    // });
+
+    console.log("routeChangeSubscription", this.routeChangeSubscription);
+  }
+
+  async getForTableData() {
+    if (this.dataSub) this.dataSub?.unsubscribe();
+
+    // this.dataSub = this.getData().subscribe((data: any) => {
+    const data: any = await firstValueFrom(this.getData());
+    const reportNames = [...new Set(data.map((item: any) => item.selectedModuleName))];
+    await Promise.all(reportNames.map((page: any) => this.getAccessRoles(page)));
+    this.data = data.filter(
+      (res: any) =>
+        //res.userId == this.authService.userSubject.getValue()?.uid 
+        // && res.selectedCollection == this.collection && res.type == 'system'
+        res.reportModuleName === this.reportModuleName
+        && res.type === 'system'
+        && this.accessRoles[res.selectedModuleName]?.some((rights: any) => rights.canView === true)
+
+    ).map((item: any) => {
+      const rights = this.accessRoles[item.selectedModuleName] || [];
+
+      // If markAsFav is true, ensure it's only true if user is in specificLoggedingUser array
+      const isFav = item.markAsFav === true &&
+        Array.isArray(item.specificLoggedingUser) &&
+        item.specificLoggedingUser.includes(this.loggedingUserId);
+      return {
+        ...item,
+        rights,
+        markAsFav: isFav  // update markAsFav accordingly
+      };
+    }).sort((a: any, b: any) => {
+      // Sort so items with markAsFav === true come first
+      if (a.markAsFav === b.markAsFav) return 0;
+      return a.markAsFav ? -1 : 1;
+    });
+    console.log('logggg', this.data);
+  }
+
+  getData() {
+    this.documents$ = this.backendService.getCollection('systemReport');
+    return this.documents$;
+  }
+
+
+  async getAccessRoles(pageName: any) {
+    if (this.accessRoles[pageName]) {
+      return;
+    }
+    try {
+      const data: any =
+        await this.rolesBasedAuthService.getRolesBasedAuthorization(
+          this.authService.userSubject.getValue()?.uid as string,
+          'Report',
+          pageName
+        );
+
+      // const flattenedArray = data.reduce((result: any, currentObject: any) => {
+      //   return { ...result, ...currentObject };
+      // }, {});
+      if (data) {
+        this.accessRoles[pageName] = data;
+
+      }
+      else {
+        this.accessRoles[pageName] = [];
+      }
+
+
+    } catch (error) {
+      console.log('Error while fetching data:', error);
+    }
   }
 
 }

@@ -486,6 +486,9 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
               locationMasterData = this.bulkimportService.filteredLoactionMaster;
             }
           }
+          else if (this.valrules?.id === "vehicleMasterValidations") {
+              locationMasterData = this.bulkimportService.loactionMaster.filter((res:any)=>res?.locationType.includes('Office'));
+          }
           else {
             locationMasterData = this.bulkimportService.loactionMaster;
           }
@@ -1005,6 +1008,8 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
           }
           //dont check for vehicleTypeMaster tyreSize
           if (validationRule.fieldType && dataType !== "Array" && !this.isValidFieldType(validationRule.fieldType, value?.toString().trim(), disCol, element, dataType)) {
+            console.log("validationRule.fieldType", validationRule.fieldType, value?.toString().trim(), disCol, element, dataType);
+            
             if (validationRule.fieldType.type === 'Foreign Key') {
               errorMessage.push('Invalid ' + value + "." + disCol + " not found");
             }

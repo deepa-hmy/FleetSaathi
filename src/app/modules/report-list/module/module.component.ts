@@ -18,9 +18,10 @@ export class ModuleComponent implements OnInit, OnDestroy {
   documents$: Observable<any[]>;
   data: any;
   collection: any;
-  reportModuleName:any;
+  reportModuleName: any;
+  loggedingUserId: any;
   routeChangeSubscription: Subscription;
-  accessRoles:any=[];
+  accessRoles: any = [];
 
   constructor(
     private backend: BackendService,
@@ -30,14 +31,19 @@ export class ModuleComponent implements OnInit, OnDestroy {
     private reportService: ReportsService,
     private rolesBasedAuthService: RolesBasedAuthService,
   ) {
+    this.loggedingUserId = this.authService.userSubject.getValue()?.uid ?? '';
 
   }
-  ngOnInit() {
+
+  async ngOnInit() {
+    await this.reportService.getLoggedingUserId()
+    await this.reportService.getCompanyDetails();
     const URL = this.router.url.split('-');
-    console.log("URL",URL);
+    console.log("URL", URL);
+    console.log("this.reportService.loggedingUserId", this.reportService.loggedingUserId);
     // this.collection = URL.pop();
     this.reportModuleName = URL.pop();
-    console.log("reportModuleName",this.reportModuleName);
+    console.log("reportModuleName", this.reportModuleName);
     this.getTableData();
 
     this.routeChangeSubscription = this.router.events
@@ -45,11 +51,11 @@ export class ModuleComponent implements OnInit, OnDestroy {
       .subscribe((list: any) => {
         const url = list.url.split('-');
         // this.collection = url.pop();  
-       this.reportModuleName =  url.pop();   
+        this.reportModuleName = url.pop();
         this.getTableData();
       });
 
-      console.log("routeChangeSubscription",this.routeChangeSubscription);
+    console.log("routeChangeSubscription", this.routeChangeSubscription);
   }
   ngOnDestroy() {
     // Unsubscribe to avoid memory leaks
@@ -61,46 +67,65 @@ export class ModuleComponent implements OnInit, OnDestroy {
     }
   }
 
- async getTableData() {
+  async getTableData() {
     if (this.dataSub) this.dataSub?.unsubscribe();
 
     // this.dataSub = this.getData().subscribe((data: any) => {
-      const data:any=await  firstValueFrom(this.getData());
-      const reportNames=[...new Set(data.map((item:any)=>item.selectedModuleName))];
-     await Promise.all(reportNames.map((page:any)=>this.getAccessRoles(page)));    
-      this.data = data.filter(
-        (res: any) =>
-          //res.userId == this.authService.userSubject.getValue()?.uid 
-          // && res.selectedCollection == this.collection && res.type == 'system'
-          res.reportModuleName === this.reportModuleName
-          && res.type === 'system'
-          && this.accessRoles[res.selectedModuleName]?.some((rights:any)=>rights.canView===true) 
-       
-      ).map((item: any) => ({
-        ...item,
-        rights: this.accessRoles[item.selectedModuleName] || []
-      }));
-      console.log('logggg', this.data);
-      this.cd.markForCheck();
+    const data: any = await firstValueFrom(this.getData());
+    const reportNames = [...new Set(data.map((item: any) => item.selectedModuleName))];
+    await Promise.all(reportNames.map((page: any) => this.getAccessRoles(page)));
+    this.data = data.filter(
+      (res: any) =>
+        //res.userId == this.authService.userSubject.getValue()?.uid 
+        // && res.selectedCollection == this.collection && res.type == 'system'
+        res.reportModuleName === this.reportModuleName
+        && res.type === 'system'
+        && this.accessRoles[res.selectedModuleName]?.some((rights: any) => rights.canView === true)
+
+    )
+      .map((item: any) => {
+        const rights = this.accessRoles[item.selectedModuleName] || [];
+
+        // If markAsFav is true, ensure it's only true if user is in specificLoggedingUser array
+        const isFav = item.markAsFav === true &&
+          Array.isArray(item.specificLoggedingUser) &&
+          item.specificLoggedingUser.includes(this.loggedingUserId);
+        return {
+          ...item,
+          rights,
+          markAsFav: isFav  // update markAsFav accordingly
+        };
+      })
+      // .map((item: any) => ({
+      //   ...item,
+      //   rights: this.accessRoles[item.selectedModuleName] || []
+      // }))
+      .sort((a: any, b: any) => {
+        // Sort so items with markAsFav === true come first
+        if (a.markAsFav === b.markAsFav) return 0;
+        return a.markAsFav ? -1 : 1;
+      });
+    console.log('logggg', this.data);
+    this.cd.markForCheck();
     // });
   }
 
-   getData() { 
-   this.documents$ = this.backend.getCollection('systemReport');
+  getData() {
+    this.documents$ = this.backend.getCollection('systemReport');
     return this.documents$;
   }
 
   private onRouteChange(event: any) {
     const segments = event.url.split('/');
     // this.collection = segments.pop();
-    this.reportModuleName =segments.pop();
+    this.reportModuleName = segments.pop();
     this.getTableData();
   }
 
-   async getAccessRoles(pageName:any) {
-     if (this.accessRoles[pageName]) {
-       return;
-     }
+  async getAccessRoles(pageName: any) {
+    if (this.accessRoles[pageName]) {
+      return;
+    }
     try {
       const data: any =
         await this.rolesBasedAuthService.getRolesBasedAuthorization(
@@ -114,12 +139,12 @@ export class ModuleComponent implements OnInit, OnDestroy {
       // }, {});
       if (data) {
         this.accessRoles[pageName] = data;
-      
+
       }
       else {
         this.accessRoles[pageName] = [];
       }
-     
+
       // data.map((res: any) => ({
       //   ...res,
       //   pageName

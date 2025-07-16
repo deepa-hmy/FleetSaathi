@@ -1,12 +1,13 @@
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
+import { ValidationService } from 'src/app/shared/services/validation.service';
 
 @Injectable({
   providedIn: 'root',
 })
 export class ReportNewService {
-  constructor(private http: HttpClient) { }
+  constructor(private http: HttpClient,public loaderService: ValidationService) { }
 
   exportAsPDF(data: any) {
     return new Observable<any>(observer => {
@@ -18,7 +19,7 @@ export class ReportNewService {
           // .put('http://localhost:5000/apis/export',data,
           // 'https://us-central1-fs-dev2-d4cc3.cloudfunctions.net/apis/export',
           // .put('http://161.97.95.91:5000/apis/export', data,
-            .put('https://fs-reportservice.hmydynamics.com/apis/export',data,
+          .put('https://fs-reportservice.hmydynamics.com/apis/export', data,
             { headers: headers }
           )
           .subscribe({
@@ -26,10 +27,12 @@ export class ReportNewService {
               observer.next(res);
             },
             error: err => {
+              this.loaderService.showLoader = false;
               console.log('ERROR ');
               observer.error(err);
             },
             complete: () => {
+              this.loaderService.showLoader = false;
               observer.complete();
             },
           })

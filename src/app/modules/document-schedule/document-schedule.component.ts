@@ -528,8 +528,8 @@ export class DocumentScheduleComponent
           });
 
 
-          this.originalData = itemArray.sort((x, y) => x?.['documentTitle'].localeCompare(y?.['documentTitle'])) as DocumentSchedule[];
-          this.dataSource.data = itemArray.sort((x, y) => x?.['documentTitle'].localeCompare(y?.['documentTitle'])) as DocumentSchedule[];
+          this.originalData = itemArray.sort((x, y) => x?.['documentTitle']?.localeCompare(y?.['documentTitle'])) as DocumentSchedule[];
+          this.dataSource.data = itemArray.sort((x, y) => x?.['documentTitle']?.localeCompare(y?.['documentTitle'])) as DocumentSchedule[];
           console.log('Filtered', this.dataSource.data);
         },
         error: error => {

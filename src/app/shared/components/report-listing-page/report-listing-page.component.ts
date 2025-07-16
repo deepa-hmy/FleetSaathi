@@ -1,5 +1,6 @@
 import {
   AfterViewInit,
+  ChangeDetectorRef,
   Component,
   ElementRef,
   Input,
@@ -30,6 +31,10 @@ import { formatDate } from '@angular/common';
 import { DocumentReportService } from '../../services/document-report.service';
 import { MaintenanceReportService } from '../../services/maintenance-report.service';
 import { TripReportsService } from '../../services/trip-reports.service';
+import { ValidationService } from '../../services/validation.service';
+import { ReportService } from '../../services/report.service';
+import { DomSanitizer } from '@angular/platform-browser';
+import { ToasterService } from '../../services/toaster.service';
 
 @Component({
   selector: 'app-report-listing-page',
@@ -63,7 +68,7 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
         `${element.markAsFav ?? false}`,
       sortable: true,
       filterable: true,
-      width: '100px',
+      width: '70px',
       custom: true,
     },
     {
@@ -72,7 +77,7 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
       cell: (element: any) => `${element.reportName ?? ''}`,
       sortable: true,
       filterable: true,
-      width: '100px',
+      width: '130px',
     },
     {
       columnDef: 'reportDescription',
@@ -80,7 +85,7 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
       cell: (element: any) => `${element.reportDes ?? ''}`,
       sortable: true,
       filterable: true,
-      width: '100px',
+      width: '160px',
     },
     {
       columnDef: 'moduleName',
@@ -98,22 +103,22 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
       filterable: true,
       width: '100px',
     },
-    {
-      columnDef: 'lastSchedule',
-      header: 'Last Run',
-      cell: (element: any) => this.getLastSchedule(element),
-      sortable: true,
-      filterable: true,
-      width: '100px',
-    },
-    {
-      columnDef: 'nextSchedule',
-      header: 'Next Run',
-      cell: (element: any) => this.getNextSchedule(element),
-      sortable: true,
-      filterable: true,
-      width: '100px',
-    },
+    // {
+    //   columnDef: 'lastSchedule',
+    //   header: 'Last Run',
+    //   cell: (element: any) => this.getLastSchedule(element),
+    //   sortable: true,
+    //   filterable: true,
+    //   width: '100px',
+    // },
+    // {
+    //   columnDef: 'nextSchedule',
+    //   header: 'Next Run',
+    //   cell: (element: any) => this.getNextSchedule(element),
+    //   sortable: true,
+    //   filterable: true,
+    //   width: '100px',
+    // },
   ];
   columnFilteringEnabled = false;
   displayedColumns: any[] = [
@@ -122,8 +127,8 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
     'reportDescription',
     'moduleName',
     'reportType',
-    'lastSchedule',
-    'nextSchedule',
+    // 'lastSchedule',
+    // 'nextSchedule',
     'action',
   ];
   exportOption = ExportOption;
@@ -135,18 +140,27 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
   originalData: any[] = [];
   accessRoles: any;
 
+
   constructor(
     private route: Router,
     public reportService: ReportsService,
+    public loaderService: ValidationService,
     private rolesBasedAuthService: RolesBasedAuthService,
     public authService: AuthService,
     public reportNewService: ReportNewService,
     private documentReportService: DocumentReportService,
     private maintenanceReport: MaintenanceReportService,
     private tripReportService: TripReportsService,
+    private sharedReportService: ReportService,
+    private sanitizer: DomSanitizer,
+    public cdRef: ChangeDetectorRef,
+    public toasterServices: ToasterService,
+    public backendService: BackendService,
+
   ) {
   }
   ngOnInit(): void {
+    console.log("this.reportService.loggedingUserId", this.reportService.loggedingUserId);
     this.reportService.getVehiclesDetails();
     this.reportService.getEmployeeDetails();
     // this.reportService.getCompanyDetails();
@@ -156,9 +170,9 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
     this.reportService.getStocksPartMakeModel();
     this.reportService.getAvailableStockData();
     this.reportService.getStockInwardData();
-    if (this.reportService.selectedModuleName === 'Document Expiration Report' ||
-      this.reportService.selectedModuleName === 'Document Renewal Cost Analysis' ||
-      this.reportService.selectedModuleName === 'Renewal Frequency Analysis Report') {
+    if (this.reportService.selectedModuleName === 'Document Expiration Analysis' ||
+      this.reportService.selectedModuleName === 'Renewal Cost Analysis' ||
+      this.reportService.selectedModuleName === 'Renewal Frequency Analysis') {
       this.documentReportService.Initialize();
       console.log(this.documentReportService.documentRenewalData)
     }
@@ -208,12 +222,13 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
   // }
 
   getTableData() {
+    this.dataSource.data = [];
     this.dataSource = new MatTableDataSource<any>([]);
     this.dataSource.paginator = this.paginator;
     this.dataSource.sort = this.sort;
     this.dataSource.data = this.tableData;
     this.originalData = this.tableData;
-    console.log(this.dataSource.data);
+    console.log("this.dataSource.data", this.dataSource.data);
   }
 
   deleteElement(element: any): void {
@@ -234,7 +249,23 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
     //   fav = fav.filter((res:any)=>res != this.authService.userSubject.getValue()?.uid)
     // }
     const obj: any = {};
+    const userId = this.reportService.loggedingUserId;
+    element.specificLoggedingUser = element.specificLoggedingUser || [];
+    console.log("obj.specificLoggedingUser", element.specificLoggedingUser);
+    const index = element.specificLoggedingUser.indexOf(userId);
+
+    if (index > -1) {
+      // User already in the list → remove
+      element.specificLoggedingUser.splice(index, 1);
+    } else {
+      // User not in the list → add
+      element.specificLoggedingUser.push(userId);
+    }
+
+    console.log("Updated specificLoggedingUser:", element.specificLoggedingUser);
+
     obj.selectedCollection = element.selectedCollection ?? '';
+    obj.specificLoggedingUser = element.specificLoggedingUser ?? '';
     obj.selectedColumns = element.selectedColumns ?? '';
     obj.defaultColumns = element.defaultColumns ?? [];
     obj.selectedModuleName = element.selectedModuleName ?? '';
@@ -279,11 +310,14 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
 
     this.reportService
       .updateReport(element.id, obj, 'favorite')
-      .then(success => {
+      .then(async (success) => {
         this.showLoader = false;
         if (success) {
-          this.reportService.triggerOnInit();
-
+          await this.reportService.getTableDataForAllReports();
+          this.tableData = [];
+          this.tableData = this.reportService.data;
+          await this.reportService.triggerOnInit();
+          await this.getTableData();
         }
       })
       .catch(() => {
@@ -353,6 +387,7 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
   reportNavigate(data: any) {
     console.log("data", data);
     this.updateFields(data);
+    this.backendService.hideHeader = false;
     if (this.reportService.isCommonView === true) {
       this.route.navigateByUrl('report');
     }
@@ -377,6 +412,7 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
 
 
   async printReport(elements: any) {
+    this.loaderService.showLoader = true;
     this.updateFields(elements);
     let data: any = []
     let startDate: any; let endDate: any; const currentDate = new Date();
@@ -389,26 +425,79 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
       endDate = elements?.selectedDate?.endDate;
     }
     if (this.reportService.isCommonView !== true) {
-      if (this.reportService.selectedModuleName === 'Document Expiration Report') {
-
+      if (this.reportService.selectedModuleName === 'Document Expiration Analysis') {
         startDate = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
         endDate = new Date(startDate);
         endDate.setDate(startDate.getDate() + 90);
-        data = this.documentReportService.getDocumentExpiryReportData(startDate, endDate); ''
+        data = await this.documentReportService.getDocumentExpiryReportData(startDate, endDate); ''
+        console.log('reportData', data);
+        const company = this.sharedReportService?.companyDetails[0];
+        const obj: any = {
+          header: 'Document Expiration Analysis',
+          layout: 'portrait',
+          companyName: company?.companyName ?? null,
+          companyLogo: company?.companyLogo ?? 'test',
+          tempalate: 'document-expiry',
+          duration: {
+            startDate: moment(this.startDate).format('DD-MM-YYYY'),
+            endDate: moment(this.endDate).format('DD-MM-YYYY'),
+          },
+          preparedBy: localStorage.getItem('loginUserName') != "undefined" ? localStorage.getItem('loginUserName') : '',
+        };
+        obj['data'] = data;
+        console.log('obj', obj);
+        this.exportAsPDF(obj)
+        return;
       }
-      else if (this.reportService.selectedModuleName === 'Document Renewal Cost Analysis') {
-        data = this.documentReportService.getDocumentRenewalCostAnalysisDataReport();
+      else if (this.reportService.selectedModuleName === 'Renewal Cost Analysis') {
+        data = await this.documentReportService.getDocumentRenewalCostAnalysisDataReport();
+        const company = this.sharedReportService?.companyDetails[0];
+        const obj: any = {
+          header: 'Renewal Cost Analysis',
+          layout: 'portrait',
+          companyName: company?.companyName ?? null,
+          companyLogo: company?.companyLogo ?? 'test',
+          tempalate: 'document-renewal-cost-analysis',
+          duration: {
+            startDate: moment(this.startDate).format('DD-MM-YYYY'),
+            endDate: moment(this.endDate).format('DD-MM-YYYY'),
+          },
+          preparedBy: localStorage.getItem('loginUserName'),
+          Timeframe: this.documentReportService.getFinancialYear()
+        };
+        obj['data'] = data;
+        this.exportAsPDF(obj)
+        return;
       }
-      else if (this.reportService.selectedModuleName === 'Renewal Frequency Analysis Report') {
+      else if (this.reportService.selectedModuleName === 'Renewal Frequency Analysis') {
 
         const reportEndDate = new Date(currentDate);
         const reportStartDate = new Date(reportEndDate);
         reportStartDate.setDate(reportStartDate.getDate() - 120);
-        startDate = moment(reportStartDate).format('DD/MM/YYYY');
-        endDate = moment(reportEndDate).format('DD/MM/YYYY');
-
+        // startDate = moment(reportStartDate).format('DD/MM/YYYY');
+        // endDate = moment(reportEndDate).format('DD/MM/YYYY');
 
         data = await this.documentReportService.getDocumentRenewalFrequencyAnlysisReportData(reportStartDate, reportEndDate);
+        console.log('reportData', data);
+        const company = await this.sharedReportService?.companyDetails[0];
+        const obj: any = {
+          header: 'Renewal Frequency Analysis',
+          layout: 'portrait',
+          companyName: company?.companyName ?? null,
+          companyLogo: company?.companyLogo ?? 'test',
+          tempalate: 'renewal-frequency-analysis',
+          duration: {
+            startDate: moment(this.startDate).format('DD/MM/YYYY'),
+            endDate: moment(this.endDate).format('DD/MM/YYYY'),
+          },
+          preparedBy: localStorage.getItem('loginUserName'),
+        };
+        obj['data'] = data;
+
+        this.exportAsPDF(obj)
+
+        return;
+
       }
       else if (this.reportService.selectedModuleName === 'Maintenance Cost Report') {
 
@@ -443,6 +532,8 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
         this.reportService.printPdf(data, startDate, endDate);
       } else {
         console.log("No data available.");
+        this.loaderService.showLoader = false;
+
       }
 
     }
@@ -452,13 +543,58 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
         if (data && data.length > 0) {
           //print PDF
           this.reportService.printPdf(data, startDate, endDate);
-
+        }
+        else {
+          this.toasterServices.showToaster("No data available");
+          this.loaderService.showLoader = false;
         }
       });
 
     }
 
 
+  }
+
+
+  exportAsPDF(obj: any) {
+    this.sharedReportService.exportAsPDF(obj).subscribe({
+      next: data => {
+        const dataArray: any = Object.values(data.data);
+        try {
+          // console.log('data', dataArray);
+          const uint8Array = new Uint8Array(dataArray);
+          const blob = new Blob([uint8Array], {
+            type: 'application/pdf',
+          });
+          // const url = window.URL.createObjectURL(blob);
+          // const scale = 1.2;
+          // const pdfUrlWithScale = `${url}#zoom=${scale * 100}`;
+          // // this.pdfBlobUrl =
+          // this.sanitizer.bypassSecurityTrustResourceUrl(pdfUrlWithScale);
+          // this.cdRef.detectChanges();
+
+          const url = window.URL.createObjectURL(blob);
+          window.open(url, '_blank');
+          const a = document.createElement('a');
+          a.href = url;
+          // a.download = `${this.reportName}.pdf`;
+          a.style.display = 'none';
+          document.body.appendChild(a);
+          this.toasterServices.error('PDF Generating Successfull...');
+          //a.click();
+          setTimeout(() => {
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+            this.loaderService.showLoader = false
+          }, 0);
+
+        } catch (error) {
+          console.error('Error generating PDF:', error);
+          this.loaderService.showLoader = false
+          this.toasterServices.error('Error generating pdf...');
+        }
+      },
+    });
   }
 
   private getWeekdayNumber(dayName: string): number {

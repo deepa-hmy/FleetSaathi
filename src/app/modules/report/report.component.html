@@ -1,13 +1,13 @@
 <mat-card class="mb-25 tagus-card" *ngIf="!showLoader; else loader">
   <div class="d-flex align-items-center justify-content-space-between">
     <div class="d-flex align-items-center mt-20 mb-20 reportTitle gap15">
-      <div>{{ reportService.selectedModuleName }}</div>
       <ng-container>
         <img [src]="markAsFav ?'../../../assets/img/icon/icons8-fillstar-50.png'
                   :
-                   '../../../assets/img/icon/icons8-star-50.png'" class="cursor-pointer" width="30px" height="30px"
+                  '../../../assets/img/icon/icons8-star-50.png'" class="cursor-pointer" width="30px" height="30px"
           alt="" (click)="markAsFav= !markAsFav; reportForm.patchValue({markAsFav: markAsFav})">
       </ng-container>
+      <div>{{ reportService.selectedModuleName }}</div>
       <!-- <ng-container *ngIf="!this.markAsFav ">
         <img src="../../../assets/img/icon/icons8-star-50.png" class="cursor-pointer" width="30px" height="30px" alt=""
           (click)="markAsFav=!markAsFav; reportForm.patchValue({markAsFav: true})">
@@ -34,7 +34,7 @@
     <div class="d-flex align-items-center flex-column">
       <div class="d-flex align-items-center w-100">
         <div fxLayoutGap="10px" class="w-100 d-flex align-items-start flex-wrap">
-          <div class="form-field-wrap w-23" *ngIf="this.reportService.isShowSelectColumns">
+          <!-- <div class="form-field-wrap w-23" *ngIf="this.reportService.isShowSelectColumns">
             <div class="input-control">
               <mat-select multiple placeholder="Select A Columns" [(ngModel)]="reportService.selectedColumns"
                 (selectionChange)="filterColumns($event.value)">
@@ -56,7 +56,7 @@
                 </mat-option>
               </mat-autocomplete>
             </div>
-          </div>
+          </div> -->
 
 
 
@@ -147,7 +147,8 @@
           </div>
 
 
-          <div class="col-lg-3 col-md-3 col-sm-1" *ngIf="reportService.selectedModuleName == 'Warehouse-wise Stock Movement Report'">
+          <div class="col-lg-3 col-md-3 col-sm-1"
+            *ngIf="reportService.selectedModuleName == 'Warehouse-wise Stock Movement Report'">
             <div class="form-field-wrap">
               <!-- <label>Location Wise Report <span class="text-red">*</span></label> -->
               <div class="input-control">
@@ -194,7 +195,31 @@
 
       <div class="d-flex align-items-center flex-column w-100">
         <div class="w-100 employe-list-content">
-          <form class="search-box position-relative me-15 d-block employ-master-serch-box employe-flex-fill">
+          <div class="form-field-wrap w-23" *ngIf="this.reportService.isShowSelectColumns">
+            <div class="input-control">
+              <mat-select multiple placeholder="Select A Columns" [(ngModel)]="reportService.selectedColumns"
+                (selectionChange)="filterColumns($event.value)">
+                <mat-option *ngFor="let col of reportService.allColumnData" [value]="col">
+                  {{ col }}
+                </mat-option>
+              </mat-select>
+            </div>
+          </div>
+
+          <div class="form-field-wrap w-23">
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">call_merge</span></i>
+              <input #firstInput type="text" placeholder="Select Group" matInput #autoInput1 [matAutocomplete]="auto1"
+                [(ngModel)]="reportService.groupbyColumn" />
+              <mat-autocomplete #auto1="matAutocomplete" (optionSelected)="filterGroup($event.option.value)">
+                <mat-option *ngFor="let col of groupbyColumnsList" [value]="col['columnDef']">
+                  {{col.header }}
+                </mat-option>
+              </mat-autocomplete>
+            </div>
+          </div>
+
+          <form class="search-box-group position-relative">
             <input matInput type="text" class="input-search d-block" placeholder="Search here.." name="searchValue"
               [(ngModel)]="searchValue" (keyup)="applySearch()" />
             <button type="submit"><i class="ri-search-line"></i></button>
@@ -215,28 +240,29 @@
                 <!--        <button mat-fab (click)="shedule()">-->
                 <!--          <mat-icon>share</mat-icon>-->
                 <!--        </button>-->
-                <button mat-fab matTooltip="Email" class="employe-list-btn">
+
+                <!-- <button mat-fab matTooltip="Email" class="employe-list-btn">
                   <mat-icon>email</mat-icon>
-                </button>
+                </button> -->
                 <button mat-fab matTooltip="Export Excel" class="employe-list-btn"
                   [disabled]="!accessRoles?.all && !accessRoles?.canExport" (click)="exportAsExcel()">
                   <mat-icon>description</mat-icon>
                 </button>
-                <button mat-fab matTooltip="Export PDF" class="employe-list-btn"
+                <!-- <button mat-fab matTooltip="Export PDF" class="employe-list-btn"
                   [disabled]="!accessRoles?.all && !accessRoles?.canPrint" (click)="exportAsPDF()">
                   <mat-icon>picture_as_pdf</mat-icon>
-                </button>
-                <button mat-fab matTooltip="Save" class="employe-list-btn"
+                </button> -->
+                <!-- <button mat-fab matTooltip="Save" class="employe-list-btn"
                   [disabled]="!accessRoles?.all && !accessRoles?.canEdit" (click)="saveReport()">
                   <mat-icon>save</mat-icon>
-                </button>
+                </button> -->
                 <button mat-fab matTooltip="Share" class="employe-list-btn" (click)="shareReport()">
                   <mat-icon>share</mat-icon>
                 </button>
-                <button mat-fab matTooltip="Activity log" class="employe-list-btn"
+                <!-- <button mat-fab matTooltip="Activity log" class="employe-list-btn"
                   (click)="OpenActivityLog('200ms','100ms', reportService.selectModule)">
                   <span class="material-symbols-outlined">manage_search</span>
-                </button>
+                </button> -->
                 <button mat-fab class="employe-list-btn" matTooltip="Print Report" (click)="printReport()">
                   <span class="material-symbols-outlined">print</span>
                 </button>
@@ -271,7 +297,7 @@
   <mat-card-content>
     <!-- <ng-container *ngIf="dataSource.data.length>0"> -->
     <div class="mat-elevation-z8 tagus-mat-table" x>
-      <table mat-table #dataTable [dataSource]="dataSource" matSort cdkDropList cdkDropListOrientation="horizontal"
+      <table mat-table #dataTable="matSort" [dataSource]="dataSource" matSort cdkDropList cdkDropListOrientation="horizontal"
         (cdkDropListDropped)="drop($event)" (matSortChange)="onSortChange($event)">
         <!-- Data Columns -->
 
@@ -307,33 +333,54 @@
           ">
           {{getCellValue(column,element)}}
         </td> -->
+
+          <!-- Comment previous Grouping logic
           <ng-container *matCellDef="let element">
             <td mat-cell>
-              <!-- {{ getCellValue(column, element) }} -->
 
               <ng-container *ngIf="!this.reportService.groupbyColumn ">
                 {{column.cell(element)}}
               </ng-container>
 
-              <!-- Group apply  first column -->
 
               <ng-container
                 *ngIf="column.columnDef === displayedColumns[0] && this.reportService.groupbyColumn && element.groupLength !== -1 ">
                 {{element[this.reportService.groupbyColumn]||''}}
-                <!-- {{ getCellValue(column, element) }} -->
               </ng-container>
               <ng-container
                 *ngIf="column.columnDef === displayedColumns[0] && this.reportService.groupbyColumn && element.groupLength === -1">
                 {{''}}
               </ng-container>
 
-              <!-- Group apply for remaining columns -->
               <ng-container *ngIf="column.columnDef !== displayedColumns[0] && this.reportService.groupbyColumn">
                 {{column.cell(element) }}
               </ng-container>
 
             </td>
+          </ng-container> -->
+
+
+          <ng-container *matCellDef="let element">
+            <td mat-cell>
+
+              <!-- 🟢 If no grouping applied, show full content -->
+              <ng-container *ngIf="!this.reportService.groupbyColumn">
+                {{ column.cell(element) }}
+              </ng-container>
+
+              <!-- 🔵 First column: Show group name only once -->
+              <ng-container *ngIf="column.columnDef === displayedColumns[0] && this.reportService.groupbyColumn">
+                {{ element.showGroupName ? element[this.reportService.groupbyColumn] : '' }}
+              </ng-container>
+
+              <!-- 🟡 Other columns (not first column): show as normal -->
+              <ng-container *ngIf="column.columnDef !== displayedColumns[0] && this.reportService.groupbyColumn">
+                {{ column.cell(element) }}
+              </ng-container>
+
+            </td>
           </ng-container>
+
         </ng-container>
 
 
@@ -357,9 +404,8 @@
     </ng-container> -->
 
 
-    <div class="mt-20">
+    <!-- <div class="mt-20">
       <div class="m10 user-input">Save Custom Report Details:</div>
-      <!-- <form > -->
       <div class="d-flex align-items-center gap20">
         <div class="tagus-form-group width270">
           <mat-form-field appearance="fill">
@@ -376,7 +422,6 @@
           </mat-form-field>
         </div>
       </div>
-      <!-- </form> -->
       <div class="tagus-form-group">
         <mat-form-field appearance="fill">
           <i class="ri-information-line"></i>
@@ -389,9 +434,11 @@
           <textarea matInput rows="5" [(ngModel)]="reportService.reportFooter"></textarea>
         </mat-form-field>
       </div>
-    </div>
+    </div> -->
   </mat-card-content>
 </mat-card>
 <ng-template #loader>
   <div>Loading...</div>
 </ng-template>
+
+<app-progress-bar [loaderMessage]="'Generating Pdf...'"></app-progress-bar>

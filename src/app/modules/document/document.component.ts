@@ -112,15 +112,15 @@ export class DocumentComponent {
     this.displayedColumns = this.defaultColumns.slice();
     this.columnConfigs = [
       {
-        columnDef: 'vehicleId',
-        header: 'VehicleId Name',
+        columnDef: 'vehicleName',
+        header: 'Vehicle Name',
         cell: (element: any) => `${element?.vehicleName}`,
         sortable: true,
         filterable: true,
         width: '100px',
       },
       {
-        columnDef: 'docMasterId',
+        columnDef: 'docName',
         header: 'Document Name',
         cell: (element: any) => `${element.docName}`,
         sortable: true,
@@ -128,7 +128,7 @@ export class DocumentComponent {
         width: '100px',
       },
       {
-        columnDef: 'type',
+        columnDef: 'docType',
         header: 'Document Type',
         cell: (element: any) => `${element?.docType}`,
         sortable: true,
@@ -236,8 +236,8 @@ export class DocumentComponent {
     await this.findVehicle(null);
     await this.findType(null);
     // await this.getTableData(); 
-    await firstValueFrom(this.documentService.getAllDocumentSchedules())
-    await this.documentService.documentSchedules$.subscribe(async(data:any) => {
+    await firstValueFrom(this.documentService.getDocumentSchedules()) // working
+    await this.documentService.docSchedules$.subscribe(async (data: any) => {
       this.allDocumentScheduleData = data
       await this.processData();
       console.log("this.allDocumentScheduleData", this.allDocumentScheduleData);
@@ -341,9 +341,9 @@ export class DocumentComponent {
 
   displayedColumns: string[] = [];
   defaultColumns: string[] = [
-    'vehicleId',
-    'docMasterId',
-    'type',
+    'vehicleName',
+    'docName',
+    'docType',
     'receiptNumber',
     'receiptDate',
     'renewalCost',
@@ -405,6 +405,8 @@ export class DocumentComponent {
       [] as { column: string; values: string[] }[]
     );
 
+    console.log('applyFilters activeFilters', activeFilters);
+
     this.activeFilters = activeFilters;
 
     if (activeFilters.length === 0) {
@@ -445,12 +447,16 @@ export class DocumentComponent {
   }
 
   applySearch() {
+    console.log("this.activeFilters", this.activeFilters);
     const searchValue = this.searchValue.trim().toLowerCase();
     if (searchValue !== '') {
       const filteredData =
         this.columnFilteringEnabled && this.activeFilters.length > 0
           ? this.dataSource.filteredData
           : this.originalData;
+
+      console.log("filteredData", filteredData);
+
 
       const filteredAndSearchedData = filteredData.filter(data =>
         Object.values(data).some((value: any) => {
@@ -596,9 +602,12 @@ export class DocumentComponent {
   }
 
   applyFilterOnEnter(event: KeyboardEvent, column: string) {
+    console.log("event.key", event.key, column)
     if (event.key === 'Enter') {
       event.preventDefault();
       const value = (event.target as HTMLInputElement).value;
+      console.log("value", value)
+      console.log("this.filters", this.filters)
       if (value) {
         if (!this.filters[column]) {
           this.filters[column] = [];
@@ -648,6 +657,69 @@ export class DocumentComponent {
       documents: this.documentMasterData,
       documentTypes: this.documentTypeData,
 
+    };
+
+    const dialogRef = this.dialog.open(
+      DocumentRenewalFormComponent,
+      dialogConfig
+    );
+
+    dialogRef.afterClosed().subscribe(result => {
+      this.cdRef.detectChanges();
+      console.log(`DocumentRenewalFormComponent Dialog result: ${result}`);
+    });
+  }
+
+  openViewFormDialog(enterAnimationDuration: string,
+    exitAnimationDuration: string, action: string, document?: any) {
+    console.log("document in parent", document);
+
+    const dialogConfig = new MatDialogConfig();
+    dialogConfig.enterAnimationDuration = enterAnimationDuration;
+    dialogConfig.exitAnimationDuration = exitAnimationDuration;
+    dialogConfig.disableClose = true;
+    dialogConfig.data = {
+      action: action,
+      vehicleId: document?.vehicleId,
+      docMasterId: document?.docMasterId,
+      documentData: document?.documentData ?? document,
+      type: null,
+      id: document?.documentData?.id ?? document?.id,
+      hasAuthortiyToUpdate: null,
+      documents: this.documentMasterData,
+      documentTypes: this.documentTypeData,
+
+    };
+
+    const dialogRef = this.dialog.open(
+      DocumentRenewalFormComponent,
+      dialogConfig
+    );
+
+    dialogRef.afterClosed().subscribe(result => {
+      this.cdRef.detectChanges();
+      console.log(`DocumentRenewalFormComponent Dialog result: ${result}`);
+    });
+  }
+
+  openEditFormDialog(enterAnimationDuration: string,
+    exitAnimationDuration: string, action: string, document?: any, hasAuthortiyToUpdate: any = null, type: any = null) {
+    console.log("document in parent", document);
+
+    const dialogConfig = new MatDialogConfig();
+    dialogConfig.enterAnimationDuration = enterAnimationDuration;
+    dialogConfig.exitAnimationDuration = exitAnimationDuration;
+    dialogConfig.disableClose = true;
+    dialogConfig.data = {
+      action: action,
+      vehicleId: document?.vehicleId,
+      docMasterId: document?.docMasterId,
+      documentData: document?.documentData ?? document,
+      type: type,
+      id: document?.documentData?.id ?? document?.id,
+      hasAuthortiyToUpdate: hasAuthortiyToUpdate,
+      documents: this.documentMasterData,
+      documentTypes: this.documentTypeData,
     };
 
     const dialogRef = this.dialog.open(
@@ -840,6 +912,24 @@ export class DocumentComponent {
   //   // }
   // }
 
+  //'docName' vehicleName docType receiptDate
+  filterDocument() {
+    if (this.searchValue && this.searchValue.trim() !== '') {
+      const search = this.searchValue.toLowerCase();
+
+      this.dataSource.data = this.originalData.filter(item =>
+        (item?.docName?.toLowerCase().includes(search)) ||
+        (item?.receiptNumber?.toLowerCase().includes(search)) ||
+        (item.renewalCost?.toString().toLowerCase().includes(search)) ||
+        (item?.vehicleName?.toLowerCase().includes(search)) ||
+        (item?.docType?.toLowerCase().includes(search)) ||
+        (new Date(item?.receiptDate)?.toLocaleDateString()?.toLowerCase().includes(search))
+      );
+    } else {
+      // If search is empty, reset to original data
+      this.dataSource.data = [...this.originalData];
+    }
+  }
 
 
   getFilteredDocuments(selectedPeriod: string, documentListtype: string) {
@@ -879,13 +969,8 @@ export class DocumentComponent {
         .sort((a: any, b: any) => {
           const dateA = a.dueDate instanceof Timestamp ? a?.dueDate?.toDate() : a?.dueDate;
           const dateB = b.dueDate instanceof Timestamp ? b?.dueDate?.toDate() : b?.dueDate;
-          // Sort by receiptDate in descending order
-          if (dateA > dateB) {
-            return -1;
-          }
-          if (dateA < dateB) {
-            return 1;
-          }
+          if (dateA < dateB) return -1;
+          if (dateA > dateB) return 1;
           return 0;
         });
 
@@ -911,7 +996,14 @@ export class DocumentComponent {
             const nextRenewalOnly = new Date(nextRenewal?.setHours(0, 0, 0, 0));
             const currentDateOnly = new Date(currentDate?.setHours(0, 0, 0, 0));
             return nextRenewalOnly && nextRenewalOnly <= currentDateOnly;
-          })
+          }).sort((a: any, b: any) => {
+            const dateA = a.dueDate instanceof Timestamp ? a?.dueDate?.toDate() : a?.dueDate;
+            const dateB = b.dueDate instanceof Timestamp ? b?.dueDate?.toDate() : b?.dueDate;
+            // Sort by dueDate in ascending order
+            if (dateA < dateB) return -1;
+            if (dateA > dateB) return 1;
+            return 0;
+          });
           this.filteredRenewalDocumentsLength = this.filterDocumentRenewalData.length;
           return;
         // pastDate.setDate(currentDate.getDate() - 30);
@@ -927,20 +1019,13 @@ export class DocumentComponent {
         console.log("currentDateOnly", currentDateOnly)
         console.log("currentDate", currentDate)
         return nextRenewalOnly && nextRenewalOnly <= currentDateOnly && nextRenewal >= pastDate;
-      })
-
-        .sort((a: any, b: any) => {
-          const dateA = a.dueDate instanceof Timestamp ? a?.dueDate?.toDate() : a?.dueDate;
-          const dateB = b.dueDate instanceof Timestamp ? b?.dueDate?.toDate() : b?.dueDate;
-          // Sort by receiptDate in descending order
-          if (dateA > dateB) {
-            return -1;
-          }
-          if (dateA < dateB) {
-            return 1;
-          }
-          return 0;
-        });
+      }).sort((a: any, b: any) => {
+        const dateA = a.dueDate instanceof Timestamp ? a?.dueDate?.toDate() : a?.dueDate;
+        const dateB = b.dueDate instanceof Timestamp ? b?.dueDate?.toDate() : b?.dueDate;
+        if (dateA < dateB) return -1;
+        if (dateA > dateB) return 1;
+        return 0;
+      });
 
       console.log("filterDocumentScheduleDataForExpired", this.filterDocumentScheduleDataForExpired);
       this.filteredRenewalDocumentsLength = this.filterDocumentRenewalData.length;
@@ -1308,7 +1393,8 @@ export class DocumentComponent {
 
     data.forEach((data: any) => {
       const vehicleInfo: any = this.allVehicles.find((x: { id: any; }) => x.id == data.vehicleId);
-      // console.log("this.allVehicles",this.allVehicles ,vehicleInfo);
+      console.log("vehicleInfo",vehicleInfo,data.vehicleId);
+      // console.log("data.vehicleId != null && data.docMasterId != null",data.vehicleId != null && data.docMasterId != null);
       if (vehicleInfo) {
         if (data.vehicleId != null && data.docMasterId != null) {
           console.log("on condition");
@@ -1327,7 +1413,7 @@ export class DocumentComponent {
           });
         }
       }
-      // console.log("this.documentCardInfo",this.documentCardInfo);
+      console.log("this.documentCardInfo",this.documentCardInfo);
 
     });
 
@@ -1555,13 +1641,32 @@ export class DocumentComponent {
   }
 
 
-  chekFirstDocumentOfVehicle(vehicleId: string, receiptDate: any, type: any = null): boolean {
+  chekFirstDocumentOfVehicle(vehicleId: string, receiptDate: any, title: any = null): boolean {
+
     if (!this.filterDocumentRenewalData || this.filterDocumentRenewalData.length === 0) {
       // console.log("filterDocumentRenewalData false");
       return false;
     }
     const filterVehicleData = this.filterDocumentRenewalData
-      .filter((x: any) => x.vehicleId === vehicleId)
+      .filter((x: any) => x.vehicleId === vehicleId && x.docMasterId === title)
+      .sort((a: any, b: any) => new Date(b.receiptDate).getTime() - new Date(a.receiptDate).getTime());
+
+    // console.log("filterVehicleData",type,vehicleId,receiptDate,filterVehicleData)
+    const result = filterVehicleData.length > 0 && new Date(filterVehicleData[0].receiptDate).getTime() === new Date(receiptDate).getTime();
+    // console.log("filterDocumentRenewalData result",result);
+    return result
+  }
+
+
+
+  chekFirstDocumentOfVehicleByListing(vehicleId: string, receiptDate: any, title: any = null): boolean {
+
+    if (!this.DocumentRenewalData || this.DocumentRenewalData.length === 0) {
+      // console.log("filterDocumentRenewalData false");
+      return false;
+    }
+    const filterVehicleData = this.DocumentRenewalData
+      .filter((x: any) => x.vehicleId === vehicleId && x.docMasterId === title)
       .sort((a: any, b: any) => new Date(b.receiptDate).getTime() - new Date(a.receiptDate).getTime());
 
     // console.log("filterVehicleData",type,vehicleId,receiptDate,filterVehicleData)

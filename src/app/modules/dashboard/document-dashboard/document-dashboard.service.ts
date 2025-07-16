@@ -11,7 +11,7 @@ export class DocumentDashboardService {
 
 
   getAllDocumentDashboard() {
-    let queries = [where("isSampleMode", "in", [this.backendService.isSampleMode.value.isSampleMode, 'both']), where('status', '==', 'Active')];
+    let queries = [where("isSampleMode", "in", [this.backendService.isSampleMode.value.isSampleMode, 'both'])];
     return this.backendService.getCollection('documentSchedule', queries);
   }
 

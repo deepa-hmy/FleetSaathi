@@ -16,7 +16,7 @@ import { DocumentReportService } from 'src/app/shared/services/document-report.s
 import { MY_FORMATS } from '../../employee-master/employee-master.component';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
 import { ValidationService } from 'src/app/shared/services/validation.service';
-
+import { BackendService } from 'src/app/shared/services/backend.service';
 @Component({
   selector: 'app-renewal-frequency-analysis-report',
   templateUrl: './renewal-frequency-analysis-report.component.html',
@@ -65,7 +65,8 @@ export class RenewalFrequencyAnalysisReportComponent {
     private documentService: DocumentService,
     public validationServices: ValidationService,
     public toasterServices: ToasterService,
-    private documentReportService: DocumentReportService
+    private documentReportService: DocumentReportService,
+    private backendService: BackendService,
   ) {
     const currentDate = new Date();
     const endDate = new Date(currentDate);
@@ -119,7 +120,7 @@ export class RenewalFrequencyAnalysisReportComponent {
     console.log('reportData', reportData);
     const company = this.sharedReportService?.companyDetails[0];
     const obj: any = {
-      header: 'Renewal Frequency Analysis Report',
+      header: 'Renewal Frequency Analysis',
       layout: 'portrait',
       companyName: company?.companyName ?? null,
       companyLogo: company?.companyLogo ?? 'test',
@@ -172,5 +173,9 @@ export class RenewalFrequencyAnalysisReportComponent {
 
   }
 
+
+  ngOnDestroy() {
+    this.backendService.hideHeader = true;
+  }
 
 }

@@ -49,6 +49,7 @@ export class ReportService {
   getCompanyDetails() {
     this.backendService.getCollection('companyMaster').subscribe(data => {
       this.companyDetails = data;
+      console.log("this.sharedReportService.companyDetails", this.companyDetails);
     });
   }
 
