@@ -297,7 +297,7 @@
   <mat-card-content>
     <!-- <ng-container *ngIf="dataSource.data.length>0"> -->
     <div class="mat-elevation-z8 tagus-mat-table" x>
-      <table mat-table #dataTable [dataSource]="dataSource" matSort cdkDropList cdkDropListOrientation="horizontal"
+      <table mat-table #dataTable="matSort" [dataSource]="dataSource" matSort cdkDropList cdkDropListOrientation="horizontal"
         (cdkDropListDropped)="drop($event)" (matSortChange)="onSortChange($event)">
         <!-- Data Columns -->
 
@@ -404,9 +404,8 @@
     </ng-container> -->
 
 
-    <div class="mt-20">
+    <!-- <div class="mt-20">
       <div class="m10 user-input">Save Custom Report Details:</div>
-      <!-- <form > -->
       <div class="d-flex align-items-center gap20">
         <div class="tagus-form-group width270">
           <mat-form-field appearance="fill">
@@ -423,7 +422,6 @@
           </mat-form-field>
         </div>
       </div>
-      <!-- </form> -->
       <div class="tagus-form-group">
         <mat-form-field appearance="fill">
           <i class="ri-information-line"></i>
@@ -436,7 +434,7 @@
           <textarea matInput rows="5" [(ngModel)]="reportService.reportFooter"></textarea>
         </mat-form-field>
       </div>
-    </div>
+    </div> -->
   </mat-card-content>
 </mat-card>
 <ng-template #loader>
