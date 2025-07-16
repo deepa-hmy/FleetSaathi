@@ -18,7 +18,7 @@ import { DocumentReportService } from 'src/app/shared/services/document-report.s
 import { MY_FORMATS } from '../../employee-master/employee-master.component';
 import { ValidationService } from 'src/app/shared/services/validation.service';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
-
+import {BackendService} from 'src/app/shared/services/backend.service';
 
 @Component({
   selector: 'app-document-expiration-report',
@@ -64,7 +64,8 @@ export class DocumentExpirationReportComponent {
     private documentService: DocumentService,
     private documentReportService: DocumentReportService,
     public validationServices: ValidationService,
-    public toasterServices: ToasterService
+    public toasterServices: ToasterService,
+    private backendService: BackendService,
   ) {
     const currentDate = new Date();
     const startDate = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
@@ -158,6 +159,10 @@ export class DocumentExpirationReportComponent {
 
     }
 
+  }
+
+  ngOnDestroy() {
+    this.backendService.hideHeader = true;
   }
 
 }

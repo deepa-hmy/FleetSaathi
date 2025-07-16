@@ -793,7 +793,7 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
           //console.log(data,'reportdata')
           let reportData = [];
           reportData = data;
-          if (this.reportService.selectedModuleName == "Missing / Expired Document" || this.reportService.selectedModuleName == "Document Inventory") {
+          if (this.reportService.selectedModuleName == "Missing / Expired Document" || this.reportService.selectedModuleName == "Vehicle Document") {
             reportData = data?.sort(
               (a: any, b: any) => {
                 const dateA = a?.lastRenewed instanceof Timestamp ? a?.lastRenewed.toDate() : a?.lastRenewed;

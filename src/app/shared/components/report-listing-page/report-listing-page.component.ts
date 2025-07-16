@@ -155,6 +155,7 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
     private sanitizer: DomSanitizer,
     public cdRef: ChangeDetectorRef,
     public toasterServices: ToasterService,
+    public backendService: BackendService,
 
   ) {
   }
@@ -171,7 +172,7 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
     this.reportService.getStockInwardData();
     if (this.reportService.selectedModuleName === 'Document Expiration Report' ||
       this.reportService.selectedModuleName === 'Document Renewal Cost Analysis' ||
-      this.reportService.selectedModuleName === 'Renewal Frequency Analysis Report') {
+      this.reportService.selectedModuleName === 'Renewal Frequency Analysis') {
       this.documentReportService.Initialize();
       console.log(this.documentReportService.documentRenewalData)
     }
@@ -386,6 +387,7 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
   reportNavigate(data: any) {
     console.log("data", data);
     this.updateFields(data);
+    this.backendService.hideHeader = false;
     if (this.reportService.isCommonView === true) {
       this.route.navigateByUrl('report');
     }
@@ -467,7 +469,7 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
         this.exportAsPDF(obj)
         return;
       }
-      else if (this.reportService.selectedModuleName === 'Renewal Frequency Analysis Report') {
+      else if (this.reportService.selectedModuleName === 'Renewal Frequency Analysis') {
 
         const reportEndDate = new Date(currentDate);
         const reportStartDate = new Date(reportEndDate);
@@ -479,7 +481,7 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
         console.log('reportData', data);
         const company = await this.sharedReportService?.companyDetails[0];
         const obj: any = {
-          header: 'Renewal Frequency Analysis Report',
+          header: 'Renewal Frequency Analysis',
           layout: 'portrait',
           companyName: company?.companyName ?? null,
           companyLogo: company?.companyLogo ?? 'test',

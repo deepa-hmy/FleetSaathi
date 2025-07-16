@@ -436,14 +436,14 @@ export class ReportsService {
             return report;
           }
           // Document Inventory
-          else if (selectedModuleName === "Document Inventory") {
+          else if (selectedModuleName === "Vehicle Document") {
             const report = await this.getDocumentInventoryReport(
               selectedModuleName, collectionName, filteredDocuments
             );
             // console.log("Report received:", report);
             return report;
           }
-          else if (selectedModuleName === "Document Renewal Register") {
+          else if (selectedModuleName === "Renewal Register") {
             const report = await this.getDocumentRenewalRegisteReport(
               selectedModuleName, collectionName, filteredDocuments
             );
@@ -2084,7 +2084,7 @@ export class ReportsService {
       ],
     },
     {
-      name: 'Document Inventory',
+      name: 'Vehicle Document',
       collectionName: 'documentSchedule',
       selectedColumns: [
         'Title',
@@ -2205,7 +2205,7 @@ export class ReportsService {
     },
 
     {
-      name: 'Document Renewal Register',
+      name: 'Renewal Register',
       collectionName: 'documentRenewal',
       selectedColumns: [
         'Vehicle Number',
@@ -4389,7 +4389,7 @@ export class ReportsService {
 
     else if (this.selectedModuleName === 'Document Expiration Report'
       || this.selectedModuleName === 'Document Renewal Cost Analysis' ||
-      this.selectedModuleName === 'Renewal Frequency Analysis Report'
+      this.selectedModuleName === 'Renewal Frequency Analysis'
       || this.selectedModuleName === 'Maintenance Cost Report' ||
       this.selectedModuleName === 'Maintenance Summary Report' ||
       this.selectedModuleName === 'Trip Cost Analysis Report') {
@@ -4656,7 +4656,7 @@ export class ReportsService {
   getShowTotalFlag(selectedModuleName: any) {
     let showTotalFlag = false;
     if (selectedModuleName === 'Fuel Register' || selectedModuleName === 'Fuel Summary'
-      || selectedModuleName === 'Document Renewal Register' || selectedModuleName === 'Trip Summary') {
+      || selectedModuleName === 'Renewal Register' || selectedModuleName === 'Trip Summary') {
       showTotalFlag = true;
     }
     return showTotalFlag;
