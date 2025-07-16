@@ -4387,8 +4387,8 @@ export class ReportsService {
       showTotal = true;
     }
 
-    else if (this.selectedModuleName === 'Document Expiration Report'
-      || this.selectedModuleName === 'Document Renewal Cost Analysis' ||
+    else if (this.selectedModuleName === 'Document Expiration Analysis'
+      || this.selectedModuleName === 'Renewal Cost Analysis' ||
       this.selectedModuleName === 'Renewal Frequency Analysis'
       || this.selectedModuleName === 'Maintenance Cost Report' ||
       this.selectedModuleName === 'Maintenance Summary Report' ||

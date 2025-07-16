@@ -101,7 +101,7 @@ export class DocumentExpirationReportComponent {
     console.log('reportData', reportData);
     const company = this.sharedReportService?.companyDetails[0];
     const obj: any = {
-      header: 'Document Expiration Report',
+      header: 'Document Expiration Analysis',
       layout: 'portrait',
       companyName: company?.companyName ?? null,
       companyLogo: company?.companyLogo ?? 'test',

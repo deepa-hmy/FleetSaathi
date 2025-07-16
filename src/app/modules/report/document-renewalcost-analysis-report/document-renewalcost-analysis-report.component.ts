@@ -96,7 +96,7 @@ export class DocumentRenewalcostAnalysisReportComponent {
     console.log('reportData', reportData);
     const company = this.sharedReportService?.companyDetails[0];
     const obj: any = {
-      header: 'Document Renewal Cost Analysis',
+      header: 'Renewal Cost Analysis',
       layout: 'portrait',
       companyName: company?.companyName ?? null,
       companyLogo: company?.companyLogo ?? 'test',
