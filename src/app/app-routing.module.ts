@@ -492,6 +492,14 @@ const routes: Routes = [
     canActivate: [AuthGuard],
   },
   {
+    path: 'fuel-statement-upload',
+    loadChildren: () =>
+      import('./modules/fuel-statement-upload/fuel-statement-upload.module').then(
+        m => m.FuelStatementUploadModule
+      ),
+    canActivate: [AuthGuard],
+  },
+  {
     path: 'petro-card',
     loadChildren: () =>
       import('./modules/petro-card/petro-card.module').then(

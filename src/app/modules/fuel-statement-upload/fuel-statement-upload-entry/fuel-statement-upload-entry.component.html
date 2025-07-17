@@ -1,0 +1,292 @@
+<div class="vms-scrollable-dialog create-dialog-box scrollable-dialog">
+    <div class="title d-flex align-items-center justify-content-space-between">
+       <h4 class="mb-0" *ngIf="this.data.action==='create'">Add Fuel Statement</h4>
+      <h4 class="mb-0" *ngIf="this.data.action==='edit'">Edit Fuel Statement Entry</h4>
+      <h4 class="mb-0" *ngIf="this.data.action==='view'">View Fuel Statement Entry</h4>
+     
+      <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+        <i class="flaticon-close"></i>
+      </button>
+    </div>
+  
+    <form *ngIf="!showLoader; else loader" [formGroup]="dieselForm" (ngSubmit)="submitDieselForm()">
+      <!-- Filter Section -->
+      <section class="filter-section">
+        <div class="filter-row">
+          <!-- Filters -->
+          <div class="grid-container">
+            <!-- Vehicle Input -->
+            <div class="col-3" *ngIf="this.action==='create'">
+              <div class="form-field-wrap" *ngIf="this.action==='create'">
+                <!-- <mat-form-field appearance="outline" class="filter-field"> -->
+                  <!-- <mat-label>Vehicle</mat-label> -->
+                  <label class="employe-label" for="">Vehicle</label>
+                  <div class="input-control">
+                    <i><span class="material-symbols-outlined">directions_car</span></i>
+                  <input #secondInput type="text" class="inputFilter"  placeholder="Select Vehicle" matInput formControlName="vehicleFilter"
+                    #autoInput2 [matAutocomplete]="autoVehicle" (input)="onVehicleInputChange($event)" />
+                  <!-- <mat-icon matSuffix>directions_car</mat-icon> -->
+                  <mat-autocomplete #autoVehicle="matAutocomplete" (optionSelected)="onVehicleSelected($event)">
+                    <mat-option *ngFor="let col of filteredVehicles" [value]="col['id']">
+                      <span  [innerHTML]="highlightVehicleMatch(col.numberPlate)"></span>
+                    </mat-option>
+                  </mat-autocomplete>
+                </div>
+                <!-- </mat-form-field> -->
+              </div>
+            </div>
+            <!-- Driver Input-->
+            <div class="col-3" *ngIf="this.action==='create'">
+              <div class="form-field-wrap" *ngIf="this.action==='create'">
+                <!-- <mat-form-field appearance="outline" class="filter-field"> -->
+                  <!-- <mat-label>Driver</mat-label> -->
+                  <label class="employe-label" for="">Driver</label>
+                  <div class="input-control">
+                    <i><span class="material-symbols-outlined">person</span></i>
+                  <input #secondInput type="text"  class="inputFilter"  placeholder="Select Driver" matInput formControlName="driverFilter"
+                    #autoInput2 [matAutocomplete]="autoDriver" (input)="onDriverInputChange($event)" />
+                  <!-- <mat-icon matSuffix>directions_car</mat-icon> -->
+                  <mat-autocomplete #autoDriver="matAutocomplete" (optionSelected)="onDriverSelected($event)">
+                    <mat-option *ngFor="let col of filteredDrivers" [value]="col['id']">
+                      <span [innerHTML]="highlightDriverMatch(col.name)"></span>
+                    </mat-option>
+                  </mat-autocomplete>
+                <!-- </mat-form-field> -->
+              </div>
+              </div>
+            </div>
+
+            <div class="col-3" *ngIf="this.action==='create'">
+              <div class="form-field-wrap" *ngIf="this.action==='create'">
+                <!-- <mat-form-field appearance="outline" class="filter-field"> -->
+                  <!-- <mat-label>Petro Card</mat-label> -->
+                  <label class="employe-label" for="">Petro Card</label>
+                  <div class="input-control">
+                    <i><span class="material-symbols-outlined">credit_card</span></i>
+                  <input #secondInput type="text" class="inputFilter" placeholder="Select PetroCard" matInput formControlName="petroCardFilter"
+                    #autoInput2 [matAutocomplete]="autoPetroCard" (input)="onPetroCardInputChange($event)" />
+                  <!-- <mat-icon matSuffix>directions_car</mat-icon> -->
+                  <mat-autocomplete #autoPetroCard="matAutocomplete" (optionSelected)="onPetroCardSelected($event)" >
+                    <mat-option *ngFor="let col of filteredPetroCardData" [value]="col['id']">
+                      <span [innerHTML]="highlightPetroCardMatch(col.cardNumber)"></span>
+                    </mat-option>
+                  </mat-autocomplete>
+                <!-- </mat-form-field> -->
+              </div>
+              </div>
+            </div>
+            <!-- Date Range Picker -->
+            <div class="col-2" *ngIf="this.action==='create'">
+              <div class="filter-item" *ngIf="this.action==='create'">
+                <label class="employe-label" for="">Date Range</label>
+                <mat-form-field appearance="fill" class="filter-field">
+                  <!-- <mat-label>Date Range</mat-label> -->
+                  <mat-date-range-input [rangePicker]="picker">
+                    <input matStartDate placeholder="Start date" formControlName="startDate"
+                      (dateChange)="onDateChange($event,'startDate') " />
+                    <input matEndDate placeholder="End date" formControlName="endDate"
+                      (dateChange)="onDateChange($event,'endDate') " />
+                  </mat-date-range-input>
+                  <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
+                  <mat-date-range-picker #picker></mat-date-range-picker>
+                </mat-form-field>
+              </div>
+            </div>
+            <!-- Ref No (Conditional) -->
+            <div [ngClass]="{'col-2':action!=='create'}">
+              <div class="filter-item" *ngIf="data.action!='create'">
+                <mat-form-field appearance="outline" class="filter-field">
+                  <mat-label>Ref No</mat-label>
+                  <input matInput [value]="data.refNo??''" readonly>
+                </mat-form-field>
+              </div>
+            </div>
+            <div [ngClass]="{'col-2':action!=='create'}">
+              <div class="filter-item"   *ngIf="data.action!='create'" style="    margin-left: 45px;">
+                <mat-form-field appearance="outline" class="filter-field">
+                  <mat-label>Ref Date</mat-label>
+                  <input required formControlName="refDate" [matDatepicker]="dp1" placeholder="dd/mm/yyyy"
+                    (click)="dp1.open()" matInput />
+                  <mat-datepicker-toggle matSuffix [for]="dp1"></mat-datepicker-toggle>
+                  <mat-datepicker #dp1 panelClass="example-month-picker"></mat-datepicker>
+                  <mat-error
+                    *ngIf="dieselForm.get('refDate')?.hasError('invalidDate') && dieselForm.get('refDate')?.touched">
+                    Ref Date is invalid
+                  </mat-error>
+                </mat-form-field>
+              </div>
+            </div>
+
+                <!-- Action Buttons -->
+          <div class="col-6" *ngIf="data.action==='create'" >
+          <div class="action-buttons">
+            <button type="button"  class="upload-btn entrybutton" (click)="fileInput.click()"
+             *ngIf="data.action=='create'"  [disabled]="!rights?.canAdd || !rights?.all">
+              <i class="flaticon-upload"></i> Upload IOCL Excel
+            </button>
+            <input #fileInput type="file" accept=".xlsx,.xls" (change)="handleFileInput($event)" style="display: none;" />
+    
+            <button *ngIf="data.action==='create'"    type="button" class="verify-btn entrybutton" 
+            (click)="verifySelected()"
+              [disabled]="selection.selected.length === 0 || !rights?.canAdd || !rights?.all  ||(!this.dieselForm.get('vehicleFilter')?.value && !this.dieselForm.get('driverFilter')?.value && !this.dieselForm.get('petroCardFilter')?.value )">
+              <i class="flaticon-check"></i> Verify Selected
+            </button>
+    
+            <button *ngIf="data.action==='create'"  type="button" class="verify-btn entrybutton" (click)="deleteSelected()"
+              [disabled]="selection.selected.length === 0 || !rights?.canDelete || !rights?.all">
+              Delete
+            </button>
+          </div>
+          </div>
+    
+          </div>
+      
+    
+    
+        </div>
+      </section>
+    
+    
+    
+    
+      <hr>
+    
+      <!-- Diesel Entries Table -->
+      <section class="section2"  *ngIf="filteredEntries.data.length>0">
+        <div class="entrytable-container">
+          <table mat-table [dataSource]="filteredEntries" class="entrytable mat-elevation-z8 entryPage-list-table" matSort>
+            <!-- Select Column -->
+            <ng-container matColumnDef="select">
+              <th mat-header-cell *matHeaderCellDef>
+                <mat-checkbox (change)="$event ? masterToggle() : null" [disabled]="action!=='create'"
+                  [checked]="selection.hasValue() && isAllSelected()"
+                  [indeterminate]="selection.hasValue() && !isAllSelected()">
+                </mat-checkbox>
+                <!-- ||(!this.dieselForm.get('vehicleFilter')?.value && !this.dieselForm.get('driverFilter')?.value && !this.dieselForm.get('petroCardFilter')?.value ) -->
+              </th>
+              <td mat-cell *matCellDef="let row">
+                <mat-checkbox (click)="$event.stopPropagation()" (change)="$event ? selection.toggle(row) : null"
+                  [checked]="selection.isSelected(row)" [disabled]="row.verified===true ||action!=='create' ">
+                </mat-checkbox>
+                <!-- ||(!this.dieselForm.get('vehicleFilter')?.value && !this.dieselForm.get('driverFilter')?.value && !this.dieselForm.get('petroCardFilter')?.value ) -->
+              </td>
+            </ng-container>
+    
+            <!-- RefNo Column -->
+            <!-- <ng-container matColumnDef="RefNo">
+                  <th mat-header-cell *matHeaderCellDef>RefNo</th>
+                  <td mat-cell *matCellDef="let entry">{{entry.RefNo??''}}</td>
+                </ng-container> -->
+            <!-- Vehicle No. Column -->
+            <ng-container matColumnDef="VehicleNo">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>Vehicle No.</th>
+              <td mat-cell *matCellDef="let entry">{{getValueById(entry.vehicleId,'vehicle')}}</td>
+            </ng-container>
+    
+            <!-- Petrol Pump Column -->
+            <ng-container matColumnDef="PetrolPumpName">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>
+                <div>  Petrol Pump
+                   <input  class="filter-input" matInput
+                                       
+                                        (keyup)="applyFilterOnEnter($event)"
+                                        placeholder="Filter" />
+             </div>
+               </th>
+              <td mat-cell *matCellDef="let entry"> {{ truncateString( getValueById(entry.fuelStationId,'petrolPump'),20)}}</td>
+            </ng-container>
+    
+            <!-- Quantity Column -->
+            <ng-container matColumnDef="DieselQuantity">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>Qty (Ltr)</th>
+              <td mat-cell *matCellDef="let entry"><span class="amount-value" >{{entry.fuelQty | number:'1.2-2'}}</span></td>
+            </ng-container>
+    
+            <!-- Rate Column -->
+            <ng-container matColumnDef="Rate">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>Rate (₹)</th>
+              <td mat-cell *matCellDef="let entry"><span class="amount-value" >{{entry.fuelRate | number:'1.2-2'}}</span></td>
+            </ng-container>
+    
+            <!-- Amount Column -->
+            <ng-container matColumnDef="Amount">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>Amount (₹)</th>
+              <td mat-cell *matCellDef="let entry"><span class="amount-value" >{{entry.fuelAmount | number:'1.2-2'}}</span></td>
+            </ng-container>
+    
+            <!-- Fill Date Column -->
+            <ng-container matColumnDef="RefDate">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>Fill-up Date & Time</th>
+              <td mat-cell *matCellDef="let entry">{{getFormatedDate(entry.fuelDate) }}</td>
+    
+            </ng-container> 
+
+         <!-- PaymentMode -->
+
+            <ng-container matColumnDef="PaymentMode">
+              <th mat-header-cell *matHeaderCellDef mat-sort-header>Payment Mode</th>
+              <td mat-cell *matCellDef="let entry">{{entry.paymentMode??'' }}</td>    
+            </ng-container> 
+
+          <!-- OdometerReading -->
+
+               <ng-container matColumnDef="OdometerReading">
+                <th mat-header-cell *matHeaderCellDef mat-sort-header>Odometer Reading</th>
+                <td mat-cell *matCellDef="let entry">{{entry.odometerReading??'' }}</td>    
+              </ng-container> 
+            <!-- Verified Column -->
+            <ng-container matColumnDef="IsVerified">
+              <th mat-header-cell *matHeaderCellDef >Verified</th>
+              <td mat-cell *matCellDef="let entry">
+                <mat-icon [class.verified]="entry.IsVerified" [class.not-verified]="!entry.IsVerified">
+                  {{entry.IsVerified ? 'check_circle' : 'cancel'}}
+                </mat-icon>
+              </td>
+            </ng-container>
+    
+            <tr mat-header-row *matHeaderRowDef="displayedColumns" class="entryPage-list-header-row"></tr>
+            <tr mat-row *matRowDef="let row; columns: 
+                displayedColumns; let i = index" [ngClass]="{'even-row': i % 2 === 0,
+                 'odd-row': i % 2 !== 0}" class="entryPage-list-data-row"></tr>
+          </table>
+    
+          <mat-paginator [pageSizeOptions]="[10, 25, 50]" showFirstLastButtons class="entrytable-paginator"></mat-paginator>
+        </div>
+      </section>
+    
+      <!-- Summary Section -->
+      <section class="summary-section" *ngIf="filteredEntries.data.length>0">
+        <div class="summary-card">
+          <div class="summary-item">
+            <span class="label"><strong>Total Entries:</strong> </span>
+            <span class="value">{{filteredEntries.filteredData.length}}</span>
+          </div>
+          <div class="summary-item">
+            <span class="label"><strong>Total Quantity:</strong></span>
+            <span class="value">{{getTotalQuantity() | number:'1.2-2'}} Ltr</span>
+          </div>
+          <div class="summary-item">
+            <span class="label"><strong>Total Amount:</strong></span>
+            <span class="value">{{getTotalAmount() | currency:'INR':'symbol':'1.2-2'}}</span>
+          </div>
+        </div>
+        <div class="action-buttons" style="float: right;">
+          <!-- <button type="button" class="gray" (click)="close()">
+              <i class="ri-close-fill"></i> Cancel
+            </button> -->
+    
+          <button type="button" (click)="DeletePosting(this.data.id)" *ngIf="data.action=='edit'"
+            [disabled]="this.selection.selected.length === 0 || this.data.action==='view'|| !rights?.canDelete || !rights?.all ">
+            <i class="ri-delete-bin-line"></i>Delete
+          </button>
+        </div>
+      </section>
+    </form>
+  
+    <ng-template #loader>
+      <div class="loading-spinner">
+        <mat-spinner diameter="50"></mat-spinner>
+        <div>Loading...</div>
+      </div>
+    </ng-template>
+  </div>

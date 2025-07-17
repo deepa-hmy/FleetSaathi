@@ -470,6 +470,7 @@ import { DocumentDashboardComponent } from './modules/dashboard/document-dashboa
 import { TyreDashboardComponent } from './modules/dashboard/tyre-dashboard/tyre-dashboard.component';
 import { ImportExportModule } from './modules/import-export/import-export.module';
 import { OutWardDashboardComponent } from './modules/dashboard/out-ward-dashboard/out-ward-dashboard.component';
+
 @NgModule({
   declarations: [
     AppComponent,
@@ -854,7 +855,8 @@ import { OutWardDashboardComponent } from './modules/dashboard/out-ward-dashboar
     FuelConsumptionComponent,
     ChartOverviewComponent,
     TripTrendComponent,
-    TripDetailsComponent,
+    TripDetailsComponent, 
+   
   ],
   imports: [
     BrowserModule,
