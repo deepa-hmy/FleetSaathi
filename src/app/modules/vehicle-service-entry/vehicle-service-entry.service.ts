@@ -120,12 +120,13 @@ export class VehicleServiceEntryService {
 
       // working for service list part data list   For --{{SID}}
 
-      // if (formData?.serviceList?.length > 0) {  
-      //   for(let i = 0; i < formData.serviceList.length; i++) {
+      // if (formData?.serviceList?.length > 0) {
+      //   for (let i = 0; i < formData.serviceList.length; i++) {
       //     formData.serviceList[i].partDetails = await this.checkAvailableStock(formData.serviceList[i]);
       //   }
-      //   formData.parts = await this.checkAvailableStock(formData);
       // }
+      // console.log("formData.serviceList[i].partDetails", formData.serviceList);
+      // console.log("after formData.serviceList[i].partDetails", formData);
 
       return this.backendService
         .addDocumentNew('maintenanceServiceEntry', formData, activityObj)
@@ -193,7 +194,7 @@ export class VehicleServiceEntryService {
       console.log("checkAvailableStock", data);
 
       const subCollectionPath = `availableStock/${data.warehouse}/stockItems`;
-      for (let i = 0; i < data.parts.length; i++) {
+      for (let i = 0; i < data.partDetails.length; i++) {
         const part = data.parts[i];
         console.log("checkAvailableStock part", part);
         if (!part?.make && !part?.model && !part?.part) {
@@ -214,8 +215,8 @@ export class VehicleServiceEntryService {
           part.sid = docId;
         } else {
           const activityObj = {
-            module: 'inventory',
-            page: 'availableStock',
+            module: 'maintenance',
+            page: 'maintenanceServiceEntry',
             action: 'create',
             title: 'Available Stock Entry',
           };
