@@ -117,6 +117,16 @@ export class VehicleServiceEntryService {
     console.log('data', data);
     if (data) {
       formData.refId = formData.refId || data;
+
+      // working for service list part data list   For --{{SID}}
+
+      // if (formData?.serviceList?.length > 0) {  
+      //   for(let i = 0; i < formData.serviceList.length; i++) {
+      //     formData.serviceList[i].partDetails = await this.checkAvailableStock(formData.serviceList[i]);
+      //   }
+      //   formData.parts = await this.checkAvailableStock(formData);
+      // }
+
       return this.backendService
         .addDocumentNew('maintenanceServiceEntry', formData, activityObj)
         .then((documentReference: DocumentReference) => {
@@ -177,6 +187,72 @@ export class VehicleServiceEntryService {
     }
   }
 
+  // check Available Stock  Data Sid
+  async checkAvailableStock(data: any) {
+    try {
+      console.log("checkAvailableStock", data);
+
+      const subCollectionPath = `availableStock/${data.warehouse}/stockItems`;
+      for (let i = 0; i < data.parts.length; i++) {
+        const part = data.parts[i];
+        console.log("checkAvailableStock part", part);
+        if (!part?.make && !part?.model && !part?.part) {
+          continue;
+        }
+        const q = [
+          where('make', '==', part?.make ?? null),
+          where('model', '==', part?.model ?? null),
+          where('part', '==', part?.part ?? null),
+        ];
+        const documents: any = await this.backendService.getDocumentsWithQuery(
+          subCollectionPath,
+          q
+        );
+        console.log('documents', documents);
+        if (documents && documents.length) {
+          const docId = documents[0].id;
+          part.sid = docId;
+        } else {
+          const activityObj = {
+            module: 'inventory',
+            page: 'availableStock',
+            action: 'create',
+            title: 'Available Stock Entry',
+          };
+          const docRef: any = await this.backendService.addDocumentNew(
+            subCollectionPath,
+            {
+              make: part?.make ?? null,
+              model: part?.model ?? null,
+              part: part?.part,
+              totalReceiveQty: 0,
+              totalIssueQty: 0,
+              availableQty: 0,
+            },
+            activityObj
+          );
+          part.sid = docRef.id || docRef._key.path.segments[1];
+        }
+        if (part?.part) {
+          part['partId'] = part.part;
+        }
+        if (part?.make) {
+          part['makeId'] = part.make;
+        }
+        if (part?.model) {
+          part['modelId'] = part.model;
+        }
+        delete part.make;
+        delete part.model;
+        delete part.part;
+      }
+      return data.parts;
+    } catch (error) {
+      console.error('Error in checkAvailableStock:', error);
+      throw error;
+    }
+  }
+
   // update maintenance service entry
   /**
    * Updates an existing Maintenance service entry
@@ -211,20 +287,20 @@ export class VehicleServiceEntryService {
     console.log("docSnap.data", oldData);
 
     // complare oldData and updatedData (formData)
-    const oldParts = oldData?.['serviceList']?.flatMap((service:any) => service.partDetails);
-    const updatedParts = formData?.['serviceList']?.flatMap((service:any) => service.partDetails) ?? [];
+    const oldParts = oldData?.['serviceList']?.flatMap((service: any) => service.partDetails);
+    const updatedParts = formData?.['serviceList']?.flatMap((service: any) => service.partDetails) ?? [];
     console.log("oldParts", oldParts);
     console.log("updatedParts", updatedParts);
-    
+
     // Step 2: Create array of IDs
-    const oldIds = oldParts.map((p:any) => p.id);
-    const updatedIds = updatedParts.map((p:any) => p.id);
+    const oldIds = oldParts.map((p: any) => p.id);
+    const updatedIds = updatedParts.map((p: any) => p.id);
     console.log("oldIds", oldIds);
     console.log("updatedIds", updatedIds);
-    
+
     // Step 3: Find missing and new
-    const missingDataFromOld = oldParts.filter((p:any) => !updatedIds.includes(p.id));
-    const newAddedDataInFormData = updatedParts.filter(p => !oldIds.includes(p.id));       
+    const missingDataFromOld = oldParts.filter((p: any) => !updatedIds.includes(p.id));
+    const newAddedDataInFormData = updatedParts.filter(p => !oldIds.includes(p.id));
 
     console.log("missingDataFromOld", missingDataFromOld);
     console.log("newAddedDataInFormData", newAddedDataInFormData);
@@ -246,7 +322,7 @@ export class VehicleServiceEntryService {
         await this.backendService.updateSpecificKeyDocument('stockOutwardEntry', item.soeRefId, updateData);
       }
     })
-     
+
     return this.backendService
       .updateDocumentNew('maintenanceServiceEntry', id, formData, activityObj, activityCompareData)
       .then((documentReference: any) => {
@@ -453,8 +529,20 @@ export class VehicleServiceEntryService {
 
 
   getLocaitonMaster() {
-    const queries = [where('locationType', 'array-contains', 'Office'), orderBy('locationName', 'desc') ];
-    return this.backendService.getCollection('locationMaster',queries);
+    const queries = [where('locationType', 'array-contains', 'Office'), orderBy('locationName', 'desc')];
+    return this.backendService.getCollection('locationMaster', queries);
+  }
+
+  getPartMaster() {
+    return this.backendService.getCollection('partMaterialMaster');
+  }
+
+  getPartMake() {
+    return this.backendService.getCollection('partMake');
+  }
+
+  getPartModel() {
+    return this.backendService.getCollection('partModel');
   }
 
 }

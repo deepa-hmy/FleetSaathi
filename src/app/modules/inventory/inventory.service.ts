@@ -181,7 +181,11 @@ export class StockInwardEntryService {
       }
       if (formData?.parts) {
         formData.parts = await this.checkAvailableStock(formData);
+        console.log("formData.parts", formData.parts);
       }
+
+      console.log('after formData parts', formData);
+
       const activityObj = {
         module: 'inventory',
         page: 'stockInwardEntry',
@@ -765,46 +769,46 @@ export class StockInwardEntryService {
   // }
 
   async deleteStockInwardEntry(id: string, element: any) {
-  this.toasterService.showLoader('Deleting...');
-  const activityObj = {
-    module: 'inventory',
-    page: 'stockInwardEntry',
-    action: 'delete',
-    title: element.refId,
-    documentId: id,
-  };
+    this.toasterService.showLoader('Deleting...');
+    const activityObj = {
+      module: 'inventory',
+      page: 'stockInwardEntry',
+      action: 'delete',
+      title: element.refId,
+      documentId: id,
+    };
 
-  try {
-    const AID = localStorage.getItem('AID');
-    const collectionPath = `accounts/${AID}/stockInwardEntry`; // ✅ removed extra quotes
-    const docSnapshot = await getDoc(doc(this.db, collectionPath, id));
+    try {
+      const AID = localStorage.getItem('AID');
+      const collectionPath = `accounts/${AID}/stockInwardEntry`; // ✅ removed extra quotes
+      const docSnapshot = await getDoc(doc(this.db, collectionPath, id));
 
-    if (docSnapshot.exists()) {
-      const dataWithId: any = {
-        id: docSnapshot.id,
-        ...docSnapshot.data(),
-      };
+      if (docSnapshot.exists()) {
+        const dataWithId: any = {
+          id: docSnapshot.id,
+          ...docSnapshot.data(),
+        };
 
-      await this.deleteSerialNumberWithCondition(dataWithId?.parts); // ✅ make sure this is `async`
-      await this.addPartLedger(dataWithId, 'delete');
+        await this.deleteSerialNumberWithCondition(dataWithId?.parts); // ✅ make sure this is `async`
+        await this.addPartLedger(dataWithId, 'delete');
+      }
+
+      await this.backendService.deleteDocumentNew('stockInwardEntry', id, activityObj);
+
+      console.log('deleteStockInwardEntry success');
+      this.toasterService.closeLoader();
+      this.toasterService.success('Stock Inward Entry Deleted');
+      return true;
+
+    } catch (error) {
+      console.error('deleteStockInwardEntry error', error);
+      this.toasterService.showToasterWithAction(
+        'Stock Inward Entry Delete Failed',
+        'Ok'
+      );
+      return false;
     }
-
-    await this.backendService.deleteDocumentNew('stockInwardEntry', id, activityObj);
-
-    console.log('deleteStockInwardEntry success');
-    this.toasterService.closeLoader();
-    this.toasterService.success('Stock Inward Entry Deleted');
-    return true;
-
-  } catch (error) {
-    console.error('deleteStockInwardEntry error', error);
-    this.toasterService.showToasterWithAction(
-      'Stock Inward Entry Delete Failed',
-      'Ok'
-    );
-    return false;
   }
-}
 
 
 

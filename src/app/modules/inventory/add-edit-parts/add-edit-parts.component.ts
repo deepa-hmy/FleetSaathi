@@ -77,7 +77,7 @@ export class AddEditPartsComponent implements OnInit {
   readonly separatorKeysCodes = [ENTER, COMMA] as const;
   partsBreakUp: any;
   totalPartsQty: any;
-  hide: boolean = false;
+  hide: boolean = true;
   constructor(
     public backendService: BackendService,
     public validationService: ValidationService,
@@ -123,7 +123,8 @@ export class AddEditPartsComponent implements OnInit {
   // [ngClass]="{'disabled-input': !data.hasAuthortiyToUpdate}" 
 
 
-  @Input() partAction: string;
+  @Input() partAction: any;
+  @Input() partData: any;
   @Input() partType: string;
   @Input() warehouseId: string;
   @Input() partHide: boolean = true;
@@ -137,6 +138,12 @@ export class AddEditPartsComponent implements OnInit {
       this.warehouseId = this.warehouseId;
       // this.getAvailableStock(this.partWarehouse);
     }
+
+    if (changes['partData']) {
+      this.partData = this.partData;
+      // this.getAvailableStock(this.partWarehouse);
+    }
+
   }
 
   async ngOnInit() {
@@ -181,7 +188,7 @@ export class AddEditPartsComponent implements OnInit {
       const modelControl = this.partsForm.get('model');
       if (modelControl) {
         modelControl.valueChanges.subscribe(model => {
-          this.inventoryService.partModel$.subscribe(data => {
+          this.inventoryService.partModel$?.subscribe(data => {
             this.modelList = this.filterOptions(data, model, 'model');
           });
         });
@@ -227,6 +234,18 @@ export class AddEditPartsComponent implements OnInit {
       }
       this.partsForm.disable();
       this.cdRef.detectChanges();
+    }
+
+    if (this.partAction == 'edit' && this.partData) {
+      let val = this.partData;
+      console.log("this.partData", val);
+      console.log("this.partAction", this.partAction);
+      this.formatDates(val);
+      this.partsForm.patchValue({ ...val });
+      this.partsForm.patchValue({ qtyReceived: val?.quantity });
+      this.partsForm.patchValue({ unitPrice: val?.rate });
+      this.serialNumbers = val?.partSerialNumber;
+      await this.getSidData(val);
     }
   }
 
@@ -603,14 +622,14 @@ export class AddEditPartsComponent implements OnInit {
                 'Ok'
               );
             } else {
-              this.dialogRef.close({ data });
               this.sendData.emit(data);
+              this.dialogRef.close({ data });
               existingSerials = [];
             }
           });
       } else {
-        this.dialogRef.close({ data });
         this.sendData.emit(data);
+        this.dialogRef.close({ data });
       }
     }
     if (this.data.action === 'edit' || this.action === 'edit') {

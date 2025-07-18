@@ -329,7 +329,8 @@
                               </div>
                             </td>
                             <td mat-footer-cell *matFooterCellDef>
-                              <span class="text-end" style="font-weight: bolder"> {{ element['totalLabourRate']?.toFixed(2)}}</span>
+                              <span class="text-end" style="font-weight: bolder"> {{
+                                element['totalLabourRate']?.toFixed(2)}}</span>
                             </td>
                             <!-- <td mat-footer-cell *matFooterCellDef style="width: 17%">
                               <div class="row w-100" style="width: 100%">
@@ -468,7 +469,8 @@
                                     padding: 10px;
                                   "> -->
                                 <!-- <div class="text fw-bold">Total</div> -->
-                                <span style="font-weight: bolder"> {{ element['labour'] ? element['labour']?.toFixed(2) : 0}}</span>
+                                <span style="font-weight: bolder"> {{ element['labour'] ? element['labour']?.toFixed(2)
+                                  : 0}}</span>
                                 <!-- <span> {{ getTotalLabourCost(element['labour'])}}</span> -->
                               </div>
                               <!-- </div> -->
@@ -589,12 +591,28 @@
                           " mat-table [dataSource]="element && element.partDetails" multiTemplateDataRows
                           class="mat-elevation-z8">
                           <!-- part number -->
-                          <ng-container matColumnDef="partName">
-                            <th mat-header-cell *matHeaderCellDef>Part Name</th>
+                          <ng-container matColumnDef="part">
+                            <th mat-header-cell *matHeaderCellDef>Part</th>
                             <td mat-cell *matCellDef="let item">
-                              {{ item['partName'] }}
+                              {{ item?.['partName'] }}
                             </td>
                             <td mat-footer-cell *matFooterCellDef class="fw-bold">Part Total</td>
+                          </ng-container>
+
+                          <ng-container matColumnDef="make">
+                            <th mat-header-cell *matHeaderCellDef>Make</th>
+                            <td mat-cell *matCellDef="let item">
+                              {{ item?.['makeName'] }}
+                            </td>
+                            <td mat-footer-cell *matFooterCellDef> </td>
+                          </ng-container>
+
+                          <ng-container matColumnDef="model">
+                            <th mat-header-cell *matHeaderCellDef>Model</th>
+                            <td mat-cell *matCellDef="let item">
+                              {{ item?.['modelName'] }}
+                            </td>
+                            <td mat-footer-cell *matFooterCellDef> </td>
                           </ng-container>
 
                           <ng-container matColumnDef="description">
@@ -750,9 +768,11 @@
                                     'partDetails'
                                   )
                               "  -->
+
+                              <!-- (click)="openEditPartLabourFormDialog(item,'200ms', '100ms',element,'part')" -->
                               <span [class.disabled]="action === 'view'" [attr.aria-readonly]="
                                   action === 'view' ? true : null" class="file-icon cursor-pointer"
-                                (click)="openEditPartLabourFormDialog(item,'200ms', '100ms',element,'part')"
+                                (click)="editSubDataModel(item, 'partMaterialMaster','edit',element?.warehouseId,element.partDetails.indexOf(item))"
                                 *ngIf="!item.isEdited && item?.['type'] !== 'Issued'">
                                 <i class="ri-edit-fill blue-icon"></i>
                               </span>
@@ -784,10 +804,7 @@
                           </ng-container>
 
                           <tr mat-header-row *matHeaderRowDef="columnsToPartDisplay"></tr>
-                          <tr mat-row *matRowDef="
-                              let row;
-                              columns: columnsToPartDisplay
-                            "></tr>
+                            <tr mat-row *matRowDef="let row; let i = index; columns: columnsToPartDisplay;"></tr>
                           <tr mat-footer-row *matFooterRowDef="
                               columnsToPartDisplay;
                               sticky: true

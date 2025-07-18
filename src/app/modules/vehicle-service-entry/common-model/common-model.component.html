@@ -27,7 +27,7 @@
         <i class="ri-add-fill"></i> Create New
       </a> -->
     <form class="search-box position-relative me-15 d-block 
-      employ-master-serch-box employe-flex-fill">
+      employ-master-serch-box employe-flex-fill" *ngIf="selectPartMaster != 'Purchased'">
       <input matInput type="text" class="input-search d-block" placeholder="Search here.." name="searchValue"
         [(ngModel)]="searchValue" (keyup)="applySearch()" />
       <button type="submit"><i class="ri-search-line"></i></button>
@@ -311,7 +311,7 @@
       <ng-container *ngIf="data.module === 'partMaterialMaster'">
 
         <ng-container *ngIf="selectPartMaster == 'Purchased'">
-          <app-add-edit-parts [partAction]="'action'" [partType]="'supplierInward'" [warehouseId]="warehouseId" [partHide]="false" (sendData)="getPartsData($event)" />
+          <app-add-edit-parts [partAction]="data?.action ? data?.action : null" [partData]="data.data" [partType]="'supplierInward'" [warehouseId]="data.warehouseId" [partHide]="false" (sendData)="getPartsData($event)" />
         </ng-container>
 
         <!-- <div style="text-align: end; margin-bottom: 10px;" class="d-flex justify-content-between">

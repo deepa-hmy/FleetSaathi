@@ -54,7 +54,6 @@ export class CommonModelComponent {
   stockIssueData: any = [];
   issueditemData: any = [];
   originalData: any = [];
-  warehouseId: string = '';
   selection = new SelectionModel<any>(true, []);
   selectedElements: any = [];
   selectedElements2: any = [];
@@ -349,12 +348,6 @@ export class CommonModelComponent {
     // await this.partMasterService.getAllPartMaterialMaster("Active").subscribe((data) => {
       
     // })
-
-   let locationMaster = await firstValueFrom(this.vehicleServiceEntryService.getLocaitonMaster())
-    this.warehouseId = locationMaster[0]?.['id'];
-    console.log("warehouseId", this.warehouseId);
-    
-    
   }
 
   onSelectionChange(event: any): void {
