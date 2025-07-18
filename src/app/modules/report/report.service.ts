@@ -1965,9 +1965,9 @@ export class ReportsService {
         {
           columnDef: 'Expiry Date',
           header: 'Expiry Date',
-          cell: (element: any) => `${this.formatDate((element?.lastRenewed instanceof Timestamp
-            ? element?.lastRenewed.toDate()
-            : element?.lastRenewed))}`,
+          cell: (element: any) => `${this.formatDate((element?.nextRenewal instanceof Timestamp
+            ? element?.nextRenewal.toDate()
+            : element?.nextRenewal))}`,
           sortable: true,
           filterable: true,
           width: '100px',
@@ -2194,9 +2194,9 @@ export class ReportsService {
         {
           columnDef: 'Expiry Date',
           header: 'Expiry Date',
-          cell: (element: any) => `${this.formatDate((element?.lastRenewed instanceof Timestamp
-            ? element?.lastRenewed.toDate()
-            : element?.lastRenewed))}`,
+          cell: (element: any) => `${this.formatDate((element?.nextRenewal instanceof Timestamp
+            ? element?.nextRenewal.toDate()
+            : element?.nextRenewal))}`,
           sortable: true,
           filterable: true,
           width: '100px',

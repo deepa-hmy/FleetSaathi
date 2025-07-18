@@ -790,14 +790,14 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
         reportForm.value.selectedDate.startDate, this.reportForm.value.selectedDate.endDate)
       .subscribe(
         (data: any) => {
-          //console.log(data,'reportdata')
+          console.log("getReportsData", data);
           let reportData = [];
           reportData = data;
           if (this.reportService.selectedModuleName == "Missing / Expired Document" || this.reportService.selectedModuleName == "Vehicle Document") {
             reportData = data?.sort(
               (a: any, b: any) => {
-                const dateA = a?.lastRenewed instanceof Timestamp ? a?.lastRenewed.toDate() : a?.lastRenewed;
-                const dateB = b?.lastRenewed instanceof Timestamp ? b?.lastRenewed.toDate() : b?.lastRenewed;
+                const dateA = a?.nextRenewal instanceof Timestamp ? a?.nextRenewal.toDate() : a?.nextRenewal;
+                const dateB = b?.nextRenewal instanceof Timestamp ? b?.nextRenewal.toDate() : b?.nextRenewal;
                 return dateA - dateB; // Sort in ascending order (latest first)
               });
           }
@@ -907,10 +907,15 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
           ) => {
             switch (property) {
               case 'Expiry Date':
-                // return new Date(item.FillUpDate);
-                return new Date(item?.['lastRenewed']);
+                return new Date(item?.['nextRenewal']);
+              case 'Receipt Date':
+                return new Date(item?.['Receipt Date']);
+              case 'From Period':
+                return new Date(item?.['From Period']);
+              case 'To Period':
+                return new Date(item?.['To Period']);
               default:
-                return item[property];
+                return item[property]; // :white_check_mark: fallback if none matched
             }
           };
           //console.log(this.dataSource.data);
@@ -1516,50 +1521,54 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
   // }
 
   onSortChange(event: Sort) {
-    console.log("event", event);
-    console.log("event.direction", event?.direction);
-    console.log("event.active", event.active);
-
-    const data1 = [...this.dataSource.data]; // always copy original source
-    // const data = data1.slice(); // always copy original source
-
-    // if (!event?.direction) {
-    //   this.dataSource.data = data1;
-    //   return;
-    // }
-
+    console.log("Sort event:", event);
+    const dataCopy = [...this.dataSource.data]; // clone original data
     const isAsc = event.direction === 'asc';
-    const columnDef = this.columnDefinitions[event.active];
-
-    const sortedData = data1?.sort((a:any, b:any) => {
-      const valueA = columnDef.cell(a);
-      const valueB = columnDef.cell(b);
-
-      // console.log("valueA", valueA, valueA instanceof Date);
-      // console.log("valueB", valueB, valueB instanceof Date);
-
-      // // Handle Date object comparison
-      // if (valueA instanceof Date && valueB instanceof Date) {
-      //   return this.compareDates(valueA, valueB, isAsc);
-      // }
-
-      // Handle string formatted dates like "DD/MM/YYYY"
-      if (event?.active?.toLowerCase().includes('date') && typeof valueA === 'string' && typeof valueB === 'string') {
-        const [dayA, monthA, yearA] = valueA.split('/');
-        const [dayB, monthB, yearB] = valueB.split('/');
-        const dateA = new Date(+yearA, +monthA - 1, +dayA);
-        const dateB = new Date(+yearB, +monthB - 1, +dayB);
-
+    const activeColumn = this.columnDefinitions[event.active];
+    const sortedData = dataCopy.sort((a: any, b: any) => {
+      const valueA = activeColumn.cell(a);
+      const valueB = activeColumn.cell(b);
+      if (event.active.toLowerCase().includes('date') || event.active.toLowerCase().includes('from period') || event.active.toLowerCase().includes('to period')) {
+        console.log("inside the condition of includes", typeof valueA, typeof valueB);
+        let dateA: Date;
+        let dateB: Date;
+        // Convert valueA
+        if (typeof valueA === 'string') {
+          dateA = this.parseDate(valueA);
+        } else if (typeof valueA === 'number') {
+          dateA = new Date(valueA);
+        } else if (valueA instanceof Date) {
+          dateA = valueA;
+        } else {
+          dateA = new Date(0); // fallback
+        }
+        // Convert valueB
+        if (typeof valueB === 'string') {
+          dateB = this.parseDate(valueB);
+        } else if (typeof valueB === 'number') {
+          dateB = new Date(valueB);
+        } else if (valueB instanceof Date) {
+          dateB = valueB;
+        } else {
+          dateB = new Date(0); // fallback
+        }
         return this.compareDates(dateA, dateB, isAsc);
       }
+      console.log("inside the condition of includes", typeof valueA, typeof valueB);
       return 0;
-      // // Default string/number sorting
-      // return this.compareGeneric(valueA, valueB, isAsc);
     });
+    // setTimeout(() => {
+    // }, timeout);
+    this.dataSource.data = sortedData;
+    this.dataSource._updateChangeSubscription();
+    console.log("dataSource", this.dataSource.data)
+    // Refresh the table
+  }
 
-    this.dataSource.data = [...sortedData];
-    console.log("after this.dataSource.data",sortedData);
-    this.dataSource._updateChangeSubscription(); // force table to re-render
+  parseDate(dateStr: string): Date {
+    if (!dateStr) return new Date(0); // fallback
+    const [day, month, year] = dateStr.split('/');
+    return new Date(+year, +month - 1, +day);
   }
 
 
@@ -1586,16 +1595,16 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
   // }
 
   compareDates(a: Date, b: Date, isAsc: boolean) {
-    a.setHours(0, 0, 0, 0); // remove time component
-    b.setHours(0, 0, 0, 0);
-    if (isAsc) {
+    // a.setHours(0, 0, 0, 0); // remove time component
+    // b.setHours(0, 0, 0, 0);
+    // if (isAsc) {
 
-      return (a.getTime() - b.getTime());
-    }
-    else {
-      return (b.getTime() - a.getTime());
-    }
-    // return (a.getTime() - b.getTime()) * (isAsc ? 1 : -1);
+    //   return (a.getTime() - b.getTime());
+    // }
+    // else {
+    //   return (b.getTime() - a.getTime());
+    // }
+    return (a.getTime() - b.getTime()) * (isAsc ? 1 : -1);
   }
 
   compareGeneric(a: any, b: any, isAsc: boolean): number {
