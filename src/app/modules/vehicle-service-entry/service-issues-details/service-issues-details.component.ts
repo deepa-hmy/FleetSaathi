@@ -1033,11 +1033,18 @@ export class ServiceIssuesDetailsComponent {
       element.parts = this.getTotalLabourPartValue(element.partDetails, 'cost');
       this.vehicleServiceEntryService.changeServiceData(this.dataSource.value);
     } else if (flag === 'delete' && name === 'partDetails') {
+      // 2. Add to local deletedParts array in the current element
+      if (!element.deletedParts) {
+        element.deletedParts = [];
+      }
+      element.deletedParts.push(item);
+
       element.partDetails = element.partDetails.filter(
         (x: any) => item.id !== x.id
       );
       this.vehicleServiceEntryService.changeServiceData(this.dataSource.value);
       element.parts = this.getTotalLabourPartValue(element.partDetails, 'cost');
+      console.log("this.deletedParts",this.dataSource.value);
     }
   }
 

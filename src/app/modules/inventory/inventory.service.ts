@@ -490,6 +490,7 @@ export class StockInwardEntryService {
       title: 'Stock Inward Entry',
       documentId: id,
     };
+    return;
     if (formData?.parts) {
       formData.parts = await this.checkAvailableStock(formData);
     }
@@ -768,6 +769,7 @@ export class StockInwardEntryService {
   //   });
   // }
 
+
   async deleteStockInwardEntry(id: string, element: any) {
     this.toasterService.showLoader('Deleting...');
     const activityObj = {
@@ -789,9 +791,16 @@ export class StockInwardEntryService {
           ...docSnapshot.data(),
         };
 
+        console.log("dataWithId", dataWithId);
+        
+
+
+        return;
+
         await this.deleteSerialNumberWithCondition(dataWithId?.parts); // ✅ make sure this is `async`
         await this.addPartLedger(dataWithId, 'delete');
       }
+      return;
 
       await this.backendService.deleteDocumentNew('stockInwardEntry', id, activityObj);
 

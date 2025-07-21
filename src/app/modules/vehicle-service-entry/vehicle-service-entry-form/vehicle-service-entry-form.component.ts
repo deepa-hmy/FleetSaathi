@@ -182,6 +182,31 @@ export class VehicleServiceEntryFormComponent {
           this.formatDates(scm);
           // console.log("scm",scm);
 
+          if (scm?.serviceList?.length > 0) {
+            scm.serviceList.forEach((service: any) => {
+              console.log("Service:", service);
+
+              if (Array.isArray(service.partDetails) && service.partDetails.length > 0) {
+                service.partDetails.forEach((part: any) => {
+                  console.log("Part Details:", part);
+
+                  if (part?.partId) {
+                    part.part = part.partId;
+                  }
+
+                  if (part?.makeId) {
+                    part.make = part.makeId;
+                  }
+
+                  if (part?.modelId) {
+                    part.model = part.modelId;
+                  }
+                });
+              }
+            });
+          }
+
+
           this.itemMasterForm.patchValue(scm as any);
           console.log("isOdometerMatch scm", scm);
           this.isOdometerMatch = await firstValueFrom(this.validationService.checkLastOdometerMatch(scm?.odometerReading, scm.selectedVehicle));
@@ -607,9 +632,9 @@ export class VehicleServiceEntryFormComponent {
 
     console.log("empActivityObjData", empActivityObjData);
     console.log("currentactivityObjData", this.currentactivityObjData);
-  
-    
-    
+
+
+
 
     if (this.isOdometerMatch) {
       const activityObj = {
@@ -622,7 +647,7 @@ export class VehicleServiceEntryFormComponent {
         empActivityObjData,
         this.currentactivityObjData
       )
-      console.log("updateMaintenanceServiceEntry",data);
+      console.log("updateMaintenanceServiceEntry", data);
       let formData = this.itemMasterForm.value;
       let serviceList = formData?.serviceList?.filter((item: any) => item?.itemType === "Schedule");
       // || item?.itemType === "Unschedule"
@@ -648,7 +673,7 @@ export class VehicleServiceEntryFormComponent {
             isSampleMode: this.data?.documentData?.isSampleMode ?? this.data.isSampleMode ?? null,
             status: this.data?.documentData?.status ? this.data?.documentData?.status : 'Active',
             selectedVehicle: this.data?.selectedVehicle?.id,
-            id: item?.id ?? null, 
+            id: item?.id ?? null,
           };
           console.log("updateMaintenanceSchedule", data)
           await this.updateMaintenanceSchedule(data)
