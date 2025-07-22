@@ -201,7 +201,7 @@ export class AddEditPartsComponent implements OnInit {
       await this.getPartsBreakUpById(val.data?.part);
       this.formatDates(val);
       this.partsForm.patchValue({ ...val });
-      this.serialNumbers = this.partsForm.value?.partSerialNumber;
+      this.serialNumbers = this.partsForm.value?.partSerialNumber ?? [];
       if (val && val?.data) {
         console.log("getSidData val.data", val.data);
         this.makeAvailId = val.data?.make;
@@ -731,7 +731,9 @@ export class AddEditPartsComponent implements OnInit {
   add(event: MatChipInputEvent): void {
     console.log("Event", event);
     const value = (event?.value || '')?.trim();
+    console.log("this?.serialNumbers", this?.serialNumbers);
     console.log("value", value);
+    console.log("!this?.serialNumbers?.includes(value?.toLowerCase()",!this?.serialNumbers?.includes(value?.toLowerCase()));
     if (value && !this?.serialNumbers?.includes(value?.toLowerCase())) {
       this?.serialNumbers?.push(value);
     }
