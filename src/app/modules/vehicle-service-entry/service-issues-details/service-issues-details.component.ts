@@ -50,6 +50,7 @@ import { firstValueFrom } from 'rxjs';
 export class ServiceIssuesDetailsComponent {
   @Input() vehicleId: any;
   @Input() odometerReading: any;
+  @Input() seDocId: string = '';
   @Input() action: any;
   @Input() setDocumentData: any = {};
   // @Output() serviceList = new EventEmitter<any>();
@@ -646,6 +647,7 @@ export class ServiceIssuesDetailsComponent {
       odometerReading: this.odometerReading,
       data: item,
       warehouseId: warehouseId ?? null,
+      seDocId: this.seDocId
     };
     const dialogRef = this.dialog.open(CommonModelComponent, this.dialogConfig);
     dialogRef.afterClosed().subscribe(async result => {

@@ -127,6 +127,7 @@ export class AddEditPartsComponent implements OnInit {
   @Input() partData: any;
   @Input() partType: string;
   @Input() warehouseId: string;
+  @Input() id: string = '';
   @Input() partHide: boolean = true;
   @Output() sendData = new EventEmitter<any>();
   ngOnChanges(changes: SimpleChanges): void {
@@ -136,6 +137,9 @@ export class AddEditPartsComponent implements OnInit {
       this.hide = this.partHide;
       this.hide = this.partHide;
       this.warehouseId = this.warehouseId;
+      console.log("this.partAction", this.partAction);
+      console.log("this.action", this.action);
+
       // this.getAvailableStock(this.partWarehouse);
     }
 
@@ -144,11 +148,16 @@ export class AddEditPartsComponent implements OnInit {
       // this.getAvailableStock(this.partWarehouse);
     }
 
+    if (changes['id']) {
+      this.id = this.id;
+      // this.getAvailableStock(this.partWarehouse);
+    }
+
   }
 
   async ngOnInit() {
     console.log("this.partsForm.availableQty", this.partsForm.get('availableQty')?.value);
-    this.action = 'create';
+    // this.action = 'create';
     await Promise.all([
       this.getAvailableStock(this.data?.warehouse),
       this.getPartData(),
@@ -634,14 +643,22 @@ export class AddEditPartsComponent implements OnInit {
     }
     if (this.data.action === 'edit' || this.action === 'edit') {
       if (this.serialNumbers && this.serialNumbers.length > 0) {
-        this.inventoryService
-          .checkSerialNumbersInExisting(this.data?.id)
-          .pipe(take(1))
+        let collectionName = this.hide ? 'stockInwardEntry' : 'maintenanceServiceEntry';
+        let id = this.data?.id ?? this.id;
+        console.log('id', id, collectionName);
+        this.inventoryService.checkSerialNumbersInExisting(id, collectionName).pipe(take(1))
           .subscribe(existingSerials => {
+            if (this.hide == false) {
+              existingSerials = existingSerials[0]?.['serviceList'];
+            }
             console.log('existingSerials', existingSerials);
+
             const existingSerialNumbers = existingSerials?.flatMap(entry =>
-              entry?.['parts'].flatMap((part: any) => part.partSerialNumber)
+              this.hide ? entry?.['parts'] ?? [] : entry?.['partDetails']?.flatMap((part: any) => part.partSerialNumber) ?? []
             );
+
+            console.log("existingSerialNumbers", existingSerialNumbers);
+
             const unmatchedSerials = this.serialNumbers?.filter(
               serial => !existingSerialNumbers.includes(serial)
             );
@@ -733,7 +750,7 @@ export class AddEditPartsComponent implements OnInit {
     const value = (event?.value || '')?.trim();
     console.log("this?.serialNumbers", this?.serialNumbers);
     console.log("value", value);
-    console.log("!this?.serialNumbers?.includes(value?.toLowerCase()",!this?.serialNumbers?.includes(value?.toLowerCase()));
+    console.log("!this?.serialNumbers?.includes(value?.toLowerCase()", !this?.serialNumbers?.includes(value?.toLowerCase()));
     if (value && !this?.serialNumbers?.includes(value?.toLowerCase())) {
       this?.serialNumbers?.push(value);
     }

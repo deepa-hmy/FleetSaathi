@@ -9,6 +9,7 @@ import {
   doc,
 } from '@angular/fire/firestore';
 import { Functions } from '@angular/fire/functions';
+import { log } from 'console';
 import { AnyAaaaRecord } from 'dns';
 import { forEach } from 'lodash';
 import { BehaviorSubject, Observable } from 'rxjs';
@@ -219,8 +220,8 @@ export class VehicleServiceEntryService {
             // this.updateVehicleIssueEntry(dataWithId);
             if (dataWithId?.serviceList?.length > 0) {
               for (let i = 0; i < dataWithId.serviceList.length; i++) {
-                for (let j = 0; j < currentactivityObjData.serviceList.length; j++) {
-                  await this.addPartStockSerialNumberWithCondition(dataWithId.serviceList[i].partDetails, dataWithId.serviceList[i]?.warehouseId, currentactivityObjData.serviceList[i], 'update', dataWithId.serviceList[i]?.id, dataWithId?.id);
+                for (let j = 0; j < oldData?.['serviceList'].length; j++) {
+                  await this.addPartStockSerialNumberWithCondition(dataWithId.serviceList[i].partDetails, dataWithId.serviceList[i]?.warehouseId, oldData?.['serviceList'][i], 'update', dataWithId.serviceList[i]?.id, dataWithId?.id,dataWithId?.selectedVehicle);
                 }
               }
             }
@@ -319,7 +320,7 @@ export class VehicleServiceEntryService {
 
               if (dataWithId?.serviceList?.length > 0) {
                 for (let i = 0; i < dataWithId.serviceList.length; i++) {
-                  await this.addPartStockSerialNumberWithoutCondition(dataWithId.serviceList[i].partDetails, dataWithId.serviceList[i]?.warehouseId, 'create', dataWithId.serviceList[i]?.id, dataWithId?.id);
+                  await this.addPartStockSerialNumberWithoutCondition(dataWithId.serviceList[i].partDetails, dataWithId.serviceList[i]?.warehouseId, 'create', dataWithId.serviceList[i]?.id, dataWithId?.id,dataWithId?.selectedVehicle);
                 }
               }
               if (dataWithId?.serviceList?.length > 0) {
@@ -428,20 +429,21 @@ export class VehicleServiceEntryService {
   }
 
 
-  async addPartStockSerialNumberWithoutCondition(parts: any, warehouse: any, action: string, serviceListId: string, seId: string) {
+  async addPartStockSerialNumberWithoutCondition(parts: any, warehouse: any, action: string, serviceListId: string, seId: string,vehicleId:string) {
     let success = true;
     for (let i = 0; i < parts.length; i++) {
       const part = parts[i];
       if (part.partSerialNumber && part.partSerialNumber.length > 0) {
+        console.log("part.partSerialNumber",part.partSerialNumber);
         for (const serialNumber of part.partSerialNumber) {
           const obj: any = {
             sid: part.sid,
-            serviceListRefId: serviceListId || null,
+            outwardEntryRefId: serviceListId || null,
             serviceEntryRefId: seId || null,
             serialNumber: serialNumber,
             status: 'InStock',
             warehouse: warehouse || null,
-            vehicleId: null,
+            vehicleId: vehicleId || null,
             warrantyPeriod:
               part.warrantyPeriod + part.warrantyPeriodType || null,
             warrantyStartDate: part.warrantyStartDate || null,
@@ -476,7 +478,7 @@ export class VehicleServiceEntryService {
 
 
 
-  async addPartStockSerialNumberWithCondition(parts: any, warehouse: any, oldData: any, action: string, serviceListId: string, seId: string) {
+  async addPartStockSerialNumberWithCondition(parts: any, warehouse: any, oldData: any, action: string, serviceListId: string, seId: string,vehicleId:string) {
     let success = true;
     let newDataParts = parts;
     let oldDataParts = oldData.partDetails;
@@ -490,7 +492,30 @@ export class VehicleServiceEntryService {
     let toDelete = result.toDelete;
     let toCreate = result.toCreate;
 
-    for (let i = 0; i < toCreate.length; i++) {
+    for (let i = 0; i < toDelete.length; i++) {
+      const part = toDelete[i];
+      if (part.partSerialNumber && part.partSerialNumber.length > 0) {
+        for (const serialNumber of part.partSerialNumber) {
+          const query = [];
+          if (part?.partId) {
+            query.push(where('partId', '==', part?.partId));
+          }
+          if (part?.makeId) {
+            query.push(where('makeId', '==', part?.makeId));
+          }
+          if (part?.modelId) {
+            query.push(where('modelId', '==', part?.modelId));
+          }
+          if (serialNumber) {
+            query.push(where('serialNumber', '==', serialNumber));
+          }
+          console.log("query for delete", query);
+          await this.backendService.deleteDocument('partStockSerialNumber', '', query);
+        }
+      }
+    }
+
+        for (let i = 0; i < toCreate.length; i++) {
       const part = toCreate[i];
       if (part.partSerialNumber && part.partSerialNumber.length > 0) {
         for (const serialNumber of part.partSerialNumber) {
@@ -499,9 +524,9 @@ export class VehicleServiceEntryService {
             serialNumber: serialNumber,
             status: 'InStock',
             warehouse: warehouse || null,
-            serviceListRefId: serviceListId || null,
+            outwardEntryRefId: serviceListId || null,
             serviceEntryRefId: seId || null,
-            vehicleId: null,
+            vehicleId: vehicleId || null,
             warrantyPeriod: part.warrantyPeriod + part.warrantyPeriodType || null,
             warrantyStartDate: part.warrantyStartDate || null,
             warrantyEndDate: part.warrantyExpiryDate || null,
@@ -523,29 +548,6 @@ export class VehicleServiceEntryService {
             documentId: part.sid ?? null,
           };
           await this.backendService.addDocumentNew('partStockSerialNumber', obj, activityObj);
-        }
-      }
-    }
-
-    for (let i = 0; i < toDelete.length; i++) {
-      const part = toDelete[i];
-      if (part.partSerialNumber && part.partSerialNumber.length > 0) {
-        for (const serialNumber of part.partSerialNumber) {
-          const query = [];
-          if (part?.partId) {
-            query.push(where('partId', '==', part?.partId));
-          }
-          if (part?.makeId) {
-            query.push(where('makeId', '==', part?.makeId));
-          }
-          if (part?.modelId) {
-            query.push(where('modelId', '==', part?.modelId));
-          }
-          if (serialNumber) {
-            query.push(where('serialNumber', '==', serialNumber));
-          }
-          console.log("query for delete", query);
-          await this.backendService.deleteDocument('partStockSerialNumber', '', query);
         }
       }
     }

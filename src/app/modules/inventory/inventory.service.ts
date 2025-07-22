@@ -44,10 +44,10 @@ export class StockInwardEntryService {
     this.getAllStockInward();
   }
 
-  checkSerialNumbersInExisting(id: string) {
+  checkSerialNumbersInExisting(id: string,collectionName:string) {
     const q = [where(documentId(), '==', id)];
     if (id) {
-      return this.backendService.getCollection('stockInwardEntry', q);
+      return this.backendService.getCollection(collectionName, q);
     } else {
       return of([]);
     }
@@ -313,6 +313,7 @@ export class StockInwardEntryService {
               part.warrantyPeriod + part.warrantyPeriodType || null,
             warrantyStartDate: part.warrantyStartDate || null,
             warrantyEndDate: part.warrantyExpiryDate || null,
+            outwardEntryRefId: null,
           };
           if (part?.partId) {
             obj['partId'] = part?.partId;
@@ -432,6 +433,7 @@ export class StockInwardEntryService {
             warrantyPeriod: part.warrantyPeriod + part.warrantyPeriodType || null,
             warrantyStartDate: part.warrantyStartDate || null,
             warrantyEndDate: part.warrantyExpiryDate || null,
+            outwardEntryRefId : null,
           };
           if (part?.partId) {
             obj['partId'] = part?.partId;
@@ -490,7 +492,6 @@ export class StockInwardEntryService {
       title: 'Stock Inward Entry',
       documentId: id,
     };
-    return;
     if (formData?.parts) {
       formData.parts = await this.checkAvailableStock(formData);
     }
@@ -793,14 +794,9 @@ export class StockInwardEntryService {
 
         console.log("dataWithId", dataWithId);
         
-
-
-        return;
-
         await this.deleteSerialNumberWithCondition(dataWithId?.parts); // ✅ make sure this is `async`
         await this.addPartLedger(dataWithId, 'delete');
       }
-      return;
 
       await this.backendService.deleteDocumentNew('stockInwardEntry', id, activityObj);
 

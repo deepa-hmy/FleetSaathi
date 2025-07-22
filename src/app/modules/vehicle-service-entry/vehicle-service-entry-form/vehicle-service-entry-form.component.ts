@@ -633,9 +633,6 @@ export class VehicleServiceEntryFormComponent {
     console.log("empActivityObjData", empActivityObjData);
     console.log("currentactivityObjData", this.currentactivityObjData);
 
-
-
-
     if (this.isOdometerMatch) {
       const activityObj = {
         module: 'maintenance',
