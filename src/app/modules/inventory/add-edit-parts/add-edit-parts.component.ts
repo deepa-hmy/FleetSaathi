@@ -267,7 +267,7 @@ export class AddEditPartsComponent implements OnInit {
   onWarrantyChange() {
     const inWarrantyControl = this.partsForm.get('inWarranty')?.value;
     if (inWarrantyControl) {
-      inWarrantyControl.valueChanges.subscribe((checked: boolean) => {
+      inWarrantyControl.valueChanges?.subscribe((checked: boolean) => {
         if (checked) {
           this.partsForm
             .get('warrantyPeriod')
@@ -729,7 +729,9 @@ export class AddEditPartsComponent implements OnInit {
   }
 
   add(event: MatChipInputEvent): void {
+    console.log("Event", event);
     const value = (event?.value || '')?.trim();
+    console.log("value", value);
     if (value && !this?.serialNumbers?.includes(value?.toLowerCase())) {
       this?.serialNumbers?.push(value);
     }
