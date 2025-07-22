@@ -183,7 +183,7 @@ export class VehicleServiceEntryService {
         await this.backendService.updateSpecificKeyDocument('stockOutwardEntry', item.soeRefId, updateData);
       }
     })
-    
+
     return this.backendService
       .updateDocumentNew('maintenanceServiceEntry', id, formData, activityObj, activityCompareData)
       .then((documentReference: any) => {
@@ -660,9 +660,11 @@ export class VehicleServiceEntryService {
             );
           }
         } else if (action === 'delete') {
+          let query = [where('documentId', '==', seId), where('sid', '==', part.sid)];
+          type === 'recieve' ? query.push(where('type', '==', 'MaintenanceServiceEntry For Inward')) : query.push(where('type', '==', 'MaintenanceServiceEntry For Outward'));
           const partLedgerDoc = await this.backendService.getDocumentWithQuery(
             'partLedger',
-            [where('documentId', '==', seId), where('sid', '==', part.sid)]
+            query
           );
           console.log('partLedgerDoc', partLedgerDoc);
           console.log('data.id', data.id, 'part.sid', part.sid);
@@ -866,7 +868,7 @@ export class VehicleServiceEntryService {
       documentId: id,
     };
     const AID = localStorage.getItem('AID');
-    const collectionPath = `accounts/${AID}/stockInwardEntry`; // ✅ removed extra quotes
+    const collectionPath = `accounts/${AID}/maintenanceServiceEntry`;
     const docSnapshot = await getDoc(doc(this.db, collectionPath, id));
 
     if (docSnapshot.exists()) {
@@ -878,15 +880,20 @@ export class VehicleServiceEntryService {
       console.log("dataWithId", dataWithId);
 
 
-      
+
       if (dataWithId?.serviceList?.length > 0) {
         for (let i = 0; i < dataWithId.serviceList.length; i++) {
-          await this.deleteSerialNumberWithCondition(dataWithId.serviceList[i].partDetails); 
+          await this.deleteSerialNumberWithCondition(dataWithId.serviceList[i].partDetails);
         }
       }
       if (dataWithId?.serviceList?.length > 0) {
         for (let i = 0; i < dataWithId.serviceList.length; i++) {
-          await this.addPartLedger(dataWithId.serviceList[i], 'delete', dataWithId?.id, 'delete');
+          await this.addPartLedger(dataWithId.serviceList[i], 'delete', dataWithId?.id, 'recieve');
+        }
+      }
+      if (dataWithId?.serviceList?.length > 0) {
+        for (let i = 0; i < dataWithId.serviceList.length; i++) {
+          await this.addPartLedger(dataWithId.serviceList[i], 'delete', dataWithId?.id, 'issued');
         }
       }
     }
