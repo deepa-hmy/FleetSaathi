@@ -96,7 +96,7 @@ export class ReportsService {
   isCommonView: true;
   path: any;
   dateFilterField: any;
-  templateName: string;
+  templateName: string = '';
   categoryItems: any = [];
   categoryData: any = [];
   faultData: any = [];
