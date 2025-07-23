@@ -311,7 +311,9 @@
       <ng-container *ngIf="data.module === 'partMaterialMaster'">
 
         <ng-container *ngIf="selectPartMaster == 'Purchased'">
-          <app-add-edit-parts [partAction]="data?.action ? data?.action : null" [partData]="data.data" [partType]="'supplierInward'" [warehouseId]="data.warehouseId" [partHide]="false" (sendData)="getPartsData($event)" [id]="data.seDocId"/>
+          <app-add-edit-parts [partAction]="data?.action ? data?.action : null" [partData]="data.data"
+            [partType]="'supplierInward'" [warehouseId]="data.warehouseId" [partHide]="false"
+            (sendData)="getPartsData($event)" [id]="data.seDocId" />
         </ng-container>
 
         <!-- <div style="text-align: end; margin-bottom: 10px;" class="d-flex justify-content-between">
@@ -323,7 +325,7 @@
             Add Part
           </button>
         </div> -->
-        
+
         <ng-container *ngIf="selectPartMaster != 'Purchased'">
           <div class="best-selling-products-table">
             <table mat-table [dataSource]="itemData" multiTemplateDataRows class="mat-elevation-z8">
@@ -335,9 +337,9 @@
                   </mat-checkbox>
                 </td>
               </ng-container>
-              <ng-container matColumnDef="partName">
-                <th mat-header-cell *matHeaderCellDef>Part Item</th>
-                <td mat-cell *matCellDef="let element">
+              <ng-container matColumnDef="part">
+                <th mat-header-cell *matHeaderCellDef>Part</th>
+                <!-- <td mat-cell *matCellDef="let element">
                   <a class="d-flex align-items-center main-color product-info">
                     <img src="{{
                     element['partImg']
@@ -348,9 +350,30 @@
                       {{ element['partName'] }}
                     </div>
                   </a>
+                </td> -->
+                <td mat-cell *matCellDef="let element">
+                  {{ element?.['partName'] }}
                 </td>
               </ng-container>
-              <ng-container matColumnDef="manufacturerName">
+              <ng-container matColumnDef="make">
+                <th mat-header-cell *matHeaderCellDef>Make</th>
+                <td mat-cell *matCellDef="let element">
+                  {{ element?.['makeName'] }}
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="model">
+                <th mat-header-cell *matHeaderCellDef>Model</th>
+                <td mat-cell *matCellDef="let element">
+                  {{ element?.['modelName'] }}
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="issuedQty">
+                <th mat-header-cell *matHeaderCellDef>issuedQty</th>
+                <td mat-cell *matCellDef="let element">
+                  {{ element?.['issuedQty'] ?? 0 }}
+                </td>
+              </ng-container>
+              <!-- <ng-container matColumnDef="manufacturerName">
                 <th mat-header-cell *matHeaderCellDef>Manufacturer</th>
                 <td mat-cell *matCellDef="let element">
                   {{ element['manufacturerName'] }}
@@ -367,19 +390,14 @@
                 <td mat-cell *matCellDef="let element">
                   {{ element['modelNo'] }}
                 </td>
-              </ng-container>
-              <ng-container matColumnDef="issuedQty">
-                <th mat-header-cell *matHeaderCellDef>issuedQty.</th>
-                <td mat-cell *matCellDef="let element">
-                  {{ element['issuedQty'] ?? 0 }}
-                </td>
-              </ng-container>
-              <ng-container matColumnDef="action">
+              </ng-container> -->
+
+              <!-- <ng-container matColumnDef="action">
                 <th mat-header-cell *matHeaderCellDef>Action</th>
                 <td mat-cell *matCellDef="let element">
                   {{ element['action'] }}
                 </td>
-              </ng-container>
+              </ng-container> -->
               <tr mat-header-row *matHeaderRowDef="columnsToPartDisplay"></tr>
               <tr mat-row *matRowDef="let row; columns: columnsToPartDisplay"></tr>
             </table>
@@ -390,7 +408,8 @@
       <!-- </div> -->
       <div class="row">
         <div class="text-end" style="padding: 20px">
-          <button mat-flat-button class="gray" (click)="closeBox()" style="margin-right: 10px" *ngIf="selectPartMaster != 'Purchased'">
+          <button mat-flat-button class="gray" (click)="closeBox()" style="margin-right: 10px"
+            *ngIf="selectPartMaster != 'Purchased'">
             <i class="ri-close-fill"></i> Cancel
           </button>
           <a style="background-color: #5f6bec; color: white; text-align: center;font-size: 14px !important;" mat-button

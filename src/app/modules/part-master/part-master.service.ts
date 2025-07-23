@@ -173,6 +173,17 @@ export class PartMasterService {
     return this.backendService.getDocument('partMaterialMaster', id);
   }
 
+  // get partMaterialMaster
+  /**
+   * Gets the data for a part/material master
+   * @param id - The id of the part/material
+   * @returns Observable of part/material
+   * */
+  getStockIssueByVehicle(vehicleId:string) {
+    let queries = [where('isSampleMode', 'in', [this.backendService.isSampleMode.value.isSampleMode,'both']),where('vehicle', '==', vehicleId)];
+    return this.backendService.getCollection('stockOutwardEntry',queries);
+  }
+
   // update partMaterialMaster
   /**
    * Updates an existing part/material master

@@ -313,7 +313,7 @@ export class StockInwardEntryService {
               part.warrantyPeriod + part.warrantyPeriodType || null,
             warrantyStartDate: part.warrantyStartDate || null,
             warrantyEndDate: part.warrantyExpiryDate || null,
-            outwardEntryRefId: null,
+            outwardEntryRefId: '',
           };
           if (part?.partId) {
             obj['partId'] = part?.partId;
@@ -433,7 +433,7 @@ export class StockInwardEntryService {
             warrantyPeriod: part.warrantyPeriod + part.warrantyPeriodType || null,
             warrantyStartDate: part.warrantyStartDate || null,
             warrantyEndDate: part.warrantyExpiryDate || null,
-            outwardEntryRefId : null,
+            outwardEntryRefId : '',
           };
           if (part?.partId) {
             obj['partId'] = part?.partId;

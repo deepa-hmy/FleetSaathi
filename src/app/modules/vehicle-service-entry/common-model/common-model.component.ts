@@ -74,14 +74,29 @@ export class CommonModelComponent {
     'estimationTime',
     'labourCost',
   ];
+  // columnsToPartDisplay = [
+  //   'checkbox',
+  //   'partName',
+  //   'manufacturerName',
+  //   'modelNo',
+  //   'partNo',
+  //   'issuedQty'
+  // ];
   columnsToPartDisplay = [
     'checkbox',
-    'partName',
-    'manufacturerName',
-    'modelNo',
-    'partNo',
-    'issuedQty'
+    'part',
+    'make',
+    'model',
+    'issuedQty',
   ];
+
+  //   'description',
+  //   'rate',
+  //   'quantity',
+  //   'taxPer',
+  //   'taxAmount',
+  //   'cost',
+  //   'action',
   columnsToServiceItemDisplay = [
     'checkbox',
     'serviceItem',
@@ -346,8 +361,11 @@ export class CommonModelComponent {
     // });
 
     // await this.partMasterService.getAllPartMaterialMaster("Active").subscribe((data) => {
-      
+
     // })
+
+    this.issueditemData = await firstValueFrom(this.partMasterService.getStockIssueByVehicle(this.data?.vehicleId));
+    console.log("issueditemData", this.issueditemData)
   }
 
   onSelectionChange(event: any): void {
@@ -370,7 +388,7 @@ export class CommonModelComponent {
   }
 
 
-  getPartsData(data:any){
+  getPartsData(data: any) {
     console.log("part Data is ", data);
   }
 
@@ -807,7 +825,7 @@ export class CommonModelComponent {
     dialogConfig.data = {
       action: flag,
       index: index ?? null,
-      type:"supplierInward",
+      type: "supplierInward",
       warehouse: "this.stockInwardForm.get('warehouse')?.getRawValue()",
       data: data ?? null,
       id: id ?? null,
