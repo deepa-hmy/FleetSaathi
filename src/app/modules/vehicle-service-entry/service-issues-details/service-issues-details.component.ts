@@ -145,7 +145,7 @@ export class ServiceIssuesDetailsComponent {
       console.log("existingArray3", res);
     });
 
-    let locationMaster = await firstValueFrom(this.vehicleServiceEntryService.getLocaitonMaster())
+    let locationMaster = await firstValueFrom(this.vehicleServiceEntryService.getAllLocationData())
     this.partMaster = await firstValueFrom(this.vehicleServiceEntryService.getPartMaster())
     this.partMake = await firstValueFrom(this.vehicleServiceEntryService.getPartMake())
     this.partModel = await firstValueFrom(this.vehicleServiceEntryService.getPartModel())
@@ -571,6 +571,24 @@ export class ServiceIssuesDetailsComponent {
         const tempArray = await Promise.all(
           rawData.map(async (item: any) => {
             console.log("result of part", item);
+            if (item.type == 'stockIssue') {
+              return {
+                id: item?.id ?? null,
+                part: item?.part ?? null,
+                make: item?.make ?? null,
+                model: item?.model ?? null,
+                rate: item.unitPrice ?? 0,
+                quantity: item?.issuedQty ?? 1,
+                partSerialNumber: item?.partSerialNumber,
+                partSerialNumberIds: item?.partSerialNumberIds,
+                sid: item?.sid,
+                taxPer: 0,
+                taxAmount: 0,
+                cost: item?.totalValue ?? 0,
+                type: item?.type ?? null,
+                soeRefId: item.soeRefId ?? null
+              }
+            }
             return {
               // partName: item.partName,
               // rate: item.rate ?? 0,
@@ -629,8 +647,13 @@ export class ServiceIssuesDetailsComponent {
     console.log("this.dataSource.value 527", this.dataSource.value);
   }
 
-  editSubDataModel(item: any, flag: string, action: string, warehouseId: string, index: number) {
+  editSubDataModel(item: any, flag: string, action: string, warehouseId: string, index: number,element:any) {
     console.log("editSubDataModel", item);
+    console.log("editSubDataModel element", element);
+    if (item.type == 'stockIssue') {
+      this.openEditPartLabourFormDialog(item, '200ms', '100ms', element, 'part');
+      return;
+    }
     console.log("index", index);
     this.dialogConfig = new MatDialogConfig();
     this.dialogConfig.maxWidth = '80vw';
@@ -1046,7 +1069,7 @@ export class ServiceIssuesDetailsComponent {
       );
       this.vehicleServiceEntryService.changeServiceData(this.dataSource.value);
       element.parts = this.getTotalLabourPartValue(element.partDetails, 'cost');
-      console.log("this.deletedParts",this.dataSource.value);
+      console.log("this.deletedParts", this.dataSource.value);
     }
   }
 

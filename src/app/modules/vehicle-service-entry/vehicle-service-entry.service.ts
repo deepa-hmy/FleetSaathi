@@ -7,6 +7,8 @@ import {
   where,
   orderBy,
   doc,
+  collectionData,
+  collection,
 } from '@angular/fire/firestore';
 import { Functions } from '@angular/fire/functions';
 import { log } from 'console';
@@ -221,7 +223,7 @@ export class VehicleServiceEntryService {
             if (dataWithId?.serviceList?.length > 0) {
               for (let i = 0; i < dataWithId.serviceList.length; i++) {
                 for (let j = 0; j < oldData?.['serviceList'].length; j++) {
-                  await this.addPartStockSerialNumberWithCondition(dataWithId.serviceList[i].partDetails, dataWithId.serviceList[i]?.warehouseId, oldData?.['serviceList'][i], 'update', dataWithId.serviceList[i]?.id, dataWithId?.id,dataWithId?.selectedVehicle);
+                  await this.addPartStockSerialNumberWithCondition(dataWithId.serviceList[i].partDetails, dataWithId.serviceList[i]?.warehouseId, oldData?.['serviceList'][i], 'update', dataWithId.serviceList[i]?.id, dataWithId?.id, dataWithId?.selectedVehicle);
                 }
               }
             }
@@ -320,7 +322,7 @@ export class VehicleServiceEntryService {
 
               if (dataWithId?.serviceList?.length > 0) {
                 for (let i = 0; i < dataWithId.serviceList.length; i++) {
-                  await this.addPartStockSerialNumberWithoutCondition(dataWithId.serviceList[i].partDetails, dataWithId.serviceList[i]?.warehouseId, 'create', dataWithId.serviceList[i]?.id, dataWithId?.id,dataWithId?.selectedVehicle);
+                  await this.addPartStockSerialNumberWithoutCondition(dataWithId.serviceList[i].partDetails, dataWithId.serviceList[i]?.warehouseId, 'create', dataWithId.serviceList[i]?.id, dataWithId?.id, dataWithId?.selectedVehicle);
                 }
               }
               if (dataWithId?.serviceList?.length > 0) {
@@ -370,56 +372,58 @@ export class VehicleServiceEntryService {
       const subCollectionPath = `availableStock/${data.warehouseId}/stockItems`;
       for (let i = 0; i < data.partDetails.length; i++) {
         const part = data.partDetails[i];
-        console.log("checkAvailableStock part", part);
-        if (!part?.make && !part?.model && !part?.part) {
-          continue;
-        }
-        const q = [
-          where('make', '==', part?.make ?? null),
-          where('model', '==', part?.model ?? null),
-          where('part', '==', part?.part ?? null),
-        ];
-        const documents: any = await this.backendService.getDocumentsWithQuery(
-          subCollectionPath,
-          q
-        );
-        console.log('documents', documents);
-        if (documents && documents.length) {
-          const docId = documents[0].id;
-          part.sid = docId;
-        } else {
-          const activityObj = {
-            module: 'maintenance',
-            page: 'maintenanceServiceEntry',
-            action: 'create',
-            title: 'Available Stock Entry',
-          };
-          const docRef: any = await this.backendService.addDocumentNew(
+        if (part?.type !== 'stockIssue') {
+          console.log("checkAvailableStock part", part);
+          if (!part?.make && !part?.model && !part?.part) {
+            continue;
+          }
+          const q = [
+            where('make', '==', part?.make ?? null),
+            where('model', '==', part?.model ?? null),
+            where('part', '==', part?.part ?? null),
+          ];
+          const documents: any = await this.backendService.getDocumentsWithQuery(
             subCollectionPath,
-            {
-              make: part?.make ?? null,
-              model: part?.model ?? null,
-              part: part?.part,
-              totalReceiveQty: 0,
-              totalIssueQty: 0,
-              availableQty: 0,
-            },
-            activityObj
+            q
           );
-          part.sid = docRef.id || docRef._key.path.segments[1];
+          console.log('documents', documents);
+          if (documents && documents.length) {
+            const docId = documents[0].id;
+            part.sid = docId;
+          } else {
+            const activityObj = {
+              module: 'maintenance',
+              page: 'maintenanceServiceEntry',
+              action: 'create',
+              title: 'Available Stock Entry',
+            };
+            const docRef: any = await this.backendService.addDocumentNew(
+              subCollectionPath,
+              {
+                make: part?.make ?? null,
+                model: part?.model ?? null,
+                part: part?.part,
+                totalReceiveQty: 0,
+                totalIssueQty: 0,
+                availableQty: 0,
+              },
+              activityObj
+            );
+            part.sid = docRef.id || docRef._key.path.segments[1];
+          }
+          if (part?.part) {
+            part['partId'] = part.part;
+          }
+          if (part?.make) {
+            part['makeId'] = part.make;
+          }
+          if (part?.model) {
+            part['modelId'] = part.model;
+          }
+          delete part.make;
+          delete part.model;
+          delete part.part;
         }
-        if (part?.part) {
-          part['partId'] = part.part;
-        }
-        if (part?.make) {
-          part['makeId'] = part.make;
-        }
-        if (part?.model) {
-          part['modelId'] = part.model;
-        }
-        delete part.make;
-        delete part.model;
-        delete part.part;
       }
       return data.partDetails;
     } catch (error) {
@@ -429,12 +433,12 @@ export class VehicleServiceEntryService {
   }
 
 
-  async addPartStockSerialNumberWithoutCondition(parts: any, warehouse: any, action: string, serviceListId: string, seId: string,vehicleId:string) {
+  async addPartStockSerialNumberWithoutCondition(parts: any, warehouse: any, action: string, serviceListId: string, seId: string, vehicleId: string) {
     let success = true;
     for (let i = 0; i < parts.length; i++) {
       const part = parts[i];
-      if (part.partSerialNumber && part.partSerialNumber.length > 0) {
-        console.log("part.partSerialNumber",part.partSerialNumber);
+      if (part.partSerialNumber && part.partSerialNumber.length > 0 && part.type !== 'stockIssue') {
+        console.log("part.partSerialNumber", part.partSerialNumber);
         for (const serialNumber of part.partSerialNumber) {
           const obj: any = {
             sid: part.sid,
@@ -478,7 +482,7 @@ export class VehicleServiceEntryService {
 
 
 
-  async addPartStockSerialNumberWithCondition(parts: any, warehouse: any, oldData: any, action: string, serviceListId: string, seId: string,vehicleId:string) {
+  async addPartStockSerialNumberWithCondition(parts: any, warehouse: any, oldData: any, action: string, serviceListId: string, seId: string, vehicleId: string) {
     let success = true;
     let newDataParts = parts;
     let oldDataParts = oldData.partDetails;
@@ -494,7 +498,7 @@ export class VehicleServiceEntryService {
 
     for (let i = 0; i < toDelete.length; i++) {
       const part = toDelete[i];
-      if (part.partSerialNumber && part.partSerialNumber.length > 0) {
+      if (part.partSerialNumber && part.partSerialNumber.length > 0 && part.type !== 'stockIssue') {
         for (const serialNumber of part.partSerialNumber) {
           const query = [];
           if (part?.partId) {
@@ -515,9 +519,9 @@ export class VehicleServiceEntryService {
       }
     }
 
-        for (let i = 0; i < toCreate.length; i++) {
+    for (let i = 0; i < toCreate.length; i++) {
       const part = toCreate[i];
-      if (part.partSerialNumber && part.partSerialNumber.length > 0) {
+      if (part.partSerialNumber && part.partSerialNumber.length > 0 && part.type !== 'stockIssue') {
         for (const serialNumber of part.partSerialNumber) {
           const obj: any = {
             sid: part.sid ?? null,
@@ -622,68 +626,70 @@ export class VehicleServiceEntryService {
       console.log("addPartLedger", data, action, type);
       for (let i = 0; i < data.partDetails.length; i++) {
         const part = data.partDetails[i];
-        const obj = {
-          type: type === 'recieve' ? 'MaintenanceServiceEntry For Inward' : 'MaintenanceServiceEntry For Outward',
-          serviceListRefId: data.id || null,
-          documentId: seId || null,
-          sid: part.sid,
-          receivedQty: type === 'recieve' ? part?.quantity ?? 0 : 0,
-          issuedQty: type === 'issued' ? part?.quantity ?? 0 : 0,
-          warehouse: data.warehouseId,
-        };
-        const activityObj = {
-          module: 'inventory',
-          page: 'partLedger',
-          action: action,
-          title: 'Part Ledger',
-          serviceListRefId: data.id || null,
-          documentId: seId ?? null,
-        };
-        if (action === 'update') {
-          let query = [where('documentId', '==', seId)];
-          type === 'recieve' ? query.push(where('type', '==', 'MaintenanceServiceEntry For Inward')) : query.push(where('type', '==', 'MaintenanceServiceEntry For Outward'));
-          const partLedgerDoc = await this.backendService.getDocumentWithQuery(
-            'partLedger',
-            query
-          );
-          console.log('partLedgerDoc', partLedgerDoc, data.id, part.sid);
-          if (partLedgerDoc) {
-            await this.backendService.updateDocumentNew(
+        if (part.type !== 'stockIssue') {
+          const obj = {
+            type: type === 'recieve' ? 'MaintenanceServiceEntry For Inward' : 'MaintenanceServiceEntry For Outward',
+            serviceListRefId: data.id || null,
+            documentId: seId || null,
+            sid: part.sid,
+            receivedQty: type === 'recieve' ? part?.quantity ?? 0 : 0,
+            issuedQty: type === 'issued' ? part?.quantity ?? 0 : 0,
+            warehouse: data.warehouseId,
+          };
+          const activityObj = {
+            module: 'inventory',
+            page: 'partLedger',
+            action: action,
+            title: 'Part Ledger',
+            serviceListRefId: data.id || null,
+            documentId: seId ?? null,
+          };
+          if (action === 'update') {
+            let query = [where('documentId', '==', seId)];
+            type === 'recieve' ? query.push(where('type', '==', 'MaintenanceServiceEntry For Inward')) : query.push(where('type', '==', 'MaintenanceServiceEntry For Outward'));
+            const partLedgerDoc = await this.backendService.getDocumentWithQuery(
               'partLedger',
-              partLedgerDoc.id,
-              obj,
-              activityObj
+              query
             );
-          } else {
+            console.log('partLedgerDoc', partLedgerDoc, data.id, part.sid);
+            if (partLedgerDoc) {
+              await this.backendService.updateDocumentNew(
+                'partLedger',
+                partLedgerDoc.id,
+                obj,
+                activityObj
+              );
+            } else {
+              await this.backendService.addDocumentNew(
+                'partLedger',
+                obj,
+                activityObj
+              );
+            }
+          } else if (action === 'delete') {
+            let query = [where('documentId', '==', seId), where('sid', '==', part.sid)];
+            type === 'recieve' ? query.push(where('type', '==', 'MaintenanceServiceEntry For Inward')) : query.push(where('type', '==', 'MaintenanceServiceEntry For Outward'));
+            const partLedgerDoc = await this.backendService.getDocumentWithQuery(
+              'partLedger',
+              query
+            );
+            console.log('partLedgerDoc', partLedgerDoc);
+            console.log('data.id', data.id, 'part.sid', part.sid);
+            if (partLedgerDoc) {
+              await this.backendService.deleteDocumentNew(
+                'partLedger',
+                partLedgerDoc.id,
+                activityObj
+              );
+            }
+          } else if (action === 'create') {
+            console.log(`obj ${action} ${type}`, obj);
             await this.backendService.addDocumentNew(
               'partLedger',
               obj,
               activityObj
             );
           }
-        } else if (action === 'delete') {
-          let query = [where('documentId', '==', seId), where('sid', '==', part.sid)];
-          type === 'recieve' ? query.push(where('type', '==', 'MaintenanceServiceEntry For Inward')) : query.push(where('type', '==', 'MaintenanceServiceEntry For Outward'));
-          const partLedgerDoc = await this.backendService.getDocumentWithQuery(
-            'partLedger',
-            query
-          );
-          console.log('partLedgerDoc', partLedgerDoc);
-          console.log('data.id', data.id, 'part.sid', part.sid);
-          if (partLedgerDoc) {
-            await this.backendService.deleteDocumentNew(
-              'partLedger',
-              partLedgerDoc.id,
-              activityObj
-            );
-          }
-        } else if (action === 'create') {
-          console.log(`obj ${action} ${type}`, obj);
-          await this.backendService.addDocumentNew(
-            'partLedger',
-            obj,
-            activityObj
-          );
         }
       }
       if (
@@ -693,27 +699,29 @@ export class VehicleServiceEntryService {
       ) {
         for (let i = 0; i < data.deletedParts.length; i++) {
           const part = data.deletedParts[i];
-          const activityObj = {
-            module: 'inventory',
-            page: 'partLedger',
-            action: action,
-            title: 'Part Ledger',
-            documentId: data.id ?? null,
-          };
-          let query = [where('documentId', '==', seId), where('sid', '==', part.sid)]
-          type === 'recieve' ? query.push(where('type', '==', 'MaintenanceServiceEntry For Inward')) : query.push(where('type', '==', 'MaintenanceServiceEntry For Outward'));
-          const partLedgerDoc = await this.backendService.getDocumentWithQuery(
-            'partLedger',
-            query
-          );
-          console.log('partLedgerDoc', partLedgerDoc);
-          console.log('data.id', data.id, 'part.sid', part.sid);
-          if (partLedgerDoc) {
-            await this.backendService.deleteDocumentNew(
+          if (part.type !== 'stockIssue') {
+            const activityObj = {
+              module: 'inventory',
+              page: 'partLedger',
+              action: action,
+              title: 'Part Ledger',
+              documentId: data.id ?? null,
+            };
+            let query = [where('documentId', '==', seId), where('sid', '==', part.sid)]
+            type === 'recieve' ? query.push(where('type', '==', 'MaintenanceServiceEntry For Inward')) : query.push(where('type', '==', 'MaintenanceServiceEntry For Outward'));
+            const partLedgerDoc = await this.backendService.getDocumentWithQuery(
               'partLedger',
-              partLedgerDoc.id,
-              activityObj
+              query
             );
+            console.log('partLedgerDoc', partLedgerDoc);
+            console.log('data.id', data.id, 'part.sid', part.sid);
+            if (partLedgerDoc) {
+              await this.backendService.deleteDocumentNew(
+                'partLedger',
+                partLedgerDoc.id,
+                activityObj
+              );
+            }
           }
         }
       }
@@ -965,6 +973,20 @@ export class VehicleServiceEntryService {
 
   getPartModel() {
     return this.backendService.getCollection('partModel');
+  }
+
+
+  getAvailableStockData(warehouseId: string) {
+    const AID = localStorage.getItem('AID');
+    let collectionPath = 'accounts/' + AID + '/' + 'availableStock';
+
+    const stockItemsRef = collection(this.db, `${collectionPath}/${warehouseId}/stockItems`);
+    return collectionData(stockItemsRef, { idField: 'id' });
+  }
+
+  getAllLocationData() {
+    let queries = [where('status', '==', 'Active'), where('isSampleMode', 'in', ['both', this.backendService.isSampleMode.value.isSampleMode]), where('locationType', 'array-contains', 'Warehouse')];
+    return this.backendService.getCollection('locationMaster', queries);
   }
 
 }

@@ -772,7 +772,7 @@
                               <!-- (click)="openEditPartLabourFormDialog(item,'200ms', '100ms',element,'part')" -->
                               <span [class.disabled]="action === 'view'" [attr.aria-readonly]="
                                   action === 'view' ? true : null" class="file-icon cursor-pointer"
-                                (click)="editSubDataModel(item, 'partMaterialMaster','edit',element?.warehouseId,element.partDetails.indexOf(item))"
+                                (click)="editSubDataModel(item, 'partMaterialMaster','edit',element?.warehouseId,element.partDetails.indexOf(item),element)"
                                 *ngIf="!item.isEdited && item?.['type'] !== 'Issued'">
                                 <i class="ri-edit-fill blue-icon"></i>
                               </span>

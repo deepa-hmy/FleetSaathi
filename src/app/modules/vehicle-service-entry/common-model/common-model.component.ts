@@ -87,6 +87,7 @@ export class CommonModelComponent {
     'part',
     'make',
     'model',
+    'warehouse',
     'issuedQty',
   ];
 
@@ -109,6 +110,7 @@ export class CommonModelComponent {
   searchValue: any;
   categoryData: any[] = [];
   empList: any = [];
+  availableStockData: any = [];
   selectPartMaster = 'Purchased';
   itemDataList: any
   dialogConfig = new MatDialogConfig();
@@ -364,8 +366,59 @@ export class CommonModelComponent {
 
     // })
 
-    this.issueditemData = await firstValueFrom(this.partMasterService.getStockIssueByVehicle(this.data?.vehicleId));
-    console.log("issueditemData", this.issueditemData)
+    let partMaster = await firstValueFrom(this.vehicleServiceEntryService.getPartMaster())
+    let partMake = await firstValueFrom(this.vehicleServiceEntryService.getPartMake())
+    let partModel = await firstValueFrom(this.vehicleServiceEntryService.getPartModel())
+    let locationData = await firstValueFrom(this.vehicleServiceEntryService.getAllLocationData());
+
+    let locationIds = locationData.map((data: any) => data.id);
+    console.log("locationIds", locationIds);
+
+    for (const warehouseId of locationIds) {
+      const availableStockData = await firstValueFrom(this.vehicleServiceEntryService.getAvailableStockData(warehouseId));
+      // console.log("availableStockData", availableStockData);
+
+      if (availableStockData.length > 0) {
+        this.availableStockData.push(...availableStockData);
+      }
+    }
+    // console.log("this.availableStockData", this.availableStockData)
+    let issueditemData = await firstValueFrom(this.partMasterService.getStockIssueByVehicle(this.data?.vehicleId));
+    console.log("issueditemData", issueditemData)
+    let uniqueId = 0;
+    const updateissueditemData = issueditemData.flatMap((item: any) => {
+      return item?.parts
+        ?.filter((part: any) => part?.issuedQty > 0)
+        ?.map((part: any) => {
+          const matchSidData = this.availableStockData?.find((x: any) => x.id === part?.sid);
+          if (!matchSidData) return [];
+
+          const partName = partMaster?.find((x: any) => x.id === matchSidData?.part)?.['partName'] ?? null;
+          const makeName = partMake?.find((x: any) => x.id === matchSidData?.make)?.['value'] ?? null;
+          const modelName = partModel?.find((x: any) => x.id === matchSidData?.model)?.['value'] ?? null;
+          const warehouseName = locationData?.find((x: any) => x.id === item?.warehouse)?.['locationName'] ?? null;
+
+          return {
+            id: uniqueId++,
+            soeRefId: item?.id ?? null,
+            warehouse: item?.warehouse ?? null,
+            type: item?.outwardType ?? null,
+            warehouseName,
+            partName,
+            makeName,
+            modelName,
+            part: matchSidData?.part ?? null,
+            make: matchSidData?.make ?? null,
+            model: matchSidData?.model ?? null,
+            sid: part?.sid ?? null,
+            issuedQty: part?.issuedQty ?? null,
+            partSerialNumber: part?.partSerialNumber ?? null,
+            partSerialNumberIds: part?.partSerialNumberIds ?? null,
+          };
+        }) ?? [];
+    });
+    console.log("updateissueditemData", updateissueditemData)
+    this.issueditemData = updateissueditemData;
   }
 
   onSelectionChange(event: any): void {
@@ -407,14 +460,20 @@ export class CommonModelComponent {
 
   addToList(row: any, event: any, flag: any = null) {
     console.log("row", row);
+    console.log("event", event);
+    console.log("flag", flag);
 
     this.selection.toggle(row);
     if (event.checked === true) {
       console.log("selectedElements", this.selectedElements);
 
+      // this.selectedElements = this.selectedElements.filter(
+      //   (item: any) => item.itemName !== row.itemName || item.id !== row.id
+      // );
       this.selectedElements = this.selectedElements.filter(
-        (item: any) => item.itemName !== row.itemName || item.id !== row.id
+        (item: any) => item?.id !== row?.id
       );
+
       if (this.data.module === "maintenanceSchedule") {
         const updatedRow = { ...row, flag: flag };
         this.selectedElements2.push(updatedRow);
@@ -430,14 +489,15 @@ export class CommonModelComponent {
 
         return;
       }
-      else if (flag) {
+      if (flag) {
         const updatedRow = { ...row, flag: flag };
         this.selectedElements.push(updatedRow);
       }
       else {
-        this.selectedElements.push(row);
+        // If flag is null or falsy, just push the raw row
+        const updatedRow = { ...row, flag: null };
+        this.selectedElements.push(updatedRow);
       }
-
       // Add a new field 'flag' with the value 'serviceItemMaster' to the row object
 
     } else if (event.checked === false) {

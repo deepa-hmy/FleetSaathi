@@ -180,12 +180,12 @@ export class PartMasterService {
    * @returns Observable of part/material
    * */
   getStockIssueByVehicle(vehicleId:string) {
-    let queries = [where('isSampleMode', 'in', [this.backendService.isSampleMode.value.isSampleMode,'both']),where('vehicle', '==', vehicleId)];
+    let queries = [where('isSampleMode', 'in', [this.backendService.isSampleMode.value.isSampleMode,'both']),where('vehicle', '==', vehicleId),where('outwardType','==','stockIssue')];
     return this.backendService.getCollection('stockOutwardEntry',queries);
   }
 
   // update partMaterialMaster
-  /**
+  /**`
    * Updates an existing part/material master
    * @param id - The id of part/material to be updated
    * @param formData - The data to be updated
