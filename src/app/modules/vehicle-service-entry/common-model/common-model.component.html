@@ -334,7 +334,7 @@
           </button>
         </div> -->
 
-        <ng-container *ngIf="selectPartMaster != 'Purchased'">
+        <ng-container *ngIf="selectPartMaster == 'Issued'">
           <div class="best-selling-products-table">
             <table mat-table [dataSource]="issueditemData" multiTemplateDataRows class="mat-elevation-z8">
               <ng-container matColumnDef="checkbox">

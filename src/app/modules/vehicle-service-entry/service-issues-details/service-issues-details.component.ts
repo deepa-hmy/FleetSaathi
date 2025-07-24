@@ -524,6 +524,7 @@ export class ServiceIssuesDetailsComponent {
     };
     if (flag === 'partMaterialMaster') {
       this.dialogConfig.data['warehouseId'] = this.warehouseId ?? null;
+      this.dialogConfig.data['action'] = 'create';
     }
   }
 
@@ -578,7 +579,9 @@ export class ServiceIssuesDetailsComponent {
                 make: item?.make ?? null,
                 model: item?.model ?? null,
                 rate: item.unitPrice ?? 0,
-                quantity: item?.issuedQty ?? 1,
+                quantity: item?.issuedQty ?? 0,
+                issuedQty: item?.issuedQty ?? 0,
+                usedIussedQty: item?.usedIussedQty ?? 0,
                 partSerialNumber: item?.partSerialNumber,
                 partSerialNumberIds: item?.partSerialNumberIds,
                 sid: item?.sid,
@@ -647,7 +650,7 @@ export class ServiceIssuesDetailsComponent {
     console.log("this.dataSource.value 527", this.dataSource.value);
   }
 
-  editSubDataModel(item: any, flag: string, action: string, warehouseId: string, index: number,element:any) {
+  editSubDataModel(item: any, flag: string, action: string, warehouseId: string, index: number, element: any) {
     console.log("editSubDataModel", item);
     console.log("editSubDataModel element", element);
     if (item.type == 'stockIssue') {
@@ -1137,6 +1140,13 @@ export class ServiceIssuesDetailsComponent {
     item.taxPer = Number(result.tax) || 0;
     item.taxAmount = item.rate * (item.taxPer / 100);
     item.cost = (item.rate + item.taxAmount) * item.quantity;
+
+    if (item?.partSerialNumber && item?.partSerialNumberIds?.length > 0) {
+      const qty = Number(result.qty) || 0;
+
+      item['issuedSerialNumbers'] = item.partSerialNumber.slice(0, qty);
+      item['issuedPartSerialNumberIds'] = item.partSerialNumberIds.slice(0, qty);
+    }
 
     // Update total part value
     element.parts = this.getTotalLabourPartValue(element.partDetails, 'cost');

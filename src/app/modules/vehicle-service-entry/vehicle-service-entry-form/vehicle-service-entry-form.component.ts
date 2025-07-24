@@ -558,6 +558,7 @@ export class VehicleServiceEntryFormComponent {
 
   create() {
     console.log("this.itemMasterForm.value", this.itemMasterForm.value);
+    return;
     this.vehicleServiceEntryService
       .createVehicleServiceEntry(<VehicleServiceEntry>this.itemMasterForm.value)
       .then(success => {

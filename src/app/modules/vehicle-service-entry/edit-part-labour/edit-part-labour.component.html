@@ -43,7 +43,7 @@
                     <div class="input-control">
                         <i><span class="material-symbols-outlined">123</span></i>
                         <input placeholder="Enter Quantity" (input)="calculateTaxAmt()" type="number"
-                            formControlName="qty">
+                            formControlName="qty" [max]="data.element.type === 'stockIssue' ? data.element?.issuedQty : null">
                     </div>
                 </div>
             </div>
@@ -72,7 +72,7 @@
                     <label class="Document Title" for="">Amount</label>
                     <div class="input-control">
                         <i><span class="material-symbols-outlined">currency_rupee</span></i>
-                        <input placeholder="Enter Quantity" class="input-disabled" readonly type="number"
+                        <input placeholder="Enter Amount" class="input-disabled" readonly type="number"
                             formControlName="amount">
                     </div>
                 </div>
