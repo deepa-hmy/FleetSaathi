@@ -310,12 +310,12 @@
       <!-- <ng-container *ngIf="data && data.module === 'partMaterialMaster'"> -->
       <ng-container *ngIf="data.module === 'partMaterialMaster'">
 
-        <ng-container *ngIf="selectPartMaster !== 'Purchased'">
-        <div style="text-align: end; margin-bottom: 10px;" class="d-flex justify-content-end">
-          <button mat-flat-button class="tagus" (click)="saveData()">
-            Add Issued Part
-          </button>
-        </div>
+        <ng-container *ngIf="selectPartMaster == 'Issued'">
+          <div style="text-align: end; margin-bottom: 10px;" class="d-flex justify-content-end">
+            <button mat-flat-button class="tagus" (click)="saveData()">
+              Add Issued Part
+            </button>
+          </div>
         </ng-container>
 
         <ng-container *ngIf="selectPartMaster == 'Purchased'">
@@ -335,6 +335,107 @@
         </div> -->
 
         <ng-container *ngIf="selectPartMaster == 'Issued'">
+          <div class="best-selling-products-table">
+            <table mat-table [dataSource]="issueditemData" multiTemplateDataRows class="mat-elevation-z8">
+              <ng-container matColumnDef="checkbox">
+                <th mat-header-cell *matHeaderCellDef></th>
+                <td mat-cell *matCellDef="let element">
+                  <mat-checkbox (click)="$event.stopPropagation()" (change)="addToList(element, $event)"
+                    [checked]="selection.isSelected(element)">
+                  </mat-checkbox>
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="part">
+                <th mat-header-cell *matHeaderCellDef>Part</th>
+                <!-- <td mat-cell *matCellDef="let element">
+                  <a class="d-flex align-items-center main-color product-info">
+                    <img src="{{
+                    element['partImg']
+                      ? element['partImg']
+                      : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'
+                  }}" alt="vehicle" />
+                    <div class="heading">
+                      {{ element['partName'] }}
+                    </div>
+                  </a>
+                </td> -->
+                <td mat-cell *matCellDef="let element">
+                  {{ element?.['partName'] }}
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="make">
+                <th mat-header-cell *matHeaderCellDef>Make</th>
+                <td mat-cell *matCellDef="let element">
+                  {{ element?.['makeName'] }}
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="model">
+                <th mat-header-cell *matHeaderCellDef>Model</th>
+                <td mat-cell *matCellDef="let element">
+                  {{ element?.['modelName'] }}
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="warehouse">
+                <th mat-header-cell *matHeaderCellDef>Warehouse</th>
+                <td mat-cell *matCellDef="let element">
+                  {{ element?.['warehouseName'] }}
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="issuedQty">
+                <th mat-header-cell *matHeaderCellDef>issuedQty</th>
+                <td mat-cell *matCellDef="let element">
+                  {{ element?.['issuedQty'] ?? 0 }}
+                </td>
+              </ng-container>
+              <!-- <ng-container matColumnDef="manufacturerName">
+                <th mat-header-cell *matHeaderCellDef>Manufacturer</th>
+                <td mat-cell *matCellDef="let element">
+                  {{ element['manufacturerName'] }}
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="partNo">
+                <th mat-header-cell *matHeaderCellDef>Part No.</th>
+                <td mat-cell *matCellDef="let element">
+                  {{ element['partNo'] }}
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="modelNo">
+                <th mat-header-cell *matHeaderCellDef>Model No.</th>
+                <td mat-cell *matCellDef="let element">
+                  {{ element['modelNo'] }}
+                </td>
+              </ng-container> -->
+
+              <!-- <ng-container matColumnDef="action">
+                <th mat-header-cell *matHeaderCellDef>Action</th>
+                <td mat-cell *matCellDef="let element">
+                  {{ element['action'] }}
+                </td>
+              </ng-container> -->
+              <tr mat-header-row *matHeaderRowDef="columnsToPartDisplay"></tr>
+              <tr mat-row *matRowDef="let row; columns: columnsToPartDisplay"></tr>
+            </table>
+          </div>
+        </ng-container>
+
+        <ng-container *ngIf="selectPartMaster == 'From Inventory'">
+          <div class="col-4" style="text-align: end; margin-bottom: 10px;" class="d-flex justify-content-end">
+            <div class="form-field-wrap">
+              <!-- <label class="employe-label" for="">Location </label> -->
+              <div class="input-control">
+                <i><span class="material-symbols-outlined">category</span></i>
+                <input type="text" placeholder="Select Warehouse" [matAutocomplete]="auto4" class="example-input">
+                <mat-autocomplete #auto4="matAutocomplete" (optionSelected)="getLocationWiseData($event.option.value)">
+                  <ng-container *ngFor="let item of locationData">
+                    <mat-option [value]="item['id']">{{item['locationName']}}</mat-option>
+                  </ng-container>
+                </mat-autocomplete>
+              </div>
+            </div>
+          </div>
+        </ng-container>
+
+        <ng-container *ngIf="selectPartMaster == 'From Inventory'">
           <div class="best-selling-products-table">
             <table mat-table [dataSource]="issueditemData" multiTemplateDataRows class="mat-elevation-z8">
               <ng-container matColumnDef="checkbox">

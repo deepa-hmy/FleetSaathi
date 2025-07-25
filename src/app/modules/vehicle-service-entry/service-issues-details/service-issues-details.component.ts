@@ -1144,8 +1144,8 @@ export class ServiceIssuesDetailsComponent {
     if (item?.partSerialNumber && item?.partSerialNumberIds?.length > 0) {
       const qty = Number(result.qty) || 0;
 
-      item['issuedSerialNumbers'] = item.partSerialNumber.slice(0, qty);
-      item['issuedPartSerialNumberIds'] = item.partSerialNumberIds.slice(0, qty);
+      item['partSerialNumber'] = item.partSerialNumber.slice(0, qty);
+      item['partSerialNumberIds'] = item.partSerialNumberIds.slice(0, qty);
     }
 
     // Update total part value

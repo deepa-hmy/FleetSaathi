@@ -9,6 +9,7 @@ import {
   doc,
   collectionData,
   collection,
+  updateDoc,
 } from '@angular/fire/firestore';
 import { Functions } from '@angular/fire/functions';
 import { log } from 'console';
@@ -107,7 +108,7 @@ export class VehicleServiceEntryService {
 
   async updateMaintenanceServiceEntry(
     id: string,
-    formData: VehicleServiceEntry,
+    formData: any,
     newactivityObjData: any,
     currentactivityObjData: any
   ) {
@@ -164,7 +165,7 @@ export class VehicleServiceEntryService {
 
     // Step 3: Find missing and new
     const missingDataFromOld = oldParts.filter((p: any) => !updatedIds.includes(p.id));
-    const newAddedDataInFormData = updatedParts.filter(p => !oldIds.includes(p.id));
+    const newAddedDataInFormData = updatedParts.filter((p: { id: any; }) => !oldIds.includes(p.id));
 
     console.log("missingDataFromOld", missingDataFromOld);
     console.log("newAddedDataInFormData", newAddedDataInFormData);
@@ -187,6 +188,20 @@ export class VehicleServiceEntryService {
       }
     })
 
+    let updatedformData = JSON.parse(JSON.stringify(formData));
+
+    // Check and remove 'deletedParts' from each serviceList item
+    if (Array.isArray(formData?.serviceList) && formData.serviceList.length > 0) {
+      for (let i = 0; i < formData.serviceList.length; i++) {
+        if (formData.serviceList[i]?.deletedParts) {
+          delete formData.serviceList[i].deletedParts;
+        }
+      }
+    }
+
+    console.log("updatedformData", updatedformData);
+    console.log("formData", formData);
+    
     return this.backendService
       .updateDocumentNew('maintenanceServiceEntry', id, formData, activityObj, activityCompareData)
       .then((documentReference: any) => {
@@ -220,21 +235,21 @@ export class VehicleServiceEntryService {
             // this.addPartStockSerialNumberWithCondition(dataWithId?.parts,dataWithId?.warehouse,currentactivityObjData,'update');
             // this.addPartLedger(dataWithId, 'update');
             // this.updateVehicleIssueEntry(dataWithId);
-            if (dataWithId?.serviceList?.length > 0) {
-              for (let i = 0; i < dataWithId.serviceList.length; i++) {
+            if (updatedformData?.serviceList?.length > 0) {
+              for (let i = 0; i < updatedformData.serviceList.length; i++) {
                 for (let j = 0; j < oldData?.['serviceList'].length; j++) {
-                  await this.addPartStockSerialNumberWithCondition(dataWithId.serviceList[i].partDetails, dataWithId.serviceList[i]?.warehouseId, oldData?.['serviceList'][i], 'update', dataWithId.serviceList[i]?.id, dataWithId?.id, dataWithId?.selectedVehicle);
+                  await this.addPartStockSerialNumberWithCondition(updatedformData.serviceList[i].partDetails, updatedformData.serviceList[i]?.warehouseId, oldData?.['serviceList'][i], 'update', updatedformData.serviceList[i]?.id, dataWithId?.id, dataWithId?.selectedVehicle);
                 }
               }
             }
-            if (dataWithId?.serviceList?.length > 0) {
-              for (let i = 0; i < dataWithId.serviceList.length; i++) {
-                await this.addPartLedger(dataWithId.serviceList[i], 'update', dataWithId?.id, 'issued');
+            if (updatedformData?.serviceList?.length > 0) {
+              for (let i = 0; i < updatedformData.serviceList.length; i++) {
+                await this.addPartLedger(updatedformData.serviceList[i], 'update', dataWithId?.id, 'issued');
               }
             }
-            if (dataWithId?.serviceList?.length > 0) {
-              for (let i = 0; i < dataWithId.serviceList.length; i++) {
-                await this.addPartLedger(dataWithId.serviceList[i], 'update', dataWithId?.id, 'recieve');
+            if (updatedformData?.serviceList?.length > 0) {
+              for (let i = 0; i < updatedformData.serviceList.length; i++) {
+                await this.addPartLedger(updatedformData.serviceList[i], 'update', dataWithId?.id, 'recieve');
               }
             }
           }
@@ -476,6 +491,58 @@ export class VehicleServiceEntryService {
           );
         }
       }
+      if (part.partSerialNumberIds && part.partSerialNumberIds?.length > 0 && part.type === 'stockIssue') {
+        for (const id of part.partSerialNumberIds) {
+          const obj: any = {
+            serviceListIdRefId: serviceListId || null,
+            meRefId: seId || null,
+            status: 'InVehicle',
+          };
+          await this.backendService.updateSpecificKeyDocument('partStockSerialNumber', id, obj);
+        }
+        // and updte outward entry quantity 
+
+      }
+      if (part.type === 'stockIssue') {
+        const updateData: any = {
+          issuedQty: (part.issuedQty - part.quantity),
+          usedIussedQty: part.quantity,
+          serviceListIdRefId: serviceListId || null,
+          meRefId: seId || null,
+          partSerialNumber: part.partSerialNumber || null,
+          partSerialNumberIds: part.partSerialNumberIds || null,
+        }
+
+        const AID = localStorage.getItem('AID');
+        const collectionPath = `accounts/${AID}/stockOutwardEntry`;
+        // const docSnapshot = await getDoc(doc(this.db, collectionPath, part.soeRefId));
+
+        const docRef = doc(this.db, collectionPath, part.soeRefId);
+        const docSnapshot = await getDoc(docRef);
+
+        if (docSnapshot.exists()) {
+          const dataWithId: any = {
+            id: docSnapshot.id,
+            ...docSnapshot.data(),
+          };
+          const parts = dataWithId.parts || [];
+
+          const updatedParts = parts.map((item: any) => {
+            // find the correct item object (by sid or id or any unique identifier)
+            if (item.sid === part.sid) {
+              return {
+                ...item,
+                ...updateData,
+              };
+            }
+            return item;
+          });
+
+          await updateDoc(docRef, { parts: updatedParts });
+        }
+        // and updte outward entry quantity 
+
+      }
     }
     return success;
   }
@@ -517,6 +584,58 @@ export class VehicleServiceEntryService {
           await this.backendService.deleteDocument('partStockSerialNumber', '', query);
         }
       }
+      if (part.partSerialNumberIds && part.partSerialNumberIds?.length > 0 && part.type === 'stockIssue') {
+        for (const id of part.partSerialNumberIds) {
+          const obj: any = {
+            serviceListIdRefId: null,
+            meRefId: null,
+            status: 'InStock',
+          };
+          await this.backendService.updateSpecificKeyDocument('partStockSerialNumber', id, obj);
+        }
+        // and updte outward entry quantity 
+
+      }
+      if (part.type === 'stockIssue') {
+        const updateData: any = {
+          issuedQty: part.issuedQty,
+          usedIussedQty: 0,
+          serviceListIdRefId: null,
+          meRefId: null,
+          partSerialNumber: part.partSerialNumber || null,
+          partSerialNumberIds: part.partSerialNumberIds || null,
+        }
+
+        const AID = localStorage.getItem('AID');
+        const collectionPath = `accounts/${AID}/stockOutwardEntry`;
+        // const docSnapshot = await getDoc(doc(this.db, collectionPath, part.soeRefId));
+
+        const docRef = doc(this.db, collectionPath, part.soeRefId);
+        const docSnapshot = await getDoc(docRef);
+
+        if (docSnapshot.exists()) {
+          const dataWithId: any = {
+            id: docSnapshot.id,
+            ...docSnapshot.data(),
+          };
+          const parts = dataWithId.parts || [];
+
+          const updatedParts = parts.map((item: any) => {
+            // find the correct item object (by sid or id or any unique identifier)
+            if (item.sid === part.sid) {
+              return {
+                ...item,
+                ...updateData,
+              };
+            }
+            return item;
+          });
+
+          await updateDoc(docRef, { parts: updatedParts });
+        }
+        // and updte outward entry quantity 
+
+      }
     }
 
     for (let i = 0; i < toCreate.length; i++) {
@@ -554,6 +673,59 @@ export class VehicleServiceEntryService {
           await this.backendService.addDocumentNew('partStockSerialNumber', obj, activityObj);
         }
       }
+      if (part.partSerialNumberIds && part.partSerialNumberIds?.length > 0 && part.type === 'stockIssue') {
+        for (const id of part.partSerialNumberIds) {
+          const obj: any = {
+            serviceListIdRefId: serviceListId || null,
+            meRefId: seId || null,
+            status: 'InVehicle',
+          };
+          await this.backendService.updateSpecificKeyDocument('partStockSerialNumber', id, obj);
+        }
+        // and updte outward entry quantity 
+
+      }
+      if (part.type === 'stockIssue') {
+        const updateData: any = {
+          issuedQty: (part.issuedQty - part.quantity),
+          usedIussedQty: part.quantity,
+          serviceListIdRefId: serviceListId || null,
+          meRefId: seId || null,
+          partSerialNumber: part.partSerialNumber || null,
+          partSerialNumberIds: part.partSerialNumberIds || null,
+        }
+
+        const AID = localStorage.getItem('AID');
+        const collectionPath = `accounts/${AID}/stockOutwardEntry`;
+        // const docSnapshot = await getDoc(doc(this.db, collectionPath, part.soeRefId));
+
+        const docRef = doc(this.db, collectionPath, part.soeRefId);
+        const docSnapshot = await getDoc(docRef);
+
+        if (docSnapshot.exists()) {
+          const dataWithId: any = {
+            id: docSnapshot.id,
+            ...docSnapshot.data(),
+          };
+          const parts = dataWithId.parts || [];
+
+          const updatedParts = parts.map((item: any) => {
+            // find the correct item object (by sid or id or any unique identifier)
+            if (item.sid === part.sid) {
+              return {
+                ...item,
+                ...updateData,
+              };
+            }
+            return item;
+          });
+
+          await updateDoc(docRef, { parts: updatedParts });
+        }
+        // and updte outward entry quantity 
+
+      }
+
     }
 
     return success;
@@ -930,7 +1102,7 @@ export class VehicleServiceEntryService {
     try {
       for (let i = 0; i < parts?.length; i++) {
         const part = parts[i];
-        if (part?.partSerialNumber && part?.partSerialNumber?.length > 0) {
+        if (part?.partSerialNumber && part?.partSerialNumber?.length > 0 && part.type !== 'stockIssue') {
           for (const serialNumber of part.partSerialNumber) {
             const query = [];
             if (part?.partId) {
@@ -948,6 +1120,57 @@ export class VehicleServiceEntryService {
             console.log("query for delete", query);
             await this.backendService.deleteDocument('partStockSerialNumber', '', query);
           }
+        }
+        if (part.partSerialNumberIds && part.partSerialNumberIds?.length > 0 && part.type === 'stockIssue') {
+          for (const id of part.partSerialNumberIds) {
+            const obj: any = {
+              serviceListIdRefId: null,
+              meRefId: null,
+              status: 'InStock',
+            };
+            await this.backendService.updateSpecificKeyDocument('partStockSerialNumber', id, obj);
+          }
+          // and updte outward entry quantity 
+        }
+        if (part.type === 'stockIssue') {
+          const updateData: any = {
+            issuedQty: part.issuedQty,
+            usedIussedQty: 0,
+            serviceListIdRefId: null,
+            meRefId: null,
+            partSerialNumber: part.partSerialNumber || null,
+            partSerialNumberIds: part.partSerialNumberIds || null,
+          }
+
+          const AID = localStorage.getItem('AID');
+          const collectionPath = `accounts/${AID}/stockOutwardEntry`;
+          // const docSnapshot = await getDoc(doc(this.db, collectionPath, part.soeRefId));
+
+          const docRef = doc(this.db, collectionPath, part.soeRefId);
+          const docSnapshot = await getDoc(docRef);
+
+          if (docSnapshot.exists()) {
+            const dataWithId: any = {
+              id: docSnapshot.id,
+              ...docSnapshot.data(),
+            };
+            const parts = dataWithId.parts || [];
+
+            const updatedParts = parts.map((item: any) => {
+              // find the correct item object (by sid or id or any unique identifier)
+              if (item.sid === part.sid) {
+                return {
+                  ...item,
+                  ...updateData,
+                };
+              }
+              return item;
+            });
+
+            await updateDoc(docRef, { parts: updatedParts });
+          }
+          // and updte outward entry quantity 
+
         }
         // return true;
       }

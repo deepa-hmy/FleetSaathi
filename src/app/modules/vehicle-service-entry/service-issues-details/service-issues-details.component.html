@@ -770,12 +770,15 @@
                               "  -->
 
                               <!-- (click)="openEditPartLabourFormDialog(item,'200ms', '100ms',element,'part')" -->
-                              <span [class.disabled]="action === 'view'" [attr.aria-readonly]="
+                              <ng-container *ngIf="item?.type !== 'stockIssue'">
+                                <span [class.disabled]="action === 'view'" [attr.aria-readonly]="
                                   action === 'view' ? true : null" class="file-icon cursor-pointer"
-                                (click)="editSubDataModel(item, 'partMaterialMaster','edit',element?.warehouseId,element.partDetails.indexOf(item),element)"
-                                *ngIf="!item.isEdited && item?.['type'] !== 'Issued'">
-                                <i class="ri-edit-fill blue-icon"></i>
-                              </span>
+                                  (click)="editSubDataModel(item, 'partMaterialMaster','edit',element?.warehouseId,element.partDetails.indexOf(item),element)"
+                                  *ngIf="!item.isEdited && item?.['type'] !== 'Issued'">
+                                  <i class="ri-edit-fill blue-icon"></i>
+                                </span>
+                              </ng-container>
+                              
                               <span class="file-icon cursor-pointer" (click)="
                                   actionLabour(
                                     item,
@@ -804,7 +807,7 @@
                           </ng-container>
 
                           <tr mat-header-row *matHeaderRowDef="columnsToPartDisplay"></tr>
-                            <tr mat-row *matRowDef="let row; let i = index; columns: columnsToPartDisplay;"></tr>
+                          <tr mat-row *matRowDef="let row; let i = index; columns: columnsToPartDisplay;"></tr>
                           <tr mat-footer-row *matFooterRowDef="
                               columnsToPartDisplay;
                               sticky: true

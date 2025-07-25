@@ -558,7 +558,6 @@ export class VehicleServiceEntryFormComponent {
 
   create() {
     console.log("this.itemMasterForm.value", this.itemMasterForm.value);
-    return;
     this.vehicleServiceEntryService
       .createVehicleServiceEntry(<VehicleServiceEntry>this.itemMasterForm.value)
       .then(success => {
@@ -591,7 +590,7 @@ export class VehicleServiceEntryFormComponent {
                 }],
                 isSampleMode: this.data?.documentData?.isSampleMode,
                 status: this.data?.documentData?.status ? this.data?.documentData?.status : 'Active',
-                selectedVehicle: this.data?.selectedVehicle?.id,
+                selectedVehicle: this.data?.selectedVehicle?.id ?? this.selectedVehicle?.id ?? null,
                 id: item?.id,
               };
               // console.log("updateMaintenanceSchedule", data)

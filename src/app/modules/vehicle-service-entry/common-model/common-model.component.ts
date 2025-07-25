@@ -54,6 +54,7 @@ export class CommonModelComponent {
   stockIssueData: any = [];
   issueditemData: any = [];
   originalData: any = [];
+  locationData: any = [];
   selection = new SelectionModel<any>(true, []);
   selectedElements: any = [];
   selectedElements2: any = [];
@@ -369,9 +370,9 @@ export class CommonModelComponent {
     let partMaster = await firstValueFrom(this.vehicleServiceEntryService.getPartMaster())
     let partMake = await firstValueFrom(this.vehicleServiceEntryService.getPartMake())
     let partModel = await firstValueFrom(this.vehicleServiceEntryService.getPartModel())
-    let locationData = await firstValueFrom(this.vehicleServiceEntryService.getAllLocationData());
+    this.locationData = await firstValueFrom(this.vehicleServiceEntryService.getAllLocationData());
 
-    let locationIds = locationData.map((data: any) => data.id);
+    let locationIds = this.locationData.map((data: any) => data.id);
     console.log("locationIds", locationIds);
 
     for (const warehouseId of locationIds) {
@@ -396,7 +397,7 @@ export class CommonModelComponent {
           const partName = partMaster?.find((x: any) => x.id === matchSidData?.part)?.['partName'] ?? null;
           const makeName = partMake?.find((x: any) => x.id === matchSidData?.make)?.['value'] ?? null;
           const modelName = partModel?.find((x: any) => x.id === matchSidData?.model)?.['value'] ?? null;
-          const warehouseName = locationData?.find((x: any) => x.id === item?.warehouse)?.['locationName'] ?? null;
+          const warehouseName = this.locationData?.find((x: any) => x.id === item?.warehouse)?.['locationName'] ?? null;
 
           return {
             id: uniqueId++,
@@ -420,6 +421,12 @@ export class CommonModelComponent {
     console.log("updateissueditemData", updateissueditemData)
     this.issueditemData = updateissueditemData;
   }
+
+  
+  getLocationWiseData(event:any){
+    console.log("event",event);
+  }
+
 
   onSelectionChange(event: any): void {
     // this.selectedType = event.value;
