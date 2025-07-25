@@ -1,13 +1,15 @@
 <div class="create-dialog-box scrollable-dialog">
-  <div class="title d-flex align-items-center justify-content-space-between">
-    <h4 class="mb-0" *ngIf="action === 'create'">Add Inward Parts</h4>
-    <h4 class="mb-0" *ngIf="action === 'view' || action === 'edit'">
-      Inward Parts
-    </h4>
-    <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
-      <i class="flaticon-close"></i>
-    </button>
-  </div>
+  <ng-container *ngIf="hide == true">
+    <div class="title d-flex align-items-center justify-content-space-between">
+      <h4 class="mb-0" *ngIf="action === 'create'">Add Inward Parts</h4>
+      <h4 class="mb-0" *ngIf="action === 'view' || action === 'edit'">
+        Inward Parts
+      </h4>
+      <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+        <i class="flaticon-close"></i>
+      </button>
+    </div>
+  </ng-container>
   <form *ngIf="!showLoader; else loader" [formGroup]="partsForm" (ngSubmit)="submitForm()">
     <div class="row">
 
@@ -26,7 +28,8 @@
         </div>
       </div>
       <div class="col-lg-4 col-md-4 col-sm-1">
-        <div class="form-field-wrap" *ngIf="action !== 'view'" [ngClass]="{'read-only': partId === '' && !partsForm.controls['part']?.value,'disabled-input': hasSerailNumber}">
+        <div class="form-field-wrap" *ngIf="action !== 'view'"
+          [ngClass]="{'read-only': partId === '' && !partsForm.controls['part']?.value,'disabled-input': hasSerailNumber}">
           <label class="employe-label" for="">Make</label>
           <app-add-manage-option [departmentOptions]="makeList" [action]="'create'" [addOptionText]="'Make'"
             [addOptionButtonText1]="'Add Make'" [addOptionButtonText2]="'Manage Make Type'"
@@ -93,21 +96,25 @@
           </div>
         </div>
       </div>
-      <div class="col-lg-4 col-md-4 col-sm-1">
-        <div class="form-field-wrap">
-          <label class="employe-label cursor-pointer" for="" (click)="openPartsBreakUpModal('200ms','300ms')">
-            Available Quantity :
-            {{totalPartsQty ?? 0}}
-            <p style="padding-top: 10px !important" class="cursor-pointer">
-              Total Value :
-              {{
-              partsForm.get('qtyReceived')?.value *
-              partsForm.get('unitPrice')?.value || '0'
-              }}
-            </p>
-          </label>
+
+      <ng-container *ngIf="hide == true">
+        <div class="col-lg-4 col-md-4 col-sm-1">
+          <div class="form-field-wrap">
+            <label class="employe-label cursor-pointer" for="" (click)="openPartsBreakUpModal('200ms','300ms')">
+              Available Quantity :
+              {{totalPartsQty ?? 0}}
+              <p style="padding-top: 10px !important" class="cursor-pointer">
+                Total Value :
+                {{
+                partsForm.get('qtyReceived')?.value *
+                partsForm.get('unitPrice')?.value || '0'
+                }}
+              </p>
+            </label>
+          </div>
         </div>
-      </div>
+      </ng-container>
+
       <!-- <div class="col-lg-4 col-md-4 col-sm-1">
         <div class="refrence-group text-end">
           <p class="refrenceId">
@@ -131,24 +138,30 @@
           </p>
         </div>
       </div> -->
-      <div class="col-lg-6 col-md-6 col-sm-1">
-        <div class="form-field-wrap">
-          <label class="employe-label" for="">Condition of Stock</label>
-          <div class="input-control">
-            <mat-select formControlName="conditionOfStock" placeholder="Select condition of stock">
-              <mat-option *ngFor="let model of stockCondition" [value]="model">{{ model }}</mat-option>
-            </mat-select>
+      <ng-container *ngIf="hide == true">
+        <div class="col-lg-6 col-md-6 col-sm-1">
+          <div class="form-field-wrap">
+            <label class="employe-label" for="">Condition of Stock</label>
+            <div class="input-control">
+              <mat-select formControlName="conditionOfStock" placeholder="Select condition of stock">
+                <mat-option *ngFor="let model of stockCondition" [value]="model">{{ model }}</mat-option>
+              </mat-select>
+            </div>
           </div>
         </div>
-      </div>
-      <div class="col-lg-6 col-md-6 col-sm-1">
-        <div class="form-field-wrap">
-          <label class="employe-label" for="">Rack/Slot/Beam number</label>
-          <div class="input-control">
-            <input formControlName="partNumber" placeholder="Enter Rack/Slot/Beam number" />
+      </ng-container>
+
+      <ng-container *ngIf="hide == true">
+        <div class="col-lg-6 col-md-6 col-sm-1">
+          <div class="form-field-wrap">
+            <label class="employe-label" for="">Rack/Slot/Beam number</label>
+            <div class="input-control">
+              <input formControlName="partNumber" placeholder="Enter Rack/Slot/Beam number" />
+            </div>
           </div>
         </div>
-      </div>
+      </ng-container>
+
       <div class="col-lg-12 col-md-12 col-sm-1 mb-2">
         <div class="tagus-form-group">
           <i><span class="material-symbols-outlined">store</span></i>
@@ -209,7 +222,8 @@
           <label class="employe-label" for="">Start Date</label>
           <div class="input-control">
             <input [required]="partsForm.get('inWarranty')?.value === true" formControlName="warrantyStartDate"
-              [matDatepicker]="dp1" placeholder="Select warranty start date" (click)="dp1.open()" (dateChange)="selectedRenewalDate()"/>
+              [matDatepicker]="dp1" placeholder="Select warranty start date" (click)="dp1.open()"
+              (dateChange)="selectedRenewalDate()" />
             <mat-datepicker #dp1 panelClass="example-month-picker"></mat-datepicker>
           </div>
         </div>

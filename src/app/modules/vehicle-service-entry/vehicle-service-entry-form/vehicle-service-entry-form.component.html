@@ -418,7 +418,7 @@
           </div>
           <app-service-issues-details [action]="action" [odometerReading]="itemMasterForm.get('odometerReading')?.value"
             (serviceList)="getServiceList($event)" [vehicleId]="itemMasterForm.get('selectedVehicle')?.value"
-            [setDocumentData]="data.setDocumentData"></app-service-issues-details>
+            [setDocumentData]="data.setDocumentData" [seDocId]="data?.id"></app-service-issues-details>
         </div>
       </div>
     </div>

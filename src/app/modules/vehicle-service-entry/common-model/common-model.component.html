@@ -27,21 +27,23 @@
         <i class="ri-add-fill"></i> Create New
       </a> -->
     <form class="search-box position-relative me-15 d-block 
-      employ-master-serch-box employe-flex-fill">
+      employ-master-serch-box employe-flex-fill" *ngIf="selectPartMaster != 'Purchased'">
       <input matInput type="text" class="input-search d-block" placeholder="Search here.." name="searchValue"
         [(ngModel)]="searchValue" (keyup)="applySearch()" />
       <button type="submit"><i class="ri-search-line"></i></button>
     </form>
   </div>
   <!-- <div class="col-lg-8 col-md-8 col-sm-8"> -->
-  <div class="flex-header" style="justify-content: space-evenly !important" *ngIf="data && data.module === 'partMaterialMaster'">
+  <div class="flex-header" style="justify-content: space-evenly !important"
+    *ngIf="data && data.module === 'partMaterialMaster'">
     <mat-radio-group [(ngModel)]="selectPartMaster" (change)="onSelectionChange($event)">
       <mat-radio-button class="example-radio-button" *ngFor="let type of partTypesMaster" [value]="type">
         {{ type }}
       </mat-radio-button>
     </mat-radio-group>
   </div>
-  <mat-card class="tagus-card" *ngIf="itemData && itemData.length; else elseBlock">
+  <mat-card class="tagus-card"
+    *ngIf="(itemData && itemData.length) || data.module === 'partMaterialMaster'; else elseBlock">
     <mat-card-header style="padding-left: 20px"
       *ngIf="data.module !== 'labourJobMaster' && data.module !== 'partMaterialMaster'">
       <div class="d-flex justify-content-between align-items-center w-100">
@@ -305,94 +307,224 @@
       </ng-container>
 
       <!-- Part/Material Model Data -->
-      <ng-container *ngIf="data && data.module === 'partMaterialMaster'">
-        <div style="text-align: end; margin-bottom: 10px;" class="d-flex justify-content-between">
-          <!-- style="background-color: #5f6bec; color: white; width: 210px; text-align: center;" mat-button -->
+      <!-- <ng-container *ngIf="data && data.module === 'partMaterialMaster'"> -->
+      <ng-container *ngIf="data.module === 'partMaterialMaster'">
+
+        <ng-container *ngIf="selectPartMaster == 'Issued'">
+          <div style="text-align: end; margin-bottom: 10px;" class="d-flex justify-content-end">
+            <button mat-flat-button class="tagus" (click)="saveData()">
+              Add Issued Part
+            </button>
+          </div>
+        </ng-container>
+
+        <ng-container *ngIf="selectPartMaster == 'Purchased'">
+          <app-add-edit-parts [partAction]="data?.action ? data?.action : null" [partData]="data.data"
+            [partType]="'supplierInward'" [warehouseId]="data.warehouseId" [partHide]="false"
+            (sendData)="getPartsData($event)" [id]="data.seDocId" />
+        </ng-container>
+
+        <!-- <div style="text-align: end; margin-bottom: 10px;" class="d-flex justify-content-between">
           <a style="color: #5f6bec; text-decoration: underline; cursor:pointer;" (click)="addNewPartMaster()"
             class="d-flex align-items-end" *ngIf="selectPartMaster == 'Purchased'">
             Create Part</a>
 
-
           <button mat-flat-button class="tagus" (click)="saveData()">
             Add Part
           </button>
-        </div>
-        <div class="best-selling-products-table">
-          <table mat-table [dataSource]="itemData" multiTemplateDataRows class="mat-elevation-z8">
-            <ng-container matColumnDef="checkbox">
-              <th mat-header-cell *matHeaderCellDef></th>
-              <td mat-cell *matCellDef="let element">
-                <mat-checkbox (click)="$event.stopPropagation()" (change)="addToList(element, $event)"
-                  [checked]="selection.isSelected(element)">
-                </mat-checkbox>
-              </td>
-            </ng-container>
-            <!-- <ng-container matColumnDef="partImg">
-            <th mat-header-cell *matHeaderCellDef>Part Image</th>
-            <td mat-cell *matCellDef="let element">
-              {{ element['partImg'] }}
-            </td>
-          </ng-container> -->
-            <ng-container matColumnDef="partName">
-              <th mat-header-cell *matHeaderCellDef>Part Item</th>
-              <td mat-cell *matCellDef="let element">
-                <a class="d-flex align-items-center main-color product-info">
-                  <img src="{{
+        </div> -->
+
+        <ng-container *ngIf="selectPartMaster == 'Issued'">
+          <div class="best-selling-products-table">
+            <table mat-table [dataSource]="issueditemData" multiTemplateDataRows class="mat-elevation-z8">
+              <ng-container matColumnDef="checkbox">
+                <th mat-header-cell *matHeaderCellDef></th>
+                <td mat-cell *matCellDef="let element">
+                  <mat-checkbox (click)="$event.stopPropagation()" (change)="addToList(element, $event)"
+                    [checked]="selection.isSelected(element)">
+                  </mat-checkbox>
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="part">
+                <th mat-header-cell *matHeaderCellDef>Part</th>
+                <!-- <td mat-cell *matCellDef="let element">
+                  <a class="d-flex align-items-center main-color product-info">
+                    <img src="{{
                     element['partImg']
                       ? element['partImg']
                       : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'
                   }}" alt="vehicle" />
-                  <div class="heading">
-                    {{ element['partName'] }}
-                  </div>
-                </a>
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="manufacturerName">
-              <th mat-header-cell *matHeaderCellDef>Manufacturer</th>
-              <td mat-cell *matCellDef="let element">
-                {{ element['manufacturerName'] }}
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="partNo">
-              <th mat-header-cell *matHeaderCellDef>Part No.</th>
-              <td mat-cell *matCellDef="let element">
-                {{ element['partNo'] }}
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="modelNo">
-              <th mat-header-cell *matHeaderCellDef>Model No.</th>
-              <td mat-cell *matCellDef="let element">
-                {{ element['modelNo'] }}
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="issuedQty">
-              <th mat-header-cell *matHeaderCellDef>issuedQty.</th>
-              <td mat-cell *matCellDef="let element">
-                {{ element['issuedQty'] ?? 0 }}
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="action">
-              <th mat-header-cell *matHeaderCellDef>Action</th>
-              <td mat-cell *matCellDef="let element">
-                {{ element['action'] }}
-              </td>
-            </ng-container>
-            <!-- <ng-container *ngIf="selectPartMaster == 'Purchased'">
+                    <div class="heading">
+                      {{ element['partName'] }}
+                    </div>
+                  </a>
+                </td> -->
+                <td mat-cell *matCellDef="let element">
+                  {{ element?.['partName'] }}
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="make">
+                <th mat-header-cell *matHeaderCellDef>Make</th>
+                <td mat-cell *matCellDef="let element">
+                  {{ element?.['makeName'] }}
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="model">
+                <th mat-header-cell *matHeaderCellDef>Model</th>
+                <td mat-cell *matCellDef="let element">
+                  {{ element?.['modelName'] }}
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="warehouse">
+                <th mat-header-cell *matHeaderCellDef>Warehouse</th>
+                <td mat-cell *matCellDef="let element">
+                  {{ element?.['warehouseName'] }}
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="issuedQty">
+                <th mat-header-cell *matHeaderCellDef>issuedQty</th>
+                <td mat-cell *matCellDef="let element">
+                  {{ element?.['issuedQty'] ?? 0 }}
+                </td>
+              </ng-container>
+              <!-- <ng-container matColumnDef="manufacturerName">
+                <th mat-header-cell *matHeaderCellDef>Manufacturer</th>
+                <td mat-cell *matCellDef="let element">
+                  {{ element['manufacturerName'] }}
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="partNo">
+                <th mat-header-cell *matHeaderCellDef>Part No.</th>
+                <td mat-cell *matCellDef="let element">
+                  {{ element['partNo'] }}
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="modelNo">
+                <th mat-header-cell *matHeaderCellDef>Model No.</th>
+                <td mat-cell *matCellDef="let element">
+                  {{ element['modelNo'] }}
+                </td>
+              </ng-container> -->
 
-            </ng-container> -->
-            <!-- <ng-container *ngIf="selectPartMaster == 'Issued'">
+              <!-- <ng-container matColumnDef="action">
+                <th mat-header-cell *matHeaderCellDef>Action</th>
+                <td mat-cell *matCellDef="let element">
+                  {{ element['action'] }}
+                </td>
+              </ng-container> -->
+              <tr mat-header-row *matHeaderRowDef="columnsToPartDisplay"></tr>
+              <tr mat-row *matRowDef="let row; columns: columnsToPartDisplay"></tr>
+            </table>
+          </div>
+        </ng-container>
 
-            </ng-container> -->
-            <tr mat-header-row *matHeaderRowDef="columnsToPartDisplay"></tr>
-            <tr mat-row *matRowDef="let row; columns: columnsToPartDisplay"></tr>
-          </table>
-        </div>
+        <ng-container *ngIf="selectPartMaster == 'From Inventory'">
+          <div class="col-4" style="text-align: end; margin-bottom: 10px;" class="d-flex justify-content-end">
+            <div class="form-field-wrap">
+              <!-- <label class="employe-label" for="">Location </label> -->
+              <div class="input-control">
+                <i><span class="material-symbols-outlined">category</span></i>
+                <input type="text" placeholder="Select Warehouse" [matAutocomplete]="auto4" class="example-input">
+                <mat-autocomplete #auto4="matAutocomplete" (optionSelected)="getLocationWiseData($event.option.value)">
+                  <ng-container *ngFor="let item of locationData">
+                    <mat-option [value]="item['id']">{{item['locationName']}}</mat-option>
+                  </ng-container>
+                </mat-autocomplete>
+              </div>
+            </div>
+          </div>
+        </ng-container>
+
+        <ng-container *ngIf="selectPartMaster == 'From Inventory'">
+          <div class="best-selling-products-table">
+            <table mat-table [dataSource]="issueditemData" multiTemplateDataRows class="mat-elevation-z8">
+              <ng-container matColumnDef="checkbox">
+                <th mat-header-cell *matHeaderCellDef></th>
+                <td mat-cell *matCellDef="let element">
+                  <mat-checkbox (click)="$event.stopPropagation()" (change)="addToList(element, $event)"
+                    [checked]="selection.isSelected(element)">
+                  </mat-checkbox>
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="part">
+                <th mat-header-cell *matHeaderCellDef>Part</th>
+                <!-- <td mat-cell *matCellDef="let element">
+                  <a class="d-flex align-items-center main-color product-info">
+                    <img src="{{
+                    element['partImg']
+                      ? element['partImg']
+                      : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'
+                  }}" alt="vehicle" />
+                    <div class="heading">
+                      {{ element['partName'] }}
+                    </div>
+                  </a>
+                </td> -->
+                <td mat-cell *matCellDef="let element">
+                  {{ element?.['partName'] }}
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="make">
+                <th mat-header-cell *matHeaderCellDef>Make</th>
+                <td mat-cell *matCellDef="let element">
+                  {{ element?.['makeName'] }}
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="model">
+                <th mat-header-cell *matHeaderCellDef>Model</th>
+                <td mat-cell *matCellDef="let element">
+                  {{ element?.['modelName'] }}
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="warehouse">
+                <th mat-header-cell *matHeaderCellDef>Warehouse</th>
+                <td mat-cell *matCellDef="let element">
+                  {{ element?.['warehouseName'] }}
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="issuedQty">
+                <th mat-header-cell *matHeaderCellDef>issuedQty</th>
+                <td mat-cell *matCellDef="let element">
+                  {{ element?.['issuedQty'] ?? 0 }}
+                </td>
+              </ng-container>
+              <!-- <ng-container matColumnDef="manufacturerName">
+                <th mat-header-cell *matHeaderCellDef>Manufacturer</th>
+                <td mat-cell *matCellDef="let element">
+                  {{ element['manufacturerName'] }}
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="partNo">
+                <th mat-header-cell *matHeaderCellDef>Part No.</th>
+                <td mat-cell *matCellDef="let element">
+                  {{ element['partNo'] }}
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="modelNo">
+                <th mat-header-cell *matHeaderCellDef>Model No.</th>
+                <td mat-cell *matCellDef="let element">
+                  {{ element['modelNo'] }}
+                </td>
+              </ng-container> -->
+
+              <!-- <ng-container matColumnDef="action">
+                <th mat-header-cell *matHeaderCellDef>Action</th>
+                <td mat-cell *matCellDef="let element">
+                  {{ element['action'] }}
+                </td>
+              </ng-container> -->
+              <tr mat-header-row *matHeaderRowDef="columnsToPartDisplay"></tr>
+              <tr mat-row *matRowDef="let row; columns: columnsToPartDisplay"></tr>
+            </table>
+          </div>
+        </ng-container>
+
       </ng-container>
       <!-- </div> -->
       <div class="row">
         <div class="text-end" style="padding: 20px">
-          <button mat-flat-button class="gray" (click)="closeBox()" style="margin-right: 10px">
+          <button mat-flat-button class="gray" (click)="closeBox()" style="margin-right: 10px"
+            *ngIf="selectPartMaster != 'Purchased'">
             <i class="ri-close-fill"></i> Cancel
           </button>
           <a style="background-color: #5f6bec; color: white; text-align: center;font-size: 14px !important;" mat-button
