@@ -290,7 +290,7 @@ export class StockOutwardEntryService {
             // 🔁 Unassign removed serials
             for (const srNo of removedSerials) {
               await this.backendService.updateSpecificKeyDocument('partStockSerialNumber', srNo, {
-                outwardEntryRefId: null,
+                outwardEntryRefId: '',
                 vehicleId: null,
               });
             }

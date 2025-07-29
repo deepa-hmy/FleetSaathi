@@ -520,23 +520,42 @@ export class VehicleRegisterService {
 
   }
 
-  async manageVehicleOdometerTracking(data: any) {
-    console.log('vehicleOdometerTracking', data);
-    // if vehicle already exists
-    const nameExists: any = await this.backendService.checkUniqueVehicle(
-      data.vehicle, 'vehicleOdometerTracking'
-    );
-    console.log("nameExist", nameExists);
+
+  async manageVehicleOdometerTracking(data: any, documentId: string = '') {
+    console.log('manageVehicleOdometerTracking', data);
+    console.log('manageVehicleOdometerTracking docId', documentId);
+
+    // Check if vehicle already exists
+    const nameExists: any = await this.backendService.checkUniqueVehicle(data.vehicle, 'vehicleOdometerTracking');
+    console.log("nameExists", nameExists);
 
     if (nameExists) {
-      nameExists.activity.push(data.activity);
-      this.backendService.updateDocument(
+      let existingActivities = nameExists.activity || [];
+
+      // Remove existing activity with same documentId (if provided)
+      if (documentId) {
+        existingActivities = existingActivities?.filter((item: any) => item?.documentId !== documentId);
+      }
+
+      // Add the updated activity (make sure it has documentId)
+      existingActivities.push(data.activity);
+
+      // Update the backend with new activity array
+      await this.backendService.updateDocument(
         'vehicleOdometerTracking',
         nameExists.id,
-        nameExists
+        {
+          ...nameExists,
+          activity: existingActivities
+        }
       );
+
+      console.log("Updated existing vehicle odometer tracking.");
     } else {
+      // Add new activity as array
       data.activity = [data.activity];
+
+      // Create new document
       this.backendService
         .addDocument('vehicleOdometerTracking', data)
         .then((documentReference: DocumentReference) => {
@@ -547,4 +566,35 @@ export class VehicleRegisterService {
         });
     }
   }
+
+
+  // async manageVehicleOdometerTracking(data: any, docId:string='') {
+  //   console.log('manageVehicleOdometerTracking', data);
+  //   console.log('manageVehicleOdometerTracking docId', docId);
+  //   // if vehicle already exists
+  //   const nameExists: any = await this.backendService.checkUniqueVehicle(data.vehicle, 'vehicleOdometerTracking');
+  //   console.log("nameExist", nameExists);
+
+  //   if (nameExists) {
+  //     if(docId){
+
+  //     }
+  //     nameExists.activity.push(data.activity);
+  //     this.backendService.updateDocument(
+  //       'vehicleOdometerTracking',
+  //       nameExists.id,
+  //       nameExists
+  //     );
+  //   } else {
+  //     data.activity = [data.activity];
+  //     this.backendService
+  //       .addDocument('vehicleOdometerTracking', data)
+  //       .then((documentReference: DocumentReference) => {
+  //         console.log('vehicleOdometerTracking success', documentReference);
+  //       })
+  //       .catch(error => {
+  //         console.error('manageVehicleOdometerTracking error', error);
+  //       });
+  //   }
+  // }
 }

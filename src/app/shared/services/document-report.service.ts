@@ -206,6 +206,7 @@ export class DocumentReportService {
         vehicleNo: vehicleNo,
         makemodel: makemodel,
         documentType: documeType,
+        documentName: documentMaster?.title ?? '',
         documentNumber: documentNumber,
         estimatedCost: data.renewalCost != null ? data.renewalCost : 0,
         expiryDate: nextRenewal,

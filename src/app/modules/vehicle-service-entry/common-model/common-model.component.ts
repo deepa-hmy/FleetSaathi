@@ -31,6 +31,9 @@ import { PartMasterFormComponent } from '../../part-master/part-master-form/part
 import { MaintenanceServiceFormComponent } from '../../maintenance-schedule/maintenance-service-form/maintenance-service-form.component';
 import { ServiceItemMasterFormComponent } from '../../service-item-master/service-item-master-form/service-item-master-form.component';
 import { StockOutwardEntryService } from '../../stock-outward/inventory.service';
+import { AddEditPartsComponent } from '../../inventory/add-edit-parts/add-edit-parts.component';
+import { VehicleServiceEntryService } from '../vehicle-service-entry.service';
+import { firstValueFrom } from 'rxjs';
 @Component({
   selector: 'app-common-model',
   templateUrl: './common-model.component.html',
@@ -51,6 +54,7 @@ export class CommonModelComponent {
   stockIssueData: any = [];
   issueditemData: any = [];
   originalData: any = [];
+  locationData: any = [];
   selection = new SelectionModel<any>(true, []);
   selectedElements: any = [];
   selectedElements2: any = [];
@@ -71,14 +75,30 @@ export class CommonModelComponent {
     'estimationTime',
     'labourCost',
   ];
+  // columnsToPartDisplay = [
+  //   'checkbox',
+  //   'partName',
+  //   'manufacturerName',
+  //   'modelNo',
+  //   'partNo',
+  //   'issuedQty'
+  // ];
   columnsToPartDisplay = [
     'checkbox',
-    'partName',
-    'manufacturerName',
-    'modelNo',
-    'partNo',
-    'issuedQty'
+    'part',
+    'make',
+    'model',
+    'warehouse',
+    'issuedQty',
   ];
+
+  //   'description',
+  //   'rate',
+  //   'quantity',
+  //   'taxPer',
+  //   'taxAmount',
+  //   'cost',
+  //   'action',
   columnsToServiceItemDisplay = [
     'checkbox',
     'serviceItem',
@@ -91,6 +111,7 @@ export class CommonModelComponent {
   searchValue: any;
   categoryData: any[] = [];
   empList: any = [];
+  availableStockData: any = [];
   selectPartMaster = 'Purchased';
   itemDataList: any
   dialogConfig = new MatDialogConfig();
@@ -107,6 +128,7 @@ export class CommonModelComponent {
     public dialog: MatDialog,
     public dialogRef: MatDialogRef<CommonModelComponent>,
     private stockOutwardEntryService: StockOutwardEntryService,
+    private vehicleServiceEntryService: VehicleServiceEntryService,
     @Inject(MAT_DIALOG_DATA) public data: any
   ) {
     console.log("this.data", data);
@@ -304,43 +326,107 @@ export class CommonModelComponent {
   }
 
   async getPartData() {
-    await this.partMasterService.getAllPartMaterialMaster("Active").subscribe(async (data) => {
-      const newData = this.data.data ? this.data.data : [];
-      if (newData && newData.length)
-        data = data.filter(
-          (x: any) => !newData.some((y: any) => y.id === x.id)
-        );
-      this.partData = data;
-      await this.stockOutwardEntryService.getAllStockOutward(this.data.vehicleId).subscribe(async (stock) => {
-        console.log("stockIssueData", stock)
-        this.stockIssueData = [...stock];
-        stock.forEach(async (item: any) => {
-          let sid = item?.['parts']?.[0]?.sid
-          console.log("stock item", sid)
-          console.log("item?.['warehouse']", item?.['warehouse']);
+    // await this.partMasterService.getAllPartMaterialMaster("Active").subscribe(async (data) => {
+    //   const newData = this.data.data ? this.data.data : [];
+    //   if (newData && newData.length)
+    //     data = data.filter(
+    //       (x: any) => !newData.some((y: any) => y.id === x.id)
+    //     );
+    //   this.partData = data;
+    //   await this.stockOutwardEntryService.getAllStockOutward(this.data.vehicleId).subscribe(async (stock) => {
+    //     console.log("stockIssueData", stock)
+    //     this.stockIssueData = [...stock];
+    //     stock.forEach(async (item: any) => {
+    //       let sid = item?.['parts']?.[0]?.sid
+    //       console.log("stock item", sid)
+    //       console.log("item?.['warehouse']", item?.['warehouse']);
 
-          await this.stockOutwardEntryService.getAvailableStock(item?.['warehouse']).then(async(stockOut) => {
-            console.log("warehouse Data", stockOut)
-            let filterPartId = stockOut?.find((item) => item.id == sid);
-            console.log("filterPartId", filterPartId)
-            // this.issueditemData = this.partData?.filter((x: any) => x.id === filterPartId?.part);
-            // this.issueditemData[0]['issuedQty'] = stock[0]?.['parts']?.[0]?.issuedQty
-            const matchedPart = this.partData?.find((x: any) => x.id === filterPartId?.part);
-            if (matchedPart) {
-              const clonedPart = { ...matchedPart }; // clone the object
-              clonedPart['issuedQty'] = item?.['parts']?.[0]?.issuedQty;
-              clonedPart['soeRefId'] = item?.id;
-              clonedPart['type'] = 'Issued';
-              this.issueditemData.push(clonedPart);
-            }
-            console.log("this.issueditemData", this?.issueditemData)
-          })
-        });
-      })
-      this.itemData = this.partData;
-      this.originalData = this.partData;
+    //       await this.stockOutwardEntryService.getAvailableStock(item?.['warehouse']).then(async (stockOut) => {
+    //         console.log("warehouse Data", stockOut)
+    //         let filterPartId = stockOut?.find((item) => item.id == sid);
+    //         console.log("filterPartId", filterPartId)
+    //         // this.issueditemData = this.partData?.filter((x: any) => x.id === filterPartId?.part);
+    //         // this.issueditemData[0]['issuedQty'] = stock[0]?.['parts']?.[0]?.issuedQty
+    //         const matchedPart = this.partData?.find((x: any) => x.id === filterPartId?.part);
+    //         if (matchedPart) {
+    //           const clonedPart = { ...matchedPart }; // clone the object
+    //           clonedPart['issuedQty'] = item?.['parts']?.[0]?.issuedQty;
+    //           clonedPart['soeRefId'] = item?.id;
+    //           clonedPart['type'] = 'Issued';
+    //           this.issueditemData.push(clonedPart);
+    //         }
+    //         console.log("this.issueditemData", this?.issueditemData)
+    //       })
+    //     });
+    //   })
+    //   this.itemData = this.partData;
+    //   this.originalData = this.partData;
+    // });
+
+    // await this.partMasterService.getAllPartMaterialMaster("Active").subscribe((data) => {
+
+    // })
+
+    let partMaster = await firstValueFrom(this.vehicleServiceEntryService.getPartMaster())
+    let partMake = await firstValueFrom(this.vehicleServiceEntryService.getPartMake())
+    let partModel = await firstValueFrom(this.vehicleServiceEntryService.getPartModel())
+    this.locationData = await firstValueFrom(this.vehicleServiceEntryService.getAllLocationData());
+
+    let locationIds = this.locationData.map((data: any) => data.id);
+    console.log("locationIds", locationIds);
+
+    for (const warehouseId of locationIds) {
+      const availableStockData = await firstValueFrom(this.vehicleServiceEntryService.getAvailableStockData(warehouseId));
+      // console.log("availableStockData", availableStockData);
+
+      if (availableStockData.length > 0) {
+        this.availableStockData.push(...availableStockData);
+      }
+    }
+    // console.log("this.availableStockData", this.availableStockData)
+    let issueditemData = await firstValueFrom(this.partMasterService.getStockIssueByVehicle(this.data?.vehicleId));
+    console.log("issueditemData", issueditemData)
+    let uniqueId = 0;
+    const updateissueditemData = issueditemData.flatMap((item: any) => {
+      return item?.parts
+        ?.filter((part: any) => part?.issuedQty > 0)
+        ?.map((part: any) => {
+          const matchSidData = this.availableStockData?.find((x: any) => x.id === part?.sid);
+          if (!matchSidData) return [];
+
+          const partName = partMaster?.find((x: any) => x.id === matchSidData?.part)?.['partName'] ?? null;
+          const makeName = partMake?.find((x: any) => x.id === matchSidData?.make)?.['value'] ?? null;
+          const modelName = partModel?.find((x: any) => x.id === matchSidData?.model)?.['value'] ?? null;
+          const warehouseName = this.locationData?.find((x: any) => x.id === item?.warehouse)?.['locationName'] ?? null;
+
+          return {
+            id: uniqueId++,
+            soeRefId: item?.id ?? null,
+            warehouse: item?.warehouse ?? null,
+            type: item?.outwardType ?? null,
+            warehouseName,
+            partName,
+            makeName,
+            modelName,
+            part: matchSidData?.part ?? null,
+            make: matchSidData?.make ?? null,
+            model: matchSidData?.model ?? null,
+            sid: part?.sid ?? null,
+            issuedQty: part?.issuedQty ?? null,
+            partSerialNumber: part?.partSerialNumber ?? null,
+            partSerialNumberIds: part?.partSerialNumberIds ?? null,
+          };
+        }) ?? [];
     });
+    console.log("updateissueditemData", updateissueditemData)
+    this.issueditemData = updateissueditemData;
   }
+
+  
+  getLocationWiseData(event:any){
+    console.log("event",event);
+  }
+
 
   onSelectionChange(event: any): void {
     // this.selectedType = event.value;
@@ -361,6 +447,11 @@ export class CommonModelComponent {
     // You can now use `this.selectedType` as needed
   }
 
+
+  getPartsData(data: any) {
+    console.log("part Data is ", data);
+  }
+
   getBadgeColor(cellValue: string) {
     // Define different colors for each option
     if (cellValue === 'Open' || cellValue === 'High') {
@@ -376,14 +467,20 @@ export class CommonModelComponent {
 
   addToList(row: any, event: any, flag: any = null) {
     console.log("row", row);
+    console.log("event", event);
+    console.log("flag", flag);
 
     this.selection.toggle(row);
     if (event.checked === true) {
       console.log("selectedElements", this.selectedElements);
 
+      // this.selectedElements = this.selectedElements.filter(
+      //   (item: any) => item.itemName !== row.itemName || item.id !== row.id
+      // );
       this.selectedElements = this.selectedElements.filter(
-        (item: any) => item.itemName !== row.itemName || item.id !== row.id
+        (item: any) => item?.id !== row?.id
       );
+
       if (this.data.module === "maintenanceSchedule") {
         const updatedRow = { ...row, flag: flag };
         this.selectedElements2.push(updatedRow);
@@ -399,14 +496,15 @@ export class CommonModelComponent {
 
         return;
       }
-      else if (flag) {
+      if (flag) {
         const updatedRow = { ...row, flag: flag };
         this.selectedElements.push(updatedRow);
       }
       else {
-        this.selectedElements.push(row);
+        // If flag is null or falsy, just push the raw row
+        const updatedRow = { ...row, flag: null };
+        this.selectedElements.push(updatedRow);
       }
-
       // Add a new field 'flag' with the value 'serviceItemMaster' to the row object
 
     } else if (event.checked === false) {
@@ -743,22 +841,71 @@ export class CommonModelComponent {
     });
   }
 
-  addNewPartMaster() {
+  addNewPartMaster(flag: string, index?: string, data?: any) {
     this.dialogConfig = new MatDialogConfig();
-    this.dialogConfig.maxWidth = '70vw';
-    this.dialogConfig.maxHeight = '90vh';
-    this.dialogConfig.enterAnimationDuration = '200ms';
-    this.dialogConfig.exitAnimationDuration = '100ms';
-    this.dialogConfig.disableClose = true;
-    this.dialogConfig.data = {
-      action: 'create',
+    // this.dialogConfig.maxWidth = '70vw';
+    // this.dialogConfig.maxHeight = '90vh';
+    // this.dialogConfig.enterAnimationDuration = '200ms';
+    // this.dialogConfig.exitAnimationDuration = '100ms';
+    // this.dialogConfig.disableClose = true;
+    // this.dialogConfig.data = {
+    //   action: 'create',
+    // };
+    // const dialogRef = this.dialog.open(
+    //   PartMasterFormComponent,
+    //   this.dialogConfig
+    // );
+    // dialogRef.afterClosed().subscribe(async result => {
+    //   console.log('Dialog result: addNewServiceItem', result);
+    // });
+
+    if (this.data.action === 'edit') {
+      this.openAddEditFormDialog(
+        '200ms',
+        '100ms',
+        flag,
+        index,
+        data,
+        this.data?.id
+      );
+    } else {
+      this.openAddEditFormDialog('200ms', '100ms', flag, index, data);
+    }
+  }
+
+  openAddEditFormDialog(
+    enterAnimationDuration: string,
+    exitAnimationDuration: string,
+    flag: string,
+    index?: any,
+    data?: any,
+    id?: any
+  ): void {
+    const dialogConfig = new MatDialogConfig();
+    dialogConfig.width = '60vw';
+    dialogConfig.maxWidth = '60vw';
+    dialogConfig.height = '75vh';
+    dialogConfig.maxHeight = '75vh';
+    dialogConfig.enterAnimationDuration = enterAnimationDuration;
+    dialogConfig.exitAnimationDuration = exitAnimationDuration;
+    dialogConfig.disableClose = true;
+    dialogConfig.data = {
+      action: flag,
+      index: index ?? null,
+      type: "supplierInward",
+      warehouse: "this.stockInwardForm.get('warehouse')?.getRawValue()",
+      data: data ?? null,
+      id: id ?? null,
     };
-    const dialogRef = this.dialog.open(
-      PartMasterFormComponent,
-      this.dialogConfig
-    );
-    dialogRef.afterClosed().subscribe(async result => {
-      console.log('Dialog result: addNewServiceItem', result);
+    const dialogRef = this.dialog.open(AddEditPartsComponent, dialogConfig);
+    dialogRef.afterClosed().subscribe(result => {
+      if (result && result.data && flag === 'create') {
+        this.partData.push(result.data);
+        this.dataSource.data = this.partData;
+      } else if (result && result.data && flag === 'edit') {
+        this.partData[index] = result.data;
+        this.dataSource.data = this.partData;
+      }
     });
   }
 

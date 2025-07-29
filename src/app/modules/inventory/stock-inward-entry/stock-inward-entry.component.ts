@@ -477,9 +477,9 @@ export class StockInwardEntryComponent implements OnInit {
 
   create() {
     const data = this.stockInwardForm.value;
-    // console.log("this.stockInwardForm.value",data);
     // console.log("this.partData",this.partData);
     data['parts'] = this.partData;
+    console.log("this.stockInwardForm.value",data);
     this.inventoryService
       .createInwardEntry(data)
       .then(success => {

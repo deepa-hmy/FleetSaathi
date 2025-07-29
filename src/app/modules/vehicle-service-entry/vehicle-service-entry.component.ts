@@ -678,19 +678,21 @@ export class VehicleServiceEntryComponent {
         };
         if (await isOdometerMatch) {
           console.log("delete the tyre activity, delete from odoemter history recalculate LastOdometer,TotalRunning, DriveRunning, DeadRunning by subtracting the Drive/Dead running of the activity");
-          await this.vehicleServiceEntryService.deleteVehicleIssueEntry(id, selectedVehicle);
-          // await this.updateMaintenanceSchedule(data);
+          await this.vehicleServiceEntryService.deleteVehicleIssueEntry(id, selectedVehicle,isOdometerMatch);
           await this.deleteMainSchedule(data)
           await this.validationService.deleteAndRecalculate(selectedVehicle, activityObj);
+
+          // await this.updateMaintenanceSchedule(data); old  funciton not use
         }
         else {
           console.log("else deleteVehicleIssueEntry")
           this.vehicleServiceEntryService.deleteVehicleIssueEntry(
             id,
-            selectedVehicle
+            selectedVehicle,isOdometerMatch
           );
-          // await this.updateMaintenanceSchedule(data);
           await this.deleteMainSchedule(data)
+
+          // await this.updateMaintenanceSchedule(data);old  funciton not use
         }
       }
     });
