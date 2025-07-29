@@ -158,14 +158,14 @@ export class VehicleServiceEntryService {
     console.log("updatedParts", updatedParts);
 
     // Step 2: Create array of IDs
-    const oldIds = oldParts.map((p: any) => p.id);
-    const updatedIds = updatedParts.map((p: any) => p.id);
+    const oldIds = oldParts?.map((p: any) => p.id);
+    const updatedIds = updatedParts?.map((p: any) => p.id);
     console.log("oldIds", oldIds);
     console.log("updatedIds", updatedIds);
 
     // Step 3: Find missing and new
-    const missingDataFromOld = oldParts.filter((p: any) => !updatedIds.includes(p.id));
-    const newAddedDataInFormData = updatedParts.filter((p: { id: any; }) => !oldIds.includes(p.id));
+    const missingDataFromOld = oldParts?.filter((p: any) => !updatedIds.includes(p.id));
+    const newAddedDataInFormData = updatedParts?.filter((p: { id: any; }) => !oldIds.includes(p.id));
 
     console.log("missingDataFromOld", missingDataFromOld);
     console.log("newAddedDataInFormData", newAddedDataInFormData);
@@ -201,7 +201,7 @@ export class VehicleServiceEntryService {
 
     console.log("updatedformData", updatedformData);
     console.log("formData", formData);
-    
+
     return this.backendService
       .updateDocumentNew('maintenanceServiceEntry', id, formData, activityObj, activityCompareData)
       .then((documentReference: any) => {
@@ -1040,7 +1040,7 @@ export class VehicleServiceEntryService {
    * @returns boolean - true if successful, false if failed
    *
    */
-  async deleteVehicleIssueEntry(id: string, name: string) {
+  async deleteVehicleIssueEntry(id: string, name: string, isOdometerMatch: boolean) {
     this.toasterService.showLoader('Deleting...');
     const activityObj = {
       module: 'maintenance',
@@ -1060,7 +1060,12 @@ export class VehicleServiceEntryService {
       };
 
       console.log("dataWithId", dataWithId);
+      dataWithId['vehicleValue'] = dataWithId.selectedVehicle
+      dataWithId['date'] = dataWithId.serviceDate;
 
+      if (isOdometerMatch) {
+        await this.odometerService.updateVehicleMaster(dataWithId, 'delete', activityObj);
+      }
 
 
       if (dataWithId?.serviceList?.length > 0) {
@@ -1079,7 +1084,6 @@ export class VehicleServiceEntryService {
         }
       }
     }
-
     return this.backendService
       .deleteDocumentNew('maintenanceServiceEntry', id, activityObj)
       .then(() => {

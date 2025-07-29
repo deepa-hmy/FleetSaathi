@@ -132,8 +132,13 @@ export class OdometerService {
         const activityOdometerData = data[0]?.['activity'] || [];
 
         // Reset sorted data
+        // const sortedActivityOdometerData = [...activityOdometerData].sort((a: any, b: any) => {
+        //   return b.date.toDate() - a.date.toDate(); // Sort descending by date
+        // });
+
+        // update  Reset sorted data
         const sortedActivityOdometerData = [...activityOdometerData].sort((a: any, b: any) => {
-          return b.date.toDate() - a.date.toDate(); // Sort descending by date
+          return b.odometerReading - a.odometerReading; // Sort descending by odometerReading
         });
 
         console.log("activityOdometerData sorted data", sortedActivityOdometerData);
@@ -145,9 +150,14 @@ export class OdometerService {
 
         if (sortedActivityOdometerData.length === 1) {
           const activityOdometerData = sortedActivityOdometerData[0];
+          const activityDate = activityOdometerData.date.toDate();
           console.log("activityOdometerData", activityOdometerData);
-
-          if (date > activityOdometerData.date.toDate()) {
+          activityDate.setHours(0, 0, 0, 0); // Set time to 00:00:00.000
+          date.setHours(0, 0, 0, 0); // Set time to 00:00:00.000
+          console.log("activityDate", activityDate);
+          console.log("activityOdometerData date", date);
+          if (date > activityDate) {
+            console.log("inside if", date > activityDate);
             if (odometerValue <= activityOdometerData.odometerReading) {
               resolve(`Odometer reading should be greater than ${activityOdometerData.odometerReading}`);
               return;
@@ -155,7 +165,8 @@ export class OdometerService {
               resolve(true);
               return;
             }
-          } else if (date < activityOdometerData.date.toDate()) {
+          } else if (date < activityDate) {
+            console.log("inside else if", date < activityDate);
             if (odometerValue >= activityOdometerData.odometerReading) {
               resolve(`Odometer reading should be less than ${activityOdometerData.odometerReading}`);
               return;
@@ -165,11 +176,14 @@ export class OdometerService {
             return;
           }
         }
-       
+
         else if (sortedActivityOdometerData.length > 1) {
           // Create a fresh filtered array
           const filteredDataForLowest = sortedActivityOdometerData.filter((item: { date: any }) => {
-            return date > item.date.toDate();
+            const activityDate = item.date.toDate()
+            activityDate.setHours(0, 0, 0, 0); // Set time to 00:00:00.000
+            date.setHours(0, 0, 0, 0); // Set time to 00:00:00.000
+            return date > activityDate;
           });
 
           console.log("filteredDataForLowest", filteredDataForLowest);
@@ -182,6 +196,9 @@ export class OdometerService {
               const dataDate = data.date.toDate();
               const targetDate = hasGreatestDateData.date.toDate();
 
+              dataDate.setHours(0, 0, 0, 0);
+              targetDate.setHours(0, 0, 0, 0);
+
               return (
                 dataDate.getFullYear() == targetDate.getFullYear() &&
                 dataDate.getMonth() == targetDate.getMonth() &&
@@ -193,11 +210,16 @@ export class OdometerService {
           const lowerDateOdometer = filterSameDateWithGreaterOdometerReading[0];
 
           const filteredData = sortedActivityOdometerData.filter((item: { date: any }) => {
-            return date < item.date.toDate();
+            const activityDate = item.date.toDate();
+            activityDate.setHours(0, 0, 0, 0); // Set time to 00:00:00.000
+            date.setHours(0, 0, 0, 0); // Set time to 00:00:00.000
+
+            return date < activityDate;
           });
 
           console.log("filterData", filteredData);
-          const sortedFilteredData = [...filteredData].sort((a: any, b: any) => a.date.toDate() - b.date.toDate());
+          // const sortedFilteredData = [...filteredData].sort((a: any, b: any) => a.date.toDate() - b.date.toDate());
+          const sortedFilteredData = [...filteredData].sort((a: any, b: any) => a.odometerReading - b.odometerReading);
           console.log("sortedFilteredData", sortedFilteredData);
           const hasGreaterDate = sortedFilteredData[0];
 
@@ -205,6 +227,9 @@ export class OdometerService {
             .filter((data: { date: { toDate: () => any; }; }) => {
               const dataDate = data.date.toDate();
               const targetDate = hasGreaterDate.date.toDate();
+
+              dataDate.setHours(0, 0, 0, 0);
+              targetDate.setHours(0, 0, 0, 0);
 
               return (
                 dataDate.getFullYear() === targetDate.getFullYear() &&
@@ -229,8 +254,10 @@ export class OdometerService {
           console.log("hasGreaterDates", hasGreaterDates);
 
           if (hasGreaterDates) {
-            console.log("odometerReading", greaterDateOdometer.odometerReading);
-            if (odometerValue <= lowerDateOdometer?.odometerReading || odometerValue >= greaterDateOdometer.odometerReading) {
+            const lowerDateOdometerValue = lowerDateOdometer?.odometerReading ?? 0
+            console.log("odometerReading greaterDateOdometer", greaterDateOdometer.odometerReading);
+            console.log("odometerReading lowerDateOdometer", lowerDateOdometerValue);
+            if (odometerValue <= lowerDateOdometerValue || odometerValue >= greaterDateOdometer.odometerReading) {
               resolve(`Odometer reading should be between  ${lowerDateOdometer?.odometerReading ? lowerDateOdometer?.odometerReading : 0} to ${greaterDateOdometer.odometerReading}`);
               return;
             } else {
@@ -239,7 +266,6 @@ export class OdometerService {
             }
           } else {
             console.log("else part");
-
             const hasLowerDate = sortedActivityOdometerData.find((item: { date: any }) => date > item?.date.toDate());
             if (hasLowerDate) {
               console.log("hasLowerDate", hasLowerDate);
@@ -560,7 +586,7 @@ export class OdometerService {
       const activityObj = {
         module: activityObjData.module,
         page: activityObjData.page,
-        action: 'update',
+        action: action ?? 'update',
         title: 'odometer reading',
         documentId: vehicle,
       };
@@ -581,7 +607,14 @@ export class OdometerService {
       console.log("obj for updateSpecificKeyDocument", obj);
       console.log("odometerReading", record?.odometerReading);
 
-      await this.vehicleService.manageVehicleOdometerTracking(obj);
+      // && odometerReading != record?.odometerReading
+      if (action == 'create') {
+        await this.vehicleService.manageVehicleOdometerTracking(obj);
+      }
+      else if (action == 'update') {
+        await this.vehicleService.manageVehicleOdometerTracking(obj, record?.id);
+      }
+
       let query = [where(documentId(), '==', vehicle)]
       this.backendService.getCollection('vehicleMaster', query).pipe(take(1)).subscribe(async (res: any) => {
         console.log("response data", res);
@@ -637,6 +670,19 @@ export class OdometerService {
             console.error('updateVehicleMaster error', error);
           }
 
+
+        }
+        else if (odometerReading == record?.odometerReading && action == 'delete') {
+          console.log("inside the", action);
+          let sortedActivityOdometerData: any = await this.geOdmeterHistoryData(vehicle);
+          console.log("sortedActivityOdometerData", sortedActivityOdometerData)
+          let secondLastODMData = sortedActivityOdometerData?.[1];
+          let secondLastODM = secondLastODMData?.odometerReading ?? 0;
+          console.log("secondLastODM", secondLastODM)
+          let dataObj: any = {
+            odometerReading: secondLastODM
+          }
+          await this.backendService.updateSpecificKeyDocument('vehicleMaster', vehicle, dataObj, activityObj)
 
         }
 
@@ -700,6 +746,20 @@ export class OdometerService {
 
       await handleOdometerUpdate(vehicleValue, data);
     }
+  }
+
+  async geOdmeterHistoryData(vehicleId: string) {
+    const queries = [where("vehicle", "==", vehicleId)];
+    let data = await firstValueFrom(this.backendService.getCollection('vehicleOdometerTracking', queries))
+    console.log("geOdmeterHistoryData", data);
+
+    const activityOdometerData = data[0]?.['activity'] || [];
+    console.log("activityOdometerData", activityOdometerData);
+
+    let sortedActivityOdometerData = [...activityOdometerData].sort((a: any, b: any) => {
+      return b.odometerReading - a.odometerReading; // Sort descending by odometerReading
+    });
+    return sortedActivityOdometerData;
   }
 
 
