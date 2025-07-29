@@ -177,9 +177,7 @@
         </div>
       </div>
       <p class="fs-14">
-        <span class="badge fw-semibold"
-          >4.87% <i class="ri-arrow-up-s-line"></i
-        ></span>
+        <span class="badge fw-semibold">4.87% <i class="ri-arrow-up-s-line"></i></span>
         Leads this month
       </p>
     </mat-card>
@@ -298,9 +296,14 @@
   <div class="col-lg-3 col-sm-6">
     <mat-card class="single-stats-box tagus-card mb-25">
       <div class="d-flex align-items-center justify-content-space-between">
+        <!-- <h3>
+          {{ this.documentSceheduleData }}
+        </h3> -->
+
         <h3>
-          {{ expiredCount + upForRenewal + activeCompliant }}
+          {{totalDocCount}}
         </h3>
+
         <div class="icon">
           <i class="ri-coupon-line"></i>
         </div>

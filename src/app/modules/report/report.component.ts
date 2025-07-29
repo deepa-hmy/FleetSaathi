@@ -100,7 +100,7 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
   tempFuelStationList: any;
   currentDate = new Date();
   endDate: any = this.currentDate.toISOString().split('T')[0];
-  startDate: any = new Date(this.currentDate);
+  startDate: any = new Date();
   filteredLocationData: any = [];
   locationName: string = 'All';
 
@@ -129,6 +129,7 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
   categoryItems: any = [];
   categoryData: any = [];
   faultData: any = [];
+
 
   constructor(
     public dialog: MatDialog,
@@ -190,52 +191,120 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
 
   }
 
+  // async ngOnInit() {
+  //   this.filteredLocationData = [...this.reportService.locationData]; // initialize full list
+  //   // getLocationAtInterval()
+  //   this.getAccessRoles();
+  //   this.reportService.getVehiclesDetails();
+  //   this.reportService.getEmployeeDetails();
+  //   //this.reportService.getCompanyDetails();
+  //   this.reportService.Initialize();
+  //   this.reportService.getServiceProviderData();
+  //   this.triggerSubscription = this.reportService.triggerOnInit$.subscribe(
+  //     () => {
+  //       this.initializeComponent();
+  //     }
+  //   );
+  //   const [itemMasterData, categoryMasterData, faultData] =
+  //     await Promise.all([
+  //       firstValueFrom(this.serviceItemMasterService.getAllItemMaster()),
+  //       firstValueFrom(this.categoryMasterService.getAllCategoryMaster()),
+  //       firstValueFrom(this.reportIssueEntryService.getAllReportIssueEntry()),
+  //     ]);
+  //   this.categoryItems = itemMasterData;
+  //   this.categoryData = categoryMasterData;
+  //   this.faultData = faultData;
+  //   this.tempFuelStationList = this.reportService.fuelStationList;
+  //   //set filter selected 
+  //   if (this.reportService.externalActiveFilters && this.reportService.externalActiveFilters.length > 0) {
+  //     // Apply all filters
+  //     this.reportService.externalActiveFilters.forEach((filter: any) => {
+  //       const { column, values } = filter;
+  //       let value = values[0];
+  //       // Check conditions for each filter
+  //       if (column === 'Payment Mode' && values) {
+  //         this.selectedPaymentMode = this.reportService.getPaymentMode(value);
+  //       }
+  //       else if (column === 'fuel Station' && values) {
+  //         const vendorName = this.reportService.fuelStationList.find((res: any) => res.id === value)?.vendorName ?? '';
+  //         this.selectedFuelStation = vendorName
+  //       }
+
+
+  //     });
+
+
+
+  //   }
+  // }
   async ngOnInit() {
     this.filteredLocationData = [...this.reportService.locationData]; // initialize full list
-    // getLocationAtInterval()
     this.getAccessRoles();
     this.reportService.getVehiclesDetails();
     this.reportService.getEmployeeDetails();
-    //this.reportService.getCompanyDetails();
     this.reportService.Initialize();
     this.reportService.getServiceProviderData();
-    this.triggerSubscription = this.reportService.triggerOnInit$.subscribe(
-      () => {
-        this.initializeComponent();
-      }
-    );
-    const [itemMasterData, categoryMasterData, faultData] =
-      await Promise.all([
-        firstValueFrom(this.serviceItemMasterService.getAllItemMaster()),
-        firstValueFrom(this.categoryMasterService.getAllCategoryMaster()),
-        firstValueFrom(this.reportIssueEntryService.getAllReportIssueEntry()),
-      ]);
+
+    this.triggerSubscription = this.reportService.triggerOnInit$.subscribe(() => {
+      this.initializeComponent();
+    });
+
+    const [itemMasterData, categoryMasterData, faultData] = await Promise.all([
+      firstValueFrom(this.serviceItemMasterService.getAllItemMaster()),
+      firstValueFrom(this.categoryMasterService.getAllCategoryMaster()),
+      firstValueFrom(this.reportIssueEntryService.getAllReportIssueEntry()),
+    ]);
     this.categoryItems = itemMasterData;
     this.categoryData = categoryMasterData;
     this.faultData = faultData;
     this.tempFuelStationList = this.reportService.fuelStationList;
-    //set filter selected 
+
+    // 👉 Set default date range if not already set
+    if (
+      !this.reportService.selectedDate?.startDate ||
+      !this.reportService.selectedDate?.endDate
+    ) {
+      const today = new Date();
+      const after30Days = new Date();
+      after30Days.setDate(today.getDate() + 30);
+
+      this.reportService.selectedDate = {
+        startDate: moment(today).format('DD/MM/YYYY'),
+        endDate: moment(after30Days).format('DD/MM/YYYY'),
+      };
+    }
+
+    // 👉 Patch date into form
+    this.reportForm.patchValue({
+      selectedDate: {
+        startDate: this.reportService.selectedDate.startDate,
+        endDate: this.reportService.selectedDate.endDate,
+      },
+    });
+
+    console.log("✅ Auto-loaded date range:", this.reportForm.value.selectedDate);
+
+    // 👉 Now fetch data automatically
+    await this.getTableData();
+
+    // 👉 Apply external filters if any
     if (this.reportService.externalActiveFilters && this.reportService.externalActiveFilters.length > 0) {
-      // Apply all filters
       this.reportService.externalActiveFilters.forEach((filter: any) => {
         const { column, values } = filter;
         let value = values[0];
-        // Check conditions for each filter
+
         if (column === 'Payment Mode' && values) {
           this.selectedPaymentMode = this.reportService.getPaymentMode(value);
+        } else if (column === 'fuel Station' && values) {
+          const vendorName = this.reportService.fuelStationList.find(
+            (res: any) => res.id === value
+          )?.vendorName ?? '';
+          this.selectedFuelStation = vendorName;
         }
-        else if (column === 'fuel Station' && values) {
-          const vendorName = this.reportService.fuelStationList.find((res: any) => res.id === value)?.vendorName ?? '';
-          this.selectedFuelStation = vendorName
-        }
-
-
       });
-
-
-
     }
   }
+
 
   ngOnDestroy() {
     if (this.triggerSubscription) {
@@ -267,12 +336,12 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
   initializeComponent() {
     //set 1 month date range
     const startDate = new Date();
-    const newStartDate = startDate.setDate(startDate.getDate() - 30);
+    const newStartDate = startDate.setDate(startDate.getDate() + 30);
     const currentDate = new Date();
     const endDate = new Date(currentDate);
     const startDate1 = new Date(endDate);
-    startDate1.setDate(startDate1.getDate() - 30);
-    this.startDate = startDate1;
+    endDate.setDate(startDate1.getDate() + 30);
+    this.startDate = currentDate;
     this.endDate = endDate;
     // //console.log('INIT');
     this.reportForm = this.fb.group({
@@ -296,7 +365,7 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
 
       this.startDate = moment(this.reportService?.selectedDate?.startDate);
       this.endDate = moment(this.reportService?.selectedDate?.endDate);
-      ////console.log( this.startDate, this.endDate)
+      console.log(this.startDate, this.endDate)
     }
 
     //console.log("this.reportService.selectedModuleName",this.reportService.selectedModuleName);
@@ -792,6 +861,36 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
         (data: any) => {
           console.log("getReportsData", data);
           let reportData = [];
+          if (this.reportService.selectedModuleName === 'Upcoming Document Expiry') {
+            reportData = this.reportService.getUpcomingDocumentExpiryReport(
+              this.reportService.selectedModuleName,
+              this.reportService.selectModule,
+              data
+            );
+            console.log("getReportsData", data);
+          }
+          // else if (this.reportService.selectedModuleName === 'Renewal Register') {
+          //   const filtered = this.reportService.getDocumentRenewalRegisteReport(
+          //     this.reportService.selectedModuleName,
+          //     this.reportService.selectModule,
+          //     data
+          //   );
+          //   console.log("Filtered Renewal Register Report:", filtered);
+          //   this.originalData = filtered;
+          //   this.dataSource.data = filtered;
+
+          //   if (this.reportService.activeFilters.length > 0) {
+          //     this.dataSource.filter = JSON.stringify(this.reportService.activeFilters);
+          //     this.dataSource.data = this.dataSource.filteredData;
+          //   }
+
+          //   if (this.reportService.groupbyColumn != '') {
+          //     this.filterGroup(this.reportService.groupbyColumn);
+          //   }
+
+          //   return; // important to stop further execution
+          // }
+
           reportData = data;
           if (this.reportService.selectedModuleName == "Missing / Expired Document" || this.reportService.selectedModuleName == "Vehicle Document") {
             reportData = data?.sort(
@@ -812,12 +911,12 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
           console.log("reportData 715", reportData);
           console.log("this.reportService.activeFilters.length > 0", this.reportService.activeFilters.length > 0);
 
-          // if (this.reportService.selectedModuleName == "Warehouse-wise Stock Movement Report") {
-          //   this.reportService.externalActiveFilters.push({
-          //     column: 'warehouse',
-          //     values: [this.locationName]
-          //   });
-          // }
+          if (this.reportService.selectedModuleName == "Warehouse-wise Stock Movement Report") {
+            this.reportService.externalActiveFilters.push({
+              column: 'warehouse',
+              values: [this.locationName]
+            });
+          }
 
           if (this.reportService.selectedModuleName == "Warehouse-wise Stock Movement Report") {
             this.reportService.externalActiveFilters.push({
@@ -1707,20 +1806,36 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
+  // onEndDateChange(event: any, type: any) {
+  //   if (event.value !== null) {
+  //     this.endDate = moment(event.value).toDate();
+  //     //console.log(this.endDate)
+  //     if (type === 'endDate') {
+  //       this.reportForm.patchValue({
+  //         selectedDate: {
+  //           startDate: moment(this.startDate).format('DD/MM/YYYY'),
+  //           endDate: moment(event.value).format('DD/MM/YYYY'),
+
+  //         },
+  //       });
+  //       ////console.log('enddate',this.reportForm.value.selectedDate)
+  //       this.getTableData();
+  //     }
+  //   }
+  // }
   onEndDateChange(event: any, type: any) {
     if (event.value !== null) {
       this.endDate = moment(event.value).toDate();
-      //console.log(this.endDate)
-      if (type === 'endDate') {
+
+      if (type === 'endDate' && this.startDate) {
         this.reportForm.patchValue({
           selectedDate: {
-            startDate: moment(this.startDate).format('DD/MM/YYYY'),
-            endDate: moment(event.value).format('DD/MM/YYYY'),
-
-          },
+            startDate: this.startDate,  // ✅ use Date object
+            endDate: this.endDate       // ✅ use Date object
+          }
         });
-        ////console.log('enddate',this.reportForm.value.selectedDate)
-        this.getTableData();
+
+        this.getTableData(); // ✅ fetch full date range now
       }
     }
   }
@@ -1745,6 +1860,7 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
 
 
   }
+
 
 
   onLocationFilter() {

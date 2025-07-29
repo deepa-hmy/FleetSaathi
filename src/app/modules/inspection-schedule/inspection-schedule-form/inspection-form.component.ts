@@ -95,6 +95,7 @@ export class InspectionFormComponent {
   tempDataOption: any[];
   selectedVehicle: any;
   alreadySelectedTemplates: any[] = [];
+  dp2: any;
 
   // itemList: any = [];
   constructor(
@@ -518,11 +519,8 @@ export class InspectionFormComponent {
       this.validationService.allowNumericWithTwoDecimal(inputElement, inputValue)
     }
 
-    const lastPerformedDate =
-      this.maintenanceTemplateForm &&
-      this.maintenanceTemplateForm.get('lastPerformedDate')?.value;
-    const frequencyInTime =
-      this.maintenanceTemplateForm.get('frequencyInTime')?.value;
+    const lastPerformedDate = this.maintenanceTemplateForm && this.maintenanceTemplateForm.get('lastPerformedDate')?.value;
+    const frequencyInTime = this.maintenanceTemplateForm.get('frequencyInTime')?.value;
     const frequencyInTimeType = this.maintenanceTemplateForm.get(
       'frequencyInTimeType'
     )?.value;

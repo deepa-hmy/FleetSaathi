@@ -76,7 +76,7 @@ export class DocumentDashboardComponent {
     const currentDateOnly = new Date(currentDate.setHours(0, 0, 0, 0));
 
     const futureDate = new Date(currentDateOnly);
-    futureDate.setDate(futureDate.getDate() + 90);
+    futureDate.setDate(futureDate.getDate() + 30);
 
     this.upForRenewal = this.documentSceheduleData.filter((x: any) => {
       const nextRenewal = x?.nextRenewal instanceof Timestamp
@@ -123,8 +123,10 @@ export class DocumentDashboardComponent {
 
     console.log("expiredCount", this.expiredCount);
 
-    this.activeCompliant =
-      this.documentSceheduleData.length - (this.upForRenewal + this.expiredCount);
+    // this.activeCompliant =
+    //   this.documentSceheduleData.length - (this.upForRenewal + this.expiredCount);
+    this.activeCompliant = this.documentSceheduleData.length - this.expiredCount;
+
 
     console.log("activeCompliant", this.activeCompliant);
 
@@ -274,6 +276,7 @@ export class DocumentDashboardComponent {
         }
       }
     });
+    console.log("renewalCount",this.renewalCount)
 
     console.log("Total Renewal Count:", this.renewalCount);
   }

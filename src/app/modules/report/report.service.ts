@@ -1,5 +1,5 @@
 import { ChangeDetectorRef, inject, Injectable, OnInit } from '@angular/core';
-import { BehaviorSubject, Observable, Subscription, filter, first, firstValueFrom, from, map, skip, switchMap } from 'rxjs';
+import { BehaviorSubject, Observable, Subscription, filter, first, firstValueFrom, from, map, skip, switchMap, timestamp } from 'rxjs';
 import { BackendService } from '../../shared/services/backend.service';
 import { ToasterService } from '../../shared/services/toaster.service';
 import { DocumentReference, Timestamp, where } from '@angular/fire/firestore';
@@ -112,7 +112,7 @@ export class ReportsService {
   locationData: any;
   stockInwardData: any = [];
   availableStockData: any;
-
+  fuelDate: any;
   paymentModeList: string[] = ['Cash', 'Card', 'UPI', 'Net Banking', 'Credit Card']
     .sort((a, b) => a.localeCompare(b));
   paymentModeStatusList: any[] = [
@@ -360,10 +360,11 @@ export class ReportsService {
         return from((async () => {
           let filteredDocuments = documents;
           console.log("filteredDocuments", filteredDocuments);
-          console.log("this.showDateFilter", this.showDateFilter);
+          console.log("this.showDateFilter", this.showDateFilter, startDate, endDate);
 
           // Apply date range filtering if date filter is enabled
           if (this.showDateFilter && startDate && endDate) {
+            console.log("inside the this.showDateFilter && startDate && endDate");
             filteredDocuments = this.getDataAsPerDateRange(filteredDocuments, selectedModuleName, collectionName, startDate, endDate);
           }
           console.log("Apply date range filteredDocuments", filteredDocuments);
@@ -3595,10 +3596,11 @@ export class ReportsService {
 
 
   getDataAsPerDateRange(data: any, reportName: any, collectionName: any, startDate: any, endDate: any) {
+    console.log("inside___________________")
     let dateField = this.dateFilterField;
-    const start = this.normalizeDate(this.parseDate(startDate));
-    const end = this.normalizeDate(this.parseDate(endDate));
     console.log("dateField:", dateField);
+    const start = startDate instanceof Date ? startDate : this.normalizeDate(this.parseDate(startDate));
+    const end = endDate instanceof Date ? endDate : this.normalizeDate(this.parseDate(endDate));
     console.log("Start Date:", start, "End Date:", end);
 
     const filteredData = data.filter((item: any) => {
@@ -3658,16 +3660,16 @@ export class ReportsService {
   getdocumentScheduleData() {
     return this.backendService.getCollection<DocumentSchedule>('documentSchedule');
   }
-  getdocumentRenewalDataAsPerDateRange(startDate: any, endDate: any) {
+  // getdocumentRenewalDataAsPerDateRange(startDate: any, endDate: any) {
 
-    const queries = [where('receiptDate', '>=', Timestamp.fromDate(new Date(startDate))),
-    where('receiptDate', '<=', Timestamp.fromDate(new Date(endDate))),
-    where('isSampleMode', '==', this.backendService.isSampleMode.value.isSampleMode)]
-    return this.backendService.getCollection<DocumentRenewal>('documentRenewal', queries)
+  //   const queries = [where('receiptDate', '>=', Timestamp.fromDate(new Date(startDate))),
+  //   where('receiptDate', '<=', Timestamp.fromDate(new Date(endDate))),
+  //   where('isSampleMode', '==', this.backendService.isSampleMode.value.isSampleMode)]
+  //   return this.backendService.getCollection<DocumentRenewal>('documentRenewal', queries)
 
 
 
-  }
+  // }
 
 
   getColumnConfig() {
@@ -4283,7 +4285,9 @@ export class ReportsService {
         return isMatch; // Only include item if all filters pass
       });
     }
-
+    // if (moment.isMoment(this.fuelDate)) {
+    //   this.fuelDate = this.fuelDate.toDate();
+    // }
     // Map filtered data with a unique ID for each item
     const dataArray = fuelReportData.itemList?.map((item: any) => ({
       vehicleId: fuelReportData.formType === 'vehicle' ? fuelReportData.vehicleValue : item.vehicleNo ?? '',
@@ -4316,26 +4320,26 @@ export class ReportsService {
 
 
   getUpcomingDocumentExpiryReport(selectedModuleName: any, collectionName: any, data: any) {
-    const currentDate = new Date();
-    const futureDate = new Date();
-    const pastDate = new Date();
-    futureDate.setDate(currentDate.getDate() + 30);
-    const filterData = data?.filter((x: any) => {
-      const nextRenewal = x?.nextRenewal instanceof Timestamp ? x?.nextRenewal?.toDate() : x?.nextRenewal;
-      const nextRenewalOnly = new Date(nextRenewal?.setHours(0, 0, 0, 0));
-      const currentDateOnly = new Date(currentDate?.setHours(0, 0, 0, 0));
-      console.log("currentDateOnly", currentDateOnly)
-      console.log("futureDate", futureDate)
-      return nextRenewalOnly && nextRenewalOnly >= currentDateOnly && nextRenewal <= futureDate;
-    })
-      .sort((a: any, b: any) => {
-        const dateA = a.nextRenewal instanceof Timestamp ? a?.nextRenewal?.toDate() : a?.nextRenewal;
-        const dateB = b.nextRenewal instanceof Timestamp ? b?.nextRenewal?.toDate() : b?.nextRenewal;
-        if (dateA < dateB) return -1;
-        if (dateA > dateB) return 1;
-        return 0;
-      });
-    return filterData ?? [];
+    // const currentDate = new Date();
+    // const futureDate = new Date();
+    // const pastDate = new Date();
+    // futureDate.setDate(currentDate.getDate() + 30);
+    // const filterData = data?.filter((x: any) => {
+    //   const nextRenewal = x?.nextRenewal instanceof Timestamp ? x?.nextRenewal?.toDate() : x?.nextRenewal;
+    //   const nextRenewalOnly = new Date(nextRenewal?.setHours(0, 0, 0, 0));
+    //   const currentDateOnly = new Date(currentDate?.setHours(0, 0, 0, 0));
+    //   console.log("currentDateOnly", currentDateOnly)
+    //   console.log("futureDate", futureDate)
+    //   return nextRenewalOnly && nextRenewalOnly >= currentDateOnly && nextRenewal <= futureDate;
+    // })
+    return data.sort((a: any, b: any) => {
+      const dateA = a.nextRenewal instanceof Timestamp ? a?.nextRenewal?.toDate() : a?.nextRenewal;
+      const dateB = b.nextRenewal instanceof Timestamp ? b?.nextRenewal?.toDate() : b?.nextRenewal;
+      if (dateA < dateB) return -1;
+      if (dateA > dateB) return 1;
+      return 0;
+    });
+    // return filterData ?? [];
   }
 
   getDocumentInventoryReport(selectedModuleName: any, collectionName: any, data: any) {

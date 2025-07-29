@@ -261,6 +261,7 @@ export class IssueSeverityComponent implements OnChanges {
       );
 
       const categorySeries = this.categories.map((category: any) =>
+          
         Number(((category.fuelAmount / totalFuelAmount) * 100).toFixed(2))
       );
 
@@ -274,6 +275,7 @@ export class IssueSeverityComponent implements OnChanges {
           y: {
             formatter: (val, { seriesIndex }) => {
               const category = this.categories[seriesIndex];
+              console.log("Category during ", category);
               return `${Math.round(val)}% <br> ${category.units} units`;
             }
           }
