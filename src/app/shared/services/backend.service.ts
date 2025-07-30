@@ -1421,9 +1421,6 @@ export class BackendService {
       console.log("activityObj:", activityObj);
       console.log("data in backend service:", data);
 
-      // ✅ Clean undefined fields from data
-      data = this.removeUndefinedFields(data);
-
       // Set sample data flag
       this.setSampleData = true;
       if (this.setSampleData) data['isSample'] = true;
@@ -1477,22 +1474,6 @@ export class BackendService {
       console.error('🔥 Error adding document to Firestore:', e);
       throw e;
     }
-  }
-
-  /**
-   * ✅ Utility function to recursively remove undefined values
-   */
-  private removeUndefinedFields(obj: any): any {
-    if (Array.isArray(obj)) {
-      return obj.map(item => this.removeUndefinedFields(item));
-    } else if (obj !== null && typeof obj === 'object') {
-      return Object.fromEntries(
-        Object.entries(obj)
-          .filter(([_, value]) => value !== undefined)
-          .map(([key, value]) => [key, this.removeUndefinedFields(value)])
-      );
-    }
-    return obj;
   }
 
 
@@ -1568,7 +1549,6 @@ export class BackendService {
       else {
         data['isSampleMode'] = this.isSampleMode.value.isSampleMode;
       }
-      data = this.removeUndefinedFields(data);
       const docRef1 = doc(this.db, this.collectionPath, documentId);
       const docSnap = await getDoc(docRef1);//getting snap data for activity log data
       const docRef2 = doc(this.db, this.collectionPath, documentId);
