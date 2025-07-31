@@ -325,7 +325,7 @@ export class ActivityLogDetailComponent implements OnInit, AfterViewInit {
           this.applyFilters();
           // console.log(this.originalData);
         });
-    }
+    }   
   }
 
   close(status?: string) {

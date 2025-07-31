@@ -22,6 +22,10 @@ import { MAT_MOMENT_DATE_ADAPTER_OPTIONS, MomentDateAdapter } from '@angular/mat
 import { VendorMasterService } from '../../vendor-master/vendor-master.service';
 import { Timestamp } from '@angular/fire/firestore';
 import { letterSpacing } from 'html2canvas/dist/types/css/property-descriptors/letter-spacing';
+import { v4 as uuidv4 } from 'uuid';
+import { VehicleTypeMasterService } from '../../vehicle-type-master/vehicle-type-master.service';
+import { BulkImportComponent } from 'src/app/shared/components/bulk-import/bulk-import.component';
+import { BulkImportService } from 'src/app/shared/components/bulk-import/bulk-import.service';
 
 export const MY_FORMATS = {
     parse: {
@@ -56,7 +60,7 @@ export class FuelStatementUploadEntryComponent  implements OnInit {
 
 
   // Form setup
-  dieselForm: FormGroup;
+  fuelStatementEntryUploadForm: FormGroup;
   showLoader = false;
   
   hasChange = false;
@@ -75,32 +79,40 @@ export class FuelStatementUploadEntryComponent  implements OnInit {
   ];
 
   // Data management
-  allEntries: any[] = [];
-  filteredEntries = new MatTableDataSource<any>([]);
-  selection = new SelectionModel<any>(true, []);
-  vehicles: any[] = [];
-  drivers:any[]=[];
-  filteredVehicles: any = [];
-  filteredDrivers:any=[];
-  vehicleFilter: any;
-  driverFilter:any;
-  currentDate = new Date();
-  endDate: any = this.currentDate.toISOString().split('T')[0];
-  startDate: any = new Date(this.currentDate);
-  petrolPumpData: any = [];
-  petroCardData:any=[];
-  filteredPetroCardData:any=[];
-  currentBranchID: any = 0;
-  companyID: any = 0;
-  financialYearID: any = 0;
-  action: any;
-  rights: any;
-  accountingBranchID: any = 0;
-  FinancialYearList: any = [];
-    petroCardFilter: any=0;
-    driverId: any=0;
-    vehicleId: any=0;
-    petroCardId: any=0;
+    allEntries: any[] = [];
+    filteredEntries = new MatTableDataSource<any>([]);
+    selection = new SelectionModel<any>(true, []);
+    vehicles: any[] = [];
+    drivers: any[] = [];
+    filteredVehicles: any = [];
+    filteredDrivers: any = [];
+    vehicleFilter: any;
+    driverFilter: any;
+    currentDate = new Date();
+    endDate: any = this.currentDate.toISOString().split('T')[0];
+    startDate: any = new Date(this.currentDate);
+    petrolPumpData: any = [];
+    petroCardData: any = [];
+    filteredPetroCardData: any = [];
+    currentBranchID: any = 0;
+    companyID: any = 0;
+    financialYearID: any = 0;
+    action: any;
+    rights: any;
+    accountingBranchID: any = 0;
+    FinancialYearList: any = [];
+    petroCardFilter: any = 0;
+    driverId: any = 0;
+    vehicleId: any = 0;
+    petroCardId: any = 0;
+    vehicleTypeMasterData: any = [];
+    fuelType:any=[];
+    private petrolPumpFieldCache: Map<string, any> = new Map();
+    private processingCustomFields: Map<string, Promise<any>> = new Map();
+    private idCache = new Map();
+    uploadType=[{id:'IOCL',value:'IOCL'}];
+    filteredUploadTypeData=this.uploadType;
+    uploadTypeFilter: string;
 
   constructor(
       private fb: FormBuilder,
@@ -113,24 +125,21 @@ export class FuelStatementUploadEntryComponent  implements OnInit {
       public backendService:BackendService,
       private driverService:EmployeeMasterService, 
       private vendorMasterService   :VendorMasterService,
+      public vtmService: VehicleTypeMasterService,
+      private bulkimportService:BulkImportService,
       @Inject(MAT_DIALOG_DATA) public data: any
   ) {
        if (data) {
            this.action = this.data.action;
-           this.rights = this.data.rights;
-           this.startDate = this.data.currentFinancialYear
-               ? new Date(this.data.currentFinancialYear.StartingPeriod)
-               : new Date(this.currentDate);
-          this.endDate= new Date(this.currentDate);
+           this.rights = this.data.rights;       
        }
    
   }
 
   async ngOnInit():Promise< void >{      
       this.initializeForm();         
-      this.loadInitialData();
-
-      
+      this.loadInitialData();   
+      this.fuelStatementEntryUploadForm.patchValue({uploadTypeFilter:'IOCL'}) ; 
   }
 
 
@@ -139,58 +148,15 @@ export class FuelStatementUploadEntryComponent  implements OnInit {
    * Initializes the form controls
    */
   private initializeForm(): void {
-      this.dieselForm = this.fb.group({
-          vehicleFilter: [''],
-          driverFilter:[''],
-          petroCardFilter:[''],
-          startDate: [this.startDate],
-          endDate: [this.endDate],
-          refDate: [this.currentDate],
+      this.fuelStatementEntryUploadForm = this.fb.group({     
+          uploadTypeFilter:[''],
+        
       });
   }
 
- async loadData() :Promise<void> {
-      if (this.data.action === 'create') {
-        await  this.loadDieselEntries();
-      } else {
-        await  this.loadDieselVerificationEntryData();
-      }
-  }
-
-  async loadDieselVerificationEntryData() {
-     // this.dieselForm.patchValue({ refDate: moment.utc(this.data.refDate)});
-      // let filteredCreditDieselEntryList = this.data.creditDieselEntryList;
-        // let entries = await firstValueFrom(
-        //   this.dieselService.getDieselVerificationEntryByID(this.data.id              
-        //   )
-     // );
-     // let filteredCreditDieselEntryList = entries.data;
-      // this.filteredEntries = new MatTableDataSource(
-      //     filteredCreditDieselEntryList
-      // );
-      // setTimeout(() => {
-      //     filteredCreditDieselEntryList.forEach((item: any, index: any) => {
-      //         this.selection.select(item);
-      //     });
-      //     this.filteredEntries.paginator = this.paginator;             
-      //      this.filteredEntries.sort = this.sort;
-      //          this.filteredEntries.sortingDataAccessor = (
-      //                   item,
-      //                   property
-      //               ) => {
-      //                   switch (property) {
-      //                       case 'RefDate':
-      //                           return new Date(item.FillUpDate);
-      //                       default:
-      //                           return item[property];
-      //                   }
-      //               };
-
-      // });
-  }
 
   /**
-   * Loads initial data including vehicles and existing diesel entries
+   * Loads initial data including vehicles and existing IOCL entries
    */
   private async loadInitialData(): Promise<void> {
       this.showLoader = true;
@@ -201,11 +167,15 @@ export class FuelStatementUploadEntryComponent  implements OnInit {
               petroCards: firstValueFrom(this.petroCardsService.getAllPetroCard("Active")),
               driverList: firstValueFrom(this.driverService.getAllEmployeeMaster(undefined, "driver")),
               fuelStationList: this.vendorMasterService.getServiceCenterVendorMaster('fuel', 'Active'),
+              fuelTypes: firstValueFrom(this.vtmService.fuelTypes$),
+              vehicleTypeMasterData: firstValueFrom(this.vtmService.getAllVehicleTypeMaster())
 
           }).subscribe((res) => {           
               const vehicles = res.vehicleList;
              const petroCardData=res.petroCards;
              const drivers=res.driverList;
+             this.fuelType=res.fuelTypes;
+             this.vehicleTypeMasterData=res.vehicleTypeMasterData;
              this.petrolPumpData=res.fuelStationList??[];
              //vehicle data
               this.vehicles =this.filteredVehicles= vehicles ? vehicles
@@ -222,151 +192,48 @@ export class FuelStatementUploadEntryComponent  implements OnInit {
                   this.petroCardData = petroCardData ? petroCardData
                   .sort((a: any, b: any) => {
                     return a.cardNumber.localeCompare(b.cardNumber);
-                }):[];
-                this.dieselForm.get('petroCardFilter')?.disable();
+                }):[];              
                 // drivers data
                 this.filteredDrivers =this.drivers= drivers ? drivers
                 .sort((a: any, b: any) => {
                   return a.name.localeCompare(b.name);
               }):[];
-          })    
-
+          })       
         
-          await this.loadData();
       } catch (err) {
-          this.toasterService.error('Failed to load vehicles');
+          this.toasterService.error('Failed to load data');
       } finally {
           this.showLoader = false;
       }
   }
 
-  /**
-   * Loads diesel entries from the service
+
+
+
+ /**
+   * get values by id
    */
-private async loadDieselEntries(): Promise<void> {
-  try {
-      this.showLoader = true;
-
-      const startMoment = moment(this.startDate, 'DD/MM/YYYY')
-          .startOf('day')
-          .toDate();
-      const endMoment = moment(this.endDate, 'DD/MM/YYYY')
-          .endOf('day')
-          .toDate();
-
-      let entries:any=[] = await firstValueFrom(
-          this.fuelStatementService.getPendingForVerificationEntries(
-              startMoment,
-              endMoment ,this.vehicleFilter?this.vehicleId:0           
-          )
-      );
-     // const vehicleNo = this.vehicleFilter;
-    
-      const dieselData = entries? entries.sort((a: any, b: any) => {
-                return (
-                    new Date(a.fuelDate).getTime() -
-                    new Date(b.fuelDate).getTime()
-                );
-            })
-          : [];
-    //   if (vehicleNo) {
-    //       this.allEntries = dieselData?.filter(
-    //           (res: any) =>
-    //               res.VehicleNo.toLowerCase().trim() === vehicleNo.toLowerCase().trim()
-    //       ) ?? [];
-    //   } else {
-    //       this.allEntries = dieselData ?? [];
-    //   }
-
-      this.filteredEntries = new MatTableDataSource(dieselData);
-      setTimeout(() => {
-          this.filteredEntries.paginator = this.paginator;                      
-           this.filteredEntries.sort = this.sort;
-           this.filteredEntries.sortingDataAccessor = (item, property) => {
-switch (property) {
-   case 'RefDate': return new Date(item.fuelDate);
-   default: return item[property];
-}
-};
-      });
-
-  } catch (err: any) {
-      this.toasterService.error('Failed to load diesel entries');
-      console.error(err);
-  } finally {
-      this.showLoader = false;
-  }
-}
-
-
-
     getValueById(id: any, type: any) {
         switch (type) {
             case 'vehicle':
                 return this.vehicles.find(res => res.id === id)?.numberPlate ?? '';
-                break;
             case 'petrolPump':
                 return this.petrolPumpData.find((res: any) => res.id === id)?.vendorName ?? '';
-                break;
-                defualt:
+            case 'petroCard':
+                return this.petroCardData.find((res: any) => res.id === id)?.cardNumber ?? '';
+            case 'fuelType':
+                return this.fuelType.find((res: any) => res.id === id)?.value ?? '';
+            default:
                 return '';
         }
-}
+    }
 
 
 
 
-  ngAfterViewInit() {
-      if (this.filteredEntries) {
-          this.filteredEntries.paginator = this.paginator;
-             this.filteredEntries.sort = this.sort;
-                    this.filteredEntries.sortingDataAccessor = (
-                        item,
-                        property
-                    ) => {
-                        switch (property) {
-                            case 'RefDate':
-                                return new Date(item.fuelDate);
-                            default:
-                                return item[property];
-                        }
-                    };
-      }
-  }
 
-  /**
-   * Filters entries based on form controls
-   */
-  filterEntries(): void {
-      const { vehicleFilter, startDate, endDate } = this.dieselForm.value;
 
-      this.filteredEntries.data = this.allEntries.filter((entry) => {
-          // Filter by vehicle
-          const vehicleMatch =
-              !vehicleFilter || entry.vehicleNo === vehicleFilter;
-
-          // Filter by date range
-          let dateMatch = true;
-          if (startDate || endDate) {
-              const entryDate = new Date(entry.fillDate).getTime();
-              const startTime = startDate
-                  ? new Date(startDate).setHours(0, 0, 0, 0)
-                  : null;
-              const endTime = endDate
-                  ? new Date(endDate).setHours(23, 59, 59, 999)
-                  : null;
-
-              dateMatch =
-                  (!startTime || entryDate >= startTime) &&
-                  (!endTime || entryDate <= endTime);
-          }
-
-          return vehicleMatch && dateMatch;
-      });
-
-      // Reset selection when filtering
-      this.selection.clear();
-  }
+ 
 
   /**
    * Handles file input for Excel upload
@@ -388,7 +255,7 @@ switch (property) {
               // Process and validate the Excel data
               const processedEntries = this.processExcelData(jsonData);
               if (processedEntries.length > 0) {                
-                  console.log(processedEntries);
+                 // console.log(processedEntries);
                  // this.showLoader = false;
                   this.saveDieselEntries(processedEntries);
               } else {
@@ -418,30 +285,32 @@ switch (property) {
   private processExcelData(excelData: any[]): any[] {
    
       const entries: any[] = [];
-
-    //   if(this.vehicleId && this.driverId && this.petroCardId){
-    //   this.toasterService.showToaster('Please select required fields')
-    //     return [];
-    //   }
-      excelData.forEach((row, index) => {
+   
+      excelData.forEach(async (row, index) => {
           try {
-              const newDataArray: any = [];
+              const newDataArray: any = []; let fuelType:any=null;let fuelTypeValue:any=null; let fuelStationId:any=null;
+              const mappedIds = [];
               // console.log(row);
               for (let key in row) {
                   const column = key.trim();
                   const columnValue = row[key];
-                  newDataArray[column] = columnValue;
+                  newDataArray[column] =columnValue?.toString().includes("'")? columnValue?.replace( /'/g, '' ):columnValue;//replace extra special characters
               }
               // Validate required fields - adjust based on your Excel structure
               if (
                   !newDataArray['Vehicle No. (Card)']?.toString().trim() || //vehicle No
-                  !newDataArray['Merchant Name']?.toString().trim() ||
-                  !newDataArray['Quantity']?.toString().trim() ||
-                  !newDataArray['RSP']?.toString().trim() //rate
-              ) {
-                  console.warn(
-                      `Skipping row ${index + 2} - missing required fields`
-                  );
+                  !newDataArray['Merchant Name']?.toString().trim() || //fuel station
+                  !newDataArray['Quantity']?.toString().trim() ||// qty
+                  !newDataArray['RSP']?.toString().trim() ||//rate
+                  !newDataArray['Amount']?.toString().trim()||// amount
+                  !newDataArray['Txn Mode Value']?.toString().trim()// txn mode value
+              ) {              
+                //   console.warn(
+                //       `Skipping row ${index + 2} - missing required fields`
+                //   );
+                  this.toasterService.showToaster(
+                    `Skipping row ${index + 2} - missing required fields`
+                 );
                   return;
               }
               const vehicleNo = newDataArray['Vehicle No. (Card)']
@@ -451,6 +320,7 @@ switch (property) {
                   ?.toString().toLowerCase()
                   .trim();
 
+               
                   //matched vehicle
               const matchedVehicle = this.filteredVehicles.find(
                   (v: any) => v.numberPlate.trim().toLowerCase() === vehicleNo
@@ -459,44 +329,49 @@ switch (property) {
               //match fuelStation
               const matchedPump = this.petrolPumpData.find(
                   (p: any) => p.vendorName.toString().toLowerCase() === petrolPump?.toString()?.toLowerCase()
-              ); // Adjust if key is different
+              ); 
 
-              if (!matchedVehicle || !matchedPump) {//|| !matchedPump
+             if(!matchedPump && this.petrolPumpFieldCache.has(petrolPump?.toString()?.toLowerCase())) {
+                this.petrolPumpFieldCache.get(petrolPump?.toString()?.toLowerCase());
+             }          
+
+              if (!matchedVehicle ) {//|| !matchedPump
                 this.toasterService.showToaster(`Skipping row ${
                     index + 2
-                } - Vehicle No  or Petrol Pump missing master list`);
-                 
-                // console.warn(
-                //       `Skipping row ${
-                //           index + 2
-                //       } - Vehicle No  or Petrol Pump missing master list`
-                //   );
+                } - Vehicle No. not found in master`);
+               
                   return;
               }
+
+              //get fuelType by vehicle              
+              const vtm = this.vehicleTypeMasterData.find(
+                 (e :any)=> e.id === matchedVehicle?.vehicleTypeMaster
+                );
+               fuelType = vtm?.fuelTypeId??null; 
+               const fuelTypeInfo = this.fuelType.find((fuelData: any) => fuelData.id === vtm?.fuelTypeId);
+               fuelTypeValue=fuelTypeInfo?.value??null;
               // Create entry object
-              const entry: any = {
-                //   driverId:this.driverId??0 ,  
-                //   petroCardId:this.petroCardId??0,                              
+              const entry: any = {                                        
                   fuelDate: this.parseExcelDate(
                       newDataArray['Txn Date'] || new Date()
                   ),
                   vehicleId: matchedVehicle.id,
-                  fuelStationId: matchedPump?matchedPump.id:0,
+                  fuelStationId: matchedPump ? matchedPump.id :0,
+                  fuelStationName:petrolPump?.toString()?.toUpperCase(),
+                  fuelTypeId:fuelType??null,
+                  fuelTypeValue:fuelTypeValue??null,
                   fuelQty: parseFloat(newDataArray['Quantity']),
                   fuelRate: parseFloat(newDataArray['RSP']),
                   fuelAmount:parseFloat(newDataArray['Amount']),
-                  IsVerified: false,
-                //   PetrolPumpName: newDataArray['Merchant Name']
-                //       ?.toString().toUpperCase()
-                //       .trim()??'',
+                  IsVerified: false,               
                   vehicleNo: newDataArray['Vehicle No. (Card)']
                       ?.toString()
-                      .trim(),
-                //   petrolPump: newDataArray['Merchant Name']
-                //       ?.toString().toUpperCase()
-                //       .trim()??'', 
-                  paymentMode:this.getPaymentMode(newDataArray['Txn Mode']?.toString().trim().toLowerCase())  ,   
-                  odometerReading:newDataArray['Odometer (User Entry)']?.toString().trim()??0,       
+                      .trim(),             
+                //  paymentMode:this.petroCardId??null ,                 
+                  paymentMode:newDataArray['Txn Mode'],
+                  txnModeValue:newDataArray['Txn Mode Value'],  
+                  odometerReading:newDataArray['Odometer (User Entry)'] ? parseFloat(newDataArray['Odometer (User Entry)'])??0:0, 
+                  fuelEntryID:null ,                       
                   fileReference: 'IOCL Upload',
               };
 
@@ -505,21 +380,30 @@ switch (property) {
                   isNaN(entry.fuelQty) ||
                   isNaN(entry.fuelRate) ||
                   isNaN(entry.fuelAmount)
-              ) {
-                //   console.warn(
-                //       `Skipping row ${index + 2} - invalid numeric values`
-                //   );
+              ) {               
+                this.toasterService.showToaster(`Skipping row ${
+                    index + 2
+                } - invalid numeric values `);
+               
                   return;
               }
-console.log( ` ${index + 2}` ,entry);
               entries.push(entry);
           } catch (error) {
               console.error(`Error processing row ${index + 2}:`, error);
           }
       });
-console.log('data',entries)
+   // console.log('data',entries)
       return entries;
    
+  }
+
+  async getCachedId(value: string,collectionName:any) {
+    const key = `${collectionName}:${value}`;
+    if (this.idCache.has(key)) return this.idCache.get(key);
+
+    const id = await this.petrolPumpData.find((res:any)=>res.vendorName=== value)?.id;
+    this.idCache.set(key, id);
+    return id;
   }
 
   /**
@@ -541,7 +425,7 @@ console.log('data',entries)
           if (typeof excelDate === 'string') {
               const date = moment(excelDate, 'DD/MM/YYYY HH:mm:ss', false);
               if (date.isValid()) {
-                  console.log(date.toDate());
+              //    console.log(date.toDate());
                   return date.toDate();
               }
           }
@@ -580,19 +464,24 @@ console.log('data',entries)
    */
   private async saveDieselEntries(entries: any[]): Promise<void> {
       try {
+
+       // console.log("Upload Type",this.fuelStatementEntryUploadForm.get('uploadTypeFilter')?.value);
           this.showLoader = true;
          const savedEntries = [];
-     const  saveSuccess=   await this.fuelStatementService.uploadFuelStatement(entries);        
+     const  saveSuccess=   await this.fuelStatementService.uploadFuelStatement(entries,this.fuelStatementEntryUploadForm.get('uploadTypeFilter')?.value );        
          if (saveSuccess) {
-        //    this.dialogRef.close();
+            this.dialogRef.close();
            this.toasterService.success("Fuel Statement Uploaded Successfully");
            this.showLoader = false;
          } else {
+            this.dialogRef.close();
            this.toasterService.showToaster("Error occurred while saving data");
            this.showLoader = false;
-         } 
-          this.loadDieselEntries();
-          this.filterEntries();          
+         }
+          this.loadInitialData(); 
+            
+        
+                
          
       } catch (err) {
           this.toasterService.error('Failed to save diesel entries');
@@ -602,80 +491,12 @@ console.log('data',entries)
       }
   }
 
-  /**
-   * Marks selected entries as verified
-   */
-  verifySelected(): void {
-      const enterAnimationDuration = '225ms';
-      const exitAnimationDuration = '225ms';
-      const consfirmDialogRef = this.dialog.open(
-          ConfirmationDialogComponent,
-          {
-              width: '350px',
-              enterAnimationDuration,
-              exitAnimationDuration,
-              data: {
-                  title: 'Are you sure?',
-                  message:
-                      'This action will post the selected records. Do you want to continue?',
-                  confirmButtonText: 'Yes',
-                  cancelButtonText: 'No',
-              },
-          }
-      );
-      consfirmDialogRef.afterClosed().subscribe(async (result) => {
-          if (result) {
-              const selectedIds = this.selection.selected
-                  .map((entry) => entry.id)
-                  .filter((id) => !!id);             
-              if (this.selection.selected.length === 0) {
-                  this.toasterService.showToaster(
-                      'Please select at least one entry'
-                  );
-                  return;
-              }
-              const itemList = this.selection.selected.map(
-                  (Item, index) => ({                    
-                      fuelAmount:Item.fuelAmount,
-                      fuelDate: Item.fuelDate,
-                      fuelQty: Item.fuelQty,
-                    fuelRate:Item.fuelRate,
-                    fuelStation:Item.fuelStationId,
-                    fuelTime: moment(new Date((Item.fuelDate as Timestamp).toDate())).format('HH:mm'),
-                    odometerReading:Item.odometerReading,
-                    paymentMode:Item.paymentMode,
-                    receiptNumber:'',
-                    remarks:'',
-                    uuid:'',
-                    vehicleNo:this.vehicleId
-                  })
-              );
-              let formData: any = []
-              formData = {
-                driverValue:this.driverId,
-                formType:'vehicle',
-                fuelValue:'',
-                itemList:itemList,
-                receipts:'',
-                referenceDate:new Date(),
-                referenceNumber:'',
-                status:'Active',
-                vehicleValue:this.vehicleId
-              };             
-              this.showLoader = true;
-             const  saveSuccess=   await this.fuelStatementService.savefuelEntries(formData,selectedIds);        
-             if (saveSuccess) {
-            //    this.dialogRef.close();
-               this.toasterService.success("Verification done for selected records ");
-               this.showLoader = false;
-             } else {
-               this.toasterService.showToaster("Error occurred while saving data");
-               this.showLoader = false;
-             } 
-           }
-       });
-  }
+ 
 
+    /**
+   * Get formated date from timestamp to IST
+   * @returns date 
+   */
 getFormatedDate(date:any){
   let newdate= new Date((date as Timestamp).toDate());
 return moment(newdate).format('DD/MM/YYYY HH:mm:ss')
@@ -704,26 +525,9 @@ return moment(newdate).format('DD/MM/YYYY HH:mm:ss')
       );
   }
 
-  /**
-   * Table selection methods
-   */
-  isAllSelected(): boolean {
-      const numSelected = this.selection.selected.length;
-      const numRows = this.filteredEntries.data.filter(
-          (entry) => !entry.verified
-      ).length;
-      return numSelected === numRows;
-  }
 
-  masterToggle(): void {
-      if (this.isAllSelected()) {
-          this.selection.clear();
-      } else {
-          this.filteredEntries.data
-              .filter((entry) => !entry.verified)
-              .forEach((row) => this.selection.select(row));
-      }
-  }
+
+  
 
   /**
    * Closes the dialog
@@ -764,266 +568,62 @@ return moment(newdate).format('DD/MM/YYYY HH:mm:ss')
       // }
   }
 
-  submitDieselForm() {}
-
-  onVehicleInputChange(event: Event): void {
-      const input = (event.target as HTMLInputElement).value;
-      this.vehicleFilter = input;
-
-      if (this.vehicleFilter && this.vehicleFilter.trim()) {
-          const filterText = this.vehicleFilter.trim().toLowerCase();
-
-          this.filteredVehicles = this.vehicles.filter((vehicle) =>
-              vehicle.numberPlate.toLowerCase().includes(filterText)
-          );
-      } else {
-          this.filteredVehicles = [...this.vehicles];
-      }
-
-      if (!this.vehicleFilter) {
-          this.loadDieselEntries();
-      }
-  }
-
-  highlightVehicleMatch(vehicleNo: string): string {
-      if (!this.vehicleFilter) return vehicleNo;
-
-      const escaped = this.vehicleFilter.replace(
-          /[-\/\\^$*+?.()|[\]{}]/g,
-          '\\$&'
-      );
-      const regex = new RegExp(`(${escaped})`, 'gi');
-      return vehicleNo.replace(regex, '<mark>$1</mark>');
-  }
+  submitfuelStatementEntryUploadForm() {}
 
 
-  onDriverInputChange(event: Event): void {
+
+  /**
+   *Upload Type Input change event
+   */
+  onUploadTypeInputChange(event: Event): void {
     const input = (event.target as HTMLInputElement).value;
-    this.driverFilter = input;
+    this.uploadTypeFilter = input;
+    const uploadTypeData=this.uploadType ??[];
 
-    if (this.driverFilter && this.driverFilter.trim()) {
-        const filterText = this.driverFilter.trim().toLowerCase();
-
-        this.filteredDrivers = this.drivers.filter((driver) =>
-            driver.name.toLowerCase().includes(filterText)
+    if (this.uploadTypeFilter && this.uploadTypeFilter.trim()) {
+        const filterText = this.uploadTypeFilter.trim().toLowerCase();      
+        this.filteredUploadTypeData =uploadTypeData.filter((i: any) =>
+        i.value.toLowerCase().includes(filterText)
         );
     } else {
-        this.filteredDrivers = [...this.drivers];
+        this.filteredUploadTypeData = [...uploadTypeData];
     }  
 }
 
-highlightDriverMatch(DriverName: string): string {
-    if (!this.driverFilter) return DriverName;
 
-    const escaped = this.driverFilter.replace(
+/**
+   * Upload Selected show in highlighted
+   */
+highlightuploadType(value: string): string {
+    if (!this.uploadTypeFilter) return value;
+
+    const escaped = this.uploadTypeFilter.replace(
         /[-\/\\^$*+?.()|[\]{}]/g,
         '\\$&'
     );
     const regex = new RegExp(`(${escaped})`, 'gi');
-    return DriverName.replace(regex, '<mark>$1</mark>');
-}
-
-
-
-onPetroCardInputChange(event: Event): void {
-    const input = (event.target as HTMLInputElement).value;
-    this.petroCardFilter = input;
-    const petroCardData=this.petroCardData.filter((res:any)=>res.assignVehicle.includes(this.vehicleId))??[];
-
-    if (this.petroCardFilter && this.petroCardFilter.trim()) {
-        const filterText = this.petroCardFilter.trim().toLowerCase();      
-        this.filteredPetroCardData =petroCardData.filter((petroCard: any) =>
-        petroCard.cardNumber.toLowerCase().includes(filterText)
-        );
-    } else {
-        this.filteredPetroCardData = [...petroCardData];
-    }  
-}
-
-highlightPetroCardMatch(cardNumber: string): string {
-    if (!this.petroCardFilter) return cardNumber;
-
-    const escaped = this.petroCardFilter.replace(
-        /[-\/\\^$*+?.()|[\]{}]/g,
-        '\\$&'
-    );
-    const regex = new RegExp(`(${escaped})`, 'gi');
-    return cardNumber.replace(regex, '<mark>$1</mark>');
+    return value.replace(regex, '<mark>$1</mark>');
 }
 
   truncateString(str: string, maxLength: number): string {
       return str.length > maxLength ? str.slice(0, maxLength) + '...' : str;
   }
 
-  async onDateChange(event: any, type: any) {
-      if (event.value !== null && type === 'startDate') {
-          // Set the start date
-          this.startDate = moment(event.value).toDate();
-      } else if (event.value !== null && type === 'endDate') {
-          this.endDate = moment(event.value).toDate();
-      }
-      if (this.startDate && this.endDate && this.startDate < this.endDate) {
-          // Call the API only if both dates are set
-          this.dieselForm.patchValue({ startDate: this.startDate });
-          this.dieselForm.patchValue({ endDate: this.endDate });
-          console.log(this.dieselForm.value);
-          await this.loadDieselEntries();
-      }
-  }
 
-  async onVehicleSelected(event: MatAutocompleteSelectedEvent) {
-  const vehicleId = event.option.value;
-  this.vehicleId=vehicleId??0
-  this.vehicleFilter=this.filteredVehicles.find((res:any)=>vehicleId===res.id)?.numberPlate??''; 
-  this.dieselForm.patchValue({vehicleFilter:this.vehicleFilter}) ;
-  this.dieselForm.get('petroCardFilter')?.enable();
-  this.filteredPetroCardData=this.petroCardData.filter((res:any)=>res.assignVehicle.includes(vehicleId))??[];
-  await this.loadDieselEntries();
-  }
 
-  async onDriverSelected(event: MatAutocompleteSelectedEvent) {  
-    const driverId = event.option.value;
-    this.driverId=driverId??0;
-    this.driverFilter=this.filteredDrivers.find((res:any)=>driverId===res.id)?.name??'';  
-    this.dieselForm.patchValue({driverFilter:this.driverFilter}) ;
+
+
+
+
+ /**
+   * Petro card select event
+   */
+async onUploadTypeSelected(event: MatAutocompleteSelectedEvent) {   
+    const id = event.option.value;
+
+    this.uploadTypeFilter=this.filteredUploadTypeData.find((res:any)=>id===res.id)?.value??'';  
+    this.fuelStatementEntryUploadForm.patchValue({uploadTypeFilter:this.uploadTypeFilter}) ;
 }
-
-async onPetroCardSelected(event: MatAutocompleteSelectedEvent) {   
-    const cardId = event.option.value;
-    this.petroCardId=cardId??0
-    this.petroCardFilter=this.filteredPetroCardData.find((res:any)=>cardId===res.id)?.cardNumber??'';  
-    this.dieselForm.patchValue({petroCardFilter:this.petroCardFilter}) ;
-}
-
-  DeletePosting(id: any) {
-      const enterAnimationDuration = '225ms';
-      const exitAnimationDuration = '225ms';
-      const consfirmDialogRef = this.dialog.open(
-          ConfirmationDialogComponent,
-          {
-              width: '350px',
-              enterAnimationDuration,
-              exitAnimationDuration,
-              data: {
-                  title: 'Are you sure?',
-                  message: 'Do you want to delete the all records?',
-                  confirmButtonText: 'Yes',
-                  cancelButtonText: 'No',
-              },
-          }
-      );
-      consfirmDialogRef.afterClosed().subscribe((result) => {
-          if (result) {
-              //  console.log(element);
-              // this.dieselService.deleteDieselEntryPosting(id).then(
-              //     (success: any) => {
-              //         //  console.log(success);
-              //         if (success) {
-              //             this.toasterService.showToaster('Record Deleted');
-              //             this.dialogRef.close();
-              //         }
-              //     },
-              //     (err: any) => {
-              //         this.toasterService.showToasterWithAction(
-              //             err.message ? err.message : 'Something went wrong',
-              //             'Ok'
-              //         );
-              //         this.dialogRef.close();
-              //     }
-              // );
-          }
-      });
-  }
-
-  deleteSelected() {
-      if (this.selection.selected.length === 0) {
-        this.toasterService.showToaster(
-            'Please select at least one entry'
-        );
-          return;
-      }
-      const enterAnimationDuration = '225ms';
-      const exitAnimationDuration = '225ms';
-      const consfirmDialogRef = this.dialog.open(
-          ConfirmationDialogComponent,
-          {
-              width: '350px',
-              enterAnimationDuration,
-              exitAnimationDuration,
-              data: {
-                  title: 'Are you sure?',
-                  message:
-                      'This action will delete the selected records. Do you want to continue?',
-                  confirmButtonText: 'Yes',
-                  cancelButtonText: 'No',
-              },
-          }
-      );
-      consfirmDialogRef.afterClosed().subscribe((result) => {
-          if (result) {
-              let ids: any = [];
-              const selectedIds = this.selection.selected
-                  .map((entry) => entry.id)
-                  .filter((id) => !!id);
-              console.log(
-                  'Selected pending records for delete :',
-                  selectedIds
-              );
-
-              ids = selectedIds.join(',');
-              console.log(
-                  'Selected pending records id  for delete: ',
-                  ids
-              );
-              this.showLoader = true;
-              this.fuelStatementService
-                  .deletePendingVerificationDieselEntry(this.selection.selected)
-                  .then(
-                      (success: any) => {
-                          //  console.log(success);
-                          if (success) {
-                              this.toasterService.showToaster(
-                                  'Record Deleted'
-                              );
-                              //  this.dialogRef.close();
-                              this.loadData();
-                              this.showLoader = false;
-                          }
-                      },
-                      (err: any) => {
-                          this.toasterService.showToasterWithAction(
-                              err.message
-                                  ? err.message
-                                  : 'Something went wrong',
-                              'Ok'
-                          );
-                          this.showLoader = false;
-                          // this.dialogRef.close();
-                      }
-                  );
-          }
-      });
-  }
-
-  applyFilterOnEnter(event: KeyboardEvent){
-      if (event.key === 'Enter') {
-       const value = (event.target as HTMLInputElement).value;
-      console.log(value);
-      const filterValue=this.petrolPumpData.find((res:any)=> res.vendorName.toString().toLowerCase() === value.trim().toLowerCase())?.id;
-      if(filterValue){
-          this.filteredEntries.filter = filterValue;
-          this.filteredEntries.filterPredicate = (
-              data: any,
-              filter: any
-          ): boolean => data.fuelStationId?.includes(filter);
-      }
-      else{
-          this.filteredEntries.filter = '';  
-      }
-  }
-
-  }
-
 
 
 }
