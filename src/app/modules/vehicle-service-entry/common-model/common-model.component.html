@@ -2,13 +2,13 @@
   <div class="title d-flex align-items-center justify-content-space-between p-5">
     <h5 class="mb-0"></h5>
     <h5 class="mb-0" *ngIf="data.module === 'maintenanceSchedule'">
-      Add Service Entry
+      Add Service
     </h5>
     <h5 class="mb-0" *ngIf="data.module === 'vehicleIssueEntry'">
-      Add Open Fault Entry
+      Add Open Fault
     </h5>
     <h5 class="mb-0" *ngIf="data.module === 'serviceItemMaster'">
-      Add Service Item Entry
+      Add Service Item
     </h5>
     <h5 class="mb-0" *ngIf="data.module === 'partMaterialMaster'">
       Add Part/ Material
@@ -43,9 +43,9 @@
     </mat-radio-group>
   </div>
   <mat-card class="tagus-card"
-    *ngIf="(itemData && itemData.length) || data.module === 'partMaterialMaster'; else elseBlock">
+    *ngIf="(itemData && itemData.length) || data.module === 'partMaterialMaster' || data.module === 'maintenanceSchedule'; else elseBlock">
     <mat-card-header style="padding-left: 20px"
-      *ngIf="data.module !== 'labourJobMaster' && data.module !== 'partMaterialMaster'">
+      *ngIf="data.module !== 'labourJobMaster' && data.module !== 'partMaterialMaster' && data.module !== 'maintenanceSchedule'">
       <div class="d-flex justify-content-between align-items-center w-100">
         <div class="header-select">
           <mat-checkbox (change)="$event ? toggleAllRows(data.module) : null"
@@ -55,18 +55,6 @@
           <h6 class="mb-0">Select All</h6>
         </div>
         <div class="button-add-data">
-          <a style="background-color: #5f6bec; color: white; width: 275px; text-align: center;font-size: 14px !important;"
-            mat-button (click)="addUnServiceModel('serviceItemMaster')" *ngIf="data.module === 'maintenanceSchedule'">+
-            Create
-            Unscheduled Service</a>
-
-          <a style="background-color: #5f6bec; color: white;text-align: center;" mat-button
-            *ngIf="data.module === 'serviceItemMaster'" (click)="openCreateServiceItem('200ms', '100ms')">+ Create
-            Service</a>
-          <!-- <a style="background-color: #5f6bec; color: white;text-align: center;" mat-button
-            *ngIf="data.module === 'serviceItemMaster'" (click)="openCreateFormDialog('200ms', '100ms')">+ Create
-            Service</a> -->
-
           <a style="background-color: #5f6bec; color: white; width: 230px; text-align: center;" mat-button
             *ngIf="data.module === 'vehicleIssueEntry'" (click)="addNewServiceItem()">+ Create New Fault</a>
         </div>
@@ -166,84 +154,413 @@
       <!-- Maintenance Schedule Data -->
 
       <ng-container *ngIf="data && data.module === 'maintenanceSchedule'">
-        <div class="best-selling-products-table">
-          <table mat-table [dataSource]="itemData" multiTemplateDataRows class="mat-elevation-z8">
-            <ng-container matColumnDef="checkbox">
-              <th mat-header-cell *matHeaderCellDef></th>
-              <td mat-cell *matCellDef="let element">
-                <mat-checkbox (click)="$event.stopPropagation()"
-                  (change)="addToList(element, $event, 'maintenanceSchedule')"
-                  [checked]="selection.isSelected(element)">
-                </mat-checkbox>
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="itemName">
-              <th mat-header-cell *matHeaderCellDef>Item Name</th>
-              <td mat-cell *matCellDef="let element">
-                <span> {{ element.itemValue }}</span>
-                <!-- <span> {{ getValueFromId(element.itemName,"item") }}</span> -->
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="priority">
-              <th mat-header-cell *matHeaderCellDef>Priority</th>
-              <td mat-cell *matCellDef="let element" class="badge"
-                [ngClass]="element?.priorityLevel ? getBadgeColor(element.priorityLevel): null">
-                {{ element.priorityLevel }}
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="lastPerformedDate">
-              <th mat-header-cell *matHeaderCellDef>Last Performed Date</th>
-              <td mat-cell *matCellDef="let element">
-                {{ element.lastPerformedDate?.toDate() | date: 'dd/MM/YYYY' }}
-              </td>
-            </ng-container>
-            <ng-container matColumnDef="lastPerformedKms">
-              <th mat-header-cell *matHeaderCellDef>Last Performed Kms</th>
-
-              <td mat-cell *matCellDef="let element">
-                {{ element.lastPerformedKms }}
-              </td>
+        <form [formGroup]="serviceInformation">
+          <div class="row mt-10">
+            <div class="row">
+              <div class="col-lg-12 col-md-4 col-sm-1">
+                <h5>Service Information</h5>
+                <hr>
+              </div>
+            </div>
+            <!-- Checkbox "Same as past record" - -->
+            <ng-container *ngIf="maintenanceServiceData && maintenanceServiceData?.length > 0">
+              <div class="mb-3">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                  <label class="d-flex align-items-center gap-2 mb-0">
+                    <input type="checkbox" name="sameAsPastRecord" formControlName="sameAsPastRecord"
+                      (change)="onCheckboxChange($event)" />
+                    <span class="fw-normal fs-6">Same as past record</span>
+                  </label>
+                </div>
+              </div>
             </ng-container>
 
-            <ng-container matColumnDef="nextDueKms">
-              <th mat-header-cell *matHeaderCellDef>Due Kms</th>
-              <td mat-cell *matCellDef="let element">
-                <!-- {{ element.nextDueKms}} -->
-                <span [ngClass]="getTextColorForKms(element.nextDueKms, element.lastPerformedKms)">
-                  {{ element.nextDueKms }}
-                </span>
-              </td>
+            <ng-container *ngIf="sameAsPastRecord; else elseBlock">
+
+              <!-- it should be DropDown and get the list of previous added record -->
+              <div class="col-lg-6 col-md-6 col-sm-1">
+                <div class="form-field-wrap">
+                  <label class="employe-label" for="">Service provider <span class="text-red">*</span></label>
+                  <div class="input-control">
+                    <i><span class="material-symbols-outlined">car_tag</span></i>
+                    <mat-select formControlName="serviceProvider" required
+                      (selectionChange)="onServiceProviderChange($event)" placeholder="Select service provider">
+                      <mat-option *ngFor="let element of data?.serviceData" [value]="element.id">
+                        <table>
+                          <tr>
+                            <td>
+                              <span class="d-flex align-items-center product-info gray-color">
+                                <ng-container>
+                                  <span class="title-emp">
+                                    {{
+                                    element.locationName
+                                    ? element.locationName
+                                    : element.vendorName
+                                    }}
+                                  </span>
+                                  <span style="margin: 0px 10px" class="badge" matTooltip="{{ element.locationName }}"
+                                    [ngClass]="element.locationName ? 'text-outline-primary' : 'text-soft-info'">
+                                    ({{ element.locationName ? 'Garage' : 'Service Center' }})
+                                  </span>
+                                </ng-container>
+                              </span>
+                            </td>
+                          </tr>
+                        </table>
+                      </mat-option>
+                    </mat-select>
+                  </div>
+                  <div
+                    *ngIf="serviceInformation.get('serviceProvider')?.hasError('required') && serviceInformation.get('serviceProvider')?.touched">
+                    <span class="text-red">Service provider is required</span>
+                  </div>
+                </div>
+              </div>
+
+
+              <div class="col-lg-3 col-md-3 col-sm-1">
+                <div class="form-field-wrap">
+                  <label class="employe-label" for="">Contact person name </label>
+                  <p>Shyam Lal Rashtoghi</p>
+                </div>
+              </div>
+
+
+              <div class="col-lg-3 col-md-3 col-sm-1">
+                <div class="form-field-wrap">
+                  <label class="employe-label" for="">Contact person number</label>
+                  <p>918845767641</p>
+                </div>
+              </div>
+
+              <div class="col-lg-3 col-md-3 col-sm-1">
+                <div class="form-field-wrap">
+                  <label class="employe-label" for="">Job invoice number</label>
+                  <p>jbxxxx087765432</p>
+                </div>
+              </div>
+
+              <div class="col-lg-3 col-md-3 col-sm-1">
+                <div class="form-field-wrap">
+                  <label class="employe-label" for="">Job invoice Date</label>
+                  <p>31/07/2024</p>
+                </div>
+              </div>
+
+
+              <div class="col-lg-3 col-md-3 col-sm-1">
+                <div class="form-field-wrap">
+                  <label class="employe-label" for="">Part invoice number</label>
+                  <p>PNxxxx0877654876</p>
+                </div>
+              </div>
+
+              <div class="col-lg-3 col-md-3 col-sm-1">
+                <div class="form-field-wrap">
+                  <label class="employe-label" for="">Part invoice Date </label>
+                  <p>31/07/2024</p>
+                </div>
+              </div>
+
             </ng-container>
 
-            <!-- <ng-container matColumnDef="nextDueDate">
+            <ng-template #elseBlock>
+              <div class="col-lg-6 col-md-6 col-sm-1">
+                <div class="form-field-wrap">
+                  <label class="employe-label" for="">Service provider <span class="text-red">*</span></label>
+                  <div class="input-control">
+                    <i><span class="material-symbols-outlined">car_tag</span></i>
+                    <mat-select formControlName="serviceProvider" required
+                      (selectionChange)="onServiceProviderChange($event)" placeholder="Select service provider">
+                      <mat-option *ngFor="let element of data?.serviceData" [value]="element.id">
+                        <table>
+                          <tr>
+                            <td>
+                              <span class="d-flex align-items-center product-info gray-color">
+                                <ng-container>
+                                  <span class="title-emp">
+                                    {{
+                                    element.locationName
+                                    ? element.locationName
+                                    : element.vendorName
+                                    }}
+                                  </span>
+                                  <span style="margin: 0px 10px" class="badge" matTooltip="{{ element.locationName }}"
+                                    [ngClass]="element.locationName ? 'text-outline-primary' : 'text-soft-info'">
+                                    ({{ element.locationName ? 'Garage' : 'Service Center' }})
+                                  </span>
+                                </ng-container>
+                              </span>
+                            </td>
+                          </tr>
+                        </table>
+                      </mat-option>
+                    </mat-select>
+                  </div>
+                  <div
+                    *ngIf="serviceInformation.get('serviceProvider')?.hasError('required') && serviceInformation.get('serviceProvider')?.touched">
+                    <span class="text-red">Service provider is required</span>
+                  </div>
+                </div>
+              </div>
+
+
+              <div class="col-lg-3 col-md-3 col-sm-1">
+                <div class="form-field-wrap">
+                  <label class="employe-label" for="">Contact person name </label>
+                  <div class="input-control">
+                    <i><span class="material-symbols-outlined">person</span></i>
+                    <input type="text" formControlName="contactName" placeholder="Enter contact person name" />
+                  </div>
+                  <div
+                    *ngIf="serviceInformation.get('contactName')?.hasError('required') && serviceInformation.get('contactName')?.touched">
+                    <span class="text-red">Contact person name is required</span>
+                  </div>
+                </div>
+              </div>
+
+
+              <div class="col-lg-3 col-md-3 col-sm-1">
+                <div class="form-field-wrap">
+                  <label class="employe-label" for="">Contact person number</label>
+                  <div class="input-control">
+                    <i><span class="material-symbols-outlined">contacts</span></i>
+                    <input type="text" formControlName="contactNumber" placeholder="Enter contact person number"
+                      (input)="onlyNumericInput($event)" />
+                  </div>
+                  <div
+                    *ngIf="serviceInformation.get('contactNumber')?.hasError('required') && serviceInformation.get('contactNumber')?.touched">
+                    <span class="text-red">Contact number is required</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-lg-3 col-md-3 col-sm-1">
+                <div class="form-field-wrap">
+                  <label class="employe-label" for="">Job invoice number</label>
+                  <div class="input-control">
+                    <i><span class="material-symbols-outlined">note</span></i>
+                    <input type="text" formControlName="jobInvoiceNumber" placeholder="Enter job invoice number" />
+                  </div>
+                  <div
+                    *ngIf="serviceInformation.get('jobInvoiceNumber')?.hasError('required') && serviceInformation.get('jobInvoiceNumber')?.touched">
+                    <span class="text-red">Job invoice number is required</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-lg-3 col-md-3 col-sm-1">
+                <div class="form-field-wrap">
+                  <label class="employe-label" for="">Job invoice Date</label>
+                  <div class="input-control">
+                    <i><span class="material-symbols-outlined">date_range</span></i>
+                    <input formControlName="jobInvoiceDate" [matDatepicker]="dp4" placeholder="dd/mm/yyyy"
+                      (click)="dp4.open()" />
+                    <mat-datepicker #dp4 startView="month" panelClass="example-month-picker"></mat-datepicker>
+
+                  </div>
+                </div>
+              </div>
+
+
+              <div class="col-lg-3 col-md-3 col-sm-1">
+                <div class="form-field-wrap">
+                  <label class="employe-label" for="">Part invoice number</label>
+                  <div class="input-control">
+                    <i><span class="material-symbols-outlined">summarize</span></i>
+                    <input type="text" formControlName="partInvoiceNumber" placeholder="Enter part invoice number" />
+                  </div>
+                  <div
+                    *ngIf="serviceInformation.get('partInvoiceNumber')?.hasError('required') && serviceInformation.get('partInvoiceNumber')?.touched">
+                    <span class="text-red">Part invoice number is required</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="col-lg-3 col-md-3 col-sm-1">
+                <div class="form-field-wrap">
+                  <label class="employe-label" for="">Part invoice Date </label>
+                  <div class="input-control">
+                    <i><span class="material-symbols-outlined">date_range</span></i>
+                    <input formControlName="partInvoiceDate" [matDatepicker]="dp5" placeholder="dd/mm/yyyy"
+                      (click)="dp5.open()" />
+                    <mat-datepicker #dp5 startView="month" panelClass="example-month-picker"></mat-datepicker>
+                  </div>
+                </div>
+              </div>
+            </ng-template>
+
+          </div>
+        </form>
+
+        <div class="d-flex align-items-center gap-3 mb-5">
+          <label class="d-flex align-items-center gap-2 mb-0">
+            <input type="radio" name="service" value="scheduled" [(ngModel)]="selectedRole" />
+            <span class="fw-normal fs-6">Scheduled Services</span>
+          </label>
+
+          <label class="d-flex align-items-center gap-2 mb-0">
+            <input type="radio" name="service" value="unscheduled" [(ngModel)]="selectedRole" />
+            <span class="fw-normal fs-6">Unscheduled Services</span>
+          </label>
+        </div>
+
+
+
+        <ng-container *ngIf="(itemData && itemData.length && selectedRole === 'scheduled')">
+          <!-- <div class="d-flex justify-content-between align-items-center w-100">
+            <div class="header-select">
+              <mat-checkbox (change)="$event ? toggleAllRows(data.module) : null"
+                [checked]="selection.hasValue() && isAllSelected()"
+                [indeterminate]="selection.hasValue() && !isAllSelected()">
+              </mat-checkbox>
+              <h6 class="mb-0">Select All</h6>
+            </div>
+          </div> -->
+          <div class=" best-selling-products-table">
+            <table mat-table [dataSource]="itemData" multiTemplateDataRows class="mat-elevation-z8">
+              <ng-container matColumnDef="checkbox">
+                <th mat-header-cell *matHeaderCellDef>
+                  <mat-checkbox (change)="$event ? toggleAllRows('maintenanceSchedule') : null"
+                    [checked]="selection.hasValue() && isAllSelected()"
+                    [indeterminate]="selection.hasValue() && !isAllSelected()">
+                  </mat-checkbox>
+                </th>
+                <td mat-cell *matCellDef="let element">
+                  <mat-checkbox (click)="$event.stopPropagation()"
+                    (change)="addToList(element, $event, 'maintenanceSchedule')"
+                    [checked]="selection.isSelected(element)">
+                  </mat-checkbox>
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="itemName">
+                <th mat-header-cell *matHeaderCellDef>Item Name</th>
+                <td mat-cell *matCellDef="let element">
+                  <span> {{ element.itemValue }}</span>
+                  <!-- <span> {{ getValueFromId(element.itemName,"item") }}</span> -->
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="priority">
+                <th mat-header-cell *matHeaderCellDef>Priority</th>
+                <td mat-cell *matCellDef="let element" class="badge"
+                  [ngClass]="element?.priorityLevel ? getBadgeColor(element.priorityLevel): null">
+                  {{ element.priorityLevel }}
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="lastPerformedDate">
+                <th mat-header-cell *matHeaderCellDef>Last Performed Date</th>
+                <td mat-cell *matCellDef="let element">
+                  {{ element.lastPerformedDate?.toDate() | date: 'dd/MM/YYYY' }}
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="lastPerformedKms">
+                <th mat-header-cell *matHeaderCellDef>Last Performed Kms</th>
+
+                <td mat-cell *matCellDef="let element">
+                  {{ element.lastPerformedKms }}
+                </td>
+              </ng-container>
+
+              <ng-container matColumnDef="nextDueKms">
+                <th mat-header-cell *matHeaderCellDef>Due Kms</th>
+                <td mat-cell *matCellDef="let element">
+                  <!-- {{ element.nextDueKms}} -->
+                  <span [ngClass]="getTextColorForKms(element.nextDueKms, element.lastPerformedKms)">
+                    {{ element.nextDueKms }}
+                  </span>
+                </td>
+              </ng-container>
+
+              <!-- <ng-container matColumnDef="nextDueDate">
             <th mat-header-cell *matHeaderCellDef>Due Date</th>
               <td mat-cell *matCellDef="let element" >
                 {{ element.nextDueDate?.toDate() | date: 'dd/MM/YYYY'}}
                 {{ getBgColor(element.nextDueDate?.toDate())}}
               </td>
           </ng-container> -->
-            <ng-container matColumnDef="nextDueDate">
-              <th mat-header-cell *matHeaderCellDef>Due Date</th>
-              <td mat-cell *matCellDef="let element">
-                {{ element.nextDueDate?.toDate() | date: 'dd/MM/yyyy' }}
-              </td>
-            </ng-container>
+              <ng-container matColumnDef="nextDueDate">
+                <th mat-header-cell *matHeaderCellDef>Due Date</th>
+                <td mat-cell *matCellDef="let element">
+                  {{ element.nextDueDate?.toDate() | date: 'dd/MM/yyyy' }}
+                </td>
+              </ng-container>
 
-            <ng-container matColumnDef="remaningDays">
-              <th mat-header-cell *matHeaderCellDef>Remaning Days</th>
-              <td mat-cell *matCellDef="let element">
-                <span
-                  [ngClass]="getTextColor(element.nextDueDate?.toDate(), element.frequencyInTime, element.frequencyInTimeType)">
-                  {{ getMessage(element.nextDueDate?.toDate(), element.frequencyInTime, element.frequencyInTimeType) }}
-                </span>
-              </td>
-            </ng-container>
+              <ng-container matColumnDef="remaningDays">
+                <th mat-header-cell *matHeaderCellDef>Remaning Days</th>
+                <td mat-cell *matCellDef="let element">
+                  <span
+                    [ngClass]="getTextColor(element.nextDueDate?.toDate(), element.frequencyInTime, element.frequencyInTimeType)">
+                    {{ getMessage(element.nextDueDate?.toDate(), element.frequencyInTime, element.frequencyInTimeType)
+                    }}
+                  </span>
+                </td>
+              </ng-container>
 
 
-            <tr mat-header-row *matHeaderRowDef="columnsToDisplay"></tr>
-            <tr mat-row *matRowDef="let row; columns: columnsToDisplay"></tr>
-          </table>
-        </div>
+              <tr mat-header-row *matHeaderRowDef="columnsToDisplay"></tr>
+              <tr mat-row *matRowDef="let row; columns: columnsToDisplay"></tr>
+            </table>
+          </div>
+        </ng-container>
+
+        <!-- working here now -->
+        <ng-container *ngIf="(serviceItemData && serviceItemData.length && selectedRole === 'unscheduled')">
+          <div class="d-flex justify-content-end align-items-center w-100">
+            <!-- <div class="header-select">
+              <mat-checkbox (change)="$event ? toggleAllRows(data.module) : null"
+                [checked]="selection.hasValue() && isAllSelected()"
+                [indeterminate]="selection.hasValue() && !isAllSelected()">
+              </mat-checkbox>
+              <h6 class="mb-0">Select All</h6>
+            </div> -->
+            <div class="button-add-data">
+              <a style="background-color: #5f6bec; color: white;text-align: center;" mat-button
+                (click)="openCreateServiceItem('200ms', '100ms')">+ Create
+                Service</a>
+            </div>
+          </div>
+          <div class="best-selling-products-table table-responsive">
+            <!-- Service Item Data -->
+            <table mat-table [dataSource]="serviceItemData" multiTemplateDataRows class="mat-elevation-z8">
+              <ng-container matColumnDef="checkbox">
+                <th mat-header-cell *matHeaderCellDef>
+                  <mat-checkbox (change)="$event ? toggleAllRows('maintenanceunSchedule') : null"
+                    [checked]="selection.hasValue() && isAllSelected()"
+                    [indeterminate]="selection.hasValue() && !isAllSelected()">
+                  </mat-checkbox>
+                </th>
+                <td mat-cell *matCellDef="let element">
+                  <mat-checkbox (click)="$event.stopPropagation()"
+                    (change)="addToList(element, $event, 'serviceItemMaster')"
+                    [checked]="selection.isSelected(element)">
+                  </mat-checkbox>
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="serviceItem">
+                <th mat-header-cell *matHeaderCellDef>Service Item</th>
+                <td mat-cell *matCellDef="let element">
+                  <span> {{ element.itemName }}</span>
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="frequencyInTime">
+                <th mat-header-cell *matHeaderCellDef>Frequecy In Time</th>
+                <td mat-cell *matCellDef="let element">
+                  {{ element.timeInterval }} {{ element.intervalType }}
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="frequencyInKm">
+                <th mat-header-cell *matHeaderCellDef>Frequecy In Kms</th>
+                <td mat-cell *matCellDef="let element">
+                  {{ element.kmInterval }} km
+                </td>
+              </ng-container>
+              <tr mat-header-row *matHeaderRowDef="columnsToServiceItemDisplay"></tr>
+              <tr mat-row *matRowDef="let row; columns: columnsToServiceItemDisplay"></tr>
+            </table>
+          </div>
+          <!-- </ng-container> -->
+        </ng-container>
+
       </ng-container>
 
       <!-- Labour Job Master Data -->
