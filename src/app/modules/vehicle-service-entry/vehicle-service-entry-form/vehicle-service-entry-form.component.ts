@@ -383,29 +383,29 @@ export class VehicleServiceEntryFormComponent {
   }
 
 
-  onServiceProviderChange(event: MatSelectChange) {
-    // console.log('event', event);
-    if (event && event.value) {
-      const foundElement = this.serviceData.find(
-        (element: any) => element.id === event.value
-      );
-      if (foundElement.locationName) {
-        this.itemMasterForm.patchValue({
-          contactNumber: foundElement.primaryContactNumber,
-        });
-        this.itemMasterForm.patchValue({
-          contactName: null,
-        });
-      } else {
-        this.itemMasterForm.patchValue({
-          contactNumber: foundElement.primaryContactNumber,
-        });
-        this.itemMasterForm.patchValue({
-          contactName: foundElement.contactPerson,
-        });
-      }
-    }
-  }
+  // onServiceProviderChange(event: MatSelectChange) {
+  //   // console.log('event', event);
+  //   if (event && event.value) {
+  //     const foundElement = this.serviceData.find(
+  //       (element: any) => element.id === event.value
+  //     );
+  //     if (foundElement.locationName) {
+  //       this.itemMasterForm.patchValue({
+  //         contactNumber: foundElement.primaryContactNumber,
+  //       });
+  //       this.itemMasterForm.patchValue({
+  //         contactName: null,
+  //       });
+  //     } else {
+  //       this.itemMasterForm.patchValue({
+  //         contactNumber: foundElement.primaryContactNumber,
+  //       });
+  //       this.itemMasterForm.patchValue({
+  //         contactName: foundElement.contactPerson,
+  //       });
+  //     }
+  //   }
+  // }
 
   onOptionSelected(
     event: MatAutocompleteSelectedEvent,
@@ -697,7 +697,7 @@ export class VehicleServiceEntryFormComponent {
   }
 
   onAddScheduledService() {
-    this.childComponent.addServiceModel('maintenanceSchedule', this.selectedVehicle);
+    this.childComponent.addServiceModel('maintenanceSchedule', this.selectedVehicle,this.serviceData);
   }
 
   onAddUnscheduledService() {

@@ -506,7 +506,7 @@ export class ServiceIssuesDetailsComponent {
   // }
 
 
-  openCommonModel(flag: string, data: any, vehicle: any = null) {
+  openCommonModel(flag: string, data: any, vehicle: any = null,serviceData: any = null) {
     this.dialogConfig = new MatDialogConfig();
     this.dialogConfig.maxWidth = '80vw';
     this.dialogConfig.maxHeight = '90vh';
@@ -525,6 +525,9 @@ export class ServiceIssuesDetailsComponent {
     if (flag === 'partMaterialMaster') {
       this.dialogConfig.data['warehouseId'] = this.warehouseId ?? null;
       this.dialogConfig.data['action'] = 'create';
+    }
+    if (flag === 'maintenanceSchedule') {
+      this.dialogConfig.data['serviceData'] = serviceData;
     }
   }
 
@@ -718,7 +721,7 @@ export class ServiceIssuesDetailsComponent {
     console.log("this.dataSource.value 527", this.dataSource.value);
   }
 
-  addServiceModel(flag: string, vehicle: any = null) {
+  addServiceModel(flag: string, vehicle: any = null, serviceData: any  = null ) {
     console.log("Flag", flag);
 
     if (!this.vehicleId) {
@@ -733,7 +736,7 @@ export class ServiceIssuesDetailsComponent {
       //  } 
       // else {
       console.log("openCommonModel dataSource.Value", this.dataSource.value);
-      this.openCommonModel(flag, this.dataSource.value, vehicle);
+      this.openCommonModel(flag, this.dataSource.value, vehicle,serviceData);
       const dialogRef = this.dialog.open(
         CommonModelComponent,
         this.dialogConfig

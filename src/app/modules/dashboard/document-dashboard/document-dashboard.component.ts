@@ -284,9 +284,9 @@ export class DocumentDashboardComponent {
 
   getNameById(id: any, type: string) {
     if (type == 'docTilte') {
-      let docTitle = this.docTitles.find((item: any) => item.id == id);
+      let docTitle = this.docTitles?.find((item: any) => item.id == id);
       console.log("docTitle", docTitle);
-      return docTitle.title
+      return docTitle?.title ?? '';
     }
 
   }
