@@ -72,6 +72,8 @@ export class StockInwardEntryComponent implements OnInit {
     'stockCondition',
     'warrenty',
     'action',
+    'inwardType',
+    'supplier Name'
   ];
   partList: any[];
   makeList: any[];
@@ -183,6 +185,24 @@ export class StockInwardEntryComponent implements OnInit {
         filterable: true,
         width: '100px',
       },
+      
+ {
+        columnDef: 'Inward Type',
+        header: 'inwardType',
+        cell: (element: any) => (element.inwardType ? 'Yes' : 'No'),
+        sortable: true,
+        filterable: true,
+        width: '100px',
+      },
+       {
+        columnDef: 'supplier Name',
+        header: 'supplier Name',
+        cell: (element: any) => (element.supplierName ? 'Yes' : 'No'),
+        sortable: true,
+        filterable: true,
+        width: '100px',
+      },
+
     ];
   }
 
@@ -293,6 +313,19 @@ export class StockInwardEntryComponent implements OnInit {
       element!['partyRefDate'] = element!['partyRefDate'].toDate();
     }
   }
+//   formatDates(element: any) {
+//   if (element && element.inwardDate?.toDate) {
+//     element.inwardDate = element.inwardDate.toDate();
+//   }
+//   if (element && element.refDate?.toDate) {
+//     element.refDate = element.refDate.toDate();
+//   }
+//   if (element && element.partyRefDate?.toDate) {
+//     element.partyRefDate = element.partyRefDate.toDate();
+//   }
+// }
+
+
 
   getMakeName(id: any) {
     if (!id) {
@@ -315,6 +348,7 @@ export class StockInwardEntryComponent implements OnInit {
   getPartData() {
     this.partService.getAllPartMaterialMaster().subscribe(data => {
       this.partList = data;
+      
     });
   }
 

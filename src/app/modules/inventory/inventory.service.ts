@@ -35,6 +35,7 @@ export class StockInwardEntryService {
   partstockTransfer$: Observable<DocumentData[]>;
   db: Firestore = inject(Firestore);
   functions: Functions = inject(Functions);
+  sort: any;
 
   constructor(
     private docService: DocAllocationService,

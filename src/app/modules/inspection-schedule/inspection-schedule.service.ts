@@ -14,6 +14,7 @@ import { ToasterService } from 'src/app/shared/services/toaster.service';
   providedIn: 'root',
 })
 export class InspectionScheduleService {
+
   inspectionSchedule$: Observable<DocumentData[]>;
 
   constructor(
@@ -108,26 +109,26 @@ export class InspectionScheduleService {
               formData.templateList = data[0].templateList;
             }
             return this.backendService
-            .updateDocumentNew(
-              'inspectionSchedule',
-              tempData[0].id,
-              formData,
-              activityObj
-            )
-            .then(() => {
-              console.log('inspectionSchedule success',formData);
-              this.toasterService.closeLoader();
-              this.toasterService.success('Inspection Template Removed');
-              return true;
-            })
-            .catch(error => {
-              console.error('Inspection Schedule error', error);
-              this.toasterService.showToasterWithAction(
-                'Inspection Schedule Update Failed',
-                'Ok'
-              );
-              return false;
-            });
+              .updateDocumentNew(
+                'inspectionSchedule',
+                tempData[0].id,
+                formData,
+                activityObj
+              )
+              .then(() => {
+                console.log('inspectionSchedule success', formData);
+                this.toasterService.closeLoader();
+                this.toasterService.success('Inspection Template Removed');
+                return true;
+              })
+              .catch(error => {
+                console.error('Inspection Schedule error', error);
+                this.toasterService.showToasterWithAction(
+                  'Inspection Schedule Update Failed',
+                  'Ok'
+                );
+                return false;
+              });
           }
         })
         .catch((error: any) => {

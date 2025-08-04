@@ -460,7 +460,8 @@ export class InspectionsEntryFormComponent {
 
     this.fuelEntryForm.patchValue({ inspector: inspector })
     this.selectedVehicle = vehicle
-    this.fuelEntryForm.patchValue({ vehicle: vehicle!['id'] });
+
+    // this.fuelEntryForm.patchValue({ vehicle: this.selectedVehicle?.['id'] });
 
     this.fuelItemList = this.fuelEntryForm.value.itemList;
     // let faultList: any[] = [];
@@ -684,6 +685,7 @@ export class InspectionsEntryFormComponent {
                   this.currentactivityObjData = this.fuelEntryForm.value
                 }, 500);
                 this.action = 'edit';
+                console.log("edit",this.data.action)
                 console.log('vehicleList', this.vehicleList);
                 setTimeout(async () => {
                   this.fuelEntryService
@@ -929,6 +931,7 @@ export class InspectionsEntryFormComponent {
   // }
 
   selectVehicle(vehicle: any): void {
+    console.log("selectVehicle",vehicle);
     this.selectedVehicle = vehicle;
     this.fuelEntryForm.patchValue({ vehicle: vehicle.id });
 
@@ -1415,6 +1418,20 @@ export class InspectionsEntryFormComponent {
 
   async update(newactivityObjData: any) {
     if (this.fuelEntryForm.valid) {
+      //  if (this.fuelEntryForm.valid) {
+
+      let inspectorName = this.fuelEntryForm.value.inspector;
+      let templateName = this.fuelEntryForm.value.template;
+
+      console.log("inspectorName", inspectorName)
+      console.log("templateName", templateName)
+
+      const tempOne = this.copytemplatesList.find(x => x.templateName == templateName)?.id
+      const inspector = this.copyDriverList.find(x => x.name == inspectorName)?.id
+
+      this.fuelEntryForm.patchValue({ inspector: inspector })
+      this.fuelEntryForm.patchValue({ template: tempOne })
+      
       // if (this.fuelEntryForm.value.formType === 'vehicle')
       //   this.fuelEntryForm.value.itemList = [...this.vehicleItemList];
       // else
@@ -1528,7 +1545,7 @@ export class InspectionsEntryFormComponent {
       const tempOne = this.copytemplatesList.find(x => x.templateName == templateName)?.id
       const inspector = this.copyDriverList.find(x => x.name == inspectorName)?.id
 
-      this.fuelEntryForm.patchValue({ inpector: inspector })
+      this.fuelEntryForm.patchValue({ inspector: inspector })
       this.fuelEntryForm.patchValue({ template: tempOne })
 
       if (this.fuelEntryForm.value.result === 'repairNeeded') {

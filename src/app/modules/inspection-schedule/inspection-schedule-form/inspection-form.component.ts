@@ -41,6 +41,7 @@ import { template } from 'lodash';
 import * as moment from 'moment';
 import { ValidationService } from 'src/app/shared/services/validation.service';
 import { forkJoin, firstValueFrom } from 'rxjs';
+import { log } from 'console';
 
 @Component({
   selector: 'app-inspection-form',
@@ -768,7 +769,7 @@ export class InspectionFormComponent {
           lastPerformedDate:
             this.maintenanceTemplateForm.value.lastPerformedDate,
           nextDueDate: this.maintenanceTemplateForm.value.nextDueDate,
-          status: this.maintenanceTemplateForm.value.status,
+          status: this.maintenanceTemplateForm.value?.status ?? null,
           templateItemList: this.maintenanceTemplateForm.value.templateItemList
         },
       ],
@@ -795,6 +796,7 @@ export class InspectionFormComponent {
         (obj: any) => obj.template === this.data.data.template
       );
       const obj = this.maintenanceTemplateForm.value;
+      console.log("maintenanceTemplateForm",this.maintenanceTemplateForm.value)
       if (index !== -1) {
         // Replace the object at that index with the new values
         this.data.templateList[index] = {
@@ -804,12 +806,13 @@ export class InspectionFormComponent {
           frequencyInKm: obj.frequencyInKm,
           frequencyInTime: obj.frequencyInTime,
           frequencyInTimeType: obj.frequencyInTimeType,
-          status: obj.status,
+          status: obj?.status ?? null,
           templateItemList: this.maintenanceTemplateForm.value.templateItemList
         };
       }
     } else {
       const obj = this.maintenanceTemplateForm.value;
+      console.log("maintenanceTemplateForm",this.maintenanceTemplateForm.value)
       const obj3 = {
         template: obj.templateName.id,
         lastPerformedDate: new Date(obj.lastPerformedDate),
@@ -817,7 +820,7 @@ export class InspectionFormComponent {
         frequencyInKm: obj.frequencyInKm,
         frequencyInTime: obj.frequencyInTime,
         frequencyInTimeType: obj.frequencyInTimeType,
-        status: obj.status,
+        status: obj?.status ?? null,
         templateItemList: this.maintenanceTemplateForm.value.templateItemList
       };
       this.data.templateList.push(obj3);

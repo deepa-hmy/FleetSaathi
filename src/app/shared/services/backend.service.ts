@@ -119,7 +119,7 @@ export class BackendService {
   }
 
   // New function to fetch both location and vehicle data
-  fetchVehicleAndLocationData(userId: string | undefined) {
+  fetchVehicleAndLocationData(userId: string | null) {
     const locationQuery = [where('UserID', '==', userId)];
     const vehicleQuery = [where('UserID', '==', userId)];
 
@@ -348,6 +348,7 @@ export class BackendService {
         'fuelEntryMaster': { locationKey: '', vehicleKey: 'vehicleValue' },
         'chargingEntryMaster': { locationKey: '', vehicleKey: 'vehicleValue' },
         'inspectionEntry': { locationKey: '', vehicleKey: 'vehicle' },
+        
         'tyreMountUnmount': { locationKey: 'tyreLocationId', vehicleKey: 'vehicleId' },
         'tyreRotation': { locationKey: '', vehicleKey: 'vehicle' },
         'tyreInspection': { locationKey: '', vehicleKey: 'vehicle' },
@@ -1421,9 +1422,6 @@ export class BackendService {
       console.log("activityObj:", activityObj);
       console.log("data in backend service:", data);
 
-      // ✅ Clean undefined fields from data
-      data = this.removeUndefinedFields(data);
-
       // Set sample data flag
       this.setSampleData = true;
       if (this.setSampleData) data['isSample'] = true;
@@ -1479,21 +1477,7 @@ export class BackendService {
     }
   }
 
-  /**
-   * ✅ Utility function to recursively remove undefined values
-   */
-  private removeUndefinedFields(obj: any): any {
-    if (Array.isArray(obj)) {
-      return obj.map(item => this.removeUndefinedFields(item));
-    } else if (obj !== null && typeof obj === 'object') {
-      return Object.fromEntries(
-        Object.entries(obj)
-          .filter(([_, value]) => value !== undefined)
-          .map(([key, value]) => [key, this.removeUndefinedFields(value)])
-      );
-    }
-    return obj;
-  }
+
 
 
 
@@ -1568,7 +1552,6 @@ export class BackendService {
       else {
         data['isSampleMode'] = this.isSampleMode.value.isSampleMode;
       }
-      data = this.removeUndefinedFields(data);
       const docRef1 = doc(this.db, this.collectionPath, documentId);
       const docSnap = await getDoc(docRef1);//getting snap data for activity log data
       const docRef2 = doc(this.db, this.collectionPath, documentId);
@@ -1626,27 +1609,27 @@ export class BackendService {
   }
 
 
-  // async updateCategories(data: any) {
-  //   console.log("updateCategories", data);
-  //   try {
-  //     const AID = localStorage.getItem('AID');
-  //     const collectionPath = `accounts/${AID}/employeeMaster`;
+  async updateCategories(data: any) {
+    console.log("updateCategories", data);
+    try {
+      const AID = localStorage.getItem('AID');
+      const collectionPath = `accounts/${AID}/employeeMaster`;
 
-  //     console.log("Collection Path:", collectionPath);
+      console.log("Collection Path:", collectionPath);
 
-  //     // Loop through the data array and update each document
-  //     const updatePromises = data.map(async (item: { id: string; }) => {
-  //       const docRef = doc(this.db, collectionPath, item.id); // Assuming each item has a unique 'id'
-  //       await setDoc(docRef, item); // Update the document with the new data
-  //     });
+      // Loop through the data array and update each document
+      const updatePromises = data.map(async (item: { id: string; }) => {
+        const docRef = doc(this.db, collectionPath, item.id); // Assuming each item has a unique 'id'
+        await setDoc(docRef, item); // Update the document with the new data
+      });
 
-  //     // Wait for all updates to complete
-  //     await Promise.all(updatePromises);
-  //     console.log('All documents updated successfully!');
-  //   } catch (error) {
-  //     console.error('Error updating documents:', error);
-  //   }
-  // }
+      // Wait for all updates to complete
+      await Promise.all(updatePromises);
+      console.log('All documents updated successfully!');
+    } catch (error) {
+      console.error('Error updating documents:', error);
+    }
+  }
 
 
 

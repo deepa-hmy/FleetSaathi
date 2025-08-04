@@ -76,6 +76,11 @@ export class InventoryComponent implements OnInit {
     this.dataSource.sort = this.sort;
 
     this.inventoryService.getAllStockOutward().subscribe((data: any) => {
+      data.sort((a: any, b: any) => {
+        const dateA = a.outwardDate instanceof Timestamp ? a.outwardDate?.toDate() : a.outwardDate;
+        const dateB = b.outwardDate instanceof Timestamp ? b.outwardDate?.toDate() : b.outwardDate;
+        return dateB - dateA; // Descending
+      });
       this.originalData = data as any[];
       this.dataSource.data = data as any[];
       console.log('data', data);

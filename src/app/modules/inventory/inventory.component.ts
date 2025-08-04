@@ -26,6 +26,7 @@ import { LocationMasterService } from '../location-master/location-master.servic
   styleUrls: ['./inventory.component.scss'],
 })
 export class InventoryComponent implements OnInit {
+  [x: string]: any;
   activeFilters: { column: string; values: string[] }[] = [];
   columnFilteringEnabled = false;
   scrollStrategy: ScrollStrategy;
@@ -36,6 +37,7 @@ export class InventoryComponent implements OnInit {
   searchValue = '';
   columnConfigs: ColumnConfig[] = [];
   displayedColumns: string[] = [];
+  partList: any
   //set table default columns
   defaultColumns: string[] = [
     'refId',
@@ -69,7 +71,17 @@ export class InventoryComponent implements OnInit {
     this.dataSource.paginator = this.paginator;
     this.dataSource.sort = this.sort;
 
+
     this.inventoryService.getAllStockInward().subscribe((data: any) => {
+      //   data.sort((a:any,b:any) => {
+      //     return b.Referencedate - a.Referencedate
+      //  });
+      data.sort((a: any, b: any) => {
+        const dateA = a.inwardDate instanceof Timestamp ? a.inwardDate?.toDate() : a.inwardDate;
+        const dateB = b.inwardDate instanceof Timestamp ? b.inwardDate?.toDate() : b.inwardDate;
+        return dateB - dateA; // Descending
+      });
+
       this.originalData = data as any[];
       this.dataSource.data = data as any[];
       console.log('data', data);
@@ -136,6 +148,7 @@ export class InventoryComponent implements OnInit {
       this.getVendorData(),
     ]);
   }
+
 
   // eslint-disable-next-line @angular-eslint/use-lifecycle-interface
   ngAfterViewInit() {
@@ -240,7 +253,7 @@ export class InventoryComponent implements OnInit {
           : this.originalData;
 
       const filteredAndSearchedData = filteredData.filter(data =>
-        Object.values(data).some((value:any) => {
+        Object.values(data).some((value: any) => {
           if (value) {
             return value.toString().toLowerCase().includes(searchValue);
           }
