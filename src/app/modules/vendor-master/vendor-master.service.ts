@@ -188,11 +188,9 @@ export class VendorMasterService {
   // }
 
   getServiceCenterVendorMaster(key: string, type?: string) {
-    const isSampleMode = this.backendService.isSampleMode?.value?.isSampleMode;
-
     const queries = [
       where('vendorService', 'array-contains', key),
-      where("isSampleMode", "==", isSampleMode)
+      where("isSampleMode", "in", [this.backendService.isSampleMode.value?.isSampleMode, "both"]), where("status", "==", 'Active')
     ];
 
     if (type === "Active") {

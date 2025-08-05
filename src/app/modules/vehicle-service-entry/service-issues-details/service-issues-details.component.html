@@ -54,73 +54,93 @@
     <div class="best-selling-products-table table-responsive">
       <table mat-table [dataSource]="dataSource.value" multiTemplateDataRows class="mat-elevation-z8"
         *ngIf="dataSource.value && dataSource.value.length">
-        <!-- Item Column -->
-        <ng-container matColumnDef="desc">
-          <th mat-header-cell *matHeaderCellDef>Service / Issue</th>
+        <!-- serviceProvider Column -->
+        <ng-container matColumnDef="serviceProvider">
+          <th mat-header-cell *matHeaderCellDef>Service Provider</th>
           <td mat-cell *matCellDef="let element">
             <span class="arrow-icons">
               <i class="ri-arrow-down-s-line" *ngIf="expandedElement !== element"></i>
               <i class="ri-arrow-up-s-line" *ngIf="expandedElement === element"></i>
             </span>
-            <span class="mr-2"> {{ getValueFromId(element['desc'],"item") }} </span>
-            <!-- <span class="mr-2"> {{ element['desc']}} </span> -->
-            <!-- <span [ngClass]="getBadgeColor(element['itemType'])" class="badge rounded-pill">{{ element['itemType']
-            }}</span> -->
-            <span [ngStyle]="getBadgeColor(element['itemType'])" class="badge rounded-pill">{{
-              element['itemType']}}</span>
+            <span class="mr-2"> {{ element?.serviceProvider ?? '-' }} </span>
+            <span class="mr-2"> JI:- {{ element?.jobInvoiceNumber ?? '-' }} </span>
+            <span class="mr-2"> PI:- {{ element?.partInvoiceNumber ?? '-' }} </span>
           </td>
-          <td mat-footer-cell *matFooterCellDef style="font-weight: bold" class="text-end">
+          <!-- <td mat-footer-cell *matFooterCellDef style="font-weight: bold" class="text-end">
             Total
-          </td>
+          </td> -->
         </ng-container>
 
-        <!-- Labour Cost -->
-        <ng-container matColumnDef="labour">
-          <th mat-header-cell *matHeaderCellDef>Labour Cost</th>
-          <td mat-cell *matCellDef="let element">
-            {{ element['labour']?.toFixed(2) }}
-          </td>
-          <td mat-footer-cell *matFooterCellDef style="font-weight: bold">
-            {{ getTotalValue('labour')?.toFixed(2) }}
-          </td>
-        </ng-container>
+        <ng-container matColumnDef="expandedIssueDetail">
+          <!-- Item Column -->
+          <ng-container matColumnDef="desc">
+            <th mat-header-cell *matHeaderCellDef>Service / Issue</th>
+            <td mat-cell *matCellDef="let element">
+              <span class="arrow-icons">
+                <i class="ri-arrow-down-s-line" *ngIf="expandedElement !== element"></i>
+                <i class="ri-arrow-up-s-line" *ngIf="expandedElement === element"></i>
+              </span>
+              <span class="mr-2"> {{ getValueFromId(element['desc'],"item") }} </span>
+              <!-- <span class="mr-2"> {{ element['desc']}} </span> -->
+              <!-- <span [ngClass]="getBadgeColor(element['itemType'])" class="badge rounded-pill">{{ element['itemType']
+            }}</span> -->
+              <span [ngStyle]="getBadgeColor(element['itemType'])" class="badge rounded-pill">{{
+                element['itemType']}}</span>
+            </td>
+            <td mat-footer-cell *matFooterCellDef style="font-weight: bold" class="text-end">
+              Total
+            </td>
+          </ng-container>
 
-        <!-- Part Cost -->
-        <ng-container matColumnDef="parts">
-          <th mat-header-cell *matHeaderCellDef>Part Cost</th>
-          <td mat-cell *matCellDef="let element">
-            {{ element['parts']?.toFixed(2) }}
-            <!-- {{ getTotalValueByFlag('parts','totalAmount')?.toFixed(2) }} -->
+          <!-- Labour Cost -->
+          <ng-container matColumnDef="labour">
+            <th mat-header-cell *matHeaderCellDef>Labour Cost</th>
+            <td mat-cell *matCellDef="let element">
+              {{ element['labour']?.toFixed(2) }}
+            </td>
+            <td mat-footer-cell *matFooterCellDef style="font-weight: bold">
+              {{ getTotalValue('labour')?.toFixed(2) }}
+            </td>
+          </ng-container>
 
-          </td>
-          <td mat-footer-cell *matFooterCellDef style="font-weight: bold">
-            {{ getTotalValue('parts')?.toFixed(2) }}
-            <!-- {{ getTotalValueByFlag('parts','totalAmount')?.toFixed(2) }} -->
-          </td>
-        </ng-container>
+          <!-- Part Cost -->
+          <ng-container matColumnDef="parts">
+            <th mat-header-cell *matHeaderCellDef>Part Cost</th>
+            <td mat-cell *matCellDef="let element">
+              {{ element['parts']?.toFixed(2) }}
+              <!-- {{ getTotalValueByFlag('parts','totalAmount')?.toFixed(2) }} -->
 
-        <!-- Total -->
-        <ng-container matColumnDef="total">
-          <th mat-header-cell *matHeaderCellDef>Total</th>
-          <td mat-cell *matCellDef="let element">
-            {{ getLabourPart(element)?.toFixed(2) }}
-          </td>
-          <td mat-footer-cell *matFooterCellDef style="font-weight: bolder">
-            {{ getTotalValue('total')?.toFixed(2) }}
-          </td>
-        </ng-container>
+            </td>
+            <td mat-footer-cell *matFooterCellDef style="font-weight: bold">
+              {{ getTotalValue('parts')?.toFixed(2) }}
+              <!-- {{ getTotalValueByFlag('parts','totalAmount')?.toFixed(2) }} -->
+            </td>
+          </ng-container>
 
-        <!-- Action -->
-        <ng-container matColumnDef="action">
-          <th mat-header-cell *matHeaderCellDef>Action</th>
-          <td mat-cell *matCellDef="let element">
-            <span class="file-icon cursor-pointer" [class.disabled]="action === 'view'"
-              [attr.aria-readonly]="action === 'view' ? true : null"
-              (click)="action !== 'view' && removeItems(element)">
-              <i class="ri-delete-bin-5-line red-icon"></i>
-            </span>
-          </td>
-          <td mat-footer-cell *matFooterCellDef></td>
+          <!-- Total -->
+          <ng-container matColumnDef="total">
+            <th mat-header-cell *matHeaderCellDef>Total</th>
+            <td mat-cell *matCellDef="let element">
+              {{ getLabourPart(element)?.toFixed(2) }}
+            </td>
+            <td mat-footer-cell *matFooterCellDef style="font-weight: bolder">
+              {{ getTotalValue('total')?.toFixed(2) }}
+            </td>
+          </ng-container>
+
+          <!-- Action -->
+          <ng-container matColumnDef="action">
+            <th mat-header-cell *matHeaderCellDef>Action</th>
+            <td mat-cell *matCellDef="let element">
+              <span class="file-icon cursor-pointer" [class.disabled]="action === 'view'"
+                [attr.aria-readonly]="action === 'view' ? true : null"
+                (click)="action !== 'view' && removeItems(element)">
+                <i class="ri-delete-bin-5-line red-icon"></i>
+              </span>
+            </td>
+            <td mat-footer-cell *matFooterCellDef></td>
+          </ng-container>
+
         </ng-container>
 
         <ng-container matColumnDef="expandedDetail">
@@ -778,7 +798,7 @@
                                   <i class="ri-edit-fill blue-icon"></i>
                                 </span>
                               </ng-container>
-                              
+
                               <span class="file-icon cursor-pointer" (click)="
                                   actionLabour(
                                     item,
@@ -828,6 +848,11 @@
             expandedElement = expandedElement === element ? null : element
           "></tr>
         <tr mat-row *matRowDef="let row; columns: ['expandedDetail']" class="example-detail-row"></tr>
+        <tr mat-row *matRowDef="let element; columns: columnsToDisplay" class="example-element-row"
+          [class.example-expanded-row]="expandedIssueElement === element" (click)="
+            expandedIssueElement = expandedIssueElement === element ? null : element
+          "></tr>
+        <tr mat-row *matRowDef="let row; columns: ['expandedIssueDetail']" class="example-detail-row"></tr>
         <tr mat-footer-row *matFooterRowDef="columnsToDisplay; sticky: true"></tr>
       </table>
     </div>

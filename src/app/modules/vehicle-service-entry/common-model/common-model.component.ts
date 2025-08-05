@@ -62,6 +62,7 @@ export class CommonModelComponent {
   sameAsPastRecord: boolean = false;
   selectedRole: string = 'scheduled';
   selection = new SelectionModel<any>(true, []);
+  selection1 = new SelectionModel<any>(true, []);
   selectedElements: any = [];
   selectedElements2: any = [];
   columnsToDisplay = ['checkbox', 'itemName', 'priority', 'lastPerformedDate', 'lastPerformedKms', 'nextDueKms', 'nextDueDate', 'remaningDays'];
@@ -556,7 +557,7 @@ export class CommonModelComponent {
 
         return;
       }
-      if (flag == 'serviceItemMaster') {
+      if (flag == 'maintenanceunSchedule') { // now we serviceItemMaster replace to maintenanceunSchedule
         const updatedRow = { ...row, flag: flag };
         updatedRow['itemName'] = row.id;
         console.log("updatedRow", updatedRow);
@@ -636,6 +637,12 @@ export class CommonModelComponent {
     return numSelected === numRows;
   }
 
+  isAllSelectedUnSchedule() {
+    const numSelected = this.selection1.selected?.length;
+    const numRows = this.serviceItemData && this.serviceItemData?.length;
+    return numSelected === numRows;
+  }
+
   /** Selects all rows if they are not all selected; otherwise clear selection. */
   // toggleAllRows(flag?: string) {
   //   if (this.isAllSelected()) {
@@ -664,9 +671,10 @@ export class CommonModelComponent {
   // }
 
   toggleAllRows(flag?: string) {
+    console.log("this.isAllSelected()", this.isAllSelected());
     if (this.isAllSelected()) {
       this.selection.clear();
-      this.selectedElements = [];
+      this.selectedElements2 = [];
       // console.log("this.selection", this.selection);
     } else {
       if (flag) {
@@ -676,13 +684,6 @@ export class CommonModelComponent {
           this.selectedElements2.push(...updatedRows); // Use spread operator here
           console.log("this.selection456", this.selectedElements2);
           // return;
-        } else if (flag === 'maintenanceunSchedule') {
-          let updatedRows = this.serviceItemData.map((item: any) => {
-            return { ...item, flag, itemName: item.id }
-          })
-          this.selectedElements = updatedRows;
-          console.log("this.selection123", this.selectedElements);
-          // this.selection.select(...updatedRows);
         }
         else {
           // let updatedRows = this.itemData.map((item: any) => ({ ...item, flag }))
@@ -702,6 +703,25 @@ export class CommonModelComponent {
     }
   }
 
+  toggleAllUnScheduleRows(flag?: string) {
+    console.log("this.isAllSelected() unschedule", this.isAllSelectedUnSchedule());
+    if (this.isAllSelectedUnSchedule()) {
+      this.selection1.clear();
+      this.selectedElements = [];
+      // console.log("this.selection", this.selection);
+    } else {
+      if (flag) {
+        this.selection1.select(...this.serviceItemData);
+        let updatedRows = this.serviceItemData.map((item: any) => {
+          return { ...item, flag, itemName: item.id }
+        })
+        this.selectedElements = updatedRows;
+        console.log("this.selection123", this.selectedElements);
+        // this.selection.select(...updatedRows);
+      }
+    }
+  }
+
   // saveData() {
   //   const selectedObjs = [...this?.selectedElements, ...this?.selectedElements2]
   //   console.log('data xyz', selectedObjs);
@@ -715,15 +735,27 @@ export class CommonModelComponent {
   saveData() {
     const selectedElements = Array.isArray(this.selectedElements) ? this.selectedElements : [];
     const selectedElements2 = Array.isArray(this.selectedElements2) ? this.selectedElements2 : [];
-
     const selectedObjs = [...selectedElements, ...selectedElements2];
 
-    console.log('data xyz', selectedObjs);
-    this.dialogRef?.close(selectedObjs);
+    if (this.data.module === 'maintenanceSchedule') {
+      let formData = this.serviceInformation.value;
+      formData['selectedObjs'] = selectedObjs;
+      const formDataArray = [formData];
+      console.log('data xyz maintenanceSchedule', formDataArray);
+      this.dialogRef?.close(formDataArray);
+    }
+    else {
+      console.log('data xyz', selectedObjs);
+      this.dialogRef?.close(selectedObjs);
+    }
   }
 
 
   close(status?: string) {
+    if (this.data.module === 'maintenanceSchedule') {
+      this.dialogRef?.close(status);
+    }
+    else{
     const selectedElements = Array.isArray(this.selectedElements) ? this.selectedElements : [];
     const selectedElements2 = Array.isArray(this.selectedElements2) ? this.selectedElements2 : [];
 
@@ -731,6 +763,7 @@ export class CommonModelComponent {
 
     console.log('data xyz', selectedObjs);
     this.dialogRef?.close(selectedObjs);
+    }
   }
 
   closeBox() {

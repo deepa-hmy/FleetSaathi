@@ -63,7 +63,7 @@ export class ServiceIssuesDetailsComponent {
   @ViewChild('quantity') quantity: ElementRef;
   @ViewChild('rate') rate: ElementRef;
   panelOpenState = false;
-  columnsToDisplay = ['desc', 'labour', 'parts', 'total', 'action'];
+  columnsToDisplay = ['serviceProvider', 'desc', 'labour', 'parts', 'total', 'action'];
   columnsToLabourDisplay = [
     'jobName',
     'description',
@@ -111,6 +111,7 @@ export class ServiceIssuesDetailsComponent {
   labourDataSource: any = [];
   partDataSource: any = [];
   expandedElement: any;
+  expandedIssueElement: any;
   dynamicStyles: any = {
     color: '#fff',
     background: '#fff',
@@ -506,7 +507,7 @@ export class ServiceIssuesDetailsComponent {
   // }
 
 
-  openCommonModel(flag: string, data: any, vehicle: any = null,serviceData: any = null) {
+  openCommonModel(flag: string, data: any, vehicle: any = null, serviceData: any = null) {
     this.dialogConfig = new MatDialogConfig();
     this.dialogConfig.maxWidth = '80vw';
     this.dialogConfig.maxHeight = '90vh';
@@ -721,7 +722,7 @@ export class ServiceIssuesDetailsComponent {
     console.log("this.dataSource.value 527", this.dataSource.value);
   }
 
-  addServiceModel(flag: string, vehicle: any = null, serviceData: any  = null ) {
+  addServiceModel(flag: string, vehicle: any = null, serviceData: any = null) {
     console.log("Flag", flag);
 
     if (!this.vehicleId) {
@@ -736,7 +737,7 @@ export class ServiceIssuesDetailsComponent {
       //  } 
       // else {
       console.log("openCommonModel dataSource.Value", this.dataSource.value);
-      this.openCommonModel(flag, this.dataSource.value, vehicle,serviceData);
+      this.openCommonModel(flag, this.dataSource.value, vehicle, serviceData);
       const dialogRef = this.dialog.open(
         CommonModelComponent,
         this.dialogConfig
@@ -871,7 +872,23 @@ export class ServiceIssuesDetailsComponent {
                 partDetails: [],
                 labourCostTaxValue: 0,
               };
-            } else if (item.flag === 'vehicleIssueEntry') {
+            }
+            else if (item.flag === 'maintenanceunSchedule' || item.flag === 'serviceItemMaster') { // update flag name serviceitemMaster to maintenanceunSchedule
+              return {
+                id: item.id,
+                desc: item?.itemName ?? null,
+                itemName: item?.itemName ?? null,
+                module: 'serviceItemMaster',
+                itemType: 'Unschedule',
+                labour: 0,
+                parts: 0,
+                total: 0,
+                labourDetails: [],
+                partDetails: [],
+                labourCostTaxValue: 0,
+              };
+            }
+            else if (item.flag === 'vehicleIssueEntry') {
               const category = this.categoryData.find(
                 (x: any) => x.id === item.issueType
               );
@@ -890,21 +907,8 @@ export class ServiceIssuesDetailsComponent {
                 partDetails: [],
                 labourCostTaxValue: 0,
               };
-            } else if (item.flag === 'serviceItemMaster') {
-              return {
-                id: item.id,
-                desc: item?.itemName ?? null,
-                itemName: item?.itemName ?? null,
-                module: 'serviceItemMaster',
-                itemType: 'Unschedule',
-                labour: 0,
-                parts: 0,
-                total: 0,
-                labourDetails: [],
-                partDetails: [],
-                labourCostTaxValue: 0,
-              };
-            } else if (item.flag === 'serviceItem') {
+            }
+            else if (item.flag === 'serviceItem') {
               const category = this.categoryData.filter(
                 (x: any) => x.id === item.issueType
               );

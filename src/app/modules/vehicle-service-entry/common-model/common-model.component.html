@@ -524,15 +524,15 @@
             <table mat-table [dataSource]="serviceItemData" multiTemplateDataRows class="mat-elevation-z8">
               <ng-container matColumnDef="checkbox">
                 <th mat-header-cell *matHeaderCellDef>
-                  <mat-checkbox (change)="$event ? toggleAllRows('maintenanceunSchedule') : null"
-                    [checked]="selection.hasValue() && isAllSelected()"
-                    [indeterminate]="selection.hasValue() && !isAllSelected()">
+                  <mat-checkbox (change)="$event ? toggleAllUnScheduleRows('maintenanceunSchedule') : null"
+                    [checked]="selection1.hasValue() && isAllSelectedUnSchedule()"
+                    [indeterminate]="selection1.hasValue() && !isAllSelectedUnSchedule()">
                   </mat-checkbox>
                 </th>
                 <td mat-cell *matCellDef="let element">
                   <mat-checkbox (click)="$event.stopPropagation()"
-                    (change)="addToList(element, $event, 'serviceItemMaster')"
-                    [checked]="selection.isSelected(element)">
+                    (change)="addToList(element, $event, 'maintenanceunSchedule')"
+                    [checked]="selection1.isSelected(element)">
                   </mat-checkbox>
                 </td>
               </ng-container>
