@@ -37,6 +37,7 @@ import { firstValueFrom } from 'rxjs';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { MatSelectChange } from '@angular/material/select';
 import { Timestamp } from '@angular/fire/firestore';
+import * as moment from 'moment';
 @Component({
   selector: 'app-common-model',
   templateUrl: './common-model.component.html',
@@ -739,6 +740,7 @@ export class CommonModelComponent {
 
     if (this.data.module === 'maintenanceSchedule') {
       let formData = this.serviceInformation.value;
+      this.convertMomentToDate(formData);
       formData['selectedObjs'] = selectedObjs;
       const formDataArray = [formData];
       console.log('data xyz maintenanceSchedule', formDataArray);
@@ -750,19 +752,35 @@ export class CommonModelComponent {
     }
   }
 
+  convertMomentToDate(obj: any) {
+    for (const prop in obj) {
+      console.log("obj",obj);
+      console.log("prop",prop);
+      if (Object.prototype.hasOwnProperty.call(obj, prop)) {
+        console.log("obj[prop]",obj[prop]);
+        if(moment.isMoment(obj[prop])){
+          obj[prop] = obj[prop]?.toDate();
+        }
+        // else if (typeof obj[prop] === 'object') {
+        //   this.convertMomentToDate(obj[prop]);
+        // }
+      }
+    }
+  }
+
 
   close(status?: string) {
     if (this.data.module === 'maintenanceSchedule') {
       this.dialogRef?.close(status);
     }
-    else{
-    const selectedElements = Array.isArray(this.selectedElements) ? this.selectedElements : [];
-    const selectedElements2 = Array.isArray(this.selectedElements2) ? this.selectedElements2 : [];
+    else {
+      const selectedElements = Array.isArray(this.selectedElements) ? this.selectedElements : [];
+      const selectedElements2 = Array.isArray(this.selectedElements2) ? this.selectedElements2 : [];
 
-    const selectedObjs = [...selectedElements, ...selectedElements2];
+      const selectedObjs = [...selectedElements, ...selectedElements2];
 
-    console.log('data xyz', selectedObjs);
-    this.dialogRef?.close(selectedObjs);
+      console.log('data xyz', selectedObjs);
+      this.dialogRef?.close(selectedObjs);
     }
   }
 

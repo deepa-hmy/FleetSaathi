@@ -851,41 +851,65 @@ export class ServiceIssuesDetailsComponent {
             console.log("item", item);
             if (item.flag === 'maintenanceSchedule') {
               return {
-                id: item.id,
-                frequencyInTime: item.frequencyInTime,
-                frequencyInTimeType: item.frequencyInTimeType,
-                lastPerformedDate: item.lastPerformedDate,
-                lastPerformedKms: item.lastPerformedKms,
-                nextDueDate: item.nextDueDate,
-                nextDueKms: item.nextDueKms,
-                status: item.status ?? 'Active',
-                frequencyInKm: item?.frequencyInKm,
-                priorityLevel: item?.priorityLevel,
-                desc: item.selectedItems?.[0]?.itemName ?? item.itemName ?? null,
-                itemName: item.itemName ?? null,
-                module: 'serviceItemMaster',
-                itemType: 'Schedule',
-                labour: 0,
-                parts: 0,
-                total: 0,
-                labourDetails: [],
-                partDetails: [],
-                labourCostTaxValue: 0,
+                contactName: item?.contactName,
+                contactNumber: item?.contactNumber,
+                jobInvoiceNumber: item?.jobInvoiceNumber,
+                jobInvoiceDate: item?.jobInvoiceDate,
+                partInvoiceDate: item?.partInvoiceDate,
+                partInvoiceNumber: item?.partInvoiceNumber,
+                sameAsPastRecord: item?.sameAsPastRecord,
+                serviceProvider: item?.serviceProvider,
+                selectedObjs: item?.selectedObjs.forEach((obj: any) => {
+                  return {
+                    id: obj.id,
+                    frequencyInTime: obj.frequencyInTime,
+                    frequencyInTimeType: obj.frequencyInTimeType,
+                    lastPerformedDate: obj.lastPerformedDate,
+                    lastPerformedKms: obj.lastPerformedKms,
+                    nextDueDate: obj.nextDueDate,
+                    nextDueKms: obj.nextDueKms,
+                    status: obj.status ?? 'Active',
+                    frequencyInKm: obj?.frequencyInKm,
+                    priorityLevel: obj?.priorityLevel,
+                    desc: obj.selectedItems?.[0]?.itemName ?? obj.itemName ?? null,
+                    itemName: obj.itemName ?? null,
+                    module: 'serviceItemMaster',
+                    itemType: 'Schedule',
+                    labour: 0,
+                    parts: 0,
+                    total: 0,
+                    labourDetails: [],
+                    partDetails: [],
+                    labourCostTaxValue: 0,
+                  }
+                })
               };
             }
             else if (item.flag === 'maintenanceunSchedule' || item.flag === 'serviceItemMaster') { // update flag name serviceitemMaster to maintenanceunSchedule
               return {
-                id: item.id,
-                desc: item?.itemName ?? null,
-                itemName: item?.itemName ?? null,
-                module: 'serviceItemMaster',
-                itemType: 'Unschedule',
-                labour: 0,
-                parts: 0,
-                total: 0,
-                labourDetails: [],
-                partDetails: [],
-                labourCostTaxValue: 0,
+                contactName: item?.contactName,
+                contactNumber: item?.contactNumber,
+                jobInvoiceNumber: item?.jobInvoiceNumber,
+                jobInvoiceDate: item?.jobInvoiceDate,
+                partInvoiceDate: item?.partInvoiceDate,
+                partInvoiceNumber: item?.partInvoiceNumber,
+                sameAsPastRecord: item?.sameAsPastRecord,
+                serviceProvider: item?.serviceProvider,
+                selectedObjs: item?.selectedObjs.forEach((obj: any) => {
+                  return {
+                    id: obj.id,
+                    desc: obj?.itemName ?? null,
+                    itemName: obj?.itemName ?? null,
+                    module: 'serviceItemMaster',
+                    itemType: 'Unschedule',
+                    labour: 0,
+                    parts: 0,
+                    total: 0,
+                    labourDetails: [],
+                    partDetails: [],
+                    labourCostTaxValue: 0,
+                  }
+                })
               };
             }
             else if (item.flag === 'vehicleIssueEntry') {
