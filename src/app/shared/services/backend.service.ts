@@ -1281,72 +1281,202 @@ export class BackendService {
    * @returns Promise of document
    * @example
    */
+  // async addDocumentNew(
+  //   collectionName: string,
+  //   data: any,
+  //   activityObj: { module: string; page: string; action: string; title: string }
+  // ) {
+  //   try {
+  //     console.log("activityObj", activityObj);
+  //     console.log("data in backend services", data);
+  //     //set sample data flag
+
+  //     // this.setSampleData = true;
+  //     // if (this.setSampleData) data['isSample'] = true;
+
+  //     // get a reference to the required collection
+
+  //     // const dbCollection = collection(this.db, collectionName);
+  //     this.setSampleData = true;
+  //     if (this.setSampleData) data['isSample'] = true;
+  //     if (collectionName == 'users' || collectionName === 'systemReport') {
+  //       this.collectionPath = collectionName;
+  //       this.activityLogPath = 'logHistory';
+  //     }
+  //     else {
+
+  //       const AID = localStorage.getItem('AID');
+  //       this.collectionPath = 'accounts/' + AID + '/' + collectionName;
+  //       this.activityLogPath = 'accounts/' + AID + '/logHistory';
+
+  //     }
+  //     // get a reference to the required collection     
+  //     // const dbCollection = collection(this.db, collectionName);
+  //     //for the system reports sample mode is both
+  //     if (data['type'] === 'system' && collectionName === 'systemReport') {
+  //       data['isSampleMode'] = 'both';
+  //     }
+  //     else {
+  //       data['isSampleMode'] = this.isSampleMode.value.isSampleMode;
+  //     }
+  //     const dbCollection = collection(this.db, this.collectionPath);
+  //     // add the document to the collection
+  //     console.log("addDoc data docclecction", data);
+
+  //     const docRef = await addDoc(dbCollection, data);
+  //     console.log("docRef", docRef);
+  //     // add doc update activity log
+  //     // const activitLogCollection = collection(this.db, 'logHistory');
+  //     const activitLogCollection = collection(this.db, this.activityLogPath);
+  //     const activityObjData: any = activityObj;
+  //     console.log('activityObjactivityObj', activityObj, docRef.id);
+  //     activityObjData['documentId'] = docRef.id;
+  //     //for the system reports sample mode is both
+  //     if (activityObjData['type'] === 'system' && collectionName === 'systemReport') {
+  //       activityObjData['isSampleMode'] = 'both';
+  //     }
+  //     else {
+  //       activityObjData['isSampleMode'] = this.isSampleMode.value.isSampleMode;
+  //     }
+  //     const activityData = this.createActivityLogObj(activityObjData);
+  //     console.log("activityData", activityData);
+  //     const update = await addDoc(activitLogCollection, activityData);
+  //     return docRef;
+  //   } catch (e) {
+  //     console.log('Error adding document to collection', e);
+  //     // throw new Error('Error adding document to collection');
+  //     throw e;
+
+  //   }
+  // }
+  //   async addDocumentNew(
+  //   collectionName: string,
+  //   data: any,
+  //   activityObj: { module: string; page: string; action: string; title: string }
+  // ) {
+  //   try {
+  //     console.log("activityObj:", activityObj);
+  //     console.log("data in backend service:", data);
+
+  //     // Set sample data flag
+  //     this.setSampleData = true;
+  //     if (this.setSampleData) data['isSample'] = true;
+
+  //     // Set Firestore paths
+  //     const AID = localStorage.getItem('AID');
+  //     if (!AID && collectionName !== 'users' && collectionName !== 'systemReport') {
+  //       throw new Error('AID not found in localStorage');
+  //     }
+
+  //     if (collectionName === 'users' || collectionName === 'systemReport') {
+  //       this.collectionPath = collectionName;
+  //       this.activityLogPath = 'logHistory';
+  //     } else {
+  //       this.collectionPath = `accounts/${AID}/${collectionName}`;
+  //       this.activityLogPath = `accounts/${AID}/logHistory`;
+  //     }
+
+  //     // Set isSampleMode field
+  //     if (data['type'] === 'system' && collectionName === 'systemReport') {
+  //       data['isSampleMode'] = 'both';
+  //     } else {
+  //       data['isSampleMode'] = this.isSampleMode?.value?.isSampleMode ?? false;
+  //     }
+
+  //     const dbCollection = collection(this.db, this.collectionPath);
+
+  //     console.log("Adding document to:", this.collectionPath);
+  //     console.log("Final data:", data);
+
+  //     const docRef = await addDoc(dbCollection, data);
+  //     console.log("Document created with ID:", docRef.id);
+
+  //     // Add activity log
+  //     const activitLogCollection = collection(this.db, this.activityLogPath);
+  //     const activityObjData: any = { ...activityObj, documentId: docRef.id };
+
+  //     if (activityObjData['type'] === 'system' && collectionName === 'systemReport') {
+  //       activityObjData['isSampleMode'] = 'both';
+  //     } else {
+  //       activityObjData['isSampleMode'] = this.isSampleMode?.value?.isSampleMode ?? false;
+  //     }
+
+  //     const activityData = this.createActivityLogObj(activityObjData);
+  //     console.log("Activity log data:", activityData);
+
+  //     await addDoc(activitLogCollection, activityData);
+
+  //     return docRef;
+  //   } catch (e) {
+  //     console.error('🔥 Error adding document to Firestore:', e); // Log real error
+  //     throw e; // Don't mask the original error
+  //   }
+  // }
   async addDocumentNew(
     collectionName: string,
     data: any,
     activityObj: { module: string; page: string; action: string; title: string }
   ) {
     try {
-      console.log("activityObj", activityObj);
-      console.log("data in backend services", data);
-      //set sample data flag
+      console.log("activityObj:", activityObj);
+      console.log("data in backend service:", data);
 
-      // this.setSampleData = true;
-      // if (this.setSampleData) data['isSample'] = true;
-
-      // get a reference to the required collection
-
-      // const dbCollection = collection(this.db, collectionName);
+      // Set sample data flag
       this.setSampleData = true;
       if (this.setSampleData) data['isSample'] = true;
-      if (collectionName == 'users' || collectionName === 'systemReport') {
+
+      // Set Firestore paths
+      const AID = localStorage.getItem('AID');
+      if (!AID && collectionName !== 'users' && collectionName !== 'systemReport') {
+        throw new Error('AID not found in localStorage');
+      }
+
+      if (collectionName === 'users' || collectionName === 'systemReport') {
         this.collectionPath = collectionName;
         this.activityLogPath = 'logHistory';
+      } else {
+        this.collectionPath = `accounts/${AID}/${collectionName}`;
+        this.activityLogPath = `accounts/${AID}/logHistory`;
       }
-      else {
 
-        const AID = localStorage.getItem('AID');
-        this.collectionPath = 'accounts/' + AID + '/' + collectionName;
-        this.activityLogPath = 'accounts/' + AID + '/logHistory';
-
-      }
-      // get a reference to the required collection     
-      // const dbCollection = collection(this.db, collectionName);
-      //for the system reports sample mode is both
+      // Set isSampleMode field
       if (data['type'] === 'system' && collectionName === 'systemReport') {
         data['isSampleMode'] = 'both';
+      } else {
+        data['isSampleMode'] = this.isSampleMode?.value?.isSampleMode ?? false;
       }
-      else {
-        data['isSampleMode'] = this.isSampleMode.value.isSampleMode;
-      }
+
       const dbCollection = collection(this.db, this.collectionPath);
-      // add the document to the collection
-      console.log("addDoc data docclecction", data);
+
+      console.log("Adding document to:", this.collectionPath);
+      console.log("Final cleaned data:", data);
 
       const docRef = await addDoc(dbCollection, data);
-      console.log("docRef", docRef);
-      // add doc update activity log
-      // const activitLogCollection = collection(this.db, 'logHistory');
+      console.log("Document created with ID:", docRef.id);
+
+      // Add activity log
       const activitLogCollection = collection(this.db, this.activityLogPath);
-      const activityObjData: any = activityObj;
-      console.log('activityObjactivityObj', activityObj, docRef.id);
-      activityObjData['documentId'] = docRef.id;
-      //for the system reports sample mode is both
+      const activityObjData: any = { ...activityObj, documentId: docRef.id };
+
       if (activityObjData['type'] === 'system' && collectionName === 'systemReport') {
         activityObjData['isSampleMode'] = 'both';
+      } else {
+        activityObjData['isSampleMode'] = this.isSampleMode?.value?.isSampleMode ?? false;
       }
-      else {
-        activityObjData['isSampleMode'] = this.isSampleMode.value.isSampleMode;
-      }
+
       const activityData = this.createActivityLogObj(activityObjData);
-      console.log("activityData", activityData);
-      const update = await addDoc(activitLogCollection, activityData);
+      console.log("Activity log data:", activityData);
+
+      await addDoc(activitLogCollection, activityData);
+
       return docRef;
     } catch (e) {
-      console.log('Error adding document to collection', e);
-      throw new Error('Error adding document to collection');
+      console.error('🔥 Error adding document to Firestore:', e);
+      throw e;
     }
   }
+
+
 
   // async addDocumentNewForDocument(
   //   collectionName: string,
@@ -1401,10 +1531,15 @@ export class BackendService {
         this.collectionPath = collectionName;
         this.activityLogPath = 'logHistory';
       }
+      // else {
+      //   const AID = localStorage.getItem('AID');
+      //   this.collectionPath = 'accounts/' + AID + '/' + collectionName;
+      //   this.activityLogPath = 'accounts/' + AID + '/logHistory';
+      // }
       else {
         const AID = localStorage.getItem('AID');
-        this.collectionPath = 'accounts/' + AID + '/' + collectionName;
-        this.activityLogPath = 'accounts/' + AID + '/logHistory';
+        this.collectionPath = `accounts/${AID}/${collectionName}`;
+        this.activityLogPath = `accounts/${AID}/logHistory`;
       }
       console.log("this.collectionPath", this.collectionPath);
       //for the system reports sample mode is both
@@ -1426,7 +1561,7 @@ export class BackendService {
       else {
         activityObj['isSampleMode'] = this.isSampleMode.value.isSampleMode;
       }
-      activityObj['id'] = data.id ? data.id : null;
+      activityObj['id'] = data.id ?? null;
       // const activitLogCollection = collection(this.db, 'logHistory');
       const activitLogCollection = collection(this.db, this.activityLogPath);
       // const activityData = await this.updateActivityLogObj(
@@ -1458,7 +1593,9 @@ export class BackendService {
         );
         console.log("activityLogPath", this.activityLogPath);
         console.log("activityData", activityData);
-        const update = addDoc(activitLogCollection, activityData);
+        // const update = addDoc(activitLogCollection, activityData);
+        // console.log("update", update);
+        const update = await addDoc(activitLogCollection, activityData);
         console.log("update", update);
         return docRef2;
       }
@@ -1496,32 +1633,32 @@ export class BackendService {
 
 
 
-  // async updateDocumentNewForDocument(
-  //   collectionName: string,
-  //   documentId: string,
-  //   data: any,
-  //   activityObj: any
-  // ) {
-  //   try {
-  //     const docRef1 = doc(this.db, collectionName, documentId);
-  //     const docSnap = await getDoc(docRef1);
-  //     // const dbCollection = collection(this.db, collectionName);
-  //     const docRef2 = doc(this.db, collectionName, documentId);
-  //     await setDoc(docRef2, data);
-  //     const updatedSnap = await getDoc(docRef2);
-  //     const activitLogCollection = collection(this.db, 'logHistory');
-  //     const activityData = await this.updateActivityLogObjForDocument(
-  //       docSnap.data(),
-  //       updatedSnap.data(),
-  //       activityObj
-  //     );
-  //     const update = addDoc(activitLogCollection, activityData);
-  //     return docRef2;
-  //   } catch (e) {
-  //     console.log('Error adding document to collection', e);
-  //     throw new Error('Error adding document to collection');
-  //   }
-  // }
+  async updateDocumentNewForDocument(
+    collectionName: string,
+    documentId: string,
+    data: any,
+    activityObj: any
+  ) {
+    try {
+      const docRef1 = doc(this.db, collectionName, documentId);
+      const docSnap = await getDoc(docRef1);
+      // const dbCollection = collection(this.db, collectionName);
+      const docRef2 = doc(this.db, collectionName, documentId);
+      await setDoc(docRef2, data);
+      const updatedSnap = await getDoc(docRef2);
+      const activitLogCollection = collection(this.db, 'logHistory');
+      const activityData = await this.updateActivityLogObjForDocument(
+        docSnap.data(),
+        updatedSnap.data(),
+        activityObj
+      );
+      const update = addDoc(activitLogCollection, activityData);
+      return docRef2;
+    } catch (e) {
+      console.log('Error adding document to collection', e);
+      throw new Error('Error adding document to collection');
+    }
+  }
 
   // prepare activityLog while adding record
   /**
@@ -2051,10 +2188,10 @@ export class BackendService {
       const roleBasedAuthData: any = [];
       const accountUserId = localStorage.getItem('AccountuserID');
       const loginType = accountUserId === userId ? "Owner" : "User";
-      console.log("loginType",loginType);      
-      console.log("userId",userId);      
-      console.log("module",module);      
-      console.log("page",page);      
+      console.log("loginType", loginType);
+      console.log("userId", userId);
+      console.log("module", module);
+      console.log("page", page);
       if (loginType != "Owner") {
         const dbUserRoleAssociation = collection(this.db, 'accounts/' + AID + '/roleUserAssociation');
         const q1 = query(dbUserRoleAssociation, where('UserID', '==', userId));
@@ -2066,7 +2203,7 @@ export class BackendService {
             (item: any) => item.data().RoleID
 
           );
-          console.log("roleIdValues",roleIdValues);
+          console.log("roleIdValues", roleIdValues);
           // const query1: any = [
           //   where('roleId', 'in', roleIdValues),
           //   where('module', '==', 'master'),
@@ -2077,10 +2214,10 @@ export class BackendService {
 
           // const q2 = query(dbCollectionRoleBasedAuth, where('roleId', 'in', roleIdValues),
           //   where('featureName', '==', module), where('page', 'in', [page, '']));
-          const q2 = query(dbCollectionRoleBasedAuth, where('roleId', 'in', roleIdValues),where('page', 'in', [page, '']));
+          const q2 = query(dbCollectionRoleBasedAuth, where('roleId', 'in', roleIdValues), where('page', 'in', [page, '']));
 
           const querySnapshotRoleBasedAuth = await getDocs(q2);
-          console.log("querySnapshotRoleBasedAuth.docs",querySnapshotRoleBasedAuth.docs)
+          console.log("querySnapshotRoleBasedAuth.docs", querySnapshotRoleBasedAuth.docs)
           if (querySnapshotRoleBasedAuth.empty) return false;
           else {
             // return querySnapshot2.docs.map((x:any) => x.data()); 
@@ -2437,7 +2574,7 @@ export class BackendService {
    * */
   async getImageWithQuery(collectionName: string, queries: any = null) {
     try {
-      console.log('getImageWithQuery',queries);
+      console.log('getImageWithQuery', queries);
       if (collectionName === 'users' || collectionName === 'systemReport') {
         this.collectionPath = collectionName;
       }
@@ -2812,7 +2949,7 @@ export class BackendService {
       }
 
       console.log("queries", queries);
-      
+
 
       return (this.loggedInVehicleMaster$ = this.getCollection("vehicleMaster", queries));
     }
@@ -2991,23 +3128,23 @@ export class BackendService {
 
 
 
-async updateImportValidationCollection(
-  collectionName: string,
-  documentId: string,
-  data: any
+  async updateImportValidationCollection(
+    collectionName: string,
+    documentId: string,
+    data: any
 
-) {
-  try {
-   
-    const docRef1 = doc(this.db, collectionName, documentId);
-    await updateDoc(docRef1, data);
-    const updatedSnap = await getDoc(docRef1);
-    return;
-  } catch (e) {
-    console.log('Error document edit', e);
-    throw new Error('Error document edit');
+  ) {
+    try {
+
+      const docRef1 = doc(this.db, collectionName, documentId);
+      await updateDoc(docRef1, data);
+      const updatedSnap = await getDoc(docRef1);
+      return;
+    } catch (e) {
+      console.log('Error document edit', e);
+      throw new Error('Error document edit');
+    }
   }
-}
 
 
 

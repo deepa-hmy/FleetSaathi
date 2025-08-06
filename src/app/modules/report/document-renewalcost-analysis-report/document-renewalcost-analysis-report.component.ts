@@ -16,7 +16,7 @@ import { object } from '@angular/fire/database';
 import { DocumentReportService } from 'src/app/shared/services/document-report.service';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
 import { ValidationService } from 'src/app/shared/services/validation.service';
-
+import {BackendService} from 'src/app/shared/services/backend.service';
 @Component({
   selector: 'app-document-renewalcost-analysis-report',
   templateUrl: './document-renewalcost-analysis-report.component.html',
@@ -63,7 +63,8 @@ export class DocumentRenewalcostAnalysisReportComponent {
     private documentService: DocumentService,
     public validationServices: ValidationService,
     public toasterServices: ToasterService,
-    private documentReportService: DocumentReportService
+    private documentReportService: DocumentReportService,
+    private backendService: BackendService,
   ) {
     const endDate = new Date(
       // this.currentDate.getTime() - 180 * 24 * 60 * 60 * 1000
@@ -95,7 +96,7 @@ export class DocumentRenewalcostAnalysisReportComponent {
     console.log('reportData', reportData);
     const company = this.sharedReportService?.companyDetails[0];
     const obj: any = {
-      header: 'Document Renewal Cost Analysis',
+      header: 'Renewal Cost Analysis',
       layout: 'portrait',
       companyName: company?.companyName ?? null,
       companyLogo: company?.companyLogo ?? 'test',
@@ -136,6 +137,8 @@ export class DocumentRenewalcostAnalysisReportComponent {
   }
 
 
-
+  ngOnDestroy() {
+    this.backendService.hideHeader = true;
+  }
 
 }

@@ -142,7 +142,8 @@ export class InspectionScheuleComponent {
         cell: (element: any) => {
           const date: any = element.lastPerformedDate;
           if (date && date instanceof Timestamp) {
-            return this.formatDate(date.toDate());
+            // return this.formatDate(date.toDate());
+            return this.formatDate?.call(this, date.toDate()); 
           } else return '-';
         },
         sortable: true,
@@ -266,6 +267,8 @@ export class InspectionScheuleComponent {
         console.log('error', error);
       });
   }
+
+
 
   ngAfterViewInit() {
     this.dataSource.paginator = this.paginator;

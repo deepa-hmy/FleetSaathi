@@ -5,6 +5,7 @@ import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
   styleUrls: ['./counts.component.scss'],
 })
 export class IssueCountsComponent implements OnChanges {
+[x: string]: any;
   @Input() dashboard: any;
   @Input() openCount: any;
   @Input() inprogressCount: any;
@@ -28,6 +29,7 @@ export class IssueCountsComponent implements OnChanges {
   @Input() onVehilce: number = 0;
   @Input() idleCount: number = 0;
   @Input() expiredCount: any;
+  @Input() totalDocCount: number = 0;
   @Input() upForRenewal: any;
   @Input() activeCompliant: any;
   @Input() totalStockValue: number = 0;
@@ -35,6 +37,11 @@ export class IssueCountsComponent implements OnChanges {
   @Input() damageStockCount: number = 0;
   @Input() nearLowStockCount: number = 0;
   @Input() lowStockCount: number = 0;
+  @Input() TotalDocuments:Number = 0;
+  @Input() Expired :Number = 0;
+  @Input() totalDocLength: number = 0;
+  @Input() documentSceheduleData: any[] = [];
+
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes && changes['openCount'] && changes['openCount'].currentValue) {
@@ -63,7 +70,7 @@ export class IssueCountsComponent implements OnChanges {
       this.dashboard = changes['dashboard'].currentValue;
     } else if (
       changes &&
-      changes['scheduleCount'] &&
+      changes['scheduleCount'] && 
       changes['scheduleCount'].currentValue
     ) {
       this.scheduleCount = changes['scheduleCount'].currentValue;
@@ -108,6 +115,14 @@ export class IssueCountsComponent implements OnChanges {
       changes['totalOngoingTrips'].currentValue
     ) {
       this.totalOngoingTrips = changes['totalOngoingTrips'].currentValue;
+    }
+
+    else if (
+      changes &&
+      changes['totalDocCount'] &&
+      changes['totalDocCount'].currentValue
+    ) {
+      this.totalDocCount = changes['totalDocCount'].currentValue;
     }
 
     else if (

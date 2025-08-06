@@ -155,6 +155,7 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
     private sanitizer: DomSanitizer,
     public cdRef: ChangeDetectorRef,
     public toasterServices: ToasterService,
+    public backendService: BackendService,
 
   ) {
   }
@@ -169,9 +170,9 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
     this.reportService.getStocksPartMakeModel();
     this.reportService.getAvailableStockData();
     this.reportService.getStockInwardData();
-    if (this.reportService.selectedModuleName === 'Document Expiration Report' ||
-      this.reportService.selectedModuleName === 'Document Renewal Cost Analysis' ||
-      this.reportService.selectedModuleName === 'Renewal Frequency Analysis Report') {
+    if (this.reportService.selectedModuleName === 'Document Expiration Analysis' ||
+      this.reportService.selectedModuleName === 'Renewal Cost Analysis' ||
+      this.reportService.selectedModuleName === 'Renewal Frequency Analysis') {
       this.documentReportService.Initialize();
       console.log(this.documentReportService.documentRenewalData)
     }
@@ -386,6 +387,7 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
   reportNavigate(data: any) {
     console.log("data", data);
     this.updateFields(data);
+    this.backendService.hideHeader = false;
     if (this.reportService.isCommonView === true) {
       this.route.navigateByUrl('report');
     }
@@ -423,7 +425,7 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
       endDate = elements?.selectedDate?.endDate;
     }
     if (this.reportService.isCommonView !== true) {
-      if (this.reportService.selectedModuleName === 'Document Expiration Report') {
+      if (this.reportService.selectedModuleName === 'Document Expiration Analysis') {
         startDate = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
         endDate = new Date(startDate);
         endDate.setDate(startDate.getDate() + 90);
@@ -431,7 +433,7 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
         console.log('reportData', data);
         const company = this.sharedReportService?.companyDetails[0];
         const obj: any = {
-          header: 'Document Expiration Report',
+          header: 'Document Expiration Analysis',
           layout: 'portrait',
           companyName: company?.companyName ?? null,
           companyLogo: company?.companyLogo ?? 'test',
@@ -447,11 +449,11 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
         this.exportAsPDF(obj)
         return;
       }
-      else if (this.reportService.selectedModuleName === 'Document Renewal Cost Analysis') {
+      else if (this.reportService.selectedModuleName === 'Renewal Cost Analysis') {
         data = await this.documentReportService.getDocumentRenewalCostAnalysisDataReport();
         const company = this.sharedReportService?.companyDetails[0];
         const obj: any = {
-          header: 'Document Renewal Cost Analysis',
+          header: 'Renewal Cost Analysis',
           layout: 'portrait',
           companyName: company?.companyName ?? null,
           companyLogo: company?.companyLogo ?? 'test',
@@ -467,7 +469,7 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
         this.exportAsPDF(obj)
         return;
       }
-      else if (this.reportService.selectedModuleName === 'Renewal Frequency Analysis Report') {
+      else if (this.reportService.selectedModuleName === 'Renewal Frequency Analysis') {
 
         const reportEndDate = new Date(currentDate);
         const reportStartDate = new Date(reportEndDate);
@@ -479,7 +481,7 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
         console.log('reportData', data);
         const company = await this.sharedReportService?.companyDetails[0];
         const obj: any = {
-          header: 'Renewal Frequency Analysis Report',
+          header: 'Renewal Frequency Analysis',
           layout: 'portrait',
           companyName: company?.companyName ?? null,
           companyLogo: company?.companyLogo ?? 'test',

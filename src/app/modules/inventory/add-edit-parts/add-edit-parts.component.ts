@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, Inject, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, EventEmitter, Inject, Input, OnInit, Output, SimpleChanges } from '@angular/core';
 import {
   FormBuilder,
   FormGroup,
@@ -77,6 +77,7 @@ export class AddEditPartsComponent implements OnInit {
   readonly separatorKeysCodes = [ENTER, COMMA] as const;
   partsBreakUp: any;
   totalPartsQty: any;
+  hide: boolean = true;
   constructor(
     public backendService: BackendService,
     public validationService: ValidationService,
@@ -120,16 +121,48 @@ export class AddEditPartsComponent implements OnInit {
     this.modelControl = this.partsForm.controls['model'] as FormControl;
   }
   // [ngClass]="{'disabled-input': !data.hasAuthortiyToUpdate}" 
+
+
+  @Input() partAction: any;
+  @Input() partData: any;
+  @Input() partType: string;
+  @Input() warehouseId: string;
+  @Input() id: string = '';
+  @Input() partHide: boolean = true;
+  @Output() sendData = new EventEmitter<any>();
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['partAction'] && changes['partType'] && changes['warehouseId'] && changes['partHide']) {
+      this.action = this.partAction;
+      this.type = this.partType;
+      this.hide = this.partHide;
+      this.hide = this.partHide;
+      this.warehouseId = this.warehouseId;
+      console.log("this.partAction", this.partAction);
+      console.log("this.action", this.action);
+
+      // this.getAvailableStock(this.partWarehouse);
+    }
+
+    if (changes['partData']) {
+      this.partData = this.partData;
+      // this.getAvailableStock(this.partWarehouse);
+    }
+
+    if (changes['id']) {
+      this.id = this.id;
+      // this.getAvailableStock(this.partWarehouse);
+    }
+
+  }
+
   async ngOnInit() {
     console.log("this.partsForm.availableQty", this.partsForm.get('availableQty')?.value);
-    this.action = 'create';
+    // this.action = 'create';
     await Promise.all([
       this.getAvailableStock(this.data?.warehouse),
       this.getPartData(),
       // this.getVehicleMake(),
     ]);
-
-
 
     await this.partsForm.valueChanges.subscribe(values => {
       const makeId = this.copyMakeList.find(
@@ -164,7 +197,7 @@ export class AddEditPartsComponent implements OnInit {
       const modelControl = this.partsForm.get('model');
       if (modelControl) {
         modelControl.valueChanges.subscribe(model => {
-          this.inventoryService.partModel$.subscribe(data => {
+          this.inventoryService.partModel$?.subscribe(data => {
             this.modelList = this.filterOptions(data, model, 'model');
           });
         });
@@ -177,7 +210,7 @@ export class AddEditPartsComponent implements OnInit {
       await this.getPartsBreakUpById(val.data?.part);
       this.formatDates(val);
       this.partsForm.patchValue({ ...val });
-      this.serialNumbers = this.partsForm.value?.partSerialNumber;
+      this.serialNumbers = this.partsForm.value?.partSerialNumber ?? [];
       if (val && val?.data) {
         console.log("getSidData val.data", val.data);
         this.makeAvailId = val.data?.make;
@@ -211,6 +244,18 @@ export class AddEditPartsComponent implements OnInit {
       this.partsForm.disable();
       this.cdRef.detectChanges();
     }
+
+    if (this.partAction == 'edit' && this.partData) {
+      let val = this.partData;
+      console.log("this.partData", val);
+      console.log("this.partAction", this.partAction);
+      this.formatDates(val);
+      this.partsForm.patchValue({ ...val });
+      this.partsForm.patchValue({ qtyReceived: val?.quantity });
+      this.partsForm.patchValue({ unitPrice: val?.rate });
+      this.serialNumbers = val?.partSerialNumber;
+      await this.getSidData(val);
+    }
   }
 
   formatDates(element: any) {
@@ -231,7 +276,7 @@ export class AddEditPartsComponent implements OnInit {
   onWarrantyChange() {
     const inWarrantyControl = this.partsForm.get('inWarranty')?.value;
     if (inWarrantyControl) {
-      inWarrantyControl.valueChanges.subscribe((checked: boolean) => {
+      inWarrantyControl.valueChanges?.subscribe((checked: boolean) => {
         if (checked) {
           this.partsForm
             .get('warrantyPeriod')
@@ -539,7 +584,7 @@ export class AddEditPartsComponent implements OnInit {
       );
     data.totalValue = this.partsForm.get('totalValue')?.value || '0';
     console.log("data", data);
-    let warehouse = this?.data?.warehouse;
+    let warehouse = this?.data?.warehouse ?? this.warehouseId;
     console.log("this.data.warehouse", warehouse);
     let checkWhichFiledExistFormData = ['part', 'make', 'model'];
     let filteredFormData: { [key: string]: any } = {};
@@ -549,7 +594,7 @@ export class AddEditPartsComponent implements OnInit {
         filteredFormData[field] = data[field];
       }
     });
-    if (this.data.action === 'create') {
+    if (this.data.action === 'create' || this.action === 'create') {
       if (this.serialNumbers && this.serialNumbers.length > 0) {
         data.partSerialNumber = this.serialNumbers;
         this.inventoryService
@@ -586,24 +631,34 @@ export class AddEditPartsComponent implements OnInit {
                 'Ok'
               );
             } else {
+              this.sendData.emit(data);
               this.dialogRef.close({ data });
               existingSerials = [];
             }
           });
       } else {
+        this.sendData.emit(data);
         this.dialogRef.close({ data });
       }
     }
-    if (this.data.action === 'edit') {
+    if (this.data.action === 'edit' || this.action === 'edit') {
       if (this.serialNumbers && this.serialNumbers.length > 0) {
-        this.inventoryService
-          .checkSerialNumbersInExisting(this.data?.id)
-          .pipe(take(1))
+        let collectionName = this.hide ? 'stockInwardEntry' : 'maintenanceServiceEntry';
+        let id = this.data?.id ?? this.id;
+        console.log('id', id, collectionName);
+        this.inventoryService.checkSerialNumbersInExisting(id, collectionName).pipe(take(1))
           .subscribe(existingSerials => {
+            if (this.hide == false) {
+              existingSerials = existingSerials[0]?.['serviceList'];
+            }
             console.log('existingSerials', existingSerials);
+
             const existingSerialNumbers = existingSerials?.flatMap(entry =>
-              entry?.['parts'].flatMap((part: any) => part.partSerialNumber)
+              this.hide ? entry?.['parts'] ?? [] : entry?.['partDetails']?.flatMap((part: any) => part.partSerialNumber) ?? []
             );
+
+            console.log("existingSerialNumbers", existingSerialNumbers);
+
             const unmatchedSerials = this.serialNumbers?.filter(
               serial => !existingSerialNumbers.includes(serial)
             );
@@ -691,7 +746,11 @@ export class AddEditPartsComponent implements OnInit {
   }
 
   add(event: MatChipInputEvent): void {
+    console.log("Event", event);
     const value = (event?.value || '')?.trim();
+    console.log("this?.serialNumbers", this?.serialNumbers);
+    console.log("value", value);
+    console.log("!this?.serialNumbers?.includes(value?.toLowerCase()", !this?.serialNumbers?.includes(value?.toLowerCase()));
     if (value && !this?.serialNumbers?.includes(value?.toLowerCase())) {
       this?.serialNumbers?.push(value);
     }

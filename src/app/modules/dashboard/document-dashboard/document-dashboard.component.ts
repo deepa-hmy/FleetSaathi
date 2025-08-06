@@ -76,7 +76,7 @@ export class DocumentDashboardComponent {
     const currentDateOnly = new Date(currentDate.setHours(0, 0, 0, 0));
 
     const futureDate = new Date(currentDateOnly);
-    futureDate.setDate(futureDate.getDate() + 90);
+    futureDate.setDate(futureDate.getDate() + 30);
 
     this.upForRenewal = this.documentSceheduleData.filter((x: any) => {
       const nextRenewal = x?.nextRenewal instanceof Timestamp
@@ -123,8 +123,10 @@ export class DocumentDashboardComponent {
 
     console.log("expiredCount", this.expiredCount);
 
-    this.activeCompliant =
-      this.documentSceheduleData.length - (this.upForRenewal + this.expiredCount);
+    // this.activeCompliant =
+    //   this.documentSceheduleData.length - (this.upForRenewal + this.expiredCount);
+    this.activeCompliant = this.documentSceheduleData.length - this.expiredCount;
+
 
     console.log("activeCompliant", this.activeCompliant);
 
@@ -170,7 +172,7 @@ export class DocumentDashboardComponent {
 
     console.log("filterdocumentSceheduleData", filterdocumentSceheduleData);
     console.log("filterdocumentRenewalData", filterdocumentRenewalData);
-    await this.createVehicleCategory(filterdocumentSceheduleData)
+    await this.createVehicleCategory(this.documentSceheduleData)
 
     this.categoriesYear = await this.getMonthDifference(this.startDate, this.endDate);
     this.yearCount = new Array(this.categoriesYear.length).fill(0);
@@ -178,7 +180,7 @@ export class DocumentDashboardComponent {
 
     await this.createRenewalTrends(filterdocumentRenewalData)
 
-    await this.renewalCounts(filterdocumentSceheduleData, filterdocumentRenewalData)
+    await this.renewalCounts(this.documentSceheduleData, this.documentRenewalData)
 
     // this.documentSceheduleData = this.documentSceheduleData.filter((x:any)=>{
     //   const nextRenewalDate = x.nextRenewal instanceof Timestamp ? x.nextRenewal?.toDate() : x.nextRenewal;
@@ -274,6 +276,7 @@ export class DocumentDashboardComponent {
         }
       }
     });
+    console.log("renewalCount",this.renewalCount)
 
     console.log("Total Renewal Count:", this.renewalCount);
   }
@@ -281,9 +284,9 @@ export class DocumentDashboardComponent {
 
   getNameById(id: any, type: string) {
     if (type == 'docTilte') {
-      let docTitle = this.docTitles.find((item: any) => item.id == id);
+      let docTitle = this.docTitles?.find((item: any) => item.id == id);
       console.log("docTitle", docTitle);
-      return docTitle.title
+      return docTitle?.title ?? '';
     }
 
   }

@@ -20,7 +20,7 @@ export class OutWardDashboardService {
   }
 
   getAllLocationData() {
-    let queries = [where('status', '==', 'Active'), where('isSampleMode', 'in', ['both', 'Off']), where('locationType', 'array-contains', 'Warehouse')];
+    let queries = [where('status', '==', 'Active'), where('isSampleMode', 'in', ['both',this.backendService.isSampleMode.value.isSampleMode]), where('locationType', 'array-contains', 'Warehouse')];
     return this.backendService.getCollection('locationMaster', queries);
   }
 
