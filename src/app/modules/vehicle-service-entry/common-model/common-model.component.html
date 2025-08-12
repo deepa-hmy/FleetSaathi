@@ -845,7 +845,7 @@
             <i class="ri-close-fill"></i> Cancel
           </button>
           <a style="background-color: #5f6bec; color: white; text-align: center;font-size: 14px !important;" mat-button
-            (click)="saveData()" *ngIf="data.module === 'maintenanceSchedule' ||data.module === 'serviceItemMaster'">+
+            (click)="saveData()" *ngIf="data?.module === 'maintenanceSchedule' || data?.module === 'serviceItemMaster'">+
             Add Service</a>
           <a style="background-color: #5f6bec; color: white; text-align: center;font-size: 14px !important;" mat-button
             (click)="saveData()" *ngIf="data.module === 'vehicleIssueEntry'">+
