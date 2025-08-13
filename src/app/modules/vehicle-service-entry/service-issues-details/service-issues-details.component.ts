@@ -30,6 +30,7 @@ import { ServiceCategoryMasterService } from '../../service-category-master/serv
 import { ServiceItemMasterService } from '../../service-item-master/service-item-master.service';
 import { EditPartLabourComponent } from '../edit-part-labour/edit-part-labour.component';
 import { firstValueFrom } from 'rxjs';
+import { timeStamp } from 'console';
 
 @Component({
   selector: 'app-service-issues-details',
@@ -50,6 +51,7 @@ import { firstValueFrom } from 'rxjs';
 export class ServiceIssuesDetailsComponent {
   @Input() vehicleId: any;
   @Input() odometerReading: any;
+  @Input() serviceData: any;
   @Input() seDocId: string = '';
   @Input() action: any;
   @Input() setDocumentData: any = {};
@@ -63,7 +65,8 @@ export class ServiceIssuesDetailsComponent {
   @ViewChild('quantity') quantity: ElementRef;
   @ViewChild('rate') rate: ElementRef;
   panelOpenState = false;
-  columnsToDisplay = ['serviceProvider', 'desc', 'labour', 'parts', 'total', 'action'];
+  columnsToDisplayService = ['desc', 'labour', 'parts', 'total', 'action'];
+  columnsToDisplay = ['desc', 'labour', 'parts', 'total', 'action'];
 
   columnsToLabourDisplay = [
     'jobName',
@@ -113,7 +116,7 @@ export class ServiceIssuesDetailsComponent {
   partDataSource: any = [];
   // expandedElement: any;
   expandedElement: any | null = null;
-  expandedIssueElement: any | null = null;
+  expandedInnerElement: any | null = null;
   dynamicStyles: any = {
     color: '#fff',
     background: '#fff',
@@ -242,7 +245,7 @@ export class ServiceIssuesDetailsComponent {
     );
     return this.totalPartCost
   }
-  getTotalPartValue(element: any, column: string, page?: number): any {
+  getTotalPartValue(element: any, column: string, page: any): any {
     // console.log("getTotalPartValue", element, column, page);
     this.totalPartTaxAmt = element.reduce((acc: number, curr: { [x: string]: number; taxPer: number; }) => {
       const columnValue = curr['rate'] ?? 0; // Get the value of the specified column, default to 0
@@ -260,8 +263,8 @@ export class ServiceIssuesDetailsComponent {
 
     // this.cdRef.detectChanges();
 
-    element.totalPartTaxAmt = this.totalPartTaxAmt;
-    element.totalPartRate = this.totalPartRate;
+    page['totalPartTaxAmt'] = this.totalPartTaxAmt;
+    page['totalPartRate'] = this.totalPartRate;
     console.log("totalvalue3", element.reduce(
       (acc: any, curr: any) => acc + (curr[column] ?? 0),
       0
@@ -385,6 +388,63 @@ export class ServiceIssuesDetailsComponent {
     this.vehicleServiceEntryService.changeServiceData(this.dataSource.value);
     return element.labour; // Return the total labour cost including both taxes
   }
+
+  getProviderLabourTotal(element: any) {
+    return element?.selectedObjs?.reduce(
+      (acc: any, curr: any) => acc + (curr.labour ?? 0),
+      0
+    );
+  }
+
+  getProviderPartsTotal(element: any) {
+    return element?.selectedObjs?.reduce(
+      (acc: any, curr: any) => acc + (curr.parts ?? 0),
+      0
+    );
+  }
+
+  getProviderFinalTotal(element: any) {
+    return element?.selectedObjs?.reduce(
+      (acc: any, curr: any) => acc + (curr.total ?? 0),
+      0
+    );
+  }
+
+  getAllProviderLabourTotal() {
+    return this.dataSource?.value.reduce(
+      (acc: any, curr: any) => {
+        const labourTotal = curr?.selectedObjs?.reduce((itemAcc: any, item: any) => {
+          return itemAcc + (item?.labour ?? 0);
+        }, 0);
+        return acc + labourTotal;
+      }, 0);
+  }
+
+  getAllProviderPartsTotal() {
+    return this.dataSource?.value.reduce(
+      (acc: any, curr: any) => {
+        const partsTotal = curr?.selectedObjs?.reduce((itemAcc: any, item: any) => {
+          return itemAcc + (item?.parts ?? 0);
+        }, 0);
+        return acc + partsTotal;
+      }, 0);
+  }
+
+  getAllProviderFinalTotal() {
+    return this.dataSource?.value.reduce(
+      (acc: any, curr: any) => {
+        const finalTotal = curr?.selectedObjs?.reduce((itemAcc: any, item: any) => {
+          return itemAcc + (item?.total ?? 0);
+        }, 0);
+        return acc + finalTotal;
+      }, 0);
+  }
+
+
+  //   return this.dataSource.value.reduce(
+  //   (acc: any, curr: any) => acc + (curr.labour ?? 0),
+  //   0
+  // );
 
 
   taxEdit(element: any) {
@@ -636,7 +696,11 @@ export class ServiceIssuesDetailsComponent {
         );
         // element.partDetails = tempArray;
         element.partDetails = [...element.partDetails, ...tempArray];
-
+        element.parts = this.getTotalPartValue(
+          element.partDetails,
+          'cost',
+          element
+        )
         const partMap = new Map(this.partMaster.map((m: any) => [m.id, m.partName]));
         const makeMap = new Map(this.partMake.map((m: any) => [m.id, m.value]));
         const modelMap = new Map(this.partModel.map((m: any) => [m.id, m.value]));
@@ -1066,11 +1130,40 @@ export class ServiceIssuesDetailsComponent {
   //   });
   // }
 
-  removeItems(element: any) {
+  removeServiceProvider(element: any) {
+    console.log("element", element);
+
+    // this.dataSource.setValue(
+    //   this.dataSource?.value?.filter((x: any) => { element.id !== x.id })
+    // );
+    this.dataSource.setValue(
+      this.dataSource?.value?.filter((x: any) => {
+        return element.id !== x.id; 
+      })
+    );
+
+    console.log('delete dataSource', this.dataSource.value);
+    this.vehicleServiceEntryService.changeServiceData(this.dataSource.value);
+  }
+
+  removeItem(element: any) {
     this.dataSource.setValue(
       this.dataSource.value.filter((x: any) => element.id !== x.id)
     );
     console.log('delete dataSource', this.dataSource);
+    this.vehicleServiceEntryService.changeServiceData(this.dataSource.value);
+  }
+
+  removeItems(item: any, element: any) {
+    console.log("element", element);
+
+    if (!element.deletedSelectedObjs) {
+      element.deletedSelectedObjs = [];
+    }
+    element.deletedSelectedObjs.push(item);
+
+    element.selectedObjs = element?.selectedObjs?.filter((x: any) => item.id !== x.id)
+    console.log('delete dataSource', this.dataSource.value);
     this.vehicleServiceEntryService.changeServiceData(this.dataSource.value);
   }
 
@@ -1122,8 +1215,8 @@ export class ServiceIssuesDetailsComponent {
       element.partDetails = element.partDetails.filter(
         (x: any) => item.id !== x.id
       );
-      this.vehicleServiceEntryService.changeServiceData(this.dataSource.value);
       element.parts = this.getTotalLabourPartValue(element.partDetails, 'cost');
+      this.vehicleServiceEntryService.changeServiceData(this.dataSource.value);
       console.log("this.deletedParts", this.dataSource.value);
     }
   }
@@ -1132,6 +1225,12 @@ export class ServiceIssuesDetailsComponent {
     if (type === "item") {
       let item = this?.itemDataList?.find((x: any) => x.id === id)
       return item ? `${item.itemName}` : id
+    }
+    if (type === "serviceProvider") {
+      const item = this?.serviceData.find(
+        (element: any) => element.id === id
+      );
+      return item ? `${item?.locationName ?? item?.vendorName}` : id
     }
     return id
   }

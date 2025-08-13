@@ -385,8 +385,8 @@ export class VehicleServiceEntryService {
       console.log("checkAvailableStock", data);
 
       const subCollectionPath = `availableStock/${data.warehouseId}/stockItems`;
-      for (let i = 0; i < data.partDetails.length; i++) {
-        const part = data.partDetails[i];
+      for (let i = 0; i < data?.partDetails?.length; i++) {
+        const part = data?.partDetails[i];
         if (part?.type !== 'stockIssue') {
           console.log("checkAvailableStock part", part);
           if (!part?.make && !part?.model && !part?.part) {

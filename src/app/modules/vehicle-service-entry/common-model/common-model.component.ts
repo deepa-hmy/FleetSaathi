@@ -551,14 +551,14 @@ export class CommonModelComponent {
         (item: any) => item?.id !== row?.id
       );
 
-      if (this.data.module === "maintenanceSchedule") {
+      if (flag === "maintenanceSchedule") {
         const updatedRow = { ...row, flag: flag };
         this.selectedElements2.push(updatedRow);
         console.log("selectedElements2", this.selectedElements2);
 
         return;
-      }
-      if (flag == 'maintenanceunSchedule') { // now we serviceItemMaster replace to maintenanceunSchedule
+      }   
+      if (flag === 'maintenanceunSchedule') { // now we serviceItemMaster replace to maintenanceunSchedule
         const updatedRow = { ...row, flag: flag };
         updatedRow['itemName'] = row.id;
         console.log("updatedRow", updatedRow);

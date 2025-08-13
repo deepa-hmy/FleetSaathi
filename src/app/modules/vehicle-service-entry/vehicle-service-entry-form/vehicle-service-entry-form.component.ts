@@ -120,23 +120,23 @@ export class VehicleServiceEntryFormComponent {
 
     //Create form based on service item interface
     this.itemMasterForm = this.fb.group({
-      isWorkOrder: [null, Validators.compose([])],
-      workOrderNumber: [null, Validators.compose([])],
-      issueDate: [new Date(), Validators.compose([])],
-      remarks: [null, Validators.compose([])],
       selectedVehicle: [null, Validators.compose([Validators.required])],
       serviceDate: [new Date(), Validators.compose([Validators.required])],
       odometerReading: [null, Validators.compose([Validators.required])],
-      serviceProvider: [null, Validators.compose([Validators.required])],
-      contactName: [null, Validators.compose([])],
-      contactNumber: [null, Validators.compose([])],
-      jobInvoiceNumber: [null, Validators.compose([])],
-      jobInvoiceDate: [null, Validators.compose([])],
-      partInvoiceNumber: [null, Validators.compose([])],
-      partInvoiceDate: [null, Validators.compose([])],
       serviceList: [null, Validators.compose([])],
       refDate: [new Date(), Validators.compose([Validators.required])],
       refId: [null, Validators.compose([])],
+      // issueDate: [new Date(), Validators.compose([])],
+      // isWorkOrder: [null, Validators.compose([])],
+      // workOrderNumber: [null, Validators.compose([])],
+      // remarks: [null, Validators.compose([])],
+      // serviceProvider: [null, Validators.compose([Validators.required])],
+      // contactName: [null, Validators.compose([])],
+      // contactNumber: [null, Validators.compose([])],
+      // jobInvoiceNumber: [null, Validators.compose([])],
+      // jobInvoiceDate: [null, Validators.compose([])],
+      // partInvoiceNumber: [null, Validators.compose([])],
+      // partInvoiceDate: [null, Validators.compose([])],
     });
     this.odometerReadingControl = this.itemMasterForm.controls['odometerReading'] as FormControl;
     this.vehicleMasterService.getAllVehicleMaster().subscribe(data => {
@@ -697,7 +697,7 @@ export class VehicleServiceEntryFormComponent {
   }
 
   onAddScheduledService() {
-    this.childComponent.addServiceModel('maintenanceSchedule', this.selectedVehicle,this.serviceData);
+    this.childComponent.addServiceModel('maintenanceSchedule', this.selectedVehicle, this.serviceData);
   }
 
   onAddUnscheduledService() {
