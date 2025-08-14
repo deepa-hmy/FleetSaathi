@@ -27,7 +27,7 @@ export class POService {
   availableStock$: Observable<DocumentData[] | null> = new Observable<
     DocumentData[] | null
   >();
-  stockInward$: Observable<DocumentData[]>;
+  poEntry$: Observable<DocumentData[]>;
   partMake$: Observable<DocumentData[]>;
   partStockSerialNumber$: Observable<DocumentData[]>;
   partModel$: Observable<DocumentData[]>;
@@ -40,8 +40,37 @@ export class POService {
     public toasterService: ToasterService,
     public backendService: BackendService
   ) {
-   
+   this.getAllPOEntryData();
   } 
+
+
+  getAllPOEntryData() {
+    this.poEntry$ = this.backendService.getCollection('poEntry');
+    return this.poEntry$;
+  }
+
+    ///get poEntry Data By ID
+     getPOEntryDataByID(id: string) {
+      try {    
+        let data: any = []
+    
+        const queries = [where(documentId(), '==',id),  
+        where('isSampleMode', '==', this.backendService.isSampleMode.value.isSampleMode)
+        ];
+        data = this.backendService.getCollection(
+          'poEntry',
+          queries
+        );
+        return data;
+      } catch (error: any) {
+        console.log('Error fetching documents:', error);
+        return null;
+      }
+    }
+
+
+
+    
   getAllMake(partId: any = null) {
     let query = [where('isSampleMode', 'in', [this.backendService.isSampleMode.value.isSampleMode, 'both'])]
     if (partId) {
@@ -150,24 +179,7 @@ export class POService {
         return false;
       });
   }
-  ///get poEntry Data By ID
-  async getPoEntryDataByID(id: string): Promise<any | null> {
-    try {    
-      let data: any = []
-  
-      const queries = [where(documentId(), '==',id),  
-      where('isSampleMode', '==', this.backendService.isSampleMode.value.isSampleMode)
-      ];
-      data = this.backendService.getCollection(
-        'poEntry',
-        queries
-      );
-      return data;
-    } catch (error: any) {
-      console.log('Error fetching documents:', error);
-      return null;
-    }
-  }
+
 
 
   async deletePOEntry(id: string, element: any) {

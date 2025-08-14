@@ -47,7 +47,7 @@ export class PoListComponent implements OnInit {
     'Party Ref No',
     'Party Ref Date',
     'Expected Delivery Date',
-    'Action',
+    'action',
   ];
   @ViewChild(MatPaginator) paginator: MatPaginator;
   @ViewChild(MatSort) sort: MatSort;
@@ -70,16 +70,16 @@ export class PoListComponent implements OnInit {
     this.displayedColumns = this.defaultColumns.slice();
     this.dataSource.paginator = this.paginator;
     this.dataSource.sort = this.sort;
-    // this.poService.getAllPOEntryData().subscribe((data: any) => {
-    //   this.originalData = data as any[];
-    //   this.dataSource.data = data as any[];
-    //   console.log('data', data);
-    //   this.applyFilters();
-    // });
+    this.poService.getAllPOEntryData().subscribe((data: any) => {
+      this.originalData = data as any[];
+      this.dataSource.data = data as any[];
+      console.log('data', data);
+      this.applyFilters();
+    });
     this.columnConfigs = [
       {
         columnDef: 'Ref No',
-        header: 'Reference Number',
+        header: 'Ref No',
         cell: (element: any) => `${element.refNo}`,
         sortable: true,
         filterable: true,
@@ -110,7 +110,7 @@ export class PoListComponent implements OnInit {
       {
         columnDef: 'Party Ref No',
         header:  'Party Ref No',
-        cell: (element: any) => `${element.partyRefNo}`,
+        cell: (element: any) => `${element.partyRefNumber}`,
         sortable: true,
         filterable: true,
         width: '100px',
@@ -120,7 +120,7 @@ export class PoListComponent implements OnInit {
         columnDef: 'Party Ref Date',
         header: 'Party Ref Date',      
         cell: (element: any) => {
-          const date: any = element.partyReDate;
+          const date: any = element.partyRefDate;
           if (date && date instanceof Timestamp) {
             return this.formatDate(date.toDate());
           } else return '-';
@@ -365,58 +365,133 @@ export class PoListComponent implements OnInit {
   }
 
   exportAsExcel() {
-    const ws: XLSX.WorkSheet = XLSX.utils.table_to_sheet(
-      this.table.nativeElement
-    ); //converts a DOM TABLE element to a worksheet
-    const wb: XLSX.WorkBook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
-
-    /* save to file */
-    XLSX.writeFile(wb, 'PO Entry Report.xlsx');
-  }
-
-  exportAsPDF() {
-    const ws: XLSX.WorkSheet = XLSX.utils.table_to_sheet(
-      this.table.nativeElement
-    ); //converts a DOM TABLE element to a worksheet
-    const wb: XLSX.WorkBook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
-
-    /* save to file */
-    const json = XLSX.utils.sheet_to_json(ws);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const docDefinition: any = {
-      pageSize: 'A4',
-      content: [
-        { text: 'PO Entry Report', style: 'header' },
-        this._table(json, Object.getOwnPropertyNames(json[0])),
-      ],
-    };
-    pdfMake.createPdf(docDefinition).download('PO Entry Report' + '.pdf');
-  }
-
-  _buildTableBody(data: any[], cols: any[]) {
-    const body = [];
-    body.push(cols);
-    data.forEach(function (row: { [x: string]: { toString: () => any } }) {
-      // reg obj doesn't have forEach
-      const dataRow: any[] = [];
-      cols.forEach(function (column: string | number) {
-        dataRow.push(row[column].toString());
+           
+    const filteredData = this.dataSource.data.map(row => {
+          const filteredRow: any = {};
+          this.displayedColumns.forEach(col => {
+              if(col!=='action'){
+              filteredRow[col] = row[col];}
+          });
+          return filteredRow;
       });
-      body.push(dataRow);
-    });
-    return body;
-  }
+ 
+          const ws: XLSX.WorkSheet = XLSX.utils.json_to_sheet(
+              filteredData
+          ); //converts a DOM TABLE element to a worksheet
+          const wb: XLSX.WorkBook = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+ 
+          /* save to file */
+          XLSX.writeFile(wb, 'PO Entry Report.xlsx');
+      }
+    exportAsPDF() {
+        const filteredData = this.dataSource.data.map(row => {
+            const filteredRow: any = {};
+            this.displayedColumns.forEach(col => {
+                if (col !== 'action') {
+                    filteredRow[col] = row[col];
+                }
+            });
+            return filteredRow;
+        });
 
-  _table(data: any, cols: any) {
-    return {
-      table: {
-        headerRows: 1,
-        body: this._buildTableBody(data, cols),
-      },
-    };
-  }
+        if (!filteredData.length) return;
+
+        const columns = Object.keys(filteredData[0]);
+
+        const docDefinition: any = {
+           // pageOrientation: 'landscape',
+            pageMargins: [30, 30, 30, 30],
+            defaultStyle: {
+                fontSize: 10, // Shrink font for many columns
+                margin: [0, 0, 0, 0]
+            },
+            content: [
+                {
+                    text: 'PO Entry Report',
+                    style: 'header',
+                    margin: [0, 0, 0, 10]
+                },
+                this._table(filteredData, columns)
+            ],
+            styles: {
+                header: {
+                    fontSize: 14,
+                    bold: true,
+                    alignment: 'center'
+                }
+            }
+        };
+
+        pdfMake.createPdf(docDefinition).download('PO Entry Report.pdf');
+    }
+    _table(data: any[], cols: any[]) {
+        // Define specific widths for selected columns
+        const columnWidthMap: Record<string, string | number> = {           
+            'Ref No':'auto',
+            'Ref Date':60,
+            'Supplier Name':'*',
+            'Party Ref No':60,
+            'Party Ref Date':60,
+            'Expected Delivery Date':60,
+
+        };
+
+        // Dynamically assign width based on column name
+        const colWidths = cols.map(col => {
+            const key = col; // Normalize for case-insensitive match
+            return columnWidthMap[key] ?? '*'; // Use mapped width or fallback to '*'
+        });
+
+        return {
+            table: {
+                headerRows: 1,
+                widths: colWidths,
+                body: this._buildTableBody(data, cols),
+            },
+            layout: {
+                fillColor: (rowIndex: number) => (rowIndex === 0 ? '#CCCCCC' : null),
+                paddingLeft: () => 2,
+                paddingRight: () => 2,
+                paddingTop: () => 2,
+                paddingBottom: () => 2,
+            }, width: '100%'
+        };
+    }
+
+    _buildTableBody(data: any[], cols: any[]) {
+        const body = [];
+
+        // Define which columns should be right-aligned
+        const rightAlignColumns = ['Ref No'];
+
+        // Header row
+        body.push(
+            cols.map(col => ({ text: col, bold: true }))
+        );
+
+        // Data rows
+        data.forEach(row => {
+            const dataRow = cols.map(col => {
+                const value = row[col];
+                const formattedValue = value !== null && value !== undefined ? value.toString() : '';
+
+                // Apply right alignment if the column is in the list
+                if (rightAlignColumns.includes(col)) {
+                    return {
+                        text: formattedValue,
+                        alignment: 'right'
+                    };
+                }
+
+                return { text: formattedValue, alignment: 'left' };
+            });
+
+            body.push(dataRow);
+        });
+
+        return body;
+    }
 
   openActivityLog(
     enterAnimationDuration: string,

@@ -35,6 +35,7 @@ import { MY_FORMATS } from '../../employee-master/employee-master.component';
 import { PartMasterService } from '../../part-master/part-master.service';
 import { AddEditPoPartsComponent } from './add-edit-po-parts/add-edit-po-parts.component';
 import { POService } from 'src/app/shared/services/po.service';
+import { first, firstValueFrom } from 'rxjs';
 @Component({
   selector: 'app-po-entry',
   templateUrl: './po-entry.component.html',
@@ -162,22 +163,22 @@ export class PoEntryComponent implements OnInit {
         filterable: true,
         width: '100px',
       },
-      {
-        columnDef: 'stockCondition',
-        header: 'Condition',
-        cell: (element: any) => `${element.conditionOfStock}`,
-        sortable: true,
-        filterable: true,
-        width: '100px',
-      },
-      {
-        columnDef: 'warrenty',
-        header: 'Warranty',
-        cell: (element: any) => (element.inWarranty ? 'Yes' : 'No'),
-        sortable: true,
-        filterable: true,
-        width: '100px',
-      },
+      // {
+      //   columnDef: 'stockCondition',
+      //   header: 'Condition',
+      //   cell: (element: any) => `${element.conditionOfStock}`,
+      //   sortable: true,
+      //   filterable: true,
+      //   width: '100px',
+      // },
+      // {
+      //   columnDef: 'warrenty',
+      //   header: 'Warranty',
+      //   cell: (element: any) => (element.inWarranty ? 'Yes' : 'No'),
+      //   sortable: true,
+      //   filterable: true,
+      //   width: '100px',
+      // },
     ];
   }
 
@@ -201,38 +202,87 @@ export class PoEntryComponent implements OnInit {
     );
   }
 
-  async ngOnInit(): Promise<void> {
-    if (this.data.action != 'action') {
-      this.action = this.data.action;
-      this.poService.getPoEntryDataByID(this.data.id)
-        .then((data: any) => {
-          this.currentDataFormValue = structuredClone(data); // store current data
-          if (!data) {
-            this.toasterService.error('Record not found');
-            return;
-          }
-          const val = data;
-          this.formatDates(val);
-          this.poEntryForm.patchValue({ ...val });        
-          this.formData = this.poEntryForm.value; 
-          this.getPartItemData(data.partItems);
-          this.cdRef.detectChanges();
-          this.hasChange = false;
-          if(this.action==='view'){
-            this.poEntryForm.disable();
-          }
-        });
-    } 
-     else {
-      this.action = 'create';
-    }
-    await Promise.all([   
-      this.getEmployees(),
-      this.getVendorData(),
+  // async ngOnInit(): Promise<void> {
+  //   if (this.data.action != 'action') {
+  //     this.action = this.data.action;
+  //   const data:any=await firstValueFrom(this.poService.getPOEntryDataByID(this.data.id))
+  //     //  .then((data: any) => {
+        
+  //         if (!data) {
+  //           this.toasterService.error('Record not found');
+  //           return;
+  //         }
+  //         console.log(data[0],'entry')
+  //         this.currentDataFormValue = structuredClone(data[0]); // store current data
+  //         const val = data[0];
+  //         this.formatDates(val);
+  //         this.poEntryForm.patchValue({ ...val });        
+  //         this.formData = this.poEntryForm.value; 
+  //         this.getPartItemData(val?.parts);
+  //         this.cdRef.detectChanges();
+  //         this.hasChange = false;
+  //         if(this.action==='view'){
+  //           this.poEntryForm.disable();
+  //         }
+  //     // });
+  //   } 
+  //    else {
+  //     this.action = 'create';
+  //   }
+  //   await Promise.all([   
+  //     this.getEmployees(),
+  //     this.getVendorData(),
+  //     this.getPartData(),
+  //     this.getMakeData(),
+  //     this.getModelData()   
+  //   ]);
+  // }
+
+
+  async ngOnInit(): Promise<void>
+   {
+    this.action = this.data.action !== 'action' ? this.data.action : 'create';
+  
+    try {
+  
+      const [
+        poData=[]       
+      ] = await Promise.all([
+        this.action !== 'create'
+          ? firstValueFrom(this.poService.getPOEntryDataByID(this.data.id))
+          : Promise.resolve([]as any), 
+       this.getEmployees(),
+       this.getVendorData(),
       this.getPartData(),
       this.getMakeData(),
-      this.getModelData()   
-    ]);
+      this.getModelData()
+      ]);
+    
+      if (poData && poData.length >0) {
+        const val:any = poData[0];
+        if (!val) {
+          this.toasterService.error('Record not found');
+          return;
+        }
+  
+        this.currentDataFormValue = structuredClone(val);
+        console.log(val, 'entry');
+        this.formatDates(val);
+        this.poEntryForm.patchValue({ ...val });
+        this.formData = this.poEntryForm.value;
+        this.getPartItemData(val?.parts);
+        this.hasChange = false;
+  
+        if (this.action === 'view') {
+          this.poEntryForm.disable();
+        }
+      }
+  
+      this.cdRef.detectChanges();
+    } catch (error) {
+      console.error('Error loading form data:', error);
+      this.toasterService.error('Failed to load data.');
+    }
   }
 
   getPartItemData(data: any) {
