@@ -695,7 +695,13 @@ export class ServiceIssuesDetailsComponent {
           })
         );
         // element.partDetails = tempArray;
-        element.partDetails = [...element.partDetails, ...tempArray];
+        // element.partDetails = [...element.partDetails, ...tempArray];
+
+        element.partDetails = tempArray && tempArray.length > 0
+          ? [...element.partDetails, ...tempArray]
+          : null;
+
+
         element.parts = this.getTotalPartValue(
           element.partDetails,
           'cost',
@@ -915,7 +921,7 @@ export class ServiceIssuesDetailsComponent {
           ? [...this.dataSource.value]
           : [];
 
-        const tempArray: any[] = result.map((item: any) => {
+        const tempArray: any[] = result.map((item: any, index: number) => {
           // Collect all selectedObjs for this item
           const selectedObjs = item?.selectedObjs?.map((obj: any) => {
             if (obj.flag === 'maintenanceSchedule') {
@@ -975,6 +981,7 @@ export class ServiceIssuesDetailsComponent {
             partInvoiceNumber: item?.partInvoiceNumber,
             sameAsPastRecord: item?.sameAsPastRecord,
             serviceProvider: item?.serviceProvider,
+            id: item?.serviceProvider,
             selectedObjs
           };
         });
@@ -1133,17 +1140,15 @@ export class ServiceIssuesDetailsComponent {
   removeServiceProvider(element: any) {
     console.log("element", element);
 
-    // this.dataSource.setValue(
-    //   this.dataSource?.value?.filter((x: any) => { element.id !== x.id })
-    // );
-    this.dataSource.setValue(
-      this.dataSource?.value?.filter((x: any) => {
-        return element.id !== x.id; 
-      })
-    );
+    const updatedData = this.dataSource.value.filter((x: any) => element.id !== x.id);
 
-    console.log('delete dataSource', this.dataSource.value);
-    this.vehicleServiceEntryService.changeServiceData(this.dataSource.value);
+    // Update the BehaviorSubject
+    // this.dataSource.next(updatedData); // if using BehaviorSubject
+    // or
+    // this.dataSource.setValue(updatedData); // if using Angular FormArray/FormControl
+
+    console.log('delete dataSource', updatedData);
+    this.vehicleServiceEntryService.changeServiceData(updatedData);
   }
 
   removeItem(element: any) {

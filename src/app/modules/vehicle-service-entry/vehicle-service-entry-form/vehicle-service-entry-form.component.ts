@@ -560,48 +560,49 @@ export class VehicleServiceEntryFormComponent {
     console.log("this.itemMasterForm.value", this.itemMasterForm.value);
     this.vehicleServiceEntryService
       .createVehicleServiceEntry(<VehicleServiceEntry>this.itemMasterForm.value)
-      .then(success => {
+      .then(async (success) => {
         this.showLoader = false;
         if (success) {
           let formData = this.itemMasterForm.value;
           // if (this.data?.action == 'create' && this.data?.id) {
-          let serviceList = formData?.serviceList?.filter((item: any) => item?.itemType === "Schedule");
           // || item?.itemType === 'Unschedule'
-          console.log("serviceList", serviceList);
-          if (serviceList?.length > 0) {
-            serviceList.forEach(async (item: any) => {
-              let frequencyInTime = item?.frequencyInTime ?? 1;
-              let frequencyInTimeType = (item?.frequencyInTimeType)?.toLowerCase() ?? 'days';
-              let serviceDate = formData?.serviceDate instanceof Timestamp ? formData.serviceDate?.toDate() : formData.serviceDate;
-              let nextRenewalDate = (moment(serviceDate).add(frequencyInTime, frequencyInTimeType))?.toDate();
-              let lastPerformedDate = formData?.serviceDate;
-              // console.log("data", data)
-              let data = {
-                selectedItems: [{
-                  frequencyInTime: item.frequencyInTime ?? 1,
-                  frequencyInTimeType: item.frequencyInTimeType ?? 'days',
-                  lastPerformedKms: formData?.odometerReading ?? 0,
-                  lastPerformedDate: lastPerformedDate ?? null,
-                  nextDueDate: nextRenewalDate ?? null,
-                  nextDueKms: item.nextDueKms ?? null,
-                  frequencyInKm: item?.frequencyInKm ?? null,
-                  priorityLevel: item?.priorityLevel ?? null,
-                  itemName: item.itemName ?? null,
-                }],
-                isSampleMode: this.data?.documentData?.isSampleMode,
-                status: this.data?.documentData?.status ? this.data?.documentData?.status : 'Active',
-                selectedVehicle: this.data?.selectedVehicle?.id ?? this.selectedVehicle?.id ?? null,
-                id: item?.id,
-              };
-              // console.log("updateMaintenanceSchedule", data)
 
-              await this.updateMaintenanceSchedule(data)
-            })
+          if (formData?.serviceList?.length > 0) {
+            for (let i = 0; i < formData.serviceList?.length; i++) {
+              const selectedObjs = formData.serviceList[i]?.selectedObjs || [];
+              for (let j = 0; j < selectedObjs.length; j++) {
+                if (selectedObjs?.length > 0 && selectedObjs[j]?.itemType == 'Schedule') {
+                  let item = selectedObjs[j];
+                  // formData.serviceList[i].selectedObjs[j].partDetails = await this.checkAvailableStock(selectedObjs[j]);
+                  let frequencyInTime = item?.frequencyInTime ?? 1;
+                  let frequencyInTimeType = (item?.frequencyInTimeType)?.toLowerCase() ?? 'days';
+                  let serviceDate = formData?.serviceDate instanceof Timestamp ? formData.serviceDate?.toDate() : formData.serviceDate;
+                  let nextRenewalDate = (moment(serviceDate).add(frequencyInTime, frequencyInTimeType))?.toDate();
+                  let lastPerformedDate = formData?.serviceDate;
+                  let data = {
+                    selectedItems: [{
+                      frequencyInTime: item.frequencyInTime ?? 1,
+                      frequencyInTimeType: item.frequencyInTimeType ?? 'days',
+                      lastPerformedKms: formData?.odometerReading ?? 0,
+                      lastPerformedDate: lastPerformedDate ?? null,
+                      nextDueDate: nextRenewalDate ?? null,
+                      nextDueKms: item.nextDueKms ?? null,
+                      frequencyInKm: item?.frequencyInKm ?? null,
+                      priorityLevel: item?.priorityLevel ?? null,
+                      itemName: item.itemName ?? null,
+                    }],
+                    isSampleMode: this.data?.documentData?.isSampleMode,
+                    status: this.data?.documentData?.status ? this.data?.documentData?.status : 'Active',
+                    selectedVehicle: this.data?.selectedVehicle?.id ?? this.selectedVehicle?.id ?? null,
+                    id: item?.id,
+                  };
+                  await this.updateMaintenanceSchedule(data)
+                }
+              }
+            }
             this.resetForm();
-
           }
-
-          // }
+          this.resetForm();
           this.dialogRef.close();
         }
       })
