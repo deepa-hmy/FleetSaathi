@@ -185,7 +185,7 @@
                     <i><span class="material-symbols-outlined">car_tag</span></i>
                     <mat-select formControlName="serviceProvider" required
                       (selectionChange)="onServiceProviderChange($event)" placeholder="Select service provider">
-                      <mat-option *ngFor="let element of data?.serviceData" [value]="element.id">
+                      <mat-option *ngFor="let element of serviceProviderData" [value]="element.id">
                         <table>
                           <tr>
                             <td>
@@ -221,7 +221,7 @@
               <div class="col-lg-3 col-md-3 col-sm-1">
                 <div class="form-field-wrap">
                   <label class="employe-label" for="">Contact person name </label>
-                  <p>Shyam Lal Rashtoghi</p>
+                  <p>{{latestData.contactName}}</p>
                 </div>
               </div>
 
@@ -229,21 +229,21 @@
               <div class="col-lg-3 col-md-3 col-sm-1">
                 <div class="form-field-wrap">
                   <label class="employe-label" for="">Contact person number</label>
-                  <p>918845767641</p>
+                  <p>{{latestData.contactNumber}}</p>
                 </div>
               </div>
 
               <div class="col-lg-3 col-md-3 col-sm-1">
                 <div class="form-field-wrap">
                   <label class="employe-label" for="">Job invoice number</label>
-                  <p>jbxxxx087765432</p>
+                  <p>{{latestData.jobInvoiceNumber}}</p>
                 </div>
               </div>
 
               <div class="col-lg-3 col-md-3 col-sm-1">
                 <div class="form-field-wrap">
                   <label class="employe-label" for="">Job invoice Date</label>
-                  <p>31/07/2024</p>
+                  <p>{{latestData.jobInvoiceDate | date: 'dd-MM-yyyy'}}</p>
                 </div>
               </div>
 
@@ -251,14 +251,14 @@
               <div class="col-lg-3 col-md-3 col-sm-1">
                 <div class="form-field-wrap">
                   <label class="employe-label" for="">Part invoice number</label>
-                  <p>PNxxxx0877654876</p>
+                  <p>{{latestData.partInvoiceNumber}}</p>
                 </div>
               </div>
 
               <div class="col-lg-3 col-md-3 col-sm-1">
                 <div class="form-field-wrap">
                   <label class="employe-label" for="">Part invoice Date </label>
-                  <p>31/07/2024</p>
+                  <p>{{latestData.partInvoiceDate | date: 'dd-MM-yyyy'}}</p>
                 </div>
               </div>
 
@@ -272,7 +272,7 @@
                     <i><span class="material-symbols-outlined">car_tag</span></i>
                     <mat-select formControlName="serviceProvider" required
                       (selectionChange)="onServiceProviderChange($event)" placeholder="Select service provider">
-                      <mat-option *ngFor="let element of data?.serviceData" [value]="element.id">
+                      <mat-option *ngFor="let element of serviceProviderData" [value]="element.id">
                         <table>
                           <tr>
                             <td>

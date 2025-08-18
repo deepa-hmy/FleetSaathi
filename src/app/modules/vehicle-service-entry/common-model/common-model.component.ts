@@ -114,6 +114,8 @@ export class CommonModelComponent {
     'frequencyInKm',
   ];
   dataSource: any = [];
+  serviceProviderData: any = [];
+  originalServiceProviderData: any = [];
   labourDataSource: any = [];
   partDataSource: any = [];
   searchValue: any;
@@ -123,6 +125,7 @@ export class CommonModelComponent {
   availableStockData: any = [];
   selectPartMaster = 'Purchased';
   itemDataList: any
+  latestData: any
   dialogConfig = new MatDialogConfig();
   partTypesMaster: string[] = ['Purchased', 'Issued', 'From Inventory'];
   serviceInformation: FormGroup;
@@ -143,6 +146,11 @@ export class CommonModelComponent {
     private vehicleServiceEntryService: VehicleServiceEntryService,
     @Inject(MAT_DIALOG_DATA) public data: any
   ) {
+    // this.serviceProviderData = [...data?.serviceData];
+    // this.originalServiceProviderData = [this.serviceProviderData];
+    this.serviceProviderData = JSON.parse(JSON.stringify(data?.serviceData));
+    this.originalServiceProviderData = JSON.parse(JSON.stringify(data?.serviceData));
+
     console.log("this.data", data);
     console.log('data in common model', data);
     this.serviceInformation = this.fb.group({
@@ -221,6 +229,13 @@ export class CommonModelComponent {
         });
       }
     }
+    if (event && event.value && this.sameAsPastRecord) {
+      this.latestData = this.maintenanceServiceData[0]?.serviceList.find((x: any) => x.serviceProvider === event.value);
+      this.latestData['sameAsPastRecord'] = this.sameAsPastRecord;
+      this.latestData['partInvoiceDate'] = this.latestData.partInvoiceDate instanceof Timestamp ? this.latestData.partInvoiceDate.toDate() : this.latestData.partInvoiceDate;
+      this.latestData['jobInvoiceDate'] = this.latestData.jobInvoiceDate instanceof Timestamp ? this.latestData.jobInvoiceDate.toDate() : this.latestData.partInvoiceDate;
+      this.serviceInformation.patchValue(this.latestData);
+    }
   }
 
   onlyNumericInput(event: any): void {
@@ -286,8 +301,24 @@ export class CommonModelComponent {
     // Perform actions based on the new state
     this.sameAsPastRecord = isChecked; // Update component property if using two-way binding or managing state manually
 
-    if (this.maintenanceServiceData && this.maintenanceServiceData?.length > 0) {
+    if (this.maintenanceServiceData && this.maintenanceServiceData?.length > 0 && this.sameAsPastRecord) {
       // patch Logic Here and feild Disable
+      this.latestData = this.maintenanceServiceData[0]?.serviceList[0];
+      this.latestData['sameAsPastRecord'] = this.sameAsPastRecord;
+      this.latestData['partInvoiceDate'] = this.latestData.partInvoiceDate instanceof Timestamp ? this.latestData.partInvoiceDate.toDate() : this.latestData.partInvoiceDate;
+      this.latestData['jobInvoiceDate'] = this.latestData.jobInvoiceDate instanceof Timestamp ? this.latestData.jobInvoiceDate.toDate() : this.latestData.partInvoiceDate;
+      this.serviceInformation.patchValue(this.latestData);
+
+      let filterServiceProviderData = this.serviceProviderData.filter((x: any) => {
+        return this.maintenanceServiceData[0]?.serviceList.find((y: any) => y.serviceProvider === x.id)
+      });
+      console.log("filterServiceProviderData", filterServiceProviderData)
+      this.serviceProviderData = filterServiceProviderData ?? [];
+    }
+    else {
+      // now clear the form
+      this.serviceInformation.reset();
+      this.serviceProviderData = this.originalServiceProviderData ?? [];
     }
 
   }
@@ -557,7 +588,7 @@ export class CommonModelComponent {
         console.log("selectedElements2", this.selectedElements2);
 
         return;
-      }   
+      }
       if (flag === 'maintenanceunSchedule') { // now we serviceItemMaster replace to maintenanceunSchedule
         const updatedRow = { ...row, flag: flag };
         updatedRow['itemName'] = row.id;
@@ -754,11 +785,11 @@ export class CommonModelComponent {
 
   convertMomentToDate(obj: any) {
     for (const prop in obj) {
-      console.log("obj",obj);
-      console.log("prop",prop);
+      console.log("obj", obj);
+      console.log("prop", prop);
       if (Object.prototype.hasOwnProperty.call(obj, prop)) {
-        console.log("obj[prop]",obj[prop]);
-        if(moment.isMoment(obj[prop])){
+        console.log("obj[prop]", obj[prop]);
+        if (moment.isMoment(obj[prop])) {
           obj[prop] = obj[prop]?.toDate();
         }
         // else if (typeof obj[prop] === 'object') {
