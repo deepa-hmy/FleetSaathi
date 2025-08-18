@@ -72,8 +72,6 @@ export class StockInwardEntryComponent implements OnInit {
     'stockCondition',
     'warrenty',
     'action',
-    'inwardType',
-    'supplier Name'
   ];
   partList: any[];
   makeList: any[];
@@ -492,8 +490,10 @@ export class StockInwardEntryComponent implements OnInit {
     const dialogRef = this.dialog.open(AddEditPartsComponent, dialogConfig);
     dialogRef.afterClosed().subscribe(result => {
       if (result && result.data && flag === 'create') {
+        console.log("result.data",result.data);
         this.partData.push(result.data);
         this.dataSource.data = this.partData;
+        console.log("this.dataSource.data",this.dataSource.data);
       } else if (result && result.data && flag === 'edit') {
         this.partData[index] = result.data;
         this.dataSource.data = this.partData;

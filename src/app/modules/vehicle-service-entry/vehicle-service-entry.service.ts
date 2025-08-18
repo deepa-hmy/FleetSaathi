@@ -303,6 +303,27 @@ export class VehicleServiceEntryService {
               }
             }
 
+            if (updatedformData?.serviceList?.length > 0) {
+              for (let i = 0; i < updatedformData.serviceList.length; i++) {
+                const deletedSelectedObjs = updatedformData.serviceList[i]?.deletedSelectedObjs || [];
+                if(deletedSelectedObjs?.length > 0){
+                  for (let j = 0; j < deletedSelectedObjs.length; j++) {
+                    await this.addPartLedger(deletedSelectedObjs[j], 'delete', dataWithId?.id, 'issued');
+                  }
+                }
+              }
+            }
+
+            if (updatedformData?.serviceList?.length > 0) {
+              for (let i = 0; i < updatedformData.serviceList.length; i++) {
+                const deletedSelectedObjs = updatedformData.serviceList[i]?.deletedSelectedObjs || [];
+                if(deletedSelectedObjs?.length > 0){
+                  for (let j = 0; j < deletedSelectedObjs.length; j++) {
+                    await this.addPartLedger(deletedSelectedObjs[j], 'delete', dataWithId?.id, 'recieve');
+                  }
+                }
+              }
+            }
           }
         });
         this.toasterService.closeLoader();
@@ -445,7 +466,7 @@ export class VehicleServiceEntryService {
                 for (let i = 0; i < dataWithId.serviceList.length; i++) {
                   const selectedObjs = dataWithId.serviceList[i]?.selectedObjs || [];
                   for (let j = 0; j < selectedObjs.length; j++) {
-                    await this.addPartLedger(selectedObjs[j], 'create', selectedObjs[j]?.id, 'issued');
+                    await this.addPartLedger(selectedObjs[j], 'create', dataWithId?.id, 'issued');
                   }
                 }
               }

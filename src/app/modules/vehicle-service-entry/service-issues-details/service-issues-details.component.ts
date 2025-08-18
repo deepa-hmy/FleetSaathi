@@ -699,7 +699,7 @@ export class ServiceIssuesDetailsComponent {
 
         element.partDetails = tempArray && tempArray.length > 0
           ? [...element.partDetails, ...tempArray]
-          : null;
+          : [];
 
 
         element.parts = this.getTotalPartValue(

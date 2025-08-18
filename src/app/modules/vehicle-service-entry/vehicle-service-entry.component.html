@@ -221,10 +221,12 @@
                           alt="vehicle" />
                       </div>
                       <div class="due-number">
-                        <ng-container *ngFor="let item of document.serviceList">
-                          <p [matTooltip]="truncateTitle(item.itemName)">
-                            {{ truncateTitleForService(item?.itemName) }}
-                          </p>
+                        <ng-container *ngFor="let data of document.serviceList">
+                          <ng-container *ngFor="let item of data.selectedObjs">
+                            <p [matTooltip]="truncateTitle(item.itemName)">
+                              {{ truncateTitleForService(item?.itemName) }}
+                            </p>
+                          </ng-container>
                         </ng-container>
                         <div class="title option-list">
                           <span>{{ document.numberPlate }}</span>

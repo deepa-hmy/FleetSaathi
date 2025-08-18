@@ -198,14 +198,14 @@ export class VehicleServiceEntryComponent {
         filterable: true,
         width: '100px',
       },
-      {
-        columnDef: 'serviceProviderName',
-        header: 'Service Provider',
-        cell: (element: VehicleServiceEntry) => `${element.serviceProviderName}`,
-        sortable: true,
-        filterable: true,
-        width: '100px',
-      },
+      // {
+      //   columnDef: 'serviceProviderName',
+      //   header: 'Service Provider',
+      //   cell: (element: VehicleServiceEntry) => `${element.serviceProviderName}`,
+      //   sortable: true,
+      //   filterable: true,
+      //   width: '100px',
+      // },
       {
         columnDef: 'vehicle',
         header: 'Vehicle',
@@ -990,7 +990,7 @@ export class VehicleServiceEntryComponent {
     'serviceDate',
     'odometerReading',
     // 'serviceProvider',
-    'serviceProviderName',
+    // 'serviceProviderName',
     'action',
   ];
 
