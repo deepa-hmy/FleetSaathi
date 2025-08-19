@@ -513,6 +513,11 @@ mat-cell {
   margin-left: 10px !important;
 }
 
+.inner-row-expand{
+  width: 250px !important;
+  padding: 8px 71px 0 49px !important;
+}
+
 ::ng-deep .mat-mdc-tab,
 ::ng-deep .mat-mdc-tab-link {
   &:not(.mat-mdc-tab-disabled) {

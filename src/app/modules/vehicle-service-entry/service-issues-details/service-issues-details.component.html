@@ -125,7 +125,7 @@
                 element === expandedElement ? 'expanded' : 'collapsed'">
               <table mat-table [dataSource]="element.selectedObjs" multiTemplateDataRows class="mat-elevation-z8">
                 <ng-container matColumnDef="desc">
-                  <td mat-cell *matCellDef="let element">
+                  <td mat-cell *matCellDef="let element" style="max-width: 50ch !important">
                     <span class="arrow-icons">
                       <i class="ri-arrow-down-s-line" *ngIf="expandedInnerElement !== element"></i>
                       <i class="ri-arrow-up-s-line" *ngIf="expandedInnerElement === element"></i>
@@ -139,7 +139,7 @@
 
                 <!-- Labour Cost -->
                 <ng-container matColumnDef="labour">
-                  <td mat-cell *matCellDef="let element">
+                  <td mat-cell *matCellDef="let element" class="inner-row-expand" style="padding: 8px 60px 0 15px !important;">
                     {{ element['labour']?.toFixed(2) }}
                   </td>
                   <td mat-footer-cell *matFooterCellDef></td>
@@ -147,14 +147,14 @@
 
                 <!-- Part Cost -->
                 <ng-container matColumnDef="parts">
-                  <td mat-cell *matCellDef="let element">
+                  <td mat-cell *matCellDef="let element" class="inner-row-expand" style="padding: 8px 71px 0 30px !important;">
                     {{ element['parts']?.toFixed(2) }}
                   </td>
                   <td mat-footer-cell *matFooterCellDef></td>
                 </ng-container>
 
                 <!-- Total -->
-                <ng-container matColumnDef="total">
+                <ng-container matColumnDef="total" class="inner-row-expand">
                   <td mat-cell *matCellDef="let element">
                     {{ getLabourPart(element)?.toFixed(2) }}
                   </td>
@@ -162,7 +162,7 @@
                 </ng-container>
 
                 <!-- Action -->
-                <ng-container matColumnDef="action">
+                <ng-container matColumnDef="action" class="inner-row-expand">
                   <th mat-header-cell *matHeaderCellDef>Action</th>
                   <td mat-cell *matCellDef="let item">
                     <span class="file-icon cursor-pointer" [class.disabled]="action === 'view'"
