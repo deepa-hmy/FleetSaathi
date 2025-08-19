@@ -148,8 +148,14 @@ export class CommonModelComponent {
   ) {
     // this.serviceProviderData = [...data?.serviceData];
     // this.originalServiceProviderData = [this.serviceProviderData];
-    this.serviceProviderData = JSON.parse(JSON.stringify(data?.serviceData));
-    this.originalServiceProviderData = JSON.parse(JSON.stringify(data?.serviceData));
+    if(data?.parentFormData) {
+      this.maintenanceServiceData = data?.parentFormData ?? null;
+    }
+    if (data?.serviceData) {
+      console.log('data.parentFormData', data.parentFormData);
+      this.serviceProviderData = JSON.parse(JSON.stringify(data?.serviceData));
+      this.originalServiceProviderData = JSON.parse(JSON.stringify(data?.serviceData));
+    }
 
     console.log("this.data", data);
     console.log('data in common model', data);
@@ -173,14 +179,14 @@ export class CommonModelComponent {
       if (this.data && this.data.module === 'maintenanceSchedule') {
         await this.getMaintenanceScheduleData();
         await this.getServiceItemData();
-        let data = await firstValueFrom(this.vehicleServiceEntryService.getAllVehicleServiceEntry())
-        console.log("this.maintenanceServiceData data", data);
-        this.maintenanceServiceData = data?.sort((a: any, b: any) => {
-          let aDate = a?.serviceDate instanceof Timestamp ? a?.serviceDate.toDate() : a?.serviceDate;
-          let bDate = b?.serviceDate instanceof Timestamp ? b?.serviceDate.toDate() : b?.serviceDate;
-          return bDate - aDate;
-        })
-        console.log("this.maintenanceServiceData", this.maintenanceServiceData);
+        // let data = await firstValueFrom(this.vehicleServiceEntryService.getAllVehicleServiceEntry())
+        // console.log("this.maintenanceServiceData data", data);
+        // this.maintenanceServiceData = data?.sort((a: any, b: any) => {
+        //   let aDate = a?.serviceDate instanceof Timestamp ? a?.serviceDate.toDate() : a?.serviceDate;
+        //   let bDate = b?.serviceDate instanceof Timestamp ? b?.serviceDate.toDate() : b?.serviceDate;
+        //   return bDate - aDate;
+        // })
+        // console.log("this.maintenanceServiceData", this.maintenanceServiceData);
       } else if (this.data && this.data.module === 'labourJobMaster') {
         this.getLabourJobData();
       } else if (this.data && this.data.module === 'partMaterialMaster') {
@@ -230,7 +236,7 @@ export class CommonModelComponent {
       }
     }
     if (event && event.value && this.sameAsPastRecord) {
-      this.latestData = this.maintenanceServiceData[0]?.serviceList.find((x: any) => x.serviceProvider === event.value);
+      this.latestData = this.maintenanceServiceData?.serviceList.find((x: any) => x.serviceProvider === event.value);
       this.latestData['sameAsPastRecord'] = this.sameAsPastRecord;
       this.latestData['partInvoiceDate'] = this.latestData.partInvoiceDate instanceof Timestamp ? this.latestData.partInvoiceDate.toDate() : this.latestData.partInvoiceDate;
       this.latestData['jobInvoiceDate'] = this.latestData.jobInvoiceDate instanceof Timestamp ? this.latestData.jobInvoiceDate.toDate() : this.latestData.partInvoiceDate;
@@ -301,16 +307,16 @@ export class CommonModelComponent {
     // Perform actions based on the new state
     this.sameAsPastRecord = isChecked; // Update component property if using two-way binding or managing state manually
 
-    if (this.maintenanceServiceData && this.maintenanceServiceData?.length > 0 && this.sameAsPastRecord) {
+    if (this.maintenanceServiceData && this.maintenanceServiceData?.serviceList?.length > 0 && this.sameAsPastRecord) {
       // patch Logic Here and feild Disable
-      this.latestData = this.maintenanceServiceData[0]?.serviceList[0];
+      this.latestData = this.maintenanceServiceData?.serviceList[0];
       this.latestData['sameAsPastRecord'] = this.sameAsPastRecord;
       this.latestData['partInvoiceDate'] = this.latestData.partInvoiceDate instanceof Timestamp ? this.latestData.partInvoiceDate.toDate() : this.latestData.partInvoiceDate;
       this.latestData['jobInvoiceDate'] = this.latestData.jobInvoiceDate instanceof Timestamp ? this.latestData.jobInvoiceDate.toDate() : this.latestData.partInvoiceDate;
       this.serviceInformation.patchValue(this.latestData);
 
       let filterServiceProviderData = this.serviceProviderData.filter((x: any) => {
-        return this.maintenanceServiceData[0]?.serviceList.find((y: any) => y.serviceProvider === x.id)
+        return this.maintenanceServiceData?.serviceList.find((y: any) => y.serviceProvider === x.id)
       });
       console.log("filterServiceProviderData", filterServiceProviderData)
       this.serviceProviderData = filterServiceProviderData ?? [];

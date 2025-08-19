@@ -155,7 +155,7 @@
 
       <ng-container *ngIf="data && data.module === 'maintenanceSchedule'">
         <form [formGroup]="serviceInformation">
-          <div class="row mt-10">
+          <div class="row">
             <div class="row">
               <div class="col-lg-12 col-md-4 col-sm-1">
                 <h5>Service Information</h5>
@@ -163,7 +163,7 @@
               </div>
             </div>
             <!-- Checkbox "Same as past record" - -->
-            <ng-container *ngIf="maintenanceServiceData && maintenanceServiceData?.length > 0">
+            <ng-container *ngIf="maintenanceServiceData && maintenanceServiceData?.serviceList?.length > 0">
               <div class="mb-3">
                 <div class="d-flex align-items-center gap-2 mb-3">
                   <label class="d-flex align-items-center gap-2 mb-0">
@@ -505,7 +505,7 @@
 
         <!-- working here now -->
         <ng-container *ngIf="(serviceItemData && serviceItemData.length && selectedRole === 'unscheduled')">
-          <div class="d-flex justify-content-end align-items-center w-100">
+          <div class="mb-3">
             <!-- <div class="header-select">
               <mat-checkbox (change)="$event ? toggleAllRows(data.module) : null"
                 [checked]="selection.hasValue() && isAllSelected()"
@@ -513,11 +513,10 @@
               </mat-checkbox>
               <h6 class="mb-0">Select All</h6>
             </div> -->
-            <div class="button-add-data">
-              <a style="background-color: #5f6bec; color: white;text-align: center;" mat-button
-                (click)="openCreateServiceItem('200ms', '100ms')">+ Create
-                Service</a>
-            </div>
+            <!-- <div class="button-add-data"> -->
+            <a (click)="openCreateServiceItem('200ms', '100ms')" style="color: blue">+ Create
+              Service</a>
+            <!-- </div> -->
           </div>
           <div class="best-selling-products-table table-responsive">
             <!-- Service Item Data -->
@@ -845,7 +844,8 @@
             <i class="ri-close-fill"></i> Cancel
           </button>
           <a style="background-color: #5f6bec; color: white; text-align: center;font-size: 14px !important;" mat-button
-            (click)="saveData()" *ngIf="(data?.module === 'maintenanceSchedule' || data?.module === 'serviceItemMaster') && serviceInformation.valid">+
+            (click)="saveData()"
+            *ngIf="(data?.module === 'maintenanceSchedule' || data?.module === 'serviceItemMaster') && serviceInformation.valid">+
             Add Service</a>
           <a style="background-color: #5f6bec; color: white; text-align: center;font-size: 14px !important;" mat-button
             (click)="saveData()" *ngIf="data.module === 'vehicleIssueEntry'">+

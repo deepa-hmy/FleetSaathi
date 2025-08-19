@@ -64,8 +64,9 @@
             </span>
             <span style="font-weight: bold" class="mr-2"> {{ getValueFromId(element['serviceProvider'],"serviceProvider") }} </span>
             <div class="mt-2" style="margin-left: 41px">
-              <span class="mr-2" style="color: #5f6bec"> {{ element?.jobInvoiceNumber }} </span>
-              <span class="mr-2" style="color: #b257c2"> {{ element?.partInvoiceNumber }} </span>
+              <span class="mx-2" style="color: #5f6bec"> {{ element?.jobInvoiceNumber }} </span>
+              <span class="mx-2" style="color: #b257c2"> {{ element?.partInvoiceNumber }} </span>
+              <span class="mx-2" style="font-weight: bold">Count: {{ element.selectedObjs?.length ?? 0 }} </span>
             </div>
           </td>
           <td mat-footer-cell *matFooterCellDef style="font-weight: bold" class="text-end">
@@ -621,8 +622,9 @@
       <ng-container matColumnDef="item">
         <th mat-header-cell *matHeaderCellDef>Service Item</th>
         <td mat-cell *matCellDef="let element">
-          <!-- {{ element.desc }} -->
-          {{ getValueFromId(element['desc'],"item") }}
+          <ng-container *ngFor="let item of element.selectedObjs">
+            {{ getValueFromId(item['desc'],"item") }}
+          </ng-container> 
           <!-- <span [ngStyle]="getBadgeColor(element['itemType'])" class="badge rounded-pill">{{ element['itemType']
             }}</span> -->
           <!-- <span [ngClass]="getBadgeColor(element['itemType'])" class="badge rounded-pill">{{ element['desc']
@@ -634,7 +636,8 @@
 
       <ng-container matColumnDef="desc">
         <th mat-header-cell *matHeaderCellDef>Description</th>
-        <td mat-cell *matCellDef="let element">
+        <td mat-cell *matCellDef="let item">
+          <ng-container *ngFor="let element of item.selectedObjs">
           <div *ngIf="
               element && element.labourDetails && element.labourDetails.length;
               else elseBlock
@@ -644,13 +647,15 @@
               {{ truncateTitle(labourDetail?.description) }}
             </div>
           </div>
+          </ng-container>
         </td>
         <td mat-footer-cell *matFooterCellDef></td>
       </ng-container>
 
       <ng-container matColumnDef="labour">
         <th mat-header-cell *matHeaderCellDef>Labour</th>
-        <td *matCellDef="let element">
+        <td *matCellDef="let item">
+          <ng-container *ngFor="let element of item.selectedObjs">
           <div *ngIf="
               element && element.labourDetails && element.labourDetails.length;
               else elseBlock
@@ -659,6 +664,7 @@
               {{ labourDetail.jobName }}
             </div>
           </div>
+          </ng-container>
         </td>
         <td mat-footer-cell *matFooterCellDef></td>
       </ng-container>
@@ -666,6 +672,7 @@
       <ng-container matColumnDef="time">
         <th mat-header-cell *matHeaderCellDef>Time</th>
         <td mat-cell *matCellDef="let element">
+          <ng-container *ngFor="let item of element.selectedObjs">
           <div *ngIf="
               element && element.labourDetails && element.labourDetails.length;
               else elseBlock
@@ -674,6 +681,7 @@
               {{ labourDetail.estimationTime }} hr
             </div>
           </div>
+          </ng-container>
         </td>
         <td mat-footer-cell *matFooterCellDef></td>
         <!-- <td mat-footer-cell *matFooterCellDef>Total Cost</td> -->
@@ -682,6 +690,7 @@
       <ng-container matColumnDef="taxPer">
         <th mat-header-cell *matHeaderCellDef>Tax %</th>
         <td mat-cell *matCellDef="let element">
+          <ng-container *ngFor="let item of element.selectedObjs">
           <div *ngIf="
               element && element.labourDetails && element.labourDetails.length;
               else elseBlock
@@ -691,13 +700,15 @@
               {{ getTaxPer(labourDetail)}} %
             </div>
           </div>
+          </ng-container>
         </td>
         <td mat-footer-cell *matFooterCellDef></td>
       </ng-container>
 
       <ng-container matColumnDef="taxAmt">
         <th mat-header-cell *matHeaderCellDef>Tax Amount</th>
-        <td mat-cell *matCellDef="let element">
+        <td mat-cell *matCellDef="let item">
+          <ng-container *ngFor="let element of item.selectedObjs">
           <div *ngIf="
               element && element.labourDetails && element.labourDetails.length;
               else elseBlock
@@ -707,13 +718,15 @@
               {{ calculateTax(labourDetail)}}
             </div>
           </div>
+          </ng-container>
         </td>
         <td mat-footer-cell *matFooterCellDef>Total Cost</td>
       </ng-container>
 
       <ng-container matColumnDef="cost">
         <th mat-header-cell *matHeaderCellDef>Cost</th>
-        <td *matCellDef="let element">
+        <td *matCellDef="let item">
+          <ng-container *ngFor="let element of item.selectedObjs">
           <div *ngIf="
               element && element.labourDetails && element.labourDetails.length;
               else elseBlock
@@ -722,6 +735,7 @@
               {{ labourDetail.labourCost }}
             </div>
           </div>
+          </ng-container>
         </td>
         <td mat-footer-cell *matFooterCellDef>
 
@@ -737,14 +751,15 @@
       </ng-container> -->
       <ng-container matColumnDef="labourCost">
         <th mat-header-cell *matHeaderCellDef class="w-13">Amount</th>
-        <td mat-cell *matCellDef="let element" class="text-end">
+        <td mat-cell *matCellDef="let item" class="text-end">
+          <ng-container *ngFor="let element of item.selectedObjs">
           <div *ngIf="
           element && element.labourDetails && element.labourDetails.length;
           else elseBlock
         ">
             <div *ngFor="let labourDetail of element.labourDetails">
               <!-- {{ labourDetail.labourCost }} -->
-              {{ calculateTotalAmtForLabour(labourDetail,"labour")}}
+              {{ labourDetail?.labourCost?.toFixed(2) }}
             </div>
           </div>
           <!-- {{ calculateTotalAmt(item)?.toFixed(2)}} -->
@@ -760,6 +775,7 @@
           </div> -->
           <!-- (focus)="moveCursorToEnd($event)" -->
           <!-- {{ element['labourCost'] }} -->
+            </ng-container>
         </td>
         <td mat-footer-cell *matFooterCellDef class="text-end">{{ getTotalValue('labour')?.toFixed(2) }}</td>
       </ng-container>
@@ -936,24 +952,29 @@
 
       <ng-container matColumnDef="item">
         <th mat-header-cell *matHeaderCellDef>Item</th>
-        <td mat-cell *matCellDef="let element">
+        <td mat-cell *matCellDef="let item">
+          <ng-container *ngFor="let element of item.selectedObjs">
           <!-- {{ element.itemType }} -->
           {{ getValueFromId(element['desc'],"item") }}
+          </ng-container>
         </td>
         <td mat-footer-cell *matFooterCellDef></td>
       </ng-container>
 
       <ng-container matColumnDef="part">
         <th mat-header-cell *matHeaderCellDef>Part Name</th>
-        <td mat-cell *matCellDef="let element">
+        <td mat-cell *matCellDef="let item">
+          <ng-container *ngFor="let element of item.selectedObjs">
           <div *ngFor="let p of element.partDetails">{{ p.partName }}</div>
+          </ng-container>
         </td>
         <td mat-footer-cell *matFooterCellDef></td>
       </ng-container>
 
       <ng-container matColumnDef="rate">
         <th mat-header-cell *matHeaderCellDef>Cost</th>
-        <td mat-cell *matCellDef="let element">
+        <td mat-cell *matCellDef="let item">
+          <ng-container *ngFor="let element of item.selectedObjs">
           <div *ngIf="
               element && element.partDetails && element.partDetails.length;
               else elseBlock
@@ -962,13 +983,15 @@
               {{ partDetail.rate }}
             </div>
           </div>
+          </ng-container>
         </td>
         <td mat-footer-cell *matFooterCellDef></td>
       </ng-container>
 
       <ng-container matColumnDef="qty">
         <th mat-header-cell *matHeaderCellDef>Qty</th>
-        <td mat-cell *matCellDef="let element">
+        <td mat-cell *matCellDef="let item">
+          <ng-container *ngFor="let element of item.selectedObjs">
           <div *ngIf="
               element && element.partDetails && element.partDetails.length;
               else elseBlock
@@ -977,13 +1000,15 @@
               {{ partDetail.quantity }}
             </div>
           </div>
+          </ng-container>
         </td>
         <td mat-footer-cell *matFooterCellDef></td>
       </ng-container>
 
       <ng-container matColumnDef="taxPer">
         <th mat-header-cell *matHeaderCellDef>Tax %</th>
-        <td mat-cell *matCellDef="let element">
+        <td mat-cell *matCellDef="let item">
+          <ng-container *ngFor="let element of item.selectedObjs">
           <div *ngIf="
               element && element.partDetails && element.partDetails.length;
               else elseBlock
@@ -992,13 +1017,15 @@
               {{ getTaxPer(partDetail) }} %
             </div>
           </div>
+          </ng-container>
         </td>
         <td mat-footer-cell *matFooterCellDef></td>
       </ng-container>
 
       <ng-container matColumnDef="taxAmt">
         <th mat-header-cell *matHeaderCellDef>Tax Amount</th>
-        <td mat-cell *matCellDef="let element">
+        <td mat-cell *matCellDef="let item">
+          <ng-container *ngFor="let element of item.selectedObjs">
           <div *ngIf="
               element && element.partDetails && element.partDetails.length;
               else elseBlock
@@ -1007,13 +1034,15 @@
               {{ partDetail?.taxAmount?.toFixed(2) }}
             </div>
           </div>
+          </ng-container>
         </td>
         <td mat-footer-cell *matFooterCellDef>Total Cost</td>
       </ng-container>
 
       <ng-container matColumnDef="cost">
         <th mat-header-cell *matHeaderCellDef>Amount</th>
-        <td mat-cell *matCellDef="let element">
+        <td mat-cell *matCellDef="let item">
+          <ng-container *ngFor="let element of item.selectedObjs">
           <div *ngIf="
               element && element.partDetails && element.partDetails.length;
               else elseBlock
@@ -1022,6 +1051,7 @@
               {{ partDetail?.cost?.toFixed(2) }}
             </div>
           </div>
+          </ng-container>
         </td>
         <!-- <td mat-footer-cell *matFooterCellDef> {{ totalPartRate?.toFixed(2) ?? 0 }}</td> -->
         <td mat-footer-cell *matFooterCellDef>

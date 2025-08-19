@@ -698,7 +698,7 @@ export class VehicleServiceEntryFormComponent {
   }
 
   onAddScheduledService() {
-    this.childComponent.addServiceModel('maintenanceSchedule', this.selectedVehicle, this.serviceData);
+    this.childComponent.addServiceModel('maintenanceSchedule', this.selectedVehicle, this.serviceData,this.itemMasterForm.value);
   }
 
   onAddUnscheduledService() {
