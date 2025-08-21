@@ -545,18 +545,18 @@ export class VehicleServiceEntryService {
             );
             part.sid = docRef.id || docRef._key.path.segments[1];
           }
-          if (part?.part) {
-            part['partId'] = part.part;
-          }
-          if (part?.make) {
-            part['makeId'] = part.make;
-          }
-          if (part?.model) {
-            part['modelId'] = part.model;
-          }
-          delete part.make;
-          delete part.model;
-          delete part.part;
+          // if (part?.part) {
+          //   part['partId'] = part.part;
+          // }
+          // if (part?.make) {
+          //   part['makeId'] = part.make;
+          // }
+          // if (part?.model) {
+          //   part['modelId'] = part.model;
+          // }
+          // delete part.make;
+          // delete part.model;
+          // delete part.part;
         }
       }
       return data.partDetails;

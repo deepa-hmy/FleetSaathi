@@ -38,6 +38,7 @@ import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { MatSelectChange } from '@angular/material/select';
 import { Timestamp } from '@angular/fire/firestore';
 import * as moment from 'moment';
+import { includes } from 'lodash';
 @Component({
   selector: 'app-common-model',
   templateUrl: './common-model.component.html',
@@ -217,9 +218,28 @@ export class CommonModelComponent {
 
   onServiceProviderChange(event: any) {
     // console.log('event', event);
+    // const newData = this.data.data ? this.data.data : [];
+
+    // if (newData && newData.length)
+    //   data = data.filter(
+    //     (x: any) => !newData.some((y: any) => y.id === x.id)
+    //   );
     const tempValue = event?.option?.value;
+    console.log("tempValue", tempValue);
+    console.log("this.maintenanceServiceData", this.maintenanceServiceData);
 
     if (tempValue) {
+
+      let existingServiceList = this.maintenanceServiceData?.serviceList?.find((x: any) => x?.serviceProvider === tempValue);
+      console.log('existingServiceList', existingServiceList);
+      console.log('this.serviceItemData', this.serviceItemData);
+      // i want not includes get data 
+      this.serviceItemData = this.serviceItemData?.filter((x: any) => !existingServiceList?.selectedObjs?.some((y: any) => y?.itemName === x?.id));
+      console.log("this.serviceItemData filter", this.serviceItemData);
+      this.itemData = this.itemData?.filter((x: any) => !existingServiceList?.selectedObjs?.some((y: any) => y?.itemName === x?.id));
+
+
+
       if (tempValue && this.sameAsPastRecord) {
         this.latestData = this.maintenanceServiceData?.serviceList.find((x: any) => x.serviceProvider === tempValue);
         this.latestData['sameAsPastRecord'] = this.sameAsPastRecord;
@@ -342,22 +362,14 @@ export class CommonModelComponent {
 
   async getServiceItemData() {
     let data = await firstValueFrom(this.serviceItemMasterService.getAllItemMaster("Active"))
-    console.log('data service item master', data);
-    const newData = this.data.data ? this.data.data : [];
-    if (newData && newData.length)
-      data = data.filter(
-        (x: any) => !newData.some((y: any) => y.id === x.id)
-      );
-
+    // console.log('data service item master', data);
     this.serviceItemData = data;
   }
 
   onCheckboxChange(event: Event): void {
-    console.log('this.sameAsPastRecord', this.sameAsPastRecord);
     const isChecked = (event.target as HTMLInputElement).checked;
-    console.log('Checkbox checked state:', isChecked);
-    // Perform actions based on the new state
     this.sameAsPastRecord = isChecked; // Update component property if using two-way binding or managing state manually
+    console.log('this.sameAsPastRecord', this.sameAsPastRecord);
 
     if (this.maintenanceServiceData && this.maintenanceServiceData?.serviceList?.length > 0 && this.sameAsPastRecord) {
       // patch Logic Here and feild Disable
@@ -367,12 +379,10 @@ export class CommonModelComponent {
       this.latestData['jobInvoiceDate'] = this.latestData.jobInvoiceDate instanceof Timestamp ? this.latestData.jobInvoiceDate.toDate() : this.latestData.partInvoiceDate;
       this.serviceInformation.patchValue(this.latestData);
       const foundElement = this.originalServiceProviderData.find(
-        (element: any) => element.id === this.latestData['serviceProvider']
+        (element: any) => element?.id === this.latestData?.['serviceProvider']
       );
       console.log("foundElement", foundElement)
-      this.serviceInformation.patchValue({ serviceProvider: foundElement.locationName ?? foundElement.vendorName });
-
-
+      this.serviceInformation.patchValue({ serviceProvider: foundElement?.locationName ?? foundElement?.vendorName });
 
       let filterServiceProviderData = this.serviceProviderData.filter((x: any) => {
         return this.maintenanceServiceData?.serviceList.find((y: any) => y.serviceProvider === x.id)
@@ -838,10 +848,16 @@ export class CommonModelComponent {
 
     if (this.data.module === 'maintenanceSchedule') {
       let formData = this.serviceInformation.value;
+      console.log('this.serviceInformation.value...', formData);
       const foundElement = this.originalServiceProviderData.find(
-        (element: any) => element.locationName ?? element.vendorName === formData.serviceProvider
+        (element: any) => element?.locationName ?? element?.vendorName === formData.serviceProvider
       );
-      this.serviceInformation.patchValue({ serviceProvider: foundElement?.id });
+      console.log("foundElement", foundElement);
+
+      if (foundElement?.id) {
+        this.serviceInformation.patchValue({ serviceProvider: foundElement.id });
+        formData.serviceProvider = foundElement.id;
+      }
 
       this.convertMomentToDate(formData);
       formData['selectedObjs'] = selectedObjs;

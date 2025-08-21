@@ -55,6 +55,8 @@ export class ServiceIssuesDetailsComponent {
   @Input() seDocId: string = '';
   @Input() action: any;
   @Input() setDocumentData: any = {};
+  @Output() scrollParentToTop = new EventEmitter<void>();
+
   // @Output() serviceList = new EventEmitter<any>();
   dialogConfig = new MatDialogConfig();
   @ViewChild('description') description: ElementRef;
@@ -322,7 +324,7 @@ export class ServiceIssuesDetailsComponent {
           (acc1: any, curr1: any) => acc1 + (curr1[column] ?? 0),
           0
         )
-      },0)
+      }, 0)
   }
 
   // getTotalLabourTaxValue(subElement: any, column: string, element: any): any {
@@ -511,8 +513,8 @@ export class ServiceIssuesDetailsComponent {
   calculateTax(item: any) {
     // if (this.taxPer && this.taxPer.nativeElement) {
     // let taxValue = Number(this.taxPer.nativeElement.value)
-    let labourCostValue = item.labourCost || 0;
-    let taxValue = item.taxPer || 0;
+    let labourCostValue = item?.labourCost || 0;
+    let taxValue = item?.taxPer || 0;
     this.taxAmount = (labourCostValue * taxValue) / 100;
     return this.taxAmount.toFixed(2);
     // }
@@ -612,6 +614,8 @@ export class ServiceIssuesDetailsComponent {
     dialogRef.afterClosed().subscribe(async result => {
       console.log('Dialog result:', result);
       if (!result) return;
+      // small delay so DOM updates
+
       if (flag === 'labourJobMaster') {
         const tempArray = await Promise.all(
           result.map(async (item: any) => {
@@ -680,13 +684,14 @@ export class ServiceIssuesDetailsComponent {
               part: item?.part ?? null,
               make: item?.make ?? null,
               model: item?.model ?? null,
-              rate: item.unitPrice ?? 0,
+              rate: item?.cost ?? 0,
+              unitPrice: item?.unitPrice ?? 0,
               quantity: item?.qtyReceived ?? 1,
-              taxPer: 0,
-              taxAmount: 0,
-              cost: item.totalValue ?? 0,
+              taxPer: item?.taxPer ?? 0,
+              taxAmount: item?.taxAmt ?? 0,
+              cost: item?.totalValue ?? 0,
               type: 'Purchased',
-              inWarranty: item.inWarranty ?? false,
+              inWarranty: item?.inWarranty ?? false,
               warrantyPeriod: item?.warrantyPeriod ?? null,
               warrantyPeriodType: item?.warrantyPeriodType ?? null,
               warrantyStartDate: item?.warrantyStartDate ?? null,
@@ -733,9 +738,10 @@ export class ServiceIssuesDetailsComponent {
     console.log("this.dataSource.value 527", this.dataSource.value);
   }
 
-  editSubDataModel(item: any, flag: string, action: string, warehouseId: string, index: number, element: any) {
+  editSubDataModel(item: any, flag: string, action: string, warehouseId: string, index: number, element: any, serviceProviderId: any) {
     console.log("editSubDataModel", item);
     console.log("editSubDataModel element", element);
+    console.log("serviceProviderId ", serviceProviderId);
     if (item.type == 'stockIssue') {
       this.openEditPartLabourFormDialog(item, '200ms', '100ms', element, 'part');
       return;
@@ -765,14 +771,17 @@ export class ServiceIssuesDetailsComponent {
       if (flag === 'partMaterialMaster') {
         const rawData = Array.isArray(result) ? result : result?.data ? result.data : null;
         console.log('result of rawData', rawData);
-        rawData['rate'] = rawData.unitPrice ?? 0;
+        rawData['rate'] = rawData?.cost ?? 0;
         rawData['quantity'] = rawData?.qtyReceived ?? 1;
-        rawData['cost'] = rawData.totalValue ?? 0;
-        rawData['taxPer'] = 0;
-        rawData['taxAmount'] = 0;
+        rawData['cost'] = rawData?.totalValue ?? 0;
+        rawData['taxPer'] = rawData?.taxPer ?? 0;
+        rawData['taxAmount'] = rawData?.taxAmt ?? 0;
 
         const updatedData = [...this.dataSource.value]; // clone array
-        const partDetails = [...updatedData[0].partDetails]; // clone nested array
+        const serviceProviderUpdatedData = updatedData.find((item: any) => item.serviceProvider === serviceProviderId);
+        console.log("serviceProviderUpdatedData", serviceProviderUpdatedData)
+        const selectedObjs = [...serviceProviderUpdatedData?.selectedObjs]; // clone nested array
+        const partDetails = selectedObjs?.[0]?.partDetails; // clone nested array
         partDetails[index] = rawData; // update part
 
         const partMap = new Map(this.partMaster.map((m: any) => [m.id, m.partName]));
@@ -921,6 +930,10 @@ export class ServiceIssuesDetailsComponent {
         if (!result || !result.length) {
           return; // Exit early if result is empty
         }
+
+        setTimeout(() => {
+          this.scrollParentToTop.emit();
+        },500)
 
         const existingArray: any[] = Array.isArray(this.dataSource.value)
           ? [...this.dataSource.value]
@@ -1396,6 +1409,20 @@ export class ServiceIssuesDetailsComponent {
   // }
 
   calculateTotalAmtForLabour(item: any, table?: string) {
-    return item.reduce((acc:any, curr:any) => acc + curr.labour, 0);
+    return item.reduce((acc: any, curr: any) => acc + curr.labour, 0);
   }
+
+  toggleParentRow(element: any) {
+  if (this.expandedElement === element) {
+    // collapsing parent → also collapse child
+    this.expandedElement = null;
+    this.expandedInnerElement = null;
+  } else {
+    // expanding parent
+    this.expandedElement = element;
+    // (optionally reset child too so no old expansion remains)
+    this.expandedInnerElement = null;
+  }
+}
+
 }

@@ -91,6 +91,8 @@ export class VehicleServiceEntryFormComponent {
 
   odometerReadingControl: FormControl = new FormControl();
   @ViewChild(ServiceIssuesDetailsComponent) childComponent!: ServiceIssuesDetailsComponent;
+  @ViewChild('scrollTarget') scrollTarget!: ElementRef;
+
   constructor(
     private fb: FormBuilder,
     public toasterService: ToasterService,
@@ -712,4 +714,14 @@ export class VehicleServiceEntryFormComponent {
   onAddNewFault() {
     this.childComponent.addServiceModel('serviceItem');
   }
+
+  scrollToTop() {
+  if (this.scrollTarget) {
+    console.log("this.scrollTarget", this.scrollTarget);
+    this.scrollTarget.nativeElement?.scrollIntoView({ 
+      behavior: 'smooth', 
+      block: 'start' 
+    });
+  }
+}
 }

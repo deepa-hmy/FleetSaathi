@@ -254,8 +254,8 @@
                                   <td mat-cell *matCellDef="let element" class="text-end">
                                     {{ calculateTax(element)}}
                                   </td>
-                                  <td mat-footer-cell *matFooterCellDef class="text-end" style="font-weight: bolder">
-                                    <span> {{ obj['totalTaxAmt'] ? obj['totalTaxAmt']?.toFixed(2) : 0}}</span>
+                                  <td mat-footer-cell *matFooterCellDef class="text-end">
+                                    <!-- <span> {{ obj['totalTaxAmt'] ? obj['totalTaxAmt']?.toFixed(2) : 0}}</span> -->
                                   </td>
                                 </ng-container>
 
@@ -276,8 +276,8 @@
                                     </div>
                                   </td>
                                   <td mat-footer-cell *matFooterCellDef>
-                                    <span class="text-end" style="font-weight: bolder"> {{
-                                      obj['totalLabourRate']?.toFixed(2)}}</span>
+                                    <!-- <span class="text-end" style="font-weight: bolder"> {{
+                                      obj['totalLabourRate']?.toFixed(2)}}</span> -->
                                   </td>
                                 </ng-container>
 
@@ -467,8 +467,8 @@
                                       </ng-template>
                                     </div>
                                   </td>
-                                  <td mat-footer-cell *matFooterCellDef style="font-weight: bolder">
-                                    {{ obj.totalPartRate?.toFixed(2) ?? 0 }}
+                                  <td mat-footer-cell *matFooterCellDef>
+                                    <!-- {{ obj.totalPartRate?.toFixed(2) ?? 0 }} -->
                                   </td>
                                 </ng-container>
 
@@ -518,9 +518,8 @@
                                   <td mat-cell *matCellDef="let element" class="text-end">
                                     {{ calculateTaxForPart(element)?.toFixed(2) }}
                                   </td>
-                                  <td mat-footer-cell *matFooterCellDef class="text-end" style="font-weight: bolder">
-                                    {{ getTotalValueByFlag(obj.partDetails,'parts','taxAmt')?.toFixed(2) }}
-
+                                  <td mat-footer-cell *matFooterCellDef>
+                                    <!-- {{ getTotalValueByFlag(obj.partDetails,'parts','taxAmt')?.toFixed(2) }} -->
                                   </td>
 
                                 </ng-container>
@@ -543,7 +542,7 @@
                                     <ng-container *ngIf="item?.type !== 'stockIssue'">
                                       <span [class.disabled]="action === 'view'" [attr.aria-readonly]="
                                   action === 'view' ? true : null" class="file-icon cursor-pointer"
-                                        (click)="editSubDataModel(item, 'partMaterialMaster','edit',obj?.warehouseId,obj.partDetails.indexOf(item),obj)"
+                                        (click)="editSubDataModel(item, 'partMaterialMaster','edit',obj?.warehouseId,obj.partDetails.indexOf(item),obj,element?.serviceProvider)"
                                         *ngIf="!item.isEdited && item?.['type'] !== 'Issued'">
                                         <i class="ri-edit-fill blue-icon"></i>
                                       </span>
@@ -606,9 +605,7 @@
 
         <tr mat-header-row *matHeaderRowDef="columnsToDisplayService"></tr>
         <tr mat-row *matRowDef="let element; columns: columnsToDisplayService" class="example-element-row"
-          [class.example-expanded-row]="expandedElement === element" (click)="
-            expandedElement = expandedElement === element ? null : element
-          "></tr>
+          [class.example-expanded-row]="expandedElement === element" (click)="toggleParentRow(element)"></tr>
         <tr mat-row *matRowDef="let row; columns: ['expandedDetail']" class="example-detail-row"></tr>
         <tr mat-footer-row *matFooterRowDef="columnsToDisplayService; sticky: true"></tr>
       </table>
@@ -1031,7 +1028,7 @@
               else elseBlock
             ">
             <div *ngFor="let partDetail of element.partDetails">
-              {{ partDetail?.taxAmount?.toFixed(2) }}
+              {{ partDetail?.taxAmount }}
             </div>
           </div>
           </ng-container>
