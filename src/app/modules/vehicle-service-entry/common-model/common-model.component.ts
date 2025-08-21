@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, Inject } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, Inject, ViewChild } from '@angular/core';
 import {
   MatDialog,
   MAT_DIALOG_DATA,
@@ -115,6 +115,7 @@ export class CommonModelComponent {
   ];
   dataSource: any = [];
   serviceProviderData: any = [];
+  cloneSameAsPastRecord: any = [];
   originalServiceProviderData: any = [];
   labourDataSource: any = [];
   partDataSource: any = [];
@@ -129,6 +130,7 @@ export class CommonModelComponent {
   dialogConfig = new MatDialogConfig();
   partTypesMaster: string[] = ['Purchased', 'Issued', 'From Inventory'];
   serviceInformation: FormGroup;
+  @ViewChild('firstInput') firstInput!: ElementRef;
 
   constructor(
     public partMasterService: PartMasterService,
@@ -148,7 +150,7 @@ export class CommonModelComponent {
   ) {
     // this.serviceProviderData = [...data?.serviceData];
     // this.originalServiceProviderData = [this.serviceProviderData];
-    if(data?.parentFormData) {
+    if (data?.parentFormData) {
       this.maintenanceServiceData = data?.parentFormData ?? null;
     }
     if (data?.serviceData) {
@@ -213,34 +215,84 @@ export class CommonModelComponent {
     await this.getData();
   }
 
-  onServiceProviderChange(event: MatSelectChange) {
+  onServiceProviderChange(event: any) {
     // console.log('event', event);
-    if (event && event.value) {
-      const foundElement = this.data?.serviceData.find(
-        (element: any) => element.id === event.value
-      );
-      if (foundElement.locationName) {
-        this.serviceInformation.patchValue({
-          contactNumber: foundElement.primaryContactNumber,
-        });
-        this.serviceInformation.patchValue({
-          contactName: null,
-        });
-      } else {
-        this.serviceInformation.patchValue({
-          contactNumber: foundElement.primaryContactNumber,
-        });
-        this.serviceInformation.patchValue({
-          contactName: foundElement.contactPerson,
-        });
+    const tempValue = event?.option?.value;
+
+    if (tempValue) {
+      if (tempValue && this.sameAsPastRecord) {
+        this.latestData = this.maintenanceServiceData?.serviceList.find((x: any) => x.serviceProvider === tempValue);
+        this.latestData['sameAsPastRecord'] = this.sameAsPastRecord;
+        this.latestData['partInvoiceDate'] = this.latestData.partInvoiceDate instanceof Timestamp ? this.latestData.partInvoiceDate.toDate() : this.latestData.partInvoiceDate;
+        this.latestData['jobInvoiceDate'] = this.latestData.jobInvoiceDate instanceof Timestamp ? this.latestData.jobInvoiceDate.toDate() : this.latestData.partInvoiceDate;
+        this.serviceInformation.patchValue(this.latestData);
+        const foundElement = this.cloneSameAsPastRecord.find(
+          (element: any) => element.id === this.latestData['serviceProvider']
+        );
+        console.log("foundElement", foundElement)
+        this.serviceInformation.patchValue({ serviceProvider: foundElement.locationName ?? foundElement.vendorName });
+      }
+      else {
+        const foundElement = this.originalServiceProviderData.find(
+          (element: any) => element.id === tempValue
+        );
+        console.log("foundElement", foundElement)
+        this.serviceInformation.patchValue({ serviceProvider: foundElement.locationName ?? foundElement.vendorName });
+
+        if (foundElement.locationName) {
+          this.serviceInformation.patchValue({
+            contactNumber: foundElement.primaryContactNumber,
+          });
+          this.serviceInformation.patchValue({
+            contactName: null,
+          });
+        } else {
+          this.serviceInformation.patchValue({
+            contactNumber: foundElement.primaryContactNumber,
+          });
+          this.serviceInformation.patchValue({
+            contactName: foundElement.contactPerson,
+          });
+        }
+        setTimeout(() => {
+          this.firstInput?.nativeElement.focus({ preventScroll: true });
+        }, 200);
       }
     }
-    if (event && event.value && this.sameAsPastRecord) {
-      this.latestData = this.maintenanceServiceData?.serviceList.find((x: any) => x.serviceProvider === event.value);
-      this.latestData['sameAsPastRecord'] = this.sameAsPastRecord;
-      this.latestData['partInvoiceDate'] = this.latestData.partInvoiceDate instanceof Timestamp ? this.latestData.partInvoiceDate.toDate() : this.latestData.partInvoiceDate;
-      this.latestData['jobInvoiceDate'] = this.latestData.jobInvoiceDate instanceof Timestamp ? this.latestData.jobInvoiceDate.toDate() : this.latestData.partInvoiceDate;
-      this.serviceInformation.patchValue(this.latestData);
+  }
+
+  onInput(event: any) {
+    let tempValue1 = event?.target?.value;
+    console.log('event1', tempValue1);
+
+    if (tempValue1 == '' || tempValue1 == null) {
+      this.serviceProviderData = this.originalServiceProviderData;
+    } else {
+      this.serviceProviderData = this.originalServiceProviderData.filter((x: any) => x.locationName?.toLowerCase().includes(tempValue1.toLowerCase()) || x.vendorName?.toLowerCase().includes(tempValue1.toLowerCase()));
+    }
+  }
+
+  onInput1(event: any) {
+    let tempValue1 = event?.target?.value;
+    console.log('event1', tempValue1);
+    // deep clone of this.serviceProviderData
+    if (tempValue1 == '' || tempValue1 == null) {
+      this.serviceProviderData = this.cloneSameAsPastRecord;
+    } else {
+      this.serviceProviderData = this.cloneSameAsPastRecord.filter((x: any) => x.locationName?.toLowerCase().includes(tempValue1.toLowerCase()) || x.vendorName?.toLowerCase().includes(tempValue1.toLowerCase()));
+    }
+  }
+
+  onJobInvoiceDateChange(event: any) {
+    console.log('event', event?.value);
+    if (event?.value) {
+      let tempDate = event?.value;
+      if (moment?.isMoment(tempDate)) {
+        tempDate = tempDate.toDate();
+        this.serviceInformation.patchValue({ partInvoiceDate: tempDate });
+      } else {
+        this.serviceInformation.patchValue({ partInvoiceDate: event?.value });
+      }
     }
   }
 
@@ -314,12 +366,21 @@ export class CommonModelComponent {
       this.latestData['partInvoiceDate'] = this.latestData.partInvoiceDate instanceof Timestamp ? this.latestData.partInvoiceDate.toDate() : this.latestData.partInvoiceDate;
       this.latestData['jobInvoiceDate'] = this.latestData.jobInvoiceDate instanceof Timestamp ? this.latestData.jobInvoiceDate.toDate() : this.latestData.partInvoiceDate;
       this.serviceInformation.patchValue(this.latestData);
+      const foundElement = this.originalServiceProviderData.find(
+        (element: any) => element.id === this.latestData['serviceProvider']
+      );
+      console.log("foundElement", foundElement)
+      this.serviceInformation.patchValue({ serviceProvider: foundElement.locationName ?? foundElement.vendorName });
+
+
 
       let filterServiceProviderData = this.serviceProviderData.filter((x: any) => {
         return this.maintenanceServiceData?.serviceList.find((y: any) => y.serviceProvider === x.id)
       });
       console.log("filterServiceProviderData", filterServiceProviderData)
       this.serviceProviderData = filterServiceProviderData ?? [];
+      //deep clone
+      this.cloneSameAsPastRecord = JSON.parse(JSON.stringify(this.serviceProviderData));
     }
     else {
       // now clear the form
@@ -777,6 +838,11 @@ export class CommonModelComponent {
 
     if (this.data.module === 'maintenanceSchedule') {
       let formData = this.serviceInformation.value;
+      const foundElement = this.originalServiceProviderData.find(
+        (element: any) => element.locationName ?? element.vendorName === formData.serviceProvider
+      );
+      this.serviceInformation.patchValue({ serviceProvider: foundElement?.id });
+
       this.convertMomentToDate(formData);
       formData['selectedObjs'] = selectedObjs;
       const formDataArray = [formData];
