@@ -87,7 +87,7 @@
             <div class="col-lg-4 col-md-4 col-sm-4">
               <button [disabled]="!getAccessRole?.all && !getAccessRole?.canAdd" mat-flat-button
                 class="default-btn tagus small" style="float: right;" (click)="openCreateFormDialog('200ms', '100ms')">
-                <i class="ri-add-fill" style="color: white;"></i> Add New
+                <i class="ri-add-fill" style="color: white;"></i> Create New
               </button>
             </div>
           </div>
@@ -239,14 +239,15 @@
                     <div class="action-btn d-flex justify-content-end mt-4">
                       <button matTooltip="View" type="button"
                         class="bg-transparent text-dark border-none position-relative p-1"
-                        (click)="openCreateUpdateFormDialog('200ms', '100ms', 'view', document)">
+                        (click)="openViewFormDialog(document?.docId)">
                         <i class="ri-eye-line"></i>
                       </button>
 
                       <ng-container *ngIf="chekFirstDocumentOfVehicle(document.vehicleId,document.serviceDate)">
                         <button matTooltip="Edit" type="button"
                           class="bg-transparent text-dark border-none position-relative p-1"
-                          (click)="openCreateUpdateFormDialog('200ms', '100ms', 'edit', document, i === 0, 'editDocument')">
+                          (click)="openEditFormDialog('200ms', '100ms', document?.docId)">
+                          <!-- (click)="openCreateUpdateFormDialog('200ms', '100ms', 'edit', document, i === 0, 'editDocument')"> -->
                           <i class="ri-edit-line"></i>
                         </button>
                       </ng-container>
