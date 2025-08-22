@@ -272,7 +272,9 @@ export class MaintenanceServiceFormComponent {
         if (this?.itemListData && this?.maintenanceListData) {
           this.originalListData = [...this.itemListData, ...this.maintenanceListData];
           this.mainListData = [...this.itemListData, ...this.maintenanceListData]
-          this.mainListData = this.mainListData.filter((x) => !res.scheduleData.some((scheduleDataItem: any) => scheduleDataItem.selectedItems[0].itemName === x.id));
+          if(this.data.action === 'create') {
+            this.mainListData = this.mainListData.filter((x) => !res.scheduleData.some((scheduleDataItem: any) => scheduleDataItem.selectedItems[0].itemName === x.id));
+          }
           this.copyData = [...this.mainListData];
 
           console.log("originalListData", this.originalListData);

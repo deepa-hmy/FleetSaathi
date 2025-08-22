@@ -492,9 +492,10 @@ export class VehicleServiceEntryComponent {
         const nextRenewal = x?.dueDate instanceof Timestamp ? x?.dueDate?.toDate() : x?.dueDate;
         const nextRenewalOnly = new Date(nextRenewal?.setHours(0, 0, 0, 0));
         const currentDateOnly = new Date(currentDate?.setHours(0, 0, 0, 0));
-        let nextRenewalDiff = (x?.nextDueKms ?? 0) - (x?.lateOdometerReading ?? 0);
-        console.log("nextRenewalDiff", nextRenewalDiff)
-        return nextRenewalOnly && nextRenewalOnly >= currentDateOnly && nextRenewal <= futureDate || nextRenewalDiff < 2000;
+        // let nextRenewalDiff = (x?.nextDueKms ?? 0) - (x?.lateOdometerReading ?? 0);
+        // console.log("nextRenewalDiff", nextRenewalDiff)
+        return nextRenewalOnly && nextRenewalOnly >= currentDateOnly && nextRenewal <= futureDate;
+        // || nextRenewalDiff < 2000
       })
 
         .sort((a: any, b: any) => {
@@ -540,7 +541,8 @@ export class VehicleServiceEntryComponent {
         const nextRenewal = x?.dueDate instanceof Timestamp ? x?.dueDate?.toDate() : x?.dueDate;
         const nextRenewalOnly = new Date(nextRenewal?.setHours(0, 0, 0, 0));
         const currentDateOnly = new Date(currentDate?.setHours(0, 0, 0, 0));
-        return nextRenewalOnly && nextRenewalOnly <= currentDateOnly && nextRenewal >= pastDate || x?.nextDueKms < x?.lastodometerReading;
+        return nextRenewalOnly && nextRenewalOnly <= currentDateOnly && nextRenewal >= pastDate;
+        // || x?.nextDueKms < x?.lastodometerReading
       }).sort((a: any, b: any) => {
         const dateA = a?.dueDate instanceof Timestamp ? a?.dueDate?.toDate() : a?.dueDate;
         const dateB = b?.dueDate instanceof Timestamp ? b?.dueDate?.toDate() : b?.dueDate;
