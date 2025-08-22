@@ -415,7 +415,7 @@
             </mat-menu> -->
           </div>
           <app-service-issues-details [action]="action" [odometerReading]="itemMasterForm.get('odometerReading')?.value"
-            (serviceList)="getServiceList($event)" [vehicleId]="itemMasterForm.get('selectedVehicle')?.value"
+            (deleteServiceList)="getDeleteServiceList($event)" [vehicleId]="itemMasterForm.get('selectedVehicle')?.value"
             [setDocumentData]="data.setDocumentData" [seDocId]="data?.id" [serviceData]="serviceData" (scrollParentToTop)="scrollToTop()"></app-service-issues-details>
         </div>
       </div>

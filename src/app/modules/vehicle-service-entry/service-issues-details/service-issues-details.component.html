@@ -689,10 +689,10 @@
         <td mat-cell *matCellDef="let element">
           <ng-container *ngFor="let item of element.selectedObjs">
           <div *ngIf="
-              element && element.labourDetails && element.labourDetails.length;
+              item && item.labourDetails && item.labourDetails.length;
               else elseBlock
             ">
-            <div *ngFor="let labourDetail of element.labourDetails">
+            <div *ngFor="let labourDetail of item.labourDetails">
               <!-- {{ partDetail.taxPer?.toFixed(2) }} % -->
               {{ getTaxPer(labourDetail)}} %
             </div>

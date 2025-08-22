@@ -82,6 +82,7 @@ export class VehicleServiceEntryFormComponent {
   empList: any = [];
   tempEmpList: any = [];
   categoryData: any = [];
+  deleteServiceList: any = [];
   selectedVehicle: any;
   selectedWO = false;
   today = new Date();
@@ -114,10 +115,11 @@ export class VehicleServiceEntryFormComponent {
     this.hasChange = false;
 
     this.vehicleServiceEntryService.dataChange.subscribe((res: any) => {
-      if (res && res.length) {
+      // if (res && res.length) {
+        console.log('res-->119', res);
         this.itemMasterForm.patchValue({ serviceList: res });
         // console.log('form updated', this.itemMasterForm);
-      }
+      // }
     });
 
     //Create form based on service item interface
@@ -477,8 +479,9 @@ export class VehicleServiceEntryFormComponent {
     }
   }
 
-  getServiceList(event: any) {
-    // console.log('event of service list', event);
+  getDeleteServiceList(event: any) {
+    console.log('event of deleteServiceList', event);
+    this.deleteServiceList.push(event);
   }
 
   close(status?: string) {
@@ -635,7 +638,7 @@ export class VehicleServiceEntryFormComponent {
 
     console.log("empActivityObjData", empActivityObjData);
     console.log("currentactivityObjData", this.currentactivityObjData);
-
+    console.log('deleteServiceList',this.deleteServiceList);
     if (this.isOdometerMatch) {
       const activityObj = {
         module: 'maintenance',
@@ -645,7 +648,7 @@ export class VehicleServiceEntryFormComponent {
       };
       let data = await this.vehicleServiceEntryService.updateMaintenanceServiceEntry(this.data.id, <VehicleServiceEntry>this.itemMasterForm.value,
         empActivityObjData,
-        this.currentactivityObjData
+        this.currentactivityObjData,this.deleteServiceList
       )
       console.log("updateMaintenanceServiceEntry", data);
       let formData = this.itemMasterForm.value;
@@ -688,7 +691,7 @@ export class VehicleServiceEntryFormComponent {
     else {
       let data = await this.vehicleServiceEntryService.updateMaintenanceServiceEntry(this.data.id, <VehicleServiceEntry>this.itemMasterForm.value,
         empActivityObjData,
-        this.currentactivityObjData
+        this.currentactivityObjData,this.deleteServiceList
       )
       this.resetForm();
       this.dialogRef.close();
@@ -708,7 +711,7 @@ export class VehicleServiceEntryFormComponent {
   }
 
   onAddOpenFaults() {
-    this.childComponent.addServiceModel('vehicleIssueEntry');
+    this.childComponent.addServiceModel('vehicleIssueEntry',this.selectedVehicle, this.serviceData,this.itemMasterForm.value);
   }
 
   onAddNewFault() {

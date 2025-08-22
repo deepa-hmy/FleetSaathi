@@ -45,7 +45,8 @@ export class VehicleServiceEntryService {
 
   changeServiceData(value: any) {
     console.log('value to be updated', value);
-    if (value !== null) this.changedData.next(value);
+    if (value !== null) 
+    this.changedData.next(value);
   }
 
   getMaintenanceEntryByVehicleId(vehicleId: any) {
@@ -110,9 +111,11 @@ export class VehicleServiceEntryService {
     id: string,
     formData: any,
     newactivityObjData: any,
-    currentactivityObjData: any
+    currentactivityObjData: any,
+    deleteServiceList: any
   ) {
     console.log('updateMaintenanceServiceEntry', formData, id);
+    console.log('deleteServiceList', deleteServiceList);
     this.toasterService.showLoader('Updating...');
     const activityObj = {
       module: 'maintenance',
@@ -218,6 +221,29 @@ export class VehicleServiceEntryService {
       }
     }
 
+    for (let i = 0; i < deleteServiceList.length; i++) {
+      const selectedObjs = deleteServiceList[i]?.selectedObjs || [];
+      for (let j = 0; j < selectedObjs.length; j++) {
+        const partDetails = selectedObjs[j]?.partDetails || [];
+        await this.deleteSerialNumberWithCondition(partDetails);
+      }
+    }
+
+
+    for (let i = 0; i < deleteServiceList.length; i++) {
+      const selectedObjs = deleteServiceList[i]?.selectedObjs || [];
+      for (let j = 0; j < selectedObjs.length; j++) {
+        await this.addPartLedger(selectedObjs[j], 'delete', id, 'recieve');
+      }
+    }
+
+    for (let i = 0; i < deleteServiceList.length; i++) {
+      const selectedObjs = deleteServiceList[i]?.selectedObjs || [];
+      for (let j = 0; j < selectedObjs.length; j++) {
+        await this.addPartLedger(selectedObjs[j], 'delete', id, 'issued');
+      }
+    }
+
     console.log("updatedformData", updatedformData);
     console.log("formData", formData);
 
@@ -306,7 +332,7 @@ export class VehicleServiceEntryService {
             if (updatedformData?.serviceList?.length > 0) {
               for (let i = 0; i < updatedformData.serviceList.length; i++) {
                 const deletedSelectedObjs = updatedformData.serviceList[i]?.deletedSelectedObjs || [];
-                if(deletedSelectedObjs?.length > 0){
+                if (deletedSelectedObjs?.length > 0) {
                   for (let j = 0; j < deletedSelectedObjs.length; j++) {
                     await this.addPartLedger(deletedSelectedObjs[j], 'delete', dataWithId?.id, 'issued');
                   }
@@ -317,7 +343,7 @@ export class VehicleServiceEntryService {
             if (updatedformData?.serviceList?.length > 0) {
               for (let i = 0; i < updatedformData.serviceList.length; i++) {
                 const deletedSelectedObjs = updatedformData.serviceList[i]?.deletedSelectedObjs || [];
-                if(deletedSelectedObjs?.length > 0){
+                if (deletedSelectedObjs?.length > 0) {
                   for (let j = 0; j < deletedSelectedObjs.length; j++) {
                     await this.addPartLedger(deletedSelectedObjs[j], 'delete', dataWithId?.id, 'recieve');
                   }
@@ -936,7 +962,7 @@ export class VehicleServiceEntryService {
             documentId: seId ?? null,
           };
           if (action === 'update') {
-            let query = [where('documentId', '==', seId)];
+            let query = [where('documentId', '==', seId), where('serviceListRefId', '==', data.id), where('sid', '==', part.sid)];
             type === 'recieve' ? query.push(where('type', '==', 'MaintenanceServiceEntry For Inward')) : query.push(where('type', '==', 'MaintenanceServiceEntry For Outward'));
             const partLedgerDoc = await this.backendService.getDocumentWithQuery(
               'partLedger',
@@ -958,7 +984,7 @@ export class VehicleServiceEntryService {
               );
             }
           } else if (action === 'delete') {
-            let query = [where('documentId', '==', seId), where('sid', '==', part.sid)];
+            let query = [where('documentId', '==', seId), where('serviceListRefId', '==', data.id), where('sid', '==', part.sid)];
             type === 'recieve' ? query.push(where('type', '==', 'MaintenanceServiceEntry For Inward')) : query.push(where('type', '==', 'MaintenanceServiceEntry For Outward'));
             const partLedgerDoc = await this.backendService.getDocumentWithQuery(
               'partLedger',

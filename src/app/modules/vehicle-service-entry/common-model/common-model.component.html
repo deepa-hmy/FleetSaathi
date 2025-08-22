@@ -43,7 +43,7 @@
     </mat-radio-group>
   </div>
   <mat-card class="tagus-card"
-    *ngIf="(itemData && itemData.length) || data.module === 'partMaterialMaster' || data.module === 'maintenanceSchedule'; else elseBlock">
+    *ngIf="data.module === 'vehicleIssueEntry' || data.module === 'labourJobMaster' || data.module === 'serviceItemMaster' || data.module === 'partMaterialMaster' || data.module === 'maintenanceSchedule'; else elseBlock">
 
     <mat-card-content class="example-buttons">
       <!-- <div class="table-responsive"> -->
@@ -341,7 +341,7 @@
           <a (click)="addNewServiceItem()" style="color: blue; font-weight: bold; font-size: 14px">+ Create New Fault</a>
 
           <a style="background-color: #5f6bec; color: white; text-align: center;font-size: 14px !important;" mat-button
-            (click)="saveData()">+
+            (click)="saveData()" *ngIf="serviceInformation.valid">+
             Add Fault</a>
         </div>
 
@@ -575,7 +575,7 @@
       </ng-container>
 
       <!-- Labour Job Master Data -->
-      <ng-container *ngIf="data && data.module === 'labourJobMaster'">
+      <ng-container *ngIf="data && data.module === 'labourJobMaster' && itemData && itemData?.length">
         <div style="text-align: end; margin-bottom: 10px;" class="d-flex justify-content-between">
           <!-- style="background-color: #5f6bec; color: white; width: 210px; text-align: center;" mat-button -->
           <a style="color: #5f6bec; text-decoration: underline; cursor:pointer;" class="d-flex align-items-end"

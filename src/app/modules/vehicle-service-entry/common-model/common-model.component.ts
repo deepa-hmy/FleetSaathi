@@ -846,7 +846,7 @@ export class CommonModelComponent {
     const selectedElements2 = Array.isArray(this.selectedElements2) ? this.selectedElements2 : [];
     const selectedObjs = [...selectedElements, ...selectedElements2];
 
-    if (this.data.module === 'maintenanceSchedule') {
+    if (this.data.module === 'maintenanceSchedule' || this.data.module === 'vehicleIssueEntry') {
       let formData = this.serviceInformation.value;
       console.log('this.serviceInformation.value...', formData);
       const foundElement = this.originalServiceProviderData.find(

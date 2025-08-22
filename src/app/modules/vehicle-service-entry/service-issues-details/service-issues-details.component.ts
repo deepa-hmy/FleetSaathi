@@ -56,6 +56,7 @@ export class ServiceIssuesDetailsComponent {
   @Input() action: any;
   @Input() setDocumentData: any = {};
   @Output() scrollParentToTop = new EventEmitter<void>();
+  @Output() deleteServiceList = new EventEmitter<void>();
 
   // @Output() serviceList = new EventEmitter<any>();
   dialogConfig = new MatDialogConfig();
@@ -579,7 +580,7 @@ export class ServiceIssuesDetailsComponent {
   openCommonModel(flag: string, data: any, vehicle: any = null, serviceData: any = null, parentFormData: any = null) {
     this.dialogConfig = new MatDialogConfig();
     this.dialogConfig.maxWidth = '80vw';
-    this.dialogConfig.maxHeight = '90vh';
+    this.dialogConfig.maxHeight = '100vh';
     this.dialogConfig.minWidth = '30vw';
     this.dialogConfig.minHeight = '30vh';
     this.dialogConfig.enterAnimationDuration = '200ms';
@@ -590,16 +591,13 @@ export class ServiceIssuesDetailsComponent {
       vehicleId: this.vehicleId,
       odometerReading: this.odometerReading,
       data: data,
-      vehicle: vehicle,
+      vehicle: vehicle ?? null,
+      serviceData: serviceData ?? [],
+      parentFormData: parentFormData ?? [],
     };
     if (flag === 'partMaterialMaster') {
       this.dialogConfig.data['warehouseId'] = this.warehouseId ?? null;
       this.dialogConfig.data['action'] = 'create';
-    }
-    if (flag === 'maintenanceSchedule') {
-      this.dialogConfig.data['serviceData'] = serviceData;
-      this.dialogConfig.data['parentFormData'] = parentFormData;
-      this.dialogConfig.maxHeight = '100vh';
     }
   }
 
@@ -933,7 +931,7 @@ export class ServiceIssuesDetailsComponent {
 
         setTimeout(() => {
           this.scrollParentToTop.emit();
-        },500)
+        }, 500)
 
         const existingArray: any[] = Array.isArray(this.dataSource.value)
           ? [...this.dataSource.value]
@@ -1057,7 +1055,7 @@ export class ServiceIssuesDetailsComponent {
     }
     else if (flag !== 'serviceItem') {
       console.log("openCommonModel dataSource.Value", this.dataSource.value);
-      this.openCommonModel(flag, this.dataSource.value, vehicle, serviceData);
+      this.openCommonModel(flag, this.dataSource.value, vehicle, serviceData, parentFormData);
       const dialogRef = this.dialog.open(
         CommonModelComponent,
         this.dialogConfig
@@ -1074,75 +1072,123 @@ export class ServiceIssuesDetailsComponent {
           ? [...this.dataSource.value]
           : [];
 
-        const tempArray: any[] = await Promise.all(result.map(async (item: any) => {
-          if (item.flag === 'vehicleIssueEntry') {
-            const category = this.categoryData.find(
-              (x: any) => x.id === item.issueType
-            );
-            console.log("category", category);
-
-            return {
-              id: item.id,
-              desc: category?.categoryName ? category.categoryName : null,
-              itemName: item?.issueType ? item.issueType : null,
-              module: 'vehicleIssueEntry',
-              itemType: 'Faults',
-              labour: 0,
-              parts: 0,
-              total: 0,
-              labourDetails: [],
-              partDetails: [],
-              labourCostTaxValue: 0,
-            };
-          }
-          else if (item.flag === 'serviceItem') {
-            const category = this.categoryData.filter(
-              (x: any) => x.id === item.issueType
-            );
-            console.log("category else if", category);
-            const tempArray = [
-              {
-                id: item.id,
-                desc: category[0]?.categoryName ? category[0]?.categoryName : null,
-                itemName: category[0]?.categoryName ? category[0]?.categoryName : null,
-                module: 'serviceItemMaster',
-                itemType: 'New Issue',
+        const tempArray: any[] = result.map((item: any, index: number) => {
+          // Collect all selectedObjs for this item
+          const selectedObjs = item?.selectedObjs?.map((obj: any) => {
+            if (obj.flag === 'vehicleIssueEntry') {
+              const category = this.categoryData.find(
+                (x: any) => x.id === obj.issueType
+              );
+              console.log("category", category);
+              return {
+                id: obj?.id ?? null,
+                desc: category?.categoryName ?? null,
+                itemName: obj?.issueType ?? null,
+                module: 'vehicleIssueEntry',
+                itemType: 'Faults',
                 labour: 0,
                 parts: 0,
                 total: 0,
                 labourDetails: [],
                 partDetails: [],
                 labourCostTaxValue: 0,
-              },
-            ];
-            const existingArray: any[] = Array.isArray(this.dataSource.value)
-              ? [...this.dataSource.value]
-              : [];
-            existingArray.push(...tempArray);
-            console.log("existingArray1", existingArray);
+              };
+            }
+            return null;
+          }).filter(Boolean); // remove nulls
+          // Return one combined object per parent
+          return {
+            contactName: item?.contactName,
+            contactNumber: item?.contactNumber,
+            jobInvoiceNumber: item?.jobInvoiceNumber,
+            jobInvoiceDate: item?.jobInvoiceDate,
+            partInvoiceDate: item?.partInvoiceDate,
+            partInvoiceNumber: item?.partInvoiceNumber,
+            sameAsPastRecord: item?.sameAsPastRecord,
+            serviceProvider: item?.serviceProvider,
+            id: item?.serviceProvider,
+            selectedObjs
+          };
+        });
 
-            await this.dataSource.setValue(existingArray);
-            this.vehicleServiceEntryService.changeServiceData(this.dataSource.value);
+        console.log("tempArray", tempArray);
 
+        let matchForData = tempArray[0];
+        console.log("matchForData", matchForData);
+        const matchIndex = existingArray.findIndex(
+          (item: any) =>
+            item.serviceProvider === matchForData.serviceProvider &&
+            item.jobInvoiceNumber?.trim() === matchForData.jobInvoiceNumber?.trim() &&
+            item.partInvoiceNumber?.trim() === matchForData.partInvoiceNumber?.trim()
+        );
 
+        console.log("matchIndex", matchIndex);
+
+        if (matchIndex !== -1) {
+          // Merge selectedObjs if found
+          existingArray[matchIndex].selectedObjs = [
+            ...existingArray[matchIndex].selectedObjs,
+            ...(matchForData?.selectedObjs || [])
+          ];
+          // Auto expand updated row
+          this.expandedElement = existingArray[matchIndex];
+          // Auto-expand first child (if exists)
+          if (matchForData?.selectedObjs?.length) {
+            this.expandedInnerElement = matchForData.selectedObjs[0];
           }
-          // Default return if no matching flag is found
-          return null;
-        }));
+        } else {
+          // Push new if not found
+          existingArray.unshift(matchForData);
 
-        // Filter out null entries (if any)
-        const filteredTempArray = tempArray.filter((entry) => entry !== null);
+          // Auto expand new row
+          this.expandedElement = existingArray[0];
+          // Auto-expand first child (if exists)
+          if (matchForData?.selectedObjs?.length) {
+            this.expandedInnerElement = matchForData.selectedObjs[0];
+          }
+        }
 
-        // Append new entries to the existing array
-        existingArray.push(...filteredTempArray);
         this.dataSource.setValue(existingArray);
         console.log("existingArray2", existingArray);
+        
         // Notify the service about updated data
         this.vehicleServiceEntryService.changeServiceData(this.dataSource.value);
       });
     }
   }
 
+
+  //   else if (item.flag === 'serviceItem') {
+  //   const category = this.categoryData.filter(
+  //     (x: any) => x.id === item.issueType
+  //   );
+  //   console.log("category else if", category);
+  //   const tempArray = [
+  //     {
+  //       id: item.id,
+  //       desc: category[0]?.categoryName ? category[0]?.categoryName : null,
+  //       itemName: category[0]?.categoryName ? category[0]?.categoryName : null,
+  //       module: 'serviceItemMaster',
+  //       itemType: 'New Issue',
+  //       labour: 0,
+  //       parts: 0,
+  //       total: 0,
+  //       labourDetails: [],
+  //       partDetails: [],
+  //       labourCostTaxValue: 0,
+  //     },
+  //   ];
+  //   const existingArray: any[] = Array.isArray(this.dataSource.value)
+  //     ? [...this.dataSource.value]
+  //     : [];
+  //   existingArray.push(...tempArray);
+  //   console.log("existingArray1", existingArray);
+
+  //   await this.dataSource.setValue(existingArray);
+  //   this.vehicleServiceEntryService.changeServiceData(this.dataSource.value);
+
+
+  // }
 
   // addNewServiceItem() {
   //   this.dialogConfig = new MatDialogConfig();
@@ -1195,14 +1241,14 @@ export class ServiceIssuesDetailsComponent {
     console.log("element", element);
 
     const updatedData = this.dataSource.value.filter((x: any) => element.id !== x.id);
-
+    console.log('delete dataSource', updatedData);
+    this.vehicleServiceEntryService.changeServiceData(updatedData);
+    this.deleteServiceList.emit(element);
+    
     // Update the BehaviorSubject
     // this.dataSource.next(updatedData); // if using BehaviorSubject
     // or
     // this.dataSource.setValue(updatedData); // if using Angular FormArray/FormControl
-
-    console.log('delete dataSource', updatedData);
-    this.vehicleServiceEntryService.changeServiceData(updatedData);
   }
 
   removeItem(element: any) {
@@ -1413,16 +1459,16 @@ export class ServiceIssuesDetailsComponent {
   }
 
   toggleParentRow(element: any) {
-  if (this.expandedElement === element) {
-    // collapsing parent → also collapse child
-    this.expandedElement = null;
-    this.expandedInnerElement = null;
-  } else {
-    // expanding parent
-    this.expandedElement = element;
-    // (optionally reset child too so no old expansion remains)
-    this.expandedInnerElement = null;
+    if (this.expandedElement === element) {
+      // collapsing parent → also collapse child
+      this.expandedElement = null;
+      this.expandedInnerElement = null;
+    } else {
+      // expanding parent
+      this.expandedElement = element;
+      // (optionally reset child too so no old expansion remains)
+      this.expandedInnerElement = null;
+    }
   }
-}
 
 }
