@@ -415,12 +415,12 @@ export class VehicleServiceEntryComponent {
     let setDocumentData: any = {};
     if (action == 'create') {
       hasAuthortiyToUpdate = true;
-      setDocumentData = document?.documentData?.selectedItems?.[0] ?? {};
+      // setDocumentData = document?.documentData?.selectedItems?.[0] ?? {};
 
       // Only set 'id' if setDocumentData is an object
-      if (typeof setDocumentData === 'object' && setDocumentData !== null) {
-        setDocumentData['id'] = document?.documentData?.id ?? null;
-      }
+      // if (typeof setDocumentData === 'object' && setDocumentData !== null) {
+      //   setDocumentData['id'] = document?.documentData?.id ?? null;
+      // }
     }
 
     console.log("hasAuthortiyToUpdate", hasAuthortiyToUpdate);
@@ -440,10 +440,10 @@ export class VehicleServiceEntryComponent {
       action: action,
       selectedVehicle: selectedVehicle,
       docMasterId: document?.docId ?? null,
-      documentData: document?.documentData ?? document,
+      // documentData: document?.documentData ?? document,
       hasAuthortiyToUpdate: hasAuthortiyToUpdate,
-      itemName: document.serviceItemName,
-      setDocumentData: setDocumentData,
+      // itemName: document.serviceItemName,
+      // setDocumentData: setDocumentData,
       type: type,
       id: document.docId,
       // documents: this.documentMasterData

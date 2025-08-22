@@ -319,9 +319,9 @@ export class ServiceIssuesDetailsComponent {
   getTotalValue(column: string): any {
     // console.log("this.dataSource.value",this.dataSource.value);
 
-    return this.dataSource.value.reduce(
+    return this.dataSource.value?.reduce(
       (acc: any, curr: any) => {
-        return acc + curr.selectedObjs.reduce(
+        return acc + curr?.selectedObjs?.reduce(
           (acc1: any, curr1: any) => acc1 + (curr1[column] ?? 0),
           0
         )
