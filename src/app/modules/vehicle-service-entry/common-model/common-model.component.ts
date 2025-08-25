@@ -234,11 +234,11 @@ export class CommonModelComponent {
       console.log('existingServiceList', existingServiceList);
       console.log('this.serviceItemData', this.serviceItemData);
       // i want not includes get data 
-      this.serviceItemData = this.serviceItemData?.filter((x: any) => !existingServiceList?.selectedObjs?.some((y: any) => y?.itemName === x?.id));
-      console.log("this.serviceItemData filter", this.serviceItemData);
-      this.itemData = this.itemData?.filter((x: any) => !existingServiceList?.selectedObjs?.some((y: any) => y?.itemName === x?.id));
-
-
+      if (existingServiceList) {
+        this.serviceItemData = this.serviceItemData?.filter((x: any) => !existingServiceList?.selectedObjs?.some((y: any) => y?.itemName === x?.id));
+        console.log("this.serviceItemData filter", this.serviceItemData);
+        this.itemData = this.itemData?.filter((x: any) => !existingServiceList?.selectedObjs?.some((y: any) => y?.itemName === x?.id));
+      }
 
       if (tempValue && this.sameAsPastRecord) {
         this.latestData = this.maintenanceServiceData?.serviceList.find((x: any) => x.serviceProvider === tempValue);
@@ -850,8 +850,11 @@ export class CommonModelComponent {
       let formData = this.serviceInformation.value;
       console.log('this.serviceInformation.value...', formData);
       const foundElement = this.originalServiceProviderData.find(
-        (element: any) => element?.locationName ?? element?.vendorName === formData.serviceProvider
+        (element: any) =>
+          element?.locationName === formData.serviceProvider ||
+          element?.vendorName === formData.serviceProvider
       );
+
       console.log("foundElement", foundElement);
 
       if (foundElement?.id) {
