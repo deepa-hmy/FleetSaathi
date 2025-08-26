@@ -976,7 +976,7 @@ export class TripScheduleComponent implements OnInit, OnDestroy {
       this.filteredPlannedTrips = this.tripCardInfo
         .filter((x: any) => {
           let tripStartDate = x?.startDate instanceof Timestamp ? x.startDate.toDate() : new Date(x.startDate);
-          return tripStartDate && currentDate <= tripStartDate && tripStartDate <= endDate && x?.tripType == tripTypeStatus;
+          return tripStartDate && currentDate <= tripStartDate && tripStartDate <= endDate && x?.tripType == tripTypeStatus && x?.isTripStart == false;
         })
         .sort((a: any, b: any) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
 
@@ -1052,8 +1052,8 @@ export class TripScheduleComponent implements OnInit, OnDestroy {
 
             this.convertMomentToDate(tripSchedule)
             // this.tripScheduleService.createTripSchedule(tripSchedule, true, tripSchedule.status).then(res => {
-            // this.tripScheduleService.createTripSchedule(tripSchedule, true, tripSchedule.status).then(res => {
-            this.tripScheduleService.updateTripSchedule(id, tripSchedule, true, tripSchedule.status).then((res) => {
+            this.tripScheduleService.createTripSchedule(tripSchedule, true, tripSchedule.status).then(async res => {
+              // this.tripScheduleService.updateTripSchedule(id, tripSchedule, true, tripSchedule.status).then((res) => {
               this.getFilteredTripData()
               // });
               if (res === true) {
@@ -1113,7 +1113,7 @@ export class TripScheduleComponent implements OnInit, OnDestroy {
   convertMomentToDate(obj: any) {
     for (const prop in obj) {
       if (Object.prototype.hasOwnProperty.call(obj, prop)) {
-        if (obj[prop] instanceof moment) {
+        if (moment && (moment.isMoment(obj[prop]))) {
           obj[prop] = obj[prop].toDate();
         } else if (typeof obj[prop] === 'object') {
           this.convertMomentToDate(obj[prop]);
