@@ -116,7 +116,7 @@ export class DocumentRenewalFormComponent implements OnInit, OnDestroy {
       validityPeriodToDate: [null, Validators.required],
       renewalCost: [null, Validators.required],
       otherCharges: [null],
-      // document: [[], Validators.compose([])],
+      document: [[], Validators.compose([])],
       purchaseReceipt: [[], Validators.compose([])],
       others: [[], Validators.compose([])],
       remarks: [null],
