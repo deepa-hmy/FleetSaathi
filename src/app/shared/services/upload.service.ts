@@ -15,11 +15,12 @@ export class UploadService {
 
   async addFileRecord(objData: any, fileData: any) {
     console.log('formData', objData, fileData);
-    const finalObj: FileUpload = {
+    // const finalObj: FileUpload = {
+    const finalObj: any = {
       module: objData.module,
       page: objData.page,
-      documentId: objData.documentId,
-      vehicleId: objData.vehicleId,
+      documentId: objData?.documentId ?? null,
+      vehicleId: objData?.vehicleId ?? null,
       name: fileData.name,
       displayName: fileData.name,
       type: fileData.contentType,
@@ -30,6 +31,15 @@ export class UploadService {
       uploadedDate: fileData.timeCreated,
       uploadedBy: objData.uploadedBy
     };
+    if(objData?.makeListId){
+      finalObj.makeListId = objData.makeListId
+    }
+    if(objData?.modelListId){
+      finalObj.modelListId = objData.modelListId
+    }
+    if(objData?.numberPlate){
+      finalObj.numberPlate = objData.numberPlate
+    }
     this.toasterService.showLoader('Uploading...');
     const activityObj = {
       module: objData.module,

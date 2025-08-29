@@ -752,7 +752,7 @@ export class VehicleRegisterComponent implements OnInit, AfterViewInit {
 
 
   getAllVehicleMasterOfLoggedIn() {
-    console.log("vehicleTypeMasterData", this.vehicleTypeMasterData);
+    // console.log("vehicleTypeMasterData", this.vehicleTypeMasterData);
     if (this.vehicleCategorieData && this.vehicleMake && this.vehicleModel && this.vehicleTypeMasterData) {
       this.backendService.getAllVehicleMasterOfLoggedInUser("both").subscribe(async data => {
         let itemArray = await data;
@@ -768,7 +768,7 @@ export class VehicleRegisterComponent implements OnInit, AfterViewInit {
           item['location'] = locationData ? locationData.locationName : null;
 
           const vehicleCategoryData = this.vehicleTypeMasterData.find((category: any) => category?.id === item?.vehicleTypeMaster);
-          console.log("vehicleCategoryData", vehicleCategoryData);
+          // console.log("vehicleCategoryData", vehicleCategoryData);
           const vehicleTypeMasterData = this.vehicleCategorieData?.find((category: any) => category.id === vehicleCategoryData?.categoryId);
           item['VehicleCategory'] = vehicleTypeMasterData ? vehicleTypeMasterData.value : null;
         });

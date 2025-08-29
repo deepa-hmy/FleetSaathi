@@ -24,6 +24,8 @@ import { map } from 'rxjs';
 import { elements } from 'chart.js';
 import { Timestamp } from '@angular/fire/firestore';
 import { object } from '@angular/fire/database';
+import { ToasterService } from '../../services/toaster.service';
+import { ConfirmationDialogComponent } from '../confirmation-dialog/confirmation-dialog.component';
 
 @Component({
   selector: 'app-file-manager',
@@ -50,10 +52,11 @@ export class NewFileManagerComponent {
     public dialog: MatDialog,
     public cdRef: ChangeDetectorRef,
     public storage: Storage,
+    public toasterService: ToasterService,
     public dialogRef: MatDialogRef<NewFileManagerComponent>,
     @Inject(MAT_DIALOG_DATA) public data: any
   ) {
-    console.log("data123",data);
+    console.log("data123", data);
   }
 
   ngOnInit() {
@@ -114,9 +117,9 @@ export class NewFileManagerComponent {
       }
       outputObject[item.label].push(item.id);
     });
-    console.log("this.allFiles",this.allFiles);
-    console.log("outputObject",outputObject);
-  
+    console.log("this.allFiles", this.allFiles);
+    console.log("outputObject", outputObject);
+
     this.dialogRef.close(outputObject);
   }
 
@@ -133,7 +136,39 @@ export class NewFileManagerComponent {
   }
 
   onSelect(event: any, key: string) {
-    this.mainArray[key].push(...event.addedFiles);
+    console.log('event', event);
+    console.log('key', key);
+    console.log('this?.files', this?.files);
+    if (this?.files?.length > 0 && (key == 'insuranceFile' || key == 'rcFile')) {
+      // confiramtionDailog
+      const enterAnimationDuration = '225ms';
+      const exitAnimationDuration = '225ms';
+      const consfirmDialogRef = this.dialog.open(ConfirmationDialogComponent, {
+        width: '350px',
+        enterAnimationDuration,
+        exitAnimationDuration,
+        data: {
+          title: 'Are you sure?',
+          message: 'Do you want to overwrite the file?',
+          confirmButtonText: 'Yes',
+          cancelButtonText: 'No',
+        },
+      });
+
+      consfirmDialogRef.afterClosed().subscribe(async result => {
+        console.log("result", result)
+        if (result) {
+          await this.removeFile(this.files?.[0]);
+          await this.addFiles(event, key);
+        }
+      });
+      return;
+    }
+    this.addFiles(event, key);
+  }
+
+  addFiles(event:any,key:string) {
+      this.mainArray[key].push(...event.addedFiles);
     event.addedFiles.forEach((file: any) => {
       const storageRef = ref(this.storage, 'file-upload/' + file.name);
       const uploadTask = uploadBytesResumable(storageRef, file);
@@ -152,7 +187,7 @@ export class NewFileManagerComponent {
             console.log('File ' + file.name + ' available at', downloadURL);
             const storage = getStorage();
             const fileRef = ref(storage, 'file-upload/' + file.name);
-            console.log("fileRef",fileRef);
+            console.log("fileRef", fileRef);
             getMetadata(fileRef)
               .then((metadata: any) => {
                 console.log('Metadata for ', metadata);
@@ -181,7 +216,7 @@ export class NewFileManagerComponent {
                       ...file,
                       displayName: file.name
                     }));
-                    
+
                     console.log(
                       'file upload record created',
                       success.id,

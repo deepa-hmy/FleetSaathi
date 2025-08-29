@@ -88,7 +88,7 @@ export class DocumentScheduleEntryFormComponent implements OnInit, OnDestroy {
   // validationService: any;
   originalDocumentTitles: DocumentData[];
   loggedInUserId: string | undefined = '';
-  scheduleData:any;
+  scheduleData: any;
 
   constructor(
     private dialog: MatDialog,
@@ -124,8 +124,6 @@ export class DocumentScheduleEntryFormComponent implements OnInit, OnDestroy {
       nextRenewal: [null],
       document: [[],],
       documentName: [[],],
-      purchaseReceipt: [[],],
-      others: [[],],
     });
     this.documentMasterService
       .getAllDocumentMaster("Active")
@@ -255,7 +253,9 @@ export class DocumentScheduleEntryFormComponent implements OnInit, OnDestroy {
               this.documentScheduleService.getDocMasterIdOfDocumentScheduleByVehicleId(this.vehicleId, 'both').subscribe({
                 next: (scheduleData) => {
                   console.log("scheduleData", scheduleData);
-                  scheduleData = scheduleData.filter((x) => x?.['docMasterId'] !== this.scheduleData.docMasterId)
+                  if (this.data.action == 'edit') {
+                    scheduleData = scheduleData.filter((x) => x?.['docMasterId'] !== this.scheduleData?.docMasterId)
+                  }
 
                   // const existingDocs = scheduleData.filter((x)=>x.status )
                   const docs = this.allDocTitles.filter(item => !scheduleData.some(scheduleDataItem => scheduleDataItem['docMasterId'] === item['id']))
@@ -758,8 +758,6 @@ export class DocumentScheduleEntryFormComponent implements OnInit, OnDestroy {
       object: {
         document: this.docScheduleForm.getRawValue()?.docMasterId,
         [this.documentName]: this.docScheduleForm.value.documentName,
-        purchaseReceipt: this.docScheduleForm.value.purchaseReceipt,
-        others: this.docScheduleForm.value.others
       },
       data: {
         module: 'document',
@@ -779,9 +777,6 @@ export class DocumentScheduleEntryFormComponent implements OnInit, OnDestroy {
     const dialogRef = this.dialog.open(NewFileManagerComponent, dialogConfig);
     dialogRef.afterClosed().subscribe(result => {
       this.docScheduleForm.patchValue({
-        document: result.document ?? [],
-        purchaseReceipt: result.purchaseReceipt ?? [],
-        others: result.others ?? [],
         documentName: result[this.documentName] ?? []   // 👈 fine, but form must have "documentName"
       });
     });

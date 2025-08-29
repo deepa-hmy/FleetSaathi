@@ -78,6 +78,8 @@ import { MatInput } from '@angular/material/input';
 import { MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
 import { LocationMasterService } from '../../location-master/location-master.service';
 import { LocationMaster } from 'src/app/shared/interfaces/location-master';
+import { AuthService } from 'src/app/shared/services/auth.service';
+import { NewFileManagerComponent } from 'src/app/shared/components/file-manager/file-manager.component';
 
 function dateRangeValidator(startDateControl: string, endDateControl: string): ValidatorFn {
   return (control: AbstractControl): ValidationErrors | null => {
@@ -186,6 +188,8 @@ export class VehicleFormComponent implements OnInit, AfterViewInit, OnDestroy {
   vehicleLimit: number;
   VehiclePreviousStatus: any;
   vehicleCategorieData: any;
+  loggedInUserId: string | undefined = '';
+  // allDocumentTitles: any = [];
 
 
   constructor(
@@ -196,6 +200,7 @@ export class VehicleFormComponent implements OnInit, AfterViewInit, OnDestroy {
     public vtmService: VehicleTypeMasterService,
     public dialog: MatDialog,
     private cdRef: ChangeDetectorRef,
+    private authService: AuthService,
     private validationService: ValidationService,
     private locationMasterService: LocationMasterService,
     @Inject(MAT_DIALOG_DATA) public data: any
@@ -208,8 +213,8 @@ export class VehicleFormComponent implements OnInit, AfterViewInit, OnDestroy {
     this.vtmService.getAllVehicleTypeMaster().subscribe(data => {
       this.vtmData = data;
       const key = 'makeId';
-      this.makeListData = [...new Map(data.map(item =>
-        [item[key].toUpperCase(), item])).values()];
+      this.makeListData = [...new Map(data?.map(item =>
+        [item[key]?.toUpperCase(), item]))?.values()];
       // console.log(this.makeList);
       console.log("makeList", this.makeList);
 
@@ -333,6 +338,9 @@ export class VehicleFormComponent implements OnInit, AfterViewInit, OnDestroy {
       installmentAmt: [null],
       installmentDate: [null],
       reminderSentTo: [[]],
+      insuranceFile: [],
+      rcFile: [],
+      hypothicationFile: [],
     },
       {
         validators: dateRangeValidator('policyStartDate', 'policyEndDate')
@@ -340,10 +348,11 @@ export class VehicleFormComponent implements OnInit, AfterViewInit, OnDestroy {
 
     this.insuranceProviderControl = this.vehicleForm.controls['insuranceProvider'] as FormControl;
     this.financeProviderControl = this.vehicleForm.controls['financeProvider'] as FormControl;
+    this.loggedInUserId = this.authService.userSubject.getValue()?.uid;
   }
 
 
-  ngOnInit(): void {
+  async ngOnInit() {
     // this.vehicleForm.valueChanges.subscribe(() => {
     //   console.log("Form Status:", this.vehicleForm.status);
     //   console.log("Form Errors:", this.vehicleForm.errors);
@@ -357,6 +366,8 @@ export class VehicleFormComponent implements OnInit, AfterViewInit, OnDestroy {
     //   });
     // });
 
+    // this.allDocumentTitles = await firstValueFrom(this.vehicleService.getAllDocumentMaster())
+    // console.log("allDocumentTitles", this.allDocumentTitles)
 
     this.initializeData();
 
@@ -595,7 +606,7 @@ export class VehicleFormComponent implements OnInit, AfterViewInit, OnDestroy {
               // this.selectedMake({ id: vtm!['makeId'], make: vtm!['make'] });
               this.hasChange = false;
               setTimeout(() => {
-                this.currentactivityObjData = this.vehicleForm.value
+                this.currentactivityObjData = structuredClone(this.vehicleForm.value)
               }, 500);
             });
         } else if (this.data.action === 'view') {
@@ -761,7 +772,7 @@ export class VehicleFormComponent implements OnInit, AfterViewInit, OnDestroy {
     // );
     await this.vtmService.getVehicleTypeMasterFromCollection(
       vehicle.vehicleTypeMaster
-    ).subscribe((data:any) => {
+    ).subscribe((data: any) => {
       const vtm = data?.[0];
       console.log('vtmId', vtm);
       const vehicleTypeControl = this.vehicleForm.controls['vehicleTypeMasterCategory'];
@@ -1265,7 +1276,7 @@ export class VehicleFormComponent implements OnInit, AfterViewInit, OnDestroy {
       this.convertMomentToDate(this.vehicleForm.value)
       this.convertMomentToDate(formValue)
       this.convertMomentToDate(this.vehicleForm.value,)
-      console.log("this.vehicleForm.value",this.vehicleForm.value);
+      console.log("this.vehicleForm.value", this.vehicleForm.value);
       this.vehicleService
         .updateVehicleMaster(this.data.id, <VehicleMaster>this.vehicleForm.value, formValue, this.currentactivityObjData)
         .then(success => {
@@ -1683,6 +1694,70 @@ export class VehicleFormComponent implements OnInit, AfterViewInit, OnDestroy {
 
 
 
+  triggerFileUpload(type: string) {
+    this.openUploadFileDialog('200ms', '100ms', type);
+  }
+
+  openUploadFileDialog(
+    enterAnimationDuration: string,
+    exitAnimationDuration: string,
+    type: string = ''
+  ): void {
+    let vehicleMakeValue = this.vehicleForm.controls['makeListId']?.value ?? '';
+    let vehicleModelValue = this.vehicleForm.controls['modelListId']?.value ?? '';
+    let docName = type === 'insuranceFile'
+      ? 'Insurance'
+      : type === 'rcFile'
+        ? 'Vehicle Registration'
+        : 'Hypothication';
+
+    console.log("docName", docName);
+    const makeId = this.makeList.find((item: { [x: string]: any; }) => item['value'] === vehicleMakeValue)?.id;
+    const modelId = this.modelData.find((item: any) => item['value'] === vehicleModelValue)?.id;
+    const numberPlate = this.vehicleForm.value.numberPlate;
+
+    console.log("this.vehicleForm.value.vehicleId", this.vehicleForm.value?.vehicleId);
+    console.log("this.vehicleForm.value.docMasterId", this.vehicleForm.getRawValue()?.docMasterId);
+    if (!makeId && !modelId && !numberPlate) {
+      this.toasterService.showToaster("Please Select And Fill Vehicle Details");
+      return;
+    }
+    const dialogConfig = new MatDialogConfig();
+    dialogConfig.maxWidth = '60dvw';
+    dialogConfig.maxHeight = '90dvh';
+    dialogConfig.minWidth = '60dvw';
+    dialogConfig.enterAnimationDuration = enterAnimationDuration;
+    dialogConfig.exitAnimationDuration = exitAnimationDuration;
+    dialogConfig.disableClose = true;
+    dialogConfig.data = {
+      object: {
+        [type]: this.vehicleForm.value?.[type] ?? [],
+      },
+      data: {
+        module: 'vehicle',
+        page: 'vehicleForm',
+        numberPlate: numberPlate,
+        makeListId: makeId,
+        modelListId: modelId,
+        action: this.data.action,
+        uploadedBy: this.loggedInUserId
+      },
+      tags: [
+        'Vehicle Form',
+        docName,
+        numberPlate,
+        makeId,
+        modelId,
+        new Date(),
+      ]
+    };
+    const dialogRef = this.dialog.open(NewFileManagerComponent, dialogConfig);
+    dialogRef.afterClosed().subscribe(result => {
+      this.vehicleForm.patchValue({
+        [type]: result[type] ?? []
+      });
+    });
+  }
 
 
   OpenActivityLog(
