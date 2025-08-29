@@ -21,6 +21,7 @@ import { VendorMasterService } from '../vendor-master/vendor-master.service';
 import { LocationMasterService } from '../location-master/location-master.service';
 import { VehicleTypeMasterService } from '../vehicle-type-master/vehicle-type-master.service';
 import { VehicleRegisterService } from '../vehicle-register/vehicle-register.service';
+import { firstValueFrom } from 'rxjs';
 
 @Component({
   selector: 'app-inventory',
@@ -75,17 +76,17 @@ export class InventoryComponent implements OnInit {
     this.dataSource.paginator = this.paginator;
     this.dataSource.sort = this.sort;
 
-    this.inventoryService.getAllStockOutward().subscribe((data: any) => {
-      data.sort((a: any, b: any) => {
-        const dateA = a.outwardDate instanceof Timestamp ? a.outwardDate?.toDate() : a.outwardDate;
-        const dateB = b.outwardDate instanceof Timestamp ? b.outwardDate?.toDate() : b.outwardDate;
-        return dateB - dateA; // Descending
-      });
-      this.originalData = data as any[];
-      this.dataSource.data = data as any[];
-      console.log('data', data);
-      this.applyFilters();
-    });
+    // this.inventoryService.getAllStockOutward().subscribe((data: any) => {
+    //   data.sort((a: any, b: any) => {
+    //     const dateA = a.outwardDate instanceof Timestamp ? a.outwardDate?.toDate() : a.outwardDate;
+    //     const dateB = b.outwardDate instanceof Timestamp ? b.outwardDate?.toDate() : b.outwardDate;
+    //     return dateB - dateA; // Descending
+    //   });
+    //   this.originalData = data as any[];
+    //   this.dataSource.data = data as any[];
+    //   console.log('data', data);
+    //   this.applyFilters();
+    // });
     this.columnConfigs = [
       {
         columnDef: 'refId',
@@ -111,7 +112,7 @@ export class InventoryComponent implements OnInit {
       {
         columnDef: 'outwardType',
         header: 'Outward Type',
-        cell: (element: any) => `${this.getOutwardType(element.outwardType)}`,
+        cell: (element: any) => `${element.outwardTypeName}`,
         sortable: true,
         filterable: true,
         width: '100px',
@@ -119,7 +120,8 @@ export class InventoryComponent implements OnInit {
       {
         columnDef: 'wareHouse',
         header: 'Warehouse',
-        cell: (element: any) => `${this.getWarehouse(element.warehouse)}`,
+        // cell: (element: any) => `${this.getWarehouse(element.warehouse)}`,
+        cell: (element: any) => `${element.warehouseName}`,
         sortable: true,
         filterable: true,
         width: '100px',
@@ -127,7 +129,8 @@ export class InventoryComponent implements OnInit {
       {
         columnDef: 'destination',
         header: 'Destination Warehouse/Vehicle',
-        cell: (element: any) => `${this.getDestination(element)}`,
+        // cell: (element: any) => `${this.getDestination(element)}`,
+        cell: (element: any) => `${element?.warehouseVehicleName}`,
         sortable: true,
         filterable: true,
         width: '100px',
@@ -155,6 +158,39 @@ export class InventoryComponent implements OnInit {
       // this.getEmployees(),
       // this.getVendorData(),
     ]);
+    this.getDataSource()
+  }
+
+  getDataSource() {
+    this.inventoryService.getAllStockOutward().subscribe((data: any) => {
+      const itemArray = data;
+
+      // Convert lists to Maps for faster lookup
+      const locationMap = new Map(this.warehouseList.map((m: any) => [m.id, m.locationName]));
+      const vehicleMap = new Map(this.vehicleList.map((m: any) => [m.id, m.numberPlate]));
+      console.log("vehicleMap", vehicleMap)
+      // Map over items and assign values
+      itemArray.forEach((item: any) => {
+        item.warehouseName = locationMap.get(item.warehouse) ?? null;
+        item.warehouseVehicleName = (
+          item.outwardType == 'stockIssue'
+            ? vehicleMap.get(item.vehicle)
+            : locationMap.get(item.destinationWarehouse)
+        ) ?? null;
+        item.outwardTypeName = item.outwardType == 'stockIssue' ? 'Stock Issue' : item.outwardType == 'stockTransfer' ? 'Stock Transfer' : item.outwardType;
+      });
+
+      const data2 = data.sort((a: any, b: any) => {
+        const dateA = a.outwardDate instanceof Timestamp ? a.outwardDate?.toDate() : a.outwardDate;
+        const dateB = b.outwardDate instanceof Timestamp ? b.outwardDate?.toDate() : b.outwardDate;
+        return dateB - dateA; // Descending
+      });
+
+      console.log("getAllVehicleTypeMaster outward", data);
+      this.originalData = data2;
+      this.dataSource.data = data2;
+      this.applyFilters();
+    });
   }
 
   // eslint-disable-next-line @angular-eslint/use-lifecycle-interface
@@ -168,25 +204,21 @@ export class InventoryComponent implements OnInit {
       await this.locationMasterService.getGarageLocationMaster('Warehouse');
   }
 
-  vehicleData() {
-    this.vtmService.getAllVehicleTypeMaster().subscribe((data1: any) => {
-      this.vehicleRegisterService
-        .getAllVehicleMaster()
-        .subscribe((data2: any) => {
-          // this.vehicleTypeMasterData = data1;
-          if (!data2) {
-            this.vehicleList = [];
-            return;
-          }
-          this.vehicleList = data2.filter((vehicle: any) => {
-            return data1.some((vtm: any) => {
-              return (
-                vtm.id === vehicle.vehicleTypeMaster &&
-                vtm.fuelType !== 'Electric'
-              );
-            });
-          });
-        });
+  async vehicleData() {
+    let data1 = await firstValueFrom(this.vtmService.getAllVehicleTypeMaster());
+    let data2 = await firstValueFrom(this.vehicleRegisterService.getAllVehicleMaster());
+    // this.vehicleTypeMasterData = data1;
+    if (!data2) {
+      this.vehicleList = [];
+      return;
+    }
+    this.vehicleList = data2.filter((vehicle: any) => {
+      return data1.some((vtm: any) => {
+        return (
+          vtm.id === vehicle.vehicleTypeMaster &&
+          vtm.fuelType !== 'Electric'
+        );
+      });
     });
   }
 

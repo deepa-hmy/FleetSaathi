@@ -72,21 +72,21 @@ export class InventoryComponent implements OnInit {
     this.dataSource.sort = this.sort;
 
 
-    this.inventoryService.getAllStockInward().subscribe((data: any) => {
-      //   data.sort((a:any,b:any) => {
-      //     return b.Referencedate - a.Referencedate
-      //  });
-      data.sort((a: any, b: any) => {
-        const dateA = a.inwardDate instanceof Timestamp ? a.inwardDate?.toDate() : a.inwardDate;
-        const dateB = b.inwardDate instanceof Timestamp ? b.inwardDate?.toDate() : b.inwardDate;
-        return dateB - dateA; // Descending
-      });
+    // this.inventoryService.getAllStockInward().subscribe((data: any) => {
+    //   //   data.sort((a:any,b:any) => {
+    //   //     return b.Referencedate - a.Referencedate
+    //   //  });
+    //   data.sort((a: any, b: any) => {
+    //     const dateA = a.inwardDate instanceof Timestamp ? a.inwardDate?.toDate() : a.inwardDate;
+    //     const dateB = b.inwardDate instanceof Timestamp ? b.inwardDate?.toDate() : b.inwardDate;
+    //     return dateB - dateA; // Descending
+    //   });
 
-      this.originalData = data as any[];
-      this.dataSource.data = data as any[];
-      console.log('data', data);
-      this.applyFilters();
-    });
+    //   this.originalData = data as any[];
+    //   this.dataSource.data = data as any[];
+    //   console.log('data', data);
+    //   this.applyFilters();
+    // });
     this.columnConfigs = [
       {
         columnDef: 'refId',
@@ -112,7 +112,8 @@ export class InventoryComponent implements OnInit {
       {
         columnDef: 'inwardType',
         header: 'Inward Type',
-        cell: (element: any) => `${this.getInwardType(element.inwardType)}`,
+        // cell: (element: any) => `${this.getInwardType(element.inwardType)}`,
+        cell: (element: any) => `${element.inwardTypeName}`,
         sortable: true,
         filterable: true,
         width: '100px',
@@ -120,7 +121,8 @@ export class InventoryComponent implements OnInit {
       {
         columnDef: 'wareHouse',
         header: 'Ware House',
-        cell: (element: any) => `${this.getWarehouse(element.warehouse)}`,
+        // cell: (element: any) => `${this.getWarehouse(element.warehouse)}`,
+        cell: (element: any) => `${element.warehouseName}`,
         sortable: true,
         filterable: true,
         width: '100px',
@@ -128,7 +130,7 @@ export class InventoryComponent implements OnInit {
       {
         columnDef: 'receivedBy',
         header: 'Received By',
-        cell: (element: any) => `${this.getReceivedBy(element.receivedBy)}`,
+        cell: (element: any) => `${element.receiverName}`,
         sortable: true,
         filterable: true,
         width: '100px',
@@ -136,7 +138,7 @@ export class InventoryComponent implements OnInit {
       {
         columnDef: 'supplierName',
         header: 'Supplier Name',
-        cell: (element: any) => `${this.getSupplierName(element.supplierName)}`,
+        cell: (element: any) => `${element.suppName}`,
         sortable: true,
         filterable: true,
         width: '100px',
@@ -147,6 +149,37 @@ export class InventoryComponent implements OnInit {
       this.getEmployees(),
       this.getVendorData(),
     ]);
+    this.getDataSource();
+  }
+
+  getDataSource() {
+    this.inventoryService.getAllStockInward().subscribe((data: any) => {
+      const itemArray = data;
+
+      // Convert lists to Maps for faster lookup
+      const locationMap = new Map(this.warehouseList.map((m: any) => [m.id, m.locationName]));
+      const vendorMap = new Map(this.supplierList.map((m: any) => [m.id, m.vendorName]));
+      const employeeMap = new Map(this.empList.map((m: any) => [m.id, m.name]));
+      
+      // Map over items and assign values
+      itemArray.forEach((item: any) => {
+        item.warehouseName = locationMap.get(item.warehouse) ?? null;
+        item.suppName = vendorMap.get(item.supplierName) ?? null;
+        item.receiverName = employeeMap.get(item.receivedBy) ?? null;
+        item.inwardTypeName = item.inwardType == 'supplierInward' ?  'Supplier Inward' : item.inwardType;
+      });
+
+      const data2 = data.sort((a: any, b: any) => {
+        const dateA = a.inwardDate instanceof Timestamp ? a.inwardDate?.toDate() : a.inwardDate;
+        const dateB = b.inwardDate instanceof Timestamp ? b.inwardDate?.toDate() : b.inwardDate;
+        return dateB - dateA; // Descending
+      });
+
+      console.log("getAllVehicleTypeMaster", data);
+      this.originalData = data2;
+      this.dataSource.data = data2;
+      this.applyFilters();
+    });
   }
 
 
