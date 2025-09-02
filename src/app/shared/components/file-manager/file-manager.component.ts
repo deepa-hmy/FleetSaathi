@@ -169,7 +169,11 @@ export class NewFileManagerComponent {
 
   addFiles(event: any, key: string) {
     this.mainArray[key].push(...event.addedFiles);
-    let fileName = this.data?.data?.fileName ?? null;
+    let count = this.files.length > 1 ? (this.files.length - 1) : '';
+    let fileName : any;
+    if (this.data?.data?.fileName) {
+      fileName = this.data.data.fileName + count;
+    }
     event.addedFiles.forEach((file: any) => {
       const storageRef = ref(this.storage, 'file-upload/' + fileName ? fileName : file.name);
       const uploadTask = uploadBytesResumable(storageRef, file);

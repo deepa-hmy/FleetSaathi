@@ -1712,8 +1712,8 @@ export class VehicleFormComponent implements OnInit, AfterViewInit, OnDestroy {
         : 'Hypothication';
 
     console.log("docName", docName);
-    const makeId = this.makeList.find((item: { [x: string]: any; }) => item['value'] === vehicleMakeValue)?.id;
-    const modelId = this.modelData.find((item: any) => item['value'] === vehicleModelValue)?.id;
+    const makeId = this.makeList?.find((item: { [x: string]: any; }) => item['value'] === vehicleMakeValue)?.id;
+    const modelId = this.modelData?.find((item: any) => item['value'] === vehicleModelValue)?.id;
     const numberPlate = this.vehicleForm.value.numberPlate;
     // let documentId = this.allDocumentTitles?.find((item:any) => item?.title?.toLowerCase() === docName?.toLowerCase())?.id;
     // console.log("documentId", documentId);
