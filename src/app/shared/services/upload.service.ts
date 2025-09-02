@@ -31,12 +31,7 @@ export class UploadService {
       uploadedDate: fileData.timeCreated,
       uploadedBy: objData.uploadedBy
     };
-    if(objData?.makeListId){
-      finalObj.makeListId = objData.makeListId
-    }
-    if(objData?.modelListId){
-      finalObj.modelListId = objData.modelListId
-    }
+
     if(objData?.numberPlate){
       finalObj.numberPlate = objData.numberPlate
     }
@@ -77,11 +72,11 @@ export class UploadService {
    * */
   updateFileUpload(id: string, fileData: any, objData: any) {
     this.toasterService.showLoader('Updating...');
-    const finalObj: FileUpload = {
+    const finalObj: any = {
       module: objData.module,
       page: objData.page,
-      documentId: objData.documentId,
-      vehicleId: objData.vehicleId,
+      documentId: objData.documentId  ?? null,
+      vehicleId: objData.vehicleId  ?? null,
       name: fileData.name,
       displayName: fileData.displayName,
       type: fileData.type,
@@ -89,9 +84,12 @@ export class UploadService {
       size: fileData.size,
       url: fileData.url,
       tags: fileData.tags,
-      uploadedDate: fileData.uploadedDate,
-      uploadedBy: objData.uploadedBy
+      uploadedDate: fileData.uploadedDate  ?? new Date().toISOString(),
+      uploadedBy: objData.uploadedBy ?? null
     };
+    if(objData?.numberPlate){
+      finalObj.numberPlate = objData.numberPlate
+    }
     console.log('updateFileUpload', finalObj);
     return this.backendService
       .updateDocument('fileUpload', id, finalObj)

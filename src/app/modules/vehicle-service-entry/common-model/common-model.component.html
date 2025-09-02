@@ -346,7 +346,7 @@
         </div>
 
         <div class="best-selling-products-table">
-          <table mat-table [dataSource]="itemData" multiTemplateDataRows class="mat-elevation-z8">
+          <table mat-table [dataSource]="vehicleIssuedData" multiTemplateDataRows class="mat-elevation-z8">
             <ng-container matColumnDef="checkbox">
               <th mat-header-cell *matHeaderCellDef>
                 <mat-checkbox (change)="$event ? toggleAllRows(data.module) : null"
@@ -370,6 +370,12 @@
               <th mat-header-cell *matHeaderCellDef>Issue Type</th>
               <td mat-cell *matCellDef="let element">
                 {{ getIssueType(element.issueType) }}
+              </td>
+            </ng-container>
+            <ng-container matColumnDef="faultType">
+              <th mat-header-cell *matHeaderCellDef>Fault Type</th>
+              <td mat-cell *matCellDef="let element">
+                {{ getFaultType(element.faultType) }}
               </td>
             </ng-container>
             <ng-container matColumnDef="issueDescription">
@@ -475,14 +481,14 @@
               <ng-container matColumnDef="lastPerformedDate">
                 <th mat-header-cell *matHeaderCellDef>Last Performed Date</th>
                 <td mat-cell *matCellDef="let element">
-                  {{ element.lastPerformedDate?.toDate() | date: 'dd/MM/YYYY' }}
+                  {{ element?.lastPerformedDate | date: 'dd/MM/YYYY' }}
                 </td>
               </ng-container>
               <ng-container matColumnDef="lastPerformedKms">
                 <th mat-header-cell *matHeaderCellDef>Last Performed Kms</th>
 
                 <td mat-cell *matCellDef="let element">
-                  {{ element.lastPerformedKms }}
+                  {{ element?.lastPerformedKms }}
                 </td>
               </ng-container>
 
@@ -506,7 +512,7 @@
               <ng-container matColumnDef="nextDueDate">
                 <th mat-header-cell *matHeaderCellDef>Due Date</th>
                 <td mat-cell *matCellDef="let element">
-                  {{ element.nextDueDate?.toDate() | date: 'dd/MM/yyyy' }}
+                  {{ element?.nextDueDate | date: 'dd/MM/yyyy' }}
                 </td>
               </ng-container>
 
@@ -514,8 +520,8 @@
                 <th mat-header-cell *matHeaderCellDef>Remaning Days</th>
                 <td mat-cell *matCellDef="let element">
                   <span
-                    [ngClass]="getTextColor(element.nextDueDate?.toDate(), element.frequencyInTime, element.frequencyInTimeType)">
-                    {{ getMessage(element.nextDueDate?.toDate(), element.frequencyInTime, element.frequencyInTimeType)
+                    [ngClass]="getTextColor(element?.nextDueDate, element.frequencyInTime, element.frequencyInTimeType)">
+                    {{ getMessage(element?.nextDueDate, element.frequencyInTime, element.frequencyInTimeType)
                     }}
                   </span>
                 </td>

@@ -1737,8 +1737,8 @@ export class VehicleFormComponent implements OnInit, AfterViewInit, OnDestroy {
         module: 'vehicle',
         page: 'vehicleForm',
         numberPlate: numberPlate,
-        makeListId: makeId,
-        modelListId: modelId,
+        // makeListId: makeId,
+        // modelListId: modelId,
         action: this.data.action,
         uploadedBy: this.loggedInUserId
       },
@@ -1746,9 +1746,7 @@ export class VehicleFormComponent implements OnInit, AfterViewInit, OnDestroy {
         'Vehicle Form',
         docName,
         numberPlate,
-        makeId,
-        modelId,
-        new Date(),
+        new Date().toISOString(),
       ]
     };
     const dialogRef = this.dialog.open(NewFileManagerComponent, dialogConfig);
