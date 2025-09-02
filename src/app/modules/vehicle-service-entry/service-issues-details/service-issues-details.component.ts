@@ -31,6 +31,7 @@ import { ServiceItemMasterService } from '../../service-item-master/service-item
 import { EditPartLabourComponent } from '../edit-part-labour/edit-part-labour.component';
 import { firstValueFrom } from 'rxjs';
 import { timeStamp } from 'console';
+import { ReportIssueEntryService } from '../../report-issue-entry/report-issue-entry.service';
 
 @Component({
   selector: 'app-service-issues-details',
@@ -115,6 +116,7 @@ export class ServiceIssuesDetailsComponent {
   ];
   dataSource: FormControl = new FormControl();
   categoryData: any[] = [];
+  faultData: any[] = [];
   labourDataSource: any = [];
   partDataSource: any = [];
   // expandedElement: any;
@@ -142,6 +144,7 @@ export class ServiceIssuesDetailsComponent {
     public vehicleServiceEntryService: VehicleServiceEntryService,
     public dialog: MatDialog,
     public serviceItemMasterService: ServiceItemMasterService,
+    public vehicleIssueEntryService: ReportIssueEntryService,
     public createFormDialogRef: MatDialogRef<ServiceIssuesDetailsComponent>
   ) {
 
@@ -915,16 +918,16 @@ export class ServiceIssuesDetailsComponent {
   }
 
 
-  addServiceModel(flag: string, vehicle: any = null, serviceData: any = null, parentFormData: any = null) {
+  async addServiceModel(flag: string, vehicle: any = null, serviceData: any = null, parentFormData: any = null) {
     console.log("Flag", flag);
 
     if (!this.vehicleId) {
       this.toasterService.success('No vehicle data found.');
       return;
     }
-    this.categoryMasterService.getAllCategoryMaster().subscribe(async data => {
-      this.categoryData = await data;
-    });
+    this.categoryData = await firstValueFrom(this.categoryMasterService.getAllCategoryMaster());
+    this.faultData = await firstValueFrom(this.vehicleIssueEntryService.getFaultTypes())
+    
 
     if (flag === 'maintenanceSchedule') {
       // this.addNewServiceItem();
@@ -1183,14 +1186,19 @@ export class ServiceIssuesDetailsComponent {
           // Collect all selectedObjs for this item
           const selectedObjs = item?.selectedObjs?.map((obj: any) => {
             if (obj.flag === 'vehicleIssueEntry') {
-              const category = this.categoryData.find(
-                (x: any) => x.id === obj.issueType
+              // const category = this.categoryData.find(
+              //   (x: any) => x.id === obj.issueType
+              // );
+              const fault = this.faultData.find(
+                (x: any) => x.id === obj.faultType
               );
-              console.log("category", category);
+              console.log("faultData", fault);
               return {
                 id: obj?.id ?? null,
-                desc: category?.categoryName ?? null,
-                itemName: obj?.issueType ?? null,
+                // desc: category?.categoryName ?? null,
+                // itemName: obj?.issueType ?? null,
+                desc: fault?.faultType ?? null,
+                itemName: obj?.faultType ?? null,
                 module: 'vehicleIssueEntry',
                 itemType: 'Faults',
                 labour: 0,
