@@ -189,7 +189,7 @@ export class VehicleFormComponent implements OnInit, AfterViewInit, OnDestroy {
   VehiclePreviousStatus: any;
   vehicleCategorieData: any;
   loggedInUserId: string | undefined = '';
-  // allDocumentTitles: any = [];
+  allDocumentTitles: any = [];
 
 
   constructor(
@@ -366,8 +366,8 @@ export class VehicleFormComponent implements OnInit, AfterViewInit, OnDestroy {
     //   });
     // });
 
-    // this.allDocumentTitles = await firstValueFrom(this.vehicleService.getAllDocumentMaster())
-    // console.log("allDocumentTitles", this.allDocumentTitles)
+    this.allDocumentTitles = await firstValueFrom(this.vehicleService.getAllDocumentMaster())
+    console.log("allDocumentTitles", this.allDocumentTitles)
 
     this.initializeData();
 
@@ -1715,6 +1715,8 @@ export class VehicleFormComponent implements OnInit, AfterViewInit, OnDestroy {
     const makeId = this.makeList.find((item: { [x: string]: any; }) => item['value'] === vehicleMakeValue)?.id;
     const modelId = this.modelData.find((item: any) => item['value'] === vehicleModelValue)?.id;
     const numberPlate = this.vehicleForm.value.numberPlate;
+    let documentId = this.allDocumentTitles?.find((item:any) => item?.title?.toLowerCase() === docName?.toLowerCase())?.id;
+    console.log("documentId", documentId);
 
     console.log("this.vehicleForm.value.vehicleId", this.vehicleForm.value?.vehicleId);
     console.log("this.vehicleForm.value.docMasterId", this.vehicleForm.getRawValue()?.docMasterId);

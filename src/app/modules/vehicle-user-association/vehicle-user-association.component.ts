@@ -22,7 +22,7 @@ import { ToasterService } from 'src/app/shared/services/toaster.service';
 import { LocationMaster } from 'src/app/shared/interfaces/location-master';
 import { LocationMasterService } from '../location-master/location-master.service';
 import { filter } from 'lodash';
-import { take } from 'rxjs';
+import { firstValueFrom, take } from 'rxjs';
 import { AuthService } from 'src/app/shared/services/auth.service';
 import { AutorazationService } from '../authorization/autorazation.service';
 import { CommonComponent } from 'src/app/shared/components/common/common.component';
@@ -56,9 +56,11 @@ export class VehicleUserAssociationComponent implements OnInit, AfterViewInit {
   gridApi: any;
   selectedRole: string = 'employee';
   selectedVehOrLoc: string = 'vehicle';
+  selectedRoleEmp: string = 'employ';
   locationMaster: LocationMaster[];
   locationName: any;
   filterLocationsData: DocumentData[];
+  filterEmpDriverData: DocumentData[];
   empDesignation: DocumentData[];
   userType: string;
   check(e: Event) {
@@ -93,6 +95,7 @@ export class VehicleUserAssociationComponent implements OnInit, AfterViewInit {
   vehicledataSource = new MatTableDataSource<VehicleMaster>();
   filterLocationsDataSource = new MatTableDataSource<any>();
   empdataSource = new MatTableDataSource<EmployeeMaster>();
+  driverDataSource = new MatTableDataSource<EmployeeMaster>();
   vehicleOriginalData: VehicleMaster[] = [];
   empOriginalData: EmployeeMaster[] = [];
   locationOriginalData: any = [];
@@ -106,6 +109,7 @@ export class VehicleUserAssociationComponent implements OnInit, AfterViewInit {
   tempListData: any = [];
   vehicleList: any = [];
   empList: any = [];
+  driverOrginalData: any = [];
   isdisabled = false;
   ischecked: boolean;
   isselect: boolean;
@@ -143,6 +147,7 @@ export class VehicleUserAssociationComponent implements OnInit, AfterViewInit {
   selectedEmp: any;
   selectedVehicleNo: any;
   locationControl = new FormControl();
+  employControl = new FormControl();
   @ViewChild('autoInput1') autoInput1: ElementRef;
   constructor(
     public dialog: MatDialog,
@@ -205,7 +210,7 @@ export class VehicleUserAssociationComponent implements OnInit, AfterViewInit {
   empselection = new SelectionModel<any>(true, []);
   locatoinselection = new SelectionModel<any>(true, []);
 
-  ngAfterViewInit() {
+  async ngAfterViewInit() {
 
 
     this.vehicledataSource.sort = this.sort1;
@@ -217,30 +222,28 @@ export class VehicleUserAssociationComponent implements OnInit, AfterViewInit {
       //   return x['type'] === 'employee' && x['uid'] !== "" && x['uid'] !== null;
       // });
       const typedData = data.filter((x: any) => {
-        return x['uid'] !== "" && x['uid'] !== null;
+        return x['uid'] !== "" && x['uid'] !== null && x['type'] === 'employee';
       });
+
+      const driverData = data.filter((x: any) => {
+        return x['uid'] !== "" && x['uid'] !== null && x['type'] === 'driver';
+      })
+      // deep clone 
+      this.driverOrginalData = JSON.parse(JSON.stringify(driverData));
+      this.driverDataSource.data = driverData;
       console.log("typedData", typedData);
-      this.empOriginalData = typedData as EmployeeMaster[];
+      this.empOriginalData = JSON.parse(JSON.stringify(typedData));
       this.empdataSource.data = typedData as EmployeeMaster[];
+      this.filterEmpDriverData = this.empOriginalData;
       // console.log("EMP",this.empOriginalData);
     });
 
-    this.employeeMasterService.employeeDesignation$.subscribe(data => {
-      console.log("EMP designation", data);
-      this.empDesignation = data;
-    });
-
-    //get vehicltypeMaster
-    this.vtmService.vehicleTypeMaster$!.subscribe((vtm: any) => {
-      this.categoryList = vtm;
-    });
-
   }
-  ngOnInit() {
-
-
-
-
+  async ngOnInit() {
+    this.empDesignation = await firstValueFrom(this.employeeMasterService.getEmployeeDesignation())
+    console.log("empDesignation", this.empDesignation);
+    //get vehicltypeMaster
+    this.categoryList = await firstValueFrom(this.vtmService.getAllVehicleTypeMaster())
   }
 
   getAllVMData() {
@@ -277,7 +280,29 @@ export class VehicleUserAssociationComponent implements OnInit, AfterViewInit {
     let filterLocationValue = this.locationMaster.filter((item: any) => item.id == tempValue)
     console.log("filterLocationValue", filterLocationValue[0]?.locationName);
     this.locationControl.setValue(filterLocationValue[0]?.locationName)
+  }
 
+
+  onOptionSelectedEmp(event: any) {
+    const tempValue = event.option.value;
+    console.log("tempVale", tempValue);
+
+    if(this.selectedRoleEmp == 'employ'){
+      let filterLocationData = this.empOriginalData.filter((item: any) => item['id'] == tempValue)
+      this.empdataSource.data = filterLocationData;
+  
+      let filterEmpValue = this.empOriginalData.filter((item: any) => item.id == tempValue)
+      console.log("filterEmpValue", filterEmpValue[0]?.name);
+      this.employControl.setValue(filterEmpValue[0]?.name)
+    }
+    else{
+      let filterLocationData = this.driverOrginalData.filter((item: any) => item['id'] == tempValue)
+      this.driverDataSource.data = filterLocationData;
+  
+      let filterEmpValue = this.driverOrginalData.filter((item: any) => item.id == tempValue)
+      console.log("filterEmpValue", filterEmpValue[0]?.name);
+      this.employControl.setValue(filterEmpValue[0]?.name)
+    }
 
   }
 
@@ -312,6 +337,41 @@ export class VehicleUserAssociationComponent implements OnInit, AfterViewInit {
     // this.filteredLocations = this.locations.filter(location =>
     //   location.toLowerCase().includes(filterValue)
     // );
+  }
+
+  filterEmployDriver(event: any) {
+    let tempValue = (event.target.value).toLowerCase();
+    console.log("tempValue", tempValue);
+    if (this.selectedRoleEmp == 'employ') {
+      if (tempValue == null || tempValue == '') {
+        this.empdataSource.data = this.empOriginalData;
+      }
+      this.filterEmpDriverData = this.empOriginalData.filter((item: any) =>
+        item['name'].toLowerCase().includes(tempValue)
+      );
+      console.log("this.filterEmpDriverData", this.filterEmpDriverData);
+    }
+    else {
+      if (tempValue == null || tempValue == '') {
+        this.driverDataSource.data = this.driverOrginalData;
+      }
+      this.filterEmpDriverData = this.driverOrginalData.filter((item: any) =>
+        item['name'].toLowerCase().includes(tempValue)
+      );
+      console.log("this.filterEmpDriverData", this.filterEmpDriverData);
+    }
+  }
+
+  onEmpCheckChange(){
+    this.employControl.setValue(null);
+    if(this.selectedRoleEmp == 'employ'){
+      this.empdataSource.data = this.empOriginalData;
+      this.filterEmpDriverData = this.empOriginalData;
+    }
+    else{
+      this.driverDataSource.data = this.driverOrginalData;
+      this.filterEmpDriverData = this.driverOrginalData;
+    }
   }
 
   selectAllText() {
@@ -1079,7 +1139,7 @@ export class VehicleUserAssociationComponent implements OnInit, AfterViewInit {
       this.empSelected = [];
       this.locationSelected = [];
       this.VehLocationList1 = [];
-   
+
       // Update the selected row
       this.selectedrow = element.uid;
       this.selectedrow2 = "";
@@ -1278,21 +1338,21 @@ export class VehicleUserAssociationComponent implements OnInit, AfterViewInit {
     // }
     if (type === 'location') {
       this.UserList1 = []; // Reset user list for the location type
-  
+
       await this.vehicleUserAssociationService
         .getLocVehicleByUser(id)
         .pipe(take(1))
         .subscribe(data => {
           console.log("getLocVehicleByUser by id", data);
           this.VehLocationList = data;
-  
+
           if (this.VehLocationList.length >= 1) {
             // Extract the location IDs
             const VehLocatoin = data.map((item: any) => item?.locationId).flat();
             console.log("VehLocatoin (IDs to pre-select)", VehLocatoin);
-  
+
             this.locationSelected = VehLocatoin;
-  
+
             // Update selection for matching IDs
             this.locatoinselection.clear();
             VehLocatoin.forEach(locationId => {
@@ -1305,10 +1365,10 @@ export class VehicleUserAssociationComponent implements OnInit, AfterViewInit {
           } else {
             this.locatoinselection.clear();
           }
-  
+
           // Show all data in the table
           this.filterLocationsDataSource = new MatTableDataSource(this.locationOriginalData);
-  
+
           // Refresh the UI
           this.cdr.detectChanges();
         });
@@ -1498,6 +1558,7 @@ export class VehicleUserAssociationComponent implements OnInit, AfterViewInit {
     dialogConfig.width = '90vw';
     dialogConfig.maxWidth = '90vw';
     dialogConfig.maxHeight = '90vh';
+    dialogConfig.height = '80vh';
     dialogConfig.enterAnimationDuration = enterAnimationDuration;
     dialogConfig.exitAnimationDuration = exitAnimationDuration;
     dialogConfig.disableClose = true;
@@ -1519,13 +1580,13 @@ export class VehicleUserAssociationComponent implements OnInit, AfterViewInit {
 
 
   getBgColor(cellValue: string, value: string): string {
-      if (cellValue === 'Garage') {
-        return 'text-outline-primary';
-      } else if (cellValue === 'Office') {
-        return 'text-outline-success';
-      } else {
-        return 'text-outline-info';
-      }
+    if (cellValue === 'Garage') {
+      return 'text-outline-primary';
+    } else if (cellValue === 'Office') {
+      return 'text-outline-success';
+    } else {
+      return 'text-outline-info';
+    }
   }
 
 
