@@ -167,24 +167,25 @@ export class NewFileManagerComponent {
     this.addFiles(event, key);
   }
 
-  addFiles(event:any,key:string) {
-      this.mainArray[key].push(...event.addedFiles);
+  addFiles(event: any, key: string) {
+    this.mainArray[key].push(...event.addedFiles);
+    let fileName = this.data?.data?.fileName ?? null;
     event.addedFiles.forEach((file: any) => {
-      const storageRef = ref(this.storage, 'file-upload/' + file.name);
+      const storageRef = ref(this.storage, 'file-upload/' + fileName ? fileName : file.name);
       const uploadTask = uploadBytesResumable(storageRef, file);
       uploadTask.on(
         'state_changed',
         snapshot => {
           const progress =
             (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-          console.log('Upload is ' + progress + '% done for ' + file.name);
+          console.log('Upload is ' + progress + '% done for ' + fileName ? fileName : file.name);
         },
         error => {
-          console.log('Error while uploading ' + file.name + ':', error);
+          console.log('Error while uploading ' + fileName ? fileName : file.name + ':', error);
         },
         () => {
           getDownloadURL(uploadTask.snapshot.ref).then(downloadURL => {
-            console.log('File ' + file.name + ' available at', downloadURL);
+            console.log('File ' + fileName ? fileName : file.name + ' available at', downloadURL);
             const storage = getStorage();
             const fileRef = ref(storage, 'file-upload/' + file.name);
             console.log("fileRef", fileRef);
@@ -195,11 +196,11 @@ export class NewFileManagerComponent {
                 metadata['url'] = downloadURL;
                 metadata['tags'] = [metadata['label'], ...this.tags];
                 this.allFiles.unshift(metadata);
-                console.log('Metadata for ' + file.name + ':', metadata);
+                console.log('Metadata for ' + fileName ? fileName : file.name + ':', metadata);
                 this.cdRef.detectChanges();
                 console.log('allFiles', this.allFiles);
-                this.uploadService
-                  .addFileRecord(this.saveObjData, metadata)
+                this.saveObjData['name'] = fileName ? fileName : file.name;
+                this.uploadService.addFileRecord(this.saveObjData, metadata, fileName)
                   .then((success: any) => {
                     this.allFiles.map((x: any) => {
                       if (x.url === metadata.url) {
@@ -210,11 +211,11 @@ export class NewFileManagerComponent {
                     });
                     this.allFiles = this.allFiles.map(file => ({
                       ...file,
-                      displayName: file.name
+                      displayName: fileName ? fileName : file.name
                     }));
                     this.files = this.files.map(file => ({
                       ...file,
-                      displayName: file.name
+                      displayName: fileName ? fileName : file.name
                     }));
 
                     console.log(
@@ -228,7 +229,7 @@ export class NewFileManagerComponent {
                   });
               })
               .catch(error => {
-                console.log('Metadata error for ' + file.name + ':', error);
+                console.log('Metadata error for ' + fileName ? fileName : file.name + ':', error);
               });
           });
         }

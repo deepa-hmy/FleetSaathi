@@ -1715,9 +1715,21 @@ export class VehicleFormComponent implements OnInit, AfterViewInit, OnDestroy {
     const makeId = this.makeList.find((item: { [x: string]: any; }) => item['value'] === vehicleMakeValue)?.id;
     const modelId = this.modelData.find((item: any) => item['value'] === vehicleModelValue)?.id;
     const numberPlate = this.vehicleForm.value.numberPlate;
-    let documentId = this.allDocumentTitles?.find((item:any) => item?.title?.toLowerCase() === docName?.toLowerCase())?.id;
-    console.log("documentId", documentId);
-
+    // let documentId = this.allDocumentTitles?.find((item:any) => item?.title?.toLowerCase() === docName?.toLowerCase())?.id;
+    // console.log("documentId", documentId);
+    let date = type == 'rcFile' ? this.vehicleForm.get('registrationEndDate')?.value : type == 'insuranceFile' ? this.vehicleForm.get('policyEndDate')?.value : this.vehicleForm.get('financeEndDate')?.value;
+    if(moment.isMoment(date)){
+      date = date.toDate();
+    }
+    if (typeof date === "string") {
+      date = new Date(date)
+    }
+    if(!date){
+      this.toasterService.showToaster(`Please Fill ${docName} Details`);
+    }
+    console.log("date",date)
+    let fileName = this.getFileName(type, numberPlate, date);
+    console.log("fileName", fileName);
     console.log("this.vehicleForm.value.vehicleId", this.vehicleForm.value?.vehicleId);
     console.log("this.vehicleForm.value.docMasterId", this.vehicleForm.getRawValue()?.docMasterId);
     if (!makeId && !modelId && !numberPlate) {
@@ -1739,6 +1751,7 @@ export class VehicleFormComponent implements OnInit, AfterViewInit, OnDestroy {
         module: 'vehicle',
         page: 'vehicleForm',
         numberPlate: numberPlate,
+        fileName: fileName,
         // makeListId: makeId,
         // modelListId: modelId,
         action: this.data.action,
@@ -1758,6 +1771,19 @@ export class VehicleFormComponent implements OnInit, AfterViewInit, OnDestroy {
       });
     });
   }
+
+  getFileName(docName: string, vehicleNumber: string, expiryDate: any): string {
+    let fileName = docName == 'rcFile' ? 'Rc File' : docName == 'hypothicationFile' ? 'Hypothication File' : 'Insurance File';
+    let date = expiryDate instanceof Timestamp ? expiryDate.toDate() : expiryDate;
+    const formattedDate = date.toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+    return fileName + '_' + vehicleNumber + '_' + formattedDate;
+  }
+
+
 
 
   OpenActivityLog(

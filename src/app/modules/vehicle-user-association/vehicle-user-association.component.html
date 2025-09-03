@@ -39,26 +39,34 @@
     <div class="row">
       <div class="col-lg-6 col-md-6" [ngClass]="{'order-first': selectedRole === 'employee'}">
         <!-- <h6 class="text-center">Employee</h6> -->
-        <div class="d-flex radio-btn justify-content-center">
-          <label for="employ">Employee </label>
-          <input type="radio" id="employ" name="service" value="employ" class="mx-2" (change)="onEmpCheckChange()" [(ngModel)]="selectedRoleEmp" />
+        <div class="d-flex">
+          <div class="">
+            <div class="form-field-wrap">
+              <label>Filter Location</label>
+              <!-- <mat-form-field appearance="fill" *ngIf="locationType == 'warehouse'"> -->
+              <div class="input-control">
+                <i><span class="material-symbols-outlined">category</span></i>
+                <input type="text" #autoInput1 placeholder="Select Name" matInput [formControl]="employControl"
+                  [matAutocomplete]="auto5" (input)="filterEmployDriver($event)" (focus)="selectAllText()" />
+                <mat-autocomplete #auto5="matAutocomplete" (optionSelected)="onOptionSelectedEmp($event)">
+                  <mat-option *ngFor="let item of filterEmpDriverData" [value]="item['id']">
+                    <!-- <mat-option *ngFor="let item of locationData" [value]="item['id']"> -->
+                    {{ item['name'] }}
+                  </mat-option>
+                </mat-autocomplete>
+              </div>
+            </div>
+          </div>
+          <div class="">
+            <div class="d-flex">
+              <label for="employ" class="fw-bold">Employee </label>
+              <input type="radio" id="employ" name="service" value="employ" class="mx-2" (change)="onEmpCheckChange()"
+                [(ngModel)]="selectedRoleEmp" />
 
-          <label for="driver"> Driver </label>
-          <input type="radio" id="driver" name="service" value="driver" class="mx-2" (change)="onEmpCheckChange()" [(ngModel)]="selectedRoleEmp" />
-        </div>
-        <div class="form-field-wrap">
-          <label>Filter Location</label>
-          <!-- <mat-form-field appearance="fill" *ngIf="locationType == 'warehouse'"> -->
-          <div class="input-control">
-            <i><span class="material-symbols-outlined">category</span></i>
-            <input type="text" #autoInput1 placeholder="Select Name" matInput [formControl]="employControl"
-              [matAutocomplete]="auto5" (input)="filterEmployDriver($event)" (focus)="selectAllText()" />
-            <mat-autocomplete #auto5="matAutocomplete" (optionSelected)="onOptionSelectedEmp($event)">
-              <mat-option *ngFor="let item of filterEmpDriverData" [value]="item['id']">
-                <!-- <mat-option *ngFor="let item of locationData" [value]="item['id']"> -->
-                {{ item['name'] }}
-              </mat-option>
-            </mat-autocomplete>
+              <label for="driver" class="fw-bold"> Driver </label>
+              <input type="radio" id="driver" name="service" value="driver" class="mx-2" (change)="onEmpCheckChange()"
+                [(ngModel)]="selectedRoleEmp" />
+            </div>
           </div>
         </div>
         <mat-card class="mb-25 tagus-card">
@@ -204,7 +212,7 @@
                 </div>
               </div>
             </div>
-            <h6 class="text-center">Vehicle</h6>
+            <h6 class="text-center fw-bold">Vehicle</h6>
           </div>
           <mat-card class="mb-25 tagus-card">
             <mat-card-content>

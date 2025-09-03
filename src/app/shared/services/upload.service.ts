@@ -13,7 +13,7 @@ export class UploadService {
     private toasterService: ToasterService
   ) { }
 
-  async addFileRecord(objData: any, fileData: any) {
+  async addFileRecord(objData: any, fileData: any,fileName : any = null) {
     console.log('formData', objData, fileData);
     // const finalObj: FileUpload = {
     const finalObj: any = {
@@ -21,7 +21,7 @@ export class UploadService {
       page: objData.page,
       documentId: objData?.documentId ?? null,
       vehicleId: objData?.vehicleId ?? null,
-      name: fileData.name,
+      name: fileName ?? fileData.name,
       displayName: fileData.name,
       type: fileData.contentType,
       label: fileData.label,
