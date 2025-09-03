@@ -169,29 +169,32 @@ export class NewFileManagerComponent {
 
   addFiles(event: any, key: string) {
     this.mainArray[key].push(...event.addedFiles);
-    let count = this.files.length > 1 ? (this.files.length - 1) : '';
-    let fileName : any;
-    if (this.data?.data?.fileName) {
-      fileName = this.data.data.fileName + count;
+    let count = this.files.length;
+    console.log("count",count)
+    let fileName = this.data.data?.fileName;
+    if (count >= 1) {
+      fileName = this.data.data.fileName + '(' + count + ')';
     }
     event.addedFiles.forEach((file: any) => {
-      const storageRef = ref(this.storage, 'file-upload/' + fileName ? fileName : file.name);
+      let uploadFileName = fileName ? fileName : file.name;
+      console.log("uploadFileName",uploadFileName);
+      const storageRef = ref(this.storage, 'file-upload/' + uploadFileName);
       const uploadTask = uploadBytesResumable(storageRef, file);
       uploadTask.on(
         'state_changed',
         snapshot => {
           const progress =
             (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
-          console.log('Upload is ' + progress + '% done for ' + fileName ? fileName : file.name);
+          console.log('Upload is ' + progress + '% done for ' + uploadFileName);
         },
         error => {
-          console.log('Error while uploading ' + fileName ? fileName : file.name + ':', error);
+          console.log('Error while uploading ' + uploadFileName + ':', error);
         },
         () => {
           getDownloadURL(uploadTask.snapshot.ref).then(downloadURL => {
-            console.log('File ' + fileName ? fileName : file.name + ' available at', downloadURL);
+            console.log('File ' + uploadFileName + ' available at', downloadURL);
             const storage = getStorage();
-            const fileRef = ref(storage, 'file-upload/' + file.name);
+            const fileRef = ref(storage, 'file-upload/' + uploadFileName);
             console.log("fileRef", fileRef);
             getMetadata(fileRef)
               .then((metadata: any) => {
@@ -200,10 +203,10 @@ export class NewFileManagerComponent {
                 metadata['url'] = downloadURL;
                 metadata['tags'] = [metadata['label'], ...this.tags];
                 this.allFiles.unshift(metadata);
-                console.log('Metadata for ' + fileName ? fileName : file.name + ':', metadata);
+                console.log('Metadata for ' + uploadFileName + ':', metadata);
                 this.cdRef.detectChanges();
                 console.log('allFiles', this.allFiles);
-                this.saveObjData['name'] = fileName ? fileName : file.name;
+                this.saveObjData['name'] = uploadFileName;
                 this.uploadService.addFileRecord(this.saveObjData, metadata, fileName)
                   .then((success: any) => {
                     this.allFiles.map((x: any) => {
@@ -215,11 +218,11 @@ export class NewFileManagerComponent {
                     });
                     this.allFiles = this.allFiles.map(file => ({
                       ...file,
-                      displayName: fileName ? fileName : file.name
+                      displayName: uploadFileName
                     }));
                     this.files = this.files.map(file => ({
                       ...file,
-                      displayName: fileName ? fileName : file.name
+                      displayName: uploadFileName
                     }));
 
                     console.log(
@@ -233,7 +236,7 @@ export class NewFileManagerComponent {
                   });
               })
               .catch(error => {
-                console.log('Metadata error for ' + fileName ? fileName : file.name + ':', error);
+                console.log('Metadata error for ' + uploadFileName + ':', error);
               });
           });
         }
@@ -255,25 +258,54 @@ export class NewFileManagerComponent {
     return words.charAt(0).toUpperCase() + words.slice(1);
   }
 
+  //previous code
+  // removeFile(file: any) {
+  //   console.log('file to be remove', file);
+  //   const storage = getStorage();
+  //   const desertRef = ref(storage, 'file-upload/' + file.name);
+  //   const tempFile = file;
+  //   deleteObject(desertRef)
+  //     .then(() => {
+  //       console.log('file deleted success');
+  //       this.uploadService.deleteFileRecord(
+  //         this.allFiles[this.allFiles.indexOf(tempFile)].id,
+  //         tempFile.name
+  //       );
+  //       this.allFiles.splice(this.allFiles.indexOf(tempFile), 1);
+  //       this.files.splice(this.files.indexOf(tempFile), 1);
+  //     })
+  //     .catch(error => {
+  //       console.log('file deleted failed', error);
+  //     });
+  // }
+
   removeFile(file: any) {
-    console.log('file to be remove', file);
-    const storage = getStorage();
-    const desertRef = ref(storage, 'file-upload/' + file.name);
-    const tempFile = file;
-    deleteObject(desertRef)
-      .then(() => {
-        console.log('file deleted success');
-        this.uploadService.deleteFileRecord(
-          this.allFiles[this.allFiles.indexOf(tempFile)].id,
-          tempFile.name
-        );
-        this.allFiles.splice(this.allFiles.indexOf(tempFile), 1);
-        this.files.splice(this.files.indexOf(tempFile), 1);
-      })
-      .catch(error => {
-        console.log('file deleted failed', error);
-      });
-  }
+  const storage = getStorage();
+  const desertRef = ref(storage, 'file-upload/' + file.name);
+
+  // Find the index of the file in the array using its unique 'name'
+  const fileIndex = this.allFiles.findIndex(f => f.name === file.name);
+
+  deleteObject(desertRef)
+    .then(() => {
+      console.log('file deleted success');
+      // Ensure the file was found before trying to access it
+      if (fileIndex > -1) {
+        // Get the correct file object from the array
+        const fileToRemove = this.allFiles[fileIndex];
+
+        // Use the file object's ID for your service call
+        this.uploadService.deleteFileRecord(fileToRemove.id, fileToRemove.name);
+
+        // Remove the file from both arrays using the correct index/reference
+        this.allFiles.splice(fileIndex, 1);
+        this.files.splice(this.files.indexOf(fileToRemove), 1);
+      }
+    })
+    .catch(error => {
+      console.log('file deleted failed', error);
+    });
+}
 
   getFilterFile() {
     return Object.keys(this.dynamicArrays).length > 1

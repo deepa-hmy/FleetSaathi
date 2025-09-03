@@ -210,80 +210,6 @@ export class VehicleFormComponent implements OnInit, AfterViewInit, OnDestroy {
     this.hasChange = false;
     console.log("this.vehicleMakes$", this.vtmService.vehicleMakes$);
 
-    this.vtmService.getAllVehicleTypeMaster().subscribe(data => {
-      this.vtmData = data;
-      const key = 'makeId';
-      this.makeListData = [...new Map(data?.map(item =>
-        [item[key]?.toUpperCase(), item]))?.values()];
-      // console.log(this.makeList);
-      console.log("makeList", this.makeList);
-
-
-      // Now subscribe to vehicleMakes$ to get vehicleMakesListData
-      this.vtmService.vehicleMakes$.subscribe(vehicleMakesListData => {
-        console.log("vehicleMakesListData", vehicleMakesListData);
-        console.log("makeListData", this.makeListData);
-
-        this.makeList = vehicleMakesListData.filter((vehicleMake: any) => {
-          // Find if there's a match between makeId and id
-          return this.makeListData.some((make: any) => make[key] === vehicleMake['id']);
-        });
-
-        console.log("Filtered Data", this.makeList);
-      });
-
-      this.vtmService.vehicleModels$.subscribe(data => {
-        this.vehicleModel = data;
-      })
-
-
-    });
-
-
-
-    //getcategory
-    this.vtmService.vehicleTypeMaster$.subscribe(item => {
-      const n = item;
-      this.vehicleCategory = Array.from(new Set(n.map(x => x['category'])));
-      console.log(this.vehicleCategory)
-    })
-
-    this.vtmService.vehicleTypeMaster$.subscribe(item => {
-      this.vehicleTypeMasterList = item;
-
-    })
-
-    this.vtmService.vehicleCategories$.subscribe((data: any) => {
-      console.log("vehicleCategories", data);
-      this.vehicleCategorieData = data;
-    })
-
-    this.vehicleService.getAllVehicleMaster().subscribe(data => {
-      const activeVehicle = data.filter(x => {
-        // return x['status'] === 'Active';
-        return x['status'] === 'Active';
-      });
-      this.activeVehicleList = activeVehicle;
-      //console.log('activevehicle',this.activeVehicleList.length)
-
-    })
-
-    this.vehicleService?.getAccounts()?.subscribe(data => {
-      this.accounts = data;
-      this.vehicleLimit = this.accounts.map((doc: any) => doc['vehicleLimit']);
-      /// console.log('this.vehicleLimit',parseFloat(this.vehicleLimit.toString()));
-
-
-    })
-
-    this.vehicleService.getInsuranceProvider().subscribe((data => {
-      this.insuranceProviders = data;
-    }))
-
-    this.vehicleService.geFinanceProviders().subscribe((data => {
-      this.financeProviders = data;
-    }))
-
     // this.locationMasterService.getAllLocationMaster("Office").subscribe(data => {
     //   console.log("LocaitonMasterData", data);
     //   this.locationMaster = data as LocationMaster[];
@@ -365,6 +291,128 @@ export class VehicleFormComponent implements OnInit, AfterViewInit, OnDestroy {
     //     console.log(`   Errors:`, control?.errors);  // Print specific error details
     //   });
     // });
+
+    // this.vtmService.getAllVehicleTypeMaster().subscribe(data => {
+    //   this.vtmData = data;
+    //   const key = 'makeId';
+    //   this.makeListData = [...new Map(data?.map(item =>
+    //     [item[key]?.toUpperCase(), item]))?.values()];
+    //   // console.log(this.makeList);
+    //   console.log("makeList", this.makeList);
+
+
+    //   // Now subscribe to vehicleMakes$ to get vehicleMakesListData
+    //   this.vtmService.vehicleMakes$.subscribe(vehicleMakesListData => {
+    //     console.log("vehicleMakesListData", vehicleMakesListData);
+    //     console.log("makeListData", this.makeListData);
+
+    //     this.makeList = vehicleMakesListData.filter((vehicleMake: any) => {
+    //       // Find if there's a match between makeId and id
+    //       return this.makeListData.some((make: any) => make[key] === vehicleMake['id']);
+    //     });
+
+    //     console.log("Filtered Data", this.makeList);
+    //   });
+
+    //   this.vtmService.vehicleModels$.subscribe(data => {
+    //     this.vehicleModel = data;
+    //   })
+
+
+    // });
+
+
+
+    // //getcategory
+    // this.vtmService.vehicleTypeMaster$.subscribe(item => {
+    //   const n = item;
+    //   this.vehicleCategory = Array.from(new Set(n.map(x => x['category'])));
+    //   console.log(this.vehicleCategory)
+    // })
+
+    // this.vtmService.vehicleTypeMaster$.subscribe(item => {
+    //   this.vehicleTypeMasterList = item;
+
+    // })
+
+    // this.vtmService.vehicleCategories$.subscribe((data: any) => {
+    //   console.log("vehicleCategories", data);
+    //   this.vehicleCategorieData = data;
+    // })
+
+    // this.vehicleService.getAllVehicleMaster().subscribe(data => {
+    //   const activeVehicle = data.filter(x => {
+    //     // return x['status'] === 'Active';
+    //     return x['status'] === 'Active';
+    //   });
+    //   this.activeVehicleList = activeVehicle;
+    //   //console.log('activevehicle',this.activeVehicleList.length)
+
+    // })
+
+    // this.vehicleService?.getAccounts()?.subscribe(data => {
+    //   this.accounts = data;
+    //   this.vehicleLimit = this.accounts.map((doc: any) => doc['vehicleLimit']);
+    //   /// console.log('this.vehicleLimit',parseFloat(this.vehicleLimit.toString()));
+
+
+    // })
+
+    // this.vehicleService.getInsuranceProvider().subscribe((data => {
+    //   this.insuranceProviders = data;
+    // }))
+
+    // this.vehicleService.geFinanceProviders().subscribe((data => {
+    //   this.financeProviders = data;
+    // }))
+
+    let data1 = await firstValueFrom(this.vtmService.getAllVehicleTypeMaster())
+    this.vtmData = data1;
+    const key = 'makeId';
+    this.makeListData = [...new Map(data1?.map(item =>
+      [item[key]?.toUpperCase(), item]))?.values()];
+    // console.log(this.makeList);
+    console.log("makeList", this.makeList);
+
+
+    // Now subscribe to vehicleMakes$ to get vehicleMakesListData
+    let vehicleMakesListData = await firstValueFrom(this.vtmService.vehicleMakes())
+    console.log("vehicleMakesListData", vehicleMakesListData);
+    console.log("makeListData", this.makeListData);
+
+    this.makeList = vehicleMakesListData.filter((vehicleMake: any) => {
+      // Find if there's a match between makeId and id
+      return this.makeListData.some((make: any) => make[key] === vehicleMake['id']);
+    });
+
+    console.log("Filtered Data", this.makeList);
+
+    this.vehicleModel = await firstValueFrom(this.vtmService.vehicleModels());
+
+    //getcategory
+    let item = await firstValueFrom(this.vtmService.getAllVehicleTypeMaster())
+    const n = item;
+    this.vehicleCategory = Array.from(new Set(n.map(x => x['category'])));
+    console.log(this.vehicleCategory)
+
+    this.vehicleTypeMasterList = await firstValueFrom(this.vtmService.getAllVehicleTypeMaster())
+
+    this.vehicleCategorieData = await firstValueFrom(this.vtmService.getVehicleCategories());
+
+    let data2 = await firstValueFrom(this.vehicleService.getAllVehicleMaster())
+    const activeVehicle = data2.filter(x => {
+      // return x['status'] === 'Active';
+      return x['status'] === 'Active';
+    });
+    this.activeVehicleList = activeVehicle;
+
+    let data3 = await firstValueFrom(this.vehicleService?.getAccounts());
+    this.accounts = data3;
+    this.vehicleLimit = this.accounts.map((doc: any) => doc['vehicleLimit']);
+
+    this.insuranceProviders = await firstValueFrom(this.vehicleService.getInsuranceProvider())
+
+    this.financeProviders = await firstValueFrom(this.vehicleService.geFinanceProviders());
 
     this.allDocumentTitles = await firstValueFrom(this.vehicleService.getAllDocumentMaster())
     console.log("allDocumentTitles", this.allDocumentTitles)
@@ -534,6 +582,13 @@ export class VehicleFormComponent implements OnInit, AfterViewInit, OnDestroy {
 
               const formData = this.formatDates(vtm);
               this.vehicleForm.patchValue(formData as any);
+              // Assume you are patching the value
+              let date = new Date(formData.registrationDate)
+              console.log("formData.registrationDate", date)
+
+              this.vehicleForm.controls['registrationDate'].setValue(date);
+              // To immediately trigger validation for the patched value
+              this.vehicleForm.get('registrationDate')!.updateValueAndValidity();
 
               // this.vtmService.vehicleModels$.subscribe(data => {
               //   console.log("385 vehicleModels", data);
@@ -908,8 +963,11 @@ export class VehicleFormComponent implements OnInit, AfterViewInit, OnDestroy {
 
     // Convert Firestore Timestamps to Date objects
 
-    if (convertedData.registrationDate instanceof Timestamp) {
+    if (convertedData?.registrationDate instanceof Timestamp) {
       convertedData.registrationDate = convertedData.registrationDate.toDate();
+    }
+    else {
+      convertedData.registrationDate = new Date(convertedData?.registrationDate);
     }
 
     if (convertedData.registrationEndDate instanceof Timestamp) {
@@ -1233,6 +1291,20 @@ export class VehicleFormComponent implements OnInit, AfterViewInit, OnDestroy {
   // }
 
   async submitVehicleForm() {
+    // if (!this.vehicleForm.valid) {
+    //   console.log("this.vehicleForm.value", this.vehicleForm.value);
+
+    //   // Iterate over form controls to find invalid ones
+    //   Object.keys(this.vehicleForm.controls).forEach(key => {
+    //     const control = this.vehicleForm.get(key);
+    //     if (control && control.invalid) {
+    //       console.log('Invalid control:', key);
+    //       console.log('Errors:', control.errors);
+    //     }
+    //   });
+
+    //   return;
+    // }
     const formValue = this.vehicleForm.value;
     const actionType = this.action;
     const vehicleLimit = parseFloat(this.vehicleLimit.toString());
@@ -1718,16 +1790,16 @@ export class VehicleFormComponent implements OnInit, AfterViewInit, OnDestroy {
     // let documentId = this.allDocumentTitles?.find((item:any) => item?.title?.toLowerCase() === docName?.toLowerCase())?.id;
     // console.log("documentId", documentId);
     let date = type == 'rcFile' ? this.vehicleForm.get('registrationEndDate')?.value : type == 'insuranceFile' ? this.vehicleForm.get('policyEndDate')?.value : this.vehicleForm.get('financeEndDate')?.value;
-    if(moment.isMoment(date)){
+    if (moment.isMoment(date)) {
       date = date.toDate();
     }
     if (typeof date === "string") {
       date = new Date(date)
     }
-    if(!date){
+    if (!date) {
       this.toasterService.showToaster(`Please Fill ${docName} Details`);
     }
-    console.log("date",date)
+    console.log("date", date)
     let fileName = this.getFileName(type, numberPlate, date);
     console.log("fileName", fileName);
     console.log("this.vehicleForm.value.vehicleId", this.vehicleForm.value?.vehicleId);

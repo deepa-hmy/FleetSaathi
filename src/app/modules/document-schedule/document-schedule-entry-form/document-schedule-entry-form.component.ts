@@ -11,7 +11,7 @@ import { VehicleRegisterService } from '../../vehicle-register/vehicle-register.
 import { DocumentMasterService } from '../../document-master/document-master.service';
 import { DocumentSchedule } from 'src/app/shared/interfaces/document-schedule';
 import { DocumentScheduleService } from '../document-schedule.service';
-import { DocumentData, documentId, where } from '@angular/fire/firestore';
+import { DocumentData, documentId, Timestamp, where } from '@angular/fire/firestore';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
 import { firstValueFrom, forkJoin, Subject, takeUntil } from 'rxjs';
 import { DateAdapter, MAT_DATE_FORMATS, MAT_DATE_LOCALE } from '@angular/material/core';
@@ -746,6 +746,17 @@ export class DocumentScheduleEntryFormComponent implements OnInit, OnDestroy {
       return;
     }
     let rawDocName = this.docScheduleForm.getRawValue()?.docMasterId ?? '';
+    let date = this.docScheduleForm.get('nextRenewal')?.value;
+    if (moment.isMoment(date)) {
+      date = date.toDate();
+    }
+    if (typeof date === "string") {
+      date = new Date(date)
+    }
+    if (!date) {
+      this.toasterService.showToaster(`Please Fill All Details`);
+    }
+    let fileName = this.getFileName(rawDocName, this.vehicle.numberPlate, date);
     this.documentName = this.toCamelCase(rawDocName);
     const dialogConfig = new MatDialogConfig();
     dialogConfig.maxWidth = '60dvw';
@@ -762,6 +773,7 @@ export class DocumentScheduleEntryFormComponent implements OnInit, OnDestroy {
       data: {
         module: 'document',
         page: 'documentScheduleForm',
+        fileName:fileName,
         vehicleId: this.docScheduleForm.value.vehicleId,
         documentId: titleId,
         action: this.action,
@@ -777,9 +789,20 @@ export class DocumentScheduleEntryFormComponent implements OnInit, OnDestroy {
     const dialogRef = this.dialog.open(NewFileManagerComponent, dialogConfig);
     dialogRef.afterClosed().subscribe(result => {
       this.docScheduleForm.patchValue({
-        documentName: result[this.documentName] ?? []   // 👈 fine, but form must have "documentName"
+        documentName: result[this.documentName] ?? []   //  fine, but form must have "documentName"
       });
     });
+  }
+
+  getFileName(docName: string, vehicleNumber: string, expiryDate: any): string {
+    let fileName = docName == 'rcFile' ? 'Rc File' : docName == 'hypothicationFile' ? 'Hypothication File' : 'Insurance File';
+    let date = expiryDate instanceof Timestamp ? expiryDate.toDate() : expiryDate;
+    const formattedDate = date.toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+    return fileName + '_' + vehicleNumber + '_' + formattedDate;
   }
 
   toCamelCase(str: string): string {
