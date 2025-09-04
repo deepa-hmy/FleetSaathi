@@ -795,14 +795,13 @@ export class DocumentScheduleEntryFormComponent implements OnInit, OnDestroy {
   }
 
   getFileName(docName: string, vehicleNumber: string, expiryDate: any): string {
-    let fileName = docName == 'rcFile' ? 'Rc File' : docName == 'hypothicationFile' ? 'Hypothication File' : 'Insurance File';
     let date = expiryDate instanceof Timestamp ? expiryDate.toDate() : expiryDate;
     const formattedDate = date.toLocaleDateString("en-GB", {
       day: "numeric",
       month: "short",
       year: "numeric",
     });
-    return fileName + '_' + vehicleNumber + '_' + formattedDate;
+    return docName + '_' + vehicleNumber + '_' + formattedDate;
   }
 
   toCamelCase(str: string): string {
