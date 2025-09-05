@@ -477,6 +477,11 @@
             </mat-expansion-panel-header>
             <div class="sidebar-sub-menu">
               <div class="sidemenu-item">
+                <a routerLink="/fuel-statement-upload" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: true }" *ngIf="visibleModules.includes('Upload Fuel Statement')">
+                <i><span class="material-symbols-outlined submenuIcon">ev_station</span></i>
+                <span class="title">Upload Fuel Statement </span>
+              </a>
                 <a routerLink="/petro-card" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
                   [routerLinkActiveOptions]="{ exact: true }" *ngIf="visibleModules.includes('Petro Card')">
                   <i><span class="material-symbols-outlined submenuIcon">credit_card</span></i>

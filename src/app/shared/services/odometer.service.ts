@@ -271,7 +271,7 @@ export class OdometerService {
               console.log("hasLowerDate", hasLowerDate);
               console.log("odometerReading", hasLowerDate.odometerReading);
               if (odometerValue <= lowerDateOdometer.odometerReading) {
-                resolve(`Odometer reading should be greater than the ${lowerDateOdometer.odometerReading}`);
+                resolve(`Odometer reading should be greater than ${lowerDateOdometer.odometerReading}`);
                 return;
               } else {
                 resolve(true);
