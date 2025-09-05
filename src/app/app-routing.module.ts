@@ -135,6 +135,7 @@ import { DashboardComponent } from './components/dashboard/dashboard.component';
 import { SharedDashboardComponent } from './components/dashboard/shared-dashboard/shared-dashboard.component';
 import { RolesComponent } from './modules/authorization/roles/roles.component';
 import { ImportExportComponent } from './modules/import-export/import-export.component';
+import { ChangePasswordComponent } from './modules/authentication/change-password/change-password.component';
 
 //TODO: '' path should go to a loading component
 const routes: Routes = [
@@ -149,6 +150,8 @@ const routes: Routes = [
     component: ProfileComponent,
     canActivate: [AuthGuard],
   },
+  { path: 'change-password', component: ChangePasswordComponent, canActivate: [AuthGuard],},
+
   // {
   //   path:'shareddashboard',
   //   component:SharedDashboardComponent,
