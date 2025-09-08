@@ -217,7 +217,7 @@
                     matTooltip="Remove"
                     type="button"
                     class="bg-transparent border-none position-relative"
-                    (click)="deleteRecord(element.id, element)">
+                    (click)="deleteRecord(element.id, element)"  [disabled]="getDeleteFlag(element)">
                     <i class="ri-delete-bin-line"></i>
                   </button>
                 </td>

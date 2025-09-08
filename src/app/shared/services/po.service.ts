@@ -16,7 +16,7 @@ import { BackendService } from 'src/app/shared/services/backend.service';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
 import { where } from '@angular/fire/firestore';
 import { Functions } from '@angular/fire/functions';
-import { Observable, of } from 'rxjs';
+import { firstValueFrom, Observable, of } from 'rxjs';
 import { DocAllocationService } from 'src/app/shared/services/doc-allocation.service';
 import { Model } from 'echarts';
 
@@ -68,7 +68,28 @@ export class POService {
       }
     }
 
-
+   ///get poEntry Data By ID
+   async getPOEntryDataBySupplierId(supplierId: string) {
+    try {    
+      let data: any = []
+  
+      const queries = [where('supplierId', '==',supplierId),  
+      where('isSampleMode', '==', this.backendService.isSampleMode.value.isSampleMode)
+      ];
+      data = this.backendService.getCollection(
+        'poEntry',
+        queries
+      );
+      const poEntriesData:any= await firstValueFrom(data);
+      const flterEntries = poEntriesData.filter((item: any) =>
+        Array.isArray(item.parts) && item.parts.some((res: any) => res.isStockInEntryDone !== true)
+      ) 
+      return flterEntries;
+    } catch (error: any) {
+      console.log('Error fetching documents:', error);
+      return null;
+    }
+  }
 
     
   getAllMake(partId: any = null) {
@@ -194,7 +215,7 @@ export class POService {
 
     try {    
 
-      await this.backendService.deleteDocumentNew('poEnrty', id, activityObj);
+      await this.backendService.deleteDocumentNew('poEntry', id, activityObj);
        console.log('PO Enrty Success');
       this.toasterService.closeLoader();
       this.toasterService.success('PO Entry Deleted');

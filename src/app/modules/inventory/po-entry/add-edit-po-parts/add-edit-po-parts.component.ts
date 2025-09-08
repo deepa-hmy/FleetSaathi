@@ -36,6 +36,7 @@ import { MY_FORMATS } from 'src/app/modules/employee-master/employee-master.comp
 import { PartMasterFormComponent } from 'src/app/modules/part-master/part-master-form/part-master-form.component';
 import { PartMasterService } from 'src/app/modules/part-master/part-master.service';
 import { StockInwardEntryService } from '../../inventory.service';
+import { uuidv4 } from '@firebase/util';
 
 
 @Component({
@@ -74,8 +75,7 @@ export class AddEditPoPartsComponent implements OnInit {
   makeAvailId: any;
   serialNumbers: any[] = [];
   existingArray: any[] = [];
-  addOnBlur = true;
-  hasSerailNumber: boolean = false;
+  addOnBlur = true; 
   readonly separatorKeysCodes = [ENTER, COMMA] as const;
   partsBreakUp: any;
   totalPartsQty: any;
@@ -93,13 +93,11 @@ export class AddEditPoPartsComponent implements OnInit {
     @Inject(MAT_DIALOG_DATA) public data: any
   ) {
     console.log('data', data);
-    this.action = 'create';
-    if (this.data.action == 'edit' && this.data?.id && this.data?.data?.partSerialNumber?.length > 0) {
-      this.hasSerailNumber = true;
-    }
+    this.action = 'create';  
     this.hasChange = false;
     this.type = this.data?.type;
     this.partsForm = this.fb.group({
+      poPartsEntryId:[uuidv4(), Validators.compose([])],
       part: [null, Validators.compose([Validators.required])],
       make: [null],
       model: [null],
@@ -117,6 +115,7 @@ export class AddEditPoPartsComponent implements OnInit {
       // warrantyStartDate: [null],
       // warrantyExpiryDate: [null],
       remarks: [null],
+      isStockInEntryDone : [false],    
     });
 
     this.makeControl = this.partsForm.controls['make'] as FormControl;
@@ -209,8 +208,7 @@ export class AddEditPoPartsComponent implements OnInit {
       const val = this.data.data || {};
       await this.getPartsBreakUpById(val.data?.part);
       this.formatDates(val);
-      this.partsForm.patchValue({ ...val });
-      this.serialNumbers = this.partsForm.value?.partSerialNumber ?? [];
+      this.partsForm.patchValue({ ...val });     
       if (val && val?.data) {
         console.log("getSidData val.data", val.data);
         this.makeAvailId = val.data?.make;
@@ -229,8 +227,7 @@ export class AddEditPoPartsComponent implements OnInit {
       const val = this.data.data || {};
       await this.getPartsBreakUpById(val.data?.part);
       this.formatDates(val);
-      this.partsForm.patchValue({ ...val });
-      this.serialNumbers = this.partsForm.value?.partSerialNumber;
+      this.partsForm.patchValue({ ...val });  
       if (val && val?.data) {
         await this.getSidData(val.data);
         this.makeAvailId = val.data?.make;
@@ -252,8 +249,7 @@ export class AddEditPoPartsComponent implements OnInit {
       this.formatDates(val);
       this.partsForm.patchValue({ ...val });
       this.partsForm.patchValue({ qtyReceived: val?.quantity });
-      this.partsForm.patchValue({ unitPrice: val?.rate });
-      this.serialNumbers = val?.partSerialNumber;
+      this.partsForm.patchValue({ unitPrice: val?.rate });  
       await this.getSidData(val);
     }
   }
@@ -509,13 +505,10 @@ export class AddEditPoPartsComponent implements OnInit {
     }
   }
 
-  // fieldMap: any = {
-  //   warehouse: 'warehouse',
-  //   partId: 'part',
-  //   makeId: 'make',
-  //   modelId: 'model',
-  //   serialNumber: 'serialNumber'
-  // };
+ 
+
+
+
 
   filterMatchingSerials(existingSerials: any[], formData: any): any[] {
     const fieldMap: any = {
@@ -551,21 +544,12 @@ export class AddEditPoPartsComponent implements OnInit {
 
 
 
-  async submitForm() {
-    // let warrantyExpiryDate = this.partsForm.controls?.['warrantyExpiryDate'].value
-    // let warrantyStartDate = this.partsForm.controls?.['warrantyStartDate'].value
-    // if (moment.isMoment(warrantyExpiryDate)) {
-    //   this.partsForm.controls?.['warrantyExpiryDate'].setValue(warrantyExpiryDate.toDate())
-    // }
-    // if (moment.isMoment(warrantyStartDate)) {
-    //   this.partsForm.controls?.['warrantyStartDate'].setValue(warrantyStartDate.toDate())
-    // }
-    console.log('this.serialNumbers', this.serialNumbers);
-    console.log(
-      'this.partsForm.value',
-      this.partsForm.value,
-      this.partsForm.valid
-    );
+  async submitForm() {    
+    // console.log(
+    //   'this.partsForm.value',
+    //   this.partsForm.value,
+    //   this.partsForm.valid
+    // );
 
     const { make, model, ...data } = this.partsForm.value;
     const makeObject = this.makeList.find(item => item.value === make);
@@ -595,140 +579,13 @@ export class AddEditPoPartsComponent implements OnInit {
       }
     });
     if (this.data.action === 'create' || this.action === 'create') {
-      if (this.serialNumbers && this.serialNumbers.length > 0) {
-        data.partSerialNumber = this.serialNumbers;
-        this.inventoryService
-          .checkSerialNumberByDynamic(this.serialNumbers, warehouse, data?.part, data?.make, data?.model)
-          .subscribe((existingSerials:any) => {
-            console.log("existingSerials", existingSerials);
-
-            // let checkWhichFiledExist = ['partId', 'makeId', 'modelId'];
-            console.log('Filtered Form Data:', filteredFormData);
-
-            if (!existingSerials) return
-            const result = this.filterMatchingSerials(existingSerials, filteredFormData);
-            console.log("filterMatchingSerials", result);
-
-
-            // 1) first check which field exist in existingSerials from checkWhichFiledExist array
-            // let existData = existingSerials?.
-
-            this.existingArray = (result ?? []).map(
-              (item: any) => item?.serialNumber
-            );
-            if (
-              this.partsForm.value.inWarranty &&
-              this.partsForm.value.qtyReceived !== this.serialNumbers.length &&
-              this.existingArray.length === 0
-            ) {
-              this.toasterService.showToasterWithAction(
-                'Serial numbers length should be equal to quantity received',
-                'Ok'
-              );
-            } else if (this.existingArray.length > 0) {
-              this.toasterService.showToasterWithAction(
-                'Some serial numbers already exist',
-                'Ok'
-              );
-            } else {
-              this.sendData.emit(data);
-              this.dialogRef.close({ data });
-              existingSerials = [];
-            }
-          });
-      } else {
         this.sendData.emit(data);
         this.dialogRef.close({ data });
-      }
+      
     }
     if (this.data.action === 'edit' || this.action === 'edit') {
-      if (this.serialNumbers && this.serialNumbers.length > 0) {
-        let collectionName = this.hide ? 'stockInwardEntry' : 'maintenanceServiceEntry';
-        let id = this.data?.id ?? this.id;
-        console.log('id', id, collectionName);
-        this.inventoryService.checkSerialNumbersInExisting(id, collectionName).pipe(take(1))
-          .subscribe((existingSerials:any) => {
-            if (this.hide == false) {
-              existingSerials = existingSerials[0]?.['serviceList'];
-            }
-            console.log('existingSerials', existingSerials);
-
-            const existingSerialNumbers = existingSerials?.flatMap((entry:any) =>
-              this.hide ? entry?.['parts'] ?? [] : entry?.['partDetails']?.flatMap((part: any) => part.partSerialNumber) ?? []
-            );
-
-            console.log("existingSerialNumbers", existingSerialNumbers);
-
-            const unmatchedSerials = this.serialNumbers?.filter(
-              serial => !existingSerialNumbers.includes(serial)
-            );
-            console.log('unmatchedSerials', unmatchedSerials);
-            if (
-              this.serialNumbers.length &&
-              this.partsForm.value.qtyReceived &&
-              this.serialNumbers.length !== this.partsForm.value.qtyReceived
-            ) {
-              console.log(
-                'this.partsForm.value.qtyReceived',
-                this.partsForm.value.qtyReceived,
-                this.serialNumbers.length
-              );
-              this.toasterService.showToasterWithAction(
-                'Serial numbers length should be equal to quantity received',
-                'Ok'
-              );
-              // this.serialNumbers = [];
-              existingSerials = [];
-              return;
-            }
-            if (unmatchedSerials.length > 0) {
-              console.log('Unmatched Serial Numbers:', unmatchedSerials);
-              // this.inventoryService.checkSerialNumbers(unmatchedSerials).pipe(take(1)).subscribe(existingSerials => {
-              this.inventoryService.checkSerialNumberByDynamic(unmatchedSerials, warehouse, data?.part, data?.make, data?.model).pipe(take(1))
-                .subscribe((existingSerials:any) => {
-                  console.log('this.serialNumbers', this.serialNumbers);
-                  console.log(
-                    'existingSerials',
-                    this.partsForm.value.qtyReceived
-                  );
-                  console.log('existingSerials', existingSerials);
-
-                  if (!existingSerials) return
-                  const result = this.filterMatchingSerials(existingSerials, filteredFormData);
-                  console.log("filterMatchingSerials", result);
-
-                  this.existingArray = (result ?? []).map(
-                    (item: any) => item?.serialNumber
-                  );
-
-                  console.log("existingArray", this.existingArray);
-                  if (
-                    this.partsForm.value.inWarranty &&
-                    this.partsForm.value.qtyReceived !==
-                    this.serialNumbers.length &&
-                    this.existingArray.length === 0
-                  ) {
-                    this.toasterService.showToasterWithAction(
-                      'Serial numbers length should be equal to quantity received',
-                      'Ok'
-                    );
-                  } else if (this.existingArray.length > 0) {
-                    this.toasterService.showToasterWithAction(
-                      'Some serial numbers already exist',
-                      'Ok'
-                    );
-                  } else {
-                    this.dialogRef.close({ data });
-                    existingSerials = [];
-                  }
-                });
-            } else {
-              this.dialogRef.close({ data });
-            }
-          });
-      } else {
-        this.dialogRef.close({ data });
-      }
+      this.dialogRef.close({ data });
+      
     }
   }
 
@@ -747,34 +604,14 @@ export class AddEditPoPartsComponent implements OnInit {
 
   add(event: MatChipInputEvent): void {
     console.log("Event", event);
-    const value = (event?.value || '')?.trim();
-    console.log("this?.serialNumbers", this?.serialNumbers);
-    console.log("value", value);
-    console.log("!this?.serialNumbers?.includes(value?.toLowerCase()", !this?.serialNumbers?.includes(value?.toLowerCase()));
-    if (value && !this?.serialNumbers?.includes(value?.toLowerCase())) {
-      this?.serialNumbers?.push(value);
-    }
+    const value = (event?.value || '')?.trim();   
+    console.log("value", value); 
     event.chipInput?.clear();
   }
 
-  remove(tag: any): void {
-    const index = this.serialNumbers.indexOf(tag);
-    if (index >= 0) {
-      this.serialNumbers.splice(index, 1);
-    }
-  }
 
-  edit(tag: any, event: MatChipEditedEvent) {
-    const value = event.value.trim();
-    if (!value) {
-      this.remove(tag);
-      return;
-    }
-    const index = this.serialNumbers.indexOf(tag);
-    if (index >= 0) {
-      this.serialNumbers[index] = value;
-    }
-  }
+
+ 
 
 
   openCreateFormDialog(

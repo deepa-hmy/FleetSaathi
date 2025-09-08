@@ -158,7 +158,7 @@
                 <i class="ri-edit-line"></i>
               </span>
               &nbsp; &nbsp; &nbsp;
-              <span *ngIf="action !== 'view'" class="file-icon cursor-pointer" [class.disabled]="action === 'view'"
+              <span *ngIf="action !== 'view'" class="file-icon cursor-pointer" [class.disabled]="getDeleteFlag(element)"
                 [attr.aria-readonly]="action === 'view' ? true : null" (click)="deleteParts(i)">
                 <i class="ri-delete-bin-5-line"></i>
               </span>

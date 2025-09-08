@@ -16,7 +16,7 @@
         <span class="text-end" (click)="openCreateFormDialog('200ms', '100ms')"> <u> Create Part </u></span>
   
         <div class="col-lg-4 col-md-4 col-sm-1">
-          <div class="form-field-wrap" [ngClass]="{'disabled-input': hasSerailNumber}">
+          <div class="form-field-wrap" >
             <label class="employe-label" for="">Part <span class="text-red">*</span></label>
             <div class="input-control">
               <mat-select formControlName="part" [placeholder]="'Select part*'" (selectionChange)="onPartSelect($event)">
@@ -29,7 +29,7 @@
         </div>
         <div class="col-lg-4 col-md-4 col-sm-1">
           <div class="form-field-wrap" *ngIf="action !== 'view'"
-            [ngClass]="{'read-only': partId === '' && !partsForm.controls['part']?.value,'disabled-input': hasSerailNumber}">
+            [ngClass]="{'read-only': partId === '' && !partsForm.controls['part']?.value}">
             <label class="employe-label" for="">Make</label>
             <app-add-manage-option [departmentOptions]="makeList" [action]="'create'" [addOptionText]="'Make'"
               [addOptionButtonText1]="'Add Make'" [addOptionButtonText2]="'Manage Make Type'"
@@ -50,7 +50,7 @@
         </div>
         <div class="col-lg-4 col-md-4 col-sm-1">
           <div class="form-field-wrap" *ngIf="action !== 'view'"
-            [ngClass]="{'read-only': makeId == '' && !this.partsForm.controls['makeId']?.value,'disabled-input': hasSerailNumber}">
+            [ngClass]="{'read-only': makeId == '' && !this.partsForm.controls['makeId']?.value}">
             <label class="employe-label" for="">Model</label>
             <app-add-manage-option [departmentOptions]="modelList" [action]="'create'" [addOptionText]="'Model'"
               [addOptionButtonText1]="'Add Model'" [addOptionButtonText2]="'Manage Model Type'"
@@ -101,15 +101,15 @@
           <div class="col-lg-4 col-md-4 col-sm-1">
             <div class="form-field-wrap">
               <label class="employe-label cursor-pointer" for="" (click)="openPartsBreakUpModal('200ms','300ms')">
-                Available Quantity :
-                {{totalPartsQty ?? 0}}
-                <!-- <p style="padding-top: 10px !important" class="cursor-pointer">
+                <!-- Available Quantity :
+                {{totalPartsQty ?? 0}} -->
+                <p style="padding-top: 10px !important" class="cursor-pointer">
                   Total Value :
                   {{
                   partsForm.get('qtyReceived')?.value *
                   partsForm.get('unitPrice')?.value || '0'
                   }}
-                </p> -->
+                </p>
               </label>
             </div>
           </div>

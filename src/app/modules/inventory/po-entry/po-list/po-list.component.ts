@@ -574,5 +574,10 @@ export class PoListComponent implements OnInit {
       }
     });
   }
+
+//check isstockInEntryDone  
+  getDeleteFlag(element: any) {
+    return element?.parts?.some((res: any) => res.isStockInEntryDone === true);
+  }
 }
 

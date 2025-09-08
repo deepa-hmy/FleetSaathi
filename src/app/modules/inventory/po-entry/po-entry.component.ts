@@ -36,6 +36,7 @@ import { PartMasterService } from '../../part-master/part-master.service';
 import { AddEditPoPartsComponent } from './add-edit-po-parts/add-edit-po-parts.component';
 import { POService } from 'src/app/shared/services/po.service';
 import { first, firstValueFrom } from 'rxjs';
+import * as moment from 'moment';
 @Component({
   selector: 'app-po-entry',
   templateUrl: './po-entry.component.html',
@@ -279,6 +280,22 @@ export class PoEntryComponent implements OnInit {
       }
   
       this.cdRef.detectChanges();
+
+      this.poEntryForm.get('expectedDeliveryDate')?.valueChanges.subscribe(res=>{
+        if(moment.isMoment(res))
+        this.poEntryForm.patchValue({'expectedDeliveryDate':res.toDate()})
+      })
+
+      this.poEntryForm.get('refDate')?.valueChanges.subscribe(res=>{
+        if(moment.isMoment(res))
+        this.poEntryForm.patchValue({'refDate':res.toDate()})
+      })
+
+
+      this.poEntryForm.get('partyRefDate')?.valueChanges.subscribe(res=>{
+        if(moment.isMoment(res))
+        this.poEntryForm.patchValue({'partyRefDate':res.toDate()})
+      })
     } catch (error) {
       console.error('Error loading form data:', error);
       this.toasterService.error('Failed to load data.');
@@ -307,18 +324,18 @@ export class PoEntryComponent implements OnInit {
     if (!id) {
       return '-';
     }
-    return this.makeList.find((x: any) => x.id === id)?.value;
+    return this.makeList?.find((x: any) => x.id === id)?.value??'';
   }
 
   getModelName(id: any) {
     if (!id) {
       return '-';
     }
-    return this.modelList.find((x: any) => x.id === id)?.value;
+    return this.modelList?.find((x: any) => x.id === id)?.value??'';
   }
 
   getPartName(id: any) {
-    return this.partList.find((x: any) => x.id === id)?.partName;
+    return this.partList?.find((x: any) => x.id === id)?.partName??'';
   }
 
   getPartData() {
@@ -491,7 +508,11 @@ export class PoEntryComponent implements OnInit {
   update() {
     const data = this.poEntryForm.value;
     data['parts'] = this.partData;
-    data['deletedParts'] = this.deletedParts;  
+    data['deletedParts'] = this.deletedParts; 
+    // data['expectedDeliveryDate']=data.expectedDeliveryDate?.toDate() ??null;
+    // data['refDate'] = data.refDate?.toDate()??null;
+    // data['partyRefDate'] = data.partyRefDate?.toDate()??null;
+  
     this.poService.updatePOEntry(this.data.id, data,this.currentDataFormValue)
       .then(success => {
         this.showLoader = false;
@@ -504,5 +525,13 @@ export class PoEntryComponent implements OnInit {
         this.showLoader = false;
       });
   }
+
+
+  getDeleteFlag(element: any):boolean {
+   // console.log(element)
+    return this.action === 'view' || element?.isStockInEntryDone === true;
+  }
+
+
 }
 

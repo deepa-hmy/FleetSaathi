@@ -206,8 +206,9 @@ export class AddEditPartsComponent implements OnInit {
 
     if (this.data.action === 'edit') {
       this.action = 'edit';
+    ///  console.log('edit',this.data.data??[])
       const val = this.data.data || {};
-      await this.getPartsBreakUpById(val.data?.part);
+      await this.getPartsBreakUpById(val?.part);
       this.formatDates(val);
       this.partsForm.patchValue({ ...val });
       this.serialNumbers = this.partsForm.value?.partSerialNumber ?? [];

@@ -16,10 +16,11 @@ import { BackendService } from 'src/app/shared/services/backend.service';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
 import { where } from '@angular/fire/firestore';
 import { Functions } from '@angular/fire/functions';
-import { Observable, of } from 'rxjs';
+import { firstValueFrom, Observable, of } from 'rxjs';
 import { DocAllocationService } from 'src/app/shared/services/doc-allocation.service';
 import { Model } from 'echarts';
 import { TripScheduleFormComponent } from '../trip/trip-schedule/trip-schedule-form/trip-schedule-form.component';
+import { POService } from 'src/app/shared/services/po.service';
 
 @Injectable({
   providedIn: 'root',
@@ -39,7 +40,8 @@ export class StockInwardEntryService {
   constructor(
     private docService: DocAllocationService,
     public toasterService: ToasterService,
-    public backendService: BackendService
+    public backendService: BackendService,
+    public poService:POService,
   ) {
     this.getAllStockInward();
   }
@@ -213,6 +215,8 @@ export class StockInwardEntryService {
                 'create'
               );
               this.addPartLedger(dataWithId, 'create');
+
+              this.updatePOPartsFlag(formData.parts,[]);
             }
           });
           return true;
@@ -482,7 +486,7 @@ export class StockInwardEntryService {
     return success;
   }
 
-  async updateInwardEntry(id: string, formData: any, currentData: any) {
+  async updateInwardEntry(id: string, formData: any, currentData: any) {  
     console.log('updateInwardEntry', formData);
     this.toasterService.showLoader('Updating...');
     const activityObj = {
@@ -522,6 +526,7 @@ export class StockInwardEntryService {
               'update'
             );
             this.addPartLedger(dataWithId, 'update');
+            this.updatePOPartsFlag(formData.parts,formData.deletedParts  );
           }
         });
         return true;
@@ -796,6 +801,8 @@ export class StockInwardEntryService {
         
         await this.deleteSerialNumberWithCondition(dataWithId?.parts); // ✅ make sure this is `async`
         await this.addPartLedger(dataWithId, 'delete');
+        // update isStockInEntryDone flag in Po Entry
+        this.updatePOPartsFlag([],dataWithId?.parts)
       }
 
       await this.backendService.deleteDocumentNew('stockInwardEntry', id, activityObj);
@@ -864,6 +871,120 @@ export class StockInwardEntryService {
 
   getAllModels() {
     return this.backendService.getCollection('partModel');
+  }
+
+
+  // private async updatePOPartsFlag(partsData: any[],deleteParts:any[]) {
+  //   // Step 1: Group parts by POId
+  //   const partsGroupedByPO: { [POId: string]: string[] } = {};
+  
+  //   for (const part of partsData) {
+  //     const { POId, poPartsEntryId } = part;
+  //     if (!partsGroupedByPO[POId]) {
+  //       partsGroupedByPO[POId] = [];
+  //     }
+  //     partsGroupedByPO[POId].push(poPartsEntryId);
+  //   }
+  
+  //   // Step 2: Process each PO entry
+  //   for (const POId of Object.keys(partsGroupedByPO)) {
+  //     try {
+  //       // Fetch the PO document      
+  //        const poSnapshot = await this.poService.getPOEntryDataByID(POId); 
+  //        const poData:any= await firstValueFrom(poSnapshot)??[];
+  //       if (!poData || poData.length === 0) {
+  //         continue;
+  //       }
+  //        let poPartsData=poData[0];
+  //       const existingParts = poPartsData['parts'] || [];
+  //       const partsToUpdate = partsGroupedByPO[POId];
+  
+  //       // Step 3: Update only matching parts and add flag isStockInEntryDone:true
+  //       const updatedParts = existingParts.map((part: any) => {
+  //         if (partsToUpdate.includes(part.poPartsEntryId)) {
+  //           return {
+  //             ...part,
+  //             isStockInEntryDone: true
+  //           };
+  //         }
+  //         return part;
+  //       });
+  
+  //      // Step 4: Update the updateSpecificKey
+  //       await this.backendService.updateSpecificKey('poEntry', POId, {
+  //         parts: updatedParts
+  //       });
+  
+  //       console.log(`PO Entry ${POId} updated successfully`);
+  //     } catch (error) {
+  //       console.error(` Failed to update PO Entry ${POId}`, error);
+  //     }
+  //   }
+  // }
+
+  private async updatePOPartsFlag(partsData: any[], deleteParts: any[]) {
+    // Step 1: Group partsData by POId
+    const partsGroupedByPO: { [POId: string]: string[] } = {};
+    for (const part of partsData) {
+      const { POId, poPartsEntryId } = part;
+      if (!partsGroupedByPO[POId]) {
+        partsGroupedByPO[POId] = [];
+      }
+      partsGroupedByPO[POId].push(poPartsEntryId);
+    }
+  
+    // Step 2: Group deleteParts by POId
+    const deletedPartsGroupedByPO: { [POId: string]: string[] } = {};
+    for (const part of deleteParts) {
+      const { POId, poPartsEntryId } = part;
+      if (!deletedPartsGroupedByPO[POId]) {
+        deletedPartsGroupedByPO[POId] = [];
+      }
+      deletedPartsGroupedByPO[POId].push(poPartsEntryId);
+    }
+  
+    // Step 3: Get all unique POIds from both groups
+    const allPOIds = new Set([
+      ...Object.keys(partsGroupedByPO),
+      ...Object.keys(deletedPartsGroupedByPO)
+    ]);
+  
+    // Step 4: Process each PO entry
+    for (const POId of allPOIds) {
+      try {
+        // Fetch the PO document
+        const poSnapshot = await this.poService.getPOEntryDataByID(POId);
+        const poData: any = await firstValueFrom(poSnapshot) ?? [];
+        if (!poData || poData.length === 0) {
+          continue;
+        }
+  
+        let poPartsData = poData[0];
+        const existingParts = poPartsData['parts'] || [];
+  
+        const partsToUpdate = partsGroupedByPO[POId] || [];
+        const partsToUnset = deletedPartsGroupedByPO[POId] || [];
+  
+        // Step 5: Update flags accordingly
+        const updatedParts = existingParts.map((part: any) => {
+          if (partsToUpdate.includes(part.poPartsEntryId)) {
+            return { ...part, isStockInEntryDone: true };
+          } else if (partsToUnset.includes(part.poPartsEntryId)) {
+            return { ...part, isStockInEntryDone: false };
+          }
+          return part;
+        });
+  
+        // Step 6: Update PO entry
+        await this.backendService.updateSpecificKey('poEntry', POId, {
+          parts: updatedParts
+        });
+  
+        console.log(`PO Entry ${POId} updated successfully`);
+      } catch (error) {
+        console.error(`Failed to update PO Entry ${POId}`, error);
+      }
+    }
   }
 
 }
