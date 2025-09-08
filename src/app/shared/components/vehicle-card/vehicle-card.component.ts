@@ -73,6 +73,14 @@ export class VehicleCardComponent implements AfterViewInit {
       this.cdref.detectChanges();
     }
     if (
+      changes &&
+      changes['vehicleList'] && changes['vehicleList'].currentValue
+    ) {
+      this.tempVehicleList = this.vehicleList;
+      console.log("vehicleList 80", this.vehicleList);
+      this.cdref.detectChanges();
+    }
+    if (
       changes['type']
     ) {
       this.type = this.type;
