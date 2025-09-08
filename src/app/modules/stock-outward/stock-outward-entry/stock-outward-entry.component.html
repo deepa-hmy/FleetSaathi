@@ -23,6 +23,11 @@
                 {{ stockOutwardForm.controls['refId'].value || '-' }}</i
               >
             </p>
+            <ng-container matColumnDef="outwardType">
+              <th mat-header-cell *matHeaderCellDef> Outward Type </th>
+              <td mat-cell *matCellDef="let element"> {{ element.outwardType }} </td>
+            </ng-container>
+
           </div>
         </div>
       </div>
@@ -87,7 +92,7 @@
               placeholder="Select issued by">
               <mat-option *ngFor="let emp of empList" [value]="emp?.id">{{
                 emp?.name
-              }}</mat-option>
+                }}</mat-option>
             </mat-select>
           </div>
         </div>

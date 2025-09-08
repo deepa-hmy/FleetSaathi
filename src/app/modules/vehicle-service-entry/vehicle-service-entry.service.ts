@@ -45,7 +45,8 @@ export class VehicleServiceEntryService {
 
   changeServiceData(value: any) {
     console.log('value to be updated', value);
-    if (value !== null) this.changedData.next(value);
+    if (value !== null) 
+    this.changedData.next(value);
   }
 
   getMaintenanceEntryByVehicleId(vehicleId: any) {
@@ -110,9 +111,11 @@ export class VehicleServiceEntryService {
     id: string,
     formData: any,
     newactivityObjData: any,
-    currentactivityObjData: any
+    currentactivityObjData: any,
+    deleteServiceList: any
   ) {
     console.log('updateMaintenanceServiceEntry', formData, id);
+    console.log('deleteServiceList', deleteServiceList);
     this.toasterService.showLoader('Updating...');
     const activityObj = {
       module: 'maintenance',
@@ -127,10 +130,14 @@ export class VehicleServiceEntryService {
       currentactivityObjData
     }
 
-    if (Array.isArray(formData?.serviceList) && formData.serviceList.length > 0) {
-      for (let i = 0; i < formData.serviceList.length; i++) {
-        // console.log("formData.serviceList[i]", i, formData.serviceList[i]);
-        formData.serviceList[i].partDetails = await this.checkAvailableStock(formData.serviceList[i]);
+    if (formData?.serviceList?.length > 0) {
+      for (let i = 0; i < formData.serviceList?.length; i++) {
+        const selectedObjs = formData.serviceList[i]?.selectedObjs || [];
+        for (let j = 0; j < selectedObjs.length; j++) {
+          if (selectedObjs?.length > 0) {
+            formData.serviceList[i].selectedObjs[j].partDetails = await this.checkAvailableStock(selectedObjs[j]);
+          }
+        }
       }
     }
 
@@ -151,7 +158,9 @@ export class VehicleServiceEntryService {
     let oldData = docSnap.data();
     console.log("docSnap.data", oldData);
 
+    /*   Comment For Now didn't find the actual use and getting error
     // complare oldData and updatedData (formData)
+    step 1:
     const oldParts = oldData?.['serviceList']?.flatMap((service: any) => service.partDetails);
     const updatedParts = formData?.['serviceList']?.flatMap((service: any) => service.partDetails) ?? [];
     console.log("oldParts", oldParts);
@@ -170,32 +179,68 @@ export class VehicleServiceEntryService {
     console.log("missingDataFromOld", missingDataFromOld);
     console.log("newAddedDataInFormData", newAddedDataInFormData);
 
-    missingDataFromOld?.forEach(async (item: any) => {
+    for (const item of missingDataFromOld ?? []) {
       if (item.type === 'Issued') {
-        let updateData = {
-          'stockIssueId': null
-        }
-        await this.backendService.updateSpecificKeyDocument('stockOutwardEntry', item.soeRefId, updateData);
+        const updateData = { stockIssueId: null };
+        await this.backendService.updateSpecificKeyDocument(
+          'stockOutwardEntry',
+          item.soeRefId,
+          updateData
+        );
       }
-    })
+    }
 
-    newAddedDataInFormData?.forEach(async (item: any) => {
+
+    for (const item of newAddedDataInFormData ?? []) {
       if (item.type === 'Issued') {
         let updateData = {
           'stockIssueId': id
         }
-        await this.backendService.updateSpecificKeyDocument('stockOutwardEntry', item.soeRefId, updateData);
+         await this.backendService.updateSpecificKeyDocument('stockOutwardEntry', item.soeRefId, updateData);
       }
-    })
+    }
+
+    */
 
     let updatedformData = JSON.parse(JSON.stringify(formData));
 
-    // Check and remove 'deletedParts' from each serviceList item
-    if (Array.isArray(formData?.serviceList) && formData.serviceList.length > 0) {
-      for (let i = 0; i < formData.serviceList.length; i++) {
-        if (formData.serviceList[i]?.deletedParts) {
-          delete formData.serviceList[i].deletedParts;
+    // Remove the deleted parts items and selectedObjs from serviceList
+    if (formData?.serviceList?.length > 0) {
+      for (let i = 0; i < formData.serviceList?.length; i++) {
+        const deletedSelectedObjs = formData.serviceList[i]?.deletedSelectedObjs || [];
+        if (deletedSelectedObjs?.length > 0) {
+          delete formData.serviceList[i].deletedSelectedObjs;
         }
+        const selectedObjs = formData.serviceList[i]?.selectedObjs || [];
+        for (let j = 0; j < selectedObjs.length; j++) {
+          const deletedParts = formData.serviceList[i].selectedObjs[j]?.deletedParts;
+          if (deletedParts?.length > 0) {
+            delete formData.serviceList[i].selectedObjs[j].deletedParts;
+          }
+        }
+      }
+    }
+
+    for (let i = 0; i < deleteServiceList.length; i++) {
+      const selectedObjs = deleteServiceList[i]?.selectedObjs || [];
+      for (let j = 0; j < selectedObjs.length; j++) {
+        const partDetails = selectedObjs[j]?.partDetails || [];
+        await this.deleteSerialNumberWithCondition(partDetails);
+      }
+    }
+
+
+    for (let i = 0; i < deleteServiceList.length; i++) {
+      const selectedObjs = deleteServiceList[i]?.selectedObjs || [];
+      for (let j = 0; j < selectedObjs.length; j++) {
+        await this.addPartLedger(selectedObjs[j], 'delete', id, 'recieve');
+      }
+    }
+
+    for (let i = 0; i < deleteServiceList.length; i++) {
+      const selectedObjs = deleteServiceList[i]?.selectedObjs || [];
+      for (let j = 0; j < selectedObjs.length; j++) {
+        await this.addPartLedger(selectedObjs[j], 'delete', id, 'issued');
       }
     }
 
@@ -235,21 +280,74 @@ export class VehicleServiceEntryService {
             // this.addPartStockSerialNumberWithCondition(dataWithId?.parts,dataWithId?.warehouse,currentactivityObjData,'update');
             // this.addPartLedger(dataWithId, 'update');
             // this.updateVehicleIssueEntry(dataWithId);
+
             if (updatedformData?.serviceList?.length > 0) {
               for (let i = 0; i < updatedformData.serviceList.length; i++) {
-                for (let j = 0; j < oldData?.['serviceList'].length; j++) {
-                  await this.addPartStockSerialNumberWithCondition(updatedformData.serviceList[i].partDetails, updatedformData.serviceList[i]?.warehouseId, oldData?.['serviceList'][i], 'update', updatedformData.serviceList[i]?.id, dataWithId?.id, dataWithId?.selectedVehicle);
+                const newService = updatedformData.serviceList[i];
+                const oldService = oldData?.['serviceList']?.[i]; // Pair by index
+
+                const selectedObjs = newService?.selectedObjs || [];
+                const oldSelectedObjs = oldService?.selectedObjs || [];
+
+                for (let k = 0; k < selectedObjs.length; k++) {
+                  const newObj = selectedObjs[k];
+                  const oldObj = oldSelectedObjs[k]; // Pair by index
+
+                  const partDetails = newObj?.partDetails || [];
+                  const oldPartDetails = oldObj?.partDetails || [];
+
+                  // Send both old & new part details
+                  await this.addPartStockSerialNumberWithCondition(
+                    partDetails,
+                    newObj?.warehouseId,
+                    oldPartDetails,
+                    'update',
+                    newObj?.id,
+                    dataWithId?.id,
+                    dataWithId?.selectedVehicle
+                  );
                 }
               }
             }
+
+
             if (updatedformData?.serviceList?.length > 0) {
               for (let i = 0; i < updatedformData.serviceList.length; i++) {
-                await this.addPartLedger(updatedformData.serviceList[i], 'update', dataWithId?.id, 'issued');
+                const selectedObjs = updatedformData.serviceList[i]?.selectedObjs || [];
+                for (let j = 0; j < selectedObjs.length; j++) {
+                  await this.addPartLedger(selectedObjs[j], 'update', dataWithId?.id, 'issued');
+                }
               }
             }
+
             if (updatedformData?.serviceList?.length > 0) {
               for (let i = 0; i < updatedformData.serviceList.length; i++) {
-                await this.addPartLedger(updatedformData.serviceList[i], 'update', dataWithId?.id, 'recieve');
+                const selectedObjs = updatedformData.serviceList[i]?.selectedObjs || [];
+                for (let j = 0; j < selectedObjs.length; j++) {
+                  await this.addPartLedger(selectedObjs[j], 'update', dataWithId?.id, 'recieve');
+                }
+              }
+            }
+
+            if (updatedformData?.serviceList?.length > 0) {
+              for (let i = 0; i < updatedformData.serviceList.length; i++) {
+                const deletedSelectedObjs = updatedformData.serviceList[i]?.deletedSelectedObjs || [];
+                if (deletedSelectedObjs?.length > 0) {
+                  for (let j = 0; j < deletedSelectedObjs.length; j++) {
+                    await this.addPartLedger(deletedSelectedObjs[j], 'delete', dataWithId?.id, 'issued');
+                  }
+                }
+              }
+            }
+
+            if (updatedformData?.serviceList?.length > 0) {
+              for (let i = 0; i < updatedformData.serviceList.length; i++) {
+                const deletedSelectedObjs = updatedformData.serviceList[i]?.deletedSelectedObjs || [];
+                if (deletedSelectedObjs?.length > 0) {
+                  for (let j = 0; j < deletedSelectedObjs.length; j++) {
+                    await this.addPartLedger(deletedSelectedObjs[j], 'delete', dataWithId?.id, 'recieve');
+                  }
+                }
               }
             }
           }
@@ -292,30 +390,64 @@ export class VehicleServiceEntryService {
       //   console.log("formData.parts", formData.parts);
       // }
 
+      // Remove the deleted parts items and selectedObjs from serviceList
       if (formData?.serviceList?.length > 0) {
-        for (let i = 0; i < formData.serviceList.length; i++) {
-          console.log("formData.serviceList[i]", i, formData.serviceList[i]);
-          formData.serviceList[i].partDetails = await this.checkAvailableStock(formData.serviceList[i]);
+        for (let i = 0; i < formData.serviceList?.length; i++) {
+          const deletedSelectedObjs = formData.serviceList[i]?.deletedSelectedObjs || [];
+          if (deletedSelectedObjs?.length > 0) {
+            delete formData.serviceList[i].deletedSelectedObjs;
+          }
+          const selectedObjs = formData.serviceList[i]?.selectedObjs || [];
+          for (let j = 0; j < selectedObjs.length; j++) {
+            const deletedParts = formData.serviceList[i].selectedObjs[j]?.deletedParts;
+            if (deletedParts?.length > 0) {
+              delete formData.serviceList[i].selectedObjs[j].deletedParts;
+            }
+          }
         }
       }
-      console.log("formData.serviceList[i].partDetails", formData.serviceList);
-      console.log("after formData.serviceList[i].partDetails", formData);
+
+      if (formData?.serviceList?.length > 0) {
+        for (let i = 0; i < formData.serviceList?.length; i++) {
+          const selectedObjs = formData.serviceList[i]?.selectedObjs || [];
+          for (let j = 0; j < selectedObjs.length; j++) {
+            if (selectedObjs?.length > 0) {
+              formData.serviceList[i].selectedObjs[j].partDetails = await this.checkAvailableStock(selectedObjs[j]);
+            }
+          }
+        }
+      }
+
+      console.log("after formData", formData);
       return this.backendService
         .addDocumentNew('maintenanceServiceEntry', formData, activityObj)
-        .then((documentReference: DocumentReference) => {
+        .then(async (documentReference: DocumentReference) => {
           // the documentReference provides access to the newly created document
           console.log('maintenanceServiceEntry success', documentReference.id);
 
-          formData?.serviceList?.forEach((element: any) => {
-            element?.partDetails?.forEach(async (item: any) => {
-              if (item.type === 'Issued') {
-                let updateData = {
-                  'stockIssueId': documentReference.id
+          if (formData?.serviceList?.length > 0) {
+            for (let i = 0; i < formData.serviceList.length; i++) {
+              console.log("formData.serviceList[i]", i, formData.serviceList[i]);
+
+              const selectedObjs = formData.serviceList[i]?.selectedObjs || [];
+              for (let j = 0; j < selectedObjs.length; j++) {
+                const partDetails = selectedObjs[j]?.partDetails || [];
+
+                for (const item of partDetails) {
+                  if (item.type === 'Issued') {
+                    const updateData = {
+                      stockIssueId: documentReference.id
+                    };
+                    await this.backendService.updateSpecificKeyDocument(
+                      'stockOutwardEntry',
+                      item.soeRefId,
+                      updateData
+                    );
+                  }
                 }
-                await this.backendService.updateSpecificKeyDocument('stockOutwardEntry', item.soeRefId, updateData);
               }
-            })
-          })
+            }
+          }
 
           getDoc(documentReference).then(async (docSnapshot: any) => {
             if (docSnapshot.exists()) {
@@ -337,20 +469,33 @@ export class VehicleServiceEntryService {
 
               if (dataWithId?.serviceList?.length > 0) {
                 for (let i = 0; i < dataWithId.serviceList.length; i++) {
-                  await this.addPartStockSerialNumberWithoutCondition(dataWithId.serviceList[i].partDetails, dataWithId.serviceList[i]?.warehouseId, 'create', dataWithId.serviceList[i]?.id, dataWithId?.id, dataWithId?.selectedVehicle);
+                  const selectedObjs = dataWithId.serviceList[i]?.selectedObjs || [];
+                  for (let j = 0; j < selectedObjs.length; j++) {
+                    const partDetails = selectedObjs[j]?.partDetails || [];
+                    await this.addPartStockSerialNumberWithoutCondition(partDetails, selectedObjs?.warehouseId, 'create', selectedObjs?.id, dataWithId?.id, dataWithId?.selectedVehicle);
+                  }
                 }
               }
+
+              // end here of addPartStockSerialNumberWithoutCondition
+
               if (dataWithId?.serviceList?.length > 0) {
                 for (let i = 0; i < dataWithId.serviceList.length; i++) {
-                  await this.addPartLedger(dataWithId.serviceList[i], 'create', dataWithId?.id, 'recieve');
+                  const selectedObjs = dataWithId.serviceList[i]?.selectedObjs || [];
+                  for (let j = 0; j < selectedObjs.length; j++) {
+                    await this.addPartLedger(selectedObjs[j], 'create', dataWithId?.id, 'recieve');
+                  }
                 }
               }
+
               if (dataWithId?.serviceList?.length > 0) {
                 for (let i = 0; i < dataWithId.serviceList.length; i++) {
-                  await this.addPartLedger(dataWithId.serviceList[i], 'create', dataWithId?.id, 'issued');
+                  const selectedObjs = dataWithId.serviceList[i]?.selectedObjs || [];
+                  for (let j = 0; j < selectedObjs.length; j++) {
+                    await this.addPartLedger(selectedObjs[j], 'create', dataWithId?.id, 'issued');
+                  }
                 }
               }
-              // this.updateVehicleIssueEntry(dataWithId);
             }
           });
 
@@ -385,8 +530,8 @@ export class VehicleServiceEntryService {
       console.log("checkAvailableStock", data);
 
       const subCollectionPath = `availableStock/${data.warehouseId}/stockItems`;
-      for (let i = 0; i < data.partDetails.length; i++) {
-        const part = data.partDetails[i];
+      for (let i = 0; i < data?.partDetails?.length; i++) {
+        const part = data?.partDetails[i];
         if (part?.type !== 'stockIssue') {
           console.log("checkAvailableStock part", part);
           if (!part?.make && !part?.model && !part?.part) {
@@ -426,18 +571,18 @@ export class VehicleServiceEntryService {
             );
             part.sid = docRef.id || docRef._key.path.segments[1];
           }
-          if (part?.part) {
-            part['partId'] = part.part;
-          }
-          if (part?.make) {
-            part['makeId'] = part.make;
-          }
-          if (part?.model) {
-            part['modelId'] = part.model;
-          }
-          delete part.make;
-          delete part.model;
-          delete part.part;
+          // if (part?.part) {
+          //   part['partId'] = part.part;
+          // }
+          // if (part?.make) {
+          //   part['makeId'] = part.make;
+          // }
+          // if (part?.model) {
+          //   part['modelId'] = part.model;
+          // }
+          // delete part.make;
+          // delete part.model;
+          // delete part.part;
         }
       }
       return data.partDetails;
@@ -551,8 +696,8 @@ export class VehicleServiceEntryService {
 
   async addPartStockSerialNumberWithCondition(parts: any, warehouse: any, oldData: any, action: string, serviceListId: string, seId: string, vehicleId: string) {
     let success = true;
-    let newDataParts = parts;
-    let oldDataParts = oldData.partDetails;
+    let newDataParts = parts ?? [];
+    let oldDataParts = oldData?.partDetails ?? [];
     console.log("oldDataParts", oldDataParts);
     console.log("newDataParts", newDataParts); //latest data
     console.log("warehouse", warehouse);
@@ -817,7 +962,7 @@ export class VehicleServiceEntryService {
             documentId: seId ?? null,
           };
           if (action === 'update') {
-            let query = [where('documentId', '==', seId)];
+            let query = [where('documentId', '==', seId), where('serviceListRefId', '==', data.id), where('sid', '==', part.sid)];
             type === 'recieve' ? query.push(where('type', '==', 'MaintenanceServiceEntry For Inward')) : query.push(where('type', '==', 'MaintenanceServiceEntry For Outward'));
             const partLedgerDoc = await this.backendService.getDocumentWithQuery(
               'partLedger',
@@ -839,7 +984,7 @@ export class VehicleServiceEntryService {
               );
             }
           } else if (action === 'delete') {
-            let query = [where('documentId', '==', seId), where('sid', '==', part.sid)];
+            let query = [where('documentId', '==', seId), where('serviceListRefId', '==', data.id), where('sid', '==', part.sid)];
             type === 'recieve' ? query.push(where('type', '==', 'MaintenanceServiceEntry For Inward')) : query.push(where('type', '==', 'MaintenanceServiceEntry For Outward'));
             const partLedgerDoc = await this.backendService.getDocumentWithQuery(
               'partLedger',
@@ -1067,22 +1212,34 @@ export class VehicleServiceEntryService {
         await this.odometerService.updateVehicleMaster(dataWithId, 'delete', activityObj);
       }
 
+      if (dataWithId?.serviceList?.length > 0) {
+        for (let i = 0; i < dataWithId.serviceList.length; i++) {
+          const selectedObjs = dataWithId.serviceList[i]?.selectedObjs || [];
+          for (let j = 0; j < selectedObjs.length; j++) {
+            const partDetails = selectedObjs[j]?.partDetails || [];
+            await this.deleteSerialNumberWithCondition(partDetails);
+          }
+        }
+      }
 
       if (dataWithId?.serviceList?.length > 0) {
         for (let i = 0; i < dataWithId.serviceList.length; i++) {
-          await this.deleteSerialNumberWithCondition(dataWithId.serviceList[i].partDetails);
+          const selectedObjs = dataWithId.serviceList[i]?.selectedObjs || [];
+          for (let j = 0; j < selectedObjs.length; j++) {
+            await this.addPartLedger(selectedObjs[j], 'delete', dataWithId?.id, 'recieve');
+          }
         }
       }
+
       if (dataWithId?.serviceList?.length > 0) {
         for (let i = 0; i < dataWithId.serviceList.length; i++) {
-          await this.addPartLedger(dataWithId.serviceList[i], 'delete', dataWithId?.id, 'recieve');
+          const selectedObjs = dataWithId.serviceList[i]?.selectedObjs || [];
+          for (let j = 0; j < selectedObjs.length; j++) {
+            await this.addPartLedger(selectedObjs[j], 'delete', dataWithId?.id, 'issued');
+          }
         }
       }
-      if (dataWithId?.serviceList?.length > 0) {
-        for (let i = 0; i < dataWithId.serviceList.length; i++) {
-          await this.addPartLedger(dataWithId.serviceList[i], 'delete', dataWithId?.id, 'issued');
-        }
-      }
+
     }
     return this.backendService
       .deleteDocumentNew('maintenanceServiceEntry', id, activityObj)

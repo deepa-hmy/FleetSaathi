@@ -362,7 +362,7 @@
                 {{ 'Registration End is Invalid' }}</mat-error>
             </div>
           </div>
-          <div class="sub-container2">
+          <div class="sub-container1">
             <div class="form-field-wrap">
               <label>RTO Authority</label>
               <div class="input-control">
@@ -399,6 +399,18 @@
                 this.vehicleForm.get('distAtAcquisition')?.touched
               ">
                 {{ 'KM reading is Invalid' }}</mat-error>
+            </div>
+            <div class="form-field-wrap" style="text-align: right; margin-top: 30px;">
+              <div *ngIf="action !== 'view'">
+                <button type="button" (click)="triggerFileUpload('rcFile')">
+                  <i class="ri-upload-2-fill"></i> Upload Rc Book
+                </button>
+              </div>
+              <div *ngIf="action === 'view'">
+                <button type="button" (click)="triggerFileUpload('rcFile')">
+                  <i class="ri-upload-2-fill"></i> View Rc Book
+                </button>
+              </div>
             </div>
           </div>
         </section>
@@ -641,7 +653,7 @@
                 ">
                 {{ 'Insurance Agent is Invalid' }}</mat-error>
             </div>
-            <div class="form-field-wrap item8">
+            <div class="form-field-wrap">
               <label>Insurance Agent Number</label>
               <div class="input-control">
                 <i><span class="material-symbols-outlined">phone</span></i>
@@ -660,6 +672,18 @@
                   this.vehicleForm.get('insuranceAgentNum')?.touched
                 ">
                 {{ 'Insurance Agent Number is Invalid' }}</mat-error>
+            </div>
+            <div class="form-field-wrap" style="text-align: right; margin-top: 30px;">
+              <div *ngIf="action !== 'view'">
+                <button type="button" (click)="triggerFileUpload('insuranceFile')">
+                  <i class="ri-upload-2-fill"></i> Upload Insurance
+                </button>
+              </div>
+              <div *ngIf="action === 'view'">
+                <button type="button" (click)="triggerFileUpload('insuranceFile')">
+                  <i class="ri-upload-2-fill"></i> View Insurance
+                </button>
+              </div>
             </div>
             <!-- <div > -->
           </div>
@@ -1004,7 +1028,7 @@
           </mat-form-field>
         </div>
       </div> -->
-          <div class="col-lg-4 col-md-4 col-sm-4">
+          <div class="col-lg-3 col-md-3 col-sm-3">
             <div class="form-field-wrap">
               <label>Finance Value</label>
               <div class="input-control">
@@ -1045,7 +1069,7 @@
           </mat-form-field>
         </div>
       </div> -->
-          <div class="col-lg-4 col-md-4 col-sm-4">
+          <div class="col-lg-3 col-md-3 col-sm-3">
             <div class="form-field-wrap">
               <label>Downpayment</label>
               <div class="input-control">
@@ -1086,7 +1110,7 @@
           </mat-form-field>
         </div>
       </div> -->
-          <div class="col-lg-4 col-md-4 col-sm-4">
+          <div class="col-lg-3 col-md-3 col-sm-3">
             <div class="form-field-wrap">
               <label>Interest Rate</label>
               <div class="input-control">
@@ -1129,7 +1153,7 @@
           </mat-form-field>
         </div>
       </div> -->
-          <div class="col-lg-4 col-md-4 col-sm-4">
+          <div class="col-lg-3 col-md-3 col-sm-3">
             <div class="form-field-wrap">
               <label>No. of Installments</label>
               <div class="input-control">
@@ -1193,7 +1217,7 @@
             </div>
           </div>
           <!-- Intstallment Date - Date Input -->
-          <!-- <div class="col-lg-4 col-md-4 col-sm-4">
+          <!-- <div class="col-lg-3 col-md-3 col-sm-3">
         <div class="tagus-form-group">
           <mat-form-field appearance="fill">
             <i><span class="material-symbols-outlined">date_range</span></i>
@@ -1224,6 +1248,20 @@
                 this.vehicleForm.get('installmentDate')?.touched
               ">
                 {{ 'Installment Date is Required' }}</mat-error>
+            </div>
+          </div>
+          <div class="col-lg-4 col-md-4 col-sm-4">
+            <div class="form-field-wrap" style="text-align: right; margin-top: 30px;">
+              <div *ngIf="action !== 'view'">
+                <button type="button" (click)="triggerFileUpload('hypothicationFile')">
+                  <i class="ri-upload-2-fill"></i> Upload Bank Document
+                </button>
+              </div>
+              <div *ngIf="action === 'view'">
+                <button type="button" (click)="triggerFileUpload('hypothicationFile')">
+                  <i class="ri-upload-2-fill"></i> View Bank Document
+                </button>
+              </div>
             </div>
           </div>
         </div>

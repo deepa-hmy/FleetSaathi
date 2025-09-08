@@ -3,6 +3,7 @@ import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import {
   MAT_DIALOG_DATA,
   MatDialog,
+  MatDialogConfig,
   MatDialogRef,
 } from '@angular/material/dialog';
 import { ConfirmationDialogComponent } from 'src/app/shared/components/confirmation-dialog/confirmation-dialog.component';
@@ -22,6 +23,8 @@ import { ValidationService } from 'src/app/shared/services/validation.service';
 import { LocationMaster } from 'src/app/shared/interfaces/location-master';
 import { TyreSize } from 'src/app/shared/interfaces/tyre/tyre-size';
 import { VehicleMaster } from 'src/app/shared/interfaces/vehicle-master';
+import { NewFileManagerComponent } from 'src/app/shared/components/file-manager/file-manager.component';
+import { AuthService } from 'src/app/shared/services/auth.service';
 
 @Component({
   selector: 'app-document-schedule-entry-form',
@@ -55,6 +58,7 @@ export class DocumentScheduleEntryFormComponent implements OnInit, OnDestroy {
   tempDocumentTitlesList: any[] = [];
   vehicleMake: any = []
   vehicleModel: any = []
+  documentName: string = '';
 
 
   // Subscriptions
@@ -83,6 +87,8 @@ export class DocumentScheduleEntryFormComponent implements OnInit, OnDestroy {
   ];
   // validationService: any;
   originalDocumentTitles: DocumentData[];
+  loggedInUserId: string | undefined = '';
+  scheduleData: any;
 
   constructor(
     private dialog: MatDialog,
@@ -94,6 +100,7 @@ export class DocumentScheduleEntryFormComponent implements OnInit, OnDestroy {
     private documentScheduleService: DocumentScheduleService,
     private validationService: ValidationService,
     private vtmService: VehicleTypeMasterService,
+    private authService: AuthService,
     @Inject(MAT_DIALOG_DATA)
     public data: { vehicle: any; action: string; id: string }
   ) {
@@ -115,6 +122,8 @@ export class DocumentScheduleEntryFormComponent implements OnInit, OnDestroy {
       renewalPeriod: [1],
       lastRenewed: [null],
       nextRenewal: [null],
+      document: [[],],
+      documentName: [[],],
     });
     this.documentMasterService
       .getAllDocumentMaster("Active")
@@ -126,7 +135,6 @@ export class DocumentScheduleEntryFormComponent implements OnInit, OnDestroy {
           if (this.action == 'create') {
             this.documentScheduleService.getDocMasterIdOfDocumentScheduleByVehicleId(this.vehicleId, 'both').subscribe({
               next: (data) => {
-
                 let scheduleData = data as DocumentSchedule[];
                 this.allDocumentTitles = this.allDocumentTitles.filter(item => !scheduleData.some(scheduleDataItem => scheduleDataItem.docMasterId === item.id));
                 console.log("getAllDocumentMaster", data);
@@ -152,6 +160,8 @@ export class DocumentScheduleEntryFormComponent implements OnInit, OnDestroy {
     this.vtmService.vehicleModels$.subscribe(data => {
       this.vehicleModel = data;
     })
+
+    this.loggedInUserId = this.authService.userSubject.getValue()?.uid;
   }
 
 
@@ -180,47 +190,14 @@ export class DocumentScheduleEntryFormComponent implements OnInit, OnDestroy {
     else return [];
   }
 
-  ngOnInit(): void {
-    this.initializeData()
+  async ngOnInit() {
+    await this.initializeData()
 
     // this.documentMasterService.getAllDocumentTypes().subscribe((data) => {
     //   this.documentTypes = data
     //   console.log("documentTypes", data);
 
     // })
-    if (this.docScheduleForm) {
-      const docControl = this.docScheduleForm.get('docMasterId')
-
-      if (docControl) {
-        docControl.valueChanges.subscribe(value => {
-          // this.documentMasterService.getAllDocumentMaster("Active").subscribe(data => {
-          this.documentScheduleService.getDocMasterIdOfDocumentScheduleByVehicleId(this.vehicleId, 'both').subscribe({
-            next: (scheduleData) => {
-              // const existingDocs = scheduleData.filter((x)=>x.status )
-              const docs = this.allDocTitles.filter(item => !scheduleData.some(scheduleDataItem => scheduleDataItem['docMasterId'] === item['id']))
-              this.allDocumentTitles = this.filterOptions(docs, value, 'docs');
-            }
-            // console.log("filter  this.allDocumentTitles", this.allDocumentTitles);
-
-
-            // });
-          })
-        });
-      }
-    }
-    this.docScheduleForm.get('docStatus')?.disable();
-    this.docScheduleForm.get('nextRenewal')?.disable();
-    this.docScheduleForm.valueChanges.pipe(takeUntil(this.destroy$)).subscribe({
-      next: () => {
-        this.hasChange = true;
-      },
-
-    });
-
-    // this.calculateDocumentStatus()
-    this.docScheduleForm.get('nextRenewal')?.valueChanges.pipe(takeUntil(this.destroy$)).subscribe({ next: () => this.calculateDocumentStatus() });
-
-    // Check If Form is in edit mode
 
   }
 
@@ -248,8 +225,8 @@ export class DocumentScheduleEntryFormComponent implements OnInit, OnDestroy {
                 return;
               }
               this.formatDates(doc);
-              let scheduleData = doc as DocumentSchedule
-              this.selectedDocument = this.allDocumentTitles.find((x: { id: any; }) => x.id == scheduleData.docMasterId)
+              this.scheduleData = doc as DocumentSchedule
+              this.selectedDocument = this.allDocumentTitles.find((x: { id: any; }) => x.id == this.scheduleData.docMasterId)
               console.log("docForm", doc);
               this.docScheduleForm.patchValue(doc as any);
               const docId = this.docScheduleForm.controls['docMasterId'].value
@@ -266,6 +243,48 @@ export class DocumentScheduleEntryFormComponent implements OnInit, OnDestroy {
             });
 
         }
+
+        if (this.docScheduleForm) {
+          const docControl = this.docScheduleForm.get('docMasterId')
+
+          if (docControl) {
+            docControl.valueChanges.subscribe(value => {
+              // this.documentMasterService.getAllDocumentMaster("Active").subscribe(data => {
+              this.documentScheduleService.getDocMasterIdOfDocumentScheduleByVehicleId(this.vehicleId, 'both').subscribe({
+                next: (scheduleData) => {
+                  console.log("scheduleData", scheduleData);
+                  if (this.data.action == 'edit') {
+                    scheduleData = scheduleData.filter((x) => x?.['docMasterId'] !== this.scheduleData?.docMasterId)
+                  }
+
+                  // const existingDocs = scheduleData.filter((x)=>x.status )
+                  const docs = this.allDocTitles.filter(item => !scheduleData.some(scheduleDataItem => scheduleDataItem['docMasterId'] === item['id']))
+
+                  console.log("docs", docs);
+
+                  this.allDocumentTitles = this.filterOptions(docs, value, 'docs');
+                }
+                // console.log("filter  this.allDocumentTitles", this.allDocumentTitles);
+
+
+                // });
+              })
+            });
+          }
+        }
+        this.docScheduleForm.get('docStatus')?.disable();
+        this.docScheduleForm.get('nextRenewal')?.disable();
+        this.docScheduleForm.valueChanges.pipe(takeUntil(this.destroy$)).subscribe({
+          next: () => {
+            this.hasChange = true;
+          },
+
+        });
+
+        // this.calculateDocumentStatus()
+        this.docScheduleForm.get('nextRenewal')?.valueChanges.pipe(takeUntil(this.destroy$)).subscribe({ next: () => this.calculateDocumentStatus() });
+
+        // Check If Form is in edit mode
       },
       (error) => {
         console.error('Error initializing data:', error);
@@ -706,6 +725,74 @@ export class DocumentScheduleEntryFormComponent implements OnInit, OnDestroy {
       this.dialogRef.close(status);
     }
   }
+
+
+  // Upload File
+  triggerFileUpload() {
+    this.openUploadFileDialog('200ms', '100ms');
+  }
+
+  openUploadFileDialog(
+    enterAnimationDuration: string,
+    exitAnimationDuration: string
+  ): void {
+    console.log("this.vehicle", this.vehicle);
+    let titleId = this.allDocumentTitles.find((x: any) => x.title == this.docScheduleForm.getRawValue()?.docMasterId)?.id;
+    console.log("this.docScheduleForm.value.vehicleId", this.docScheduleForm.value?.vehicleId);
+    console.log("this.docScheduleForm.value.docMasterId", this.docScheduleForm.getRawValue()?.docMasterId);
+    console.log("titleId", titleId);
+    if (titleId == undefined) {
+      this.toasterService.showToaster("Please Select Document Title");
+      return;
+    }
+    let rawDocName = this.docScheduleForm.getRawValue()?.docMasterId ?? '';
+    this.documentName = this.toCamelCase(rawDocName);
+    const dialogConfig = new MatDialogConfig();
+    dialogConfig.maxWidth = '60dvw';
+    dialogConfig.maxHeight = '90dvh';
+    dialogConfig.minWidth = '60dvw';
+    dialogConfig.enterAnimationDuration = enterAnimationDuration;
+    dialogConfig.exitAnimationDuration = exitAnimationDuration;
+    dialogConfig.disableClose = true;
+    dialogConfig.data = {
+      object: {
+        document: this.docScheduleForm.getRawValue()?.docMasterId,
+        [this.documentName]: this.docScheduleForm.value.documentName,
+      },
+      data: {
+        module: 'document',
+        page: 'documentScheduleForm',
+        vehicleId: this.docScheduleForm.value.vehicleId,
+        documentId: titleId,
+        action: this.action,
+        uploadedBy: this.loggedInUserId
+      },
+      tags: [
+        'Document Schedule Form',
+        this.vehicle.numberPlate,
+        titleId,
+        new Date(),
+      ]
+    };
+    const dialogRef = this.dialog.open(NewFileManagerComponent, dialogConfig);
+    dialogRef.afterClosed().subscribe(result => {
+      this.docScheduleForm.patchValue({
+        documentName: result[this.documentName] ?? []   // 👈 fine, but form must have "documentName"
+      });
+    });
+  }
+
+  toCamelCase(str: string): string {
+    return str
+      .replace(/\s+/g, ' ') // normalize spaces
+      .trim()
+      .toLowerCase()
+      .replace(/(?:^\w|[A-Z]|\b\w)/g, (word, index) =>
+        index === 0 ? word.toLowerCase() : word.toUpperCase()
+      )
+      .replace(/\s+/g, ''); // remove spaces
+  }
+
 
   // Destroy Cleanup
   ngOnDestroy(): void {

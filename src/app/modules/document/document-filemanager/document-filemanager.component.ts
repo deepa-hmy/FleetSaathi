@@ -22,6 +22,7 @@ import { UploadService } from 'src/app/shared/services/upload.service';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
 import { EmployeeMaster } from 'src/app/shared/interfaces/employee-master';
 import { ShareFileWithUser } from 'src/app/shared/interfaces/share-file-with-user';
+import { firstValueFrom } from 'rxjs';
 
 @Component({
   selector: 'app-document-filemanager',
@@ -32,7 +33,7 @@ export class DocumentFilemanagerComponent {
 
   accessRoles: RolesBasedAuthorization;
 
-  allEmployees: EmployeeMaster[] = [];
+  allEmployees: any = [];
   allDisplayEmployees: EmployeeMaster[] = [];
   selectedEmployees: any[] = [];
   loggedInUserId: string | undefined = '';
@@ -114,29 +115,122 @@ export class DocumentFilemanagerComponent {
     private toggleService: ToggleService,
   ) {
 
+    this.columnConfigs = [
+      // {
+      //   columnDef: 'name',
+      //   header: 'File Name',
+      //   cell: (element: any) => `${element.name}`,
+      //   sortable: true,
+      //   filterable: false,
+      //   width: '100px',
+      // },
+      {
+        columnDef: 'vehicle',
+        header: 'Vehicle',
+        cell: (element: any) => `${element?.vehicle ?? ''}`,
+        sortable: true,
+        filterable: true,
+        width: '50px',
+      },
+      {
+        columnDef: 'module',
+        header: 'Module Name',
+        cell: (element: any) => `${element?.module ?? ''}`,
+        sortable: true,
+        filterable: true,
+        width: '100px',
+      },
+      {
+        columnDef: 'size',
+        header: 'File Size',
+        cell: (element: any) => `${element?.size ?? ''}`,
+        sortable: true,
+        filterable: true,
+        width: '100px',
+      },
+      {
+        columnDef: 'uploadedByName',
+        header: 'Uploaded By',
+        cell: (element: any) => `${element?.uploadedByName ?? ''}`,
+        sortable: true,
+        filterable: true,
+        width: '100px',
+      },
+      {
+        columnDef: 'uploadDate',
+        header: 'Upload Date',
+        cell: (element: any) => `${element?.uploadDate ?? ''}`,
+        sortable: true,
+        filterable: true,
+        width: '100px',
+      },
+      {
+        columnDef: 'tags',
+        header: 'Tags',
+        cell: (element: any) => `${element?.tags ?? ''}`,
+        sortable: true,
+        filterable: true,
+        width: '100px',
+      },
+    ];
+
     // For Minimize Sidebar
     // this.toggleService.toggle();
 
-    this.documentService.getVehicles().subscribe(res => { this.allVehicles = res; });
-    this.documentService.getAllDocumentMaster().subscribe(res => { this.allDocumentTitles = res; });
-    this.documentService.getAllEmployees().subscribe(res => {
-      this.allEmployees = res.filter((x: any) => {
-        return x['type'] === 'employee' && x.status === 'Active';
-      });
-      this.loggedInUserId = this.allEmployees.find((x: any) => x.uid == this.authService.userSubject.getValue()?.uid)?.id;
-      this.allDisplayEmployees = res.filter((x: any) => {
-        return x['type'] === 'employee' && x.status === 'Active' && x.id != this.loggedInUserId;
-      });
-    });
+    // this.documentService.getAllEmployees().subscribe(res => {
+
+    //   this.allEmployees = res.filter((x: any) => {
+    //     return x['type'] === 'employee' && x.status === 'Active';
+    //   });
+    //   this.loggedInUserId = this.allEmployees.find((x: any) => x.uid == this.authService.userSubject.getValue()?.uid)?.id;
+    //   this.allDisplayEmployees = res.filter((x: any) => {
+    //     return x['type'] === 'employee' && x.status === 'Active' && x.id != this.loggedInUserId;
+    //   });
+    // });
+
   }
 
-  ngOnInit() {
+  async ngOnInit() {
     this.getAccessRoles();
+
+
+    this.allVehicles = await firstValueFrom(this.documentService.getVehicles());
+    this.allDocumentTitles = await firstValueFrom(this.documentService.getAllDocumentMaster())
+
+    let res = await firstValueFrom(this.documentService.getAllEmployees())
+    // filter only active employees of type 'employee'
+    this.allEmployees = res.filter((x: any) => x['type'] === 'employee' && x.status === 'Active');
+
+    // get logged in user from subject
+    const loggedInUser = this.authService.userSubject.getValue();
+
+    if (loggedInUser) {
+      // check if not already present in allEmployees
+      const exists = this.allEmployees.some((x: any) => x.uid === loggedInUser.uid);
+
+      if (!exists) {
+        // push new object
+        this.allEmployees.push({
+          uid: loggedInUser.uid,
+          name: loggedInUser?.displayName ?? '',
+          status: 'Active',
+          id: loggedInUser.uid,
+          type: 'owner'
+        });
+      }
+    }
+
+    // get logged in user's id (from employee list)
+    this.loggedInUserId = this.allEmployees.find((x: any) => x.uid == loggedInUser?.uid)?.id;
+
+    // employees excluding logged in user
+    this.allDisplayEmployees = this.allEmployees.filter((x: any) => x.id != this.loggedInUserId);
 
     this.dataSource.paginator = this.paginator;
     this.dataSource.sort = this.sort;
     this.documentService.getAllFileUpload()
       .subscribe((res: DocumentData) => {
+        console.log("getAllFileUpload", res)
         this.allMainFileUpload = res as any;
         this.allMainFileUpload = this.allMainFileUpload
           .map(doc => ({
@@ -149,7 +243,7 @@ export class DocumentFilemanagerComponent {
               this.allDocumentTitles.find(t => t.id === doc.documentId)?.type
               : doc.documentId,
             uploadedByName: doc.uploadedBy ?
-              this.allEmployees.find(t => t.id === doc.uploadedBy)?.name
+              this.allEmployees.find((t: any) => t.id === doc.uploadedBy)?.name
               : doc.uploadedBy,
             size: this.formatFileSize(doc.size),
             tags: this.convertTimestamps(doc.tags).join(', '),
@@ -168,65 +262,7 @@ export class DocumentFilemanagerComponent {
         this.filterFileManager(this.selectedValue);
         this.storagePercentageCount(res);
       });
-    this.columnConfigs = [
-      // {
-      //   columnDef: 'name',
-      //   header: 'File Name',
-      //   cell: (element: any) => `${element.name}`,
-      //   sortable: true,
-      //   filterable: false,
-      //   width: '100px',
-      // },
-      {
-        columnDef: 'vehicle',
-        header: 'Vehicle',
-        cell: (element: any) => `${element.vehicle}`,
-        sortable: true,
-        filterable: true,
-        width: '50px',
-      },
-      {
-        columnDef: 'module',
-        header: 'Module Name',
-        cell: (element: any) => `${element.module}`,
-        sortable: true,
-        filterable: true,
-        width: '100px',
-      },
-      {
-        columnDef: 'size',
-        header: 'File Size',
-        cell: (element: any) => `${element.size}`,
-        sortable: true,
-        filterable: true,
-        width: '100px',
-      },
-      {
-        columnDef: 'uploadedByName',
-        header: 'Uploaded By',
-        cell: (element: any) => `${element.uploadedByName}`,
-        sortable: true,
-        filterable: true,
-        width: '100px',
-      },
-      {
-        columnDef: 'uploadDate',
-        header: 'Upload Date',
-        cell: (element: any) => `${element.uploadDate}`,
-        sortable: true,
-        filterable: true,
-        width: '100px',
-      },
-      {
-        columnDef: 'tags',
-        header: 'Tags',
-        cell: (element: any) => `${element.tags}`,
-        sortable: true,
-        filterable: true,
-        width: '100px',
-      },
-    ];
-    this.cdRef.detectChanges();
+    // this.cdRef.detectChanges();
   }
 
   // Tags timestamp to date

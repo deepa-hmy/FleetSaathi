@@ -198,14 +198,14 @@ export class VehicleServiceEntryComponent {
         filterable: true,
         width: '100px',
       },
-      {
-        columnDef: 'serviceProviderName',
-        header: 'Service Provider',
-        cell: (element: VehicleServiceEntry) => `${element.serviceProviderName}`,
-        sortable: true,
-        filterable: true,
-        width: '100px',
-      },
+      // {
+      //   columnDef: 'serviceProviderName',
+      //   header: 'Service Provider',
+      //   cell: (element: VehicleServiceEntry) => `${element.serviceProviderName}`,
+      //   sortable: true,
+      //   filterable: true,
+      //   width: '100px',
+      // },
       {
         columnDef: 'vehicle',
         header: 'Vehicle',
@@ -415,12 +415,12 @@ export class VehicleServiceEntryComponent {
     let setDocumentData: any = {};
     if (action == 'create') {
       hasAuthortiyToUpdate = true;
-      setDocumentData = document?.documentData?.selectedItems?.[0] ?? {};
+      // setDocumentData = document?.documentData?.selectedItems?.[0] ?? {};
 
       // Only set 'id' if setDocumentData is an object
-      if (typeof setDocumentData === 'object' && setDocumentData !== null) {
-        setDocumentData['id'] = document?.documentData?.id ?? null;
-      }
+      // if (typeof setDocumentData === 'object' && setDocumentData !== null) {
+      //   setDocumentData['id'] = document?.documentData?.id ?? null;
+      // }
     }
 
     console.log("hasAuthortiyToUpdate", hasAuthortiyToUpdate);
@@ -440,10 +440,10 @@ export class VehicleServiceEntryComponent {
       action: action,
       selectedVehicle: selectedVehicle,
       docMasterId: document?.docId ?? null,
-      documentData: document?.documentData ?? document,
+      // documentData: document?.documentData ?? document,
       hasAuthortiyToUpdate: hasAuthortiyToUpdate,
-      itemName: document.serviceItemName,
-      setDocumentData: setDocumentData,
+      // itemName: document.serviceItemName,
+      // setDocumentData: setDocumentData,
       type: type,
       id: document.docId,
       // documents: this.documentMasterData
@@ -492,9 +492,10 @@ export class VehicleServiceEntryComponent {
         const nextRenewal = x?.dueDate instanceof Timestamp ? x?.dueDate?.toDate() : x?.dueDate;
         const nextRenewalOnly = new Date(nextRenewal?.setHours(0, 0, 0, 0));
         const currentDateOnly = new Date(currentDate?.setHours(0, 0, 0, 0));
-        let nextRenewalDiff = (x?.nextDueKms ?? 0) - (x?.lateOdometerReading ?? 0);
-        console.log("nextRenewalDiff", nextRenewalDiff)
-        return nextRenewalOnly && nextRenewalOnly >= currentDateOnly && nextRenewal <= futureDate || nextRenewalDiff < 2000;
+        // let nextRenewalDiff = (x?.nextDueKms ?? 0) - (x?.lateOdometerReading ?? 0);
+        // console.log("nextRenewalDiff", nextRenewalDiff)
+        return nextRenewalOnly && nextRenewalOnly >= currentDateOnly && nextRenewal <= futureDate;
+        // || nextRenewalDiff < 2000
       })
 
         .sort((a: any, b: any) => {
@@ -540,7 +541,8 @@ export class VehicleServiceEntryComponent {
         const nextRenewal = x?.dueDate instanceof Timestamp ? x?.dueDate?.toDate() : x?.dueDate;
         const nextRenewalOnly = new Date(nextRenewal?.setHours(0, 0, 0, 0));
         const currentDateOnly = new Date(currentDate?.setHours(0, 0, 0, 0));
-        return nextRenewalOnly && nextRenewalOnly <= currentDateOnly && nextRenewal >= pastDate || x?.nextDueKms < x?.lastodometerReading;
+        return nextRenewalOnly && nextRenewalOnly <= currentDateOnly && nextRenewal >= pastDate;
+        // || x?.nextDueKms < x?.lastodometerReading
       }).sort((a: any, b: any) => {
         const dateA = a?.dueDate instanceof Timestamp ? a?.dueDate?.toDate() : a?.dueDate;
         const dateB = b?.dueDate instanceof Timestamp ? b?.dueDate?.toDate() : b?.dueDate;
@@ -990,7 +992,7 @@ export class VehicleServiceEntryComponent {
     'serviceDate',
     'odometerReading',
     // 'serviceProvider',
-    'serviceProviderName',
+    // 'serviceProviderName',
     'action',
   ];
 
