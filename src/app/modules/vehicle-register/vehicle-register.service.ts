@@ -292,6 +292,17 @@ export class VehicleRegisterService {
     return this.financeProviders$;
   }
 
+
+  getAllDocumentMaster() {
+    try {
+      const whereClouse = [where("isSampleMode", "in", [this.backendService.isSampleMode.value.isSampleMode, 'both'])];
+       return this.backendService.getCollection('documentMaster', [...whereClouse, orderBy('title', 'asc')]);
+
+    } catch (error) {
+      throw error;
+    }
+  }
+
   //create vehicleMaster
   /**
    * Creates a new vehicle master

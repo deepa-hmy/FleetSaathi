@@ -119,7 +119,7 @@ export class BackendService {
   }
 
   // New function to fetch both location and vehicle data
-  fetchVehicleAndLocationData(userId: string | undefined) {
+  fetchVehicleAndLocationData(userId: string | null) {
     const locationQuery = [where('UserID', '==', userId)];
     const vehicleQuery = [where('UserID', '==', userId)];
 
@@ -348,6 +348,7 @@ export class BackendService {
         'fuelEntryMaster': { locationKey: '', vehicleKey: 'vehicleValue' },
         'chargingEntryMaster': { locationKey: '', vehicleKey: 'vehicleValue' },
         'inspectionEntry': { locationKey: '', vehicleKey: 'vehicle' },
+        
         'tyreMountUnmount': { locationKey: 'tyreLocationId', vehicleKey: 'vehicleId' },
         'tyreRotation': { locationKey: '', vehicleKey: 'vehicle' },
         'tyreInspection': { locationKey: '', vehicleKey: 'vehicle' },
@@ -1606,27 +1607,27 @@ export class BackendService {
   }
 
 
-  // async updateCategories(data: any) {
-  //   console.log("updateCategories", data);
-  //   try {
-  //     const AID = localStorage.getItem('AID');
-  //     const collectionPath = `accounts/${AID}/employeeMaster`;
+  async updateCategories(data: any) {
+    console.log("updateCategories", data);
+    try {
+      const AID = localStorage.getItem('AID');
+      const collectionPath = `accounts/${AID}/employeeMaster`;
 
-  //     console.log("Collection Path:", collectionPath);
+      console.log("Collection Path:", collectionPath);
 
-  //     // Loop through the data array and update each document
-  //     const updatePromises = data.map(async (item: { id: string; }) => {
-  //       const docRef = doc(this.db, collectionPath, item.id); // Assuming each item has a unique 'id'
-  //       await setDoc(docRef, item); // Update the document with the new data
-  //     });
+      // Loop through the data array and update each document
+      const updatePromises = data.map(async (item: { id: string; }) => {
+        const docRef = doc(this.db, collectionPath, item.id); // Assuming each item has a unique 'id'
+        await setDoc(docRef, item); // Update the document with the new data
+      });
 
-  //     // Wait for all updates to complete
-  //     await Promise.all(updatePromises);
-  //     console.log('All documents updated successfully!');
-  //   } catch (error) {
-  //     console.error('Error updating documents:', error);
-  //   }
-  // }
+      // Wait for all updates to complete
+      await Promise.all(updatePromises);
+      console.log('All documents updated successfully!');
+    } catch (error) {
+      console.error('Error updating documents:', error);
+    }
+  }
 
 
 

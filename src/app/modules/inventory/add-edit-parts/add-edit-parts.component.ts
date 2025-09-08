@@ -103,8 +103,11 @@ export class AddEditPartsComponent implements OnInit {
       model: [null],
       availableQty: [null],
       qtyTransferred: [null],
+      cost: [null, Validators.compose([Validators.required])],
+      taxPer: [null, Validators.compose([Validators.required])],
       qtyReceived: [null, Validators.compose([Validators.required])],
-      unitPrice: [null, Validators.compose([Validators.required])],
+      unitPrice: [null, ],
+      taxAmt: [null, ],
       totalValue: [null],
       conditionOfStock: ['Good'],
       partNumber: [null],
@@ -253,8 +256,12 @@ export class AddEditPartsComponent implements OnInit {
       this.formatDates(val);
       this.partsForm.patchValue({ ...val });
       this.partsForm.patchValue({ qtyReceived: val?.quantity });
-      this.partsForm.patchValue({ unitPrice: val?.rate });
+      // this.partsForm.patchValue({ unitPrice: val?.rate });
       this.serialNumbers = val?.partSerialNumber;
+      this.partsForm.get('totalValue')?.setValue(val?.cost?.toFixed(2));
+      this.partsForm.get('cost')?.setValue(val?.rate);
+      this.partsForm.get('taxAmt')?.setValue(val?.taxAmount);
+      this.partsForm.get('unitPrice')?.setValue(val?.unitPrice);
       await this.getSidData(val);
     }
   }
@@ -303,6 +310,27 @@ export class AddEditPartsComponent implements OnInit {
       });
     }
   }
+
+  calculateTaxAmt(): void {
+    const cost = parseFloat(this.partsForm.controls['cost'].value) || 0;
+    const percentage = parseFloat(this.partsForm.controls['taxPer'].value) || 0;
+    const qtyReceived = parseFloat(this.partsForm.controls['qtyReceived'].value) || 0;
+
+    const taxAmt = ((cost * qtyReceived) * (percentage / 100));
+
+    const totalAmt = (cost * qtyReceived) + taxAmt;
+
+    const unitPrice = qtyReceived > 0 ? (totalAmt / qtyReceived) : 0;
+
+    this.partsForm.patchValue({
+      taxAmt: taxAmt.toFixed(2),
+      totalValue: totalAmt.toFixed(2),
+      unitPrice: unitPrice.toFixed(2),
+    });
+
+    console.log("Tax:", taxAmt, "Total:", totalAmt, "Unit:", unitPrice);
+  }
+
 
   getSidData(data: any) {
     this.inventoryService.getAllMake().subscribe((data1: any) => {

@@ -432,6 +432,10 @@ mat-cell {
   color: blue;
 }
 
+.light-blue-icon {
+  color: #5f6bec;
+}
+
 .red-icon {
   color: red;
 }
@@ -507,6 +511,11 @@ mat-cell {
 .mrl-10 {
   margin-right: 10px !important;
   margin-left: 10px !important;
+}
+
+.inner-row-expand{
+  width: 250px !important;
+  padding: 8px 71px 0 49px !important;
 }
 
 ::ng-deep .mat-mdc-tab,

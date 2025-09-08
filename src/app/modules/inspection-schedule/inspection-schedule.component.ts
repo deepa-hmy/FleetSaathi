@@ -204,9 +204,9 @@ export class InspectionScheuleComponent {
     const today = new Date();
     const next15Days = new Date(today);
     next15Days.setDate(today.getDate() + 15);
-    console.log("today", today)
-    console.log("nextDueDate", nextDueDate)
-    console.log("next30Days", next15Days)
+    // console.log("today", today)
+    // console.log("nextDueDate", nextDueDate)
+    // console.log("next30Days", next15Days)
     if (nextDueDate < today) {
       return "EXPIRED";
     }
@@ -309,55 +309,151 @@ export class InspectionScheuleComponent {
     }
   }
 
-  applyFilters() {
-    const activeFilters = Object.entries(this.filters).reduce(
-      (acc, [column, values]) => {
-        if (values.length > 0) {
-          acc.push({ column, values });
-        }
-        return acc;
-      },
-      [] as { column: string; values: string[] }[]
-    );
+  // applyFilters() {
+  //   const activeFilters = Object.entries(this.filters).reduce(
+  //     (acc, [column, values]) => {
+  //       if (values.length > 0) {
+  //         acc.push({ column, values });
+  //       }
+  //       return acc;
+  //     },
+  //     [] as { column: string; values: string[] }[]
+  //   );
 
-    this.activeFilters = activeFilters;
+  //   this.activeFilters = activeFilters;
 
-    if (activeFilters.length === 0) {
-      this.dataSource.filter = '';
-      this.dataSource.data = this.originalData;
-      this.applySearch();
-      return;
-    }
+  //   if (activeFilters.length === 0) {
+  //     this.dataSource.filter = '';
+  //     this.dataSource.data = this.originalData;
+  //     this.applySearch();
+  //     return;
+  //   }
 
-    this.dataSource.filterPredicate = (data: any, filter: string) => {
-      const filters = JSON.parse(filter) as {
-        column: string;
-        values: string[];
-      }[];
+  //   this.dataSource.filterPredicate = (data: any, filter: string) => {
+  //     const filters = JSON.parse(filter) as {
+  //       column: string;
+  //       values: string[];
+  //     }[];
 
-      for (const filterItem of filters) {
-        const { column, values } = filterItem;
-        let found = false;
-        for (const value of values) {
-          if (data[column].toLowerCase().includes(value.toLowerCase())) {
-            found = true;
-            break;
-          }
-        }
-        if (!found) {
-          return false;
+  //     for (const filterItem of filters) {
+  //       const { column, values } = filterItem;
+  //       let found = false;
+  //       for (const value of values) {
+  //         if (data[column].toLowerCase().includes(value.toLowerCase())) {
+  //           found = true;
+  //           break;
+  //         }
+  //       }
+  //       if (!found) {
+  //         return false;
+  //       }
+  //     }
+  //     return true;
+  //   };
+
+  //   this.dataSource.filter = JSON.stringify(activeFilters);
+  //   const searchValue = this.searchValue.trim().toLowerCase();
+
+  //   if (!searchValue || searchValue === '') {
+  //     this.applySearch();
+  //   }
+  // }
+//   getAllInspectionScheduleByVehicleId() {
+//   this.inspectionScheduleService
+//     .getInspectionScheduleByVehicle(this?.selectedVehicle?.id)
+//     .then((data: any) => {
+//       let templateList = data && data[0]?.templateList || [];
+
+//       // ✅ Map and enhance each item with templateName and converted dates
+//       templateList = templateList.map((item: any) => {
+//         const template = this.templateList.find((x: any) => x.id === item.template);
+
+//         return {
+//           ...item,
+//           templateName: template ? template.templateName : null,
+//           lastPerformedDate: item?.lastPerformedDate?.toDate?.() || item?.lastPerformedDate || null,
+//           nextDueDate: item?.nextDueDate?.toDate?.() || item?.nextDueDate || null,
+//         };
+//       });
+
+//       // ✅ Filter deleted and sort by templateName
+//       this.originalData = templateList
+//         .filter((x: any) => x.status !== "Delete")
+//         .sort((a: any, b: any) => a.templateName?.localeCompare(b.templateName));
+
+//       this.dataSource.data = [...this.originalData];
+
+//       this.cdRef.detectChanges();
+//     })
+//     .catch((error: any) => {
+//       console.log('error', error);
+//     });
+// }
+applyFilters() {
+  const activeFilters = Object.entries(this.filters).reduce(
+    (acc, [column, values]) => {
+      if (values.length > 0) {
+        acc.push({ column, values });
+      }
+      return acc;
+    },
+    [] as { column: string; values: string[] }[]
+  );
+
+  this.activeFilters = activeFilters;
+
+  if (activeFilters.length === 0) {
+    this.dataSource.filter = '';
+    this.dataSource.data = this.originalData;
+    this.applySearch();
+    return;
+  }
+
+  this.dataSource.filterPredicate = (data: any, filter: string) => {
+    const filters = JSON.parse(filter) as {
+      column: string;
+      values: string[];
+    }[];
+
+    for (const filterItem of filters) {
+      const { column, values } = filterItem;
+      let fieldValue = data[column];
+
+      // ✅ Format date fields before comparing
+      if (column === 'lastPerformedDate' || column === 'nextDueDate') {
+        if (fieldValue instanceof Date) {
+          fieldValue = this.formatDate(fieldValue);
+        } else if (fieldValue?.toDate) {
+          fieldValue = this.formatDate(fieldValue.toDate());
+        } else {
+          fieldValue = '';
         }
       }
-      return true;
-    };
 
-    this.dataSource.filter = JSON.stringify(activeFilters);
-    const searchValue = this.searchValue.trim().toLowerCase();
+      let found = false;
+      for (const value of values) {
+        if (
+          fieldValue &&
+          fieldValue.toString().toLowerCase().includes(value.toLowerCase())
+        ) {
+          found = true;
+          break;
+        }
+      }
 
-    if (!searchValue || searchValue === '') {
-      this.applySearch();
+      if (!found) return false;
     }
+    return true;
+  };
+
+  this.dataSource.filter = JSON.stringify(activeFilters);
+
+  const searchValue = this.searchValue.trim().toLowerCase();
+  if (!searchValue || searchValue === '') {
+    this.applySearch();
   }
+}
+
 
   applySearch() {
     const searchValue = this.searchValue.trim().toLowerCase();

@@ -80,20 +80,52 @@
           </div>
         </div>
       </div>
+
+      <div class="col-lg-4 col-md-4 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Cost<span class="text-red">*</span></label>
+          <div class="input-control">
+            <input formControlName="cost" type="number" required placeholder="0" (input)="calculateTaxAmt()"/>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-4 col-md-4 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Tax Percentage <span class="text-red">*</span></label>
+          <div class="input-control">
+            <input formControlName="taxPer" type="number" required placeholder="0" (input)="calculateTaxAmt()"/>
+          </div>
+        </div>
+      </div>
+
       <div class="col-lg-4 col-md-4 col-sm-1">
         <div class="form-field-wrap">
           <label class="employe-label" for="">Quantity Received<span class="text-red">*</span></label>
           <div class="input-control">
-            <input type="number" required formControlName="qtyReceived" placeholder="Enter quantity received*" />
+            <input type="number" required formControlName="qtyReceived" placeholder="0" (input)="calculateTaxAmt()"/>
           </div>
         </div>
       </div>
-      <div class="col-lg-4 col-md-4 col-sm-1">
+      
+      <div class="col-lg-2 col-md-2 col-sm-1">
         <div class="form-field-wrap">
-          <label class="employe-label" for="">Unit Price<span class="text-red">*</span></label>
-          <div class="input-control">
-            <input formControlName="unitPrice" type="number" required placeholder="Enter unit price*" />
-          </div>
+          <label class="employe-label" for="">Unit Price</label>
+          <p>{{ partsForm.get('unitPrice')?.value }}</p>
+        </div>
+      </div>
+
+      <div class="col-lg-2 col-md-2 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Tax Amount</label>
+          <p>{{ partsForm.get('taxAmt')?.value }}</p>
+        </div>
+      </div>
+
+      <div class="col-lg-2 col-md-2 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Total Value</label>
+          <p>{{ partsForm.get('totalValue')?.value }}</p>
         </div>
       </div>
 
@@ -197,7 +229,7 @@
       <div class="col-lg-6 col-md-6 col-sm-1" *ngIf="partsForm.get('inWarranty')?.value">
         <div class="form-field-wrap">
           <label class="employe-label" for="">Serial Numbers</label>
-          <div class="input-control">
+          <div class="input-control" [ngClass]="{ 'disabled-input': partsForm.get('qtyReceived')?.value === serialNumbers?.length }" >
             <input matInput [required]="partsForm.get('inWarranty')?.value === true"
               placeholder="Add new serial number..." [matChipInputFor]="chipGrid"
               [matChipInputSeparatorKeyCodes]="separatorKeysCodes" [matChipInputAddOnBlur]="addOnBlur"

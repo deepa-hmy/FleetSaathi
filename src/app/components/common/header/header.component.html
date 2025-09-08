@@ -342,11 +342,6 @@
           <mat-menu class="profile-menu-dropdown" #profileMenu="matMenu" xPosition="before">
             <ul class="m-0">
               <li>
-                <a routerLink="/profile">
-                  <i class="ri-user-3-line"></i> Profile
-                </a>
-              </li>
-              <li>
                 <a>
                   <!-- <mat-icon>device_hub</mat-icon> -->
                   <ng-template #offState>Sample Off</ng-template>
@@ -354,6 +349,16 @@
                     </mat-slide-toggle></i>
                   <span *ngIf="isSampleMode.isSampleMode == 'On' ; else offState">Sample On</span>
 
+                </a>
+              </li>
+              <li>
+                <a routerLink="/change-password">
+                  <i class="ri-lock-unlock-line"></i> Change Password
+                </a>
+              </li>
+              <li>
+                <a routerLink="/profile">
+                  <i class="ri-user-3-line"></i> Profile
                 </a>
               </li>
               <li>

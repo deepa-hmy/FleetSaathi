@@ -76,7 +76,7 @@ export class DocumentRenewalFormComponent implements OnInit, OnDestroy {
   copyDocumentTitls: any[] = [];
   tempDocumentTitlesList: any[] = [];
   docMasterData: DocumentData | null;
-
+  documentName: any;
   // Config
   documentTypes: any = [];
 
@@ -116,7 +116,8 @@ export class DocumentRenewalFormComponent implements OnInit, OnDestroy {
       validityPeriodToDate: [null, Validators.required],
       renewalCost: [null, Validators.required],
       otherCharges: [null],
-      // document: [[], Validators.compose([])],
+      document: [[], Validators.compose([])],
+      documentName: [[],],
       purchaseReceipt: [[], Validators.compose([])],
       others: [[], Validators.compose([])],
       remarks: [null],
@@ -595,6 +596,19 @@ export class DocumentRenewalFormComponent implements OnInit, OnDestroy {
       this.toasterService.showToaster("Please Select Document Title");
       return;
     }
+    let rawDocName = this.docRenewalForm.getRawValue()?.docMasterId ?? '';
+    let date = this.docRenewalForm.get('validityPeriodToDate')?.value;
+    if (moment.isMoment(date)) {
+      date = date.toDate();
+    }
+    if (typeof date === "string") {
+      date = new Date(date)
+    }
+    if (!date) {
+      this.toasterService.showToaster(`Please Fill All Details`);
+    }
+    let fileName = this.getFileName(rawDocName, this.selectedVehicle.numberPlate, date);
+    this.documentName = this.toCamelCase(rawDocName);
     const dialogConfig = new MatDialogConfig();
     dialogConfig.maxWidth = '60dvw';
     dialogConfig.maxHeight = '90dvh';
@@ -605,14 +619,16 @@ export class DocumentRenewalFormComponent implements OnInit, OnDestroy {
     dialogConfig.data = {
       object: {
         document: this.docRenewalForm.getRawValue()?.docMasterId,
-        purchaseReceipt: this.docRenewalForm.value.purchaseReceipt,
-        others: this.docRenewalForm.value.others
+        [this.documentName]: this.docRenewalForm.value.documentName,
+        // purchaseReceipt: this.docRenewalForm.value.purchaseReceipt,
+        // others: this.docRenewalForm.value.others
       },
       data: {
         module: 'document',
         page: 'documentRenewalForm',
         vehicleId: this.docRenewalForm.value.vehicleId,
         documentId: titleId,
+        fileName: fileName,
         action: this.action,
         uploadedBy: this.loggedInUserId
       },
@@ -628,11 +644,33 @@ export class DocumentRenewalFormComponent implements OnInit, OnDestroy {
       this.docRenewalForm.patchValue({
         document: result.document ? result.document : [],
         purchaseReceipt: result.purchaseReceipt ? result.purchaseReceipt : [],
-        others: result.others ? result.others : []
+        others: result.others ? result.others : [],
+        documentName: result[this.documentName] ?? []
       });
     });
   }
   // End Upload File
+
+  getFileName(docName: string, vehicleNumber: string, expiryDate: any): string {
+    let date = expiryDate instanceof Timestamp ? expiryDate.toDate() : expiryDate;
+    const formattedDate = date.toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    });
+    return docName + '_' + vehicleNumber + '_' + formattedDate;
+  }
+
+  toCamelCase(str: string): string {
+    return str
+      .replace(/\s+/g, ' ') // normalize spaces
+      .trim()
+      .toLowerCase()
+      .replace(/(?:^\w|[A-Z]|\b\w)/g, (word, index) =>
+        index === 0 ? word.toLowerCase() : word.toUpperCase()
+      )
+      .replace(/\s+/g, ''); // remove spaces
+  }
 
   // Get Document Schedule Data For Update After Selecting the Vehicle & Doc Master
   updateDocumentData() {
@@ -1106,7 +1144,7 @@ export class DocumentRenewalFormComponent implements OnInit, OnDestroy {
 
       this.documentData.docStatus = 'COMPLETED';
       if (this.docRenewalForm.get('otherCharges')?.value != null) {
-        this.documentData.renewalCost = formData?.renewalCost ?? 0 + formData?.otherCharges ?? 0;
+        this.documentData.renewalCost = formData?.renewalCost ?? 0 + formData?.otherCharges;
       } else {
         this.documentData.renewalCost = formData?.renewalCost ?? 0;
       }

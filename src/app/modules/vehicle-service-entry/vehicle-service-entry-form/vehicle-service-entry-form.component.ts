@@ -82,6 +82,7 @@ export class VehicleServiceEntryFormComponent {
   empList: any = [];
   tempEmpList: any = [];
   categoryData: any = [];
+  deleteServiceList: any = [];
   selectedVehicle: any;
   selectedWO = false;
   today = new Date();
@@ -91,6 +92,8 @@ export class VehicleServiceEntryFormComponent {
 
   odometerReadingControl: FormControl = new FormControl();
   @ViewChild(ServiceIssuesDetailsComponent) childComponent!: ServiceIssuesDetailsComponent;
+  @ViewChild('scrollTarget') scrollTarget!: ElementRef;
+
   constructor(
     private fb: FormBuilder,
     public toasterService: ToasterService,
@@ -112,31 +115,32 @@ export class VehicleServiceEntryFormComponent {
     this.hasChange = false;
 
     this.vehicleServiceEntryService.dataChange.subscribe((res: any) => {
-      if (res && res.length) {
+      // if (res && res.length) {
+        console.log('res-->119', res);
         this.itemMasterForm.patchValue({ serviceList: res });
         // console.log('form updated', this.itemMasterForm);
-      }
+      // }
     });
 
     //Create form based on service item interface
     this.itemMasterForm = this.fb.group({
-      isWorkOrder: [null, Validators.compose([])],
-      workOrderNumber: [null, Validators.compose([])],
-      issueDate: [new Date(), Validators.compose([])],
-      remarks: [null, Validators.compose([])],
       selectedVehicle: [null, Validators.compose([Validators.required])],
       serviceDate: [new Date(), Validators.compose([Validators.required])],
       odometerReading: [null, Validators.compose([Validators.required])],
-      serviceProvider: [null, Validators.compose([Validators.required])],
-      contactName: [null, Validators.compose([])],
-      contactNumber: [null, Validators.compose([])],
-      jobInvoiceNumber: [null, Validators.compose([])],
-      jobInvoiceDate: [null, Validators.compose([])],
-      partInvoiceNumber: [null, Validators.compose([])],
-      partInvoiceDate: [null, Validators.compose([])],
       serviceList: [null, Validators.compose([])],
       refDate: [new Date(), Validators.compose([Validators.required])],
       refId: [null, Validators.compose([])],
+      // issueDate: [new Date(), Validators.compose([])],
+      // isWorkOrder: [null, Validators.compose([])],
+      // workOrderNumber: [null, Validators.compose([])],
+      // remarks: [null, Validators.compose([])],
+      // serviceProvider: [null, Validators.compose([Validators.required])],
+      // contactName: [null, Validators.compose([])],
+      // contactNumber: [null, Validators.compose([])],
+      // jobInvoiceNumber: [null, Validators.compose([])],
+      // jobInvoiceDate: [null, Validators.compose([])],
+      // partInvoiceNumber: [null, Validators.compose([])],
+      // partInvoiceDate: [null, Validators.compose([])],
     });
     this.odometerReadingControl = this.itemMasterForm.controls['odometerReading'] as FormControl;
     this.vehicleMasterService.getAllVehicleMaster().subscribe(data => {
@@ -383,29 +387,29 @@ export class VehicleServiceEntryFormComponent {
   }
 
 
-  onServiceProviderChange(event: MatSelectChange) {
-    // console.log('event', event);
-    if (event && event.value) {
-      const foundElement = this.serviceData.find(
-        (element: any) => element.id === event.value
-      );
-      if (foundElement.locationName) {
-        this.itemMasterForm.patchValue({
-          contactNumber: foundElement.primaryContactNumber,
-        });
-        this.itemMasterForm.patchValue({
-          contactName: null,
-        });
-      } else {
-        this.itemMasterForm.patchValue({
-          contactNumber: foundElement.primaryContactNumber,
-        });
-        this.itemMasterForm.patchValue({
-          contactName: foundElement.contactPerson,
-        });
-      }
-    }
-  }
+  // onServiceProviderChange(event: MatSelectChange) {
+  //   // console.log('event', event);
+  //   if (event && event.value) {
+  //     const foundElement = this.serviceData.find(
+  //       (element: any) => element.id === event.value
+  //     );
+  //     if (foundElement.locationName) {
+  //       this.itemMasterForm.patchValue({
+  //         contactNumber: foundElement.primaryContactNumber,
+  //       });
+  //       this.itemMasterForm.patchValue({
+  //         contactName: null,
+  //       });
+  //     } else {
+  //       this.itemMasterForm.patchValue({
+  //         contactNumber: foundElement.primaryContactNumber,
+  //       });
+  //       this.itemMasterForm.patchValue({
+  //         contactName: foundElement.contactPerson,
+  //       });
+  //     }
+  //   }
+  // }
 
   onOptionSelected(
     event: MatAutocompleteSelectedEvent,
@@ -475,8 +479,9 @@ export class VehicleServiceEntryFormComponent {
     }
   }
 
-  getServiceList(event: any) {
-    // console.log('event of service list', event);
+  getDeleteServiceList(event: any) {
+    console.log('event of deleteServiceList', event);
+    this.deleteServiceList.push(event);
   }
 
   close(status?: string) {
@@ -560,48 +565,49 @@ export class VehicleServiceEntryFormComponent {
     console.log("this.itemMasterForm.value", this.itemMasterForm.value);
     this.vehicleServiceEntryService
       .createVehicleServiceEntry(<VehicleServiceEntry>this.itemMasterForm.value)
-      .then(success => {
+      .then(async (success) => {
         this.showLoader = false;
         if (success) {
           let formData = this.itemMasterForm.value;
           // if (this.data?.action == 'create' && this.data?.id) {
-          let serviceList = formData?.serviceList?.filter((item: any) => item?.itemType === "Schedule");
           // || item?.itemType === 'Unschedule'
-          console.log("serviceList", serviceList);
-          if (serviceList?.length > 0) {
-            serviceList.forEach(async (item: any) => {
-              let frequencyInTime = item?.frequencyInTime ?? 1;
-              let frequencyInTimeType = (item?.frequencyInTimeType)?.toLowerCase() ?? 'days';
-              let serviceDate = formData?.serviceDate instanceof Timestamp ? formData.serviceDate?.toDate() : formData.serviceDate;
-              let nextRenewalDate = (moment(serviceDate).add(frequencyInTime, frequencyInTimeType))?.toDate();
-              let lastPerformedDate = formData?.serviceDate;
-              // console.log("data", data)
-              let data = {
-                selectedItems: [{
-                  frequencyInTime: item.frequencyInTime ?? 1,
-                  frequencyInTimeType: item.frequencyInTimeType ?? 'days',
-                  lastPerformedKms: formData?.odometerReading ?? 0,
-                  lastPerformedDate: lastPerformedDate ?? null,
-                  nextDueDate: nextRenewalDate ?? null,
-                  nextDueKms: item.nextDueKms ?? null,
-                  frequencyInKm: item?.frequencyInKm ?? null,
-                  priorityLevel: item?.priorityLevel ?? null,
-                  itemName: item.itemName ?? null,
-                }],
-                isSampleMode: this.data?.documentData?.isSampleMode,
-                status: this.data?.documentData?.status ? this.data?.documentData?.status : 'Active',
-                selectedVehicle: this.data?.selectedVehicle?.id ?? this.selectedVehicle?.id ?? null,
-                id: item?.id,
-              };
-              // console.log("updateMaintenanceSchedule", data)
 
-              await this.updateMaintenanceSchedule(data)
-            })
+          if (formData?.serviceList?.length > 0) {
+            for (let i = 0; i < formData.serviceList?.length; i++) {
+              const selectedObjs = formData.serviceList[i]?.selectedObjs || [];
+              for (let j = 0; j < selectedObjs.length; j++) {
+                if (selectedObjs?.length > 0 && selectedObjs[j]?.itemType == 'Schedule') {
+                  let item = selectedObjs[j];
+                  // formData.serviceList[i].selectedObjs[j].partDetails = await this.checkAvailableStock(selectedObjs[j]);
+                  let frequencyInTime = item?.frequencyInTime ?? 1;
+                  let frequencyInTimeType = (item?.frequencyInTimeType)?.toLowerCase() ?? 'days';
+                  let serviceDate = formData?.serviceDate instanceof Timestamp ? formData.serviceDate?.toDate() : formData.serviceDate;
+                  let nextRenewalDate = (moment(serviceDate).add(frequencyInTime, frequencyInTimeType))?.toDate();
+                  let lastPerformedDate = formData?.serviceDate;
+                  let data = {
+                    selectedItems: [{
+                      frequencyInTime: item.frequencyInTime ?? 1,
+                      frequencyInTimeType: item.frequencyInTimeType ?? 'days',
+                      lastPerformedKms: formData?.odometerReading ?? 0,
+                      lastPerformedDate: lastPerformedDate ?? null,
+                      nextDueDate: nextRenewalDate ?? null,
+                      nextDueKms: item.nextDueKms ?? null,
+                      frequencyInKm: item?.frequencyInKm ?? null,
+                      priorityLevel: item?.priorityLevel ?? null,
+                      itemName: item.itemName ?? null,
+                    }],
+                    isSampleMode: this.data?.documentData?.isSampleMode,
+                    status: this.data?.documentData?.status ? this.data?.documentData?.status : 'Active',
+                    selectedVehicle: this.data?.selectedVehicle?.id ?? this.selectedVehicle?.id ?? null,
+                    id: item?.id,
+                  };
+                  await this.updateMaintenanceSchedule(data)
+                }
+              }
+            }
             this.resetForm();
-
           }
-
-          // }
+          this.resetForm();
           this.dialogRef.close();
         }
       })
@@ -632,7 +638,7 @@ export class VehicleServiceEntryFormComponent {
 
     console.log("empActivityObjData", empActivityObjData);
     console.log("currentactivityObjData", this.currentactivityObjData);
-
+    console.log('deleteServiceList',this.deleteServiceList);
     if (this.isOdometerMatch) {
       const activityObj = {
         module: 'maintenance',
@@ -642,7 +648,7 @@ export class VehicleServiceEntryFormComponent {
       };
       let data = await this.vehicleServiceEntryService.updateMaintenanceServiceEntry(this.data.id, <VehicleServiceEntry>this.itemMasterForm.value,
         empActivityObjData,
-        this.currentactivityObjData
+        this.currentactivityObjData,this.deleteServiceList
       )
       console.log("updateMaintenanceServiceEntry", data);
       let formData = this.itemMasterForm.value;
@@ -685,7 +691,7 @@ export class VehicleServiceEntryFormComponent {
     else {
       let data = await this.vehicleServiceEntryService.updateMaintenanceServiceEntry(this.data.id, <VehicleServiceEntry>this.itemMasterForm.value,
         empActivityObjData,
-        this.currentactivityObjData
+        this.currentactivityObjData,this.deleteServiceList
       )
       this.resetForm();
       this.dialogRef.close();
@@ -697,7 +703,7 @@ export class VehicleServiceEntryFormComponent {
   }
 
   onAddScheduledService() {
-    this.childComponent.addServiceModel('maintenanceSchedule', this.selectedVehicle);
+    this.childComponent.addServiceModel('maintenanceSchedule', this.selectedVehicle, this.serviceData,this.itemMasterForm.value);
   }
 
   onAddUnscheduledService() {
@@ -705,10 +711,20 @@ export class VehicleServiceEntryFormComponent {
   }
 
   onAddOpenFaults() {
-    this.childComponent.addServiceModel('vehicleIssueEntry');
+    this.childComponent.addServiceModel('vehicleIssueEntry',this.selectedVehicle, this.serviceData,this.itemMasterForm.value);
   }
 
   onAddNewFault() {
     this.childComponent.addServiceModel('serviceItem');
   }
+
+  scrollToTop() {
+  if (this.scrollTarget) {
+    console.log("this.scrollTarget", this.scrollTarget);
+    this.scrollTarget.nativeElement?.scrollIntoView({ 
+      behavior: 'smooth', 
+      block: 'start' 
+    });
+  }
+}
 }

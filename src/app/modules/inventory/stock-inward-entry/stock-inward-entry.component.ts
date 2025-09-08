@@ -190,6 +190,24 @@ export class StockInwardEntryComponent implements OnInit {
         filterable: true,
         width: '100px',
       },
+      
+ {
+        columnDef: 'Inward Type',
+        header: 'inwardType',
+        cell: (element: any) => (element.inwardType ? 'Yes' : 'No'),
+        sortable: true,
+        filterable: true,
+        width: '100px',
+      },
+       {
+        columnDef: 'supplier Name',
+        header: 'supplier Name',
+        cell: (element: any) => (element.supplierName ? 'Yes' : 'No'),
+        sortable: true,
+        filterable: true,
+        width: '100px',
+      },
+
     ];
   }
 
@@ -395,6 +413,19 @@ export class StockInwardEntryComponent implements OnInit {
       element!['partyRefDate'] = element!['partyRefDate'].toDate();
     }
   }
+//   formatDates(element: any) {
+//   if (element && element.inwardDate?.toDate) {
+//     element.inwardDate = element.inwardDate.toDate();
+//   }
+//   if (element && element.refDate?.toDate) {
+//     element.refDate = element.refDate.toDate();
+//   }
+//   if (element && element.partyRefDate?.toDate) {
+//     element.partyRefDate = element.partyRefDate.toDate();
+//   }
+// }
+
+
 
   getMakeName(id: any) {
     if (!id) {
@@ -417,6 +448,7 @@ export class StockInwardEntryComponent implements OnInit {
   getPartData() {
     this.partService.getAllPartMaterialMaster().subscribe(data => {
       this.partList = data;
+      
     });
   }
 
@@ -560,8 +592,10 @@ export class StockInwardEntryComponent implements OnInit {
     const dialogRef = this.dialog.open(AddEditPartsComponent, dialogConfig);
     dialogRef.afterClosed().subscribe(result => {
       if (result && result.data && flag === 'create') {
+        console.log("result.data",result.data);
         this.partData.push(result.data);
         this.dataSource.data = this.partData;
+        console.log("this.dataSource.data",this.dataSource.data);
       } else if (result && result.data && flag === 'edit') {
         this.partData[index] = result.data;
         this.dataSource.data = this.partData;
