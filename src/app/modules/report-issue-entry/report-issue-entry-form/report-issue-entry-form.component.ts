@@ -88,6 +88,7 @@ export class ReportIssueEntryFormComponent {
   vehicleList: any = [];
   empList: any = [];
   tempEmpList: any = [];
+  idleVehicles: any = [];
   categoryData: any = [];
   categoryAllData: any = [];
   selectedVehicle: any;
@@ -177,6 +178,7 @@ export class ReportIssueEntryFormComponent {
     // this.itemMasterForm.get('refId')?.disable();
     this.vehicleMasterService.getAllVehicleMaster().subscribe(data => {
       this.vehicleList = data;
+      this.idleVehicles = data.filter((x:any)=>x?.['vehicleStatus']?.toLowerCase()?.trim() == 'idle')
     });
     this.categoryMasterService.getAllCategoryMaster().subscribe(data => {
       this.categoryData = data;
