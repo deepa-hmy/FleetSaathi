@@ -139,7 +139,7 @@ export class NewFileManagerComponent {
     console.log('event', event);
     console.log('key', key);
     console.log('this?.files', this?.files);
-    if (this?.files?.length > 0 && (key == 'insuranceFile' || key == 'rcFile')) {
+    if (this?.files?.length > 0 && (key == 'insuranceFile' || key == 'rcBook')) {
       // confiramtionDailog
       const enterAnimationDuration = '225ms';
       const exitAnimationDuration = '225ms';

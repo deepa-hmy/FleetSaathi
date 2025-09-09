@@ -76,9 +76,10 @@
             <button mat-fab class="employe-list-btn" (click)="OpenActivityLog('200ms','100ms','vehicleMaster')">
               <span class="material-symbols-outlined">manage_search</span>
             </button>
-            <button  mat-fab class="employe-list-btn" matTooltip="Import"  (click)="openImportModel('vehicleMaster','200ms','100ms')"   > 
-            <img src="../assets/img/icon/import-fill.png" width="20px">
-           </button>
+            <button mat-fab class="employe-list-btn" matTooltip="Import"
+              (click)="openImportModel('vehicleMaster','200ms','100ms')">
+              <img src="../assets/img/icon/import-fill.png" width="20px">
+            </button>
           </div>
           <div class="d-flex align-items-center employe-create-btn">
             <a mat-flat-button class="default-btn tagus small" (click)="openCreateFormDialog('200ms', '100ms')"
@@ -125,7 +126,7 @@
         <!-- Data Columns -->
         <ng-container *ngFor="let column of columnConfigs" [matColumnDef]="column.columnDef">
           <th mat-header-cell cdkDrag *matHeaderCellDef mat-sort-header [disabled]="!column.sortable">
-          <!-- <th mat-header-cell cdkDrag *matHeaderCellDef mat-sort-header [disabled]="!column.sortable"> -->
+            <!-- <th mat-header-cell cdkDrag *matHeaderCellDef mat-sort-header [disabled]="!column.sortable"> -->
             <div class="header-cell-container">
               <ng-container *ngIf="columnFilteringEnabled && column.filterable">
                 <div class="filter-container d-flex flex-column">
@@ -149,6 +150,7 @@
               column.cell(element) !== 'Inactive' &&
               !column.cell(element).startsWith('data:image/') &&
               column.columnDef !== 'numberPlate'&&
+              column.columnDef !== 'yearOfManufacture'&&
               column.columnDef !== 'ownerAddr'
             ">
               <span matTooltip="{{ getNameByIdData(column.cell(element),column.columnDef) }}">
@@ -166,8 +168,22 @@
                   {{ column.cell(element) }}
                 </div>
               </div>
-
             </ng-container>
+
+            <ng-container *ngIf="column.columnDef == 'yearOfManufacture'">
+              <div class="d-flex">
+                <div class="element">
+                  <div class="mx-1 cursor-pointer" matTooltip="vehicle Documents">
+                    <i (click)="showDocuments(element)"><span
+                        class="material-symbols-outlined submenuIcon">note</span></i>
+                  </div>
+                  <div class="element">
+                    {{ column.cell(element) }}
+                  </div>
+                </div>
+              </div>
+            </ng-container>
+
             <ng-container *ngIf="column.columnDef == 'ownerAddr'">
               <span matTooltip="{{ getNameByIdData(column.cell(element),column.columnDef) }}">
                 <!-- {{ column.cell(element) }} -->

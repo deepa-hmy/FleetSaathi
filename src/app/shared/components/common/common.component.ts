@@ -12,6 +12,7 @@ import { firstValueFrom, timestamp } from 'rxjs';
 import { TyreDashboardService } from 'src/app/modules/dashboard/tyre-dashboard/tyre-dashboard.service';
 import { StockInwardEntryService } from 'src/app/modules/inventory/inventory.service';
 import { log } from 'console';
+import { DocumentService } from 'src/app/modules/document/document.service';
 
 @Component({
   selector: 'app-common',
@@ -27,10 +28,12 @@ export class CommonComponent {
   displayedColumns: string[] = ['vehicleName'];
   displayedColumns1: string[] = ['locationName'];
   displayedColumns2: string[] = ['module', 'page', 'date', 'action', 'odometerReading'];
-  displayedColumns3: string[] = ['part','make','model','availableQty'];
+  displayedColumns3: string[] = ['part', 'make', 'model', 'availableQty'];
   columnFilteringEnabled = false;
   columnFilteringEnabled1 = false;
   vehicleData: any = [];
+  docSchedules: any = [];
+  docRenewals: any = [];
   locationData: any = [];
   originalTyreData: any = [];
   @Input() control: FormControl | null = null;
@@ -57,7 +60,8 @@ export class CommonComponent {
     @Inject(MAT_DIALOG_DATA) public data: any,
     public dialogRef: MatDialogRef<CommonComponent>, public cdRef: ChangeDetectorRef,
     private vehicleUserAssociationService: VehicleUserAssociationService, public dialog: MatDialog, private tyreDashboardService: TyreDashboardService,
-    private stockInwardEntryService : StockInwardEntryService,
+    private stockInwardEntryService: StockInwardEntryService,
+    private documentService: DocumentService,
   ) {
     console.log("data", data);
     this.type = this.data.type;
@@ -133,17 +137,39 @@ export class CommonComponent {
       this.tyreSizeData = await firstValueFrom(this.tyreDashboardService.getAllTyreSize());
       this.tyreLocation = await firstValueFrom(this.tyreDashboardService.getAllLocation());
       console.log("tyreLocation", this.tyreLocation);
-      
+
     }
-    else if(this.data.type == 'available-quantity'){
+    else if (this.data.type == 'available-quantity') {
       this.partData = await firstValueFrom(this.stockInwardEntryService.getAllParts());
       this.makeData = await firstValueFrom(this.stockInwardEntryService.getAllMakes());
       this.modelData = await firstValueFrom(this.stockInwardEntryService.getAllModels());
-      console.log("partData",this.partData);
-      console.log("makeData",this.makeData);
-      console.log("modelData",this.modelData);
+      console.log("partData", this.partData);
+      console.log("makeData", this.makeData);
+      console.log("modelData", this.modelData);
       console.log("dataSource");
       this.partsdataSoruce.data = this.data.parts;
+    }
+    else if (this.data.type == 'vehicle-documents') {
+      let docSchedules = await firstValueFrom(this.documentService.getDocumentSchedules());
+      let docRenewals = await firstValueFrom(this.documentService.getAllDocumentRenewals());
+      this.docSchedules = docSchedules.filter((x: any) => x.vehicleId == this.data.vehicleId);
+      this.docRenewals = docRenewals.filter((x: any) => x.vehicleId == this.data.vehicleId);
+      this.docSchedules = this.docSchedules.map((schedule: any) => {
+        const renewal = this.docRenewals.find(
+          (r: any) => r.vehicleId === schedule.vehicleId && r.docMasterId === schedule.docMasterId
+        );
+
+        if (renewal) {
+          return {
+            ...schedule,
+            documentName: renewal.documentName  // overwrite with Renewal's name
+          };
+        }
+
+        return schedule;
+      });
+      console.log("docSchedules", this.docSchedules);
+      console.log("docRenewals", this.docRenewals);
     }
   }
 
@@ -252,7 +278,7 @@ export class CommonComponent {
     {
       columnDef: 'part',
       header: 'part',
-      cell: (element: any) => `${this.getNameById(element?.part,'part')}`,
+      cell: (element: any) => `${this.getNameById(element?.part, 'part')}`,
       sortable: true,
       filterable: true,
       width: '90px',
@@ -260,7 +286,7 @@ export class CommonComponent {
     {
       columnDef: 'make',
       header: 'Make Name',
-      cell: (element: any) => `${this.getNameById(element?.make,'make')}`,
+      cell: (element: any) => `${this.getNameById(element?.make, 'make')}`,
       sortable: true,
       filterable: true,
       width: '90px',
@@ -268,7 +294,7 @@ export class CommonComponent {
     {
       columnDef: 'model',
       header: 'Model Name',
-      cell: (element: any) => `${this.getNameById(element?.model,'model')}`,
+      cell: (element: any) => `${this.getNameById(element?.model, 'model')}`,
       sortable: true,
       filterable: true,
       width: '90px',

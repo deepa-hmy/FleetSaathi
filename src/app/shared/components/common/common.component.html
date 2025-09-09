@@ -331,3 +331,34 @@
     </mat-card-content>
   </mat-card>
 </ng-container>
+
+<ng-container *ngIf="type == 'vehicle-documents'">
+  <mat-card class="mb-25 tagus-card employe-list-wrapper">
+    <mat-card-header class="p-5 flex-column w-100">
+      <div class="text-end w-100">
+        <button type="button" class="gray" (click)="close()">
+          <i class="ri-close-fill"></i>
+        </button>
+      </div>
+      <div class="title text-center w-100">
+        <h5 class="mb-0 .bg-info">Vehicle Documents</h5>
+      </div>
+    </mat-card-header>
+    <mat-card-content>
+      <div class="row p-5 mt-4">
+        <div class="document-card d-flex d-flex flex-column align-items-center justify-content-center">
+          <div class="card-icon">
+            <span class="material-symbols-outlined submenuIcon">docs</span>
+          </div>
+          <div class="doc-name">
+            <p>Insurance</p>
+          </div>
+          <div class="doc-detail">
+            <p class="text-center">Exp:</p>
+            <p>15/06/2024</p>
+          </div>
+        </div>
+      </div>
+    </mat-card-content>
+  </mat-card>
+</ng-container>

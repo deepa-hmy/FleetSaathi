@@ -51,6 +51,7 @@ import { firstValueFrom, forkJoin, take } from 'rxjs';
 import { BackendService } from 'src/app/shared/services/backend.service';
 import { BulkImportComponent } from 'src/app/shared/components/bulk-import/bulk-import.component';
 import { LocationMasterService } from '../location-master/location-master.service';
+import { CommonComponent } from 'src/app/shared/components/common/common.component';
 (pdfMake as any).vfs = pdfFonts.pdfMake.vfs;
 
 @Component({
@@ -833,6 +834,29 @@ export class VehicleRegisterComponent implements OnInit, AfterViewInit {
 
   restoreDefaultColumns() {
     this.displayedColumns = this.defaultColumns.slice();
+  }
+
+  showDocuments(element:any){
+    console.log("column.cell(element)",element)
+    const dialogConfig = new MatDialogConfig();
+    // dialogConfig.scrollStrategy = this.scrollStrategy;
+    dialogConfig.width = '60vw';
+    dialogConfig.height = '70vh';
+    dialogConfig.maxWidth = '60vw';
+    dialogConfig.maxHeight = '70vh';
+    dialogConfig.enterAnimationDuration = '200ms';
+    dialogConfig.exitAnimationDuration = '100ms';
+    dialogConfig.disableClose = true;
+    dialogConfig.data = {
+      type: 'vehicle-documents',
+      vehicleId:element.id
+    };
+    const dialogRef = this.dialog.open(
+      CommonComponent, dialogConfig);
+
+    dialogRef.afterClosed().subscribe(result => {
+      console.log(`VehicleMasterForm Dialog result: ${result}`);
+    });
   }
 
   formatDate(date: Date) {
