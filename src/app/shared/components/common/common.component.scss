@@ -349,12 +349,14 @@ td {
 }
 
 .document-card {
-  width: 124px;
+  width: 176px;
   padding: 17px 17px !important;
   // box-shadow: 5px 5px 15px rgba(0, 0, 0, 0.3);
   box-shadow: 0 0 15px rgba(0, 0, 0, 0.3);
   /* shadow on all sides */
   border-radius: 12px;
+  margin: 10px;
+  cursor: pointer;
 
   .card-icon {
 
@@ -362,7 +364,7 @@ td {
     // background: #b2b2d6;
     // border-radius: 50%;
     span {
-      padding: 6px 8px;
+      padding: 10px 10px;
       background: #b2b2d6;
       border-radius: 50%;
     }
@@ -385,7 +387,51 @@ td {
       font-weight: 500;
       color: black;
       margin-top: 7px;
+      font-size: 12px;
     }
   }
 
+}
+
+
+// .vms-scrollable-dialog {
+//   max-height: 85vh !important;
+//   overflow-y: scroll !important;
+// }
+
+.create-dialog-box {
+  width: 100% !important;
+  .title {
+    // background: #d8dbf5;
+    // padding: 5px 25px;
+    padding: 20px 0px 20px 0px !important;
+    padding-left: 20px !important;
+    padding-right: 20px !important;
+    margin-left: 0 !important;
+    background: #cfe2ff !important;
+
+    .close-btn {
+      transition: 0.5s !important;
+      font-size: 24px !important;
+      cursor: pointer;
+      line-height: 1;
+      font-weight: 900;
+    }
+
+    .close-btn {
+      transition: 0.5s !important;
+      font-size: 18px !important ;
+      cursor: pointer !important;
+      line-height: 1 !important;
+
+      &:hover {
+        color: #757fef !important;
+      }
+    }
+  }
+  .row{
+    width: 100% !important;
+    height: auto;
+    padding: 0px 0px 0px 57px !important; 
+  }
 }

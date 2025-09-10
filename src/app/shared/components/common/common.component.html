@@ -331,7 +331,7 @@
     </mat-card-content>
   </mat-card>
 </ng-container>
-
+<!-- 
 <ng-container *ngIf="type == 'vehicle-documents'">
   <mat-card class="mb-25 tagus-card employe-list-wrapper">
     <mat-card-header class="p-5 flex-column w-100">
@@ -346,19 +346,58 @@
     </mat-card-header>
     <mat-card-content>
       <div class="row p-5 mt-4">
-        <div class="document-card d-flex d-flex flex-column align-items-center justify-content-center">
-          <div class="card-icon">
-            <span class="material-symbols-outlined submenuIcon">docs</span>
+        <ng-container *ngFor="let item of docSchedules">
+          <div class="document-card d-flex d-flex flex-column align-items-center justify-content-center">
+            <div class="card-icon">
+              <span class="material-symbols-outlined submenuIcon">docs</span>
+            </div>
+            <div class="doc-name" [matTooltip]="item?.docName">
+              <p>{{truncateTitle(item?.docName)}}</p>
+            </div>
+            <div class="doc-detail">
+              <p class="text-center">Exp:</p>
+              <p>{{item?.nextRenewal | date:'dd/MM/YYYY'}}</p>
+            </div>
           </div>
-          <div class="doc-name">
-            <p>Insurance</p>
-          </div>
-          <div class="doc-detail">
-            <p class="text-center">Exp:</p>
-            <p>15/06/2024</p>
-          </div>
-        </div>
+        </ng-container>
       </div>
     </mat-card-content>
   </mat-card>
+</ng-container> -->
+
+<ng-container *ngIf="type == 'vehicle-documents'">
+  <div class="create-dialog-box scrollable-dialog">
+    <div class="title d-flex align-items-center justify-content-space-between">
+      <h4 class="mb-0">Vehicle Documents</h4>
+      <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+        <i class="flaticon-close"></i>
+      </button>
+    </div>
+
+    <div class="row mt-4">
+      <ng-container *ngFor="let item of docSchedules">
+        <div class="document-card d-flex d-flex flex-column align-items-center justify-content-center"
+          (click)="viewPdf(item)">
+          <div class="card-icon">
+            <span class="material-symbols-outlined submenuIcon" [ngClass]="getBgColor(item.nextRenewal)">docs</span>
+          </div>
+          <div class="doc-name" [matTooltip]="item?.docName">
+            <p>{{truncateTitle(item?.docName)}}</p>
+          </div>
+          <div class="doc-detail">
+            <p class="text-center">Exp:</p>
+            <p>{{item?.nextRenewal | date:'dd/MM/YYYY'}}</p>
+          </div>
+        </div>
+      </ng-container>
+      <div class="container" *ngIf="docSchedules?.length == 0">
+        <div class="row">
+          <div class="col-12">
+            <h5 class="text-center">Data is Not Available</h5>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
 </ng-container>

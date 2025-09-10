@@ -621,7 +621,7 @@ export class DocumentRenewalFormComponent implements OnInit, OnDestroy {
         document: this.docRenewalForm.getRawValue()?.docMasterId,
         [this.documentName]: this.docRenewalForm.value.documentName,
         // purchaseReceipt: this.docRenewalForm.value.purchaseReceipt,
-        // others: this.docRenewalForm.value.others
+        others: this.docRenewalForm.value.others
       },
       data: {
         module: 'document',

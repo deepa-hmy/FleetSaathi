@@ -840,10 +840,10 @@ export class VehicleRegisterComponent implements OnInit, AfterViewInit {
     console.log("column.cell(element)",element)
     const dialogConfig = new MatDialogConfig();
     // dialogConfig.scrollStrategy = this.scrollStrategy;
-    dialogConfig.width = '60vw';
-    dialogConfig.height = '70vh';
-    dialogConfig.maxWidth = '60vw';
-    dialogConfig.maxHeight = '70vh';
+    dialogConfig.width = '65vw';
+    dialogConfig.height = '72vh';
+    dialogConfig.maxWidth = '65vw';
+    dialogConfig.maxHeight = '72vh';
     dialogConfig.enterAnimationDuration = '200ms';
     dialogConfig.exitAnimationDuration = '100ms';
     dialogConfig.disableClose = true;

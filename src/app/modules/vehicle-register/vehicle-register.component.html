@@ -172,10 +172,9 @@
 
             <ng-container *ngIf="column.columnDef == 'yearOfManufacture'">
               <div class="d-flex">
-                <div class="element">
+                <div class="element d-flex">
                   <div class="mx-1 cursor-pointer" matTooltip="vehicle Documents">
-                    <i (click)="showDocuments(element)"><span
-                        class="material-symbols-outlined submenuIcon">note</span></i>
+                    <span class="material-symbols-outlined submenuIcon" (click)="showDocuments(element)">note</span>
                   </div>
                   <div class="element">
                     {{ column.cell(element) }}

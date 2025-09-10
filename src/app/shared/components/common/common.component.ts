@@ -13,6 +13,8 @@ import { TyreDashboardService } from 'src/app/modules/dashboard/tyre-dashboard/t
 import { StockInwardEntryService } from 'src/app/modules/inventory/inventory.service';
 import { log } from 'console';
 import { DocumentService } from 'src/app/modules/document/document.service';
+import { ToasterService } from '../../services/toaster.service';
+import { UploadService } from '../../services/upload.service';
 
 @Component({
   selector: 'app-common',
@@ -62,6 +64,8 @@ export class CommonComponent {
     private vehicleUserAssociationService: VehicleUserAssociationService, public dialog: MatDialog, private tyreDashboardService: TyreDashboardService,
     private stockInwardEntryService: StockInwardEntryService,
     private documentService: DocumentService,
+    private toasterService: ToasterService,
+    private uploadService: UploadService,
   ) {
     console.log("data", data);
     this.type = this.data.type;
@@ -152,19 +156,23 @@ export class CommonComponent {
     else if (this.data.type == 'vehicle-documents') {
       let docSchedules = await firstValueFrom(this.documentService.getDocumentSchedules());
       let docRenewals = await firstValueFrom(this.documentService.getAllDocumentRenewals());
+      let docMaster = await firstValueFrom(this.documentService.getAllDocumentMaster());
       this.docSchedules = docSchedules.filter((x: any) => x.vehicleId == this.data.vehicleId);
       this.docRenewals = docRenewals.filter((x: any) => x.vehicleId == this.data.vehicleId);
       this.docSchedules = this.docSchedules.map((schedule: any) => {
         const renewal = this.docRenewals.find(
           (r: any) => r.vehicleId === schedule.vehicleId && r.docMasterId === schedule.docMasterId
         );
-
-        if (renewal) {
-          return {
-            ...schedule,
-            documentName: renewal.documentName  // overwrite with Renewal's name
-          };
-        }
+        const docMasterName = docMaster.find(
+          (r: any) => r.id === schedule.docMasterId
+        )?.['title'] ?? '';
+        let nextRenewDate = schedule?.nextRenewal instanceof Timestamp ? schedule?.nextRenewal?.toDate() : schedule?.nextRenewal;
+        return {
+          ...schedule,
+          documentName: renewal?.documentName ?? schedule?.documentName ?? [],  // overwrite with Renewal's name
+          docName: docMasterName,
+          nextRenewal: nextRenewDate,
+        };
 
         return schedule;
       });
@@ -437,6 +445,48 @@ export class CommonComponent {
   deSelectTyre(tyre: any) {
     this.selectedTyre = null;
     this.tyreDeSelected.emit(tyre);
+  }
+
+  truncateTitle(title: string, maxLength: number = 15) {
+    return title?.length > maxLength ? title?.substring(0, maxLength) + '...' : title;
+  }
+
+  viewPdf(item: any) {
+    console.log("item", item)
+    if (item?.documentName?.length > 0) {
+      item?.documentName.forEach((element: any) => {
+        this.uploadService
+          .getFileUpload(element)
+          .then((e: any) => {
+            console.log('eeeeeeee', e);
+            window.open(e?.url, '_blank');
+          })
+          .catch(error => {
+            console.log('error', error);
+          });
+      });
+
+    }
+    else {
+      this.toasterService.showToaster('PDF is not Available');
+    }
+  }
+
+  getBgColor(renewalDate: any) {
+    let currentDate = new Date();
+    const next30Days = new Date();
+    next30Days.setDate(currentDate.getDate() + 30);
+    renewalDate.setHours(0, 0, 0, 0);
+    currentDate.setHours(0, 0, 0, 0);
+    next30Days.setHours(0, 0, 0, 0);
+
+    if (renewalDate <= next30Days && renewalDate > currentDate) {
+      return 'text-soft-warning';
+    } else if (renewalDate < currentDate) {
+      return 'text-soft-danger';
+    } else {
+      return 'text-soft-success';
+    }
   }
 
 }
