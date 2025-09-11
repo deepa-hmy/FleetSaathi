@@ -141,7 +141,7 @@ export class HeaderComponent implements AfterViewInit, OnInit {
 
     // })
 
-    
+
     // this.backendService.locationWiseData$.subscribe(data => {
     //   if (data) {
     //     this.route.navigate(['/profile']).then(() => {
@@ -158,25 +158,44 @@ export class HeaderComponent implements AfterViewInit, OnInit {
     //   console.log("this.backendService.locationWiseData.value", this.backendService.locationWiseData.value);
     // })
 
+
     this.backendService.isSampleMode$.subscribe(data => {
       this.isSampleMode = data;
-      // console.log("sampleMode data", data.isSampleMode);
-      if (this.isSampleMode.isSampleMode == 'On') {
-        this.route.navigate(['/vehicle-dashboard']).then(() => {
-          this.toasterService.showToasterWithAction(
-            'Sample Mode is On',
-            'Ok'
-          );
-        })
-      } else {
-        this.route.navigate(['/vehicle-dashboard']).then(() => {
+      console.log("sampleMode data", data.isSampleMode);
+      const url = this.route.url;
+      console.log('Full URL:', url);
 
-          this.toasterService.showToasterWithAction(
-            'Sample Mode is Off',
-            'Ok'
-          );
-        })
-      }
+      // if (this.route.url === '/vehicle-dashboard') {
+      //   this.route.navigateByUrl('/vehicle-dashboard');
+      // }
+      // else {
+        this.route.navigate(['/vehicle-dashboard']).then(() => {
+          const message = this.isSampleMode.isSampleMode === 'On'
+            ? 'Sample Mode is On'
+            : 'Sample Mode is Off';
+
+          this.toasterService.showToasterWithAction(message, 'Ok');
+        });
+      // }
+
+
+      // if (this.isSampleMode.isSampleMode == 'On') {
+      //   this.route.navigate(['/vehicle-dashboard']).then(() => {
+      //     this.toasterService.showToasterWithAction(
+      //       'Sample Mode is On',
+      //       'Ok'
+      //     );
+      //   })
+      // } else {
+      //   this.route.navigate(['/vehicle-dashboard']).then(() => {
+
+      //     this.toasterService.showToasterWithAction(
+      //       'Sample Mode is Off',
+      //       'Ok'
+      //     );
+      //   })
+      // }
+
       // console.log(" this.backendService.isSampleMode.value", this.backendService.isSampleMode.value);
     })
 
