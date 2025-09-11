@@ -37,6 +37,7 @@ import { PartMasterService } from '../../part-master/part-master.service';
 import { POService } from 'src/app/shared/services/po.service';
 import { MatTab } from '@angular/material/tabs';
 import { filter } from 'lodash';
+import { firstValueFrom } from 'rxjs';
 
 @Component({
   selector: 'app-stock-inward-entry',
@@ -250,7 +251,7 @@ export class StockInwardEntryComponent implements OnInit {
       this.action = 'edit';
       this.inventoryService
         .getSidPopulateDocument(this.data.id)
-        .then((data: any) => {
+        .then(async (data: any) => {
           this.currentDataFormValue = structuredClone(data); // store current data
           if (!data) {
             this.toasterService.error('Record not found');
@@ -258,6 +259,10 @@ export class StockInwardEntryComponent implements OnInit {
           }
           const val = data;
           this.formatDates(val);
+          if(data.isPOChecked){          
+            this.POList =await firstValueFrom(this.POService.getPOEntryDataByID(data?.PO))??[];
+            console.log(this.POList)
+          }
           this.stockInwardForm.patchValue({ ...val });
           this.formData = this.stockInwardForm.value;
           this.stockInwardForm.get('warehouse')?.clearValidators();
@@ -268,7 +273,8 @@ export class StockInwardEntryComponent implements OnInit {
           this.stockInwardForm.get('inwardType')?.disable();
           if(data.isPOChecked){
             this.stockInwardForm.get('PO')?.updateValueAndValidity();
-            this.stockInwardForm.get('PO')?.disable();
+             this.stockInwardForm.get('PO')?.disable();
+            this.stockInwardForm.get('isPOChecked')?.disable();
           }
           this.getSidData(data.parts);
           this.cdRef.detectChanges();
@@ -278,7 +284,7 @@ export class StockInwardEntryComponent implements OnInit {
       this.action = 'view';
       this.inventoryService
         .getSidPopulateDocument(this.data.id)
-        .then((data: any) => {
+        .then(async (data: any) => {
           if (!data) {
             this.toasterService.error('Record not found');
             return;
@@ -286,6 +292,10 @@ export class StockInwardEntryComponent implements OnInit {
           const val = data;
           this.formatDates(val);
           this.stockInwardForm.patchValue({ ...val });
+          if(data.isPOChecked){          
+            this.POList =await firstValueFrom(this.POService.getPOEntryDataByID(data?.PO))??[];
+            console.log(this.POList)
+          }
           this.stockInwardForm.disable();
           this.getSidData(data.parts);
         //  console.log('view',data.parts);
@@ -305,7 +315,7 @@ export class StockInwardEntryComponent implements OnInit {
       this.getStockTransferData(),
     ]);
     this.stockInwardForm.get('supplierName')?.valueChanges.subscribe(supplierId => {
-
+if(this.action==='create'){
       if (supplierId && this.stockInwardForm.get('isPOChecked')?.value) {
         this.getPOBySupplier(supplierId);
     
@@ -315,6 +325,7 @@ export class StockInwardEntryComponent implements OnInit {
       this.partData=filteredData;
       this.dataSource = new MatTableDataSource(filteredData);    
       this.stockInwardForm.patchValue({ PO: null });
+}
     });
 
     // this.stockInwardForm.get('PO')?.valueChanges.subscribe(selectedPO => {
@@ -354,6 +365,7 @@ export class StockInwardEntryComponent implements OnInit {
     //   }
     // });
     this.stockInwardForm.get('PO')?.valueChanges.subscribe(selectedPO => {
+      if(this.action==='create'){
       if (selectedPO) {
         const selectedPOData = this.POList.find((res: any) => res.id === selectedPO);
     
@@ -393,7 +405,9 @@ export class StockInwardEntryComponent implements OnInit {
           this.cdRef.detectChanges();
         }
       }
+    }
     });
+ 
   }
 
   getSidData(data: any) {
