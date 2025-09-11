@@ -849,7 +849,7 @@ export class VehicleRegisterComponent implements OnInit, AfterViewInit {
     dialogConfig.disableClose = true;
     dialogConfig.data = {
       type: 'vehicle-documents',
-      vehicleId:element.id
+      vehicle:element,
     };
     const dialogRef = this.dialog.open(
       CommonComponent, dialogConfig);

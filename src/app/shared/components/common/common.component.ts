@@ -157,8 +157,8 @@ export class CommonComponent {
       let docSchedules = await firstValueFrom(this.documentService.getDocumentSchedules());
       let docRenewals = await firstValueFrom(this.documentService.getAllDocumentRenewals());
       let docMaster = await firstValueFrom(this.documentService.getAllDocumentMaster());
-      this.docSchedules = docSchedules.filter((x: any) => x.vehicleId == this.data.vehicleId);
-      this.docRenewals = docRenewals.filter((x: any) => x.vehicleId == this.data.vehicleId);
+      this.docSchedules = docSchedules.filter((x: any) => x.vehicleId == this.data?.vehicle?.id);
+      this.docRenewals = docRenewals.filter((x: any) => x.vehicleId == this.data?.vehicle?.id);
       this.docSchedules = this.docSchedules.map((schedule: any) => {
         const renewal = this.docRenewals.find(
           (r: any) => r.vehicleId === schedule.vehicleId && r.docMasterId === schedule.docMasterId
@@ -166,16 +166,39 @@ export class CommonComponent {
         const docMasterName = docMaster.find(
           (r: any) => r.id === schedule.docMasterId
         )?.['title'] ?? '';
+        let documentPdf = renewal?.documentName ?? schedule?.documentName ?? [];
         let nextRenewDate = schedule?.nextRenewal instanceof Timestamp ? schedule?.nextRenewal?.toDate() : schedule?.nextRenewal;
+        if (docMasterName?.toLowerCase()?.trim() == 'insurance' && (renewal?.documentName?.length > 0 || schedule?.documentName?.length > 0)) {
+          if (this.data?.vehicle?.insuranceFile?.length > 0) {
+            documentPdf = this.data?.vehicle?.insuranceFile;
+          }
+        }
         return {
           ...schedule,
-          documentName: renewal?.documentName ?? schedule?.documentName ?? [],  // overwrite with Renewal's name
+          documentName: documentPdf,  // overwrite with Renewal's name
           docName: docMasterName,
           nextRenewal: nextRenewDate,
         };
-
-        return schedule;
       });
+
+      if (this.data?.vehicle?.rcBook?.length > 0) {
+        let data = {
+          docName: 'Rc Book',
+          nextRenewal: this.data?.vehicle?.registrationEndDate instanceof Timestamp ? this.data?.vehicle?.registrationEndDate.toDate() : new Date(this.data?.vehicle?.registrationEndDate),
+          documentName: this.data?.vehicle?.rcFile ?? []
+        }
+        this.docSchedules.push(data)
+      }
+      if (this.data?.vehicle?.hypothicationFile?.length > 0) {
+        this.data?.vehicle?.hypothicationFile.forEach((data:any)=>{
+          let item = {
+            docName: 'Hypothication File',
+            nextRenewal: this.data?.vehicle?.financeEndDate instanceof Timestamp ? this.data?.vehicle?.financeEndDate.toDate() : new Date(this.data?.vehicle?.financeEndDate),
+            documentName: [data]
+          }
+          this.docSchedules.push(item)
+        })
+      }
       console.log("docSchedules", this.docSchedules);
       console.log("docRenewals", this.docRenewals);
     }

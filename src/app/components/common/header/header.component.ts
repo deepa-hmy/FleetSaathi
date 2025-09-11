@@ -162,14 +162,14 @@ export class HeaderComponent implements AfterViewInit, OnInit {
       this.isSampleMode = data;
       // console.log("sampleMode data", data.isSampleMode);
       if (this.isSampleMode.isSampleMode == 'On') {
-        this.route.navigate(['/profile']).then(() => {
+        this.route.navigate(['/vehicle-dashboard']).then(() => {
           this.toasterService.showToasterWithAction(
             'Sample Mode is On',
             'Ok'
           );
         })
       } else {
-        this.route.navigate(['/profile']).then(() => {
+        this.route.navigate(['/vehicle-dashboard']).then(() => {
 
           this.toasterService.showToasterWithAction(
             'Sample Mode is Off',
