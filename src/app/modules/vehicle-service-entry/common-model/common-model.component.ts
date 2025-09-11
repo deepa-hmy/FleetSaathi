@@ -953,18 +953,21 @@ export class CommonModelComponent {
 
 
   close(status?: string) {
-    if (this.data.module === 'maintenanceSchedule') {
-      this.dialogRef?.close(status);
-    }
-    else {
-      const selectedElements = Array.isArray(this.selectedElements) ? this.selectedElements : [];
-      const selectedElements2 = Array.isArray(this.selectedElements2) ? this.selectedElements2 : [];
+    // this code comment for testing purpose on cancel not do anything 
 
-      const selectedObjs = [...selectedElements, ...selectedElements2];
+    // if (this.data.module === 'maintenanceSchedule') {
+    //   this.dialogRef?.close(status);
+    // }
+    // else {
+    //   const selectedElements = Array.isArray(this.selectedElements) ? this.selectedElements : [];
+    //   const selectedElements2 = Array.isArray(this.selectedElements2) ? this.selectedElements2 : [];
 
-      console.log('data xyz', selectedObjs);
-      this.dialogRef?.close(selectedObjs);
-    }
+    //   const selectedObjs = [...selectedElements, ...selectedElements2];
+
+    //   console.log('data xyz', selectedObjs);
+    //   this.dialogRef?.close(selectedObjs);
+    // }
+    this.dialogRef?.close(status)
   }
 
   closeBox() {

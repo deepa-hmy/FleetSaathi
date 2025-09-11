@@ -680,13 +680,13 @@ export class AddEditPartsComponent implements OnInit {
             console.log('existingSerials', existingSerials);
 
             const existingSerialNumbers = existingSerials?.flatMap(entry =>
-              this.hide ? entry?.['parts'] ?? [] : entry?.['partDetails']?.flatMap((part: any) => part.partSerialNumber) ?? []
+              this.hide ? entry?.['parts'] ?? [] : entry?.['partDetails']?.flatMap((part: any) => part?.partSerialNumber) ?? []
             );
 
             console.log("existingSerialNumbers", existingSerialNumbers);
 
             const unmatchedSerials = this.serialNumbers?.filter(
-              serial => !existingSerialNumbers.includes(serial)
+              serial => !existingSerialNumbers?.includes(serial)
             );
             console.log('unmatchedSerials', unmatchedSerials);
             if (
