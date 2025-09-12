@@ -1506,7 +1506,7 @@ export class DocumentComponent {
     // console.log("this.allVehicles",this.allVehicles);
     data.forEach((renewalData: any) => {
       const vehicleInfo: any = this.allVehicles.find((x: { id: any; }) => x.id == renewalData.vehicleId);
-      console.log("vehicleInfo", vehicleInfo);
+      // console.log("vehicleInfo", vehicleInfo);
       if (vehicleInfo) {
         if (renewalData.vehicleId != null && renewalData.docMasterId !== null) {
           let scheduleData: any = data.filter((x: any) => x.vehicleId == renewalData.vehicleId && x.docMasterId == renewalData.docMasterId);

@@ -1414,8 +1414,8 @@ export class DocumentCalendarComponent implements OnInit, OnDestroy, AfterViewIn
         const nextRenewalDateOnly = new Date(nextRenewalDate.setHours(0, 0, 0, 0));
         const currentDateOnly = new Date(currentDate.setHours(0, 0, 0, 0));
 
-        console.log("nextRenewalDate", nextRenewalDateOnly);
-        console.log("currentDate", currentDateOnly);
+        // console.log("nextRenewalDate", nextRenewalDateOnly);
+        // console.log("currentDate", currentDateOnly);
         doc.status = nextRenewalDateOnly >= currentDateOnly ? 'PENDING' : 'EXPIRED';
         // }
       }

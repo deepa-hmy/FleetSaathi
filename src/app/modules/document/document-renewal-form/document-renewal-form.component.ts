@@ -1264,8 +1264,15 @@ export class DocumentRenewalFormComponent implements OnInit, OnDestroy {
         await this.convertMomentToDate(this.documentData)
 
         try {
+          let checkDocumentExists = await firstValueFrom(this.documentScheduleService.checkDocumentExists(formData?.vehicleId, formData?.docMasterId))
+          console.log("checkDocumentExists", checkDocumentExists);
+          let docScheduleData = checkDocumentExists?.[0] ?? null;
+          docScheduleData['lastRenewed'] = formData.validityPeriodFromDate;
+          docScheduleData['nextRenewal'] = formData.validityPeriodToDate;
+          await this.convertMomentToDate(docScheduleData)
+
           // const checkUpdate = await this.documentService.updateDocumentScheduleByVehicleIdAndDocumentMasterId(formValueData.id, formValueData);
-          const checkUpdate = await this.documentScheduleService.updateDocumentSchedule(this.documentData?.id, this.documentData as DocumentSchedule, logDesc);
+          const checkUpdate = await this.documentScheduleService.updateDocumentSchedule(docScheduleData?.['id'], docScheduleData as DocumentSchedule, logDesc);
           console.log("checkUpdate--", checkUpdate);
 
           // Assuming resetForm doesn't cause re-subscription
