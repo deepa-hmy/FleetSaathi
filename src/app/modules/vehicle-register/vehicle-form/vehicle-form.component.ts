@@ -265,7 +265,7 @@ export class VehicleFormComponent implements OnInit, AfterViewInit, OnDestroy {
       installmentDate: [null],
       reminderSentTo: [[]],
       insuranceFile: [],
-      rcFile: [],
+      rcBook: [],
       hypothicationFile: [],
     },
       {
@@ -1779,7 +1779,7 @@ export class VehicleFormComponent implements OnInit, AfterViewInit, OnDestroy {
     let vehicleModelValue = this.vehicleForm.controls['modelListId']?.value ?? '';
     let docName = type === 'insuranceFile'
       ? 'Insurance'
-      : type === 'rcFile'
+      : type === 'rcBook'
         ? 'Vehicle Registration'
         : 'Hypothication';
 
@@ -1789,7 +1789,7 @@ export class VehicleFormComponent implements OnInit, AfterViewInit, OnDestroy {
     const numberPlate = this.vehicleForm.value.numberPlate;
     // let documentId = this.allDocumentTitles?.find((item:any) => item?.title?.toLowerCase() === docName?.toLowerCase())?.id;
     // console.log("documentId", documentId);
-    let date = type == 'rcFile' ? this.vehicleForm.get('registrationEndDate')?.value : type == 'insuranceFile' ? this.vehicleForm.get('policyEndDate')?.value : this.vehicleForm.get('financeEndDate')?.value;
+    let date = type == 'rcBook' ? this.vehicleForm.get('registrationEndDate')?.value : type == 'insuranceFile' ? this.vehicleForm.get('policyEndDate')?.value : this.vehicleForm.get('financeEndDate')?.value;
     if (moment.isMoment(date)) {
       date = date.toDate();
     }
@@ -1845,7 +1845,7 @@ export class VehicleFormComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   getFileName(docName: string, vehicleNumber: string, expiryDate: any): string {
-    let fileName = docName == 'rcFile' ? 'Rc File' : docName == 'hypothicationFile' ? 'Hypothication File' : 'Insurance File';
+    let fileName = docName == 'rcBook' ? 'Rc Book' : docName == 'hypothicationFile' ? 'Hypothication File' : 'Insurance File';
     let date = expiryDate instanceof Timestamp ? expiryDate.toDate() : expiryDate;
     const formattedDate = date.toLocaleDateString("en-GB", {
       day: "numeric",

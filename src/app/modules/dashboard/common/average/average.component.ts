@@ -1,4 +1,4 @@
-import { Component, Input, ViewChild,SimpleChanges } from '@angular/core';
+import { Component, Input, ViewChild, SimpleChanges } from '@angular/core';
 import {
   ApexNonAxisChartSeries,
   ApexPlotOptions,
@@ -138,10 +138,10 @@ export class AverageComponent {
   }
 
 
-  ngOnChanges(changes: SimpleChanges){
+  ngOnChanges(changes: SimpleChanges) {
     if (changes && changes['idleVehicles'] && changes['idleVehicles'].currentValue) {
       this.idleVehicles = changes['idleVehicles'].currentValue;
-      let totalpercenntOfIdle = Number((this.idleVehicles/this.totalVehicles * 100).toFixed(2));
+      let totalpercenntOfIdle = Number((this.idleVehicles / this.totalVehicles * 100).toFixed(2));
       this.chartOptions
       this.chartOptions = {
         ...this.chartOptions,
@@ -150,7 +150,7 @@ export class AverageComponent {
     }
     if (changes && changes['onTripVehicles'] && changes['onTripVehicles'].currentValue) {
       this.onTripVehicles = changes['onTripVehicles'].currentValue;
-      let onTripVehicles = Number((this.onTripVehicles/this.totalVehicles * 100).toFixed(2));
+      let onTripVehicles = Number((this.onTripVehicles / this.totalVehicles * 100).toFixed(2));
       this.chartOptions2 = {
         ...this.chartOptions2,
         series: [onTripVehicles]
@@ -158,9 +158,10 @@ export class AverageComponent {
     }
     if (changes && changes['inMaintenanceVehicles'] && changes['inMaintenanceVehicles'].currentValue) {
       this.inMaintenanceVehicles = changes['inMaintenanceVehicles'].currentValue;
+      let inMaintenanceVehicles = Number((this.inMaintenanceVehicles / this.totalVehicles * 100).toFixed(2));
       this.chartOptions3 = {
         ...this.chartOptions3,
-        series: [this.inMaintenanceVehicles]
+        series: [inMaintenanceVehicles]
       }
     }
   }
