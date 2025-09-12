@@ -289,13 +289,11 @@ export class AddEditPartsComponent implements OnInit {
         this.partsForm.get('warrantyPeriodType')?.setValidators([Validators.required]);
         this.partsForm.get('warrantyStartDate')?.setValidators([Validators.required]);
         this.partsForm.get('warrantyExpiryDate')?.setValidators([Validators.required]);
-        this.partsForm.get('remarks')?.setValidators([Validators.required]);
       } else {
         this.partsForm.get('warrantyPeriod')?.clearValidators();
         this.partsForm.get('warrantyPeriodType')?.clearValidators();
         this.partsForm.get('warrantyStartDate')?.clearValidators();
         this.partsForm.get('warrantyExpiryDate')?.clearValidators();
-        this.partsForm.get('remarks')?.clearValidators();
       }
 
       // Always update controls after changing validators
@@ -303,7 +301,7 @@ export class AddEditPartsComponent implements OnInit {
       this.partsForm.get('warrantyPeriodType')?.updateValueAndValidity();
       this.partsForm.get('warrantyStartDate')?.updateValueAndValidity();
       this.partsForm.get('warrantyExpiryDate')?.updateValueAndValidity();
-      this.partsForm.get('remarks')?.updateValueAndValidity();
+      // this.partsForm.get('remarks')?.updateValueAndValidity();
     });
   }
 

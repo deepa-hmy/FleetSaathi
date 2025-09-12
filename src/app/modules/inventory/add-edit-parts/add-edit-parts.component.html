@@ -206,7 +206,7 @@
       </div>
       <div class="col-lg-3 col-md-3 col-sm-1" *ngIf="partsForm.get('inWarranty')?.value">
         <div class="form-field-wrap">
-          <label class="employe-label" for="">Warranty Period</label>
+          <label class="employe-label" for="">Warranty Period <span class="text-red">*</span></label>
           <div class="input-control">
             <input [required]="partsForm.get('inWarranty')?.value === true" placeholder="Enter warrenty period"
               type="number" min="0" formControlName="warrantyPeriod" (input)="selectedRenewalDate()" />
@@ -215,7 +215,7 @@
       </div>
       <div class="col-lg-3 col-md-3 col-sm-1" *ngIf="partsForm.get('inWarranty')?.value">
         <div class="form-field-wrap">
-          <label class="employe-label" for="">Duration</label>
+          <label class="employe-label" for="">Duration <span class="text-red">*</span></label>
           <div class="input-control">
             <mat-select [required]="partsForm.get('inWarranty')?.value === true" formControlName="warrantyPeriodType"
               placeholder="days/months/years" (selectionChange)="selectedRenewalDate()">
@@ -251,7 +251,7 @@
       </div>
       <div class="col-lg-6 col-md-6 col-sm-1" *ngIf="partsForm.get('inWarranty')?.value">
         <div class="form-field-wrap">
-          <label class="employe-label" for="">Start Date</label>
+          <label class="employe-label" for="">Start Date <span class="text-red">*</span></label>
           <div class="input-control">
             <input [required]="partsForm.get('inWarranty')?.value === true" formControlName="warrantyStartDate"
               [matDatepicker]="dp1" placeholder="Select warranty start date" (click)="dp1.open()"
@@ -262,7 +262,7 @@
       </div>
       <div class="col-lg-6 col-md-6 col-sm-1" *ngIf="partsForm.get('inWarranty')?.value">
         <div class="form-field-wrap">
-          <label class="employe-label" for="">End Date</label>
+          <label class="employe-label" for="">End Date <span class="text-red">*</span></label>
           <div class="input-control">
             <input [required]="partsForm.get('inWarranty')?.value === true" formControlName="warrantyExpiryDate"
               [matDatepicker]="dp2" placeholder="Select warranty expiry date" (click)="dp2.open()" />

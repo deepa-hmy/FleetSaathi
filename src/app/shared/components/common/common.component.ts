@@ -166,7 +166,7 @@ export class CommonComponent {
         const docMasterName = docMaster.find(
           (r: any) => r.id === schedule.docMasterId
         )?.['title'] ?? '';
-        let documentPdf = renewal?.documentName ?? schedule?.documentName ?? [];
+        let documentPdf = renewal?.documentName?.length > 0 ? renewal?.documentName : schedule?.documentName ?? [];
         let nextRenewDate = schedule?.nextRenewal instanceof Timestamp ? schedule?.nextRenewal?.toDate() : schedule?.nextRenewal;
         if (docMasterName?.toLowerCase()?.trim() == 'insurance' && (renewal?.documentName?.length > 0 || schedule?.documentName?.length > 0)) {
           if (this.data?.vehicle?.insuranceFile?.length > 0) {

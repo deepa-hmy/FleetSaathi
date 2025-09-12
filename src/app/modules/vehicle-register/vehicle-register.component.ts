@@ -266,6 +266,14 @@ export class VehicleRegisterComponent implements OnInit, AfterViewInit {
       filterable: true,
       width: '100px',
     },
+    {
+      columnDef: 'odometerReading',
+      header: 'Odometer Reading',
+      cell: (element: VehicleMaster) => `${element.odometerReading}`,
+      sortable: true,
+      filterable: true,
+      width: '100px',
+    },
     // {
     //   columnDef: 'description',
     //   header: 'description',
