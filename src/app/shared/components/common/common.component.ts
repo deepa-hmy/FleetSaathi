@@ -12,6 +12,9 @@ import { firstValueFrom, timestamp } from 'rxjs';
 import { TyreDashboardService } from 'src/app/modules/dashboard/tyre-dashboard/tyre-dashboard.service';
 import { StockInwardEntryService } from 'src/app/modules/inventory/inventory.service';
 import { log } from 'console';
+import { DocumentService } from 'src/app/modules/document/document.service';
+import { ToasterService } from '../../services/toaster.service';
+import { UploadService } from '../../services/upload.service';
 
 @Component({
   selector: 'app-common',
@@ -27,10 +30,12 @@ export class CommonComponent {
   displayedColumns: string[] = ['vehicleName'];
   displayedColumns1: string[] = ['locationName'];
   displayedColumns2: string[] = ['module', 'page', 'date', 'action', 'odometerReading'];
-  displayedColumns3: string[] = ['part','make','model','availableQty'];
+  displayedColumns3: string[] = ['part', 'make', 'model', 'availableQty'];
   columnFilteringEnabled = false;
   columnFilteringEnabled1 = false;
   vehicleData: any = [];
+  docSchedules: any = [];
+  docRenewals: any = [];
   locationData: any = [];
   originalTyreData: any = [];
   @Input() control: FormControl | null = null;
@@ -57,7 +62,10 @@ export class CommonComponent {
     @Inject(MAT_DIALOG_DATA) public data: any,
     public dialogRef: MatDialogRef<CommonComponent>, public cdRef: ChangeDetectorRef,
     private vehicleUserAssociationService: VehicleUserAssociationService, public dialog: MatDialog, private tyreDashboardService: TyreDashboardService,
-    private stockInwardEntryService : StockInwardEntryService,
+    private stockInwardEntryService: StockInwardEntryService,
+    private documentService: DocumentService,
+    private toasterService: ToasterService,
+    private uploadService: UploadService,
   ) {
     console.log("data", data);
     this.type = this.data.type;
@@ -133,17 +141,66 @@ export class CommonComponent {
       this.tyreSizeData = await firstValueFrom(this.tyreDashboardService.getAllTyreSize());
       this.tyreLocation = await firstValueFrom(this.tyreDashboardService.getAllLocation());
       console.log("tyreLocation", this.tyreLocation);
-      
+
     }
-    else if(this.data.type == 'available-quantity'){
+    else if (this.data.type == 'available-quantity') {
       this.partData = await firstValueFrom(this.stockInwardEntryService.getAllParts());
       this.makeData = await firstValueFrom(this.stockInwardEntryService.getAllMakes());
       this.modelData = await firstValueFrom(this.stockInwardEntryService.getAllModels());
-      console.log("partData",this.partData);
-      console.log("makeData",this.makeData);
-      console.log("modelData",this.modelData);
+      console.log("partData", this.partData);
+      console.log("makeData", this.makeData);
+      console.log("modelData", this.modelData);
       console.log("dataSource");
       this.partsdataSoruce.data = this.data.parts;
+    }
+    else if (this.data.type == 'vehicle-documents') {
+      let docSchedules = await firstValueFrom(this.documentService.getDocumentSchedules());
+      let docRenewals = await firstValueFrom(this.documentService.getAllDocumentRenewals());
+      let docMaster = await firstValueFrom(this.documentService.getAllDocumentMaster());
+      this.docSchedules = docSchedules.filter((x: any) => x.vehicleId == this.data?.vehicle?.id);
+      this.docRenewals = docRenewals.filter((x: any) => x.vehicleId == this.data?.vehicle?.id);
+      this.docSchedules = this.docSchedules.map((schedule: any) => {
+        const renewal = this.docRenewals.find(
+          (r: any) => r.vehicleId === schedule.vehicleId && r.docMasterId === schedule.docMasterId
+        );
+        const docMasterName = docMaster.find(
+          (r: any) => r.id === schedule.docMasterId
+        )?.['title'] ?? '';
+        let documentPdf = renewal?.documentName?.length > 0 ? renewal?.documentName : schedule?.documentName ?? [];
+        let nextRenewDate = schedule?.nextRenewal instanceof Timestamp ? schedule?.nextRenewal?.toDate() : schedule?.nextRenewal;
+        if (docMasterName?.toLowerCase()?.trim() == 'insurance' && (renewal?.documentName?.length > 0 || schedule?.documentName?.length > 0)) {
+          if (this.data?.vehicle?.insuranceFile?.length > 0) {
+            documentPdf = this.data?.vehicle?.insuranceFile;
+          }
+        }
+        return {
+          ...schedule,
+          documentName: documentPdf,  // overwrite with Renewal's name
+          docName: docMasterName,
+          nextRenewal: nextRenewDate,
+        };
+      });
+
+      if (this.data?.vehicle?.rcBook?.length > 0) {
+        let data = {
+          docName: 'Rc Book',
+          nextRenewal: this.data?.vehicle?.registrationEndDate instanceof Timestamp ? this.data?.vehicle?.registrationEndDate.toDate() : new Date(this.data?.vehicle?.registrationEndDate),
+          documentName: this.data?.vehicle?.rcFile ?? []
+        }
+        this.docSchedules.push(data)
+      }
+      if (this.data?.vehicle?.hypothicationFile?.length > 0) {
+        this.data?.vehicle?.hypothicationFile.forEach((data:any)=>{
+          let item = {
+            docName: 'Hypothication File',
+            nextRenewal: this.data?.vehicle?.financeEndDate instanceof Timestamp ? this.data?.vehicle?.financeEndDate.toDate() : new Date(this.data?.vehicle?.financeEndDate),
+            documentName: [data]
+          }
+          this.docSchedules.push(item)
+        })
+      }
+      console.log("docSchedules", this.docSchedules);
+      console.log("docRenewals", this.docRenewals);
     }
   }
 
@@ -252,7 +309,7 @@ export class CommonComponent {
     {
       columnDef: 'part',
       header: 'part',
-      cell: (element: any) => `${this.getNameById(element?.part,'part')}`,
+      cell: (element: any) => `${this.getNameById(element?.part, 'part')}`,
       sortable: true,
       filterable: true,
       width: '90px',
@@ -260,7 +317,7 @@ export class CommonComponent {
     {
       columnDef: 'make',
       header: 'Make Name',
-      cell: (element: any) => `${this.getNameById(element?.make,'make')}`,
+      cell: (element: any) => `${this.getNameById(element?.make, 'make')}`,
       sortable: true,
       filterable: true,
       width: '90px',
@@ -268,7 +325,7 @@ export class CommonComponent {
     {
       columnDef: 'model',
       header: 'Model Name',
-      cell: (element: any) => `${this.getNameById(element?.model,'model')}`,
+      cell: (element: any) => `${this.getNameById(element?.model, 'model')}`,
       sortable: true,
       filterable: true,
       width: '90px',
@@ -411,6 +468,48 @@ export class CommonComponent {
   deSelectTyre(tyre: any) {
     this.selectedTyre = null;
     this.tyreDeSelected.emit(tyre);
+  }
+
+  truncateTitle(title: string, maxLength: number = 15) {
+    return title?.length > maxLength ? title?.substring(0, maxLength) + '...' : title;
+  }
+
+  viewPdf(item: any) {
+    console.log("item", item)
+    if (item?.documentName?.length > 0) {
+      item?.documentName.forEach((element: any) => {
+        this.uploadService
+          .getFileUpload(element)
+          .then((e: any) => {
+            console.log('eeeeeeee', e);
+            window.open(e?.url, '_blank');
+          })
+          .catch(error => {
+            console.log('error', error);
+          });
+      });
+
+    }
+    else {
+      this.toasterService.showToaster('PDF is not Available');
+    }
+  }
+
+  getBgColor(renewalDate: any) {
+    let currentDate = new Date();
+    const next30Days = new Date();
+    next30Days.setDate(currentDate.getDate() + 30);
+    renewalDate.setHours(0, 0, 0, 0);
+    currentDate.setHours(0, 0, 0, 0);
+    next30Days.setHours(0, 0, 0, 0);
+
+    if (renewalDate <= next30Days && renewalDate > currentDate) {
+      return 'text-soft-warning';
+    } else if (renewalDate < currentDate) {
+      return 'text-soft-danger';
+    } else {
+      return 'text-soft-success';
+    }
   }
 
 }

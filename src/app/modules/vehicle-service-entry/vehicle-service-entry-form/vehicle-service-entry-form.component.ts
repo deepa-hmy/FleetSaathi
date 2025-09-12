@@ -116,9 +116,9 @@ export class VehicleServiceEntryFormComponent {
 
     this.vehicleServiceEntryService.dataChange.subscribe((res: any) => {
       // if (res && res.length) {
-        console.log('res-->119', res);
-        this.itemMasterForm.patchValue({ serviceList: res });
-        // console.log('form updated', this.itemMasterForm);
+      console.log('res-->119', res);
+      this.itemMasterForm.patchValue({ serviceList: res });
+      // console.log('form updated', this.itemMasterForm);
       // }
     });
 
@@ -280,7 +280,10 @@ export class VehicleServiceEntryFormComponent {
   }
 
   ngOnDestroy() {
-    this.vehicleServiceEntryService.changeServiceData(null); // 10/2/25
+    this.itemMasterForm.patchValue({ serviceList: []});
+    // OR if you want to clear the whole form
+    this.itemMasterForm.reset();
+    this.vehicleServiceEntryService.clearServiceData();
   }
 
   // eslint-disable-next-line @angular-eslint/use-lifecycle-interface
@@ -638,7 +641,7 @@ export class VehicleServiceEntryFormComponent {
 
     console.log("empActivityObjData", empActivityObjData);
     console.log("currentactivityObjData", this.currentactivityObjData);
-    console.log('deleteServiceList',this.deleteServiceList);
+    console.log('deleteServiceList', this.deleteServiceList);
     if (this.isOdometerMatch) {
       const activityObj = {
         module: 'maintenance',
@@ -648,7 +651,7 @@ export class VehicleServiceEntryFormComponent {
       };
       let data = await this.vehicleServiceEntryService.updateMaintenanceServiceEntry(this.data.id, <VehicleServiceEntry>this.itemMasterForm.value,
         empActivityObjData,
-        this.currentactivityObjData,this.deleteServiceList
+        this.currentactivityObjData, this.deleteServiceList
       )
       console.log("updateMaintenanceServiceEntry", data);
       let formData = this.itemMasterForm.value;
@@ -691,7 +694,7 @@ export class VehicleServiceEntryFormComponent {
     else {
       let data = await this.vehicleServiceEntryService.updateMaintenanceServiceEntry(this.data.id, <VehicleServiceEntry>this.itemMasterForm.value,
         empActivityObjData,
-        this.currentactivityObjData,this.deleteServiceList
+        this.currentactivityObjData, this.deleteServiceList
       )
       this.resetForm();
       this.dialogRef.close();
@@ -703,7 +706,7 @@ export class VehicleServiceEntryFormComponent {
   }
 
   onAddScheduledService() {
-    this.childComponent.addServiceModel('maintenanceSchedule', this.selectedVehicle, this.serviceData,this.itemMasterForm.value);
+    this.childComponent.addServiceModel('maintenanceSchedule', this.selectedVehicle, this.serviceData, this.itemMasterForm.value);
   }
 
   onAddUnscheduledService() {
@@ -711,7 +714,7 @@ export class VehicleServiceEntryFormComponent {
   }
 
   onAddOpenFaults() {
-    this.childComponent.addServiceModel('vehicleIssueEntry',this.selectedVehicle, this.serviceData,this.itemMasterForm.value);
+    this.childComponent.addServiceModel('vehicleIssueEntry', this.selectedVehicle, this.serviceData, this.itemMasterForm.value);
   }
 
   onAddNewFault() {
@@ -719,12 +722,12 @@ export class VehicleServiceEntryFormComponent {
   }
 
   scrollToTop() {
-  if (this.scrollTarget) {
-    console.log("this.scrollTarget", this.scrollTarget);
-    this.scrollTarget.nativeElement?.scrollIntoView({ 
-      behavior: 'smooth', 
-      block: 'start' 
-    });
+    if (this.scrollTarget) {
+      console.log("this.scrollTarget", this.scrollTarget);
+      this.scrollTarget.nativeElement?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start'
+      });
+    }
   }
-}
 }

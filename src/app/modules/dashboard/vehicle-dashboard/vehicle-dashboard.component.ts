@@ -253,17 +253,24 @@ export class VehicleDashboardComponent {
 
     // let categoriesData = JSON.parse(sessionStorage.getItem('categoryTypeData') as string);
     let categoryData = this.categoryTypeData.map((item: any) => item.value);
-    // console.log("getVehicleCategories 96", categoryData);
+    console.log("getVehicleCategories 96", categoryData);
 
     const categories = categoryData;
     const categoriesCount = new Map();
     categories.forEach((category: any) => {
-      categoriesCount.set(category, 0);
+      const normalizedCategory = category.toString().trim();
+      categoriesCount.set(normalizedCategory, 0);
     });
+    console.log("categoriesCount",categoriesCount);
+    
     // console.log("categoryTypeData",this.categoryTypeData);  
     // let categoriesForFilter = JSON.parse(sessionStorage.getItem('categoryTypeData') as string);
+    console.log("vehicles",vehicles);
+    
     vehicles.forEach(vehicle => {
       const category = this.getNameById(vehicle?.vehicleTypeMaster?.categoryId, 'category');
+      console.log("category>>",category);
+      
       if (categoriesCount.has(category)) {
         categoriesCount.set(category, categoriesCount.get(category) + 1);
       }
@@ -344,14 +351,17 @@ export class VehicleDashboardComponent {
       // this.onTripVehicle = this.tripData.reduce((total: number, trip: any) => {
       //   return total + vehicles.filter(vehicle => vehicle.id === trip.vehicleId && trip.tripType === 'tripActual').length;
       // }, 0);
-      this.onTripVehicle = vehicles?.filter((x) => x?.vehicleStatus === 'onTrip')?.length;
+      // console.log("vehicles",vehicles)
+      this.onTripVehicle = vehicles?.filter((x) => x?.vehicleStatus?.toLowerCase()?.trim() === 'ontrip')?.length;
 
       // console.log("Total Vehicles on Ongoing Trips:", this.onTripVehicle);
-      this.idleVehicle = vehicles?.filter((x) => x?.vehicleStatus === 'Idle')?.length;
-      this.inMaintenanceVehicles = vehicles?.filter((x) => x?.vehicleStatus === "In-service")?.length;
+      this.idleVehicle = vehicles?.filter((x) => x?.vehicleStatus?.toLowerCase()?.trim() === 'idle')?.length;
+      this.inMaintenanceVehicles = vehicles?.filter((x) => x?.vehicleStatus?.toLowerCase()?.trim() === "in-service")?.length;
 
       this.vehicleUpTime =  ((this.idleVehicle + this.inMaintenanceVehicles ) / this.totalVehicles);
       this.fleetUtilisation =  (this.onTripVehicle / this.totalVehicles);
+      console.log("this.idleVehicle", this.idleVehicle);
+      console.log("this.inMaintenanceVehicles", this.inMaintenanceVehicles);
       console.log("this.vehicleUpTime", this.vehicleUpTime);
     
     }

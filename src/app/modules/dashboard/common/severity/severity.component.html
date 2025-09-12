@@ -71,7 +71,7 @@
         dashboard === 'vehicleCategory' || dashboard === 'vehicleFuelType' || dashboard === 'documentCategory' || dashboard === 'vehicleConsumption'">
       <li class="muted-color fw-medium down" *ngFor="let item of chartOptions.labels; let i = index">
         <span class="d-block">{{ item }}</span>
-        <span class="gray-color d-inline-block position-relative">
+        <span class="gray-color d-inline-block position-relative mx-2">
           {{ categories[i]?.[item] || 0 }}
         </span>
       </li>

@@ -37,7 +37,7 @@ export class TripScheduleComponent implements OnInit, OnDestroy {
   tripScheduleData: TripSchedule[] = [];
   vehicleList: any = [];
   tripInformation: any = [];
-  tripCardInfo: TripCardInfo[] = [];
+  tripCardInfo: any[] = [];
   selectedMonth: string = 'Today';
   columnFilteringEnabled = false;
   private subscriptions: Subscription[] = [];
@@ -77,6 +77,8 @@ export class TripScheduleComponent implements OnInit, OnDestroy {
   tempVehicleList: VehicleMaster[] = [];
   allVehicles: any[] = [];
   allTripData: any[] = [];
+  plannedTripData: any = [];
+  ongoingTripData: any = [];
   @ViewChild('filterValue1') filterValue1: ElementRef;
   showVehicleList: boolean = false;
   tempStatusList: any;
@@ -117,7 +119,12 @@ export class TripScheduleComponent implements OnInit, OnDestroy {
   public ngOnInit(): void {
     this.getAccessRoles();
     this.getVehicleData();
-    this.tripScheduleService.getTripInformation().subscribe(tripInfo => { this.allTripData = tripInfo; console.log("this.allTripData", this.allTripData) })
+    this.tripScheduleService.getTripInformation().subscribe(tripInfo => {
+      this.allTripData = tripInfo;
+      this.plannedTripData = tripInfo.filter(x => x['isTripStart'] == false)
+      this.ongoingTripData = tripInfo.filter(x => x['tripType'] == "tripActual")
+      console.log("this.allTripData", this.allTripData)
+    })
     this.tripCalendarService
       .getEmployees()
       .pipe(takeUntil(this.destroy$))
@@ -189,9 +196,14 @@ export class TripScheduleComponent implements OnInit, OnDestroy {
       // tripScheduleData: this.tripScheduleData
       tripScheduleData: document,
       pageTitle: pageTitle,
-      canDelete: this.getAccessRole.canDelete
-
+      canDelete: this.getAccessRole.canDelete,
     };
+    if (pageTitle == 'Plan Trip') {
+      dialogConfig.data.plannedTrip = this.plannedTripData
+    }
+    if (pageTitle == 'Add Trip' || pageTitle == 'Plan Trip' || pageTitle == 'Edit Trip') {
+      dialogConfig.data.ongoingTrip = this.ongoingTripData
+    }
     const dialogRef = this.dialog.open(TripScheduleFormComponent, dialogConfig);
 
     this.subscriptions.push(
@@ -248,6 +260,7 @@ export class TripScheduleComponent implements OnInit, OnDestroy {
 
         this.tripCardInfo.push({
           tripTitle: trip.title,
+          driverId: trip.driverId,
           vehicleImg: vehicleInfo.vehicleImg,
           vehicleId: vehicleInfo.id,
           numberPlate: vehicleInfo.numberPlate,
@@ -520,7 +533,10 @@ export class TripScheduleComponent implements OnInit, OnDestroy {
     const totalDuration = endTime.getTime() - startTime.getTime();
     const elapsedTime = currentTime.getTime() - startTime.getTime();
 
-    return Math.min(Math.max(elapsedTime / totalDuration, 0), 1) * 100;
+    // return Math.min(Math.max(elapsedTime / totalDuration, 0), 1) * 100;
+    return Math.round(
+      Math.min(Math.max(elapsedTime / totalDuration, 0), 1) * 100
+    );
   }
 
   selectMonth(month: string) {

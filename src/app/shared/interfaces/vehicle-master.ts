@@ -89,7 +89,8 @@ export interface VehicleMaster {
   reminderSendTo?: Array<any>;
   makeId: string;
   modelId: string;
-  location?: string
+  location?: string;
   // locationId?: string
-  vehicleStatus?: string,
+  vehicleStatus?: string;
+  odometerReading: string;
 }
