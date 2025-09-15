@@ -272,35 +272,35 @@ export class IssueStatusComponent {
     console.log("filterValue", filterValue);
 
     if (control === 'assignTo') {
-      return options.filter((option: { [x: string]: string; }) =>
+      return options?.filter((option: { [x: string]: string; }) =>
         option['vendorName']?.toLowerCase()?.includes(filterValue!.toLowerCase()) || option['locationName']?.toLowerCase()?.includes(filterValue!.toLowerCase())
       );
     }
     if (control === 'assignedBy') {
-      return options.filter((option: { [x: string]: string; }) =>
+      return options?.filter((option: { [x: string]: string; }) =>
         option['name']?.toLowerCase()?.includes(filterValue!.toLowerCase())
       );
     }
 
     if (control === 'location') {
-      return options.filter((option: { [x: string]: string; }) =>
+      return options?.filter((option: { [x: string]: string; }) =>
         option['locationName']?.toLowerCase()?.includes(filterValue!.toLowerCase())
       );
     }
 
     if (control === 'model') {
       console.log("inside modle", options);
-      return options.filter(option =>
+      return options?.filter(option =>
         option['value']?.toLowerCase()?.includes(filterValue) // Ensure filterValue is also normalized
       );
     }
     if (control === 'insuranceProviders') {
-      return options.filter((option: { [x: string]: string; }) =>
+      return options?.filter((option: { [x: string]: string; }) =>
         option['value']?.toLowerCase()?.includes(filterValue!.toLowerCase())
       );
     }
     if (control === 'financeProvider') {
-      return options.filter((option: { [x: string]: string; }) =>
+      return options?.filter((option: { [x: string]: string; }) =>
         option['value']?.toLowerCase()?.includes(filterValue!.toLowerCase())
       );
     }
@@ -520,6 +520,12 @@ export class IssueStatusComponent {
     if (form?.assignedDate) {
       if (moment.isMoment(form.assignedDate)) {
         form.assignedDate = form.assignedDate.toDate();
+      }
+    }
+
+    if (form?.etcDate) {
+      if (moment.isMoment(form.etcDate)) {
+        form.etcDate = form.etcDate.toDate();
       }
     }
 

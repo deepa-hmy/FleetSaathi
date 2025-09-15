@@ -34,7 +34,7 @@
           <!-- list d-flex align-items-center justify-content-space-between text-center mb-0 -->
           <div class="row d-flex flex-wrap align-items-center justify-content-space-between">
             <div class="col-6" *ngFor="let item of chartOptions.labels; let i = index">
-              <span class="mx-2 mb-2 fw-bold">{{ item }} : {{ categories[i]?.[item] || 0 }}</span>
+              <span class="mx-2 mb-2 fw-bold" [matTooltip]="item">{{ truncateTitle(item) }} : <span class="text-primary fw-normal">{{ categories[i]?.[item] || 0 }}</span></span>
             </div>
           </div>
           <!-- <ul class="d-flex flex-wrap">

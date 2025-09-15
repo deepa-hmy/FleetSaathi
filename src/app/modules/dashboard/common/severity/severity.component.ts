@@ -105,8 +105,8 @@ export class IssueSeverityComponent implements OnChanges {
       changes['renewalCount'].currentValue
     ) {
       this.renewalCount = changes['renewalCount'].currentValue;
-      console.log("renewalCount",this.renewalCount);
-      
+      console.log("renewalCount", this.renewalCount);
+
     }
     if (
       changes &&
@@ -114,7 +114,7 @@ export class IssueSeverityComponent implements OnChanges {
       changes['totalDocLength'].currentValue
     ) {
       this.totalDocLength = changes['totalDocLength'].currentValue;
-      console.log("totalDocLength",this.totalDocLength);
+      console.log("totalDocLength", this.totalDocLength);
     }
     if (
       changes &&
@@ -154,7 +154,12 @@ export class IssueSeverityComponent implements OnChanges {
     ) {
       this.categories = changes['categories'].currentValue;
       console.log("categories Input", this.categories);
-
+      //sort in desc 
+      this.categories?.sort((a: any, b: any) => {
+        const valueA = Object.values(a)[0] as number;
+        const valueB = Object.values(b)[0] as number;
+        return valueB - valueA; // descending
+      });
     }
     if (
       changes &&
@@ -261,7 +266,7 @@ export class IssueSeverityComponent implements OnChanges {
       );
 
       const categorySeries = this.categories.map((category: any) =>
-          
+
         Number(((category.fuelAmount / totalFuelAmount) * 100).toFixed(2))
       );
 
@@ -352,6 +357,10 @@ export class IssueSeverityComponent implements OnChanges {
         };
       }
     }
+  }
+
+  truncateTitle(titleValue: string, maxLength: number = 16) {
+    return titleValue?.length > maxLength ? titleValue?.substring(0, maxLength)?.toUpperCase() + '...' : titleValue?.toUpperCase();
   }
 
   // ngDoCheck() {

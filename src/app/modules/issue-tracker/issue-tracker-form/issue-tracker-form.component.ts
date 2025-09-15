@@ -23,6 +23,7 @@ import { VehicleServiceEntryService } from '../../vehicle-service-entry/vehicle-
 import { VehicleServiceEntryFormComponent } from '../../vehicle-service-entry/vehicle-service-entry-form/vehicle-service-entry-form.component';
 import { VehicleTypeMasterService } from '../../vehicle-type-master/vehicle-type-master.service';
 import { AuthService } from 'src/app/shared/services/auth.service';
+import { firstValueFrom } from 'rxjs';
 
 @Component({
   selector: 'app-issue-tracker-form',
@@ -55,24 +56,6 @@ export class IssueTrackerFormComponent {
     @Inject(MAT_DIALOG_DATA) public data: any
   ) {
     console.log('abcdefgh', this.data);
-
-    this.empMasterService.getAllEmployeeMaster().subscribe(data => {
-      this.empData = data;
-    });
-
-    this.vtmService.vehicleMakes$.subscribe(data => {
-      this.vehicleMake = data;
-    })
-
-    this.vtmService.vehicleModels$.subscribe(data => {
-      this.vehicleModel = data;
-    })
-
-    this.loggedInUserId = this.authService.userSubject.getValue()?.uid;
-
-
-    this.getPartData();
-    this.getVendorData();
   }
   @ViewChild('autoInput1') autoInput1: ElementRef;
   maintenanceData: any = [];
@@ -108,7 +91,18 @@ export class IssueTrackerFormComponent {
   currentUser: any = 'qU9porQEhUh6H90OBzt276dH1iI2';
   panelOpenState = true;
 
-  ngOnInit() {
+  async ngOnInit() {
+    this.empData = await firstValueFrom(this.empMasterService.getAllEmployeeMaster());
+
+    this.vehicleMake = await firstValueFrom(this.vtmService.vehicleMakes());
+
+    this.vehicleModel = await firstValueFrom(this.vtmService.vehicleModels());
+
+    this.loggedInUserId = this.authService.userSubject.getValue()?.uid;
+
+
+    await this.getPartData();
+    await this.getVendorData();
     this.fetchIssueProgressUpdate();
     this.fetchData();
   }
@@ -454,15 +448,14 @@ export class IssueTrackerFormComponent {
     return words.charAt(0).toUpperCase() + words.slice(1);
   }
 
-  getPartData() {
-    this.partMasterService.getAllPartMaterialMaster().subscribe(data => {
+  async getPartData() {
+    let data = await firstValueFrom(this.partMasterService.getAllPartMaterialMaster())
       const newData = this.data.data ? this.data.data : [];
       if (newData && newData.length)
         data = data.filter(
           (x: any) => !newData.some((y: any) => y.id === x.id)
         );
       this.partData = data;
-    });
   }
 
   getPartname(element: any) {
@@ -471,10 +464,8 @@ export class IssueTrackerFormComponent {
     return data.join(', ');
   }
 
-  getVendorData() {
-    this.vendorMasterService.getAllVendorMaster("Active").subscribe(data => {
-      this.vendorData = data;
-    });
+  async getVendorData() {
+    this.vendorData = await firstValueFrom(this.vendorMasterService.getAllVendorMaster("Active"))
   }
 
   getVendor(element: any) {
@@ -758,12 +749,12 @@ export class IssueTrackerFormComponent {
 
   getNameByIdData(data: any, def: any) {
     if (def == 'make') {
-      let vehData = this.vehicleMake.find((value: any) => value?.id ? value?.id === data : value?.value === data)
+      let vehData = this.vehicleMake?.find((value: any) => value?.id ? value?.id === data : value?.value === data)
       // console.log("vehData",vehData.value);
       return vehData?.['value'];
     }
     if (def == 'model') {
-      let vehData = this.vehicleModel.find((value: any) => value?.id ? value?.id === data : value?.value === data)
+      let vehData = this.vehicleModel?.find((value: any) => value?.id ? value?.id === data : value?.value === data)
       // console.log("vehData",vehData.value);
       return vehData?.['value'];
     }
