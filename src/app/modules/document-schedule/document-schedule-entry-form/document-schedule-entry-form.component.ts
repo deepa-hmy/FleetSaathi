@@ -784,7 +784,6 @@ export class DocumentScheduleEntryFormComponent implements OnInit, OnDestroy {
       tags: [
         'Document Schedule Form',
         this.vehicle.numberPlate,
-        titleId,
         new Date(),
       ]
     };
