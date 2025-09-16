@@ -377,7 +377,7 @@
     <div class="row mt-4">
       <ng-container *ngFor="let item of docSchedules">
         <div class="document-card d-flex d-flex flex-column align-items-center justify-content-center"
-          (click)="viewPdf(item)">
+          (click)="viewPdf(item)" [ngClass]="{'light-gray': item?.documentName?.length == 0}">
           <div class="card-icon">
             <span class="material-symbols-outlined submenuIcon" [ngClass]="getBgColor(item.nextRenewal)">docs</span>
           </div>
