@@ -130,4 +130,11 @@ export class IssueTrackerService {
         return false;
       });
   }  
+
+  getAllfaultMaster() {
+    return this.backendService.getCollection(
+      'faultItems'
+    );
+  }
+
 }
