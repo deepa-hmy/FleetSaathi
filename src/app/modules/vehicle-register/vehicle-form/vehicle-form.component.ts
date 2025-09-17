@@ -1833,7 +1833,7 @@ export class VehicleFormComponent implements OnInit, AfterViewInit, OnDestroy {
         'Vehicle Form',
         docName,
         numberPlate,
-        new Date().toISOString(),
+        new Date(),
       ]
     };
     const dialogRef = this.dialog.open(NewFileManagerComponent, dialogConfig);

@@ -635,7 +635,6 @@ export class DocumentRenewalFormComponent implements OnInit, OnDestroy {
       tags: [
         'Document Renewal Form',
         this.selectedVehicle.numberPlate,
-        titleId,
         new Date(),
       ]
     };

@@ -150,7 +150,6 @@
               column.cell(element) !== 'Inactive' &&
               !column.cell(element).startsWith('data:image/') &&
               column.columnDef !== 'numberPlate'&&
-              column.columnDef !== 'yearOfManufacture'&&
               column.columnDef !== 'ownerAddr'
             ">
               <span matTooltip="{{ getNameByIdData(column.cell(element),column.columnDef) }}">
@@ -166,19 +165,6 @@
                 </div>
                 <div class="element" *ngIf="!column.cell(element).startsWith('data:image/') ">
                   {{ column.cell(element) }}
-                </div>
-              </div>
-            </ng-container>
-
-            <ng-container *ngIf="column.columnDef == 'yearOfManufacture'">
-              <div class="d-flex">
-                <div class="element d-flex">
-                  <div class="mx-1 cursor-pointer" matTooltip="vehicle Documents">
-                    <span style="color:rgb(150, 150, 238)" class="material-symbols-outlined submenuIcon" (click)="showDocuments(element)">note</span>
-                  </div>
-                  <div class="element">
-                    {{ column.cell(element) }}
-                  </div>
                 </div>
               </div>
             </ng-container>
@@ -246,6 +232,17 @@
               (click)="deleteRecord(element.id,element)" [disabled]="!getAccessRole?.all && !getAccessRole?.canDelete">
               <i class="ri-delete-bin-line"></i>
             </button>
+            <button matTooltip="vehicle Documents" type="button" class="bg-transparent border-none position-relative"
+              (click)="showDocuments(element)" [disabled]="!getAccessRole?.all && !getAccessRole?.canDelete">
+              <span class="material-symbols-outlined" style="font-size: 17px;">
+                file_copy
+              </span>
+            </button>
+            <!-- <button style="width: 35px;border:none">
+              <img class="bg-transparent border-none position-relative cursor-pointer mb-2"
+                style="width: 19px !important" (click)="showDocuments(element)" matTooltip="vehicle Documents"
+                src="../../../assets/img/doc-icon.png" />
+            </button> -->
             <!-- </mat-menu> -->
           </td>
         </ng-container>

@@ -15,7 +15,7 @@ import {
   where,
 } from '@angular/fire/firestore';
 import { ToasterService } from '../../shared/services/toaster.service';
-import { Observable } from 'rxjs';
+import { firstValueFrom, Observable } from 'rxjs';
 import { DocumentData } from '@angular/fire/firestore';
 import { DocumentMaster } from 'src/app/shared/interfaces/document-master';
 @Injectable({
@@ -195,13 +195,21 @@ export class DocumentMasterService {
 
     return this.backendService
       .updateDocumentNew('documentMaster', id, formData, activityObj, activityCompareData)
-      .then(() => {
-        console.log('updatedocumentMaster success');
+      .then(async () => {
+        let query = [where('documentId', '==', id)];
+        let fileData: any = await firstValueFrom(this.backendService.getCollection('fileUpload', query));
+        let name = this.toCamelCase(formData?.title)
+        console.log('fileData,name', fileData, name);
+        let data = { label: name }
+        for (let i = 0; i < fileData.length; i++) {
+          const element = fileData[i];
+          console.log('element', element);
+          this.backendService.updateSpecificKeyDocument('fileUpload', element.id, data);
+        }
         this.toasterService.closeLoader();
         this.toasterService.success('Document Master Updated');
         return true;
-      })
-      .catch(error => {
+      }).catch(error => {
         console.error('updatedocumentMaster error', error);
         this.toasterService.showToasterWithAction(
           'Document Master Update Failed',
@@ -209,6 +217,17 @@ export class DocumentMasterService {
         );
         return false;
       });
+  }
+
+  toCamelCase(str: string): string {
+    return str
+      .replace(/\s+/g, ' ') // normalize spaces
+      .trim()
+      .toLowerCase()
+      .replace(/(?:^\w|[A-Z]|\b\w)/g, (word, index) =>
+        index === 0 ? word.toLowerCase() : word.toUpperCase()
+      )
+      .replace(/\s+/g, ''); // remove spaces
   }
 
   //delete documentMaster

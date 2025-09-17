@@ -124,6 +124,7 @@ export class DocumentScheduleEntryFormComponent implements OnInit, OnDestroy {
       nextRenewal: [null],
       document: [[],],
       documentName: [[],],
+      others: [[],],
     });
     this.documentMasterService
       .getAllDocumentMaster("Active")
@@ -768,6 +769,7 @@ export class DocumentScheduleEntryFormComponent implements OnInit, OnDestroy {
     dialogConfig.data = {
       object: {
         document: this.docScheduleForm.getRawValue()?.docMasterId,
+        others: this.docScheduleForm.getRawValue()?.others,
         [this.documentName]: this.docScheduleForm.value.documentName,
       },
       data: {
@@ -782,14 +784,14 @@ export class DocumentScheduleEntryFormComponent implements OnInit, OnDestroy {
       tags: [
         'Document Schedule Form',
         this.vehicle.numberPlate,
-        titleId,
         new Date(),
       ]
     };
     const dialogRef = this.dialog.open(NewFileManagerComponent, dialogConfig);
     dialogRef.afterClosed().subscribe(result => {
       this.docScheduleForm.patchValue({
-        documentName: result[this.documentName] ?? []   //  fine, but form must have "documentName"
+        documentName: result[this.documentName] ?? [],   //  fine, but form must have "documentName"
+        others: result?.others ?? [],
       });
     });
   }

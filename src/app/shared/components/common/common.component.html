@@ -368,7 +368,7 @@
 <ng-container *ngIf="type == 'vehicle-documents'">
   <div class="create-dialog-box scrollable-dialog">
     <div class="title d-flex align-items-center justify-content-space-between">
-      <h4 class="mb-0">Vehicle Documents ({{data?.vehilce?.numberPlate}})</h4>
+      <h4 class="mb-0">Vehicle Documents ({{data?.vehicle?.numberPlate}})</h4>
       <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
         <i class="flaticon-close"></i>
       </button>
@@ -377,7 +377,7 @@
     <div class="row mt-4">
       <ng-container *ngFor="let item of docSchedules">
         <div class="document-card d-flex d-flex flex-column align-items-center justify-content-center"
-          (click)="viewPdf(item)">
+          (click)="viewPdf(item)" [ngClass]="{'light-gray': item?.documentName?.length == 0}">
           <div class="card-icon">
             <span class="material-symbols-outlined submenuIcon" [ngClass]="getBgColor(item.nextRenewal)">docs</span>
           </div>
