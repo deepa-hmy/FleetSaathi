@@ -768,4 +768,9 @@ export class DocumentFilemanagerComponent {
     this.dataSource.sort = this.sort;
   }
 
+  truncateTitle(title: string, maxLength: number = 19) {
+    return title?.length > maxLength ? title?.substring(0, maxLength) + '...' : title;
+  }
+
+
 }
