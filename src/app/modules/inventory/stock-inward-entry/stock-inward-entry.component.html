@@ -143,6 +143,31 @@
     </ng-container>
 
     <mat-divider class="mt-10 mb-10"></mat-divider>
+    <div class="row">
+      <div class="col-lg-2 col-md-2 col-sm-1 mb-2" *ngIf="stockInwardForm?.get('supplierName')?.value && stockInwardForm.get('warehouse')?.value">
+        <div class="tagus-form-group">
+          <i><span class="material-symbols-outlined">store</span></i>
+          <label class="form-check-label" for="isPOChecked">
+            <input class="form-check-input" type="checkbox" id="isPOChecked" formControlName="isPOChecked" [class.disabled]="stockInwardForm?.get('isPOChecked')?.value && action!='create'"
+              (change)="onPOCheckedChange()"  />
+        Select PO
+          </label>
+        </div>
+      </div>
+      <div class="col-lg-4 col-md-4 col-sm-1" *ngIf="stockInwardForm?.get('isPOChecked')?.value &&
+       stockInwardForm?.get('supplierName')?.value &&  stockInwardForm.get('warehouse')?.value ">
+        <div class="form-field-wrap">
+          <label class="employe-label">PO No<span class="text-red">*</span></label>
+          <div class="input-control">
+            <mat-select formControlName="PO" placeholder="Select PO">
+              <mat-option *ngFor="let item of POList" [value]="item?.id">
+                {{ item?.refNo }}</mat-option>
+            </mat-select>
+          </div>
+        </div>
+      </div>
+    </div>
+  
     <div class="col col-sm-12 col-md-12 d-flex justify-content-between align-items-center"
       style="padding-bottom: 20px; justify-content: space-between">
       <h5 class="mb-0">Parts Inward Details</h5>

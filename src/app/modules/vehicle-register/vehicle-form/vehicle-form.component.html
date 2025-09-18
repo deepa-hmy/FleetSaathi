@@ -332,18 +332,18 @@
               <div class="input-control">
                 <i><span class="material-symbols-outlined">date_range</span></i>
                 <input [matDatepicker]="dp1" formControlName="registrationDate" placeholder="dd/mm/yyyy"
-                  (click)="dp1.open()" [min]="fiftyYearsAgo" [max]="today">
+                  (click)="dp1.open()">
                 <mat-datepicker #dp1></mat-datepicker>
               </div>
-              <div *ngIf="registrationDateLessThan() && vehicleForm.controls['registrationDate'].value">
+              <!-- <div *ngIf="registrationDateLessThan() && vehicleForm.controls['registrationDate'].value">
                 <span class="text-red">Registration Date Should not be Future Date</span>
-              </div>
-              <mat-error *ngIf="
-        this.vehicleForm.get('registrationDate')?.hasError('pattern') &&
-        this.vehicleForm.get('registrationDate')?.touched
-      ">
-                {{ 'Registration Date is Invalid' }}</mat-error>
+              </div> -->
             </div>
+            <!-- <mat-error *ngIf="
+      this.vehicleForm.get('registrationDate')?.hasError('pattern') &&
+      this.vehicleForm.get('registrationDate')?.touched
+    ">
+              {{ 'Registration Date is Invalid' }}</mat-error> -->
             <div class="form-field-wrap">
               <label for="">Registration End Date</label>
               <div class="input-control">
@@ -402,12 +402,12 @@
             </div>
             <div class="form-field-wrap" style="text-align: right; margin-top: 30px;">
               <div *ngIf="action !== 'view'">
-                <button type="button" (click)="triggerFileUpload('rcFile')">
+                <button type="button" (click)="triggerFileUpload('rcBook')">
                   <i class="ri-upload-2-fill"></i> Upload Rc Book
                 </button>
               </div>
               <div *ngIf="action === 'view'">
-                <button type="button" (click)="triggerFileUpload('rcFile')">
+                <button type="button" (click)="triggerFileUpload('rcBook')">
                   <i class="ri-upload-2-fill"></i> View Rc Book
                 </button>
               </div>
@@ -1275,7 +1275,8 @@
       <button type="submit" *ngIf="action === 'create' && vehicleForm.valid">
         <i class="ri-add-fill"></i> Create
       </button>
-      <button type="submit" [disabled]="!vehicleForm.valid" *ngIf="action === 'edit' && vehicleForm.valid">
+      
+      <button type="submit" *ngIf="action === 'edit' && vehicleForm.valid" [disabled]="!vehicleForm.valid">
         <i class="ri-edit-fill"></i> Update
       </button>
     </div>

@@ -104,8 +104,10 @@ export class TripScheduleFormComponent implements OnInit {
   selectedVehicle: any;
   tempEmpList: any = [];
   tempDriverList: any = [];
+  copyDriverList: any = [];
   tempVehicleList: any = [];
   vehicleList: any = [];
+  allVehicle: any = [];
   // options: google.maps.MapOptions = {
   //   mapTypeId: 'hybrid',
   //   zoomControl: false,
@@ -192,6 +194,7 @@ export class TripScheduleFormComponent implements OnInit {
   vehicleModel: any;
   pageTitle: any;
   selectedVehicleId: any;
+  filterVehicles: any = [];
   odometerReadingControl: FormControl;
   otherExpense: FormControl;
   AvailableVehicles: DocumentData[];
@@ -220,6 +223,8 @@ export class TripScheduleFormComponent implements OnInit {
     public vehicleService: VehicleRegisterService,
     private datePipe: DatePipe,
     public notificationService: NotificationService,) {
+
+    console.log("this.data inject", this.data);
 
     this.routeForm = this.fb.group({
       origin: '',
@@ -464,26 +469,40 @@ export class TripScheduleFormComponent implements OnInit {
     //   })
     // });
 
-    this.empMasterService.getAllEmployeeMaster().subscribe(data => {
-      this.tempEmpList = data;
-      this.tempDriverList = data.filter(x => {
-        return x['type'] === 'driver' && x['status'] === 'Active';
-      });
+    this.tempEmpList = await firstValueFrom(this.empMasterService.getAllEmployeeMaster())
+    this.tempDriverList = this.tempEmpList.filter((x: any) => {
+      return x['type'] === 'driver' && x['status'] === 'Active';
     });
+    this.tempDriverList = this.tempDriverList.filter((emp: any) => {
+      return !this.data?.ongoingTrip?.some((x: any) => String(x.driverId) === String(emp.id));
+    })
+    this.copyDriverList = JSON.parse(JSON.stringify(this.tempDriverList));
+    console.log("copyDriverList", this.copyDriverList);
+
 
     // this.vehicleMasterService.getAllVehicleMaster().subscribe(async data => {
-    this.backendService.getAllVehicleMasterOfLoggedInUser("Active").subscribe(async data => {
-      this.vehicleList = data;
-      this.AvailableVehicles = data.filter((v) => v['vehicleStatus'] !== "onTrip" && v['vehicleStatus'] !== "In-service")
-      console.log("this.AvailableVehicles", this.AvailableVehicles);
-      console.log("this.AllVehicles", this.vehicleList);
-    });
+    let vehicleList = await firstValueFrom(this.backendService.getAllVehicleMasterOfLoggedInUser("Active"));
+    this.allVehicle = vehicleList;
+    this.vehicleList = vehicleList?.filter(x => x?.['vehicleStatus']?.toLowerCase()?.trim() == 'idle')
+    this.AvailableVehicles = this.vehicleList.filter((v: any) => v['vehicleStatus'] !== "onTrip" && v['vehicleStatus'] !== "In-service")
+    console.log("this.AvailableVehicles", this.AvailableVehicles);
+    console.log("this.AllVehicles", this.vehicleList);
+
     const dayFrequencyArray = this.dayFrequency;
     // Example of pushing a new form control to dayFrequency FormArray
     this.dayFrequency.push(this.fb.control(4));
 
     if (this.data.action === 'edit' || this.data.action === 'view') {
+      
+      let addVehicle = this.allVehicle.find((x:any)=>x.id == this.data?.tripScheduleData?.vehicleId)
+      this.AvailableVehicles.push(addVehicle)
+      this.vehicleList.push(addVehicle)
 
+      let addEmployee = this.tempEmpList.find((x:any)=>x.id == this.data?.tripScheduleData?.driverId)
+      console.log("addEmployee",addEmployee)
+      this.tempDriverList.push(addEmployee)
+      this.copyDriverList.push(addEmployee)
+      this.tripScheduleForm.controls['driverId'].setValue(addEmployee.name)
       const stopsArray = this.routeDetails
         .get('stops') as FormArray;
 
@@ -547,7 +566,7 @@ export class TripScheduleFormComponent implements OnInit {
 
           });
 
-          const driver = this.tempDriverList?.find((x: any) => x.id === tripScheduleData?.driverId)
+          const driver = this.tempEmpList?.find((x: any) => x.id === tripScheduleData?.driverId)
           this.tripScheduleForm.controls['driverId'].setValue(driver?.name)
 
 
@@ -670,10 +689,10 @@ export class TripScheduleFormComponent implements OnInit {
 
       if (driverControl) {
         driverControl.valueChanges.subscribe(x => {
-          this.empMasterService.getAllEmployeeMaster('Active', 'driver').subscribe(data => {
+          // this.empMasterService.getAllEmployeeMaster('Active', 'driver').subscribe(data => {
             // this.tempEmpList = data;
-            this.tempDriverList = this.filterOptions(data, x, 'driver');
-          });
+            this.tempDriverList = this.filterOptions(this.copyDriverList, x, 'driver');
+          // });
 
         });
       }
@@ -681,7 +700,9 @@ export class TripScheduleFormComponent implements OnInit {
 
     // Subscribe to value changes to calculate the total expense
     this.subscribeToExpenseChanges();
+    this.onDateChange();
   }
+
   filterOptions(options: any[], value: string, control: string): any[] {
     console.log("options", options);
     console.log("value", value);
@@ -723,7 +744,6 @@ export class TripScheduleFormComponent implements OnInit {
       return null
     };
   }
-
 
   // setFormArray(controlName: string, items: any[], createItem: (item: any) => any): void {
   //   const formArray = this.tripScheduleForm.get(controlName) as FormArray;
@@ -1418,11 +1438,62 @@ export class TripScheduleFormComponent implements OnInit {
     this.calculateTotalPassengerCharges();
   }
 
-  onDateRangeChange(e: any) {
-    console.log("event", e);
-    console.log("event", e.value);
+  toDate(val: any) {
+    // if (!val) return null;
+    let d: Date;
+
+    if (val instanceof Timestamp) {
+      d = val.toDate();
+    } else if (val instanceof Date) {
+      d = val;
+    } else {
+      d = new Date(val);
+    }
+
+    // Normalize to start of day
+    d.setHours(0, 0, 0, 0);
+    return d;
+  }
+
+
+  onDateChange(e: any = null) {
+    console.log("event", e?.value);
+
+    if (this.data.pageTitle === "Plan Trip") {
+      const startDate = this.toDate(this.tripScheduleForm.get('startDate')?.value);
+      const endDate = this.toDate(this.tripScheduleForm.get('endDate')?.value);
+
+      console.log("startDate", startDate);
+      console.log("endDate", endDate);
+      console.log("this.data?.plannedTrip", this.data?.plannedTrip);
+
+      if (endDate >= startDate) {
+        let filterVehicleData = this.data?.plannedTrip.filter((trip: any) => {
+          const tripStart = this.toDate(trip.startDate);
+          const tripEnd = this.toDate(trip.endDate);
+
+          let inRange = startDate >= tripStart && startDate <= tripEnd;
+
+          return inRange;
+        });
+
+        this.filterVehicles = this.vehicleList.filter((vehicle: any) => {
+          return !filterVehicleData?.some((x: any) => String(x.vehicleId) === String(vehicle.id));
+        })
+
+        this.tempDriverList = this.copyDriverList.filter((emp: any) => {
+          return !filterVehicleData?.some((x: any) => String(x.driverId) === String(emp.id));
+        })
+
+        console.log("filterVehicleData", filterVehicleData);
+        console.log("filterVehicles", this.filterVehicles);
+        console.log("tempDriverList", this.tempDriverList);
+      }
+    }
+
 
   }
+
 
   public CLOSE_ON_SELECTED = false;
   public init = new Date();

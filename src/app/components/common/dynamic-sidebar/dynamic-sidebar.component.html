@@ -527,7 +527,7 @@
           </mat-expansion-panel>
 
           <mat-expansion-panel (opened)="panelOpenState = true" (closed)="panelOpenState = true"
-            *ngIf="visibleModules.includes('Stock Inward Entry')|| visibleModules.includes('Stock Outward Entry') || visibleModules.includes('Inventory')">
+            *ngIf="visibleModules.includes('Stock Inward Entry')|| visibleModules.includes('Stock Outward Entry') || visibleModules.includes('Inventory') || visibleModules.includes('PO Entry')">
             <mat-expansion-panel-header>
               <mat-panel-title>
                 <i class="flaticon-menu-1"></i>
@@ -537,6 +537,12 @@
             </mat-expansion-panel-header>
             <div class="sidebar-sub-menu">
               <div class="sidemenu-item">
+                <a routerLink="inventory/po-entry" class="sidebar-menu-link submenuAnchor"
+                routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
+                *ngIf="visibleModules.includes('PO Entry')">
+                <i><span class="material-symbols-outlined submenuIcon">assignment</span></i>
+                <span class="title">PO Entry</span>
+              </a>
                 <a routerLink="inventory/stock-inward-entry" class="sidebar-menu-link submenuAnchor"
                   routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
                   *ngIf="visibleModules.includes('Stock Inward Entry')">

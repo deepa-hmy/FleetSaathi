@@ -56,6 +56,20 @@
                                         (click)="openActivityLog('200ms', '100ms', 'fuelStatementEntry')">
                                         <span class="material-symbols-outlined">manage_search</span>
                                       </button>                              
+                                      <button
+                                      class="employe-list-btn"
+                                      matTooltip="Export excel"
+                                      mat-fab
+                                      (click)="exportAsExcel()">
+                                      <mat-icon>description</mat-icon>
+                                    </button>
+                                    <button
+                                      class="employe-list-btn"
+                                      matTooltip="Export PDF"
+                                      mat-fab
+                                      (click)="exportAsPDF()">
+                                      <mat-icon>picture_as_pdf</mat-icon>
+                                    </button>
                                     </div>
                                     <div class="d-flex align-items-center employe-create-btn">
                                         <a mat-flat-button class="default-btn tagus small text-nowrap" 

@@ -103,11 +103,11 @@ export class AddEditPartsComponent implements OnInit {
       model: [null],
       availableQty: [null],
       qtyTransferred: [null],
-      cost: [null, Validators.compose([Validators.required])],
-      taxPer: [null, Validators.compose([Validators.required])],
-      qtyReceived: [null, Validators.compose([Validators.required])],
-      unitPrice: [null, ],
-      taxAmt: [null, ],
+      cost: [0, Validators.compose([Validators.required])],
+      taxPer: [0, Validators.compose([Validators.required])],
+      qtyReceived: [0, Validators.compose([Validators.required])],
+      unitPrice: [null,],
+      taxAmt: [null,],
       totalValue: [null],
       conditionOfStock: ['Good'],
       partNumber: [null],
@@ -209,8 +209,9 @@ export class AddEditPartsComponent implements OnInit {
 
     if (this.data.action === 'edit') {
       this.action = 'edit';
+    ///  console.log('edit',this.data.data??[])
       const val = this.data.data || {};
-      await this.getPartsBreakUpById(val.data?.part);
+      await this.getPartsBreakUpById(val?.part);
       this.formatDates(val);
       this.partsForm.patchValue({ ...val });
       this.serialNumbers = this.partsForm.value?.partSerialNumber ?? [];
@@ -281,34 +282,30 @@ export class AddEditPartsComponent implements OnInit {
   }
 
   onWarrantyChange() {
-    const inWarrantyControl = this.partsForm.get('inWarranty')?.value;
-    if (inWarrantyControl) {
-      inWarrantyControl.valueChanges?.subscribe((checked: boolean) => {
-        if (checked) {
-          this.partsForm
-            .get('warrantyPeriod')
-            ?.addValidators(Validators.required);
-          this.partsForm
-            ?.get('warrantyPeriodType')
-            ?.addValidators(Validators.required);
-          this.partsForm
-            ?.get('warrantyStartDate')
-            ?.addValidators(Validators.required);
-          this.partsForm
-            ?.get('warrantyExpiryDate')
-            ?.addValidators(Validators.required);
-          this.partsForm?.get('remarks')?.addValidators(Validators.required);
-        } else {
-          this.partsForm.get('warrantyPeriod')?.clearValidators();
-          this.partsForm.get('warrantyPeriodType')?.clearValidators();
-          this.partsForm.get('warrantyStartDate')?.clearValidators();
-          this.partsForm.get('warrantyExpiryDate')?.clearValidators();
-          this.partsForm.get('remarks')?.clearValidators();
-        }
-        this.partsForm.updateValueAndValidity();
-      });
-    }
+    const inWarrantyControl = this.partsForm.get('inWarranty');
+
+    inWarrantyControl?.valueChanges.subscribe((checked: boolean) => {
+      if (checked) {
+        this.partsForm.get('warrantyPeriod')?.setValidators([Validators.required]);
+        this.partsForm.get('warrantyPeriodType')?.setValidators([Validators.required]);
+        this.partsForm.get('warrantyStartDate')?.setValidators([Validators.required]);
+        this.partsForm.get('warrantyExpiryDate')?.setValidators([Validators.required]);
+      } else {
+        this.partsForm.get('warrantyPeriod')?.clearValidators();
+        this.partsForm.get('warrantyPeriodType')?.clearValidators();
+        this.partsForm.get('warrantyStartDate')?.clearValidators();
+        this.partsForm.get('warrantyExpiryDate')?.clearValidators();
+      }
+
+      // Always update controls after changing validators
+      this.partsForm.get('warrantyPeriod')?.updateValueAndValidity();
+      this.partsForm.get('warrantyPeriodType')?.updateValueAndValidity();
+      this.partsForm.get('warrantyStartDate')?.updateValueAndValidity();
+      this.partsForm.get('warrantyExpiryDate')?.updateValueAndValidity();
+      // this.partsForm.get('remarks')?.updateValueAndValidity();
+    });
   }
+
 
   calculateTaxAmt(): void {
     const cost = parseFloat(this.partsForm.controls['cost'].value) || 0;
@@ -682,13 +679,13 @@ export class AddEditPartsComponent implements OnInit {
             console.log('existingSerials', existingSerials);
 
             const existingSerialNumbers = existingSerials?.flatMap(entry =>
-              this.hide ? entry?.['parts'] ?? [] : entry?.['partDetails']?.flatMap((part: any) => part.partSerialNumber) ?? []
+              this.hide ? entry?.['parts'] ?? [] : entry?.['partDetails']?.flatMap((part: any) => part?.partSerialNumber) ?? []
             );
 
             console.log("existingSerialNumbers", existingSerialNumbers);
 
             const unmatchedSerials = this.serialNumbers?.filter(
-              serial => !existingSerialNumbers.includes(serial)
+              serial => !existingSerialNumbers?.includes(serial)
             );
             console.log('unmatchedSerials', unmatchedSerials);
             if (

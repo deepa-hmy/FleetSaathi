@@ -31,6 +31,7 @@ import { ActivityLogDetailComponent } from 'src/app/shared/components/activitylo
 import { IssueTrackerService } from './issue-tracker.service';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
 import { BackendService } from 'src/app/shared/services/backend.service';
+import { firstValueFrom } from 'rxjs';
 // import * as _ from 'lodash';
 @Component({
   selector: 'app-issue-tracker',
@@ -53,12 +54,6 @@ export class IssueTrackerComponent {
     private backendService: BackendService,
   ) {
     this.scrollStrategy = this.scrollStrategyOptions.noop();
-    this.empMasterService.getAllEmployeeMaster().subscribe(async data => {
-      this.empList = await data;
-      console.log('this.empList', this.empList);
-    });
-
-
   }
   displayedColumns: string[] = [];
   activeFilters: { column: string; values: string[] }[] = [];
@@ -68,6 +63,7 @@ export class IssueTrackerComponent {
   filters: { [key: string]: string[] } = {};
   filteredData = [];
   vehicleList: any = [];
+  faultData: any = [];
   empList: any[] = [];
   originalData: ReportIssueEntry[] = [];
   searchValue = '';
@@ -192,6 +188,7 @@ export class IssueTrackerComponent {
     'issueReference',
     'selectedVehicle',
     'issueType',
+    'faultType',
     'issueDescription',
     'priorityLevel',
     'faultStatus',
@@ -207,28 +204,10 @@ export class IssueTrackerComponent {
   categoryData: any[] = [];
 
   // eslint-disable-next-line @angular-eslint/use-lifecycle-interface
-  ngOnInit() {
+  async ngOnInit() {
     this.displayedColumns = this.defaultColumns.slice();
     this.dataSource.paginator = this.paginator;
     this.dataSource.sort = this.sort;
-    // this.reportIssueEntryService.getAllReportIssueEntry().subscribe(data => {
-    //   console.log("data reports",data);
-    //   this.originalData = data as ReportIssueEntry[];
-    //   this.dataSource.data = data as ReportIssueEntry[];
-    //   this.applyFilters();
-    // });
-    this.vehicleMasterService.getAllVehicleMaster().subscribe(data => {
-      this.vehicleList = data;
-    });
-    this.categoryMasterService.getAllCategoryMaster().subscribe(async data => {
-      this.categoryData = data;
-
-    });
-    // this.issueTrackerService.getAllIssueProgressUpdates().subscribe(async (data: any) => {
-    //   this.progressList = data
-    //   console.log("progressList", this.progressList);
-    // })
-
     this.columnConfigs = [
       {
         columnDef: 'issueReference',
@@ -293,12 +272,12 @@ export class IssueTrackerComponent {
       {
         columnDef: 'faultType',
         header: 'Fault Type',
-        cell: (element: ReportIssueEntry) => {
-          return `element`;
-          // const matchingType = this.categoryData.find(
-          //   (x: any) => x.id === element.issueType
-          // );
-          // return matchingType ? matchingType.categoryName : '';
+        cell: (element: any) => {
+          // return `element`;
+          const matchingType = this.faultData.find(
+            (x: any) => x.id === element.faultType
+          );
+          return matchingType ? matchingType.faultType : '';
         },
         sortable: true,
         filterable: true,
@@ -306,7 +285,7 @@ export class IssueTrackerComponent {
       },
       {
         columnDef: 'issueDescription',
-        header: 'Fault Description',
+        header: 'Description',
         cell: (element: ReportIssueEntry) => `${element.issueDescription}`,
         // cell: (element: ReportIssueEntry) => this.shortenParagraph(element,),
         sortable: true,
@@ -323,7 +302,7 @@ export class IssueTrackerComponent {
       },
       {
         columnDef: 'faultStatus',
-        header: 'Fault Status',
+        header: 'Status',
         cell: (element: ReportIssueEntry) => `${element.faultStatus}`,
         // cell: (element: ReportIssueEntry) => `${element.status}`,
         // cell: (element: ReportIssueEntry) => `${this.fetchIssueStatus(element.id)}`,
@@ -353,41 +332,61 @@ export class IssueTrackerComponent {
         width: '100px',
       },
     ];
+    // this.reportIssueEntryService.getAllReportIssueEntry().subscribe(data => {
+    //   console.log("data reports",data);
+    //   this.originalData = data as ReportIssueEntry[];
+    //   this.dataSource.data = data as ReportIssueEntry[];
+    //   this.applyFilters();
+    // });
+    this.empList = await firstValueFrom(this.empMasterService.getAllEmployeeMaster())
+    this.vehicleList = await firstValueFrom(this.vehicleMasterService.getAllVehicleMaster())
+    this.categoryData = await firstValueFrom(this.categoryMasterService.getAllCategoryMaster())
+    this.faultData = await firstValueFrom(this.issueTrackerService.getAllfaultMaster())
+    console.log("faultData", this.faultData);
+    // Now call getTableData
+    this.getTableData();
+    // this.issueTrackerService.getAllIssueProgressUpdates().subscribe(async (data: any) => {
+    //   this.progressList = data
+    //   console.log("progressList", this.progressList);
+    // })
+
+
   }
 
   // eslint-disable-next-line @angular-eslint/use-lifecycle-interface
-  ngAfterViewInit() {
+  async ngAfterViewInit() {
     // this.backendService.getAllVehicleMasterOfLoggedInUser().subscribe((data) => {
     //   console.log("this.userVehicles", data);
     //   this.userVehicles = data
     // })
+  }
+
+  async getTableData() {
     this.dataSource.paginator = this.paginator;
     this.dataSource.sort = this.sort;
-    this.reportIssueEntryService.getAllReportIssueEntry().subscribe(data => {
-      this.backendService.getAllVehicleMasterOfLoggedInUser().subscribe((vehicles) => {
-        console.log("data", data)
+    let data = await firstValueFrom(this.reportIssueEntryService.getAllReportIssueEntry());
+    console.log("data 6", data)
 
-        // let allData = data?.sort((a: any, b: any) => b.refId.localeCompare(a.refId));
+    console.log("reportIssueEntryService", data)
+    data.forEach((item: any) => {
+      const category = this.categoryData.find((data: any) => data.id === item.issueType);
+      item['categoryName'] = category ? category.categoryName : null;
 
-        // let data = allData.filter((document: { selectedVehicle: any; }) =>
-        //   this.userVehicles.some((vehicle: { [x: string]: any; }) => vehicle['id'] === document.selectedVehicle)
-        // )
+      const fault = this.faultData.find((data: any) => data.id === item.faultType);
+      item['faultName'] = fault ? fault.faultType : null;
 
-        // let docs = allData.filter((doc: any) =>
-        //   vehicles?.some((vehicle: any) => vehicle['id'] === doc.selectedVehicle)
-        // )
+      const employe = this.empList.find((reportedBy: any) => reportedBy.id === item.reportedBy);
+      item['employeName'] = employe ? employe.name : null;
 
-        console.log("reportIssueEntryService", data)
-        // console.log("reportIssueEntryServiceDocs", docs)
-        // console.log(" this.userVehicles", this.userVehicles)
-        this.originalData = data as ReportIssueEntry[];
-        // this.originalData = docs as ReportIssueEntry[];
-        this.dataSource.data = data as ReportIssueEntry[];
-        // this.dataSource.data = docs as ReportIssueEntry[];
-        this.applyFilters()
-      })
-        ;
+      const vehicleData = this.vehicleList.find((model: any) => model.id === item.selectedVehicle);
+      item['numberPlate'] = vehicleData ? vehicleData.numberPlate : null;
     });
+
+    this.originalData = data as ReportIssueEntry[];
+    // this.originalData = docs as ReportIssueEntry[];
+    this.dataSource.data = data as ReportIssueEntry[];
+    // this.dataSource.data = docs as ReportIssueEntry[];
+    this.applyFilters()
   }
 
   shortenParagraph(paragraph: string, wordLimit: number) {
@@ -494,43 +493,51 @@ export class IssueTrackerComponent {
           ? this.dataSource.filteredData
           : this.originalData;
 
-      const filteredDataWithId = filteredData.map(data => {
-        const newData = { ...data };
-        newData.issueType = this.categoryData.find(
-          (x: any) => x.id === data.issueType
-        )?.categoryName;
-        newData.reportedBy = this.empList.find(
-          (x: any) => x.id === data.reportedBy
-        )?.name;
-        newData.selectedVehicle = this.vehicleList.find(
-          (x: any) => x.id === data.selectedVehicle
-        )?.numberPlate;
-        return newData;
-      });
+      // const filteredDataWithId = filteredData.map(data => {
+      //   const newData = { ...data };
+      //   newData.issueType = this.categoryData.find(
+      //     (x: any) => x.id === data.issueType
+      //   )?.categoryName;
+      //   newData.reportedBy = this.empList.find(
+      //     (x: any) => x.id === data.reportedBy
+      //   )?.name;
+      //   newData.selectedVehicle = this.vehicleList.find(
+      //     (x: any) => x.id === data.selectedVehicle
+      //   )?.numberPlate;
+      //   return newData;
+      // });
 
-      console.log('filteredDataWithId', filteredDataWithId);
+      console.log('filteredData', filteredData);
 
-      const matchedIndices = filteredDataWithId.reduce(
-        (indices, data, index) => {
-          const matchesSearch = Object.values(data).some((value: any) => {
-            if (value) {
-              return value.toString().toLowerCase().includes(searchValue);
-            }
-            return false;
-          });
+      // const matchedIndices = filteredData.reduce(
+      //   (indices, data, index) => {
+      //     const matchesSearch = Object.values(data).some((value: any) => {
+      //       if (value) {
+      //         return value.toString().toLowerCase().includes(searchValue);
+      //       }
+      //       return false;
+      //     });
 
-          if (matchesSearch) {
-            indices.push(index);
-          }
-          return indices;
-        },
-        [] as number[]
+      //     if (matchesSearch) {
+      //       indices.push(index);
+      //     }
+      //     return indices;
+      //   },
+      //   [] as number[]
+      // );
+
+      // const filteredDataResults = filteredData.filter((_, index) =>
+      //   matchedIndices.includes(index)
+      // );
+      // this.dataSource.data = filteredDataResults;
+
+      const filteredAndSearchedData = filteredData.filter(data =>
+        Object.values(data).some(value =>
+          value?.toString().toLowerCase().includes(searchValue)
+        )
       );
 
-      const filteredDataResults = filteredData.filter((_, index) =>
-        matchedIndices.includes(index)
-      );
-      this.dataSource.data = filteredDataResults;
+      this.dataSource.data = filteredAndSearchedData;
     } else {
       this.dataSource.data = this.originalData;
     }

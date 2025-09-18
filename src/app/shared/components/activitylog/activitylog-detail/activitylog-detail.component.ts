@@ -312,7 +312,7 @@ export class ActivityLogDetailComponent implements OnInit, AfterViewInit {
     } else if (this.data.action === 'EntryPage') {
       this.DateVisible = false;
       this.activityLog
-        .getActivityLogUsingIdandCollection(this.data.DocId, this.data.Page)
+        .getActivityLogUsingIdandCollection(this.data.DocId, this.data.Page, startDate, EndDate)
         .subscribe(data => {
           const id = data;
           if (!data) {

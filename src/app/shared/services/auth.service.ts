@@ -23,6 +23,7 @@ import {
   linkWithPhoneNumber,
   updateProfile,
   sendPasswordResetEmail,
+  updatePassword,
 } from '@angular/fire/auth';
 import { User } from '@angular/fire/auth';
 import { FirebaseError, uuidv4 } from '@firebase/util';
@@ -274,7 +275,7 @@ export class AuthService {
       console.log('Stopped location tracking');
       this.watchId = null;
     }
-    let userId : any = this.userSubject.getValue()?.uid;
+    let userId: any = this.userSubject.getValue()?.uid;
     const userDocRef = doc(this.db, 'users', userId);
     await updateDoc(userDocRef, {
       isLogin: false,
@@ -284,8 +285,37 @@ export class AuthService {
   }
 
 
-  forgotPassword(email: string) {
-    return sendPasswordResetEmail(this.auth, email);
+
+  async changePassword(newPassword: string) {
+    try {
+      const user = this.auth.currentUser; // currently logged in user
+      console.log("user", user)
+      if (user) {
+        await updatePassword(user, newPassword);
+        console.log("Password updated successfully!");
+        return true;
+      } else {
+        throw new Error("No user is logged in");
+      }
+    } catch (error: any) {
+      console.error("Error updating password:",);
+      this.toasterService.showToasterWithAction(
+        error.message,
+        'Ok'
+      );
+      return false;
+    }
+  }
+
+
+  async forgotPassword(email: string) {
+    try {
+      await sendPasswordResetEmail(this.auth, email);
+      return true;
+    } catch (error) {
+      console.log("error", error);
+      return false;
+    }
   }
 
   //get AID

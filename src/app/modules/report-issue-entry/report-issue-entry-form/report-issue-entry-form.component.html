@@ -114,7 +114,7 @@
           <app-vehicle-card [action]="action" [selectedVehicle]="selectedVehicle"
             (vehicleSelected)="selectVehicle($event)" (vehicleDeselected)="deSelectVehicle($event)"
             (filterApplied)="onFilterApplied($event)" (inputFocus)="onInputFocus($event)"
-            (inputBlur)="onInputBlur($event)">
+            (inputBlur)="onInputBlur($event)" [vehicleList]="idleVehicles">
           </app-vehicle-card>
 
 
@@ -254,7 +254,8 @@
             <label class="employe-label" for="">Reference Date <span class="text-red">*</span></label>
             <div class="input-control">
               <i><span class="material-symbols-outlined">date_range</span></i>
-              <input formControlName="refDate" [matDatepicker]="dp2" placeholder="dd/mm/yyyy" [min]="itemMasterForm.get('dateReported')?.value" [max]="today" (click)="dp2.open()" />
+              <input formControlName="refDate" [matDatepicker]="dp2" placeholder="dd/mm/yyyy"
+                [min]="itemMasterForm.get('dateReported')?.value" [max]="today" (click)="dp2.open()" />
               <mat-datepicker #dp2 panelClass="example-month-picker"></mat-datepicker>
             </div>
           </div>
@@ -265,8 +266,8 @@
             <label class="employe-label" for="">Reported Date<span class="text-red">*</span></label>
             <div class="input-control">
               <i><span class="material-symbols-outlined">date_range</span></i>
-              <input formControlName="dateReported" [matDatepicker]="dp3" placeholder="dd/mm/yyyy"
-                (click)="dp3.open()" [max]="today" />
+              <input formControlName="dateReported" [matDatepicker]="dp3" placeholder="dd/mm/yyyy" (click)="dp3.open()"
+                [max]="today" />
               <mat-datepicker #dp3 panelClass="example-month-picker"></mat-datepicker>
             </div>
           </div>

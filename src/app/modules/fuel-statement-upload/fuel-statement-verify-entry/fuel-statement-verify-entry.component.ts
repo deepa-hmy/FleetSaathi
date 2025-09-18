@@ -1009,8 +1009,8 @@ DeleteAll() {
     dialogConfig.disableClose = true;
     dialogConfig.data = {
         action: 'EntryPage',
-        DocId: docids,
-        Page: 'fuelStatement',
+        DocId: this.data.id,
+        Page: 'fuelStatementEntry',
     };
     const dialogRef = this.dialog.open(
       ActivityLogDetailComponent,

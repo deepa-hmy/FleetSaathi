@@ -24,7 +24,8 @@ import { EmployeeMasterService } from '../employee-master/employee-master.servic
 import { VehicleTypeMasterService } from '../vehicle-type-master/vehicle-type-master.service';
 import { FuelStatementVerifyEntryComponent } from './fuel-statement-verify-entry/fuel-statement-verify-entry.component';
 import { ActivityLogDetailComponent } from 'src/app/shared/components/activitylog/activitylog-detail/activitylog-detail.component';
-
+import * as pdfMake from 'pdfmake/build/pdfmake';
+import * as XLSX from 'xlsx';
 export const MY_FORMATS = {
     parse: {
         dateInput: 'DD/MM/YYYY',
@@ -757,61 +758,135 @@ getFormatedDate(date:any){
       });
   }
 
-  // exportAsExcel() {
-  //     const ws: XLSX.WorkSheet = XLSX.utils.table_to_sheet(
-  //         this.table.nativeElement
-  //     ); //converts a DOM TABLE element to a worksheet
-  //     const wb: XLSX.WorkBook = XLSX.utils.book_new();
-  //     XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
-
-  //     /* save to file */
-  //     XLSX.writeFile(wb, 'Tyre Size.xlsx');
-  // }
-
-  // exportAsPDF() {
-  //     const ws: XLSX.WorkSheet = XLSX.utils.table_to_sheet(
-  //         this.table.nativeElement
-  //     ); //converts a DOM TABLE element to a worksheet
-  //     const wb: XLSX.WorkBook = XLSX.utils.book_new();
-  //     XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
-
-  //     /* save to file */
-  //     const json = XLSX.utils.sheet_to_json(ws);
-  //     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  //     const docDefinition: any = {
-  //         pageSize: 'A4',
-  //         content: [
-  //             { text: 'Item Product', style: 'header' },
-  //             this._table(json, Object.getOwnPropertyNames(json[0])),
-  //         ],
-  //     };
-  //     pdfMake.createPdf(docDefinition).download('Item Product' + '.pdf');
-  // }
-
-  _buildTableBody(data: any[], cols: any[]) {
-      const body = [];
-      body.push(cols);
-
-      data.forEach(function (row: { [x: string]: { toString: () => any } }) {
-          // reg obj doesn't have forEach
-          const dataRow: any[] = [];
-          cols.forEach(function (column: string | number) {
-              dataRow.push(row[column]?.toString());
+  exportAsExcel() {
+           
+    const filteredData = this.fuelStatementEntryDataSource.data.map(row => {
+          const filteredRow: any = {};
+          this.displayedColumns.forEach(col => {
+              if(col!=='action'){
+              filteredRow[col] = row[col];}
           });
-          body.push(dataRow);
+          return filteredRow;
       });
+ 
+          const ws: XLSX.WorkSheet = XLSX.utils.json_to_sheet(
+              filteredData
+          ); //converts a DOM TABLE element to a worksheet
+          const wb: XLSX.WorkBook = XLSX.utils.book_new();
+          XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+ 
+          /* save to file */
+          XLSX.writeFile(wb, 'Fuel Statement Upload Report.xlsx');
+      }
+    exportAsPDF() {
+        const filteredData = this.fuelStatementEntryDataSource.data.map(row => {
+            const filteredRow: any = {};
+            this.displayedColumns.forEach(col => {
+                if (col !== 'action') {
+                    filteredRow[col] = row[col];
+                }
+            });
+            return filteredRow;
+        });
 
-      return body;
-  }
+        if (!filteredData.length) return;
 
-  _table(data: any, cols: any) {
-      return {
-          table: {
-              headerRows: 1,
-              body: this._buildTableBody(data, cols),
-          },
-      };
-  }
+        const columns = Object.keys(filteredData[0]);
+
+        const docDefinition: any = {
+           // pageOrientation: 'landscape',
+            pageMargins: [30, 30, 30, 30],
+            defaultStyle: {
+                fontSize: 10, // Shrink font for many columns
+                margin: [0, 0, 0, 0]
+            },
+            content: [
+                {
+                    text: 'Fuel Statement Upload Report',
+                    style: 'header',
+                    margin: [0, 0, 0, 10]
+                },
+                this._table(filteredData, columns)
+            ],
+            styles: {
+                header: {
+                    fontSize: 14,
+                    bold: true,
+                    alignment: 'center'
+                }
+            }
+        };
+
+        pdfMake.createPdf(docDefinition).download('Fuel Statement Upload Report.pdf');
+    }
+    _table(data: any[], cols: any[]) {
+        // Define specific widths for selected columns
+        const columnWidthMap: Record<string, string | number> = {
+            'Ref No':'auto',
+            'Upload Date': 'auto',
+            'Upload Type': 70,
+            'Total Entries': 65,
+            'Total Qty':65,
+            'Total Rate': 65,
+            'Total Amount': 65
+
+        };
+
+        // Dynamically assign width based on column name
+        const colWidths = cols.map(col => {
+            const key = col; // Normalize for case-insensitive match
+            return columnWidthMap[key] ?? '*'; // Use mapped width or fallback to '*'
+        });
+
+        return {
+            table: {
+                headerRows: 1,
+                widths: colWidths,
+                body: this._buildTableBody(data, cols),
+            },
+            layout: {
+                fillColor: (rowIndex: number) => (rowIndex === 0 ? '#CCCCCC' : null),
+                paddingLeft: () => 2,
+                paddingRight: () => 2,
+                paddingTop: () => 2,
+                paddingBottom: () => 2,
+            }, width: '100%'
+        };
+    }
+
+    _buildTableBody(data: any[], cols: any[]) {
+        const body = [];
+
+        // Define which columns should be right-aligned
+        const rightAlignColumns = ['Ref No', 'Total Entries','Total Qty', 'Total Rate', 'Total Amount'];
+
+        // Header row
+        body.push(
+            cols.map(col => ({ text: col, bold: true }))
+        );
+
+        // Data rows
+        data.forEach(row => {
+            const dataRow = cols.map(col => {
+                const value = row[col];
+                const formattedValue = value !== null && value !== undefined ? value.toString() : '';
+
+                // Apply right alignment if the column is in the list
+                if (rightAlignColumns.includes(col)) {
+                    return {
+                        text: formattedValue,
+                        alignment: 'right'
+                    };
+                }
+
+                return { text: formattedValue, alignment: 'left' };
+            });
+
+            body.push(dataRow);
+        });
+
+        return body;
+    }
 
   preloadCellValues(data: any) {
       return [data].map((activityData: any) => {

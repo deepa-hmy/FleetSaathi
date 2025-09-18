@@ -14,7 +14,7 @@
         <app-vehicle-card [action]="action" [selectedVehicle]="selectedVehicle"
           (vehicleSelected)="selectVehicle($event)" (vehicleDeselected)="deSelectVehicle($event)"
           (filterApplied)="onFilterApplied($event)" (inputFocus)="onInputFocus($event)"
-          (inputBlur)="onInputBlur($event)">
+          (inputBlur)="onInputBlur($event)" [vehicleList]="filterVehicles">
         </app-vehicle-card>
       </div>
       <div class="col-lg-4 col-md-4 col-sm-1 vehicleCard" *ngIf="pageTitle==='Add Trip'">
@@ -132,13 +132,19 @@
                   <mat-datepicker #dp1 startView="multi-year" panelClass="example-month-picker">
                   </mat-datepicker> -->
 
-                  <i><span class="material-symbols-outlined">date_range</span></i>
+                  <!-- <i><span class="material-symbols-outlined">date_range</span></i>
                   <input *ngIf="action !== 'create' " [matDatepicker]="dp1"
                     [ngClass]="this.tripType==='tripActual'? 'disabled-input':''" formControlName="startDate"
                     placeholder="dd/mm/yyyy" (click)="dp1.open()" [max]="today">
                   <input matInput required *ngIf="action === 'create'" formControlName="startDate"
-                    placeholder="dd/mm/yyyy" [matDatepicker]="dp1" (click)="dp1.open()" />
-                  <!-- [max]="today" -->
+                    placeholder="dd/mm/yyyy" [matDatepicker]="dp1" (click)="dp1.open()" (dateChange)="onDateRangeChange($event)"/>
+                  <mat-datepicker #dp1></mat-datepicker> -->
+                  <i>
+                    <span class="material-symbols-outlined">date_range</span>
+                  </i>
+                  <input matInput [matDatepicker]="dp1" formControlName="startDate" placeholder="dd/mm/yyyy"
+                    [required]="action === 'create'" [max]="action !== 'create' ? today : null"
+                    [ngClass]="this.tripType === 'tripActual' ? 'disabled-input' : ''" (click)="dp1.open()" (dateChange)="onDateChange($event)"/>
                   <mat-datepicker #dp1></mat-datepicker>
 
                 </div>
@@ -177,7 +183,7 @@
                   <mat-datepicker #dp2 startView="multi-year" panelClass="example-month-picker"></mat-datepicker> -->
 
                   <input [matDatepicker]="dp2" formControlName="endDate" placeholder="dd/mm/yyyy" (click)="dp2.open()"
-                    [min]="fiftyYearsAgo" [ngClass]="this.pageTitle==='Add Trip'? 'disabled-input':''">
+                    [min]="fiftyYearsAgo" [ngClass]="this.pageTitle==='Add Trip'? 'disabled-input':''" (dateChange)="onDateChange($event)">
                   <mat-datepicker #dp2></mat-datepicker>
                 </div>
                 <mat-error
@@ -878,7 +884,7 @@
                           <mat-icon (click)="openCargoAddEditPopup(element, i)">edit</mat-icon>
                         </button>
                         <button mat-icon-button color="warn" class="action-btns" (click)="deleteCargo(i)">
-                          <mat-icon >delete</mat-icon>
+                          <mat-icon>delete</mat-icon>
                         </button>
                       </div>
                     </td>
@@ -978,9 +984,9 @@
                       <div class="pr-37px">
                         <!-- <i><span class="material-symbols-outlined">credit_card</span></i> -->
                         <!-- <mat-label>Fuel Cost</mat-label> -->
-                        <input matInput formControlName="fuelCost" type="number" placeholder="0"
-                          class="finance-input2" [disabled]="isFuelEntryDone"
-                          [ngClass]="{ 'disabled-input': isFuelEntryDone  }" [readonly]="isFuelEntryDone" />
+                        <input matInput formControlName="fuelCost" type="number" placeholder="0" class="finance-input2"
+                          [disabled]="isFuelEntryDone" [ngClass]="{ 'disabled-input': isFuelEntryDone  }"
+                          [readonly]="isFuelEntryDone" />
                         <mat-error
                           *ngIf="tripScheduleForm &&  fixedExpense.get('fuelCost')?.hasError('required') && fixedExpense.get('fuelCost')?.touched">
                           {{ 'fuelCost is required' }}

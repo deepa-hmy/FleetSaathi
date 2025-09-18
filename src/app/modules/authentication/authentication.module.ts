@@ -8,6 +8,7 @@ import { LoginComponent } from './login/login.component';
 import { ForgotPasswordComponent } from './forgot-password/forgot-password.component';
 import { ResetPasswordComponent } from './reset-password/reset-password.component';
 import { ConfirmMailComponent } from './confirm-mail/confirm-mail.component';
+import { ChangePasswordComponent } from './change-password/change-password.component';
 
 @NgModule({
   declarations: [
@@ -16,6 +17,7 @@ import { ConfirmMailComponent } from './confirm-mail/confirm-mail.component';
     ForgotPasswordComponent,
     ResetPasswordComponent,
     ConfirmMailComponent,
+    ChangePasswordComponent,
   ],
   imports: [CommonModule, AuthenticationRoutingModule, SharedModule],
 })

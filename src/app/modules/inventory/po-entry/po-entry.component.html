@@ -1,0 +1,188 @@
+<div class="create-dialog-box scrollable-dialog">
+    <div class="title d-flex align-items-center justify-content-space-between">
+      <h4 class="mb-0" *ngIf="action === 'create'">Add PO Entry</h4>
+      <h4 class="mb-0" *ngIf="action === 'view' || action === 'edit'">
+      Edit PO Entry
+      </h4>
+      <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+        <i class="flaticon-close"></i>
+      </button>
+    </div>
+    <form *ngIf="!showLoader; else loader" [formGroup]="poEntryForm" (ngSubmit)="submitForm()">
+      <div class="row">
+  
+  
+        <div class="col-lg-12 col-md-12 col-sm-1">
+          <div class="refrence-group text-end">
+            <!-- <label class="employe-label" for="">Reference Number</label> -->
+            <div class="refrenceId">
+              <p class="bolder fs-5 text-end">
+                <i>Reference Number:
+                  {{ poEntryForm.controls['refNo'].value || '-' }}</i>
+              </p>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-2 col-md-2 col-sm-1">
+          <div class="form-field-wrap">
+            <label class="employe-label" for="">Reference Date <span class="text-red">*</span></label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">date_range</span></i>
+              <input formControlName="refDate" [matDatepicker]="dp1" placeholder="dd/mm/yyyy" (click)="dp1.open()" />
+              <mat-datepicker #dp1 panelClass="example-month-picker"></mat-datepicker>
+            </div>
+          </div>
+        </div>  
+        <div class="col-lg-2 col-md-2 col-sm-1">
+          <div class="form-field-wrap">
+            <label class="employe-label" for="">Expected Delivery Date </label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">date_range</span></i>
+              <input formControlName="expectedDeliveryDate" [matDatepicker]="dp2" placeholder="dd/mm/yyyy" (click)="dp2.open()" />
+              <mat-datepicker #dp2 panelClass="example-month-picker"></mat-datepicker>
+            </div>
+          </div>
+        </div>  
+      
+      </div>
+      <ng-container >
+        <div class="row">
+          <mat-divider class="mt-10 mb-20"></mat-divider>
+          <h5 class="mb-20">Supplier Details</h5>
+          <div class="col-lg-4 col-md-4 col-sm-1">
+            <div class="form-field-wrap">
+              <label class="employe-label">Supplier Name <span class="text-red">*</span></label>
+              <div class="input-control">
+                <mat-select formControlName="supplierId" placeholder="Select supplier">
+                  <mat-option *ngFor="let vendor of supplierList" [value]="vendor?.id">{{ vendor?.vendorName
+                    }}</mat-option>
+                </mat-select>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-4 col-md-4 col-sm-1">
+            <div class="form-field-wrap">
+              <label class="employe-label" for="">Party Ref. Number <span class="text-red">*</span></label>
+              <div class="input-control">
+                <i><span class="material-symbols-outlined">123</span></i>
+                <input formControlName="partyRefNumber" placeholder="Enter party reference number" />
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-4 col-md-4 col-sm-1">
+            <div class="form-field-wrap">
+              <label class="employe-label" for="">Party Ref. Date <span class="text-red">*</span></label>
+              <div class="input-control">
+                <i><span class="material-symbols-outlined">date_range</span></i>
+                <input formControlName="partyRefDate" [matDatepicker]="dp3" placeholder="dd/mm/yyyy"
+                  (click)="dp3.open()" />
+                <mat-datepicker #dp3 panelClass="example-month-picker"></mat-datepicker>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-12 col-md-12 col-sm-1">
+            <div class="form-field-wrap">
+              <label class="employe-label">Remarks</label>
+              <div class="input-control">
+                <i><span class="material-symbols-outlined">edit</span></i>
+                <textarea class="address-area" placeholder="Enter remarks" formControlName="remarks"></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+      </ng-container>
+  
+      <mat-divider class="mt-10 mb-10"></mat-divider>
+      <div class="col col-sm-12 col-md-12 d-flex justify-content-between align-items-center"
+        style="padding-bottom: 20px; justify-content: space-between">
+        <h5 class="mb-0">Parts Inward Details</h5>
+        <button (click)="addEditParts('create')" type="button" class="gray"
+          *ngIf="action !== 'view'">
+          <i class="ri-add-line"></i> Add parts
+        </button>
+      </div>
+      <div class="mat-elevation-z8 tagus-mat-table" *ngIf="dataSource && dataSource.data.length > 0">
+        <table mat-table #dataTable [dataSource]="dataSource" matSort cdkDropList cdkDropListOrientation="horizontal"
+          (cdkDropListDropped)="drop($event)">
+          <ng-container *ngFor="let column of columnConfigs" [matColumnDef]="column.columnDef">
+            <th mat-header-cell cdkDrag *matHeaderCellDef mat-sort-header [disabled]="!column.sortable">
+              <div class="header-cell-container">
+                <ng-container>
+                  {{ column.header }}
+                </ng-container>
+              </div>
+            </th>
+            <td mat-cell *matCellDef="let element">
+              <div *ngIf="
+                  column.cell(element) === 'undefined' ||
+                    column.cell(element) === 'null';
+                  else conditionMetBlock
+                ">
+                <p>-</p>
+              </div>
+              <ng-template #conditionMetBlock>
+                <div *ngIf="
+                    column.cell(element).length > 25;
+                    then thenBlock;
+                    else elseBlock
+                  "></div>
+              </ng-template>
+              <ng-template #thenBlock>
+                <div [matTooltip]="column.cell(element)" [class.truncate-cell]="column.cell(element).length > 25">
+                  {{ column.cell(element) }}
+                </div>
+              </ng-template>
+              <ng-template #elseBlock><span>{{ column.cell(element) }}</span></ng-template>
+            </td>
+            <td mat-footer-cell *matFooterCellDef>
+              <div *ngIf="column.columnDef === 'totalValue'">
+                {{ numberWithCommas(getTotalValue(column.columnDef)) }}
+              </div>
+              <div *ngIf="column.columnDef === 'qty'">
+                Total: {{ getTotalValue('qtyReceived') }}
+              </div>
+            </td>
+          </ng-container>
+  
+          <!-- Action Column -->
+          <ng-container matColumnDef="action" stickyEnd>
+            <th mat-header-cell *matHeaderCellDef aria-label="row actions" width="50px">
+              &nbsp;
+            </th>
+            <td mat-cell *matCellDef="let element; let i = index" width="50px">
+              <span *ngIf="action === 'view'" class="file-icon cursor-pointer" (click)="addEditParts('view', i, element)">
+                <i class="ri-eye-line"></i>
+              </span>
+              <span *ngIf="action !== 'view'" class="file-icon cursor-pointer" [class.disabled]="action === 'view'"
+                [attr.aria-readonly]="action === 'view' ? true : null" (click)="addEditParts('edit', i, element)">
+                <i class="ri-edit-line"></i>
+              </span>
+              &nbsp; &nbsp; &nbsp;
+              <span *ngIf="action !== 'view'" class="file-icon cursor-pointer" [class.disabled]="getDeleteFlag(element)"
+                [attr.aria-readonly]="action === 'view' ? true : null" (click)="deleteParts(i)">
+                <i class="ri-delete-bin-5-line"></i>
+              </span>
+            </td>
+            <td mat-footer-cell *matFooterCellDef></td>
+          </ng-container>
+          <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+          <tr mat-footer-row *matFooterRowDef="displayedColumns; sticky: true"></tr>
+        </table>
+      </div>
+      <div class="text-end" style="padding-top: 20px">
+        <button type="button" class="gray" (click)="close()">
+          <i class="ri-close-fill"></i> Cancel
+        </button>
+        <button type="submit" [disabled]="!poEntryForm.valid" *ngIf="action === 'create' && poEntryForm.valid">
+          <i class="ri-add-fill"></i> Create
+        </button>
+        <button type="submit" [disabled]="!poEntryForm.valid" *ngIf="action === 'edit' && poEntryForm.valid">
+          <i class="ri-edit-fill"></i> Update
+        </button>
+      </div>
+    </form>
+    <ng-template #loader>
+      <div>Loading...</div>
+    </ng-template>
+  </div>

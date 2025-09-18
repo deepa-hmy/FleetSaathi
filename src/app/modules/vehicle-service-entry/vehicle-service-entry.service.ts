@@ -45,9 +45,14 @@ export class VehicleServiceEntryService {
 
   changeServiceData(value: any) {
     console.log('value to be updated', value);
-    if (value !== null) 
-    this.changedData.next(value);
+    if (value !== null)
+      this.changedData.next(value);
   }
+
+  clearServiceData() {
+    this.changedData.next([]);   // or [] depending on your use case
+  }
+
 
   getMaintenanceEntryByVehicleId(vehicleId: any) {
     const queries = [where('selectedVehicle', '==', vehicleId)];
