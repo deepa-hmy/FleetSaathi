@@ -433,7 +433,7 @@ export class ReportsService {
             const report = await this.getUpcomingDocumentExpiryReport(
               selectedModuleName, collectionName, filteredDocuments
             );
-            // console.log("Report received:", report);
+            console.log("Report received:", report);
             return report;
           }
           // Document Inventory
@@ -684,7 +684,55 @@ export class ReportsService {
       this.getReportsData(this.selectModule, this.selectedModuleName, startDate, endDate).subscribe(
         (data: any) => {
           let reportData = [];
+          console.log("reportData...", data);
+          console.log("this.selectModule, this.selectedModuleName", this.selectModule, this.selectedModuleName);
           reportData = data;
+          if (reportData?.length == 0) {
+            this.toasterService.showToaster('Data Not Avaliable...');
+            return;
+          }
+          if (this.selectedModuleName == 'Upcoming Document Expiry') {
+            let docreportData: any = {};
+            let cloneReportData = JSON.parse(JSON.stringify(data))
+            console.log("cloneReportData", cloneReportData);
+
+            // Step 1: Get unique titles from the array
+            const uniqueTitles = [...new Set(data.map((item: any) => item.docMasterId))];
+            console.log("uniqueTitles", uniqueTitles);
+
+            // Step 2: Map over unique titles to generate the new array
+            const result = uniqueTitles.map(title => {
+              // Step 3: Filter the data to get all items for this title
+              const filteredData = cloneReportData.filter((item: any) => item.docMasterId === title);
+
+              // Step 4: Calculate the total renewal cost and count
+              const totalRenewalCost = filteredData.reduce((sum: any, item: any) => sum + item.renewalCost, 0);
+
+              // Step 5: Return the correct object format
+              return {
+                docId: title,
+                count: filteredData.length,
+                totalRenewalCost: totalRenewalCost
+              };
+            });
+            result.forEach((item: any) => {
+              let documentName = this.documentMaster.find(
+                (x: any) => x.id === item.docId
+              )?.title ?? '';
+              item['documentName'] = documentName;
+            })
+            docreportData['documentRenewaCount'] = result;
+            docreportData['documentRenewaData'] = cloneReportData;
+            console.log("docreportData...", docreportData);
+            docreportData.documentRenewaData = this.preloadCellValues(docreportData?.documentRenewaData);
+            console.log("after preloadCellValues...");
+            if (this.activeFilters && this.activeFilters.length > 0) {
+              docreportData.documentRenewaData = this.applyActiveFilters(docreportData?.documentRenewaData);
+            }
+            obs.next(docreportData);
+            obs.complete();
+            return;
+          }
           // if(this.showDateFilter && startDate && endDate){
           //   reportData=this.getDataAsPerDateRange( data, this.selectedModuleName, this.selectModule, startDate,endDate)
           // }
@@ -1967,7 +2015,7 @@ export class ReportsService {
           columnDef: 'Expiry Date',
           header: 'Expiry Date',
           cell: (element: any) => `${this.formatDate((element?.nextRenewal instanceof Timestamp
-            ? element?.nextRenewal.toDate()
+            ? element?.nextRenewal?.toDate()
             : element?.nextRenewal))}`,
           sortable: true,
           filterable: true,
@@ -2058,7 +2106,7 @@ export class ReportsService {
             const documentType = this.documentType.find(
               (x: any) => x.id === element.type
             );
-            return documentType ? documentType.value ?? '' : '';
+            return documentType ? documentType?.value ?? '' : '';
           },
           sortable: true,
           filterable: true,
@@ -2068,20 +2116,50 @@ export class ReportsService {
           columnDef: 'Days Remaining',
           header: 'Days Remaining',
           cell: (element: any) =>
-            `${this.calculateRemainingTime(element.nextRenewal)}`,
+            `${this.calculateRemainingTime(element?.nextRenewal)}`,
           sortable: true,
           filterable: true,
           width: '100px',
         },
+        // {
+        //   columnDef: 'Expiry Date',
+        //   header: 'Expiry Date',
+        //   cell: (element: any) =>
+        //     element?.nextRenewal != undefined || null ? `${this.formatDate((element?.nextRenewal as Timestamp)?.toDate())}` : '',
+        //   sortable: true,
+        //   filterable: true,
+        //   width: '100px',
+        // },
         {
           columnDef: 'Expiry Date',
           header: 'Expiry Date',
-          cell: (element: any) =>
-            element.nextRenewal != undefined || null ? `${this.formatDate((element.nextRenewal as Timestamp).toDate())}` : '',
+          cell: (element: any) => {
+            const renewal = element?.nextRenewal;
+
+            if (!renewal) return ''; // if undefined/null → return blank
+
+            // if it's Firestore Timestamp (has toDate method)
+            if (typeof renewal.toDate === 'function') {
+              return this.formatDate(renewal.toDate());
+            }
+
+            // if it's already a JS Date
+            if (renewal instanceof Date) {
+              return this.formatDate(renewal);
+            }
+
+            // if it's a string (ISO or normal date)
+            if (typeof renewal === 'string' || typeof renewal === 'number') {
+              return this.formatDate(new Date(renewal));
+            }
+
+            return '';
+          },
           sortable: true,
           filterable: true,
           width: '100px',
-        },
+        }
+
       ],
     },
     {
@@ -2186,7 +2264,7 @@ export class ReportsService {
           columnDef: 'Next Renewal',
           header: 'Next Renewal',
           cell: (element: any) => `${this.formatDate((element?.nextRenewal instanceof Timestamp
-            ? element?.nextRenewal.toDate()
+            ? element?.nextRenewal?.toDate()
             : element?.nextRenewal))}`,
           sortable: true,
           filterable: true,
@@ -2196,7 +2274,7 @@ export class ReportsService {
           columnDef: 'Expiry Date',
           header: 'Expiry Date',
           cell: (element: any) => `${this.formatDate((element?.nextRenewal instanceof Timestamp
-            ? element?.nextRenewal.toDate()
+            ? element?.nextRenewal?.toDate()
             : element?.nextRenewal))}`,
           sortable: true,
           filterable: true,
@@ -3407,14 +3485,18 @@ export class ReportsService {
       );
 
       console.log('columns', columns);
+      console.log('this.selectedColumns', this.selectedColumns);
       if (columns) {
         const columnConfigs = columns?.allColumns.filter((res: any) =>
           this.selectedColumns.includes(res?.columnDef)
         );
+        console.log('columnConfigs', columnConfigs);
+        console.log('allRows', allRows);
 
         allRows.forEach((row: any, rowIndex: number) => {
           //  console.log(`Processing row ${rowIndex}`, row);
           columnConfigs.forEach((column: any) => {
+            console.log('column,row,data', column, row, data);
             this.getCellValue(column, row, data);
           });
           // console.log(`after Processing row ${rowIndex}`, row);
@@ -3602,6 +3684,8 @@ export class ReportsService {
     const start = startDate instanceof Date ? startDate : this.normalizeDate(this.parseDate(startDate));
     const end = endDate instanceof Date ? endDate : this.normalizeDate(this.parseDate(endDate));
     console.log("Start Date:", start, "End Date:", end);
+    console.log("reportName", reportName);
+    console.log("collectionName", collectionName);
 
     const filteredData = data.filter((item: any) => {
       // Select the date field based on reportName
@@ -3619,7 +3703,7 @@ export class ReportsService {
       return date >= start && date <= end;
     });
 
-    // console.log('Filtered Data:', filteredData);
+    console.log('Filtered Data:', filteredData);
 
     // Return the filtered data     
     return filteredData;
@@ -4320,6 +4404,7 @@ export class ReportsService {
 
 
   getUpcomingDocumentExpiryReport(selectedModuleName: any, collectionName: any, data: any) {
+    console.log("getUpcomingDocumentExpiryReport", data)
     // const currentDate = new Date();
     // const futureDate = new Date();
     // const pastDate = new Date();
@@ -4377,13 +4462,12 @@ export class ReportsService {
 
 
   printPdf(data: any, startDate: any, endDate: any) {
-    let filteredData: any = [];
+    let filteredData: any;
     let columnConfig: any = [];
     let templateName = '';
     let vehicle: any = []; let filterString = '';
     let showTotal: boolean = true;
     showTotal = this.getShowTotalFlag(this.selectedModuleName);
-
 
     if (this.selectedModuleName === 'Maintenance Register') {
       columnConfig = this.getColumnConfig();
@@ -4438,6 +4522,45 @@ export class ReportsService {
         return newObj;
       });
     }
+    else if (this.selectedModuleName === 'Upcoming Document Expiry') {
+      showTotal = true;
+      filteredData = data;
+      const columns = this.moduleList.find(
+        (res: any) => res.name == this.selectedModuleName
+      );
+      console.log('columns 3310', columns);
+      if (columns) {
+        columnConfig = columns?.allColumns.filter((res: any) =>
+          this.selectedColumns?.includes(res?.columnDef)
+        );
+        console.log("columnConfig", columnConfig);
+      }
+      const i = this.moduleList?.findIndex(
+        (res: any) => res.name == this.selectedModuleName
+      );
+      console.log("i 3320", i);
+      let columnDefinitions = this.moduleList[
+        i
+      ]?.allColumns.reduce<ColumnDefinitions>(
+        (acc, col) => {
+          acc[col.columnDef] = col;
+          return acc;
+        },
+        {} as ColumnDefinitions // Ensure the initial value is of type ColumnDefinitions
+      );
+      console.log("columnDefinitions", columnDefinitions);
+
+
+      filteredData.documentRenewaData = data?.documentRenewaData?.map((obj: any) => {
+        const newObj: any = {};
+        this.selectedColumns?.forEach((column: string) => {
+          if (columnDefinitions[column]) {
+            newObj[column] = columnDefinitions[column]?.cell(obj);
+          }
+        });
+        return newObj;
+      });
+    }
     else {
       // this.selectedModuleName === 'Stock Inward Register' ||
       filteredData = data
@@ -4480,6 +4603,7 @@ export class ReportsService {
 
     }
     console.log("this.companyDetails", this.companyDetails);
+    console.log("filteredData", filteredData);
     const company = this.companyDetails?.[0] ?? [];
     filterString = this.getFilterString(this.activeFilters, this.externalActiveFilters, this.reportName);
     const obj: any = {
