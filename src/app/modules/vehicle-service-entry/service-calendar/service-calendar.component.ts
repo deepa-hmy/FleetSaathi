@@ -1922,13 +1922,19 @@ export class ServiceCalendarComponent {
     dialogConfig.maxHeight = '80vh';
     dialogConfig.disableClose = true;
     dialogConfig.data = {
+      // action: action,
+      // selectedVehicle: selectedVehicle,
+      // vehicleId: document?.selectedVehicle ?? document?.vehicleId,
+      // docMasterId: document?.id,
+      // documentData: document,
+      // hasAuthortiyToUpdate: hasAuthortiyToUpdate,
+      // setDocumentData: setDocumentData,
+      // id: document.docId,
       action: action,
       selectedVehicle: selectedVehicle,
-      vehicleId: document?.selectedVehicle ?? document?.vehicleId,
-      docMasterId: document?.id,
-      documentData: document,
+      docMasterId: document?.docId ?? null,
       hasAuthortiyToUpdate: hasAuthortiyToUpdate,
-      setDocumentData: setDocumentData,
+      type: null,
       id: document.docId,
     };
 
@@ -1951,6 +1957,66 @@ export class ServiceCalendarComponent {
         //   this.calendarOptionsSetup();
         // }
       }, 1000);
+    });
+  }
+
+  openViewFormDialog(docId: string): void {
+    //if mobile then open router link instead of dialog
+    const dialogConfig = new MatDialogConfig();
+    dialogConfig.maxWidth = '80vw';
+    dialogConfig.maxHeight = '80vh';
+    dialogConfig.enterAnimationDuration = '250ms';
+    dialogConfig.exitAnimationDuration = '250ms';
+    dialogConfig.disableClose = true;
+    dialogConfig.data = {
+      action: 'view',
+      id: docId,
+    };
+    const dialogRef = this.dialog.open(
+      VehicleServiceEntryFormComponent,
+      dialogConfig
+    );
+    dialogRef.afterClosed().subscribe(result => {
+      console.log(`ReportIssueEntryForm Dialog result: ${result}`);
+      setTimeout(() => {
+        console.log("result of dialogue box", result);
+        if (result) {
+
+          this.selectedDate = '';
+          this.calendarOptionsSetup();
+          this.dataSource.data = []
+        }
+        //  else {
+        //   this.selectedDate = '';
+        //   this.calendarOptionsSetup();
+        // }
+      }, 1000);
+    });
+  }
+
+  openEditFormDialog(
+    enterAnimationDuration: string,
+    exitAnimationDuration: string,
+    docId: string
+  ): void {
+    const dialogConfig = new MatDialogConfig();
+    dialogConfig.maxWidth = '90vw';
+    dialogConfig.maxHeight = '90vh';
+    dialogConfig.enterAnimationDuration = enterAnimationDuration;
+    dialogConfig.exitAnimationDuration = exitAnimationDuration;
+    dialogConfig.disableClose = true;
+    dialogConfig.data = {
+      action: 'edit',
+      id: docId,
+    };
+
+    const dialogRef = this.dialog.open(
+      VehicleServiceEntryFormComponent,
+      dialogConfig
+    );
+
+    dialogRef.afterClosed().subscribe(result => {
+      console.log(`VehicleServiceEntryFormComponent Dialog result: ${result}`);
     });
   }
 
