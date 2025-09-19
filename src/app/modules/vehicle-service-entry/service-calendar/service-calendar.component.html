@@ -171,12 +171,12 @@
                     </th>
                     <td mat-cell *matCellDef="let element">
                         <button matTooltip="Edit" type="button" class="bg-transparent border-none position-relative"
-                            (click)="openCreateFormDialog('200ms', '100ms', 'edit', element)">
+                            (click)="openEditFormDialog('200ms', '100ms', element.docId)" *ngIf="element.status == 'COMPLETED'">
                             <i class="ri-edit-line"></i>
                         </button>
                         <button matTooltip="View" type="button"
                             class="bg-transparent text-dark border-none position-relative p-1"
-                            (click)="openCreateFormDialog('200ms', '100ms', 'view', element)">
+                            (click)="openViewFormDialog(element.docId)" *ngIf="element.status == 'COMPLETED'">
                             <i class="ri-eye-line"></i>
                         </button>
                         <button matTooltip="Renew" type="button"

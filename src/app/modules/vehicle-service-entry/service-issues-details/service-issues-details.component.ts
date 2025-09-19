@@ -186,6 +186,13 @@ export class ServiceIssuesDetailsComponent {
     this.vehicleServiceEntryService.changeServiceData(this.dataSource.value);
   }
 
+  async refreshData() {
+    console.log("called");
+    this.partMaster = await firstValueFrom(this.vehicleServiceEntryService.getPartMaster())
+    this.partMake = await firstValueFrom(this.vehicleServiceEntryService.getPartMake())
+    this.partModel = await firstValueFrom(this.vehicleServiceEntryService.getPartModel())
+  }
+
   async maintenanceScheduleData() {
     let data: any = {
       id: this.setDocumentData.id,
@@ -269,8 +276,8 @@ export class ServiceIssuesDetailsComponent {
 
     // this.cdRef.detectChanges();
 
-    page['totalPartTaxAmt'] = this.totalPartTaxAmt;
-    page['totalPartRate'] = this.totalPartRate;
+    page['totalPartTaxAmt'] = Number(this.totalPartTaxAmt);
+    page['totalPartRate'] = Number(this.totalPartRate);
     console.log("totalvalue3", element.reduce(
       (acc: any, curr: any) => acc + (curr[column] ?? 0),
       0
@@ -279,7 +286,7 @@ export class ServiceIssuesDetailsComponent {
       (acc: any, curr: any) => acc + (curr[column] ?? 0),
       0
     );
-    return this.totalPartCost
+    return Number(this.totalPartCost)
   }
 
   getTotalValueByFlag(data: any, type: any = null, field: any = null) {
@@ -406,10 +413,11 @@ export class ServiceIssuesDetailsComponent {
   }
 
   getProviderPartsTotal(element: any) {
-    return element?.selectedObjs?.reduce(
+    let getProviderPartsTotal = element?.selectedObjs?.reduce(
       (acc: any, curr: any) => acc + (curr.parts ?? 0),
       0
     );
+    return getProviderPartsTotal;
   }
 
   getProviderFinalTotal(element: any) {
@@ -553,7 +561,7 @@ export class ServiceIssuesDetailsComponent {
     let labourCostValue = item.labourCost || 0;
     let taxPer = item.taxPer || 0;
     // first calculate total Tax Amount 
-    let taxAmount = (labourCostValue * taxPer) / 100 ;
+    let taxAmount = (labourCostValue * taxPer) / 100;
     return taxAmount + labourCostValue;
   }
 
@@ -653,6 +661,8 @@ export class ServiceIssuesDetailsComponent {
           this.dataSource.value
         );
       } else if (flag === 'partMaterialMaster') {
+        await this.refreshData();//refresh part make model
+        console.log("after called");
         const rawData = Array.isArray(result) ? result : result?.data ? [result.data] : [];
         console.log('result of rawData', rawData);
         const tempArray = await Promise.all(
@@ -673,7 +683,7 @@ export class ServiceIssuesDetailsComponent {
                 sid: item?.sid,
                 taxPer: 0,
                 taxAmount: 0,
-                cost: item?.totalValue ?? 0,
+                cost: Number(item?.totalValue) ?? 0,
                 type: item?.type ?? null,
                 soeRefId: item.soeRefId ?? null
               }
@@ -698,7 +708,7 @@ export class ServiceIssuesDetailsComponent {
               quantity: item?.qtyReceived ?? 1,
               taxPer: item?.taxPer ?? 0,
               taxAmount: item?.taxAmt ?? 0,
-              cost: item?.totalValue ?? 0,
+              cost: Number(item?.totalValue) ?? 0,
               type: 'Purchased',
               inWarranty: item?.inWarranty ?? false,
               warrantyPeriod: item?.warrantyPeriod ?? null,
@@ -927,7 +937,7 @@ export class ServiceIssuesDetailsComponent {
     }
     this.categoryData = await firstValueFrom(this.categoryMasterService.getAllCategoryMaster());
     this.faultData = await firstValueFrom(this.vehicleIssueEntryService.getFaultTypes())
-    
+
 
     if (flag === 'maintenanceSchedule') {
       // this.addNewServiceItem();

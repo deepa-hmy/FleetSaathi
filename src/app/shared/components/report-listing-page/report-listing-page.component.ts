@@ -13,7 +13,7 @@ import {
 import { MatTableDataSource } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
-import { Observable, Subject, Subscription, takeUntil } from 'rxjs';
+import { firstValueFrom, Observable, Subject, Subscription, takeUntil } from 'rxjs';
 import { BackendService } from '../../services/backend.service';
 import { moveItemInArray } from '@angular/cdk/drag-drop';
 import { NavigationEnd, Router } from '@angular/router';
@@ -424,6 +424,15 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
       startDate = elements?.selectedDate?.startDate;
       endDate = elements?.selectedDate?.endDate;
     }
+
+    if (this.reportService.selectedModuleName === 'Upcoming Document Expiry' ||this.reportService.selectedModuleName === 'Renewal Register') {
+      startDate = formatDate(this.startDate, 'dd/MM/yyyy', "en-US");
+      endDate = formatDate(this.endDate, 'dd/MM/yyyy', "en-US");
+      startDate = new Date();
+      endDate = new Date(startDate);
+      endDate.setDate(startDate.getDate() + 30);
+    }
+
     if (this.reportService.isCommonView !== true) {
       if (this.reportService.selectedModuleName === 'Document Expiration Analysis') {
         startDate = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
@@ -540,8 +549,13 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
     else {
       await this.reportService.getReportData(this.exportOption.PDF, startDate ?? '', endDate ?? '').subscribe((res: any) => {
         data = res;
-        if (data && data.length > 0) {
+        let copy = JSON.parse(JSON.stringify(data))
+        console.log("before printpdf", copy);
+        if (data && data?.length > 0 && this.reportService.selectedModuleName !== 'Renewal Register') {
           //print PDF
+          this.reportService.printPdf(data, startDate, endDate);
+        }
+        else if (data && data?.documentRenewaData?.length > 0 && this.reportService.selectedModuleName == 'Renewal Register') {
           this.reportService.printPdf(data, startDate, endDate);
         }
         else {

@@ -1866,7 +1866,7 @@ export class DocumentCalendarComponent implements OnInit, OnDestroy, AfterViewIn
 
   // Open Renew Now and View Details Renewal Form Popup
   openCreateFormDialog(enterAnimationDuration: string,
-    exitAnimationDuration: string, action: string, document?: DocumentSchedule | DocumentRenewalModel, hasAuthortiyToUpdate: any = null, actionType: any = null
+    exitAnimationDuration: string, action: string, document?:any, hasAuthortiyToUpdate: any = null, actionType: any = null
   ): void {
     const dialogConfig = new MatDialogConfig();
     dialogConfig.enterAnimationDuration = enterAnimationDuration;
@@ -1879,6 +1879,7 @@ export class DocumentCalendarComponent implements OnInit, OnDestroy, AfterViewIn
       documents: this.allDocumentTitles,
       vehicleId: document?.vehicleId,
       docMasterId: document?.docMasterId,
+      id: document?.id,
       documentData: document,
       hasAuthortiyToUpdate: hasAuthortiyToUpdate
     };

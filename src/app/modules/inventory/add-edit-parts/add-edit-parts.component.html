@@ -13,7 +13,7 @@
   <form *ngIf="!showLoader; else loader" [formGroup]="partsForm" (ngSubmit)="submitForm()">
     <div class="row">
 
-      <span class="text-end" (click)="openCreateFormDialog('200ms', '100ms')"> <u> Create Part </u></span>
+      <span class="text-end cursor-pointer" (click)="openCreateFormDialog('200ms', '100ms')"> <u> Create Part </u></span>
 
       <div class="col-lg-4 col-md-4 col-sm-1">
         <div class="form-field-wrap" [ngClass]="{'disabled-input': hasSerailNumber}">

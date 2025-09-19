@@ -251,7 +251,7 @@ export class DocumentRenewalFormComponent implements OnInit, OnDestroy {
 
       this.docRenewalForm.patchValue({
         vehicleId: this.documentData.vehicleId ?? null,
-        docMasterId: this.selectedDocument.title ?? null,
+        docMasterId: this.selectedDocument?.title ?? null,
         title: this.documentData.title ?? null,
         type: type?.value ?? null,
         receiptDate: documentRenewalData?.['receiptDate'] instanceof Timestamp ? documentRenewalData?.['receiptDate'].toDate() : documentRenewalData?.['receiptDate'],
