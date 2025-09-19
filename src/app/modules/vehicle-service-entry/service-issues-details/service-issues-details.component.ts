@@ -186,6 +186,13 @@ export class ServiceIssuesDetailsComponent {
     this.vehicleServiceEntryService.changeServiceData(this.dataSource.value);
   }
 
+  async refreshData() {
+    console.log("called");
+    this.partMaster = await firstValueFrom(this.vehicleServiceEntryService.getPartMaster())
+    this.partMake = await firstValueFrom(this.vehicleServiceEntryService.getPartMake())
+    this.partModel = await firstValueFrom(this.vehicleServiceEntryService.getPartModel())
+  }
+
   async maintenanceScheduleData() {
     let data: any = {
       id: this.setDocumentData.id,
@@ -406,11 +413,10 @@ export class ServiceIssuesDetailsComponent {
   }
 
   getProviderPartsTotal(element: any) {
-    let getProviderPartsTotal =  element?.selectedObjs?.reduce(
+    let getProviderPartsTotal = element?.selectedObjs?.reduce(
       (acc: any, curr: any) => acc + (curr.parts ?? 0),
       0
     );
-    console.log("getProviderPartsTotal",getProviderPartsTotal);
     return getProviderPartsTotal;
   }
 
@@ -555,7 +561,7 @@ export class ServiceIssuesDetailsComponent {
     let labourCostValue = item.labourCost || 0;
     let taxPer = item.taxPer || 0;
     // first calculate total Tax Amount 
-    let taxAmount = (labourCostValue * taxPer) / 100 ;
+    let taxAmount = (labourCostValue * taxPer) / 100;
     return taxAmount + labourCostValue;
   }
 
@@ -655,6 +661,8 @@ export class ServiceIssuesDetailsComponent {
           this.dataSource.value
         );
       } else if (flag === 'partMaterialMaster') {
+        await this.refreshData();//refresh part make model
+        console.log("after called");
         const rawData = Array.isArray(result) ? result : result?.data ? [result.data] : [];
         console.log('result of rawData', rawData);
         const tempArray = await Promise.all(
@@ -929,7 +937,7 @@ export class ServiceIssuesDetailsComponent {
     }
     this.categoryData = await firstValueFrom(this.categoryMasterService.getAllCategoryMaster());
     this.faultData = await firstValueFrom(this.vehicleIssueEntryService.getFaultTypes())
-    
+
 
     if (flag === 'maintenanceSchedule') {
       // this.addNewServiceItem();

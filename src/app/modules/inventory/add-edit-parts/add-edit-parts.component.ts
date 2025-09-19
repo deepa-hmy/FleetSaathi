@@ -819,6 +819,9 @@ export class AddEditPartsComponent implements OnInit {
     const dialogRef = this.dialog.open(PartMasterFormComponent, dialogConfig);
     dialogRef.afterClosed().subscribe(result => {
       console.log(`PetroCardForm Dialog result: ${result}`);
+      if(result){
+        this.getPartData();
+      }
     })
   }
 
