@@ -1304,7 +1304,43 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
 
   printReport() {
     this.validationService.showLoader = true;
-    this.reportService.printPdf(this.dataSource.data, this.reportForm.value.selectedDate.startDate, this.reportForm.value.selectedDate.endDate);
+    let docreportData: any = {};
+    if (this.reportService.selectedModuleName === 'Renewal Register') {
+      let data = this.dataSource.data;
+      let cloneReportData = JSON.parse(JSON.stringify(data));
+      console.log("cloneReportData", cloneReportData);
+
+      // Step 1: Get unique titles from the array
+      const uniqueTitles = [...new Set(data.map((item: any) => item.docMasterId))];
+      console.log("uniqueTitles", uniqueTitles);
+
+      // Step 2: Map over unique titles to generate the new array
+      const result = uniqueTitles.map(title => {
+        // Step 3: Filter the data to get all items for this title
+        const filteredData = cloneReportData.filter((item: any) => item.docMasterId === title);
+
+        // Step 4: Calculate the total renewal cost and count
+        const totalRenewalCost = filteredData.reduce((sum: any, item: any) => sum + item.renewalCost, 0);
+
+        return {
+          docId: title,
+          count: filteredData.length,
+          totalRenewalCost: totalRenewalCost
+        };
+      });
+      result.forEach((item: any) => {
+        let documentName = this.reportService.documentMaster.find(
+          (x: any) => x.id === item.docId
+        )?.title ?? '';
+        item['documentName'] = documentName;
+      })
+      docreportData['documentRenewaCount'] = result;
+      docreportData['documentRenewaData'] = cloneReportData;
+      this.reportService.printPdf(docreportData, this.reportForm.value.selectedDate.startDate, this.reportForm.value.selectedDate.endDate);
+    }
+    else {
+      this.reportService.printPdf(this.dataSource.data, this.reportForm.value.selectedDate.startDate, this.reportForm.value.selectedDate.endDate);
+    }
   }
 
   datesUpdated(event: any) {

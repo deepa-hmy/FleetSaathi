@@ -39,6 +39,7 @@ import { PetroCardService } from '../petro-card/petro-card.service';
 import { RolesBasedAuthService } from 'src/app/shared/components/roles-based-auth/roles-based-auth.service';
 import { NavigationEnd, Router } from '@angular/router';
 import { ValidationService } from 'src/app/shared/services/validation.service';
+import { report } from 'process';
 
 var _ = require('lodash');
 
@@ -636,6 +637,8 @@ export class ReportsService {
 
   formatDate(date: Date) {
     const d = new Date(date);
+    // const d = date instanceof Timestamp ? date.toDate() : moment.isMoment(date) ? new Date(date) : date;
+    console.log("in format DAte", d)
     let month = '' + (d.getMonth() + 1);
     let day = '' + d.getDate();
     const year = d.getFullYear();
@@ -689,9 +692,10 @@ export class ReportsService {
           reportData = data;
           if (reportData?.length == 0) {
             this.toasterService.showToaster('Data Not Avaliable...');
+            this.loaderService.showLoader = false;
             return;
           }
-          if (this.selectedModuleName == 'Upcoming Document Expiry') {
+          if (this.selectedModuleName == 'Renewal Register') {
             let docreportData: any = {};
             let cloneReportData = JSON.parse(JSON.stringify(data))
             console.log("cloneReportData", cloneReportData);
@@ -725,7 +729,6 @@ export class ReportsService {
             docreportData['documentRenewaData'] = cloneReportData;
             console.log("docreportData...", docreportData);
             docreportData.documentRenewaData = this.preloadCellValues(docreportData?.documentRenewaData);
-            console.log("after preloadCellValues...");
             if (this.activeFilters && this.activeFilters.length > 0) {
               docreportData.documentRenewaData = this.applyActiveFilters(docreportData?.documentRenewaData);
             }
@@ -2134,31 +2137,62 @@ export class ReportsService {
           columnDef: 'Expiry Date',
           header: 'Expiry Date',
           cell: (element: any) => {
-            const renewal = element?.nextRenewal;
-
-            if (!renewal) return ''; // if undefined/null → return blank
-
-            // if it's Firestore Timestamp (has toDate method)
-            if (typeof renewal.toDate === 'function') {
-              return this.formatDate(renewal.toDate());
+            const nextRenewal = element?.nextRenewal ?? null;
+            if (nextRenewal) {
+              if (nextRenewal instanceof Timestamp) {
+                return this.formatDate(nextRenewal?.toDate())
+              }
+              else if (nextRenewal instanceof Date) {
+                return this.formatDate(nextRenewal)
+              }
+              else if (moment.isMoment(nextRenewal)) {
+                let date = nextRenewal.toDate();
+                return this.formatDate(date);
+              }
+              else {
+                return nextRenewal;
+              }
+              // let date = nextRenewal instanceof Timestamp ? nextRenewal.toDate() : nextRenewal;
+              // console.log("after format",date)
+              // return this.formatDate(date)
+            } else {
+              return '';
             }
-
-            // if it's already a JS Date
-            if (renewal instanceof Date) {
-              return this.formatDate(renewal);
-            }
-
-            // if it's a string (ISO or normal date)
-            if (typeof renewal === 'string' || typeof renewal === 'number') {
-              return this.formatDate(new Date(renewal));
-            }
-
-            return '';
           },
           sortable: true,
           filterable: true,
           width: '100px',
-        }
+        },
+        // {
+        //   columnDef: 'Expiry Date',
+        //   header: 'Expiry Date',
+        //   cell: (element: any) => {
+        //     const renewal = element?.nextRenewal;
+
+        //     if (!renewal) return ''; // if undefined/null → return blank
+
+        //     // if it's already a JS Date
+        //     if (renewal instanceof Timestamp) {
+        //       console.log("renewal",renewal);
+        //       return renewal?.toDate();
+        //     }
+
+        //     // if it's already a JS Date
+        //     if (renewal instanceof Date) {
+        //       return this.formatDate(renewal);
+        //     }
+
+        //     // if it's a string (ISO or normal date)
+        //     if (typeof renewal === 'string' || typeof renewal === 'number') {
+        //       return this.formatDate(new Date(renewal));
+        //     }
+
+        //     return '';
+        //   },
+        //   sortable: true,
+        //   filterable: true,
+        //   width: '100px',
+        // }
 
       ],
     },
@@ -2339,7 +2373,30 @@ export class ReportsService {
         {
           columnDef: 'Receipt Date',
           header: 'Receipt Date',
-          cell: (element: any) => `${this.formatDate((element.receiptDate as Timestamp).toDate())}`,
+          // cell: (element: any) => `${this.formatDate((element.receiptDate as Timestamp).toDate())}`,
+          cell: (element: any) => {
+            const receiptDate = element?.receiptDate ?? null;
+            if (receiptDate) {
+              if (receiptDate instanceof Timestamp) {
+                return this.formatDate(receiptDate?.toDate())
+              }
+              else if (receiptDate instanceof Date) {
+                return this.formatDate(receiptDate)
+              }
+              else if (moment.isMoment(receiptDate)) {
+                let date = receiptDate.toDate();
+                return this.formatDate(date);
+              }
+              else {
+                return receiptDate;
+              }
+              // let date = nextRenewal instanceof Timestamp ? nextRenewal.toDate() : nextRenewal;
+              // console.log("after format",date)
+              // return this.formatDate(date)
+            } else {
+              return '';
+            }
+          },
           sortable: true,
           filterable: false,
           width: '100px',
@@ -2348,7 +2405,30 @@ export class ReportsService {
         {
           columnDef: 'From Period',
           header: 'From Period',
-          cell: (element: any) => `${this.formatDate((element.validityPeriodFromDate as Timestamp).toDate())}`,
+          // cell: (element: any) => `${this.formatDate((element.validityPeriodFromDate as Timestamp).toDate())}`,
+          cell: (element: any) => {
+            const validityPeriodFromDate = element?.validityPeriodFromDate ?? null;
+            if (validityPeriodFromDate) {
+              if (validityPeriodFromDate instanceof Timestamp) {
+                return this.formatDate(validityPeriodFromDate?.toDate())
+              }
+              else if (validityPeriodFromDate instanceof Date) {
+                return this.formatDate(validityPeriodFromDate)
+              }
+              else if (moment.isMoment(validityPeriodFromDate)) {
+                let date = validityPeriodFromDate.toDate();
+                return this.formatDate(date);
+              }
+              else {
+                return validityPeriodFromDate;
+              }
+              // let date = nextRenewal instanceof Timestamp ? nextRenewal.toDate() : nextRenewal;
+              // console.log("after format",date)
+              // return this.formatDate(date)
+            } else {
+              return '';
+            }
+          },
           sortable: true,
           filterable: false,
           width: '100px',
@@ -2357,7 +2437,30 @@ export class ReportsService {
         {
           columnDef: 'To Period',
           header: 'To Period',
-          cell: (element: any) => `${this.formatDate((element.validityPeriodToDate as Timestamp).toDate())}`,
+          // cell: (element: any) => `${this.formatDate((element.validityPeriodToDate as Timestamp).toDate())}`,
+          cell: (element: any) => {
+            const validityPeriodToDate = element?.validityPeriodToDate ?? null;
+            if (validityPeriodToDate) {
+              if (validityPeriodToDate instanceof Timestamp) {
+                return this.formatDate(validityPeriodToDate?.toDate())
+              }
+              else if (validityPeriodToDate instanceof Date) {
+                return this.formatDate(validityPeriodToDate)
+              }
+              else if (moment.isMoment(validityPeriodToDate)) {
+                let date = validityPeriodToDate.toDate();
+                return this.formatDate(date);
+              }
+              else {
+                return validityPeriodToDate;
+              }
+              // let date = nextRenewal instanceof Timestamp ? nextRenewal.toDate() : nextRenewal;
+              // console.log("after format",date)
+              // return this.formatDate(date)
+            } else {
+              return '';
+            }
+          },
           sortable: true,
           filterable: false,
           width: '100px',
@@ -3523,6 +3626,7 @@ export class ReportsService {
 
       // Fixing the findIndex problem by using a unique identifier (e.g., 'id')
       const index = data.findIndex((item: any) => item.id === element.id); // Assuming each element has an 'id'
+      console.log("index", index);
       //console.log(index);
       if (index !== -1) {
         // Instead of mutating data directly, create a new array or object
@@ -3533,6 +3637,7 @@ export class ReportsService {
     }
 
     const value = column?.cell ? column.cell(element) : '';
+    console.log("value", value);
     return value === undefined ||
       value === null ||
       value === 'undefined' ||
@@ -3683,6 +3788,8 @@ export class ReportsService {
     console.log("dateField:", dateField);
     const start = startDate instanceof Date ? startDate : this.normalizeDate(this.parseDate(startDate));
     const end = endDate instanceof Date ? endDate : this.normalizeDate(this.parseDate(endDate));
+    start.setHours(0, 0, 0, 0)
+    end.setHours(0, 0, 0, 0)
     console.log("Start Date:", start, "End Date:", end);
     console.log("reportName", reportName);
     console.log("collectionName", collectionName);
@@ -4522,8 +4629,8 @@ export class ReportsService {
         return newObj;
       });
     }
-    else if (this.selectedModuleName === 'Upcoming Document Expiry') {
-      showTotal = true;
+    else if (this.selectedModuleName === 'Renewal Register') {
+      showTotal = false;
       filteredData = data;
       const columns = this.moduleList.find(
         (res: any) => res.name == this.selectedModuleName
@@ -4549,17 +4656,38 @@ export class ReportsService {
         {} as ColumnDefinitions // Ensure the initial value is of type ColumnDefinitions
       );
       console.log("columnDefinitions", columnDefinitions);
+      console.log("filteredData data", data);
 
+      // const convertedData = data?.documentRenewaData.flatMap((obj: any) => Object.values(obj));
+      const convertedData = data.documentRenewaData.flatMap((obj: any) => {
+        // if obj is a plain object with numeric keys {0:{},1:{}...}
+        return Array.isArray(obj) || Object.keys(obj).every(k => !isNaN(Number(k)))
+          ? Object.values(obj)
+          : [obj]; // already a single object
+      });
 
-      filteredData.documentRenewaData = data?.documentRenewaData?.map((obj: any) => {
+      console.log("convertedData", convertedData);
+
+      let documentRenewaData = convertedData?.map((obj: any) => {
         const newObj: any = {};
         this.selectedColumns?.forEach((column: string) => {
+          console.log("columnDefinitions[column]", columnDefinitions[column]);
           if (columnDefinitions[column]) {
             newObj[column] = columnDefinitions[column]?.cell(obj);
+            console.log("columnDefinitions[column]?.cell(obj)", columnDefinitions[column]?.cell(obj));
           }
         });
         return newObj;
       });
+      const formatted = documentRenewaData.map((item: any) => ({
+        ...item,
+        "Expiry Date": this.formatToDDMMYYYY(item["Expiry Date"]),
+        "From Period": this.formatToDDMMYYYY(item["From Period"]),
+        "Receipt Date": this.formatToDDMMYYYY(item["Receipt Date"]),
+        "To Period": this.formatToDDMMYYYY(item["To Period"]),
+      }));
+
+      data.documentRenewaData = formatted;
     }
     else {
       // this.selectedModuleName === 'Stock Inward Register' ||
@@ -4698,6 +4826,32 @@ export class ReportsService {
   }
 
 
+
+  formatToDDMMYYYY(input: any): string {
+    let date: Date | null = null;
+
+    if (input instanceof Timestamp) {
+      // Firestore Timestamp instance
+      date = input.toDate();
+    } else if (input?.seconds) {
+      // Plain Firestore object {seconds, nanoseconds}
+      date = new Date(input.seconds * 1000);
+    } else if (input instanceof Date) {
+      // Native Date
+      date = input;
+    }
+
+    return date
+      ? date.toLocaleDateString("en-GB", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+      })
+      : "";
+  }
+
+
+
   applyActiveFilters(data: any) {
     let selectedFilter = 'and';
     let filterPredicate = (data: any, filter: string) => {
@@ -4743,6 +4897,7 @@ export class ReportsService {
     return data ?? [];
 
   }
+
   getFinancialYear(): string {
     let currentDate: Date = new Date()
     const year = currentDate.getFullYear();

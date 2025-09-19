@@ -425,60 +425,12 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
       endDate = elements?.selectedDate?.endDate;
     }
 
-    if (this.reportService.selectedModuleName === 'Upcoming Document Expiry') {
+    if (this.reportService.selectedModuleName === 'Upcoming Document Expiry' ||this.reportService.selectedModuleName === 'Renewal Register') {
       startDate = formatDate(this.startDate, 'dd/MM/yyyy', "en-US");
       endDate = formatDate(this.endDate, 'dd/MM/yyyy', "en-US");
       startDate = new Date();
       endDate = new Date(startDate);
       endDate.setDate(startDate.getDate() + 30);
-      // let reportData = await firstValueFrom(this.reportService.getReportsData(this.reportService.selectModule, this.reportService.selectedModuleName, startDate, endDate))
-      // let docreportData: any = {};
-      // console.log("reportData", reportData);
-
-      // // Step 1: Get unique titles from the array
-      // const uniqueTitles = [...new Set(data.map((item: any) => item.docMasterId))];
-      // console.log("uniqueTitles", uniqueTitles);
-
-      // // Step 2: Map over unique titles to generate the new array
-      // const result = uniqueTitles.map(title => {
-      //   // Step 3: Filter the data to get all items for this title
-      //   const filteredData = reportData.filter((item: any) => item.docMasterId === title);
-
-      //   // Step 4: Calculate the total renewal cost and count
-      //   const totalRenewalCost = filteredData.reduce((sum: any, item: any) => sum + item.renewalCost, 0);
-
-      //   // Step 5: Return the correct object format
-      //   return {
-      //     docId: title,
-      //     count: filteredData.length,
-      //     totalRenewalCost: totalRenewalCost
-      //   };
-      // });
-      // result.forEach((item: any) => {
-      //   let documentName = this.reportService.documentMaster.find(
-      //     (x: any) => x.id === item.docId
-      //   )?.title ?? '';
-      //   item['documentName'] = documentName;
-      // })
-
-      // const company = this.sharedReportService?.companyDetails[0];
-      // const obj: any = {
-      //   header: 'Upcoming Document Expiry',
-      //   layout: 'portrait',
-      //   companyName: company?.companyName ?? null,
-      //   companyLogo: company?.companyLogo ?? 'test',
-      //   tempalate: 'updoming-document-tracker',
-      //   duration: {
-      //     startDate: moment(this.startDate).format('DD-MM-YYYY'),
-      //     endDate: moment(this.endDate).format('DD-MM-YYYY'),
-      //   },
-      //   preparedBy: localStorage.getItem('loginUserName') != "undefined" ? localStorage.getItem('loginUserName') : '',
-      // };
-      // obj['data'] = data;
-
-      // docreportData['documentRenewaCount'] = result;
-      // docreportData['documentRenewaData'] = reportData;
-      // console.log("docreportData...", docreportData);
     }
 
     if (this.reportService.isCommonView !== true) {
@@ -597,12 +549,13 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
     else {
       await this.reportService.getReportData(this.exportOption.PDF, startDate ?? '', endDate ?? '').subscribe((res: any) => {
         data = res;
-        console.log("before printpdf", data);
-        if (data && data?.length > 0 && this.reportService.selectedModuleName !== 'Upcoming Document Expiry') {
+        let copy = JSON.parse(JSON.stringify(data))
+        console.log("before printpdf", copy);
+        if (data && data?.length > 0 && this.reportService.selectedModuleName !== 'Renewal Register') {
           //print PDF
           this.reportService.printPdf(data, startDate, endDate);
         }
-        else if (data && data?.documentRenewaData?.length > 0 && this.reportService.selectedModuleName == 'Upcoming Document Expiry') {
+        else if (data && data?.documentRenewaData?.length > 0 && this.reportService.selectedModuleName == 'Renewal Register') {
           this.reportService.printPdf(data, startDate, endDate);
         }
         else {
