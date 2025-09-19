@@ -269,8 +269,8 @@ export class ServiceIssuesDetailsComponent {
 
     // this.cdRef.detectChanges();
 
-    page['totalPartTaxAmt'] = this.totalPartTaxAmt;
-    page['totalPartRate'] = this.totalPartRate;
+    page['totalPartTaxAmt'] = Number(this.totalPartTaxAmt);
+    page['totalPartRate'] = Number(this.totalPartRate);
     console.log("totalvalue3", element.reduce(
       (acc: any, curr: any) => acc + (curr[column] ?? 0),
       0
@@ -279,7 +279,7 @@ export class ServiceIssuesDetailsComponent {
       (acc: any, curr: any) => acc + (curr[column] ?? 0),
       0
     );
-    return this.totalPartCost
+    return Number(this.totalPartCost)
   }
 
   getTotalValueByFlag(data: any, type: any = null, field: any = null) {
@@ -406,10 +406,12 @@ export class ServiceIssuesDetailsComponent {
   }
 
   getProviderPartsTotal(element: any) {
-    return element?.selectedObjs?.reduce(
+    let getProviderPartsTotal =  element?.selectedObjs?.reduce(
       (acc: any, curr: any) => acc + (curr.parts ?? 0),
       0
     );
+    console.log("getProviderPartsTotal",getProviderPartsTotal);
+    return getProviderPartsTotal;
   }
 
   getProviderFinalTotal(element: any) {
@@ -673,7 +675,7 @@ export class ServiceIssuesDetailsComponent {
                 sid: item?.sid,
                 taxPer: 0,
                 taxAmount: 0,
-                cost: item?.totalValue ?? 0,
+                cost: Number(item?.totalValue) ?? 0,
                 type: item?.type ?? null,
                 soeRefId: item.soeRefId ?? null
               }
@@ -698,7 +700,7 @@ export class ServiceIssuesDetailsComponent {
               quantity: item?.qtyReceived ?? 1,
               taxPer: item?.taxPer ?? 0,
               taxAmount: item?.taxAmt ?? 0,
-              cost: item?.totalValue ?? 0,
+              cost: Number(item?.totalValue) ?? 0,
               type: 'Purchased',
               inWarranty: item?.inWarranty ?? false,
               warrantyPeriod: item?.warrantyPeriod ?? null,
