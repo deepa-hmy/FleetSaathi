@@ -169,7 +169,7 @@ export class AddEditPartsComponent implements OnInit {
     ]);
 
     await this.partsForm.valueChanges.subscribe(values => {
-      console.log("this.partsForm.valueChanges 172",values)
+      console.log("this.partsForm.valueChanges 172", values)
       const makeId = this.copyMakeList.find(
         item => item.value === values.make
       )?.id;
@@ -242,16 +242,17 @@ export class AddEditPartsComponent implements OnInit {
     } else if (this.data.action === 'view') {
       this.action = 'view';
       const val = this.data.data || {};
-      await this.getPartsBreakUpById(val.data?.part);
       this.formatDates(val);
       this.partsForm.patchValue({ ...val });
       this.serialNumbers = this.partsForm.value?.partSerialNumber;
       if (val && val?.data) {
+        await this.getPartsBreakUpById(val?.data?.part);
         await this.getSidData(val.data);
         this.makeAvailId = val.data?.make;
         this.modelAvailId = val.data?.model;
       }
       else {
+        await this.getPartsBreakUpById(val?.part);
         await this.getSidData(val);
         this.makeAvailId = val?.make;
         this.modelAvailId = val?.model;
@@ -619,11 +620,11 @@ export class AddEditPartsComponent implements OnInit {
     const { make, model, part, ...data } = this.partsForm.value;
     const makeObject = this.makeList.find(item => item.value === make);
     const modelObject = this.modelList.find(item => item.value === model);
-    console.log("part",part);
-    console.log("this.copyPartList",this.copyPartList);
-    
+    console.log("part", part);
+    console.log("this.copyPartList", this.copyPartList);
+
     const partId = this.copyPartList.find(item => item.partName === part)?.id ?? null;
-    console.log("partId",partId);
+    console.log("partId", partId);
     data.part = partId;
     if (makeObject) {
       data.make = makeObject.id;
@@ -649,7 +650,7 @@ export class AddEditPartsComponent implements OnInit {
       if (field in data) {
         filteredFormData[field] = data[field];
       }
-    });    
+    });
     if (this.data.action === 'create' || this.action === 'create') {
       if (this.serialNumbers && this.serialNumbers.length > 0) {
         data.partSerialNumber = this.serialNumbers;
