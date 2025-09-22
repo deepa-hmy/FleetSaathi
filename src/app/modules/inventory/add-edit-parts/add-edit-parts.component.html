@@ -13,10 +13,11 @@
   <form *ngIf="!showLoader; else loader" [formGroup]="partsForm" (ngSubmit)="submitForm()">
     <div class="row">
 
-      <span class="text-end cursor-pointer" (click)="openCreateFormDialog('200ms', '100ms')"> <u> Create Part </u></span>
+      <span class="text-end cursor-pointer" (click)="openCreateFormDialog('200ms', '100ms')"> <u> Create Part
+        </u></span>
 
       <div class="col-lg-4 col-md-4 col-sm-1">
-        <div class="form-field-wrap" [ngClass]="{'disabled-input': hasSerailNumber}">
+        <!-- <div class="form-field-wrap" [ngClass]="{'disabled-input': hasSerailNumber}">
           <label class="employe-label" for="">Part <span class="text-red">*</span></label>
           <div class="input-control">
             <mat-select formControlName="part" [placeholder]="'Select part*'" (selectionChange)="onPartSelect($event)">
@@ -25,8 +26,25 @@
                 }}</mat-option>
             </mat-select>
           </div>
+        </div> -->
+
+        <div class="form-field-wrap" [ngClass]="{'disabled-input': hasSerailNumber}">
+          <label class="employe-label" for="">Part <span class="text-red">*</span></label>
+          <div class="input-control">
+            <input type="text" placeholder="Select parts" formControlName="part" [matAutocomplete]="auto1"
+              class="example-input"/>
+            <mat-autocomplete #auto1="matAutocomplete" (optionSelected)="onPartSelect($event)">
+              <ng-container *ngFor="let part of partList">
+                <mat-option [value]="part?.id">{{
+                  part?.partName
+                  }}</mat-option>
+              </ng-container>
+            </mat-autocomplete>
+          </div>
         </div>
+
       </div>
+
       <div class="col-lg-4 col-md-4 col-sm-1">
         <div class="form-field-wrap" *ngIf="action !== 'view'"
           [ngClass]="{'read-only': partId === '' && !partsForm.controls['part']?.value,'disabled-input': hasSerailNumber}">
@@ -85,7 +103,7 @@
         <div class="form-field-wrap">
           <label class="employe-label" for="">Cost<span class="text-red">*</span></label>
           <div class="input-control">
-            <input formControlName="cost" type="number" required placeholder="0" (input)="calculateTaxAmt()"/>
+            <input formControlName="cost" type="number" required placeholder="0" (input)="calculateTaxAmt()" />
           </div>
         </div>
       </div>
@@ -94,7 +112,7 @@
         <div class="form-field-wrap">
           <label class="employe-label" for="">Tax Percentage <span class="text-red">*</span></label>
           <div class="input-control">
-            <input formControlName="taxPer" type="number" required placeholder="0" (input)="calculateTaxAmt()"/>
+            <input formControlName="taxPer" type="number" required placeholder="0" (input)="calculateTaxAmt()" />
           </div>
         </div>
       </div>
@@ -103,11 +121,11 @@
         <div class="form-field-wrap">
           <label class="employe-label" for="">Quantity Received<span class="text-red">*</span></label>
           <div class="input-control">
-            <input type="number" required formControlName="qtyReceived" placeholder="0" (input)="calculateTaxAmt()"/>
+            <input type="number" required formControlName="qtyReceived" placeholder="0" (input)="calculateTaxAmt()" />
           </div>
         </div>
       </div>
-      
+
       <div class="col-lg-2 col-md-2 col-sm-1">
         <div class="form-field-wrap">
           <label class="employe-label" for="">Unit Price</label>
@@ -229,7 +247,8 @@
       <div class="col-lg-6 col-md-6 col-sm-1" *ngIf="partsForm.get('inWarranty')?.value">
         <div class="form-field-wrap">
           <label class="employe-label" for="">Serial Numbers</label>
-          <div class="input-control" [ngClass]="{ 'disabled-input': partsForm.get('qtyReceived')?.value === serialNumbers?.length }" >
+          <div class="input-control"
+            [ngClass]="{ 'disabled-input': partsForm.get('qtyReceived')?.value === serialNumbers?.length }">
             <input matInput [required]="partsForm.get('inWarranty')?.value === true"
               placeholder="Add new serial number..." [matChipInputFor]="chipGrid"
               [matChipInputSeparatorKeyCodes]="separatorKeysCodes" [matChipInputAddOnBlur]="addOnBlur"

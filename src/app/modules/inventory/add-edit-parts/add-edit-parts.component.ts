@@ -63,6 +63,7 @@ export class AddEditPartsComponent implements OnInit {
   showLoader = false;
   partsForm: FormGroup;
   partList: any[] = [];
+  copyPartList: any[] = [];
   type: any;
   makeControl = new FormControl();
   modelControl = new FormControl();
@@ -168,6 +169,7 @@ export class AddEditPartsComponent implements OnInit {
     ]);
 
     await this.partsForm.valueChanges.subscribe(values => {
+      console.log("this.partsForm.valueChanges 172",values)
       const makeId = this.copyMakeList.find(
         item => item.value === values.make
       )?.id;
@@ -205,26 +207,35 @@ export class AddEditPartsComponent implements OnInit {
           });
         });
       }
+      const partControl = this.partsForm.get('part');
+      if (partControl) {
+        partControl.valueChanges.subscribe(part => {
+          this.partList = this.filterOptions(this.copyPartList, part, 'part');
+        });
+      }
     }
 
     if (this.data.action === 'edit') {
       this.action = 'edit';
-    ///  console.log('edit',this.data.data??[])
+      ///  console.log('edit',this.data.data??[])
       const val = this.data.data || {};
-      await this.getPartsBreakUpById(val?.part);
       this.formatDates(val);
       this.partsForm.patchValue({ ...val });
       this.serialNumbers = this.partsForm.value?.partSerialNumber ?? [];
       if (val && val?.data) {
+        await this.getPartsBreakUpById(val?.data?.part);
         console.log("getSidData val.data", val.data);
         this.makeAvailId = val.data?.make;
         this.modelAvailId = val.data?.model;
+        this.partId = val.data?.part;
         await this.getSidData(val.data);
       }
       else {
+        await this.getPartsBreakUpById(val?.part);
         console.log("getSidData val", val);
         this.makeAvailId = val?.make;
         this.modelAvailId = val?.model;
+        this.partId = val?.part;
         await this.getSidData(val);
       }
       this.cdRef.detectChanges();
@@ -337,8 +348,11 @@ export class AddEditPartsComponent implements OnInit {
         const model = data?.model
           ? data2.find((x: any) => x.id === data?.model)?.value
           : this.partsForm.value.model;
+        const part = data?.part
+          ? this.copyPartList.find((x: any) => x.id === data?.part)?.partName
+          : null;
         this.partsForm.patchValue({
-          part: data.part || this.partsForm.value.part,
+          part,
           make,
           model,
         });
@@ -363,7 +377,13 @@ export class AddEditPartsComponent implements OnInit {
       return options.filter((option: { [x: string]: string }) =>
         option['value']?.toLowerCase()?.includes(filterValue?.toLowerCase())
       );
-    } else return [];
+    }
+    if (control === 'part') {
+      return options.filter((option: { [x: string]: string }) =>
+        option['partName']?.toLowerCase()?.includes(filterValue?.toLowerCase())
+      );
+    }
+    else return [];
   }
 
   getAvailableStock(warehouseId: string) {
@@ -394,8 +414,11 @@ export class AddEditPartsComponent implements OnInit {
   }
 
   async onPartSelect(event: any) {
-    this.partId = event?.value;
+    this.partId = event?.option?.value;
     console.log("partId", this.partId);
+    let partName = this.copyPartList?.find(x => x.id == this.partId)?.partName ?? '';
+    console.log("partName", partName);
+    this.partsForm.patchValue({ part: partName });
     if (
       this.partsForm.value.make ||
       this.partsForm.value.model ||
@@ -407,9 +430,10 @@ export class AddEditPartsComponent implements OnInit {
     await this.getPartsBreakUpById(this.partId)
   }
 
-  getPartData() {
+  async getPartData() {
     this.partService.getAllPartMaterialMaster().subscribe(data => {
       this.partList = data;
+      this.copyPartList = JSON.parse(JSON.stringify(this.partList));
     });
   }
 
@@ -444,7 +468,7 @@ export class AddEditPartsComponent implements OnInit {
   // console.log("this.partsForm.controls?.['part'].value", partId);
   getPartsBreakUpByMakeModel(type: string = ''): void {
     this.totalPartsQty = 0;
-    let partId = this.partsForm.controls?.['part']?.value;
+    // let partId = this.partsForm.controls?.['part']?.value;
     // let makeId = this.partsForm.controls?.['make']?.value;
     // let modelId = this.partsForm.controls?.['model']?.value;
 
@@ -455,15 +479,15 @@ export class AddEditPartsComponent implements OnInit {
     // console.log("filterMake", filterMake);
     // }
 
-    console.log("partId", partId);
+    console.log("partId", this.partId);
     console.log("this.makeAvailId", this.makeAvailId);
     console.log("this.modelAvailId", this.modelAvailId);
 
-    if (!this.partsBreakUp || !partId) {
+    if (!this.partsBreakUp || !this.partId) {
       return;
     }
 
-    let filtered = this.partsBreakUp.filter((item: any) => item.part === partId
+    let filtered = this.partsBreakUp.filter((item: any) => item.part === this.partId
     );
 
 
@@ -592,15 +616,22 @@ export class AddEditPartsComponent implements OnInit {
       this.partsForm.valid
     );
 
-    const { make, model, ...data } = this.partsForm.value;
+    const { make, model, part, ...data } = this.partsForm.value;
     const makeObject = this.makeList.find(item => item.value === make);
     const modelObject = this.modelList.find(item => item.value === model);
+    console.log("part",part);
+    console.log("this.copyPartList",this.copyPartList);
+    
+    const partId = this.copyPartList.find(item => item.partName === part)?.id ?? null;
+    console.log("partId",partId);
+    data.part = partId;
     if (makeObject) {
       data.make = makeObject.id;
     }
     if (modelObject) {
       data.model = modelObject.id;
     }
+
     this.partsForm
       .get('totalValue')
       ?.setValue(
@@ -618,7 +649,7 @@ export class AddEditPartsComponent implements OnInit {
       if (field in data) {
         filteredFormData[field] = data[field];
       }
-    });
+    });    
     if (this.data.action === 'create' || this.action === 'create') {
       if (this.serialNumbers && this.serialNumbers.length > 0) {
         data.partSerialNumber = this.serialNumbers;
@@ -819,7 +850,7 @@ export class AddEditPartsComponent implements OnInit {
     const dialogRef = this.dialog.open(PartMasterFormComponent, dialogConfig);
     dialogRef.afterClosed().subscribe(result => {
       console.log(`PetroCardForm Dialog result: ${result}`);
-      if(result){
+      if (result) {
         this.getPartData();
       }
     })
