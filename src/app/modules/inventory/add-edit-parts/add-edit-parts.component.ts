@@ -807,8 +807,8 @@ export class AddEditPartsComponent implements OnInit {
     exitAnimationDuration: string
   ): void {
     const dialogConfig = new MatDialogConfig();
-    dialogConfig.width = '50vw';
-    dialogConfig.maxWidth = '50vw';
+    dialogConfig.width = '60vw';
+    dialogConfig.maxWidth = '60vw';
     dialogConfig.maxHeight = '70vh';
     dialogConfig.enterAnimationDuration = enterAnimationDuration;
     dialogConfig.exitAnimationDuration = exitAnimationDuration;

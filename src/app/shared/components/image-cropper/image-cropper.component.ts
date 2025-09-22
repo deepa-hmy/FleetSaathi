@@ -57,6 +57,7 @@ export class ImageCropperComponent {
     if (event) {
       const reader = new FileReader();
       reader.onload = () => {
+        console.log("reader.result",reader.result);
         this.croppedImage = reader.result;
         this.cropImage.emit(this.croppedImage);
       };

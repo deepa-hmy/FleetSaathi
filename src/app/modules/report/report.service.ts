@@ -4554,8 +4554,13 @@ export class ReportsService {
       );
       return matchingVehicle && (matchingVehicle?.ownershipType === 'OWNED' || matchingVehicle?.ownershipType === 'ATTACHED');
     })
-    return filterData ?? [];
 
+    const sortedData = filterData?.sort((a: any, b: any) => {
+      const dateA = new Date(a?.receiptDate);
+      const dateB = new Date(b?.receiptDate);
+      return dateA.getTime() - dateB.getTime(); // Ascending
+    });
+    return sortedData ?? [];
   }
 
 

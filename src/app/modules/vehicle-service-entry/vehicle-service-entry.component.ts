@@ -36,6 +36,7 @@ import { MaintenanceTemplateService } from '../maintenance-template/maintenance-
 import { ServiceItemMasterService } from '../service-item-master/service-item-master.service';
 import * as moment from 'moment';
 import { MaintenanceScheduleService } from '../maintenance-schedule/maintenance-schedule.service';
+import { FaultItemsService } from '../fault-items/fault-items.service';
 
 
 @Component({
@@ -96,6 +97,7 @@ export class VehicleServiceEntryComponent {
     private maintenanceTemplateService: MaintenanceTemplateService,
     private itemMasterService: ServiceItemMasterService,
     private vehicleRegisterService: VehicleRegisterService,
+    private faultItemsService: FaultItemsService,
     // private backendService: BackendService,
     private validationService: ValidationService,
     private categoryMasterService: ServiceCategoryMasterService,
@@ -136,8 +138,11 @@ export class VehicleServiceEntryComponent {
     this.categoryData = await firstValueFrom(this.categoryMasterService.getAllCategoryMaster());
     console.log("this.categoryMasterService", this.categoryData);
 
+    let faultItemData = await firstValueFrom(this.faultItemsService.getAllFaultItems());
+    console.log("faultItemData", faultItemData);
+
     if (this?.itemListData && this?.maintenanceListData) {
-      this.mainListData = [...this.itemListData, ...this.maintenanceListData, ...this.categoryData];
+      this.mainListData = [...this.itemListData, ...this.maintenanceListData, ...this.categoryData, ...faultItemData];
       console.log("this.mainListData 131", this.mainListData);
     }
 
@@ -629,13 +634,13 @@ export class VehicleServiceEntryComponent {
 
   truncateTitle(title: string) {
     let docMaster = this?.mainListData?.find((item: { id: string }) => item.id === title);
-    let titleValue = docMaster?.templateName ?? docMaster?.itemName ?? docMaster?.categoryName;
+    let titleValue = docMaster?.templateName ?? docMaster?.itemName ?? docMaster?.categoryName ?? docMaster?.faultType;
     return titleValue;
   }
 
   truncateTitleForService(title: string, maxLength: number = 19) {
     let docMaster = this?.mainListData?.find((item: { id: string }) => item.id === title);
-    let titleValue = docMaster?.templateName ?? docMaster?.itemName ?? docMaster?.categoryName;
+    let titleValue = docMaster?.templateName ?? docMaster?.itemName ?? docMaster?.categoryName ?? docMaster?.faultType;
     return titleValue?.length > maxLength ? titleValue?.substring(0, maxLength)?.toUpperCase() + '...' : titleValue?.toUpperCase();
   }
 

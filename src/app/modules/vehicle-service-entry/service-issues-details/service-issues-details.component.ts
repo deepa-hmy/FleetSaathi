@@ -527,7 +527,7 @@ export class ServiceIssuesDetailsComponent {
     // let taxValue = Number(this.taxPer.nativeElement.value)
     let labourCostValue = item?.labourCost || 0;
     let taxValue = item?.taxPer || 0;
-    this.taxAmount = (labourCostValue * taxValue) / 100;
+    this.taxAmount = Number((labourCostValue * taxValue) / 10);
     return this.taxAmount.toFixed(2);
     // }
     // else if (this.labourCost && this.labourCost.nativeElement) {
@@ -674,10 +674,10 @@ export class ServiceIssuesDetailsComponent {
                 part: item?.part ?? null,
                 make: item?.make ?? null,
                 model: item?.model ?? null,
-                rate: item.unitPrice ?? 0,
-                quantity: item?.issuedQty ?? 0,
-                issuedQty: item?.issuedQty ?? 0,
-                usedIussedQty: item?.usedIussedQty ?? 0,
+                rate: Number(item.unitPrice) ?? 0,
+                quantity: Number(item?.issuedQty) ?? 0,
+                issuedQty: Number(item?.issuedQty) ?? 0,
+                usedIussedQty: Number(item?.usedIussedQty) ?? 0,
                 partSerialNumber: item?.partSerialNumber,
                 partSerialNumberIds: item?.partSerialNumberIds,
                 sid: item?.sid,
@@ -703,11 +703,11 @@ export class ServiceIssuesDetailsComponent {
               part: item?.part ?? null,
               make: item?.make ?? null,
               model: item?.model ?? null,
-              rate: item?.cost ?? 0,
-              unitPrice: item?.unitPrice ?? 0,
-              quantity: item?.qtyReceived ?? 1,
-              taxPer: item?.taxPer ?? 0,
-              taxAmount: item?.taxAmt ?? 0,
+              rate: Number(item?.cost) ?? 0,
+              unitPrice: Number(item?.unitPrice) ?? 0,
+              quantity: Number(item?.qtyReceived) ?? 1,
+              taxPer: Number(item?.taxPer) ?? 0,
+              taxAmount: Number(item?.taxAmt) ?? 0,
               cost: Number(item?.totalValue) ?? 0,
               type: 'Purchased',
               inWarranty: item?.inWarranty ?? false,
@@ -715,7 +715,7 @@ export class ServiceIssuesDetailsComponent {
               warrantyPeriodType: item?.warrantyPeriodType ?? null,
               warrantyStartDate: new Date(item?.warrantyStartDate) ?? null,
               warrantyExpiryDate: new Date(item?.warrantyExpiryDate) ?? null,
-              availableQty: item?.availableQty ?? null,
+              availableQty: Number(item?.availableQty) ?? 0,
               conditionOfStock: item?.conditionOfStock ?? 'Good',
               remarks: item?.remarks ?? null,
               partSerialNumber: item?.partSerialNumber ?? null,
@@ -883,11 +883,11 @@ export class ServiceIssuesDetailsComponent {
 
         if (!rawData) return;
 
-        rawData['rate'] = rawData?.cost ?? 0;
-        rawData['quantity'] = rawData?.qtyReceived ?? 1;
-        rawData['cost'] = rawData?.totalValue ?? 0;
-        rawData['taxPer'] = rawData?.taxPer ?? 0;
-        rawData['taxAmount'] = rawData?.taxAmt ?? 0;
+        rawData['rate'] = Number(rawData?.cost) ?? 0;
+        rawData['quantity'] = Number(rawData?.qtyReceived) ?? 1;
+        rawData['cost'] = Number(rawData?.totalValue) ?? 0;
+        rawData['taxPer'] = Number(rawData?.taxPer) ?? 0;
+        rawData['taxAmount'] = Number(rawData?.taxAmt) ?? 0;
 
         console.log("rawData", rawData);
 
