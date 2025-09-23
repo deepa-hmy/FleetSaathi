@@ -45,7 +45,7 @@ import {
 import * as moment from 'moment';
 import { Moment } from 'moment';
 import { MatDatepicker } from '@angular/material/datepicker';
-
+import { getDownloadURL, getStorage, ref, Storage, uploadBytesResumable } from '@angular/fire/storage';
 // export const MY_FORMATS = {
 //   parse: {
 //     dateInput: 'LL',
@@ -159,6 +159,7 @@ export class VehicleFormComponent implements OnInit, AfterViewInit, OnDestroy {
   panelOpen = false;
   insuranceProviders: any;
   financeProviders: any;
+  selectedFile: any;
   ownershipTypes = [
     { value: 'OWNED', viewValue: 'Owned' },
     { value: 'ATTACHED', viewValue: 'Attached' },
@@ -203,6 +204,7 @@ export class VehicleFormComponent implements OnInit, AfterViewInit, OnDestroy {
     private authService: AuthService,
     private validationService: ValidationService,
     private locationMasterService: LocationMasterService,
+    public storage: Storage,
     @Inject(MAT_DIALOG_DATA) public data: any
   ) {
     console.log("this.data", this.data)
@@ -1290,7 +1292,66 @@ export class VehicleFormComponent implements OnInit, AfterViewInit, OnDestroy {
   //   }
   // }
 
+
+  async uploadImageAndGetUrl(): Promise<string | null> {
+    if (!this.selectedFile) return null;
+
+    const storage = getStorage();
+    const aid = localStorage.getItem('AID');
+    const date = new Date();
+    const timestamp = Date.now()
+
+    const formattedDate = date
+      .toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      })
+      .replace(/ /g, " ");
+
+    const filePath = `vehicleMasterImage/${aid}/_${formattedDate}_${timestamp}_${this.selectedFile.name}`;
+    const storageRef = ref(storage, filePath);
+
+    return new Promise((resolve, reject) => {
+      const uploadTask = uploadBytesResumable(storageRef, this.selectedFile);
+
+      uploadTask.on(
+        "state_changed",
+        (snapshot: any) => {
+          const progress = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+          console.log(`Upload is ${progress}% done for ${this.selectedFile.name}`);
+        },
+        (error: any) => {
+          console.error(`Error while uploading ${this.selectedFile.name}:`, error);
+          reject(error);
+        },
+        async () => {
+          try {
+            const downloadURL = await getDownloadURL(uploadTask.snapshot.ref);
+            console.log(`File ${this.selectedFile.name} available at`, downloadURL);
+
+            this.vehicleForm.patchValue({ vehicleImg: downloadURL });
+
+            // 🔥 Optionally save immediately to Firestore
+            // await this.firestore.collection('vehicleMaster').doc(aid).update({ vehicleImg: downloadURL });
+
+            resolve(downloadURL);
+          } catch (err) {
+            reject(err);
+          }
+        }
+      );
+    });
+  }
+
+
   async submitVehicleForm() {
+    let imageUrl = null;
+    if (this?.selectedFile) {
+      imageUrl = await this.uploadImageAndGetUrl(); // ⏳ waits here until done
+      this.vehicleForm.patchValue({ vehicleImg: imageUrl });
+    }
+
     // if (!this.vehicleForm.valid) {
     //   console.log("this.vehicleForm.value", this.vehicleForm.value);
 
@@ -1910,8 +1971,17 @@ export class VehicleFormComponent implements OnInit, AfterViewInit, OnDestroy {
 
 
   getCropImage(event: any) {
+    console.log("event", event);
     this.vehicleForm.patchValue({ vehicleImg: event });
   }
+
+
+  getImageFile(event: any) {
+    console.log("event", event);
+    this.selectedFile = event.target.files[0] ?? null;
+    console.log("this.selectedFile", this.selectedFile);
+  }
+
 
   registrationDateLessThan() {
     const registrationDate = this.vehicleForm.controls['registrationDate'].value;

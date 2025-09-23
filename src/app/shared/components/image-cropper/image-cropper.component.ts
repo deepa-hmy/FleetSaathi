@@ -22,6 +22,7 @@ import {
 export class ImageCropperComponent {
   croppedImage: any;
   @Output() cropImage = new EventEmitter<any>();
+  @Output() imageFile = new EventEmitter<any>();
   @Input() isRequired: boolean;
   @Input() value: string;
   @Input() action: string;
@@ -60,6 +61,7 @@ export class ImageCropperComponent {
         console.log("reader.result",reader.result);
         this.croppedImage = reader.result;
         this.cropImage.emit(this.croppedImage);
+        this.imageFile.emit(event);
       };
       reader.readAsDataURL(event.target.files[0]);
     }
@@ -85,6 +87,7 @@ export class ImageCropperComponent {
       // Convert the canvas content to a base64 string
       this.croppedImage = canvas.toDataURL('image/*');
       this.cropImage.emit(this.croppedImage);
+      this.imageFile.emit(event);
     };
   }
 

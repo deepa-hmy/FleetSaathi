@@ -22,7 +22,7 @@
         <div class="item1">
           <app-image-cropper [isRequired]="true" [action]="data.action"
             [value]="this.vehicleForm.controls['vehicleImg'].value" [defaultImage]="'assets/img/vehicleImage.jpg'"
-            (cropImage)="getCropImage($event)">
+            (cropImage)="getCropImage($event)" (imageFile)="getImageFile($event)">
           </app-image-cropper>
         </div>
         <!-- <div> -->
