@@ -6,9 +6,9 @@
     <div class="d-table-cell">
       <div class="tagus-form ms-auto me-auto">
         <div class="title">
-          <div class="d-flex mb-10 align-items-center">
+          <div class="d-flex align-items-center">
             <img src="../../../../assets/img/logo_icon.png" width="50" height="50" alt="logo-icon" />
-            <h2 class="mb-0 me-30 ml-10px">Get Started</h2>
+            <h2 class="mb-3 me-30 ml-10px">Get Started</h2>
             <!-- <img src="assets/img/logo-icon.png" alt="logo-icon" /> -->
           </div>
           <!-- <p>Don’t have an account? <a routerLink="/authentication/register" class="main-color fw-medium">Register now!</a></p> -->
@@ -21,8 +21,8 @@
                     <div class="or text-center position-relative">
                         <span class="fw-semibold fs-16">or</span>
                     </div> -->
-          <div class="bg-white border-radius pt-20 ps-20 pe-20">
-            <div class="tagus-form-group without-icon">
+          <div class="bg-white border-radius p-20">
+            <!-- <div class="tagus-form-group without-icon">
               <label class="d-block mb-12 fw-semibold gray-color">Email Address <span>*</span></label>
               <mat-form-field appearance="fill">
                 <mat-label>Enter email address</mat-label>
@@ -37,9 +37,23 @@
                 this.loginForm.get('email')?.touched">
                 <span>Invalid email format</span>
               </mat-error>
+            </div> -->
 
+            <div class="form-field-wrap">
+              <label class="employe-label">Email Address <span class="text-red">*</span></label>
+              <div class="input-control">
+                <i><span class="material-symbols-outlined">mail</span></i>
+                <input formControlName="email" placeholder="Enter Email" type="email">
+              </div>
+              <div *ngIf="loginForm.controls['email'].hasError('required') && loginForm.controls['email'].touched">
+                <span class="text-red">Email is required</span>
+              </div>
+              <div *ngIf="loginForm.controls['email'].hasError('email') && loginForm.controls['email'].touched">
+                <span class="text-red">Please enter a valid email (e.g. xxx@xxx.com)</span>
+              </div>
             </div>
-            <div class="tagus-form-group without-icon">
+
+            <!-- <div class="tagus-form-group without-icon">
               <label class="d-block mb-12 fw-semibold gray-color">Password <span>*</span></label>
               <mat-form-field appearance="fill">
                 <mat-label>Enter your password</mat-label>
@@ -56,15 +70,38 @@
                 this.loginForm.get('password')?.touched">
                 <span>Password is required</span>
               </mat-error>
+            </div> -->
+
+            <div class="form-field-wrap">
+              <label class="employe-label">Password <span class="text-red">*</span></label>
+              <div class="input-control">
+                <i><span class="material-symbols-outlined">key</span></i>
+                <input matInput [type]="hide ? 'password' : 'text'" matNativeControl formControlName="password"
+                  autocomplete="password" placeholder="Enter Password"/>
+                <i type="button" mat-icon-button matSuffix (click)="hide = !hide"
+                  [attr.aria-label]="'Hide password'" [attr.aria-pressed]="hide">
+                  <mat-icon>{{
+                    hide ? 'visibility_off' : 'visibility'
+                    }}</mat-icon></i>
+              </div>
+              <div
+                *ngIf="loginForm.controls['password'].hasError('required') && loginForm.controls['password'].touched">
+                <span class="text-red">Password is required</span>
+              </div>
+              <div *ngIf="loginForm.controls['password'].hasError('password') && loginForm.controls['password'].touched">
+                <span class="text-red">Password length should be gretaer then six.</span>
+              </div>
             </div>
+
+            <div class="d-flex info align-items-center justify-content-space-between">
+              <mat-checkbox class="gray-color">Remember me</mat-checkbox>
+              <a routerLink="/auth/forgot-password" class="d-inline-block main-color fw-medium"><i>Forgot your password?</i></a>
+            </div>
+            <button type="submit" mat-flat-button class="tagus d-block fw-semibold" [disabled]="!loginForm.valid">
+              Sign In
+            </button>
+
           </div>
-          <div class="d-flex info align-items-center justify-content-space-between">
-            <mat-checkbox class="gray-color">Remember me</mat-checkbox>
-            <a routerLink="/auth/forgot-password" class="d-inline-block main-color fw-medium">Forgot your password?</a>
-          </div>
-          <button type="submit" mat-flat-button class="tagus d-block fw-semibold" [disabled]="!loginForm.valid">
-            Log In
-          </button>
         </form>
       </div>
     </div>

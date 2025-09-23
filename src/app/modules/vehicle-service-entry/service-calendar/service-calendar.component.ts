@@ -25,6 +25,7 @@ import { MaintenanceTemplateService } from '../../maintenance-template/maintenan
 import { VehicleServiceEntryFormComponent } from '../vehicle-service-entry-form/vehicle-service-entry-form.component';
 import { ServiceCategoryMasterService } from '../../service-category-master/service-category-master.service';
 import { VehicleRegisterService } from '../../vehicle-register/vehicle-register.service';
+import { FaultItemsService } from '../../fault-items/fault-items.service';
 
 @Component({
   selector: 'app-service-calendar',
@@ -139,7 +140,8 @@ export class ServiceCalendarComponent {
     {
       columnDef: 'itemName',
       header: 'Item Name',
-      cell: (element: any) => `${this.getIdToValue(element?.itemName ? element?.itemName : element?.selectedItems?.[0]?.itemName || element.desc)}`,
+      // cell: (element: any) => `${this.getIdToValue(element?.itemName ? element?.itemName : element?.selectedItems?.[0]?.itemName || element.desc)}`,
+      cell: (element: any) => `${this.truncateTitle(element?.itemName)}`,
       sortable: true,
       filterable: true,
       width: '100px',
@@ -333,6 +335,7 @@ export class ServiceCalendarComponent {
     private vehicleServiceEntryService: VehicleServiceEntryService,
     private itemMasterService: ServiceItemMasterService,
     private maintenanceTemplateService: MaintenanceTemplateService,
+    private faultItemsService: FaultItemsService,
     private categoryMasterService: ServiceCategoryMasterService,
     private vehicleRegisterService: VehicleRegisterService,
   ) {
@@ -433,6 +436,26 @@ export class ServiceCalendarComponent {
     })
 
     try {
+      const categoryData = await firstValueFrom(this.categoryMasterService.getAllCategoryMaster());
+      console.log("categoryData:", categoryData);
+
+      const itemMasterData = await firstValueFrom(this.itemMasterService.getAllItemMaster());
+      let itemListData = itemMasterData.map(x => ({ ...x, type: 'Item' }));
+      console.log("itemMasterData:", itemMasterData);
+
+      const maintenanceTemplateData = await firstValueFrom(this.maintenanceTemplateService.getAllMaintenanceTemplate('Active'));
+      let maintenanceListData = maintenanceTemplateData.map(x => ({ ...x, type: 'Template' }));
+      console.log("maintenanceTemplateData:", maintenanceTemplateData);
+
+      let faultItemData = await firstValueFrom(this.faultItemsService.getAllFaultItems());
+      console.log("faultItemData", faultItemData);
+
+      if (itemListData && maintenanceListData && categoryData) {
+        this.mainListData = [...itemListData, ...maintenanceListData, ...categoryData, ...faultItemData];
+        this.originalData = this.mainListData
+        console.log("this.mainListData", this.mainListData);
+      }
+
       const vehicleMasterData = await firstValueFrom(this.vehicleServiceEntryService.getVehicles());
 
 
@@ -447,6 +470,23 @@ export class ServiceCalendarComponent {
       this.allVehicles = vehicleMasterData;
       console.log("allVehicles789:", this.allVehicles);
 
+      // serviceData.serviceList.forEach((data: any) => {
+
+      //   console.log("serviceData.serviceList", data);
+      //   this.maintenanceServiceCard.push({
+      //     ...data,
+      //     serviceProvider: serviceData.serviceProvider ?? null,
+      //     vehicleImg: vehicleInfo.vehicleImg ?? null,
+      //     numberPlate: vehicleInfo.numberPlate ?? null,
+      //     serviceDate: serviceData?.serviceDate ?? null,
+      //     docId: serviceData.id ?? null,
+      //     odometerReading: serviceData.odometerReading ?? 0,
+      //     vehicleId: serviceData.selectedVehicle ?? null,
+      //     // make: make?.value,
+      //     // model: model?.value
+      //   });
+      // });
+
       const vehicleData = await firstValueFrom(
         this.vehicleServiceEntryService.getAllVehicleServiceEntry().pipe(
           takeUntil(this.destroy$),
@@ -455,28 +495,26 @@ export class ServiceCalendarComponent {
             data.forEach((serviceData: any) => {
               const vehicleInfo: any = this.allVehicles.find((x: { id: any }) => x.id == serviceData.selectedVehicle);
               console.log("vehicleInfo12", vehicleInfo);
-
-              // const make = this.vehicleMake.find((make: any) => make.id === vehicleInfo.makeListId);
-              // const model = this.vehicleModel.find((model: any) => model.id === vehicleInfo.modelListId);;
-              // item['make'] = makeData ? makeData.value : null;
-
               if (vehicleInfo) {
                 if (serviceData?.serviceList?.length > 0) {
-                  serviceData.serviceList.forEach((data: any) => {
-
-                    console.log("serviceData.serviceList", data);
-                    this.maintenanceServiceCard.push({
-                      ...data,
-                      serviceProvider: serviceData.serviceProvider ?? null,
-                      vehicleImg: vehicleInfo.vehicleImg ?? null,
-                      numberPlate: vehicleInfo.numberPlate ?? null,
-                      serviceDate: serviceData?.serviceDate ?? null,
-                      docId: serviceData.id ?? null,
-                      odometerReading: serviceData.odometerReading ?? 0,
-                      vehicleId: serviceData.selectedVehicle ?? null,
-                      // make: make?.value,
-                      // model: model?.value
-                    });
+                  const allItemNames: string[] = [];
+                  serviceData.serviceList.forEach((dataService: any) => {
+                    if (dataService.selectedObjs?.length > 0) {
+                      dataService.selectedObjs.forEach((selectedObj: any) => {
+                        let docMaster = this?.mainListData?.find((item: { id: string }) => item.id === selectedObj.itemName);
+                        let titleValue = docMaster?.templateName ?? docMaster?.itemName ?? docMaster?.categoryName ?? docMaster?.faultType;
+                        allItemNames.push(titleValue);
+                      });
+                    }
+                  });
+                  this.maintenanceServiceCard.push({
+                    vehicleImg: vehicleInfo.vehicleImg ?? null,
+                    numberPlate: vehicleInfo.numberPlate ?? null,
+                    serviceDate: serviceData?.serviceDate ?? null,
+                    docId: serviceData.id ?? null,
+                    odometerReading: serviceData.odometerReading ?? 0,
+                    vehicleId: serviceData.selectedVehicle ?? null,
+                    itemName: allItemNames,
                   });
                 }
               }
@@ -487,24 +525,6 @@ export class ServiceCalendarComponent {
       );
       this.maintenanceServiceData = vehicleData;
       console.log("maintenanceServiceData:", this.maintenanceServiceData);
-
-      const categoryData = await firstValueFrom(this.categoryMasterService.getAllCategoryMaster());
-      console.log("categoryData:", categoryData);
-
-      const itemMasterData = await firstValueFrom(this.itemMasterService.getAllItemMaster());
-      let itemListData = itemMasterData.map(x => ({ ...x, type: 'Item' }));
-      console.log("itemMasterData:", itemMasterData);
-
-      const maintenanceTemplateData = await firstValueFrom(this.maintenanceTemplateService.getAllMaintenanceTemplate('Active'));
-      let maintenanceListData = maintenanceTemplateData.map(x => ({ ...x, type: 'Template' }));
-      console.log("maintenanceTemplateData:", maintenanceTemplateData);
-
-      if (itemListData && maintenanceListData && categoryData) {
-        this.mainListData = [...itemListData, ...maintenanceListData, ...categoryData];
-        this.originalData = this.mainListData
-        console.log("this.mainListData", this.mainListData);
-      }
-
       // Call calendarOptionsSetup after all data is successfully loaded
       this.calendarOptionsSetup();
 
@@ -937,14 +957,23 @@ export class ServiceCalendarComponent {
       this.vehicleServiceEntryService.getAllMaintenanceSchedule()
         .subscribe({
           next: docs => {
-            docs?.push(...this?.maintenanceServiceData);
+            this.allServiceScheduleData = docs.map((doc:any) => {
+              if (doc?.selectedItems?.length > 0) {
+                const docMaster = this.mainListData?.find(
+                  (item: { id: string }) => item.id === doc?.['selectedItems'][0]?.itemName
+                );
+
+                return {
+                  ...doc,
+                  vehicleNumberPlate: doc?.['selectedVehicle']
+                    ? this.allVehicles.find(vehicle => vehicle?.id === doc?.['selectedVehicle'])?.numberPlate
+                    : doc?.['selectedVehicle'],
+                  itemName: docMaster?.templateName ?? docMaster?.itemName ?? docMaster?.categoryName,
+                };
+              }
+            });
+            this.allServiceScheduleData?.push(...this?.maintenanceServiceData);
             // console.log("docs", docs);
-            this.allServiceScheduleData = docs.map(doc => ({
-              ...doc,
-              vehicleNumberPlate: doc?.['selectedVehicle'] ?
-                this.allVehicles.find(vehicle => vehicle?.id === doc?.['selectedVehicle'])?.numberPlate
-                : doc?.['selectedVehicle']
-            }));
             console.log("allServiceScheduleData fetchEventFromDocuments", this.allServiceScheduleData);
             this.countOfExpiredDocuments = docs.filter(x => this.checkStatusOfDocument(x?.['selectedItems']?.[0]?.nextDueDate) == 'Expired').length;
             this.countOfDueDocuments = docs.filter(x => this.checkStatusOfDocument(x?.['selectedItems']?.[0]?.nextDueDate) == 'Pending').length;
@@ -2021,17 +2050,9 @@ export class ServiceCalendarComponent {
   }
 
 
-  // truncateTitle(title: string, maxLength: number = 19) {
-  //   let docMaster = this.documentMasterData.filter((data: { [x: string]: string; }) => data['id'] == title)
-  //   let titleValue = docMaster[0]?.['title']
-  //   if (titleValue) {
-  //     return titleValue?.length > maxLength ? titleValue?.substring(0, maxLength)?.toUpperCase() + '...' : titleValue?.toUpperCase();
-  //   }
-  //   else {
-  //     return ' ';
-  //   }
-  //   // return titleValue
-  // }
+  truncateTitle(title: string, maxLength: number = 19) {
+    return title?.length > maxLength ? title?.substring(0, maxLength) + '...' : title;
+  }
 
 
   // After View Init
