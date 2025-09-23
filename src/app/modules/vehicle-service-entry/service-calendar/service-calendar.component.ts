@@ -2051,6 +2051,10 @@ export class ServiceCalendarComponent {
 
 
   truncateTitle(title: string, maxLength: number = 19) {
+    if(Array.isArray(title)){
+      let titleLen =  title.join(','); 
+      return titleLen?.length > maxLength ? titleLen?.substring(0, maxLength) + '...' : titleLen;
+    }
     return title?.length > maxLength ? title?.substring(0, maxLength) + '...' : title;
   }
 
