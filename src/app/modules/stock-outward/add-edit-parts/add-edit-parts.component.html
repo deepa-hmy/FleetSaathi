@@ -1,13 +1,15 @@
 <div class="create-dialog-box scrollable-dialog">
-  <div class="title d-flex align-items-center justify-content-space-between">
-    <h4 class="mb-0" *ngIf="action === 'create'">Add Outward Parts</h4>
-    <h4 class="mb-0" *ngIf="action === 'view' || action === 'edit'">
-      Outward Parts
-    </h4>
-    <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
-      <i class="flaticon-close"></i>
-    </button>
-  </div>
+  <ng-container *ngIf="hide == true">
+    <div class="title d-flex align-items-center justify-content-space-between">
+      <h4 class="mb-0" *ngIf="action === 'create'">Add Outward Parts</h4>
+      <h4 class="mb-0" *ngIf="action === 'view' || action === 'edit'">
+        Outward Parts
+      </h4>
+      <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+        <i class="flaticon-close"></i>
+      </button>
+    </div>
+  </ng-container>
   <form *ngIf="!showLoader; else loader" [formGroup]="partsForm" (ngSubmit)="submitForm()">
     <div class="row">
       <div class="col-lg-4 col-md-4 col-sm-1">
@@ -139,7 +141,7 @@
           </div>
         </div>
       </div>
-      
+
       <!-- <div class="col-lg-6 col-md-6 col-sm-1">
         <div class="form-field-wrap">
           <label class="employe-label" for="">Serial Number</label>
@@ -162,7 +164,7 @@
           </div>
         </div>
       </div> -->
-      
+
       <div class="col-lg-6 col-md-6 col-sm-4">
         <div class="form-field-wrap">
           <label class="employe-label" for="">Serial Numbers <span class="text-red">*</span></label>
@@ -174,7 +176,7 @@
                 {{ item['serialNumber'] }}
               </mat-option>
             </mat-select>
-          </div>        
+          </div>
         </div>
       </div>
       <!-- <div class="col-lg-6 col-md-6 col-sm-1">

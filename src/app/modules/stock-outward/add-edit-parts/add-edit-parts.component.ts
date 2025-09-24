@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, Inject, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, EventEmitter, Inject, Input, OnInit, Output, SimpleChanges } from '@angular/core';
 import {
   FormBuilder,
   FormGroup,
@@ -35,7 +35,7 @@ import { CommonComponent } from 'src/app/shared/components/common/common.compone
 import { rest } from 'lodash';
 
 @Component({
-  selector: 'app-add-edit-parts',
+  selector: 'app-add-edit-parts-outward',
   templateUrl: './add-edit-parts.component.html',
   styleUrls: ['./add-edit-parts.component.scss'],
   providers: [
@@ -48,7 +48,8 @@ import { rest } from 'lodash';
     { provide: MAT_DATE_FORMATS, useValue: MY_FORMATS },
   ],
 })
-export class AddEditPartsComponent implements OnInit {
+// export class AddEditPartsComponent implements OnInit {
+export class AddEditPartsOutwardComponent implements OnInit {
   makeList: any[] = [];
   modelList: any[] = [];
   copyModelList: any = [];
@@ -79,7 +80,7 @@ export class AddEditPartsComponent implements OnInit {
     public backendService: BackendService,
     private validationService: ValidationService,
     public partService: PartMasterService,
-    public dialogRef: MatDialogRef<AddEditPartsComponent>,
+    public dialogRef: MatDialogRef<AddEditPartsOutwardComponent>,
     public toasterService: ToasterService,
     public inventoryService: StockOutwardEntryService,
     public cdRef: ChangeDetectorRef,
@@ -112,6 +113,52 @@ export class AddEditPartsComponent implements OnInit {
 
     this.makeControl = this.partsForm.controls['make'] as FormControl;
     this.modelControl = this.partsForm.controls['model'] as FormControl;
+  }
+  hide: boolean = true;
+  @Input() partAction: any;
+  @Input() partData: any;
+  @Input() partType: string;
+  @Input() id: string = '';
+  @Input() warehouseId: string = '';
+  @Input() partHide: boolean = true;
+  @Output() sendData = new EventEmitter<any>();
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['partHide']) {
+      this.partHide = this.partHide;
+      this.hide = this.partHide;
+      console.log("partHide", this.hide)
+    }
+
+    if (changes['partAction']) {
+      this.partAction = this.partAction;
+      console.log("partAction", this.partAction)
+    }
+
+    if (changes['partType']) {
+      this.partType = this.partType;
+      this.type = this.partType;
+      console.log("partType", this.type)
+    }
+
+    if (changes['id']) {
+      this.id = this.id;
+      console.log("partiD", this.id)
+    }
+
+    if (changes['partData']) {
+      this.partData = this.partData;
+      console.log("partData", this.partData)
+    }
+
+    if (changes['warehouseId']) {
+      this.warehouseId = this.warehouseId;
+      console.log("warehouseId", this.warehouseId)
+      if (this.warehouseId) {
+        this.partsForm.controls['part'].setValue(null);
+        this.getAvailableStock(this.warehouseId);
+      }
+    }
   }
 
   // await Promise.all([
@@ -183,8 +230,27 @@ export class AddEditPartsComponent implements OnInit {
   // }
 
   async ngOnInit() {
-    if (this.data && this.data.warehouse) {
-      await this.getAvailableStock(this.data?.warehouse);
+    if ((this.data && this.data?.warehouse) || this.warehouseId) {
+      let id = this.data?.warehouse ?? this.warehouseId ?? null;
+      console.log("this.data?.warehouse", id);
+      await this.getAvailableStock(id);
+
+      if (this?.partData) {
+        let val = this.partData;
+        console.log("this.partData", val);
+        console.log("this.partAction", this.partAction);
+        this.partsForm.patchValue({ ...val });
+        this.partsForm.get('issuedQty')?.setValue(val?.quantity);
+        this.serialNumbers = val?.partSerialNumber;
+        this.partAvailId = val.part;
+        this.makeAvailId = val.make;
+        this.modelAvailId = val.model;
+        await this.getPartsBreakUpById(val?.part)
+        await this.getSidData(val);
+        this.touchPart();
+        this.partsForm.patchValue({ partSerialNumber: val?.partSerialNumber });
+      }
+
     }
 
     if (this.data.action === 'edit') {
@@ -241,8 +307,6 @@ export class AddEditPartsComponent implements OnInit {
         this.partsForm.patchValue({ partSerialNumber: val?.partSerialNumber });
         this.partsForm.disable();
       }
-    } else {
-      this.action = 'create';
     }
     this.cdRef.detectChanges();
     // if (this.data.action === 'edit') {
@@ -310,7 +374,7 @@ export class AddEditPartsComponent implements OnInit {
           if (modelControl?.value) {
             modelControl.setValue(null);
           }
-          this.inventoryService.partMake$.subscribe(data => {
+          this.inventoryService.partMake$?.subscribe(data => {
             const partvalue = this.partsForm.getRawValue()?.part;
             const filterpart = this.partList.find(
               (x: any) => x.partName === partvalue
@@ -335,7 +399,7 @@ export class AddEditPartsComponent implements OnInit {
           this.partsForm.getRawValue()?.make
         );
         modelControl.valueChanges.subscribe(model => {
-          this.inventoryService.partModel$.subscribe(data => {
+          this.inventoryService.partModel$?.subscribe(data => {
             const makeObject = this.makeList.find(
               item => item.value === this.makeControl.value
             );
@@ -797,7 +861,7 @@ export class AddEditPartsComponent implements OnInit {
     await this.getSerialNumberByPartMakeModel()
   }
 
-  async touchPart(event: any) {
+  async touchPart(event: any =  null) {
     // const modelObject = this.modelList.find(item => item.value === model);
     const part = this.partsForm?.get('part')?.value?.trim();
     console.log("touchPart", part);
@@ -1023,8 +1087,9 @@ export class AddEditPartsComponent implements OnInit {
   //   }
 
   async getPartsBreakUpById(partId: string): Promise<any> {
+    let id = this?.data?.warehouse ?? this.warehouseId;
     const data: any = await this.inventoryService
-      .getPartsBreakUpById(partId, this?.data?.warehouse)
+      .getPartsBreakUpById(partId, id)
       .pipe(take(1))
       .toPromise();
 
@@ -1117,6 +1182,12 @@ export class AddEditPartsComponent implements OnInit {
   async submitForm() {
     this.existingArray = [];
     const { part, make, model, ...data } = this.partsForm.value;
+    if (this.partType) {
+      data['type'] = this.partType;
+    }
+    if (this.warehouseId) {
+      data['warehouseId'] = this.warehouseId;
+    }
     const serialNumbers = this.partsForm.value.partSerialNumber;
     console.log("serialNumbers", serialNumbers);
     console.log("this.partsForm.value", this.partsForm.value);
@@ -1182,11 +1253,13 @@ export class AddEditPartsComponent implements OnInit {
     }
     else {
       this.dialogRef.close({ data });
+      this.sendData.emit(data);
       this.partsForm.reset();
     }
     console.log("data", data);
 
     this.dialogRef.close({ data });
+    this.sendData.emit(data);
     this.partsForm.reset();
   }
   // else {

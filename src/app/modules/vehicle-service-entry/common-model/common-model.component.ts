@@ -65,6 +65,9 @@ export class CommonModelComponent {
   issueditemData: any = [];
   originalData: any = [];
   locationData: any = [];
+  copyLocationData: any = [];
+  warehouseId: string;
+  locationName: string = '';
   sameAsPastRecord: boolean = false;
   selectedRole: string = 'scheduled';
   selection = new SelectionModel<any>(true, []);
@@ -168,6 +171,10 @@ export class CommonModelComponent {
 
     console.log("this.data", data);
     console.log('data in common model', data);
+    this.selectPartMaster = this.data?.selectPartToggle;
+    if (this.selectPartMaster == 'From Inventory') {
+      this.warehouseId = this.data.warehouseId;
+    }
     this.serviceInformation = this.fb.group({
       serviceProvider: [null, Validators.compose([Validators.required])],
       contactName: [null, Validators.compose([])],
@@ -237,6 +244,9 @@ export class CommonModelComponent {
     this.itemDataList = await firstValueFrom(this.serviceItemMasterService.getAllItemMaster('Active'))
     console.log('itemDataList', this.itemDataList);
     await this.getData();
+    if (this.selectPartMaster == 'From Inventory' && this.data.action == 'edit') {
+      this.getLocationWiseData(this.warehouseId);
+    }
   }
 
   onServiceProviderChange(event: any) {
@@ -610,7 +620,7 @@ export class CommonModelComponent {
     let partMake = await firstValueFrom(this.vehicleServiceEntryService.getPartMake())
     let partModel = await firstValueFrom(this.vehicleServiceEntryService.getPartModel())
     this.locationData = await firstValueFrom(this.vehicleServiceEntryService.getAllLocationData());
-
+    this.copyLocationData = JSON.parse(JSON.stringify(this.locationData));
     let locationIds = this.locationData.map((data: any) => data.id);
     console.log("locationIds", locationIds);
 
@@ -664,6 +674,23 @@ export class CommonModelComponent {
 
   getLocationWiseData(event: any) {
     console.log("event", event);
+    this.warehouseId = event;
+    this.locationName = this.copyLocationData.find((x: any) => x.id == event)?.locationName;
+    console.log("this.locationName", this.locationName);
+  }
+
+  filterWareHouse(event: any) {
+    let tempValue = event?.target?.value;
+    console.log("event", tempValue)
+    if (tempValue) {
+      this.locationData = this.copyLocationData?.filter((x: any) =>
+        x?.locationName?.toLowerCase().includes(tempValue.toLowerCase())
+      );
+    }
+    else {
+      this.locationData = this.copyLocationData;
+    }
+    console.log("locationData", this.locationData)
   }
 
 

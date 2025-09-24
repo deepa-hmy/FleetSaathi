@@ -19,7 +19,7 @@ import { LocationMasterService } from '../../location-master/location-master.ser
 import { EmployeeMasterService } from '../../employee-master/employee-master.service';
 import { VendorMasterService } from '../../vendor-master/vendor-master.service';
 import { StockOutwardEntryService } from '../inventory.service';
-import { AddEditPartsComponent } from '../add-edit-parts/add-edit-parts.component';
+import { AddEditPartsOutwardComponent } from '../add-edit-parts/add-edit-parts.component';
 import { CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
 import { ColumnConfig } from 'src/app/shared/interfaces/column-config';
 import { MatTableDataSource } from '@angular/material/table';
@@ -473,7 +473,7 @@ export class StockOutwardEntryComponent implements OnInit {
       warehouse: this.stockOutwardForm.getRawValue().warehouse,
       id: this.data?.id ?? null,
     };
-    const dialogRef = this.dialog.open(AddEditPartsComponent, dialogConfig);
+    const dialogRef = this.dialog.open(AddEditPartsOutwardComponent, dialogConfig);
     dialogRef.afterClosed().subscribe(result => {
       console.log('result', result);
       if (result && result.data && flag === 'create') {

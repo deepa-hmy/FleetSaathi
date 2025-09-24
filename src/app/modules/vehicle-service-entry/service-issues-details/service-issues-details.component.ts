@@ -231,9 +231,9 @@ export class ServiceIssuesDetailsComponent {
   getTotalLabourPartValue(element: any, column: string, page?: number): any {
     // console.log("element Labour Part", element, column, page);
     this.totalPartTaxAmt = element.reduce((acc: number, curr: { [x: string]: number; taxPer: number; }) => {
-      const columnValue = curr['rate'] ?? 0; // Get the value of the specified column, default to 0
-      const taxPercentage = curr.taxPer ?? 0; // Get the tax percentage, default to 0
-      const taxAmount = columnValue * (taxPercentage / 100); // Calculate the tax amount
+      const columnValue = Number(curr['rate']) ?? 0; // Get the value of the specified column, default to 0
+      const taxPercentage = Number(curr.taxPer) ?? 0; // Get the tax percentage, default to 0
+      const taxAmount = Number(columnValue * (taxPercentage / 100)); // Calculate the tax amount
       // console.log("totalvalue1", acc + taxAmount);
 
       return acc + taxAmount; // Accumulate the total tax amount
@@ -241,19 +241,19 @@ export class ServiceIssuesDetailsComponent {
 
     this.totalPartRate = element.reduce((acc: number, curr: any) => {
       // console.log("totalvalue2", acc + (curr.rate ?? 0));
-      return acc + (curr.rate ?? 0);
+      return acc + Number(curr.rate ?? 0);
     }, 0);
 
     // this.cdRef.detectChanges();
 
-    element.totalPartTaxAmt = this.totalPartTaxAmt;
-    element.totalPartRate = this.totalPartRate;
+    element.totalPartTaxAmt = Number(this.totalPartTaxAmt);
+    element.totalPartRate = Number(this.totalPartRate);
     // console.log("totalvalue3", element.reduce(
     //   (acc: any, curr: any) => acc + (curr[column] ?? 0),
     //   0
     // ));
     this.totalPartCost = element.reduce(
-      (acc: any, curr: any) => acc + (curr[column] ?? 0),
+      (acc: any, curr: any) => acc + Number(curr[column] ?? 0),
       0
     );
     return this.totalPartCost
@@ -261,17 +261,17 @@ export class ServiceIssuesDetailsComponent {
   getTotalPartValue(element: any, column: string, page: any): any {
     // console.log("getTotalPartValue", element, column, page);
     this.totalPartTaxAmt = element.reduce((acc: number, curr: { [x: string]: number; taxPer: number; }) => {
-      const columnValue = curr['rate'] ?? 0; // Get the value of the specified column, default to 0
-      const taxPercentage = curr.taxPer ?? 0; // Get the tax percentage, default to 0
-      const taxAmount = columnValue * (taxPercentage / 100); // Calculate the tax amount
+      const columnValue = Number(curr['rate']) ?? 0; // Get the value of the specified column, default to 0
+      const taxPercentage = Number(curr.taxPer) ?? 0; // Get the tax percentage, default to 0
+      const taxAmount = Number(columnValue * (taxPercentage / 100)); // Calculate the tax amount
       console.log("totalvalue1", acc + taxAmount);
 
       return acc + taxAmount; // Accumulate the total tax amount
     }, 0);
 
     this.totalPartRate = element.reduce((acc: number, curr: any) => {
-      console.log("totalvalue2", acc + (curr.rate ?? 0));
-      return acc + (curr.rate ?? 0);
+      console.log("totalvalue2", acc + Number(curr.rate ?? 0));
+      return acc + Number(curr.rate ?? 0);
     }, 0);
 
     // this.cdRef.detectChanges();
@@ -279,11 +279,11 @@ export class ServiceIssuesDetailsComponent {
     page['totalPartTaxAmt'] = Number(this.totalPartTaxAmt);
     page['totalPartRate'] = Number(this.totalPartRate);
     console.log("totalvalue3", element.reduce(
-      (acc: any, curr: any) => acc + (curr[column] ?? 0),
+      (acc: any, curr: any) => acc + Number(curr[column] ?? 0),
       0
     ));
     this.totalPartCost = element.reduce(
-      (acc: any, curr: any) => acc + (curr[column] ?? 0),
+      (acc: any, curr: any) => acc + Number(curr[column] ?? 0),
       0
     );
     return Number(this.totalPartCost)
@@ -617,6 +617,7 @@ export class ServiceIssuesDetailsComponent {
     if (flag === 'partMaterialMaster') {
       this.dialogConfig.data['warehouseId'] = this.warehouseId ?? null;
       this.dialogConfig.data['action'] = 'create';
+      this.dialogConfig.data['selectPartToggle'] = 'Purchased';
     }
   }
 
@@ -674,18 +675,35 @@ export class ServiceIssuesDetailsComponent {
                 part: item?.part ?? null,
                 make: item?.make ?? null,
                 model: item?.model ?? null,
-                rate: Number(item.unitPrice) ?? 0,
+                rate: 0,
                 quantity: Number(item?.issuedQty) ?? 0,
                 issuedQty: Number(item?.issuedQty) ?? 0,
-                usedIussedQty: Number(item?.usedIussedQty) ?? 0,
+                usedIussedQty: item?.usedIussedQty ? Number(item?.usedIussedQty) : 0,
                 partSerialNumber: item?.partSerialNumber,
                 partSerialNumberIds: item?.partSerialNumberIds,
                 sid: item?.sid,
                 taxPer: 0,
                 taxAmount: 0,
-                cost: Number(item?.totalValue) ?? 0,
+                cost: 0,
                 type: item?.type ?? null,
                 soeRefId: item.soeRefId ?? null
+              }
+            }
+            else if (item.type == 'stockOutwardIssue') {
+              return {
+                id: item?.id ?? null,
+                part: item?.part ?? null,
+                make: item?.make ?? null,
+                model: item?.model ?? null,
+                rate: 0,
+                quantity: Number(item?.issuedQty) ?? 0,
+                partSerialNumber: item?.partSerialNumber,
+                sid: item?.sid,
+                taxPer: 0,
+                taxAmount: 0,
+                cost: 0,
+                type: item?.type ?? null,
+                remarks: item?.remarks ?? null,
               }
             }
             return {
@@ -747,7 +765,7 @@ export class ServiceIssuesDetailsComponent {
           item.modelName = modelMap.get(item.model) ?? null;
         });
 
-        element.warehouseId = this.warehouseId ?? null;
+        element.warehouseId = this.warehouseId ?? rawData[0]?.warehouseId ?? null;
         this.vehicleServiceEntryService.changeServiceData(
           this.dataSource.value
         );
@@ -864,6 +882,7 @@ export class ServiceIssuesDetailsComponent {
       vehicleId: this.vehicleId,
       odometerReading: this.odometerReading,
       data: item,
+      selectPartToggle: item.type == "Purchased" ? "Purchased" : 'From Inventory',
       warehouseId: warehouseId ?? null,
       seDocId: this.seDocId
     };
