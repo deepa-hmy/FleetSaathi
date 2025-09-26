@@ -364,29 +364,31 @@ export class IssueTrackerComponent {
   async getTableData() {
     this.dataSource.paginator = this.paginator;
     this.dataSource.sort = this.sort;
-    let data = await firstValueFrom(this.reportIssueEntryService.getAllReportIssueEntry());
-    console.log("data 6", data)
+    // let data = await firstValueFrom(this.reportIssueEntryService.getAllReportIssueEntry());
+    this.reportIssueEntryService.getAllReportIssueEntry().subscribe((data) => {
+      console.log("data 6", data)
 
-    console.log("reportIssueEntryService", data)
-    data.forEach((item: any) => {
-      const category = this.categoryData.find((data: any) => data.id === item.issueType);
-      item['categoryName'] = category ? category.categoryName : null;
+      console.log("reportIssueEntryService", data)
+      data.forEach((item: any) => {
+        const category = this.categoryData.find((data: any) => data.id === item.issueType);
+        item['categoryName'] = category ? category.categoryName : null;
 
-      const fault = this.faultData.find((data: any) => data.id === item.faultType);
-      item['faultName'] = fault ? fault.faultType : null;
+        const fault = this.faultData.find((data: any) => data.id === item.faultType);
+        item['faultName'] = fault ? fault.faultType : null;
 
-      const employe = this.empList.find((reportedBy: any) => reportedBy.id === item.reportedBy);
-      item['employeName'] = employe ? employe.name : null;
+        const employe = this.empList.find((reportedBy: any) => reportedBy.id === item.reportedBy);
+        item['employeName'] = employe ? employe.name : null;
 
-      const vehicleData = this.vehicleList.find((model: any) => model.id === item.selectedVehicle);
-      item['numberPlate'] = vehicleData ? vehicleData.numberPlate : null;
+        const vehicleData = this.vehicleList.find((model: any) => model.id === item.selectedVehicle);
+        item['numberPlate'] = vehicleData ? vehicleData.numberPlate : null;
+      });
+
+      this.originalData = data as ReportIssueEntry[];
+      // this.originalData = docs as ReportIssueEntry[];
+      this.dataSource.data = data as ReportIssueEntry[];
+      // this.dataSource.data = docs as ReportIssueEntry[];
+      this.applyFilters()
     });
-
-    this.originalData = data as ReportIssueEntry[];
-    // this.originalData = docs as ReportIssueEntry[];
-    this.dataSource.data = data as ReportIssueEntry[];
-    // this.dataSource.data = docs as ReportIssueEntry[];
-    this.applyFilters()
   }
 
   shortenParagraph(paragraph: string, wordLimit: number) {

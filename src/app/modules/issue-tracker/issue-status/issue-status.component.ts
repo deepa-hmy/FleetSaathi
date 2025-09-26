@@ -29,6 +29,7 @@ import {
 import { MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
 import { AuthService } from 'src/app/shared/services/auth.service';
 import * as moment from 'moment';
+import { firstValueFrom } from 'rxjs';
 
 @Component({
   selector: 'app-issue-status',
@@ -58,6 +59,8 @@ export class IssueStatusComponent {
   // empData: any = [];
   serviceData: any = [];
   partData: any = [];
+  copyServiceData: any = [];
+  copyEmpEmpList: any = [];
   vendorData: any = [];
   maintenanceData: any;
   serviceProvider: any;
@@ -75,40 +78,6 @@ export class IssueStatusComponent {
     public authService: AuthService,
     @Inject(MAT_DIALOG_DATA) public data: any
   ) {
-    console.log('data get in model', data);
-    this.empMasterService.getAllEmployeeMaster().subscribe(async data => {
-      this.tempEmpList = await data;
-      this.empEmpList = this.tempEmpList.filter((data: any) => data.type == "employee")
-      // this.empData = this.tempEmpList.filter((data: any) => data.type == "employee")
-      console.log("this.empEmpList", this.empEmpList);
-
-
-      const userId = this.authService.userSubject.getValue()?.uid;
-      console.log("this.empEmpList", this.empEmpList);
-      let filterData = this.empEmpList.filter((data: any) => data.uid == userId)
-      console.log("filterData", filterData);
-
-      if (filterData.length > 0) {
-        console.log("filterData[0].name", filterData[0].name);
-
-        // this.assignStatusForm.controls['assignedBy'].setValue(filterData[0].id)
-        this.assignStatusForm.controls['assignedBy'].setValue(filterData[0].id)
-      }
-    });
-    this.maintenanceData = this.data && this.data?.maintenanceData;
-
-
-
-    this.getAssignData();
-    this.getPartData();
-    this.getVendorData();
-    this.action = data.action;
-  }
-
-  // eslint-disable-next-line @angular-eslint/use-lifecycle-interface
-  ngOnInit() {
-
-
     this.assignStatusForm = this.fb.group({
       assignTo: [
         (this.data && this.data?.content && this.data?.content.assignTo) ??
@@ -234,6 +203,34 @@ export class IssueStatusComponent {
       ],
     });
 
+    console.log('data get in model', data);
+    this.action = data.action;
+  }
+
+  // eslint-disable-next-line @angular-eslint/use-lifecycle-interface
+  async ngOnInit() {
+    this.tempEmpList = await firstValueFrom(this.empMasterService.getAllEmployeeMaster())
+    this.empEmpList = this.tempEmpList.filter((data: any) => data.type == "employee")
+    console.log("this.empEmpList", this.empEmpList);
+
+    const userId = this.authService.userSubject.getValue()?.uid;
+    console.log("this.empEmpList", this.empEmpList);
+    let filterData = this.empEmpList.filter((data: any) => data.uid == userId)
+    console.log("filterData", filterData);
+
+    if (filterData.length > 0) {
+      console.log("filterData[0].name", filterData[0].name);
+
+      // this.assignStatusForm.controls['assignedBy'].setValue(filterData[0].id)
+      this.assignStatusForm.controls['assignedBy'].setValue(filterData[0]?.id)
+    }
+    // 
+    this.maintenanceData = this.data && this.data?.maintenanceData;
+
+
+    await this.getAssignData();
+    await this.getPartData();
+    await this.getVendorData();
 
     if (this.assignStatusForm) {
       const assignTo = this.assignStatusForm.get('assignTo')
@@ -242,12 +239,12 @@ export class IssueStatusComponent {
 
       if (assignTo) {
         assignTo.valueChanges.subscribe(item => {
-          this.serviceData = this.filterOptions(this.data.serviceData, item, 'assignTo')
+          this.serviceData = this.filterOptions(this.copyServiceData, item, 'assignTo')
         })
       }
       if (assignedBy) {
         assignedBy.valueChanges.subscribe(item => {
-          this.empEmpList = this.filterOptions(this.data.empData, item, 'assignedBy')
+          this.empEmpList = this.filterOptions(this.copyEmpEmpList, item, 'assignedBy')
         })
       }
 
@@ -363,17 +360,21 @@ export class IssueStatusComponent {
     if (control === 'autoInput2') this.autoInput2.nativeElement.select();
   }
 
-  onOptionSelected(event: MatAutocompleteSelectedEvent): void {
+  onOptionSelected(event: MatAutocompleteSelectedEvent, temp: string): void {
     const tempValue = event.option.value;
     console.log("tempValue", tempValue);
-    console.log("serviceData", this.serviceData);
-    let serviceFilterData = this.serviceData.find((data: any) => data.id == tempValue)
-    console.log("serviceFilterData", serviceFilterData);
-    const serviceProvider = serviceFilterData?.vendorName || serviceFilterData?.locationName
-    // this.assignStatusForm.controls['assignTo'].setValue(serviceProvider)
-    this.assignStatusForm.controls['contactPersons'].setValue(serviceFilterData?.contactPerson)
-    this.assignStatusForm.controls['mobile'].setValue(serviceFilterData?.primaryContactNumber)
-    // this.assignStatusForm.patchValue({ assignTo: tempValue });
+    if (temp == 'assignTo') {
+      console.log("serviceData", this.serviceData);
+      let serviceFilterData = this.copyServiceData?.find((data: any) => data.id == tempValue)
+      console.log("serviceFilterData", serviceFilterData);
+      const serviceProvider = serviceFilterData?.vendorName || serviceFilterData?.locationName
+      this.assignStatusForm.controls['contactPersons'].setValue(serviceFilterData?.contactPerson)
+      this.assignStatusForm.controls['mobile'].setValue(serviceFilterData?.primaryContactNumber)
+    } else {
+      console.log("serviceData", this.serviceData);
+      let empName = this.copyEmpEmpList?.find((data: any) => data.id == tempValue)
+      this.assignStatusForm.controls['assignedBy'].setValue(empName?.name)
+    }
   }
 
   onOptionSelectedBy(event: MatAutocompleteSelectedEvent): void {
@@ -432,21 +433,20 @@ export class IssueStatusComponent {
     else return item && item.vendorName ? 'Service Center' : 'Garage';
   }
 
-  getPartData() {
-    this.partMasterService.getAllPartMaterialMaster().subscribe(async data => {
-      const newData = this.data.data ? this.data.data : [];
-      if (newData && newData.length)
-        data = data.filter(
-          (x: any) => !newData.some((y: any) => y.id === x.id)
-        );
-      this.partData = await data;
-    });
+  async getPartData() {
+    let data = await firstValueFrom(this.partMasterService.getAllPartMaterialMaster());
+    const newData = this.data.data ? this.data.data : [];
+    if (newData && newData.length)
+      data = data.filter(
+        (x: any) => !newData.some((y: any) => y.id === x.id)
+      );
+    this.partData = data;
+
   }
 
-  getVendorData() {
-    this.vendorMasterService.getAllVendorMaster("Active").subscribe(async data => {
-      this.vendorData = await data;
-    });
+  async getVendorData() {
+    let data = await firstValueFrom(this.vendorMasterService.getAllVendorMaster("Active"))
+    this.vendorData = await data;
   }
 
   onServiceProviderChange(event: MatSelectChange) {

@@ -16,7 +16,7 @@
               <i><span class="material-symbols-outlined">car_tag</span></i>
               <input type="text" placeholder="Select assign to" class="example-input" formControlName="assignTo"
                 #autoInput1 (focus)="selectAllText('autoInput1')" [matAutocomplete]="auto1" required />
-              <mat-autocomplete #auto1="matAutocomplete" (optionSelected)="onOptionSelected($event)">
+              <mat-autocomplete #auto1="matAutocomplete" (optionSelected)="onOptionSelected($event,'assignTo')">
                 <ng-container *ngFor="let element of serviceData">
                   <!-- <mat-option [value]="element['id']"> -->
                   <mat-option [value]="element['locationName']
@@ -57,7 +57,7 @@
               </mat-autocomplete>
             </div>
             <div *ngIf="
-                assignStatusForm.controls['assignTo'].hasError('required') &&
+                assignStatusForm.controls['assignTo']?.hasError('required') &&
                 assignStatusForm.controls['assignTo'].touched
               ">
               <span class="text-red">Category is required</span>
@@ -199,7 +199,7 @@
               </select> -->
               <input type="text" placeholder="Select assign by" class="example-input" formControlName="assignedBy"
                 [matAutocomplete]="auto2" required />
-              <mat-autocomplete #auto2="matAutocomplete" (optionSelected)="onOptionSelected($event)">
+              <mat-autocomplete #auto2="matAutocomplete" (optionSelected)="onOptionSelected($event,'assignedBy')">
                 <ng-container *ngFor="let element of empEmpList">
                   <!-- <mat-option [value]="element['id']"> -->
                   <mat-option [value]="element['name']">
