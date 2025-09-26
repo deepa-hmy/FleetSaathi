@@ -241,6 +241,7 @@ export class AddEditPartsOutwardComponent implements OnInit {
         console.log("this.partAction", this.partAction);
         this.partsForm.patchValue({ ...val });
         this.partsForm.get('issuedQty')?.setValue(val?.quantity);
+        this.partsForm.get('availableQty')?.setValue(val?.availableQty);
         this.serialNumbers = val?.partSerialNumber;
         this.partAvailId = val.part;
         this.makeAvailId = val.make;
@@ -339,13 +340,18 @@ export class AddEditPartsOutwardComponent implements OnInit {
         const partId = this.partList.find(
           (x: any) => x.partName === partvalue
         )?.id;
+        console.log("partId", partId);
+        
         const makeId = this.copyMakeList.find(
           (item: any) => item.value === values.make
         )?.id;
+        console.log("makeId", makeId);
 
         const modelId = this.copyModelList.find(
           (item: any) => item.value === values.model
         )?.id;
+        console.log("modelId", modelId);
+
 
         const matchedItem = this.availableStock.find(
           item =>
@@ -353,6 +359,7 @@ export class AddEditPartsOutwardComponent implements OnInit {
             item.make === makeId &&
             item.model === modelId
         );
+        console.log("matchedItem", matchedItem);
 
         const availableQty = matchedItem ? matchedItem.availableQty : null;
         this.partsForm
@@ -861,7 +868,7 @@ export class AddEditPartsOutwardComponent implements OnInit {
     await this.getSerialNumberByPartMakeModel()
   }
 
-  async touchPart(event: any =  null) {
+  async touchPart(event: any = null) {
     // const modelObject = this.modelList.find(item => item.value === model);
     const part = this.partsForm?.get('part')?.value?.trim();
     console.log("touchPart", part);
@@ -982,7 +989,7 @@ export class AddEditPartsOutwardComponent implements OnInit {
       }
     }
 
-    const warehouse = this.data.warehouse;
+    const warehouse = this.data.warehouse ?? this.warehouseId;
 
     // Fetch all matching serials (used and unused)
     let serialNumber = await firstValueFrom(

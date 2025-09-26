@@ -602,7 +602,7 @@ export class VehicleServiceEntryService {
     let success = true;
     for (let i = 0; i < parts.length; i++) {
       const part = parts[i];
-      if (part.partSerialNumber && part.partSerialNumber.length > 0 && part.type !== 'stockIssue') {
+      if (part.partSerialNumber && part.partSerialNumber.length > 0 && part.type === 'Purchased') {
         console.log("part.partSerialNumber", part.partSerialNumber);
         for (const serialNumber of part.partSerialNumber) {
           const obj: any = {
@@ -641,13 +641,16 @@ export class VehicleServiceEntryService {
           );
         }
       }
-      if (part.partSerialNumberIds && part.partSerialNumberIds?.length > 0 && part.type === 'stockIssue') {
+      if (part.partSerialNumberIds && part.partSerialNumberIds?.length > 0 && (part.type === 'stockIssue' || part.type === 'stockOutwardIssue')) {
         for (const id of part.partSerialNumberIds) {
           const obj: any = {
             serviceListIdRefId: serviceListId || null,
             meRefId: seId || null,
             status: 'InVehicle',
           };
+          if(part.type === 'stockOutwardIssue'){
+            obj.outwardEntryRefId = serviceListId;
+          }
           await this.backendService.updateSpecificKeyDocument('partStockSerialNumber', id, obj);
         }
         // and updte outward entry quantity 
@@ -702,7 +705,7 @@ export class VehicleServiceEntryService {
   async addPartStockSerialNumberWithCondition(parts: any, warehouse: any, oldData: any, action: string, serviceListId: string, seId: string, vehicleId: string) {
     let success = true;
     let newDataParts = parts ?? [];
-    let oldDataParts = oldData?.partDetails ?? [];
+    let oldDataParts = oldData?.partDetails ?? oldData ?? [];
     console.log("oldDataParts", oldDataParts);
     console.log("newDataParts", newDataParts); //latest data
     console.log("warehouse", warehouse);
@@ -715,7 +718,7 @@ export class VehicleServiceEntryService {
 
     for (let i = 0; i < toDelete.length; i++) {
       const part = toDelete[i];
-      if (part.partSerialNumber && part.partSerialNumber.length > 0 && part.type !== 'stockIssue') {
+      if (part.partSerialNumber && part.partSerialNumber.length > 0 && part.type === 'Purchased') {
         for (const serialNumber of part.partSerialNumber) {
           const query = [];
           if (part?.partId) {
@@ -734,13 +737,16 @@ export class VehicleServiceEntryService {
           await this.backendService.deleteDocument('partStockSerialNumber', '', query);
         }
       }
-      if (part.partSerialNumberIds && part.partSerialNumberIds?.length > 0 && part.type === 'stockIssue') {
+      if (part.partSerialNumberIds && part.partSerialNumberIds?.length > 0 && (part.type === 'stockIssue' || part.type === 'stockOutwardIssue')) {
         for (const id of part.partSerialNumberIds) {
           const obj: any = {
             serviceListIdRefId: null,
             meRefId: null,
             status: 'InStock',
           };
+          if(part.type === 'stockOutwardIssue'){
+            obj.outwardEntryRefId = null;
+          }
           await this.backendService.updateSpecificKeyDocument('partStockSerialNumber', id, obj);
         }
         // and updte outward entry quantity 
@@ -790,7 +796,7 @@ export class VehicleServiceEntryService {
 
     for (let i = 0; i < toCreate.length; i++) {
       const part = toCreate[i];
-      if (part.partSerialNumber && part.partSerialNumber.length > 0 && part.type !== 'stockIssue') {
+      if (part.partSerialNumber && part.partSerialNumber.length > 0 && part.type === 'Purchased') {
         for (const serialNumber of part.partSerialNumber) {
           const obj: any = {
             sid: part.sid ?? null,
@@ -823,13 +829,16 @@ export class VehicleServiceEntryService {
           await this.backendService.addDocumentNew('partStockSerialNumber', obj, activityObj);
         }
       }
-      if (part.partSerialNumberIds && part.partSerialNumberIds?.length > 0 && part.type === 'stockIssue') {
+      if (part.partSerialNumberIds && part.partSerialNumberIds?.length > 0 && (part.type === 'stockIssue' || part.type === 'stockOutwardIssue')) {
         for (const id of part.partSerialNumberIds) {
           const obj: any = {
             serviceListIdRefId: serviceListId || null,
             meRefId: seId || null,
             status: 'InVehicle',
           };
+          if(part.type === 'stockOutwardIssue'){
+            obj.outwardEntryRefId = serviceListId;
+          }
           await this.backendService.updateSpecificKeyDocument('partStockSerialNumber', id, obj);
         }
         // and updte outward entry quantity 
@@ -948,7 +957,8 @@ export class VehicleServiceEntryService {
       console.log("addPartLedger", data, action, type);
       for (let i = 0; i < data.partDetails.length; i++) {
         const part = data.partDetails[i];
-        if (part.type !== 'stockIssue') {
+        // if (part.type !== 'stockIssue') {
+        if (part.type === 'Purchased' || (part.type === 'stockOutwardIssue' && type === 'issued')) {
           const obj = {
             type: type === 'recieve' ? 'MaintenanceServiceEntry For Inward' : 'MaintenanceServiceEntry For Outward',
             serviceListRefId: data.id || null,
@@ -1021,7 +1031,8 @@ export class VehicleServiceEntryService {
       ) {
         for (let i = 0; i < data.deletedParts.length; i++) {
           const part = data.deletedParts[i];
-          if (part.type !== 'stockIssue') {
+          // if (part.type !== 'stockIssue') {
+          if (part.type === 'Purchased' || (part.type === 'stockOutwardIssue' && type === 'issued')) {
             const activityObj = {
               module: 'inventory',
               page: 'partLedger',
@@ -1268,7 +1279,7 @@ export class VehicleServiceEntryService {
     try {
       for (let i = 0; i < parts?.length; i++) {
         const part = parts[i];
-        if (part?.partSerialNumber && part?.partSerialNumber?.length > 0 && part.type !== 'stockIssue') {
+        if (part?.partSerialNumber && part?.partSerialNumber?.length > 0 && part.type === 'Purchased') {
           for (const serialNumber of part.partSerialNumber) {
             const query = [];
             if (part?.partId) {
@@ -1287,13 +1298,16 @@ export class VehicleServiceEntryService {
             await this.backendService.deleteDocument('partStockSerialNumber', '', query);
           }
         }
-        if (part.partSerialNumberIds && part.partSerialNumberIds?.length > 0 && part.type === 'stockIssue') {
+        if (part.partSerialNumberIds && part.partSerialNumberIds?.length > 0 && (part.type === 'stockIssue' || part.type === "stockOutwardIssue")) {
           for (const id of part.partSerialNumberIds) {
             const obj: any = {
               serviceListIdRefId: null,
               meRefId: null,
               status: 'InStock',
             };
+            if(part.type === 'stockOutwardIssue'){
+            obj.outwardEntryRefId = null;
+          }
             await this.backendService.updateSpecificKeyDocument('partStockSerialNumber', id, obj);
           }
           // and updte outward entry quantity 

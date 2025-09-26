@@ -695,11 +695,14 @@ export class ServiceIssuesDetailsComponent {
                 part: item?.part ?? null,
                 make: item?.make ?? null,
                 model: item?.model ?? null,
+                availableQty: Number(item?.availableQty) ?? 0,
                 rate: 0,
                 quantity: Number(item?.issuedQty) ?? 0,
-                partSerialNumber: item?.partSerialNumber,
+                partSerialNumber: item?.partSerialNumber ?? [],
                 sid: item?.sid,
                 taxPer: 0,
+                warehouseId: item?.warehouseId ?? null,
+                partSerialNumberIds: item?.partSerialNumberIds ?? [],
                 taxAmount: 0,
                 cost: 0,
                 type: item?.type ?? null,
@@ -883,10 +886,16 @@ export class ServiceIssuesDetailsComponent {
       odometerReading: this.odometerReading,
       data: item,
       selectPartToggle: item.type == "Purchased" ? "Purchased" : 'From Inventory',
-      warehouseId: warehouseId ?? null,
+      // warehouseId: warehouseId ?? null,
       seDocId: this.seDocId
     };
 
+    if (item.type == "stockOutwardIssue") {
+      this.dialogConfig.data['warehouseId'] = item.warehouseId ?? null;
+    }
+    else {
+      this.dialogConfig.data['warehouseId'] = warehouseId ?? null;
+    }
     const dialogRef = this.dialog.open(CommonModelComponent, this.dialogConfig);
 
     dialogRef.afterClosed().subscribe(async result => {
@@ -902,11 +911,17 @@ export class ServiceIssuesDetailsComponent {
 
         if (!rawData) return;
 
-        rawData['rate'] = Number(rawData?.cost) ?? 0;
-        rawData['quantity'] = Number(rawData?.qtyReceived) ?? 1;
-        rawData['cost'] = Number(rawData?.totalValue) ?? 0;
-        rawData['taxPer'] = Number(rawData?.taxPer) ?? 0;
-        rawData['taxAmount'] = Number(rawData?.taxAmt) ?? 0;
+        if (item.type == "stockOutwardIssue") {
+          rawData['quantity'] = rawData?.issuedQty ? Number(rawData?.issuedQty) : 1;
+        }
+        else {
+          rawData['quantity'] = rawData?.qtyReceived ? Number(rawData?.qtyReceived) : 1;
+        }
+        rawData['rate'] = rawData?.cost ? Number(rawData?.cost) : 0;
+        // rawData['quantity'] = rawData?.qtyReceived ? Number(rawData?.qtyReceived) : 1;
+        rawData['cost'] = rawData?.totalValue ? Number(rawData?.totalValue) : 0;
+        rawData['taxPer'] = rawData?.taxPer ? Number(rawData?.taxPer) : 0;
+        rawData['taxAmount'] = rawData?.taxAmt ? Number(rawData?.taxAmt) : 0;
 
         console.log("rawData", rawData);
 
