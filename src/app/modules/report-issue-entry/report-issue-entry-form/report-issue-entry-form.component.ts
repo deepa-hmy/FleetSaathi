@@ -178,7 +178,7 @@ export class ReportIssueEntryFormComponent {
     // this.itemMasterForm.get('refId')?.disable();
     this.vehicleMasterService.getAllVehicleMaster().subscribe(data => {
       this.vehicleList = data;
-      this.idleVehicles = data.filter((x:any)=>x?.['vehicleStatus']?.toLowerCase()?.trim() == 'idle')
+      this.idleVehicles = data.filter((x: any) => x?.['vehicleStatus']?.toLowerCase()?.trim() == 'idle')
     });
     this.categoryMasterService.getAllCategoryMaster().subscribe(data => {
       this.categoryData = data;
@@ -994,20 +994,19 @@ export class ReportIssueEntryFormComponent {
     dialogConfig.disableClose = true;
     dialogConfig.data = {
       object: {
-        beforeFix: this.itemMasterForm.value.beforeFix,
-        afterFix: this.itemMasterForm.value.afterFix,
+        beforeFix: entryListData?.beforeFix ?? [],
+        afterFix: entryListData?.afterFix ?? [],
       },
       data: {
         module: 'maintenance',
         page: 'vehicleIssueEntry',
         documentId: entryListData && entryListData?.id ? entryListData.id : null,
-        vehicleId: entryListData?.selectedVehicle,
+        vehicleId: this.itemMasterForm.value.selectedVehicle,
         uploadedBy: this.loggedInUserId,
         action: this.action,
       },
       tags: [
         'Vehicle Issue Entry',
-
         this.selectedVehicle.numberPlate,
         entryListData?.issueType ? entryListData?.issueType : null,
         new Date(),
@@ -1020,17 +1019,26 @@ export class ReportIssueEntryFormComponent {
       // ]
     };
     const dialogRef = this.dialog.open(NewFileManagerComponent, dialogConfig);
-    dialogRef.afterClosed().subscribe(result => {
+    dialogRef.afterClosed().subscribe(async result => {
       console.log("After closed FileManager", result);
-      console.log("After closed itemMasterForm", this.itemMasterForm.value);
+      if (result) {
+        console.log("After closed itemMasterForm", this.itemMasterForm.value);
 
-      this.itemMasterForm.patchValue({
-        beforeFix: result.beforeFix ? result.beforeFix : [],
-      });
-      this.itemMasterForm.patchValue({
-        afterFix: result.afterFix ? result.afterFix : [],
-      });
-      console.log("After closed patch itemMasterForm", this.itemMasterForm.value);
+        let data: any = {}
+        data.beforeFix = result?.beforeFix ?? [];
+        data.afterFix = result?.afterFix ?? [];
+
+        entryListData.beforeFix = result?.beforeFix ?? [];
+        entryListData.afterFix = result?.afterFix ?? [];
+
+        // this.itemMasterForm.patchValue({
+        //   beforeFix: result.beforeFix ? result.beforeFix : [],
+        // });
+        // this.itemMasterForm.patchValue({
+        //   afterFix: result.afterFix ? result.afterFix : [],
+        // });
+        console.log("After closed patch itemMasterForm", this.itemMasterForm.value);
+      }
     });
   }
 
@@ -1101,7 +1109,7 @@ export class ReportIssueEntryFormComponent {
     }
   }
 
-  submitForm() {
+  async submitForm() {
     let newactivityObjData = this.itemMasterForm.value
     if (
       this.itemMasterForm.value.dateReported &&
@@ -1125,20 +1133,25 @@ export class ReportIssueEntryFormComponent {
     //     this.itemMasterForm.value.issueType.includes(x.categoryName)
     //   );
     //   this.itemMasterForm.value.issueType = await selectedCategory.id;
-    this.itemMasterForm.value.entryList.forEach((element: any) => {
+    console.log("this.itemMasterForm.value.entryList...", this.itemMasterForm.value.entryList);
+
+    for (const element of this.itemMasterForm.value.entryList) {
       element.refId = this.itemMasterForm.value.refId;
       element.refDate = this.itemMasterForm.value.refDate;
       element.selectedVehicle = this.itemMasterForm.value.selectedVehicle;
       element.dateReported = this.itemMasterForm.value.dateReported;
       element.reportedBy = this.itemMasterForm.value.reportedBy;
-      element.beforeFix = this.itemMasterForm.value.beforeFix;
-      element.afterFix = this.itemMasterForm.value.afterFix;
+      element.beforeFix = element.beforeFix;
+      element.afterFix = element.afterFix;
+
       if (this.action === 'create') {
-        this.create(element);
+        await this.create(element);
       } else if (this.action === 'edit') {
-        this.update(element, newactivityObjData);
+        await this.update(element, newactivityObjData);
       }
-    });
+    }
+    this.dialogRef.close();
+    this.resetForm();
   }
 
   create(data: any) {
@@ -1146,14 +1159,14 @@ export class ReportIssueEntryFormComponent {
     data['faultStatus'] = 'Open';
     this.reportIssueEntryService
       .createReportIssueEntry(<ReportIssueEntry>data)
-      .then(success => {
-        this.dialogRef.close(success);
+      .then(async success => {
+        // this.dialogRef.close(success);
         console.log('success', success);
-        this.createIssueProgressUpdate(success);
+        await this.createIssueProgressUpdate(success);
         this.showLoader = false;
         if (success) {
-          this.resetForm();
-          this.dialogRef.close(success);
+          // this.resetForm();
+          // this.dialogRef.close(success);
         }
       })
       .catch(() => {
@@ -1168,8 +1181,8 @@ export class ReportIssueEntryFormComponent {
       .then(success => {
         this.showLoader = false;
         if (success) {
-          this.resetForm();
-          this.dialogRef.close();
+          // this.resetForm();
+          // this.dialogRef.close();
         }
       })
       .catch(() => {

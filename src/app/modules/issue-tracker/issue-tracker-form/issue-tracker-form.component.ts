@@ -548,8 +548,9 @@ export class IssueTrackerFormComponent {
   }
 
   onOptionSelected(event: any) {
-    console.log('event', event);
+    console.log('event', event); 
     const value = event.option.value;
+    if(value == 'Open') {return;}
     const dialogConfig = new MatDialogConfig();
     dialogConfig.width = '50vw';
     dialogConfig.maxWidth = '90vw';
@@ -872,7 +873,8 @@ export class IssueTrackerFormComponent {
       return name?.trim() == 'Assign';
     })
     let assignData = latestName[latestName.length - 1]
-    return this.formatDate(assignData?.content?.etcDate);
+    let date = this.formatDate(assignData?.content?.etcDate);
+    return date ? date : '';
   }
 
   getLatestAssignToResolvedDate() {
@@ -882,7 +884,8 @@ export class IssueTrackerFormComponent {
       return name?.trim() == 'Resolved';
     })
     let assignData = latestName[latestName.length - 1]
-    return this.formatDate(assignData?.content?.resolvedDate);
+    let date =  this.formatDate(assignData?.content?.resolvedDate);
+    return date ? date : '';
   }
 
   getRepairCost() {
