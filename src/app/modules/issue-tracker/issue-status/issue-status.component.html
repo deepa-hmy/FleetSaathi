@@ -19,9 +19,10 @@
               <mat-autocomplete #auto1="matAutocomplete" (optionSelected)="onOptionSelected($event,'assignTo')">
                 <ng-container *ngFor="let element of serviceData">
                   <!-- <mat-option [value]="element['id']"> -->
-                  <mat-option [value]="element['locationName']
+                  <!-- [value]="element['locationName']
                   ? element['locationName']
-                  : element['vendorName']">
+                  : element['vendorName']" -->
+                  <mat-option [value]="element['id']">
                     <table>
                       <tr>
                         <td>
@@ -202,7 +203,8 @@
               <mat-autocomplete #auto2="matAutocomplete" (optionSelected)="onOptionSelected($event,'assignedBy')">
                 <ng-container *ngFor="let element of empEmpList">
                   <!-- <mat-option [value]="element['id']"> -->
-                  <mat-option [value]="element['name']">
+                  <!-- element['name'] change to id -->
+                  <mat-option [value]="element['id']">
                     <!-- <table>
                       <tr>
                         <td>
@@ -430,8 +432,9 @@
               <i><span class="material-symbols-outlined">car_tag</span></i>
               <input type="text" placeholder="Select assign to" class="example-input" formControlName="approvalFrom"
                 #autoInput1 (focus)="selectAllText('autoInput1')" [matAutocomplete]="auto2" required />
-              <mat-autocomplete #auto2="matAutocomplete" required (closed)="onDropdownClosed()">
-                <mat-option *ngFor="let element of tempEmpList" [value]="element.name">
+              <mat-autocomplete #auto2="matAutocomplete" required (closed)="onDropdownClosed()"
+                (optionSelected)="onOptionSelected($event,'approvalFrom')">
+                <mat-option *ngFor="let element of tempEmpList" [value]="element.id">
                   <table>
                     <tr>
                       <td>
@@ -706,7 +709,7 @@
         <div class="col-lg-6 col-md-6 col-sm-1">
           <div class="form-field-wrap">
             <label class="employe-label" for="">Vendor name</label>
-            <div class="input-control">
+            <!-- <div class="input-control">
               <i><span class="material-symbols-outlined">contact_emergency</span></i>
               <mat-select formControlName="vendorName" placeholder="Select vendor name
                 ">
@@ -714,6 +717,17 @@
                   {{ element.vendorName }}
                 </mat-option>
               </mat-select>
+            </div> -->
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">contact_emergency</span></i>
+              <input type="text" placeholder="Select Vendor" class="example-input" formControlName="vendorName" #autoInput4
+                (focus)="selectAllText('autoInput4')" [matAutocomplete]="auto4" required />
+              <mat-autocomplete #auto4="matAutocomplete" required (closed)="onDropdownClosed()"
+                (optionSelected)="onOptionSelected($event,'vendor')">
+                <mat-option *ngFor="let element of vendorData" [value]="element.id">
+                  {{ element.vendorName }}
+                </mat-option>
+              </mat-autocomplete>
             </div>
           </div>
           <!-- <div class="tagus-form-group">
@@ -846,7 +860,7 @@
     </form>
     <form *ngIf="data.value === 'Resolved'" [formGroup]="reslovedForm" (ngSubmit)="submitForm(this.reslovedForm.value)">
       <div class="row">
-        <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="col-lg-9 col-md-9 col-sm-1">
           <div class="form-field-wrap">
             <label class="employe-label" for="">Resolved against</label>
             <div class="input-control">
@@ -945,7 +959,7 @@
             </mat-form-field>
           </div> -->
         </div>
-        <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="col-lg-3 col-md-3 col-sm-1">
           <div class="form-field-wrap">
             <label class="employe-label" for="">Resolved date</label>
             <div class="input-control">

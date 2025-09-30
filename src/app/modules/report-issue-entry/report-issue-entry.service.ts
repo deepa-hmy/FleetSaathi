@@ -254,10 +254,10 @@ export class ReportIssueEntryService {
   getAllReportIssueEntryForReports() {
     // this.reportIssueEntry$ =
     const queries = [
-      where("isSampleMode", "in", ["On", "both","Off"])   
+      where("isSampleMode", "in", ["On", "both", "Off"])
     ];
 
-    return this.backendService.getCollection('vehicleIssueEntry',queries);
+    return this.backendService.getCollection('vehicleIssueEntry', queries);
     // .this.reportIssueEntry$;
   }
 
@@ -270,6 +270,16 @@ export class ReportIssueEntryService {
   getReportIssueEntry(id: string) {
     return this.backendService.getDocument('vehicleIssueEntry', id);
   }
+
+  updateSpecificKeyDocument(collectionName: string, id: string, data: any) {
+     this.backendService.updateSpecificKeyDocument(collectionName,id,data).then((success:any)=>{
+      return true
+     }).catch((err:any)=>{
+      return false;
+     })
+  }
+
+
 
   getReportIssueEntryByRefId(refId: string) {
     const queries = [where('refId', '==', refId)];

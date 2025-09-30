@@ -240,26 +240,30 @@
             <div class="class-33">
               <div class="class-34">
                 Assigned To :</div>
-              <div class="class-36">
-                -</div>
+              <div class="class-35">
+                {{getLatestAssignTo()}}
+              </div>
             </div>
             <div class="class-33">
               <div class="class-34">
                 Estimated Resolution Date :</div>
               <div class="class-35">
-                -</div>
+                {{getLatestAssignToEtcDate()}}
+              </div>
             </div>
             <div class="class-33">
               <div class="class-34">
                 Resolved/Closed Date :</div>
               <div class="class-35">
-                -</div>
+                {{getLatestAssignToResolvedDate()}}
+              </div>
             </div>
             <div class="class-33">
               <div class="class-34">
                 Repair Cost :</div>
               <div class="class-35">
-                0</div>
+                {{getRepairCost()}}
+              </div>
             </div>
           </div>
 
@@ -1053,7 +1057,9 @@
             <ng-container matColumnDef="refNumber">
               <th mat-header-cell *matHeaderCellDef>Reference number</th>
               <td mat-cell *matCellDef="let element">
-                <span>-</span>
+                {{
+                element.refId
+                }}
               </td>
               <td mat-footer-cell *matFooterCellDef>-</td>
             </ng-container>
@@ -1072,53 +1078,54 @@
               <td mat-cell *matCellDef="let element">
                 <span class="d-flex align-items-center product-info gray-color">
                   <ng-container>
-                    <span class="title-emp">
-                      {{ getServiceProvider(element.serviceProvider, 'title') }}
+                    <span class="title-emp" [matTooltip]="element.faultData?.serviceProviderName">
+                      <!-- {{ getServiceProvider(element.serviceProvider, 'title') }} -->
+                      {{ truncateTitle(element.faultData?.serviceProviderName) }}
                     </span>
-                    <span style="margin: 0px 10px" class="badge" [ngClass]="
-                        getServiceProvider(element.serviceProvider, 'type') ===
-                        'Garage'
-                          ? 'text-outline-primary'
-                          : 'text-soft-info'
-                      ">
-                      ({{
+                    <span style="margin: 0px 10px" class="badge" [ngClass]="element.faultData?.type === 'Garage' ? 'text-outline-primary' : 'text-soft-info'">
+                      {{ element.faultData?.type }}
+                      <!-- ({{
                       getServiceProvider(element.serviceProvider, 'type') ===
                       'Garage'
                       ? 'Garage'
                       : 'Service Center'
-                      }})
+                      }}) -->
                     </span>
                   </ng-container>
                 </span>
                 <!-- {{ element.serviceProvider }} -->
               </td>
-              <td mat-footer-cell *matFooterCellDef>Total</td>
+              <!-- Total -->
+              <td mat-footer-cell *matFooterCellDef></td>
             </ng-container>
             <ng-container matColumnDef="partCost">
               <th mat-header-cell *matHeaderCellDef>Part Cost</th>
               <td mat-cell *matCellDef="let element">
-                {{ getCost(element, 'partCost') }}
+                <!-- {{ getCost(element, 'partCost') }} -->
+                  {{element.faultData?.parts ?? 0}}
               </td>
+              <!-- {{ getTotalValue('partCost') }} -->
               <td mat-footer-cell *matFooterCellDef>
-                {{ getTotalValue('partCost') }}
               </td>
             </ng-container>
             <ng-container matColumnDef="labourCost">
               <th mat-header-cell *matHeaderCellDef>Labour Cost</th>
               <td mat-cell *matCellDef="let element">
-                {{ getCost(element, 'labourCost') }}
+                <!-- {{ getCost(element, 'labourCost') }} -->
+                {{ element.faultData?.labour ?? 0 }}
               </td>
+              <!-- {{ getTotalValue('labourCost') }} -->
               <td mat-footer-cell *matFooterCellDef>
-                {{ getTotalValue('labourCost') }}
               </td>
             </ng-container>
             <ng-container matColumnDef="total">
               <th mat-header-cell *matHeaderCellDef>Total</th>
               <td mat-cell *matCellDef="let element">
-                {{ getCost(element, 'total') }}
+                <!-- {{ getCost(element, 'total') }} -->
+                {{ element.faultData?.total ?? 0 }}
               </td>
+              <!-- {{ getTotalValue('total') }} -->
               <td mat-footer-cell *matFooterCellDef>
-                {{ getTotalValue('total') }}
               </td>
             </ng-container>
             <tr mat-header-row *matHeaderRowDef="columnsToDisplay"></tr>

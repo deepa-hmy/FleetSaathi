@@ -96,8 +96,8 @@
                                     <img src="{{ getFileIcon(file) }}" alt="folder" class="list-img" />
                                     <h6 class="fw-semibold mb-0" *ngIf="file && !file.isEdit">
                                       <a href="{{ file.url }}" target="_blank"><span class="overflow-text"
-                                          matTooltip="{{ file.displayName }}">
-                                          {{ file.displayName }}</span></a>
+                                          matTooltip="{{ file.name }}">
+                                          {{ file.name }}</span></a>
                                       <span class="file-icon cursor-pointer" matTooltip="Edit"
                                         *ngIf="action !== 'view'">
                                         <i (click)="editFileName(file)" class="ri-edit-line text-primary"></i>

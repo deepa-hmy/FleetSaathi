@@ -62,7 +62,8 @@ export class IssueStatusComponent {
   copyServiceData: any = [];
   copyEmpEmpList: any = [];
   vendorData: any = [];
-  maintenanceData: any;
+  copyVendorData: any = [];
+  maintenanceData: any = [];
   serviceProvider: any;
   isDropdownClosed = false;
   currentUser: any = 'qU9porQEhUh6H90OBzt276dH1iI2';
@@ -212,6 +213,7 @@ export class IssueStatusComponent {
     this.tempEmpList = await firstValueFrom(this.empMasterService.getAllEmployeeMaster())
     this.empEmpList = this.tempEmpList.filter((data: any) => data.type == "employee")
     console.log("this.empEmpList", this.empEmpList);
+    this.copyEmpEmpList = JSON.parse(JSON.stringify(this.empEmpList))
 
     const userId = this.authService.userSubject.getValue()?.uid;
     console.log("this.empEmpList", this.empEmpList);
@@ -249,6 +251,28 @@ export class IssueStatusComponent {
       }
 
     }
+
+    if (this.awaitingApprovalForm) {
+      const approvalFrom = this.awaitingApprovalForm.get('approvalFrom')
+      // const 
+
+      if (approvalFrom) {
+        approvalFrom.valueChanges.subscribe(item => {
+          this.tempEmpList = this.filterOptions(this.copyEmpEmpList, item, 'assignedBy')
+        })
+      }
+    }
+
+    if (this.awaitingPartForm) {
+      const vendorName = this.awaitingPartForm.get('vendorName')
+      // const 
+
+      if (vendorName) {
+        vendorName.valueChanges.subscribe(item => {
+          this.vendorData = this.filterOptions(this.copyVendorData, item, 'vendor')
+        })
+      }
+    }
   }
 
   filterOptions(options: any[], value: string, control: string): any[] {
@@ -278,7 +302,11 @@ export class IssueStatusComponent {
         option['name']?.toLowerCase()?.includes(filterValue!.toLowerCase())
       );
     }
-
+    if (control === 'vendor') {
+      return options?.filter((option: { [x: string]: string; }) =>
+        option['vendorName']?.toLowerCase()?.includes(filterValue!.toLowerCase())
+      );
+    }
     if (control === 'location') {
       return options?.filter((option: { [x: string]: string; }) =>
         option['locationName']?.toLowerCase()?.includes(filterValue!.toLowerCase())
@@ -364,15 +392,30 @@ export class IssueStatusComponent {
     const tempValue = event.option.value;
     console.log("tempValue", tempValue);
     if (temp == 'assignTo') {
-      console.log("serviceData", this.serviceData);
+      console.log("copyServiceData", this.copyServiceData);
       let serviceFilterData = this.copyServiceData?.find((data: any) => data.id == tempValue)
       console.log("serviceFilterData", serviceFilterData);
-      const serviceProvider = serviceFilterData?.vendorName || serviceFilterData?.locationName
+      const serviceProvider = serviceFilterData?.vendorName ?? serviceFilterData?.locationName;
+      this.assignStatusForm.controls['assignTo'].setValue(serviceProvider)
       this.assignStatusForm.controls['contactPersons'].setValue(serviceFilterData?.contactPerson)
       this.assignStatusForm.controls['mobile'].setValue(serviceFilterData?.primaryContactNumber)
-    } else {
-      console.log("serviceData", this.serviceData);
+    }
+    else if (temp == 'approvalFrom') {
+      console.log("copyEmpEmpList", this.copyEmpEmpList);
       let empName = this.copyEmpEmpList?.find((data: any) => data.id == tempValue)
+      console.log("empName", empName);
+      this.awaitingApprovalForm.controls['approvalFrom'].setValue(empName?.name)
+    }
+    else if (temp == 'vendor') {
+      console.log("vendorData", this.vendorData);
+      let vendor = this.copyVendorData?.find((data: any) => data.id == tempValue)
+      console.log("vendor", vendor);
+      this.awaitingPartForm.controls['vendorName'].setValue(vendor?.vendorName)
+    }
+    else {
+      console.log("copyEmpEmpList", this.copyEmpEmpList);
+      let empName = this.copyEmpEmpList?.find((data: any) => data.id == tempValue)
+      console.log("empName", empName);
       this.assignStatusForm.controls['assignedBy'].setValue(empName?.name)
     }
   }
@@ -411,15 +454,14 @@ export class IssueStatusComponent {
         .localeCompare((b.locationName || b.vendorName).toUpperCase())
     );
     this.serviceProvider = this.serviceData.filter((x: any) => {
-      return this.maintenanceData.some((y: any) => y.serviceProvider === x.id)
+      return this.maintenanceData.some((y: any) => y?.faultData?.serviceProvider === x?.id)
         ? x
         : null;
     });
 
     console.log("this.serviceProvider", this.serviceProvider);
+    this.copyServiceData = JSON.parse(JSON.stringify(this.serviceData));
     // this.assignStatusForm.controls['serviceProvider'].setValue(this.serviceProvider.vendorName || this.serviceProvider.locationName)
-
-
     this.cdRef.detectChanges();
   }
 
@@ -441,12 +483,12 @@ export class IssueStatusComponent {
         (x: any) => !newData.some((y: any) => y.id === x.id)
       );
     this.partData = data;
-
   }
 
   async getVendorData() {
     let data = await firstValueFrom(this.vendorMasterService.getAllVendorMaster("Active"))
     this.vendorData = await data;
+    this.copyVendorData = JSON.parse(JSON.stringify(this.vendorData))
   }
 
   onServiceProviderChange(event: MatSelectChange) {
@@ -501,6 +543,11 @@ export class IssueStatusComponent {
       // this.assignStatusForm.controls['assignTo'].setValue(serviceFilterData[0]?.id)
       // this.assignStatusForm.controls['assignTo'].setValue(serviceFilterData[0]?.id)
       form['assignedBy'] = serviceFilterData[0]?.id
+    }
+    if (form.vendorName) {
+      const vendorValue = form.vendorName;
+      let vendor = this.copyVendorData?.find((data: any) => data.vendorName == vendorValue)
+      form['vendorName'] = vendor?.id
     }
 
     if (form?.approvalFrom) {

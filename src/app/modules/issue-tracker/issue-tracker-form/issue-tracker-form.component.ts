@@ -314,16 +314,48 @@ export class IssueTrackerFormComponent {
 
   async fetchMaintenanceEntry(vehicleId: any) {
     console.log('vehicleId', vehicleId);
-    const scm: DocumentData | null =
-      await this.vehicleServiceEntryService.getMaintenanceEntryByVehicleId(
-        vehicleId
-      );
+    // this.issueData?.faultType
+    const scm: any = await this.vehicleServiceEntryService.getMaintenanceEntryByVehicleId(
+      vehicleId
+    );
     if (!scm) {
       this.toasterService.error('Report fault entry data not found');
       return;
     }
+
     console.log('maintenance entry data :', scm);
-    this.maintenanceData = scm;
+    console.log("this.serviceData", this.serviceData);
+    let serviceData = scm?.map((item: any) => {
+      let faultData: any = null;
+      let serviceListData = item?.serviceList.forEach((x: any) => {
+        const serviceName = this.serviceData.find((y: any) => y?.id == x?.serviceProvider);
+        const innerMatch = x.selectedObjs.find((list: any) => list.itemName === this.issueData?.faultType);
+        console.log("serviceName", serviceName)
+        if (innerMatch) {
+          console.log("innerMatch", innerMatch)
+          faultData = {
+            ...innerMatch,                  // take the inner faultData object
+            serviceProvider: x?.serviceProvider ?? null, // add parent serviceProvider
+            serviceProviderName: serviceName?.locationName ?? serviceName?.vendorName ?? null, // add parent serviceProvider
+            type: serviceName?.vendorName ? 'Service Center' : 'Garage',
+            jobInvoiceNumber: x?.jobInvoiceNumber ?? null,
+            partInvoiceNumber: x?.partInvoiceNumber ?? null
+          };
+        }
+      })
+      return {
+        id: item?.id ?? null,
+        odometerReading: item?.odometerReading,
+        refId: item?.refId,
+        refDate: item?.refDate,
+        selectedVehicle: item?.selectedVehicle,
+        serviceDate: item?.serviceDate,
+        faultData: faultData,
+      }
+    })
+    console.log("serviceData", serviceData)
+
+    this.maintenanceData = serviceData;
   }
 
   getFirebaseFiles(files: Array<string>) {
@@ -382,23 +414,42 @@ export class IssueTrackerFormComponent {
       tags: ['Report Issue Tracker', null, null, new Date()],
     };
     const dialogRef = this.dialog.open(NewFileManagerComponent, dialogConfig);
-    dialogRef.afterClosed().subscribe(result => {
+    dialogRef.afterClosed().subscribe(async result => {
       console.log('result', result);
-      if (!result) {
-        return;
-      } else {
-        this.issueData.beforeFix = result && result?.beforeFix;
-        this.issueData.afterFix = result && result?.afterFix;
-        this.reportIssueEntryService
-          .updateReportIssueEntry(this.data.id, <any>this.issueData)
-          .then(async success => {
-            if (success) {
-              console.log('success', success);
-            }
-          })
-          .catch(err => {
-            console.log('err', err);
-          });
+      // if (!result) {
+      //   return;
+      // } else {
+      if (result) {
+        console.log("inside result0", result);
+        let data: any = {}
+        data.beforeFix = result?.beforeFix ?? [];
+        data.afterFix = result?.afterFix ?? [];
+
+        this.issueData.beforeFix = result?.beforeFix ?? [];
+        this.issueData.afterFix = result?.afterFix ?? [];
+        // data.beforeFix = [...beforeFix, ...this.issueData.beforeFix];
+        // data.afterFix = [...afterFix, ...this.issueData.afterFix];
+        // console.log("beforeFix,afterFix", beforeFix, afterFix);
+        let updateResult = await this.reportIssueEntryService.updateSpecificKeyDocument('vehicleIssueEntry', this.data.id, data)
+        this.files = [];
+        console.log("updateResult", updateResult);
+        const images = [].concat(
+          data.afterFix,
+          data.beforeFix
+        );
+        if (images && images.length) {
+          await this.getFirebaseFiles(images);
+        }
+        // this.reportIssueEntryService
+        //   .updateReportIssueEntry(this.issueData,this.data.id)
+        // .then(async success => {
+        //   if (success) {
+        //     console.log('success', success);
+        //   }
+        // })
+        // .catch(err => {
+        //   console.log('err', err);
+        // });
       }
     });
   }
@@ -450,12 +501,12 @@ export class IssueTrackerFormComponent {
 
   async getPartData() {
     let data = await firstValueFrom(this.partMasterService.getAllPartMaterialMaster())
-      const newData = this.data.data ? this.data.data : [];
-      if (newData && newData.length)
-        data = data.filter(
-          (x: any) => !newData.some((y: any) => y.id === x.id)
-        );
-      this.partData = data;
+    const newData = this.data.data ? this.data.data : [];
+    if (newData && newData.length)
+      data = data.filter(
+        (x: any) => !newData.some((y: any) => y.id === x.id)
+      );
+    this.partData = data;
   }
 
   getPartname(element: any) {
@@ -564,6 +615,12 @@ export class IssueTrackerFormComponent {
 
         this.save(value)
       }
+      else {
+        let prevName = this.steps[this.steps?.length - 1];
+        let text = prevName.label.split(" - ")[0];
+        console.log('inside else', this.steps);
+        this.selectedIssueType = text;
+      }
     });
   }
 
@@ -584,20 +641,20 @@ export class IssueTrackerFormComponent {
     dialogConfig.data = {
       action: 'create',
       vehicleId: this.issueData?.selectedVehicle,
-      serviceItem: [
-        {
-          id: this.data?.id,
-          desc: this.issueType,
-          module: 'vehicleIssueEntry',
-          itemType: 'Open Issue',
-          labour: 0,
-          parts: 0,
-          total: 0,
-          labourDetails: [],
-          partDetails: [],
-          labourCostTaxValue: 0,
-        },
-      ],
+      // serviceItem: [
+      //   {
+      //     id: this.data?.id,
+      //     desc: this.issueType,
+      //     module: 'vehicleIssueEntry',
+      //     itemType: 'Open Issue',
+      //     labour: 0,
+      //     parts: 0,
+      //     total: 0,
+      //     labourDetails: [],
+      //     partDetails: [],
+      //     labourCostTaxValue: 0,
+      //   },
+      // ],
       flag: 'createME',
     };
     const dialogRef = this.dialog.open(
@@ -793,6 +850,47 @@ export class IssueTrackerFormComponent {
     return [day, month, year].join('/');
   }
 
+  getLatestAssignTo() {
+    // Assign 
+    let latestName = this.steps?.filter((x: any) => {
+      let name = x.label.split(" - ")[0];
+      return name?.trim() == 'Assign';
+    })
+    // console.log('latestName', latestName);
+    let assignData = latestName[latestName.length - 1]
+    // console.log("");
+    let serviceName = this.serviceData?.find((x: any) => {
+      return x?.id == assignData?.content?.assignTo;
+    })
+    return serviceName?.locationName ?? serviceName?.vendorName ?? '';
+  }
+
+  getLatestAssignToEtcDate() {
+    // Assign 
+    let latestName = this.steps?.filter((x: any) => {
+      let name = x.label.split(" - ")[0];
+      return name?.trim() == 'Assign';
+    })
+    let assignData = latestName[latestName.length - 1]
+    return this.formatDate(assignData?.content?.etcDate);
+  }
+
+  getLatestAssignToResolvedDate() {
+    // Assign 
+    let latestName = this.steps?.filter((x: any) => {
+      let name = x?.label?.split(" - ")[0];
+      return name?.trim() == 'Resolved';
+    })
+    let assignData = latestName[latestName.length - 1]
+    return this.formatDate(assignData?.content?.resolvedDate);
+  }
+
+  getRepairCost() {
+    return this.maintenanceData.reduce((acc: number, item: any) => {
+      return acc + (item?.faultData?.total || 0);
+    }, 0);
+  }
+
   close(status?: string) {
     this.dialogRef.close(status);
     this.selectedIssueType = this.activeStage
@@ -868,6 +966,10 @@ export class IssueTrackerFormComponent {
         // this.dialogRef.close();
       }
     })
+  }
+
+  truncateTitle(title: string, maxLength: number = 12) {
+    return title?.length > maxLength ? title?.substring(0, maxLength) + '...' : title;
   }
 
 }

@@ -140,7 +140,7 @@ export class NewFileManagerComponent {
     console.log('key', key);
     console.log('this?.files', this?.files);
     // if (this?.files?.length > 0 && (key == 'insuranceFile' || key == 'rcBook')) {
-    if (this?.files?.length > 0 && key !== 'others' && key !== 'purchaseReceipt' && key !== 'hypothicationFile') {
+    if (this?.files?.length > 0 && key !== 'others' && key !== 'purchaseReceipt' && key !== 'hypothicationFile' && key !== 'beforeFix' && key !== 'afterFix') {
       // confiramtionDailog
       const enterAnimationDuration = '225ms';
       const exitAnimationDuration = '225ms';
@@ -173,7 +173,7 @@ export class NewFileManagerComponent {
     let count = this.files.length;
     console.log("count",count)
     let fileName = this.data.data?.fileName;
-    if (count >= 1) {
+    if (count >= 1 && fileName) {
       fileName = this.data.data.fileName + '(' + count + ')';
     }
     event.addedFiles.forEach((file: any) => {
@@ -217,14 +217,16 @@ export class NewFileManagerComponent {
                       }
                       return x;
                     });
-                    this.allFiles = this.allFiles.map(file => ({
-                      ...file,
-                      displayName: uploadFileName
-                    }));
-                    this.files = this.files.map(file => ({
-                      ...file,
-                      displayName: uploadFileName
-                    }));
+
+                    // Comment this because after upload new its store same name in every files
+                    // this.allFiles = this.allFiles.map(file => ({
+                    //   ...file,
+                    //   displayName: uploadFileName
+                    // }));
+                    // this.files = this.files.map(file => ({
+                    //   ...file,
+                    //   displayName: uploadFileName
+                    // }));
 
                     console.log(
                       'file upload record created',
