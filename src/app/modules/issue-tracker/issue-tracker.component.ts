@@ -660,8 +660,12 @@ export class IssueTrackerComponent {
     }
   }
 
-  deleteRecord(id: string, name: string) {
+  deleteRecord(id: string, data:any) {
     //show confirmation dialog
+    const matchingVehicle = this.vehicleList.find(
+      (x: any) => x.id === data.selectedVehicle
+    );
+    let name = matchingVehicle ? matchingVehicle.numberPlate : ''
     const enterAnimationDuration = '225ms';
     const exitAnimationDuration = '225ms';
     const consfirmDialogRef = this.dialog.open(ConfirmationDialogComponent, {

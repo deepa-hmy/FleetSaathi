@@ -223,6 +223,10 @@
                   ">
               <i class="ri-edit-line"></i>
             </button>
+            <button matTooltip="Remove" type="button" class="bg-transparent border-none position-relative"
+              (click)="deleteRecord(element.id,element)">
+              <i class="ri-delete-bin-line"></i>
+            </button>
             <button matTooltip="Manage" type="button" class="bg-transparent border-none position-relative"
               (click)="openManageFormDialog(element.id)">
               <i class="ri-text-spacing"></i>
