@@ -27,7 +27,8 @@
         <i class="ri-add-fill"></i> Create New
       </a> -->
     <form class="search-box position-relative me-15 d-block 
-      employ-master-serch-box employe-flex-fill" *ngIf="selectPartMaster != 'Purchased' && selectPartMaster != 'From Inventory'">
+      employ-master-serch-box employe-flex-fill"
+      *ngIf="selectPartMaster != 'Purchased' && selectPartMaster != 'From Inventory'">
       <input matInput type="text" class="input-search d-block" placeholder="Search here.." name="searchValue"
         [(ngModel)]="searchValue" (keyup)="applySearch()" />
       <button type="submit"><i class="ri-search-line"></i></button>
@@ -338,7 +339,8 @@
         <!-- Vehicle Issue Entry Data -->
 
         <div class="d-flex justify-content-space-between align-items-center">
-          <a (click)="addNewServiceItem()" style="color: blue; font-weight: bold; font-size: 14px">+ Create New Fault</a>
+          <a (click)="addNewServiceItem()" style="color: blue; font-weight: bold; font-size: 14px">+ Create New
+            Fault</a>
 
           <a style="background-color: #5f6bec; color: white; text-align: center;font-size: 14px !important;" mat-button
             (click)="saveData()" *ngIf="serviceInformation.valid">+
@@ -422,7 +424,8 @@
           </label>
         </div>
 
-        <div class="d-flex align-items-center" [ngStyle]="selectedRole === 'scheduled' ? {'justify-content': 'end'} : {'justify-content': 'space-between'}" >
+        <div class="d-flex align-items-center"
+          [ngStyle]="selectedRole === 'scheduled' ? {'justify-content': 'end'} : {'justify-content': 'space-between'}">
           <div class="mb-5 d-flex justify-content-start align-items-center" *ngIf="selectedRole === 'unscheduled'">
             <a (click)="openCreateServiceItem('200ms', '100ms')"
               style="color: blue; font-weight: bold; font-size: 14px">+
@@ -589,9 +592,6 @@
             Labour</a>
 
           <!-- <button mat-flat-button class="tagus"> -->
-          <button mat-flat-button class="tagus" (click)="saveData()">
-            Add Labour
-          </button>
         </div>
 
         <div class="best-selling-products-table">
@@ -758,7 +758,8 @@
               <!-- <label class="employe-label" for="">Location </label> -->
               <div class="input-control">
                 <i><span class="material-symbols-outlined">category</span></i>
-                <input type="text" placeholder="Select Warehouse" [(ngModel)]="locationName" [matAutocomplete]="auto4" class="example-input" (input)="filterWareHouse($event)">
+                <input type="text" placeholder="Select Warehouse" [(ngModel)]="locationName" [matAutocomplete]="auto4"
+                  class="example-input" (input)="filterWareHouse($event)">
                 <mat-autocomplete #auto4="matAutocomplete" (optionSelected)="getLocationWiseData($event.option.value)">
                   <ng-container *ngFor="let item of locationData">
                     <mat-option [value]="item['id']">{{item['locationName']}}</mat-option>
@@ -770,8 +771,9 @@
         </ng-container>
 
         <ng-container *ngIf="selectPartMaster == 'From Inventory'">
-          <app-add-edit-parts-outward [partAction]="data?.action ? data?.action : null" [partHide]="false" [partData]="data.data"
-            (sendData)="getPartsData($event)" [id]="data.seDocId" [partType]="'stockOutwardIssue'" [warehouseId]="warehouseId"/>
+          <app-add-edit-parts-outward [partAction]="data?.action ? data?.action : null" [partHide]="false"
+            [partData]="data.data" (sendData)="getPartsData($event)" [id]="data.seDocId"
+            [partType]="'stockOutwardIssue'" [warehouseId]="warehouseId" />
           <!-- <div class="best-selling-products-table">
             <table mat-table [dataSource]="issueditemData" multiTemplateDataRows class="mat-elevation-z8">
               <ng-container matColumnDef="checkbox">
@@ -821,6 +823,9 @@
       </ng-container>
       <div class="row">
         <div class="text-end" style="padding: 20px">
+          <button mat-flat-button class="tagus mx-3" (click)="saveData()" *ngIf="data && data.module === 'labourJobMaster'">
+            Add Labour
+          </button>
           <button mat-flat-button class="gray" (click)="closeBox()" style="margin-right: 10px"
             *ngIf="selectPartMaster != 'Purchased' && selectPartMaster != 'From Inventory'">
             <i class="ri-close-fill"></i> Cancel

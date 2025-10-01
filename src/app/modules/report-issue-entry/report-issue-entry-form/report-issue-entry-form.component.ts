@@ -1003,7 +1003,7 @@ export class ReportIssueEntryFormComponent {
         documentId: entryListData && entryListData?.id ? entryListData.id : null,
         vehicleId: this.itemMasterForm.value.selectedVehicle,
         uploadedBy: this.loggedInUserId,
-        action: this.action,
+        action: this.data.action,
       },
       tags: [
         'Vehicle Issue Entry',

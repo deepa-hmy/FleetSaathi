@@ -246,9 +246,8 @@ export class PoEntryComponent implements OnInit {
   
     try {
   
-      const [
-        poData=[]       
-      ] = await Promise.all([
+      // const [poData = []] 
+      const [poData=[]] : any = await Promise.all([
         this.action !== 'create'
           ? firstValueFrom(this.poService.getPOEntryDataByID(this.data.id))
           : Promise.resolve([]as any), 
@@ -259,7 +258,7 @@ export class PoEntryComponent implements OnInit {
       this.getModelData()
       ]);
     
-      if (poData && poData.length >0) {
+      if (poData && poData?.length >0) {
         const val:any = poData[0];
         if (!val) {
           this.toasterService.error('Record not found');

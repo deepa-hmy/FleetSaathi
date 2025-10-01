@@ -32,7 +32,7 @@
           <label class="employe-label" for="">Part <span class="text-red">*</span></label>
           <div class="input-control">
             <input type="text" placeholder="Select parts" formControlName="part" [matAutocomplete]="auto1"
-              class="example-input"/>
+              class="example-input" />
             <mat-autocomplete #auto1="matAutocomplete" (optionSelected)="onPartSelect($event)">
               <ng-container *ngFor="let part of partList">
                 <mat-option [value]="part?.id">{{
@@ -246,14 +246,21 @@
       </div>
       <div class="col-lg-6 col-md-6 col-sm-1" *ngIf="partsForm.get('inWarranty')?.value">
         <div class="form-field-wrap">
-          <label class="employe-label" for="">Serial Numbers</label>
+          <label class="employe-label" for="">Serial Numbers <span class="text-red">*</span></label>
           <div class="input-control"
             [ngClass]="{ 'disabled-input': partsForm.get('qtyReceived')?.value === serialNumbers?.length }">
             <input matInput [required]="partsForm.get('inWarranty')?.value === true"
               placeholder="Add new serial number..." [matChipInputFor]="chipGrid"
               [matChipInputSeparatorKeyCodes]="separatorKeysCodes" [matChipInputAddOnBlur]="addOnBlur"
-              (matChipInputTokenEnd)="add($event)" />
+              (matChipInputTokenEnd)="add($event)"/>
           </div>
+          <div *ngIf="checkQtyAndSerialNumber()">
+            <span class="text-red">Serial numbers and quantity should be equal</span>
+          </div>
+          <div *ngIf="partsForm.hasError('serialsMismatch') && partsForm.touched">
+            <span class="text-red">Serial numbers and quantity should be equal</span>
+          </div>
+
           <div style="max-height: 130px; overflow-y: auto" class="w-100 example-chip-list">
             <mat-chip-grid #chipGrid>
               <mat-chip-row *ngFor="let serial of serialNumbers" (removed)="remove(serial)" [editable]="true"

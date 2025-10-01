@@ -16,7 +16,7 @@ import { ConfirmationDialogComponent } from 'src/app/shared/components/confirmat
 import { PartMasterService } from '../../part-master/part-master.service';
 import { StockInwardEntryService } from '../inventory.service';
 import { BackendService } from 'src/app/shared/services/backend.service';
-import { COMMA, ENTER } from '@angular/cdk/keycodes';
+import { COMMA, E, ENTER } from '@angular/cdk/keycodes';
 import { MatChipEditedEvent, MatChipInputEvent } from '@angular/material/chips';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
 import { take } from 'rxjs';
@@ -302,11 +302,13 @@ export class AddEditPartsComponent implements OnInit {
         this.partsForm.get('warrantyPeriodType')?.setValidators([Validators.required]);
         this.partsForm.get('warrantyStartDate')?.setValidators([Validators.required]);
         this.partsForm.get('warrantyExpiryDate')?.setValidators([Validators.required]);
+        this.partsForm.get('partSerialNumber')?.setValidators([Validators.required]);
       } else {
         this.partsForm.get('warrantyPeriod')?.clearValidators();
         this.partsForm.get('warrantyPeriodType')?.clearValidators();
         this.partsForm.get('warrantyStartDate')?.clearValidators();
         this.partsForm.get('warrantyExpiryDate')?.clearValidators();
+        this.partsForm.get('partSerialNumber')?.clearValidators();
       }
 
       // Always update controls after changing validators
@@ -314,6 +316,7 @@ export class AddEditPartsComponent implements OnInit {
       this.partsForm.get('warrantyPeriodType')?.updateValueAndValidity();
       this.partsForm.get('warrantyStartDate')?.updateValueAndValidity();
       this.partsForm.get('warrantyExpiryDate')?.updateValueAndValidity();
+      this.partsForm.get('partSerialNumber')?.updateValueAndValidity();
       // this.partsForm.get('remarks')?.updateValueAndValidity();
     });
   }
@@ -801,6 +804,36 @@ export class AddEditPartsComponent implements OnInit {
       return false;
     }
   }
+
+  // checkQtyAndSerialNumber() {
+  //   let qtyReceived = this.partsForm.controls['qtyReceived']?.value ?? 0;
+  //   let serial = this.serialNumbers?.length ?? 0;
+  //   if (qtyReceived != serial) {
+  //     this.partsForm.controls['partSerialNumber']
+  //     return true;
+  //   }
+  //   else {
+  //     return false;
+  //   }
+  // }
+
+  checkQtyAndSerialNumber() {
+    const qtyReceived = this.partsForm.controls['qtyReceived']?.value ?? 0;
+    const serial = this.serialNumbers?.length ?? 0;
+    const control = this.partsForm.get('partSerialNumber');
+
+    if (qtyReceived !== serial) {
+      control?.setErrors({ serialsMismatch: true });
+      return true;
+    } else {
+      // only clear error if no other errors exist
+      if (control?.hasError('serialsMismatch')) {
+        control.setErrors(null);
+      }
+      return false;
+    }
+  }
+
 
   add(event: MatChipInputEvent): void {
     console.log("Event", event);

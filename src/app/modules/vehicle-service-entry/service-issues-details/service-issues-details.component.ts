@@ -527,7 +527,7 @@ export class ServiceIssuesDetailsComponent {
     // let taxValue = Number(this.taxPer.nativeElement.value)
     let labourCostValue = item?.labourCost || 0;
     let taxValue = item?.taxPer || 0;
-    this.taxAmount = Number((labourCostValue * taxValue) / 10);
+    this.taxAmount = Number((labourCostValue * taxValue) / 100);
     return this.taxAmount.toFixed(2);
     // }
     // else if (this.labourCost && this.labourCost.nativeElement) {
