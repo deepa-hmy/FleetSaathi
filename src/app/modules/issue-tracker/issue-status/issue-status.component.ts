@@ -576,6 +576,10 @@ export class IssueStatusComponent {
       }
     }
 
+    if (form?.notes) {
+        form.notes = form.notes ? form.notes : null;
+    }
+    
     this.dialogRef.close(form);
   }
 }

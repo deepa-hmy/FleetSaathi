@@ -325,34 +325,42 @@ export class IssueTrackerFormComponent {
 
     console.log('maintenance entry data :', scm);
     console.log("this.serviceData", this.serviceData);
-    let serviceData = scm?.map((item: any) => {
+
+    let serviceData = scm?.flatMap((item: any) => {
       let faultData: any = null;
-      let serviceListData = item?.serviceList.forEach((x: any) => {
+
+      item?.serviceList.find((x: any) => {
         const serviceName = this.serviceData.find((y: any) => y?.id == x?.serviceProvider);
         const innerMatch = x.selectedObjs.find((list: any) => list.itemName === this.issueData?.faultType);
-        console.log("serviceName", serviceName)
+
         if (innerMatch) {
-          console.log("innerMatch", innerMatch)
           faultData = {
-            ...innerMatch,                  // take the inner faultData object
-            serviceProvider: x?.serviceProvider ?? null, // add parent serviceProvider
-            serviceProviderName: serviceName?.locationName ?? serviceName?.vendorName ?? null, // add parent serviceProvider
+            ...innerMatch,
+            serviceProvider: x?.serviceProvider ?? null,
+            serviceProviderName: serviceName?.locationName ?? serviceName?.vendorName ?? null,
             type: serviceName?.vendorName ? 'Service Center' : 'Garage',
             jobInvoiceNumber: x?.jobInvoiceNumber ?? null,
             partInvoiceNumber: x?.partInvoiceNumber ?? null
           };
+          return true;
         }
-      })
-      return {
-        id: item?.id ?? null,
-        odometerReading: item?.odometerReading,
-        refId: item?.refId,
-        refDate: item?.refDate,
-        selectedVehicle: item?.selectedVehicle,
-        serviceDate: item?.serviceDate,
-        faultData: faultData,
-      }
-    })
+        return false;
+      });
+
+      return faultData
+        ? [{
+          id: item?.id ?? null,
+          odometerReading: item?.odometerReading,
+          refId: item?.refId,
+          refDate: item?.refDate,
+          selectedVehicle: item?.selectedVehicle,
+          serviceDate: item?.serviceDate,
+          faultData: faultData,
+        }]
+        : [];
+    });
+
+
     console.log("serviceData", serviceData)
 
     this.maintenanceData = serviceData;
@@ -548,9 +556,9 @@ export class IssueTrackerFormComponent {
   }
 
   onOptionSelected(event: any) {
-    console.log('event', event); 
+    console.log('event', event);
     const value = event.option.value;
-    if(value == 'Open') {return;}
+    if (value == 'Open') { return; }
     const dialogConfig = new MatDialogConfig();
     dialogConfig.width = '50vw';
     dialogConfig.maxWidth = '90vw';
@@ -621,6 +629,8 @@ export class IssueTrackerFormComponent {
         let text = prevName.label.split(" - ")[0];
         console.log('inside else', this.steps);
         this.selectedIssueType = text;
+        this.autoInput1.nativeElement.focus();
+        this.autoInput1.nativeElement.select();
       }
     });
   }
@@ -879,13 +889,24 @@ export class IssueTrackerFormComponent {
 
   getLatestAssignToResolvedDate() {
     // Assign 
+    let latestNameForAssign = this.steps?.filter((x: any) => {
+      let name = x?.label?.split(" - ")[0];
+      return name?.trim() == 'Assign';
+    })
+
     let latestName = this.steps?.filter((x: any) => {
       let name = x?.label?.split(" - ")[0];
       return name?.trim() == 'Resolved';
     })
-    let assignData = latestName[latestName.length - 1]
-    let date =  this.formatDate(assignData?.content?.resolvedDate);
-    return date ? date : '';
+    // console.log("latestName,latestNameForAssign",latestNameForAssign?.length , latestName?.length)
+    if (latestNameForAssign?.length == latestName?.length) {
+      let assignData = latestName[latestName.length - 1]
+      let date = this.formatDate(assignData?.content?.resolvedDate);
+      return date ? date : '';
+    }
+    else {
+      return '';
+    }
   }
 
   getRepairCost() {

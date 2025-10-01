@@ -430,7 +430,7 @@
             <label class="employe-label" for="">Needs approval from <span class="text-red">*</span></label>
             <div class="input-control">
               <i><span class="material-symbols-outlined">car_tag</span></i>
-              <input type="text" placeholder="Select assign to" class="example-input" formControlName="approvalFrom"
+              <input type="text" placeholder="Select Name" class="example-input" formControlName="approvalFrom"
                 #autoInput1 (focus)="selectAllText('autoInput1')" [matAutocomplete]="auto2" required />
               <mat-autocomplete #auto2="matAutocomplete" required (closed)="onDropdownClosed()"
                 (optionSelected)="onOptionSelected($event,'approvalFrom')">

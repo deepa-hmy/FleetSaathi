@@ -1141,8 +1141,8 @@ export class ReportIssueEntryFormComponent {
       element.selectedVehicle = this.itemMasterForm.value.selectedVehicle;
       element.dateReported = this.itemMasterForm.value.dateReported;
       element.reportedBy = this.itemMasterForm.value.reportedBy;
-      element.beforeFix = element.beforeFix;
-      element.afterFix = element.afterFix;
+      element.beforeFix = element.beforeFix ? element.beforeFix : [];
+      element.afterFix = element.afterFix ? element.afterFix : [];
 
       if (this.action === 'create') {
         await this.create(element);

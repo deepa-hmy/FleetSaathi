@@ -349,7 +349,8 @@
                 &nbsp;
               </th>
               <td mat-cell *matCellDef="let element; let i = index">
-                <div class="action-icons" *ngIf="action !== 'view'">
+                <i class="ri-upload-2-line" (click)="openFileUploadBYEntryList('200ms','100ms',element)" *ngIf="action == 'view'"></i>
+                <div class="ri-view-line text-primary" *ngIf="action !== 'view'">
                   <!-- <i class="ri-file-upload-line" (click)="triggerFileUpload()"></i> -->
                   <i class="ri-upload-2-line" (click)="openFileUploadBYEntryList('200ms','100ms',element)"></i>
                   <i class="ri-edit-line text-primary" (click)="editEntry(element)"></i>

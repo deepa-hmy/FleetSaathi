@@ -1052,7 +1052,7 @@
         </div>
       </mat-card-header>
       <mat-card-content>
-        <div class="" *ngIf="maintenanceData && maintenanceData.length">
+        <div class="" *ngIf="maintenanceData && maintenanceData?.length > 0">
           <table mat-table [dataSource]="maintenanceData" multiTemplateDataRows class="mat-elevation-z8">
             <ng-container matColumnDef="refNumber">
               <th mat-header-cell *matHeaderCellDef>Reference number</th>
@@ -1102,7 +1102,7 @@
               <th mat-header-cell *matHeaderCellDef>Part Cost</th>
               <td mat-cell *matCellDef="let element">
                 <!-- {{ getCost(element, 'partCost') }} -->
-                  {{element.faultData?.parts ?? 0}}
+                  {{element.faultData?.parts?.toFixed(2) ?? 0}}
               </td>
               <!-- {{ getTotalValue('partCost') }} -->
               <td mat-footer-cell *matFooterCellDef>
@@ -1112,7 +1112,7 @@
               <th mat-header-cell *matHeaderCellDef>Labour Cost</th>
               <td mat-cell *matCellDef="let element">
                 <!-- {{ getCost(element, 'labourCost') }} -->
-                {{ element.faultData?.labour ?? 0 }}
+                {{ element.faultData?.labour?.toFixed(2) ?? 0 }}
               </td>
               <!-- {{ getTotalValue('labourCost') }} -->
               <td mat-footer-cell *matFooterCellDef>
@@ -1122,7 +1122,7 @@
               <th mat-header-cell *matHeaderCellDef>Total</th>
               <td mat-cell *matCellDef="let element">
                 <!-- {{ getCost(element, 'total') }} -->
-                {{ element.faultData?.total ?? 0 }}
+                {{ element.faultData?.total?.toFixed(2) ?? 0 }}
               </td>
               <!-- {{ getTotalValue('total') }} -->
               <td mat-footer-cell *matFooterCellDef>

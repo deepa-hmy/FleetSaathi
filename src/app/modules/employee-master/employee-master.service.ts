@@ -248,6 +248,7 @@ export class EmployeeMasterService {
     try {
       const queries = [
         where("isSampleMode", "in", [this.backendService.isSampleMode.value.isSampleMode, "both"]),
+        where("type", "==", 'employee'),
         orderBy("name", "asc"),
       ];
   
