@@ -306,8 +306,8 @@ export class ReportIssueEntryFormComponent {
           this.formatDates(val);
           console.log("this.itemMasterForm.value before patch", this.itemMasterForm.value);
           this.itemMasterForm.patchValue({ ...val, entryList: scm });
-          let employee = this.tempEmpList.find((item: any) => item.id == val.reportedBy);
-          this.itemMasterForm.patchValue({ reportedBy: employee.name });
+          let employee = this.tempEmpList?.find((item: any) => item?.id == val?.reportedBy);
+          this.itemMasterForm.patchValue({ reportedBy: employee?.name });
           console.log("this.itemMasterForm.value After Patch", this.itemMasterForm.value);
 
           // Extract the properties for entryList

@@ -329,9 +329,9 @@ export class IssueTrackerFormComponent {
     let serviceData = scm?.flatMap((item: any) => {
       let faultData: any = null;
 
-      item?.serviceList.find((x: any) => {
-        const serviceName = this.serviceData.find((y: any) => y?.id == x?.serviceProvider);
-        const innerMatch = x.selectedObjs.find((list: any) => list.itemName === this.issueData?.faultType);
+      item?.serviceList?.find((x: any) => {
+        const serviceName = this.serviceData?.find((y: any) => y?.id == x?.serviceProvider);
+        const innerMatch = x.selectedObjs?.find((list: any) => list?.itemName === this.issueData?.faultType);
 
         if (innerMatch) {
           faultData = {
