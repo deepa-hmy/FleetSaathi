@@ -1,6 +1,6 @@
 <div class="toggle-listing">
 
-  <div class="d-flex radio-btn justify-content-end">
+  <div class="d-flex radio-btn justify-content-start">
     <label for="card">Service Card </label>
     <input type="radio" id="card" name="service" value="card" class="mx-2" [(ngModel)]="selectedRole" />
 
@@ -27,8 +27,8 @@
             </div>
 
             <div class="col-lg-4 col-md-4 col-sm-4">
-              <div class="form-field-wrap">
-                <label>Select Vehicle</label>
+              <div class="form-field-wrap d-flex align-items-center justify-content-center radio-btn">
+                <label class="mt-2">Vehicle: </label>
                 <div class="input-control">
                   <i><span class="material-symbols-outlined">groups</span></i>
                   <mat-select [(ngModel)]="selectedVehicle" (ngModelChange)="filterDataByModalChange()" multiple>

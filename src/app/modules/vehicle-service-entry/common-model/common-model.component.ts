@@ -138,7 +138,7 @@ export class CommonModelComponent {
   itemDataList: any
   latestData: any
   dialogConfig = new MatDialogConfig();
-  partTypesMaster: string[] = ['Purchased', 'Issued', 'From Inventory'];
+  partTypesMaster: any = [{name:'New Purchased',type:'Purchased'}, {name:'From Alloted',type:'Issued'}, {name:'From Inventory',type:'From Inventory'}];
   serviceInformation: FormGroup;
   @ViewChild('firstInput') firstInput!: ElementRef;
 

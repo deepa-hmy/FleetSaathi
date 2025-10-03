@@ -294,11 +294,10 @@ export class EmployeeFormComponent {
       }
       if (deptControl) {
         deptControl.valueChanges.subscribe(dept => {
-          // this.employeeMasterService.employeeDepartment$.subscribe(data => {
-          this.deptOptions = this.filterOptions(this.AllDeptOptions, dept, 'department');
+          this.employeeMasterService.employeeDepartment$.subscribe(data => {//this.AllDeptOptions
+          this.deptOptions = this.filterOptions(data, dept, 'department');
           console.log("this.desiOptions", this.desiOptions)
-
-          // });
+          });
         });
       }
       if (locationControl) {

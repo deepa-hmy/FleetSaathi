@@ -295,14 +295,13 @@ export class AddManageOptionComponent implements OnInit, AfterViewInit {
           this.control?.setValue(result?.value);
         }
         else {
-          this.addOptionService.getDataByValue(result?.collectionName, result?.value).subscribe((data) => {
-            this.control?.setValue(data[0]['value']);
-          })
+          // this.addOptionService.getDataByValue(result?.collectionName, result?.value).subscribe((data) => {
+          //   this.control?.setValue(data[0]['value']);   
+          // })
+          this.control?.setValue(result?.value);
         }
-
         this.cdr.markForCheck();
         this.control?.updateValueAndValidity();
-
         // let findValue =  data.find((itme: { value: any; })=> itme.value == result?.value)
         // console.log("findValue",findValue);
       }

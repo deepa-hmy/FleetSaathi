@@ -29,6 +29,7 @@ export class AddOptionComponent implements AfterViewInit, OnInit {
   @ViewChild(MatSort) sort: MatSort
   originalData: any;
   optionId: string
+  name: any;
   dailogResult: any;
   columnFilteringEnabled = false;
 
@@ -181,8 +182,14 @@ export class AddOptionComponent implements AfterViewInit, OnInit {
     //   collectionName: this.data.collection
     // }
     // console.log("object data",data);
+    let data = {
+      value: this.name,
+      collectionName: this.data.collection
+    }
+    console.log("object data",data);
 
-    this.dialogRef.close(this.dailogResult);
+    this.dialogRef.close(data);
+    // this.dialogRef.close(this.dailogResult);
     // }
   }
 
@@ -226,7 +233,8 @@ export class AddOptionComponent implements AfterViewInit, OnInit {
             collectionName: this.data.collection
           }
           // this.dialogRef.close(data); //here after the add we close the data and set into dropdown
-          this.addOptionForm.controls['value'].reset()
+          this.name = this.addOptionForm.controls['value'].value;
+          this.addOptionForm.controls['value'].reset();
           // this.resetauthRoleForm();
         }
       })
@@ -237,8 +245,8 @@ export class AddOptionComponent implements AfterViewInit, OnInit {
   updateDataToCollection() {
     this.addOptionForm.controls?.['value']?.setValue(this.addOptionForm.controls['value']?.value.toUpperCase())
     this.addOptionForm.controls?.['faultType']?.setValue(this.addOptionForm.controls['faultType']?.value.toUpperCase())
-    console.log("this.addOptionForm.value update",this.addOptionForm.value);
-    
+    console.log("this.addOptionForm.value update", this.addOptionForm.value);
+
     this.optionId = this.data.id;
     console.log("this.data", this.data);
 

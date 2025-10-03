@@ -1,6 +1,14 @@
 .mat-mdc-card {
   box-shadow: none !important;
 }
+
+.mat-mdc-card-header {
+      padding: 0;
+      margin-bottom: 0px !important;
+}
+.form-field-wrap{
+  margin-bottom: 0px !important;
+}
 .even-row {
   background-color: #fff; /* Change this to your desired color */
 }

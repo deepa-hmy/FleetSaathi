@@ -38,8 +38,8 @@
   <div class="flex-header" style="justify-content: space-evenly !important"
     *ngIf="data && data.module === 'partMaterialMaster'">
     <mat-radio-group [(ngModel)]="selectPartMaster" (change)="onSelectionChange($event)">
-      <mat-radio-button class="example-radio-button" *ngFor="let type of partTypesMaster" [value]="type">
-        {{ type }}
+      <mat-radio-button class="example-radio-button" *ngFor="let item of partTypesMaster" [value]="item.type">
+        {{ item.name }}
       </mat-radio-button>
     </mat-radio-group>
   </div>
@@ -753,7 +753,7 @@
         </ng-container>
 
         <ng-container *ngIf="selectPartMaster == 'From Inventory'">
-          <div class="col-4" style="text-align: end; margin-bottom: 10px;" class="d-flex justify-content-end">
+          <div class="col-4" style="text-align: start; margin-bottom: 10px;" class="d-flex justify-content-start">
             <div class="form-field-wrap">
               <!-- <label class="employe-label" for="">Location </label> -->
               <div class="input-control">
