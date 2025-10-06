@@ -684,7 +684,6 @@ export class IssueTrackerComponent {
     consfirmDialogRef.afterClosed().subscribe(result => {
       if (result) {
         this.reportIssueEntryService.deleteReportIssueEntry(id, name);
-        this.validationService.updateSpecificKeyDocumentOfVehicle('vehicleMaster',data.selectedVehicle,{vehicleStatus:'idle'});
       }
     });
   }

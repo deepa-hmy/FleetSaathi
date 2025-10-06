@@ -346,9 +346,10 @@ export class IssueStatusComponent {
       // console.log("this?.data?.serviceData", this?.data?.serviceData);
       // console.log("this.data.content.assignTo", this.data.content.assignTo);
 
-      let filterData = this.data.serviceData.filter((item: any) => item.id === this.data.content.assignTo)
+      let filterData = this.data.serviceData.find((item: any) => item.id === this.data.content.assignTo)
+      let assignName = filterData?.locationName ?? filterData?.vendorName ?? '';
       console.log("filterData assignTo", filterData);
-      this.assignStatusForm?.controls['assignTo']?.setValue(filterData[0]?.vendorName)
+      this.assignStatusForm?.controls['assignTo']?.setValue(assignName)
     }
     if (this?.data?.empData) {
       // console.log("this?.data?.serviceData", this?.data?.serviceData);
@@ -489,6 +490,12 @@ export class IssueStatusComponent {
     let data = await firstValueFrom(this.vendorMasterService.getAllVendorMaster("Active"))
     this.vendorData = await data;
     this.copyVendorData = JSON.parse(JSON.stringify(this.vendorData))
+    if(this.data.action == 'edit'){
+      let filterDataService = this.copyVendorData?.find((item: any) => item?.id === this.data?.content?.vendorName)
+      console.log("filterDataService", filterDataService);
+      let serviceName = filterDataService?.vendorName ?? '';
+      this.awaitingPartForm?.controls['vendorName']?.setValue(serviceName);
+    }
   }
 
   onServiceProviderChange(event: MatSelectChange) {
