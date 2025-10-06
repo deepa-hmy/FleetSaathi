@@ -210,7 +210,7 @@ export class IssueStatusComponent {
 
   // eslint-disable-next-line @angular-eslint/use-lifecycle-interface
   async ngOnInit() {
-    this.tempEmpList = await firstValueFrom(this.empMasterService.getAllEmployeeMaster())
+    this.tempEmpList = await firstValueFrom(this.empMasterService.getAllEmployeeMaster('Active','employee'));
     this.empEmpList = this.tempEmpList.filter((data: any) => data.type == "employee")
     console.log("this.empEmpList", this.empEmpList);
     this.copyEmpEmpList = JSON.parse(JSON.stringify(this.empEmpList))

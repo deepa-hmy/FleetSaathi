@@ -473,9 +473,10 @@ export class TripScheduleFormComponent implements OnInit {
     this.tempDriverList = this.tempEmpList.filter((x: any) => {
       return x['type'] === 'driver' && x['status'] === 'Active';
     });
-    this.tempDriverList = this.tempDriverList.filter((emp: any) => {
-      return !this.data?.ongoingTrip?.some((x: any) => String(x.driverId) === String(emp.id));
-    })
+    // comment the driver logic to filter the driver who are already of trip. 
+    // this.tempDriverList = this.tempDriverList.filter((emp: any) => {
+    //   return !this.data?.ongoingTrip?.some((x: any) => String(x.driverId) === String(emp.id));
+    // })
     this.copyDriverList = JSON.parse(JSON.stringify(this.tempDriverList));
     console.log("copyDriverList", this.copyDriverList);
 
@@ -493,13 +494,13 @@ export class TripScheduleFormComponent implements OnInit {
     this.dayFrequency.push(this.fb.control(4));
 
     if (this.data.action === 'edit' || this.data.action === 'view') {
-      
-      let addVehicle = this.allVehicle.find((x:any)=>x.id == this.data?.tripScheduleData?.vehicleId)
+
+      let addVehicle = this.allVehicle.find((x: any) => x.id == this.data?.tripScheduleData?.vehicleId)
       this.AvailableVehicles.push(addVehicle)
       this.vehicleList.push(addVehicle)
 
-      let addEmployee = this.tempEmpList.find((x:any)=>x.id == this.data?.tripScheduleData?.driverId)
-      console.log("addEmployee",addEmployee)
+      let addEmployee = this.tempEmpList.find((x: any) => x.id == this.data?.tripScheduleData?.driverId)
+      console.log("addEmployee", addEmployee)
       this.tempDriverList.push(addEmployee)
       this.copyDriverList.push(addEmployee)
       this.tripScheduleForm.controls['driverId'].setValue(addEmployee.name)
@@ -690,8 +691,8 @@ export class TripScheduleFormComponent implements OnInit {
       if (driverControl) {
         driverControl.valueChanges.subscribe(x => {
           // this.empMasterService.getAllEmployeeMaster('Active', 'driver').subscribe(data => {
-            // this.tempEmpList = data;
-            this.tempDriverList = this.filterOptions(this.copyDriverList, x, 'driver');
+          // this.tempEmpList = data;
+          this.tempDriverList = this.filterOptions(this.copyDriverList, x, 'driver');
           // });
 
         });
@@ -700,7 +701,7 @@ export class TripScheduleFormComponent implements OnInit {
 
     // Subscribe to value changes to calculate the total expense
     this.subscribeToExpenseChanges();
-    this.onDateChange();
+    // this.onDateChange();
   }
 
   filterOptions(options: any[], value: string, control: string): any[] {
@@ -1386,8 +1387,24 @@ export class TripScheduleFormComponent implements OnInit {
       );
     }
   }
+
   async selectVehicle(element: any) {
     this.selectedVehicle = element;
+    let driverAssociation = await firstValueFrom(this.tsService.getVehicleToDriver(this.selectedVehicle.id));
+    console.log("driverAssociation", driverAssociation);
+    let vehDriver = driverAssociation?.filter(x => x?.['VehicleID']?.includes(this.selectedVehicle.id))
+    console.log("vehDriver", vehDriver);
+
+    const matchedDriver = this.copyDriverList.find((driver: any) =>
+      vehDriver.some(v => v?.['UserID'] == driver.id)
+    );
+
+    console.log("matchedDriver", matchedDriver);
+
+    this.tripScheduleForm.patchValue({
+      driverId: matchedDriver?.['name'],
+    });
+
     this.tripScheduleForm.patchValue({
       vehicleId: this.selectedVehicle.id,
     });
@@ -1455,44 +1472,42 @@ export class TripScheduleFormComponent implements OnInit {
     return d;
   }
 
+  //  comment Logic to show the vehicle and driver they are already planned
+  // onDateChange(e: any = null) {
+  //   console.log("event", e?.value);
 
-  onDateChange(e: any = null) {
-    console.log("event", e?.value);
+  //   if (this.data.pageTitle === "Plan Trip") {
+  //     const startDate = this.toDate(this.tripScheduleForm.get('startDate')?.value);
+  //     const endDate = this.toDate(this.tripScheduleForm.get('endDate')?.value);
 
-    if (this.data.pageTitle === "Plan Trip") {
-      const startDate = this.toDate(this.tripScheduleForm.get('startDate')?.value);
-      const endDate = this.toDate(this.tripScheduleForm.get('endDate')?.value);
+  //     console.log("startDate", startDate);
+  //     console.log("endDate", endDate);
+  //     console.log("this.data?.plannedTrip", this.data?.plannedTrip);
 
-      console.log("startDate", startDate);
-      console.log("endDate", endDate);
-      console.log("this.data?.plannedTrip", this.data?.plannedTrip);
+  //     if (endDate >= startDate) {
+  //       let filterVehicleData = this.data?.plannedTrip.filter((trip: any) => {
+  //         const tripStart = this.toDate(trip.startDate);
+  //         const tripEnd = this.toDate(trip.endDate);
 
-      if (endDate >= startDate) {
-        let filterVehicleData = this.data?.plannedTrip.filter((trip: any) => {
-          const tripStart = this.toDate(trip.startDate);
-          const tripEnd = this.toDate(trip.endDate);
+  //         let inRange = startDate >= tripStart && startDate <= tripEnd;
 
-          let inRange = startDate >= tripStart && startDate <= tripEnd;
+  //         return inRange;
+  //       });
 
-          return inRange;
-        });
+  //       this.filterVehicles = this.vehicleList.filter((vehicle: any) => {
+  //         return !filterVehicleData?.some((x: any) => String(x.vehicleId) === String(vehicle.id));
+  //       })
 
-        this.filterVehicles = this.vehicleList.filter((vehicle: any) => {
-          return !filterVehicleData?.some((x: any) => String(x.vehicleId) === String(vehicle.id));
-        })
+  //       this.tempDriverList = this.copyDriverList.filter((emp: any) => {
+  //         return !filterVehicleData?.some((x: any) => String(x.driverId) === String(emp.id));
+  //       })
 
-        this.tempDriverList = this.copyDriverList.filter((emp: any) => {
-          return !filterVehicleData?.some((x: any) => String(x.driverId) === String(emp.id));
-        })
-
-        console.log("filterVehicleData", filterVehicleData);
-        console.log("filterVehicles", this.filterVehicles);
-        console.log("tempDriverList", this.tempDriverList);
-      }
-    }
-
-
-  }
+  //       console.log("filterVehicleData", filterVehicleData);
+  //       console.log("filterVehicles", this.filterVehicles);
+  //       console.log("tempDriverList", this.tempDriverList);
+  //     }
+  //   }
+  // }
 
 
   public CLOSE_ON_SELECTED = false;
