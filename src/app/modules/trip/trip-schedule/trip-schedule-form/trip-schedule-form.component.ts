@@ -108,6 +108,8 @@ export class TripScheduleFormComponent implements OnInit {
   tempVehicleList: any = [];
   vehicleList: any = [];
   allVehicle: any = [];
+  vtmData: any = [];
+  categoryName : string = '';
   // options: google.maps.MapOptions = {
   //   mapTypeId: 'hybrid',
   //   zoomControl: false,
@@ -149,6 +151,7 @@ export class TripScheduleFormComponent implements OnInit {
   @Input() tripScheduleId: string;
   expenseCategories: any[] = [];
   allCategories: any[] = [];
+  vehicleCategories: any[] = [];
 
   // tripScheduleInfo: TripSchedule = {
   //   id: '',
@@ -366,8 +369,12 @@ export class TripScheduleFormComponent implements OnInit {
 
     this.vehicleModel = await firstValueFrom(this.vtmService.vehicleModels())
 
+    this.vtmData = await firstValueFrom(this.vtmService.getAllVehicleTypeMaster())
+
+    this.vehicleCategories = await firstValueFrom(this.vtmService.getVehicleCategories())
 
     this.allCategories = await firstValueFrom(this.tsService.getAllFinancialCategories())
+    
 
     if (this.data.action === 'create') {
       this.expenseCategories = this?.allCategories;
@@ -1394,16 +1401,33 @@ export class TripScheduleFormComponent implements OnInit {
     console.log("driverAssociation", driverAssociation);
     let vehDriver = driverAssociation?.filter(x => x?.['VehicleID']?.includes(this.selectedVehicle.id))
     console.log("vehDriver", vehDriver);
+    console.log("this.copyDriverList", this.copyDriverList);
+    console.log("this.selectedVehicle", this.selectedVehicle);
 
-    const matchedDriver = this.copyDriverList.find((driver: any) =>
-      vehDriver.some(v => v?.['UserID'] == driver.id)
+    let vtmCatData = this.vtmData.find((vtm:any)=>vtm.id == this.selectedVehicle?.vehicleTypeMaster)
+    console.log("vtmCatData",vtmCatData?.categoryId);
+    
+    let name = this.vehicleCategories.find(x=>x.id == vtmCatData?.categoryId)?.value ?? '';
+    name = name?.toLowerCase()?.trim();
+    this.categoryName = name?.includes('container') ? 'Cargo' : name == 'truck' ? 'Cargo' : name == 'bus' ? 'Passenger' 
+    : 'other';
+    console.log("categoryName",this.categoryName);
+
+    if(this.categoryName != 'other'){
+      this.tripScheduleForm.controls['detailTypes']?.setValue(this.categoryName);
+    }
+
+    const matchedDriver = this.copyDriverList.filter((driver: any) =>
+      vehDriver.some(v => (v?.['userId'] === driver?.uid) || (v?.['userId'] === driver?.id))
     );
 
     console.log("matchedDriver", matchedDriver);
 
-    this.tripScheduleForm.patchValue({
-      driverId: matchedDriver?.['name'],
-    });
+    if (matchedDriver?.length > 0) {
+      this.tripScheduleForm.patchValue({
+        driverId: matchedDriver?.[0]?.['name'],
+      });
+    }
 
     this.tripScheduleForm.patchValue({
       vehicleId: this.selectedVehicle.id,
