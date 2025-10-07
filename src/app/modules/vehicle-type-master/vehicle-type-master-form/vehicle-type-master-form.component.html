@@ -29,22 +29,23 @@
       <div class="col-lg-6 col-md-6 col-sm-4">
         <div class="form-field-wrap">
           <label class="employe-label" for="">Vehicle Category <span class="text-red">*</span></label>
-          <!-- <div class="input-control select-from-input">
-            <i><span class="material-symbols-outlined">category</span></i>
-            <select class="form-select" formControlName="category" aria-label="Default select example" (change)="AddNewOption($event)">
-              <option value="Vehicle Category">Add New Option</option>
-              <option value="Manage Vehicle Type">Manage Body Type</option>
-              <option *ngFor="let item of vtmService.vehicleCategories$ | async" [value]="item['value']">
-                {{item['value']}}</option>
-            </select>
-          </div> -->
-          <ng-container *ngIf="vehicleCategory">
+          <div class="input-control select-from-input">
+             <i><span class="material-symbols-outlined">category</span></i>
+              <input type="text" placeholder="Select Vehicle Category" formControlName="categoryId"
+                [matAutocomplete]="auto1" class="example-input">
+              <mat-autocomplete #auto1="matAutocomplete" (optionSelected)="onOptionSelectedCat($event.option.value)">
+                <ng-container *ngFor="let item of vehicleCategory">
+                  <mat-option [value]="item['id']">{{item['value']}}</mat-option>
+                </ng-container>
+              </mat-autocomplete>
+          </div>
+          <!-- <ng-container *ngIf="vehicleCategory">
             <app-add-manage-option #firstInput [departmentOptions]="vehicleCategory" [action]='action'
               [iconName]="'category'" [addOptionText]="'Vehicle Category'" [addOptionButtonText1]="'Add Vehicle'"
               [addOptionButtonText2]="'Manage Vehicle Type'" [collectionNameOption]="'vehicleCategories'"
               [control]="categorycontrol" (optionId)="getOptionId($event)" [canDelete]="data.canDelete"
               [focusElement]="'focus'"></app-add-manage-option>
-          </ng-container>
+          </ng-container> -->
 
           <!-- Display validation message if 'category' is required and has been touched -->
           <div *ngIf="checkInvalidCategory(vtmForm.controls['categoryId']?.value,vehicleCategory,vtmForm.controls['categoryId'])">

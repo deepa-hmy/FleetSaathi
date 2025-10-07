@@ -1550,7 +1550,7 @@ export class VehicleTypeMasterFormComponent
 
   async getAxleOPtion(event: any) {
     console.log("event getAxleImage", event);
-    this.vtmService.getAxleImage(event).then((data:any) => {
+    this.vtmService.getAxleImage(event).then((data: any) => {
       console.log("axle Data", data);
       this.axleData = data;
       this.axleImage = data?.image;
@@ -1586,6 +1586,13 @@ export class VehicleTypeMasterFormComponent
       }
       this.vtmForm.controls['vehicleFuelType'].setValue(this.vehicleFuelType)
     })
+  }
+
+  onOptionSelectedCat(catId: any) {
+    console.log("catId", catId);
+    let catName = this.vehicleCategory.find((item: any) => item.id === catId)?.value
+    console.log("catName", catName);
+    this.vtmForm.controls['categoryId'].setValue(catName)
   }
 
   // checkInvalidCategory(value: any, data: any) {
