@@ -2119,7 +2119,8 @@ button {
 }
 
 .disabled-input {
-  pointer-events: none;
+  // pointer-events: none;
+  cursor: not-allowed; /* optional: gives "disabled" cursor look */
   opacity: 0.5;
 }
 
