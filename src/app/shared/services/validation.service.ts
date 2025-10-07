@@ -1083,6 +1083,18 @@ export class ValidationService {
 
 
 
+  async updateSpecificKeyDocumentOfVehicle(collectionName:string,id:string,data:any,activityObj:any=null) {
+   return await this.backendService
+      .updateSpecificKeyDocument(
+        collectionName,
+        id,
+        data,
+        activityObj
+      )
+  }
+
+
+
 
 
 }

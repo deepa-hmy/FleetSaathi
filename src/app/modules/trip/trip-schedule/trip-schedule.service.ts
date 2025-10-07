@@ -46,6 +46,11 @@ export class TripScheduleService {
     this.getAllFinancialCategories()
   }
 
+  getVehicleToDriver(vehicleId:string){
+    const queries = [where('VehicleID','array-contains',vehicleId)];
+    return this.backendService.getCollection('userVehicleAssociation', queries)
+  }
+
   getAllFinancialCategories() {
     const queries = [where("isSampleMode", "in", [this.backendService.isSampleMode.value.isSampleMode, 'both'])];
     return this.backendService.getCollection('tripFinancialCategories', queries)

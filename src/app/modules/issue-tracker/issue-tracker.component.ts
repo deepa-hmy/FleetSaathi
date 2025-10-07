@@ -32,6 +32,7 @@ import { IssueTrackerService } from './issue-tracker.service';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
 import { BackendService } from 'src/app/shared/services/backend.service';
 import { firstValueFrom } from 'rxjs';
+import { ValidationService } from 'src/app/shared/services/validation.service';
 // import * as _ from 'lodash';
 @Component({
   selector: 'app-issue-tracker',
@@ -52,6 +53,7 @@ export class IssueTrackerComponent {
     public issueTrackerService: IssueTrackerService,
     public toasterService: ToasterService,
     private backendService: BackendService,
+    private validationService:ValidationService
   ) {
     this.scrollStrategy = this.scrollStrategyOptions.noop();
   }

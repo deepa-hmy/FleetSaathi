@@ -310,11 +310,10 @@ export class EmployeeFormComponent {
       }
       if (city1Control) {
         city1Control.valueChanges.subscribe(city => {
-          // this.locationMasterService.cityStateLists$.subscribe(data => {
-          this.options = this.filterOptions(this.AllOptions, city, 'city1');
+          this.locationMasterService.cityStateLists$.subscribe(data => {
+          this.options = this.filterOptions(data, city, 'city1');
           console.log("filter citycontrol1", this.options);
-
-          // });
+          });
         });
         // city1Control.valueChanges.subscribe(city => {
         //   this.onSelectCityChange1(city);

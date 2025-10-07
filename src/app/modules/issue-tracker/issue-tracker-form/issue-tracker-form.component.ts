@@ -1,4 +1,4 @@
-import { Component, ElementRef, Inject, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, Inject, ViewChild } from '@angular/core';
 import {
   MAT_DIALOG_DATA,
   MatDialog,
@@ -53,6 +53,7 @@ export class IssueTrackerFormComponent {
     private vtmService: VehicleTypeMasterService,
     private authService: AuthService,
     public dialog: MatDialog,
+    private cdr:ChangeDetectorRef,
     @Inject(MAT_DIALOG_DATA) public data: any
   ) {
     console.log('abcdefgh', this.data);
@@ -97,12 +98,13 @@ export class IssueTrackerFormComponent {
     this.vehicleMake = await firstValueFrom(this.vtmService.vehicleMakes());
 
     this.vehicleModel = await firstValueFrom(this.vtmService.vehicleModels());
-
+    
+    this.vendorData = await firstValueFrom(this.vendorMasterService.getAllVendorMaster("Active"))
+    
     this.loggedInUserId = this.authService.userSubject.getValue()?.uid;
 
 
     await this.getPartData();
-    await this.getVendorData();
     this.fetchIssueProgressUpdate();
     this.fetchData();
   }
@@ -521,10 +523,6 @@ export class IssueTrackerFormComponent {
     let data = this.partData.filter((item: any) => element.includes(item.id));
     data = data.map((item: any) => `${item.partName}`);
     return data.join(', ');
-  }
-
-  async getVendorData() {
-    this.vendorData = await firstValueFrom(this.vendorMasterService.getAllVendorMaster("Active"))
   }
 
   getVendor(element: any) {
@@ -971,6 +969,7 @@ export class IssueTrackerFormComponent {
             // console.log("lateStep", this.activeStage)
             this.activeStage = status
             this.updateStatusOfFaults(status);
+            this.cdr.detectChanges();
           }
         })
         .catch(() => {
@@ -987,6 +986,7 @@ export class IssueTrackerFormComponent {
     this.issueTrackerService.updateStatusOfFaults(this.data.id, data).then((success: any) => {
       console.log("sucess the faultStatus", success);
       if (success) {
+        this.activeStage = faultStatus ?? '';
         // this.dialogRef.close();
       }
     })

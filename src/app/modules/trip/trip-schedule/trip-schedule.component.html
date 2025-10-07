@@ -248,7 +248,7 @@
                   <div class="class-16">
                     <div class="class-17">
                       <div class="class-18 mx-1" matTooltip="Start trip"
-                        (click)="startTrip(document.tripId,document.vehicleId!=undefined?document.vehicleId :'') ; $event.stopPropagation()">
+                        (click)="startTrip(document.tripId,document.vehicleId!=undefined?document.vehicleId :'') ; $event.stopPropagation()" *ngIf="getVehicleStatus(document.vehicleId)"> <!--[ngClass]="{'disabled-input':  getVehicleStatus(document.vehicleId)}"-->
                         <img src="../../../../assets/img/trip-icons/start.png" class="manage-icon" alt="icons">
                       </div>
                       <div class="class-19" (click)="cancelTrip(document.tripId); $event.stopPropagation()"

@@ -14,7 +14,8 @@
         <app-vehicle-card [action]="action" [selectedVehicle]="selectedVehicle"
           (vehicleSelected)="selectVehicle($event)" (vehicleDeselected)="deSelectVehicle($event)"
           (filterApplied)="onFilterApplied($event)" (inputFocus)="onInputFocus($event)"
-          (inputBlur)="onInputBlur($event)" [vehicleList]="filterVehicles">
+          (inputBlur)="onInputBlur($event)">
+          <!--[vehicleList]="filterVehicles" remove previous logic of planned to show date wise avail vehicle-->
         </app-vehicle-card>
       </div>
       <div class="col-lg-4 col-md-4 col-sm-1 vehicleCard" *ngIf="pageTitle==='Add Trip'">
@@ -144,7 +145,8 @@
                   </i>
                   <input matInput [matDatepicker]="dp1" formControlName="startDate" placeholder="dd/mm/yyyy"
                     [required]="action === 'create'" [max]="action !== 'create' ? today : null"
-                    [ngClass]="this.tripType === 'tripActual' ? 'disabled-input' : ''" (click)="dp1.open()" (dateChange)="onDateChange($event)"/>
+                    [ngClass]="this.tripType === 'tripActual' ? 'disabled-input' : ''" (click)="dp1.open()" />
+                  <!--(dateChange)="onDateChange($event)"-->
                   <mat-datepicker #dp1></mat-datepicker>
 
                 </div>
@@ -183,7 +185,8 @@
                   <mat-datepicker #dp2 startView="multi-year" panelClass="example-month-picker"></mat-datepicker> -->
 
                   <input [matDatepicker]="dp2" formControlName="endDate" placeholder="dd/mm/yyyy" (click)="dp2.open()"
-                    [min]="fiftyYearsAgo" [ngClass]="this.pageTitle==='Add Trip'? 'disabled-input':''" (dateChange)="onDateChange($event)">
+                    [min]="fiftyYearsAgo"
+                    [ngClass]="this.pageTitle==='Add Trip'? 'disabled-input':''"><!--(dateChange)="onDateChange($event)"-->
                   <mat-datepicker #dp2></mat-datepicker>
                 </div>
                 <mat-error
@@ -540,18 +543,21 @@
 
             <div class="col-lg-6 col-md-4-sol-sm-12">
               <mat-label class="radio-label">Details Type</mat-label>
-              <mat-radio-group aria-label="Select an option" formControlName="detailTypes" [value]="detailTypes">
-                <mat-radio-button id="radio_1" value="Passenger" class="radio-label">Passenger</mat-radio-button>
-                <mat-radio-button id="radio_2" value="Cargo" class="radio-label">Cargo</mat-radio-button>
-              </mat-radio-group>
+              <ng-container *ngIf="categoryName == 'other'">
+                <mat-radio-group aria-label="Select an option" formControlName="detailTypes" [value]="detailTypes">
+                  <mat-radio-button id="radio_1" value="Passenger" class="radio-label">Passenger</mat-radio-button>
+                  <mat-radio-button id="radio_2" value="Cargo" class="radio-label">Cargo</mat-radio-button>
+                </mat-radio-group>
+              </ng-container>
             </div>
             <div class="col-lg-6 col-md-4-sol-sm-12 d-flex justify-content-end">
-              <ng-container *ngIf="tripScheduleForm.get('detailTypes')?.value == 'Passenger'">
+              <ng-container *ngIf="categoryName == 'Passenger' || categoryName == 'other'">
+                <!-- tripScheduleForm.get('detailTypes')?.value == 'Passenger' ||  -->
                 <button type="button" (click)="openPassengerAddEditPopup(undefined, undefined)" class="add-btn"
                   style="margin-bottom:10px;"><i class="ri-add-fill"></i> Add Passenger</button>
               </ng-container>
-
-              <ng-container *ngIf="tripScheduleForm.get('detailTypes')?.value == 'Cargo'">
+              <!-- tripScheduleForm.get('detailTypes')?.value == 'Cargo' ||  -->
+              <ng-container *ngIf="categoryName == 'Cargo' || categoryName == 'other'">
                 <button class="add-btn" type="button" (click)="openCargoAddEditPopup(undefined, undefined)"
                   style="margin-bottom:10px;">
                   <i class="ri-add-fill"> </i> Add Cargo

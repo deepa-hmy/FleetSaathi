@@ -235,8 +235,8 @@ export class VehicleRegisterComponent implements OnInit, AfterViewInit {
     // 'VehicleMaster',
     'location',
     'VehicleCategory',
-    'status',
     'vehicleStatus',
+    'status',
     'action',
   ];
 
@@ -284,7 +284,7 @@ export class VehicleRegisterComponent implements OnInit, AfterViewInit {
     // },
     {
       columnDef: 'numberPlate',
-      header: 'Licence Plate Number',
+      header: 'Licence No.',
       cell: (element: VehicleMaster) => `${element.numberPlate}`,
       sortable: true,
       filterable: true,
@@ -310,7 +310,7 @@ export class VehicleRegisterComponent implements OnInit, AfterViewInit {
     },
     {
       columnDef: 'yearOfManufacture',
-      header: 'Year of Manufacture',
+      header: 'Year',
       cell: (element: VehicleMaster) => `${element.yearOfManufacture}`,
       sortable: true,
       filterable: true,
@@ -332,7 +332,7 @@ export class VehicleRegisterComponent implements OnInit, AfterViewInit {
     // },
     {
       columnDef: 'VehicleCategory',
-      header: 'Vehicle Type',
+      header: 'Type',
       cell: (element: VehicleMaster) => `${element.VehicleCategory}`,
       sortable: true,
       filterable: true,
@@ -844,8 +844,8 @@ export class VehicleRegisterComponent implements OnInit, AfterViewInit {
     this.displayedColumns = this.defaultColumns.slice();
   }
 
-  showDocuments(element:any){
-    console.log("column.cell(element)",element)
+  showDocuments(element: any) {
+    console.log("column.cell(element)", element)
     const dialogConfig = new MatDialogConfig();
     // dialogConfig.scrollStrategy = this.scrollStrategy;
     dialogConfig.width = '65vw';
@@ -857,7 +857,7 @@ export class VehicleRegisterComponent implements OnInit, AfterViewInit {
     dialogConfig.disableClose = true;
     dialogConfig.data = {
       type: 'vehicle-documents',
-      vehicle:element,
+      vehicle: element,
     };
     const dialogRef = this.dialog.open(
       CommonComponent, dialogConfig);
@@ -1236,7 +1236,17 @@ export class VehicleRegisterComponent implements OnInit, AfterViewInit {
       } else {
         return 'text-soft-danger';
       }
-    } else {
+    }
+    else if (value === 'vehicleStatus') {
+      if (cellValue === 'onTrip') {
+        return 'text-soft-danger';
+      } else if (cellValue === 'Idle') {
+        return 'text-soft-success';
+      } else { //In-service	
+        return 'text-soft-warning';
+      }
+    }
+    else {
       if (cellValue === 'Garage') {
         return 'text-outline-primary';
       } else if (cellValue === 'Office') {

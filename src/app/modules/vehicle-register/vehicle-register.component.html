@@ -150,6 +150,7 @@
               column.cell(element) !== 'Inactive' &&
               !column.cell(element).startsWith('data:image/') &&
               column.columnDef !== 'numberPlate'&&
+              column.columnDef !== 'vehicleStatus'&&
               column.columnDef !== 'ownerAddr'
             ">
               <span matTooltip="{{ getNameByIdData(column.cell(element),column.columnDef) }}">
@@ -174,8 +175,16 @@
                 <!-- {{ column.cell(element) }} -->
                 {{truncateTitle(getNameByIdData(column.cell(element),column.columnDef)) }}
               </span>
-
             </ng-container>
+
+            <ng-container *ngIf="column.columnDef == 'vehicleStatus'">
+              <div class="example-badges">
+                <span class="badge" [ngClass]="getBgColor(column.cell(element),'vehicleStatus')">
+                  {{column.cell(element)}}
+                </span>
+              </div>
+            </ng-container>
+
             <!-- <ng-container *ngIf="column.columnDef == 'rtoAuth'">
               <div class="element" *ngIf="!column.cell(element).startsWith('data:image/') ">
                 {{ column.cell(element) }}
