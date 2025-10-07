@@ -15,6 +15,7 @@ import { MaintenanceVehicleTrackerFormComponent } from '../../maintenance-vehicl
 import { VendorMasterService } from 'src/app/modules/vendor-master/vendor-master.service';
 import { LocationMasterService } from 'src/app/modules/location-master/location-master.service';
 import { forkJoin } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
 
 import { MaintenanceVehicleTrackerService } from '../../maintenance-vehicle-tracker.service';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
@@ -184,18 +185,11 @@ export class VehicleInFormComponent {
 
       // Set vehicleList and filter available vehicles
       this.vehicleList = vehicleData;
-      this.AvailableVehicles = vehicleData.filter(vehicle =>
-        selectedVehicleIds.includes(vehicle['id'])
+      this.AvailableVehicles = vehicleData?.filter(vehicle =>
+        selectedVehicleIds?.includes(vehicle?.['id'])
       );
 
       console.log("Available Vehicles", this.AvailableVehicles);
-    });
-
-
-    this.empMasterService.getAllEmployeeMaster('Active', 'employee').subscribe(data => {
-      this.Employees = data;
-      this.allEmp = data
-      console.log("employees", data);
     });
 
     this.empMasterService.getAllEmployeeMaster('Active', 'driver').subscribe(data => {
@@ -380,7 +374,11 @@ export class VehicleInFormComponent {
     }
   }
 
-  ngOnInit(): void {
+  async ngOnInit() {
+    this.Employees = await firstValueFrom(this.empMasterService.getAllEmployeeMaster('Active', 'employee'))
+      this.allEmp = JSON.parse(JSON.stringify(this.Employees));
+      console.log("employees", this.Employees);
+
     const receivedByController = this.vehicleInForm.get('receivedBy');
     console.log("receivedBy", receivedByController)
     const driverControl = this.vehicleInForm.get('returnDriverId');
@@ -476,6 +474,12 @@ export class VehicleInFormComponent {
           const formData = this.formatDates(item)
           console.log("formData", formData);
           this.vehicleInForm.patchValue(formData as any)
+          console.log("this.Employees", this.allEmp);
+          let receivedBy = this.allEmp.find(emp => emp?.id == formData?.receivedBy)
+          console.log("receivedBy", receivedBy);
+          this.vehicleInForm.controls['receivedBy'].setValue(receivedBy?.name)
+
+          // this.vehicleInForm.patchValue({receivedBy})
 
           this.vehicleMasterService
             .getAllVehicleMaster()
@@ -488,14 +492,10 @@ export class VehicleInFormComponent {
               }
             });
 
-          let receivedBy = this.vehicleInForm.controls['receivedBy'].value
+          // let receivedBy = this.vehicleInForm.controls['receivedBy'].value
           // let assignedTo = this.vehicleInForm.controls['assignedTo'].value
           let returnDriverId = this.vehicleInForm.controls['returnDriverId'].value
 
-          if (receivedBy) {
-            let emp = this.Employees.filter(emp => emp.id == receivedBy)
-            this.vehicleInForm.controls['receivedBy'].setValue(emp[0].name)
-          }
           // if (assignedTo) {
           //   let emp = this.serviceCenters.filter(emp => emp.id == assignedTo)
           //   this.vehicleInForm.controls['assignedTo'].setValue(emp[0].vendorName || emp[0].locationName)
@@ -841,9 +841,12 @@ export class VehicleInFormComponent {
 
   create() {
     console.log("this.vehicleInForm", this.vehicleInForm.value);
-    // console.log("this.currentRecord", this.currentRecord.id);
-    const recordId = this.data.element ? this.data.element.id : this.currentRecord.id
-    this.vehicleInForm.controls['vehicleOutId'].setValue(this.data.element.id || this.currentRecord.id)
+    console.log("this.currentRecord", this?.currentRecord?.id);
+    const recordId = this.data.element ? this.data.element.id : this.currentRecord.id;
+    let id = this.data?.element?.id ?? this?.currentRecord?.id ?? null;
+    console.log("id12", id)
+
+    this.vehicleInForm.controls['vehicleOutId'].setValue(id)
     // console.log("recordId", recordId);
 
     this.convertMomentToDate(this.vehicleInForm.value)
@@ -938,6 +941,20 @@ export class VehicleInFormComponent {
       });
     }
   }
+  //   checkInvalidDepartment(value: any, data: any) {
+  //     if (value) {
+  //       const isInvalid = this.validationService.checkInvalidData(value, data);
+  //       if (isInvalid) {
+  //         return true;
+  //       } else {
+  //         return false;
+  //       }
+  //     } else {
+  //       return false;
+  //     }
+  //   }
+  // }
+
   checkInvalidDepartment(value: any, data: any) {
     if (value) {
       const isInvalid = this.validationService.checkInvalidData(value, data);

@@ -286,10 +286,10 @@ export class EmployeeFormComponent {
       const locationControl = this.employeeForm.get('locationId');
       if (desigControl) {
         desigControl.valueChanges.subscribe(dept => {
-          // this.employeeMasterService.employeeDesignation$.subscribe(data => {
-          this.desiOptions = this.filterOptions(this.allDesiOptions, dept, 'designation');
+          this.employeeMasterService.employeeDesignation$.subscribe(data => {
+          this.desiOptions = this.filterOptions(data, dept, 'designation');
           console.log("this.desiOptions", this.desiOptions)
-          // });
+          });
         });
       }
       if (deptControl) {

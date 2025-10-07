@@ -73,7 +73,7 @@
         <label class="employe-label" for="">Received By <span class="text-red">*</span></label>
         <div class="input-control">
           <i><span class="material-symbols-outlined">group</span></i>
-          <input #firstInput type="text" placeholder="Choose service center" matInput formControlName="receivedBy"
+          <input #firstInput type="text" placeholder="Select Received By" matInput formControlName="receivedBy"
             #receivedBy (focus)="selectAllText('receivedBy')" [matAutocomplete]="assignedby" />
           <mat-autocomplete #assignedby="matAutocomplete" (optionSelected)="onOptionSelected($event)">
             <mat-option *ngFor="let option of Employees" [value]="option.name">

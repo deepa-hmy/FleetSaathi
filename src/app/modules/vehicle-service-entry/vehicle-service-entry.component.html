@@ -1,11 +1,12 @@
 <div class="toggle-listing">
 
   <div class="d-flex radio-btn justify-content-start">
-    <label for="card">Service Card </label>
-    <input type="radio" id="card" name="service" value="card" class="mx-2" [(ngModel)]="selectedRole" />
+   <input type="radio" id="card" name="service" value="card" class="mx-2" [(ngModel)]="selectedRole" />
+     <label for="card">Service Card </label>
 
-    <label for="list"> Service List </label>
+   
     <input type="radio" id="list" name="service" value="list" class="mx-2" [(ngModel)]="selectedRole" />
+     <label for="list"> Service List </label>
   </div>
 
   <ng-container *ngIf="selectedRole == 'card'">
