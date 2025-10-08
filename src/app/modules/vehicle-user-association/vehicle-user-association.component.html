@@ -42,7 +42,7 @@
         <div class="d-flex">
           <div class="">
             <div class="form-field-wrap">
-              <label>Filter {{selectedRole}}</label>
+              <label>Filter Name</label>
               <!-- <mat-form-field appearance="fill" *ngIf="locationType == 'warehouse'"> -->
               <div class="input-control">
                 <i><span class="material-symbols-outlined">category</span></i>
@@ -200,7 +200,7 @@
                 <!-- <mat-form-field appearance="fill" *ngIf="locationType == 'warehouse'"> -->
                 <div class="input-control">
                   <i><span class="material-symbols-outlined">category</span></i>
-                  <input type="text" #autoInput1 placeholder="Select location" matInput [formControl]="locationControl"
+                  <input type="text" #autoInput2 placeholder="Select location" matInput [formControl]="locationControl"
                     [matAutocomplete]="auto4" (input)="filterLocations($event)" (focus)="selectAllText()" />
                   <mat-autocomplete #auto4="matAutocomplete"
                     (optionSelected)="onOptionSelected($event, 'vehicleLocation')">
