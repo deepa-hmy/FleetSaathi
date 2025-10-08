@@ -47,11 +47,21 @@
             <div
               [ngClass]="(this.tripType === 'tripCompleted') ? 'col-2' : (this.tripType === 'tripActual' ? 'col-3' : 'col-4')">
               <div class="form-field-wrap">
-                <label>Trip Id</label>
+                <!-- <label>Trip Id</label>
                 <div class="input-control">
                   <i><span class="material-symbols-outlined">credit_card</span></i>
                   <input matInput class="disabled-input" placeholder="Enter Trip Id" formControlName="tripId"
                     [disabled]="true" readonly />
+                </div> -->
+                <div class="refrence-group">
+                  <label class="employe-label mx-2" for="">Trip Id :- </label>
+                  <i class="bolder fst-italic text-center">
+                    {{
+                    tripScheduleForm.controls['tripId'].value
+                    ? tripScheduleForm.controls['tripId'].value
+                    : '-'
+                    }}
+                  </i>
                 </div>
               </div>
             </div>
