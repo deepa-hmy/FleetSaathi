@@ -118,6 +118,7 @@
                 column.cell(element) !== 'null' &&
                 column.columnDef !== 'locationType' &&
                 column.columnDef !== 'status' &&
+                column.columnDef !== 'locationName' &&
                 column.columnDef !== 'address'
               ">
               <span matTooltip="{{ column.cell(element) }}">
@@ -145,6 +146,11 @@
                   {{ truncateTitle(column.cell(element)) }}
                 </span>
               </div>
+            </ng-container>
+            <ng-container *ngIf="column.columnDef === 'locationName'">
+                <span matTooltip="{{ column.cell(element) }}">
+                  {{ truncateTitle(column.cell(element)) }}
+                </span>
             </ng-container>
             <ng-container *ngIf="
                 column.cell(element) === 'Active' ||

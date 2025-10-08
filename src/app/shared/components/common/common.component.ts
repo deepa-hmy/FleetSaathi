@@ -190,7 +190,7 @@ export class CommonComponent {
         this.docSchedules.push(data)
       }
       if (this.data?.vehicle?.hypothicationFile?.length > 0) {
-        this.data?.vehicle?.hypothicationFile.forEach((data:any)=>{
+        this.data?.vehicle?.hypothicationFile.forEach((data: any) => {
           let item = {
             docName: 'Hypothication File',
             nextRenewal: this.data?.vehicle?.financeEndDate instanceof Timestamp ? this.data?.vehicle?.financeEndDate.toDate() : new Date(this.data?.vehicle?.financeEndDate),
@@ -400,7 +400,7 @@ export class CommonComponent {
   AddNewCity(selectedValue: string) {
 
     if (selectedValue == 'add') {
-      this.appOptionForm('40vw', '30vh', '40vw', '30vh', 'add')
+      this.appOptionForm('40vw', '40vh', '40vw', '40vh', 'add')
     }
     else {
       this.appOptionForm('40vw', '60vh', '40vw', '60vh', 'showTable')
@@ -429,6 +429,9 @@ export class CommonComponent {
 
     dialogRef.afterClosed().subscribe(result => {
       console.log('Dialog result: value', result);
+      if (result) {
+        this.control?.setValue(result?.city);
+      }
     });
   }
 

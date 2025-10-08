@@ -26,6 +26,7 @@ export class CityStateComponent {
   dataSource = new MatTableDataSource;
   paginator: any;
   columnFilteringEnabled = false;
+  cityLastData : any;
 
 
   constructor(
@@ -126,13 +127,17 @@ export class CityStateComponent {
 
 
   async create() {
+    this.cityStateForm.controls['city'].setValue(this.cityStateForm.value.city?.toUpperCase())
+    this.cityStateForm.controls['state'].setValue(this.cityStateForm.value.state?.toUpperCase())
     let data = await this.cityStateService.createNewCity(this.cityStateForm.value)
     console.log("data", data)
-    this.close();
+    this.close(this.cityStateForm.value);
     this.cityStateForm.reset()
   }
 
   async update() {
+    this.cityStateForm.controls['city'].setValue(this.cityStateForm.value.city?.toUpperCase())
+    this.cityStateForm.controls['state'].setValue(this.cityStateForm.value.state?.toUpperCase())
     this.cityStateService.updateCity(this.cityStateForm.value, this.data?.id).then(() => {
       this.close();
       this.cityStateForm.reset()
@@ -145,9 +150,9 @@ export class CityStateComponent {
   ): void {
     const dialogConfig = new MatDialogConfig();
     dialogConfig.width = '40vw';
-    dialogConfig.height = '30vh';
+    dialogConfig.height = '40vh';
     dialogConfig.maxWidth = '40vw';
-    dialogConfig.maxHeight = '30vh';
+    dialogConfig.maxHeight = '40vh';
     dialogConfig.enterAnimationDuration = enterAnimationDuration;
     dialogConfig.exitAnimationDuration = exitAnimationDuration;
     dialogConfig.disableClose = true;
@@ -162,6 +167,7 @@ export class CityStateComponent {
 
     dialogRef.afterClosed().subscribe(result => {
       console.log("result", result)
+      this.cityLastData = result;
     });
   }
 
@@ -187,9 +193,9 @@ export class CityStateComponent {
 
     const dialogConfig = new MatDialogConfig();
     dialogConfig.width = '40vw';
-    dialogConfig.height = '30vh';
+    dialogConfig.height = '45vh';
     dialogConfig.maxWidth = '40vw';
-    dialogConfig.maxHeight = '30vh';
+    dialogConfig.maxHeight = '45vh';
     dialogConfig.enterAnimationDuration = enterAnimationDuration;
     dialogConfig.exitAnimationDuration = exitAnimationDuration;
     dialogConfig.disableClose = true;
@@ -209,8 +215,12 @@ export class CityStateComponent {
     });
   }
 
-  close() {
-    this.dialogRef.close();
+  close(data:any=null) {
+    if(data){
+      this.dialogRef.close(data);
+    }else{
+      this.dialogRef.close(this.cityLastData);
+    }
   }
 
 }
