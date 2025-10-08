@@ -359,7 +359,7 @@ export class TripScheduleComponent implements OnInit, OnDestroy {
 
   getVehicleStatus(vehicleId:string){
     let statusOfVeh = this.vehicleList.find((x:any)=>x.id == vehicleId);
-    console.log("statusOfVeh",statusOfVeh)
+    // console.log("statusOfVeh",statusOfVeh)
     if(statusOfVeh?.vehicleStatus == 'Idle' || statusOfVeh?.vehicleStatus == 'idle'){
       return true;
     }
