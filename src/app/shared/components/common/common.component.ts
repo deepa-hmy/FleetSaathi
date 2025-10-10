@@ -159,15 +159,32 @@ export class CommonComponent {
       let docMaster = await firstValueFrom(this.documentService.getAllDocumentMaster());
       this.docSchedules = docSchedules.filter((x: any) => x.vehicleId == this.data?.vehicle?.id);
       this.docRenewals = docRenewals.filter((x: any) => x.vehicleId == this.data?.vehicle?.id);
+      
       this.docSchedules = this.docSchedules.map((schedule: any) => {
-        const renewal = this.docRenewals.find(
+
+        let renewal = this.docRenewals.filter(
           (r: any) => r.vehicleId === schedule.vehicleId && r.docMasterId === schedule.docMasterId
-        );
+        ).sort((a:any,b:any)=>b.receiptDate - a.receiptDate)
+
+        console.log("filter to get renewal",renewal);
+
+        renewal = renewal?.[0] ?? null;
+
+        let documentPdf;
+        let nextRenewDate;
+
+        if(renewal){
+          documentPdf = renewal?.documentName?.length > 0 ? renewal?.documentName : [];
+        }else{
+          documentPdf = schedule?.documentName ?? [];
+        }
+        
+        nextRenewDate = schedule?.nextRenewal instanceof Timestamp ? schedule?.nextRenewal?.toDate() : schedule?.nextRenewal;
+
         const docMasterName = docMaster.find(
           (r: any) => r.id === schedule.docMasterId
         )?.['title'] ?? '';
-        let documentPdf = renewal?.documentName?.length > 0 ? renewal?.documentName : schedule?.documentName ?? [];
-        let nextRenewDate = schedule?.nextRenewal instanceof Timestamp ? schedule?.nextRenewal?.toDate() : schedule?.nextRenewal;
+        
         if (docMasterName?.toLowerCase()?.trim() == 'insurance' && (renewal?.documentName?.length > 0 || schedule?.documentName?.length > 0)) {
           if (this.data?.vehicle?.insuranceFile?.length > 0) {
             documentPdf = this.data?.vehicle?.insuranceFile;
