@@ -123,7 +123,12 @@ export class FasttagCreationService {
     return this.backendService
       .updateDocumentNew('fastTag', id, formData, activityObj, activityCompareData)
       .then(() => {
-        console.log('fastTag Update success');
+        if (flag === 'update')
+          this.toasterService.success('Petro Card Updated');
+        if (flag === 'deleteVehicle')
+          this.toasterService.success('Vehicle Removed');
+        if (flag === 'addVehicle')
+          this.toasterService.success('Vehicle Assigned');
         this.toasterService.closeLoader();
         return true;
       })

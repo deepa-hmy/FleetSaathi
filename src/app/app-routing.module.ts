@@ -737,6 +737,7 @@ const routes: Routes = [
   { path: 'out-ward-dashboard', loadChildren: () => import('./modules/dashboard/out-ward-dashboard/out-ward-dashboard.module').then(m => m.OutWardDashboardModule) },
   { path: 'petro-card-withdraw', loadChildren: () => import('./modules/petro-card-withdraw/petro-card-withdraw.module').then(m => m.PetroCardWithdrawModule) },
   { path: 'fasttag-creation', loadChildren: () => import('./modules/fasttag-creation/fasttag-creation.module').then(m => m.FasttagCreationModule) },
+  { path: 'assign-fasttag', loadChildren: () => import('./modules/assign-fasttag/assign-fasttag.module').then(m => m.AssignFasttagModule) },
   // {
   //   path: 'import-export',
   //   loadChildren: () =>

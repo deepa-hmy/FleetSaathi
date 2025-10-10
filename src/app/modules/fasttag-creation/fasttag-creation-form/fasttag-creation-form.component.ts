@@ -294,7 +294,7 @@ export class FasttagCreationFormComponent {
       <FastTag>this.fastTagCrationForm.value,
       'update', newactivityObjData, this.currentactivityObjData
     )
-      .then((success:any) => {
+      .then((success: any) => {
         this.showLoader = false;
         if (success) {
           this.resetForm();
@@ -438,6 +438,41 @@ export class FasttagCreationFormComponent {
     //     );
     //   }
     // }
+  }
+
+  async validateForDuplication() {
+    const accountNoValue = this.fastTagCrationForm.controls['accountNo']?.value;
+    if (accountNoValue) {
+      let query = [where('accountNo', '==', accountNoValue), where('status', '==', 'Delete')]
+      await this.validationService.validateAndRecover(
+        'fastTag',
+        query,
+        'status',
+        this.fastTagCrationForm.controls['accountNo'],
+        FasttagCreationFormComponent,
+        this.data,
+        this.dialogRef
+      );
+
+      if (this.data.action === 'create') {
+        const queries = [where('accountNo', '==', accountNoValue)]
+        await this.validationService.checkDuplicationOnCreate(
+          'fastTag',
+          'accountNo',
+          this.fastTagCrationForm.controls['accountNo'],
+          queries
+        );;
+      }
+      if (this.data.action === 'edit') {
+        const queries = [where('accountNo', '==', accountNoValue), where(documentId(), '!=', this.data?.id)]
+        await this.validationService.checkDuplicationWhileUpdate(
+          'fastTag',
+          'accountNo',
+          this.fastTagCrationForm.controls['accountNo'],
+          queries
+        );
+      }
+    }
   }
 
 }

@@ -467,7 +467,7 @@
 
           <mat-expansion-panel (opened)="panelOpenState = true" (closed)="panelOpenState = true"
             *ngIf="visibleModules.includes('Petro Card')|| visibleModules.includes('Petro Card Recharge')|| visibleModules.includes('Fast Tag')|| visibleModules.includes('FastTag Creation') ||
-       visibleModules.includes('Assign Petro Card') || visibleModules.includes('Fuel Entry')|| visibleModules.includes('Charging Entry')">
+       visibleModules.includes('Assign Petro Card') || visibleModules.includes('Assign fastTag') || visibleModules.includes('Fuel Entry')|| visibleModules.includes('Charging Entry')">
             <mat-expansion-panel-header>
               <mat-panel-title>
                 <i class="flaticon-iteration"></i>
@@ -514,6 +514,12 @@
                   <i><span class="material-symbols-outlined submenuIcon">credit_card_gear
                     </span></i>
                   <span class="title">Assign Petro Card</span>
+                </a>
+                <a routerLink="/assign-fasttag" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }" *ngIf="visibleModules.includes('Assign fastTag')">
+                  <i><span class="material-symbols-outlined submenuIcon">credit_card_gear
+                    </span></i>
+                  <span class="title">Assign fastTag</span>
                 </a>
                 <a routerLink="/fuel-entry" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
                   [routerLinkActiveOptions]="{ exact: true }" *ngIf="visibleModules.includes('Fuel Entry')">

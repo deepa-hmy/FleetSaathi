@@ -124,7 +124,7 @@ export class FasttagCreationComponent {
 
   async getAllFastTagData() {
     console.log("first", this.bankData)
-    this.fasttagCreationService.getAllBankCreationData().subscribe((data: any) => {
+    this.fasttagCreationService.getAllBankCreationData('both').subscribe((data: any) => {
       console.log("second",data);
       data.forEach((item: any) => {
         const filterName = this.bankData.find((bank: any) => bank.id === item.bankName);
@@ -305,7 +305,7 @@ export class FasttagCreationComponent {
     consfirmDialogRef.afterClosed().subscribe(result => {
       if (result) {
         // this.fastTagService.deleteFastTag(id, name);
-        // this.fasttagCreationService.deleteFastTagWithFlag(id, element);
+        this.fasttagCreationService.deleteFastTagWithFlag(id, element);
       }
     });
   }

@@ -16,7 +16,7 @@
           <div class="input-control">
             <i><span class="material-symbols-outlined">account_balance</span></i>
             <input #firstInput type="text" formControlName="accountNo"
-              placeholder="Enter account number" required />
+              placeholder="Enter account number" required (blur)="validateForDuplication()"/>
           </div>
           <div *ngIf="
                 this.fastTagCrationForm.get('accountNo')?.hasError('required') &&
