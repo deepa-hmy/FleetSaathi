@@ -478,24 +478,14 @@
             <div class="sidebar-sub-menu">
               <div class="sidemenu-item">
                 <a routerLink="/fuel-statement-upload" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
-                [routerLinkActiveOptions]="{ exact: true }" *ngIf="visibleModules.includes('Upload Fuel Statement')">
-                <i><span class="material-symbols-outlined submenuIcon">ev_station</span></i>
-                <span class="title">Upload Fuel Statement </span>
-              </a>
+                  [routerLinkActiveOptions]="{ exact: true }" *ngIf="visibleModules.includes('Upload Fuel Statement')">
+                  <i><span class="material-symbols-outlined submenuIcon">ev_station</span></i>
+                  <span class="title">Upload Fuel Statement </span>
+                </a>
                 <a routerLink="/petro-card" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
                   [routerLinkActiveOptions]="{ exact: true }" *ngIf="visibleModules.includes('Petro Card')">
                   <i><span class="material-symbols-outlined submenuIcon">credit_card</span></i>
                   <span class="title">Petro Card</span>
-                </a>
-                <a routerLink="/fast-tag" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
-                  [routerLinkActiveOptions]="{ exact: true }" *ngIf="visibleModules.includes('Fast Tag')">
-                  <i><span class="material-symbols-outlined submenuIcon">credit_card</span></i>
-                  <span class="title">Fast Tag</span>
-                </a>
-                <a routerLink="/fasttag-creation" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
-                  [routerLinkActiveOptions]="{ exact: true }" *ngIf="visibleModules.includes('FastTag Creation')">
-                  <i><span class="material-symbols-outlined submenuIcon">credit_card</span></i>
-                  <span class="title">FastTag Creation</span>
                 </a>
                 <a routerLink="/petrocard-recharge" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
                   [routerLinkActiveOptions]="{ exact: true }" *ngIf="visibleModules.includes('Petro Card Recharge')">
@@ -515,12 +505,6 @@
                     </span></i>
                   <span class="title">Assign Petro Card</span>
                 </a>
-                <a routerLink="/assign-fasttag" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
-                  [routerLinkActiveOptions]="{ exact: true }" *ngIf="visibleModules.includes('Assign fastTag')">
-                  <i><span class="material-symbols-outlined submenuIcon">credit_card_gear
-                    </span></i>
-                  <span class="title">Assign fastTag</span>
-                </a>
                 <a routerLink="/fuel-entry" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
                   [routerLinkActiveOptions]="{ exact: true }" *ngIf="visibleModules.includes('Fuel Entry')">
                   <i><span class="material-symbols-outlined submenuIcon">ev_station
@@ -537,6 +521,47 @@
             </div>
           </mat-expansion-panel>
 
+          <mat-expansion-panel (opened)="panelOpenState = true" (closed)="panelOpenState = true" *ngIf="visibleModules.includes('Fast Tag')|| visibleModules.includes('FastTag Creation') ||
+       visibleModules.includes('Assign fastTag')">
+            <mat-expansion-panel-header>
+              <mat-panel-title>
+                <i class="flaticon-iteration"></i>
+                <span class="title">FastTag</span>
+                <!-- <span class="badge">4</span> -->
+              </mat-panel-title>
+            </mat-expansion-panel-header>
+            <div class="sidebar-sub-menu">
+              <div class="sidemenu-item">
+
+                <a routerLink="/fasttag-creation" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }" *ngIf="visibleModules.includes('FastTag Creation')">
+                  <i><span class="material-symbols-outlined submenuIcon">credit_card</span></i>
+                  <span class="title">FastTag Account</span>
+                </a>
+
+                <a routerLink="/assign-fasttag" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }" *ngIf="visibleModules.includes('Assign fastTag')">
+                  <i><span class="material-symbols-outlined submenuIcon">credit_card_gear
+                    </span></i>
+                  <span class="title">Assign fastTag</span>
+                </a>
+
+                <a routerLink="/fast-tag" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }" *ngIf="visibleModules.includes('Fast Tag')">
+                  <i><span class="material-symbols-outlined submenuIcon">credit_card</span></i>
+                  <span class="title">Fast Tag</span>
+                </a>
+                
+                <a routerLink="/fasttag-transaction" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }" *ngIf="visibleModules.includes('Fasttag Transaction')">
+                  <i><span class="material-symbols-outlined submenuIcon">credit_card</span></i>
+                  <span class="title">FastTag Transaction</span>
+                </a>
+
+              </div>
+            </div>
+          </mat-expansion-panel>
+
           <mat-expansion-panel (opened)="panelOpenState = true" (closed)="panelOpenState = true"
             *ngIf="visibleModules.includes('Stock Inward Entry')|| visibleModules.includes('Stock Outward Entry') || visibleModules.includes('Inventory') || visibleModules.includes('PO Entry')">
             <mat-expansion-panel-header>
@@ -548,12 +573,11 @@
             </mat-expansion-panel-header>
             <div class="sidebar-sub-menu">
               <div class="sidemenu-item">
-                <a routerLink="inventory/po-entry" class="sidebar-menu-link submenuAnchor"
-                routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
-                *ngIf="visibleModules.includes('PO Entry')">
-                <i><span class="material-symbols-outlined submenuIcon">assignment</span></i>
-                <span class="title">PO Entry</span>
-              </a>
+                <a routerLink="inventory/po-entry" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }" *ngIf="visibleModules.includes('PO Entry')">
+                  <i><span class="material-symbols-outlined submenuIcon">assignment</span></i>
+                  <span class="title">PO Entry</span>
+                </a>
                 <a routerLink="inventory/stock-inward-entry" class="sidebar-menu-link submenuAnchor"
                   routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
                   *ngIf="visibleModules.includes('Stock Inward Entry')">

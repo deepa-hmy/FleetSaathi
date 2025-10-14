@@ -49,6 +49,7 @@ export class AssignFasttagComponent {
   tempVehicleList: any = [];
   vehicleList: any = [];
   cardList: any = [];
+  bankData: any = []
   tempCardList: any = [];
   //set table default columns
   defaultColumns: string[] = [
@@ -80,7 +81,7 @@ export class AssignFasttagComponent {
   ) {
     this.getIssuingCompany();
     this.getAllVehicleMaster();
-    this.getAllPetroCardMaster();
+    this.getAllFastTag();
   }
 
   ngOnInit() {
@@ -294,16 +295,16 @@ export class AssignFasttagComponent {
         ? [...this.selectedFastTagCard.assignVehicle, element.id]
         : [element.id],
     };
-    this.petroCardMasterService
-      .updatePetroCard(
+    this.fasttagCreationService
+      .updateFastTagCard(
         this.selectedFastTagCard.id,
         updatedFastTagCard,
         'addVehicle'
       )
       .then(data => {
         this.tempVehicleList = [];
-        this.petroCardMasterService
-          .getPetroCard(this.selectedFastTagCard.id)
+        this.fasttagCreationService
+          .getFastTagById(this.selectedFastTagCard.id)
           .then((scm: DocumentData | any) => {
             if (!scm) {
               this.toasterService.error('Petro Card not found');
@@ -330,13 +331,19 @@ export class AssignFasttagComponent {
     this.tempCardList = [];
     this.filterValue2.nativeElement.value = '';
     this.fasttagCreationService.getFastTagById(this.selectedFastTagCard.id)
-      .then((scm: DocumentData | any) => {
+      .then((scm: any) => {
         if (!scm) {
-          this.toasterService.error('Petro Card not found');
+          this.toasterService.error('Fast Tag not found');
           return;
         }
+
+        const filterName = this.bankData.find((bank: any) => bank.id === scm?.bankName);
+        scm['bank'] = filterName ? filterName['value'] : null;
+
         this.selectedFastTagCard = scm;
         this.selectedFastTagCard.id = element.id;
+
+        
         console.log("this.selectedFastTagCard", this.selectedFastTagCard);
         console.log("this.vehicleList", this.vehicleList);
         const vehicles = this.vehicleList.filter((x: any) => {
@@ -356,12 +363,13 @@ export class AssignFasttagComponent {
       });
   }
 
+
   async onInputFocus(flag: string) {
     if (flag === 'filterValue1') {
       this.tempVehicleList = this.vehicleList.filter((x: any) => {
         return !this.selectedFastTagCard?.assignVehicle?.includes(x?.id);
       });
-      console.log("this.tempVehicleList",this.tempVehicleList)
+      console.log("this.tempVehicleList", this.tempVehicleList)
     }
     if (flag === 'filterValue2') {
       this.tempCardList = this.cardList;
@@ -524,14 +532,14 @@ export class AssignFasttagComponent {
   }
 
 
-  async getAllPetroCardMaster() {
-    let bankData = await firstValueFrom(this.fasttagCreationService.getAllBanksData());
+  async getAllFastTag() {
+    this.bankData = await firstValueFrom(this.fasttagCreationService.getAllBanksData());
     this.fasttagCreationService.getAllBankCreationData("Active").subscribe((data: any) => {
       data.forEach((item: any) => {
-        const filterName = bankData.find((bank: any) => bank.id === item.bankName);
+        const filterName = this.bankData.find((bank: any) => bank.id === item.bankName);
         item['bank'] = filterName ? filterName['value'] : null;
       })
-      console.log('petro card data', data);
+      console.log('fast Tag card data', data);
       this.cardList = data;
       this.tempCardList = this.cardList;
     });

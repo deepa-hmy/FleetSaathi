@@ -738,6 +738,7 @@ const routes: Routes = [
   { path: 'petro-card-withdraw', loadChildren: () => import('./modules/petro-card-withdraw/petro-card-withdraw.module').then(m => m.PetroCardWithdrawModule) },
   { path: 'fasttag-creation', loadChildren: () => import('./modules/fasttag-creation/fasttag-creation.module').then(m => m.FasttagCreationModule) },
   { path: 'assign-fasttag', loadChildren: () => import('./modules/assign-fasttag/assign-fasttag.module').then(m => m.AssignFasttagModule) },
+  { path: 'fasttag-transaction', loadChildren: () => import('./modules/fasttag-transaction/fasttag-transaction.module').then(m => m.FasttagTransactionModule) },
   // {
   //   path: 'import-export',
   //   loadChildren: () =>

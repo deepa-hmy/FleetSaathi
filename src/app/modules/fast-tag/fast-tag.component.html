@@ -118,20 +118,27 @@
             </ng-template>
             <ng-template #thenBlock>
               <div [matTooltip]="column.cell(element)" [class.truncate-cell]="column.cell(element).length > 25">
-                {{ column.cell(element) }}
+                {{ truncateTitle(column.cell(element)) }}
               </div>
             </ng-template>
             <ng-template #elseBlock>
-              <span *ngIf="column.columnDef !== 'cardStatus' && column.columnDef !== 'status'">
+              <span *ngIf="column.columnDef !== 'bankName' && column.columnDef !== 'status'">
                 {{ column.cell(element) }}
               </span>
-              <span *ngIf="column.columnDef === 'cardStatus' || column.columnDef === 'status'">
+              <ng-container *ngIf="column.columnDef === 'status'">
                 <div class="example-badges">
                   <span class="badge" [ngClass]="getBadgeColor(column.cell(element))">
                     {{ column.cell(element) }}
                   </span>
                 </div>
-              </span>
+              </ng-container>
+              <ng-container *ngIf="column.columnDef === 'bankName'">
+                <div class="example-badges">
+                  <span class="badge" [matTooltip]="column.cell(element)">
+                    {{ truncateTitle(column.cell(element)) }}
+                  </span>
+                </div>
+              </ng-container>
               <!-- <span>{{ column.cell(element) }}</span> -->
             </ng-template>
           </td>

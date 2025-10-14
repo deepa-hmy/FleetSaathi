@@ -91,6 +91,7 @@ export class ValidationService {
         option?.tyreId?.toLowerCase() === formValue?.toLowerCase() ||
         option?.bankName?.toLowerCase() === formValue?.toLowerCase() ||
         option?.name?.toLowerCase() === formValue?.toLowerCase() ||
+        option?.bank?.toLowerCase() === formValue?.toLowerCase() ||
         // option?.toLowerCase() === formValue?.toLowerCase() ||
         option?.issuingCompany?.toLowerCase() === formValue?.toLowerCase()
       );
