@@ -1,1 +1,164 @@
-<p>fasttag-transaction-form works!</p>
+<div class="create-dialog-box scrollable-dialog">
+    <div class="title d-flex align-items-center justify-content-space-between">
+        <h4 class="mb-0" *ngIf="action === 'create'">New FastTag Transaction</h4>
+        <h4 class="mb-0" *ngIf="action === 'view' || action === 'edit'">
+            FastTag Transaction
+        </h4>
+        <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+            <i class="flaticon-close"></i>
+        </button>
+    </div>
+    <form *ngIf="!showLoader; else loader" [formGroup]="fastTagTransactionForm" (ngSubmit)="submitForm()">
+        <div class="row">
+            <div class="col-12">
+                <p class="fw-bold text-dark">FastTag Id: <span class="fw-normal">{{fastTagId}}</span></p>
+            </div>
+        </div>
+        <div class="row">
+            <div class="col-lg-6 col-md-6 col-sm-1">
+                <div class="form-field-wrap">
+                    <label class="employe-label">Transaction Id<span class="text-red">*</span></label>
+                    <div class="input-control">
+                        <i><span class="material-symbols-outlined">123</span></i>
+                        <input #firstInput type="text" formControlName="transactionId" (blur)="validateTransactionId()"
+                            placeholder="Enter card number" required />
+                    </div>
+                    <div *ngIf="
+                this.fastTagTransactionForm.get('transactionId')?.hasError('required') &&
+                this.fastTagTransactionForm.get('transactionId')?.touched
+              ">
+                        <span class="text-red">FastTag Id is required</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-6 col-md-6 col-sm-1">
+                <div class="form-field-wrap">
+                    <label class="employe-label" for="">Transaction Date <span class="text-red">*</span></label>
+                    <div class="input-control">
+                        <i><span class="material-symbols-outlined">date_range</span></i>
+                        <input formControlName="transactionDate" [matDatepicker]="picker1" placeholder="dd/mm/yyyy"
+                            (click)="picker1.open()">
+                        <mat-datepicker #picker1></mat-datepicker>
+                    </div>
+                    <div *ngIf="fastTagTransactionForm.controls['transactionDate'].hasError('required') &&
+                  fastTagTransactionForm.controls['transactionDate'].touched">
+                        <span class="text-red">Transactio Date is required</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- <div class="col-lg-6 col-md-6 col-sm-1">
+          <div class="form-field-wrap">
+            <label class="employe-label">Card name<span class="text-red">*</span>
+            </label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">badge</span></i>
+              <input formControlName="cardName" placeholder="Enter card name" required />
+            </div>
+            <div *ngIf="
+                this.fastTagTransactionForm.get('cardName')?.hasError('required') &&
+                this.fastTagTransactionForm.get('cardName')?.touched
+              ">
+              <span class="text-red">Card name is required</span>
+            </div>
+            <div *ngIf="fastTagTransactionForm.get('cardName')?.hasError('maxlength')">
+              <span class="text-red">Maximum character limit (50) exceeded</span>
+            </div>
+          </div>
+        </div> -->
+
+            <div class="col-lg-6 col-md-6 col-sm-1">
+                <div class="form-field-wrap">
+                    <label class="employe-label">Vehicle<span class="text-red">*</span></label>
+                    <div class="input-control">
+                        <!-- <i><span class="material-symbols-outlined">car</span></i> -->
+                        <i class="flaticon-truck"></i>
+                        <input type="text" placeholder="Select Vehicle" class="example-input"
+                            formControlName="vehicleId" #autoInput2 (focus)="selectAllText('autoInput2')"
+                            [matAutocomplete]="auto2" required />
+                        <mat-autocomplete #auto2="matAutocomplete"
+                            (optionSelected)="onOptionSelected($event,'vehicle')">
+                            <mat-option *ngFor="let option of vehicleData" [value]="option?.id">
+                                {{ option?.numberPlate }}
+                            </mat-option>
+                        </mat-autocomplete>
+                    </div>
+                    <div *ngIf="
+                this.fastTagTransactionForm.get('vehicleId')?.hasError('required') &&
+                this.fastTagTransactionForm.get('vehicleId')?.touched
+              ">
+                        <span class="text-red">Vehicle is required</span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6 col-md-6 col-sm-1">
+                <div class="form-field-wrap">
+                    <label class="employe-label">Toll Plaza Code<span class="text-red">*</span></label>
+                    <div class="input-control">
+                        <i><span class="material-symbols-outlined">account_balance</span></i>
+                        <input formControlName="tollplazacode" placeholder="Toll Plaza Code" />
+                    </div>
+                    <div *ngIf="this.fastTagTransactionForm.get('tollplazacode')?.hasError('required') &&
+                        this.fastTagTransactionForm.get('tollplazacode')?.touched">
+                        <span class="text-red">Toll Plaza Code</span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6 col-md-6 col-sm-1">
+                <div class="form-field-wrap">
+                    <label class="employe-label">Toll Plaza Name<span class="text-red">*</span></label>
+                    <div class="input-control">
+                        <i><span class="material-symbols-outlined">account_balance</span></i>
+                        <input formControlName="tollplazaName" placeholder="Toll Plaza Name" required />
+                    </div>
+                    <div *ngIf="this.fastTagTransactionForm.get('tollplazaName')?.hasError('required') &&
+                        this.fastTagTransactionForm.get('tollplazaName')?.touched">
+                        <span class="text-red">Toll Plaza Name</span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-6 col-md-6 col-sm-1">
+                <div class="form-field-wrap">
+                    <label class="employe-label">Toll Amount <span class="text-red">*</span></label>
+                    <div class="input-control">
+                        <i><span class="material-symbols-outlined">account_balance</span></i>
+                        <input formControlName="tollAmount" placeholder="Enter Toll Amount" type="number" />
+                    </div>
+                    <div *ngIf="this.fastTagTransactionForm.get('tollAmount')?.hasError('required') &&
+              this.fastTagTransactionForm.get('tollAmount')?.touched">
+                        <span class="text-red">Toll amount is required</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-12 col-md-12 col-sm-1">
+            <div class="tagus-form-group">
+                <mat-label>Status: </mat-label>
+                <mat-radio-group aria-label="Select an option" formControlName="status">
+                    <mat-radio-button value="Active">Active</mat-radio-button>
+                    <mat-radio-button value="Inactive">Inactive</mat-radio-button>
+                </mat-radio-group>
+            </div>
+        </div>
+
+
+        <div class="text-end">
+            <button type="button" class="gray" (click)="close()">
+                <i class="ri-close-fill"></i> Cancel
+            </button>
+            <button type="submit" [disabled]="!fastTagTransactionForm.valid"
+                *ngIf="data?.action === 'create' && fastTagTransactionForm.valid">
+                <i class="ri-add-fill"></i> Create
+            </button>
+            <button type="submit" [disabled]="!fastTagTransactionForm.valid"
+                *ngIf="data?.action === 'edit' && fastTagTransactionForm.valid">
+                <i class="ri-edit-fill"></i> Update
+            </button>
+        </div>
+    </form>
+    <ng-template #loader>
+        <div>Loading...</div>
+    </ng-template>
+</div>

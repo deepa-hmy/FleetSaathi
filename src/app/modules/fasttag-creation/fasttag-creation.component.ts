@@ -136,17 +136,6 @@ export class FasttagCreationComponent {
     })
   }
 
-
-  async updateFieldName(data: any) {
-    console.log("updateFieldName", data)
-    const itemsToUpdate = data.filter((item: any) => item.isSampleMode === 'On');
-    let updateData = { isSampleMode: 'both' };
-    itemsToUpdate.forEach(async (item: any) => {
-      console.log("itemsToUpdate", item.id)
-      await this.backendService.updateSpecificKeyDocument('fastTagMaster', item.id, updateData);
-    });
-  }
-
   async getAccessRoles() {
     try {
       console.log("this.authService.userSubject.getValue()?.uid", this.authService.userSubject.getValue()?.uid);

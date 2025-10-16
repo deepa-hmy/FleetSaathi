@@ -148,8 +148,6 @@ export class FastTagComponent {
         this.fastTagService.getAllFastTag('both').subscribe(async (data: any) => {
           console.log("getAllFastTag", data);
           let itemArray = data
-          await this.updateFieldName(itemArray);
-
           itemArray.forEach((item: any) => {
             const bank = this.bankData.find((x: any) => x.id === item.linkedBank);
             console.log("bank filter", bank)
@@ -168,17 +166,6 @@ export class FastTagComponent {
 
       },
       error: (err) => console.error("Error in forkJoin", err),
-    });
-  }
-
-
-  async updateFieldName(data: any) {
-    console.log("updateFieldName", data)
-    const itemsToUpdate = data.filter((item: any) => item.isSampleMode === 'On');
-    let updateData = { isSampleMode: 'both' };
-    itemsToUpdate.forEach(async (item: any) => {
-      console.log("itemsToUpdate", item.id)
-      await this.backendService.updateSpecificKeyDocument('fastTagMaster', item.id, updateData);
     });
   }
 

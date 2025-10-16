@@ -1,4 +1,3 @@
-import { M } from '@angular/cdk/keycodes';
 import {
   ChangeDetectorRef,
   Component,
@@ -150,11 +149,11 @@ export class FasttagFormComponent {
           item['bank'] = bank ? bank?.['value'] : null
         })
 
-        const filteredVehiclesByAssign = vehicleData.filter((vehicle: any) => {
-          return !banks.some((bank: any) => bank?.assignVehicle?.includes(vehicle?.id));
-        });
+        // const filteredVehiclesByAssign = vehicleData.filter((vehicle: any) => {
+        //   return !banks.some((bank: any) => bank?.assignVehicle?.includes(vehicle?.id));
+        // });
 
-        const filteredVehicles = filteredVehiclesByAssign.filter((vehicle: any) => {
+        const filteredVehicles = vehicleData.filter((vehicle: any) => {
           return !fastTagMasterData.some((item: any) =>
             item?.vehicleId === vehicle?.id && item?.status === 'Active'
           );
@@ -190,7 +189,7 @@ export class FasttagFormComponent {
     this.fastTagService.getFastTag(this.data.id)
       .then((scm: DocumentData | null) => {
         if (!scm) {
-          this.toasterService.error('Petro card not found');
+          this.toasterService.error('Fast Tag card not found');
           return;
         }
         // this.formatDates(scm);
@@ -388,7 +387,7 @@ export class FasttagFormComponent {
 
   create() {
     this.convertMomentToDate(this.fastTagForm.value);
-    this.fastTagService.createFastTag(<PetroCard>this.fastTagForm.value)
+    this.fastTagService.createFastTag(this.fastTagForm.value)
       .then((success: any) => {
         this.showLoader = false;
         if (success) {
