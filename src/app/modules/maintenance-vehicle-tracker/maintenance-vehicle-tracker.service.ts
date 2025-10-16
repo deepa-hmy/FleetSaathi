@@ -70,7 +70,7 @@ export class MaintenanceVehicleTrackerService {
           console.log('vehicleTracker success', documentReference);
           this.toasterService.closeLoader();
           this.toasterService.success('vehicle Tracker Created');
-          getDoc(documentReference).then((docSnapshot: any) => {
+          getDoc(documentReference).then(async (docSnapshot: any) => {
             if (docSnapshot.exists()) {
               const dataWithId = {
                 id: docSnapshot.id,
@@ -80,13 +80,13 @@ export class MaintenanceVehicleTrackerService {
               let activityObj = {
                 module: 'maintenance',
                 page: 'maintenancevehicletracker',
-                collection: 'maintenancevehicletracker',
+                collection: 'vehicleOutTracker',
                 action: 'create',
 
               };
               dataWithId['vehicleValue'] = dataWithId.selectedVehicle
               dataWithId['date'] = dataWithId.sentDate;
-              this.odometerService.updateVehicleMaster(dataWithId, 'create', activityObj);
+              await this.odometerService.updateVehicleMaster(dataWithId, 'create', activityObj);
               // this.updateVehicleIssueEntry(dataWithId);
             }
           });
@@ -169,6 +169,26 @@ export class MaintenanceVehicleTrackerService {
         .then((documentReference: DocumentReference) => {
           // the documentReference provides access to the newly created document
           console.log('vehicleTracker success', documentReference);
+          getDoc(documentReference).then(async (docSnapshot: any) => {
+            if (docSnapshot.exists()) {
+              const dataWithId = {
+                id: docSnapshot.id,
+                ...docSnapshot.data(),
+              };
+              console.log("documentReference dataWithId", dataWithId);
+              let activityObj = {
+                module: 'maintenance',
+                page: 'maintenancevehicletrackerIn',
+                collection: 'vehicleInTracker',
+                action: 'create',
+
+              };
+              dataWithId['vehicleValue'] = dataWithId.selectedVehicle
+              dataWithId['date'] = dataWithId.returnDate;
+              await this.odometerService.updateVehicleMaster(dataWithId, 'create', activityObj);
+              // this.updateVehicleIssueEntry(dataWithId);
+            }
+          });
           this.toasterService.closeLoader();
           this.toasterService.success('vehicle Tracker Created');
           return true;
@@ -417,6 +437,28 @@ export class MaintenanceVehicleTrackerService {
       .updateDocumentNew('vehicleOutTracker', id, formData, activityObj, activityCompareData)
       .then(async (documentReference: any) => {
         console.log('Maintenance Vehicle Tracker success');
+
+        getDoc(documentReference).then(async (docSnapshot: any) => {
+          if (docSnapshot.exists()) {
+            const dataWithId = {
+              id: docSnapshot.id,
+              ...docSnapshot.data(),
+            };
+            console.log("documentReference dataWithId", dataWithId);
+            let activityObj = {
+              module: 'maintenance',
+              page: 'maintenancevehicletrackerOut',
+              collection: 'vehicleOutTracker',
+              action: 'create',
+
+            };
+            dataWithId['vehicleValue'] = dataWithId.selectedVehicle
+            dataWithId['date'] = dataWithId.sentDate;
+            await this.odometerService.updateVehicleMaster(dataWithId, 'update', activityObj);
+            // this.updateVehicleIssueEntry(dataWithId);
+          }
+        });
+
         let updateData = { 'vehicleStatus': 'In-service' };
 
         // return this.vehicleMasterService.updateVehicleMaster(formData.selectedVehicle, vehicleMaster_updated, vehicleMaster_old, vehicleMaster_updated)
@@ -507,12 +549,12 @@ export class MaintenanceVehicleTrackerService {
             console.log("documentReference dataWithId", dataWithId);
             let activityObj = {
               module: 'maintenance',
-              page: 'maintenanceVehicleTracker',
-              collection: 'vehicleOutTracker',
+              page: 'maintenanceVehicleTrackerIn',
+              collection: 'vehicleInTracker',
               action: 'update',
             };
             dataWithId['vehicleValue'] = dataWithId.selectedVehicle
-            dataWithId['date'] = dataWithId.dropOffDate;
+            dataWithId['date'] = dataWithId.returnDate;
             this.odometerService.updateVehicleMaster(dataWithId, 'update', activityObj);
             // this.updateVehicleIssueEntry(dataWithId);
           }

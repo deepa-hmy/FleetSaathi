@@ -145,9 +145,9 @@ export class VehicleOutComponent {
         width: '100px',
       },
       {
-        columnDef: 'sentOdometerReading',
+        columnDef: 'odometerReading',
         header: 'Odometer Reading',
-        cell: (element: VehicleOut) => `${element.sentOdometerReading} km`,
+        cell: (element: VehicleOut) => `${element.odometerReading} km`,
         sortable: true,
         filterable: true,
         width: '100px',
@@ -260,7 +260,7 @@ export class VehicleOutComponent {
     'assignedBy',
     'assignedTo',
     'sentDateTime',
-    'sentOdometerReading',
+    'odometerReading',
     'reason',
     'action',
   ];
@@ -270,7 +270,7 @@ export class VehicleOutComponent {
     'assignedBy',
     'assignedTo',
     'sentDateTime',
-    'sentOdometerReading',
+    'odometerReading',
     'reason',
     'action',
   ];

@@ -1,6 +1,7 @@
 import { DocumentData, Timestamp } from "@angular/fire/firestore";
 
 export interface VehicleTracker {
+    odometerReading: any;
     refId: string,
     selectedVehicle: string
     assignedBy: string,
@@ -33,6 +34,7 @@ export interface VehicleTracker {
 }
 
 export interface VehicleOut {
+    odometerReading: any;
     selectedVehicle: string,
     assignedTo: string,
     assignedBy: string,

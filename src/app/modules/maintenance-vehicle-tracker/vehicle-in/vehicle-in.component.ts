@@ -170,7 +170,7 @@ export class VehicleInComponent {
       {
         columnDef: 'odometerReading',
         header: 'Odometer Reading',
-        cell: (element: VehicleTracker) => `${element.reuturnOdometerReading} km`,
+        cell: (element: VehicleTracker) => `${element.odometerReading} km`,
         sortable: true,
         filterable: true,
         width: '100px',

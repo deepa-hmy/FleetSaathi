@@ -136,13 +136,13 @@ export class VehicleInFormComponent {
       // dropOffTime: [moment().format('HH:mm'), Validators.compose([Validators.required])],
       returnTime: [moment().format('HH:mm'), Validators.compose([Validators.required])],
       returnDriverId: [null],
-      reuturnOdometerReading: [null,],
+      odometerReading: [null,],
       vehicleOutId: [null],
       refId: [null,],
       workStatus: ["Completed", Validators.compose([Validators.required])]
     })
 
-    this.odometerReadingControl = this.vehicleInForm.controls['reuturnOdometerReading'] as FormControl;
+    this.odometerReadingControl = this.vehicleInForm.controls['odometerReading'] as FormControl;
     // this.vehicleMasterService.getAllVehicleMaster().subscribe(data => {
     //   this.vehicleList = data;
     // });
@@ -295,7 +295,7 @@ export class VehicleInFormComponent {
     }
     if (type === "driver") {
       const driver = this.Drivers.find((item) => item.id == element.sentDriverId)
-      return driver.name || ""
+      return driver?.name || ""
     }
     if (type === "date") {
       if (element.sentDate && element.sentDate instanceof Timestamp) {
@@ -614,7 +614,7 @@ export class VehicleInFormComponent {
     console.log("odometerEvent", event);
 
     const reading1 = parseInt(event.target.value)
-    const reading2 = parseInt(this.currentRecord.sentOdometerReading)
+    const reading2 = parseInt(this.currentRecord.odometerReading)
 
     console.log("readings", reading1, reading2);
 
