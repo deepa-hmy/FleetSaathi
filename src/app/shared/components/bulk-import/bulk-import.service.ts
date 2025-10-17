@@ -1,5 +1,5 @@
 import { inject, Injectable } from '@angular/core';
-import { collection, doc, DocumentData, documentId, DocumentReference, Firestore, getDocs, query, Timestamp, updateDoc, where } from '@angular/fire/firestore';
+import { collection, collectionChanges, doc, DocumentData, documentId, DocumentReference, Firestore, getDoc, getDocs, limit, orderBy, query, Timestamp, updateDoc, where } from '@angular/fire/firestore';
 import { Observable, firstValueFrom, map } from 'rxjs';
 import { BackendService } from 'src/app/shared/services/backend.service';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
@@ -16,6 +16,10 @@ import { TyreEntryService } from 'src/app/modules/tyre/tyre-entry/tyre-entry.ser
 import { DocumentMasterService } from 'src/app/modules/document-master/document-master.service';
 import { DocumentService } from 'src/app/modules/document/document.service';
 import * as moment from 'moment';
+import { I } from '@angular/cdk/keycodes';
+import { PartMasterService } from 'src/app/modules/part-master/part-master.service';
+import { StockInwardEntryService } from 'src/app/modules/inventory/inventory.service';
+import { DocAllocationService } from '../../services/doc-allocation.service';
 export interface ValidationConfig {
   fieldName?: string;
   fieldType?: any;
@@ -25,7 +29,7 @@ export interface ValidationConfig {
   saveAsId?: boolean;
   pattern?: any;
   condition?: any;
-  maxLength?: any;
+  maxLength?: any; 
 }
 
 export interface ValidationsConfig {
@@ -39,6 +43,7 @@ export interface ValidationsConfig {
 })
 
 export class BulkImportService {
+  db: Firestore = inject(Firestore);
   validationRules$: Observable<DocumentData[]>;
   private documents$: Observable<any[]>;
   vehicleClassForImport$: Observable<DocumentData[]>;
@@ -64,6 +69,12 @@ export class BulkImportService {
     { value: 'Bias', viewValue: 'bias' }
   ]
 
+  duration = [  
+    { value: 'Days', viewValue: 'Days' },
+    { value: 'Months', viewValue: 'Months' },
+    { value: 'Years', viewValue: 'Years'}
+  ]
+
 
 
   issueAuths: any = [];
@@ -84,10 +95,12 @@ export class BulkImportService {
   filteredLoactionMaster: any = [];
   tyreModals: any = []
   tyreBrands: any = [];
-
   documentMaster: any = [];
   documentType: any = [];
   documentSchedule: any = [];
+  partMasterData: any = [];
+  partMakeData: any = [];
+  partModelData: any = [];
 
   constructor(
     private backendService: BackendService,
@@ -101,6 +114,9 @@ export class BulkImportService {
     private tyreEntryService: TyreEntryService,
     private documentMasterService: DocumentMasterService,
     private documentService: DocumentService,
+    public partService: PartMasterService,
+    public inventoryService: StockInwardEntryService,
+    public  docService:DocAllocationService
   ) {
 
   }
@@ -141,6 +157,9 @@ export class BulkImportService {
         documentMaster,
         documentType,
         documentSchedule,
+        partMasterData,
+        partMakeData,
+        partModelData
       ] =
         await Promise.all([
           firstValueFrom(this.vtmService.vehicleMakes$),
@@ -170,6 +189,9 @@ export class BulkImportService {
           firstValueFrom(this.documentService.getAllDocumentMaster()),
           firstValueFrom(this.documentMasterService.getAllDocumentTypes()),
           firstValueFrom(this.documentService.getAllDocumentSchedules()),
+          firstValueFrom(this.partService.getAllPartMaterialMaster()),
+          firstValueFrom(this.inventoryService.getAllMake()),
+          firstValueFrom(this.inventoryService.getAllModels())
 
 
         ]);
@@ -200,6 +222,9 @@ export class BulkImportService {
       this.documentMaster = documentMaster;
       this.documentType = documentType;
       this.documentSchedule = documentSchedule;
+      this.partMasterData=partMasterData;
+      this.partMakeData=partMakeData;
+      this.partModelData=partModelData
 
 
 
@@ -227,10 +252,106 @@ export class BulkImportService {
 
 
   async saveDataAsPerPageName(pageName: any, data: any) {
+    console.log('databeforeSave',data);
     let collectionName = "";
     let allSuccess = true;
     const savePromises: Promise<boolean>[] = [];
     const modelUpdates: { collection: string, id: string, data: any }[] = [];
+    if (pageName === 'stockInwardEntry') {
+      collectionName = 'stockInwardEntry';
+  
+      // Group data by Receiving Warehouse and Received By
+      const groupedData: { [warehouse: string]: any[] } = {};
+      for (const row of data) {
+        const warehouse = row['warehouse']+ row['receivedBy'];      
+        if (!groupedData[warehouse]) groupedData[warehouse] = [];
+        groupedData[warehouse].push(row);
+        //update part make id in part model 
+        if(row['makeId'] !=null){
+        modelUpdates.push({
+          collection: 'partModel',
+          id: row['modelId'],
+          data: { makeId: row['makeId'] }
+        });
+      }
+      if(row['partId'] !=null && row['makeId'] !=null){
+        modelUpdates.push({
+          collection: 'partMake',
+          id: row['makeId'],
+          data: { partId: row['partId'] }
+        });
+      }
+      
+
+        delete row['modelId_Exist'];
+      }   
+    
+  
+      for (const [warehouse, rows] of Object.entries(groupedData)) {
+        console.log(groupedData);
+        const importData = {
+          warehouse: rows[0].warehouse??null,
+          inwardDate: this.convertToTimestamp(new Date()),
+          inwardType: 'otherInward',
+          refDate: this.convertToTimestamp(new Date()),
+          remrks: rows[0].remark??null,
+          PO: null,
+          isPOChecked: false,
+          partyRefDate: null,
+          partyRefNumber: null,
+          receivedBy: rows[0].receivedBy??null,
+          receivingByBranch: null,
+          supplierName: null,
+          parts: rows.map(row => ({            
+      
+            part: row['partId'],          
+            qtyReceived: row['qtyReceived'] ?? null,
+            conditionOfStock: row['conditionOfStock'] ?? 'Good',
+            cost: row['cost'] ?? null,
+            inWarranty: row['inWarranty'] ?? false,
+            makeId:  row['makeId'] ?? null,
+            modelId: row['modelId'] ?? null,
+            partNumber: row['partNumber'] ?? null,
+            partSerialNumber:row['partSerialNumber'] = typeof row['partSerialNumber'] === 'string'
+            ? row['partSerialNumber'].split(',').map((item:any) => item.trim())
+            : [],
+            qtyTransferred: row['qtyTransferred'] ?? null,
+            remarks: row['remarks'] ?? null,
+            sid: row['sid'] ?? null,
+            taxAmt: this.calculateTaxAmt(row,'taxAmt') ?? null,
+            taxPer: row['taxPer'] ?? null,
+            unitPrice: this.calculateTaxAmt(row,'unitPrice') ?? null,
+            totalValue:this.calculateTaxAmt(row,'totalValue')??null,
+            serialNumber: row['serialNumber'] ?? null,
+            warrantyExpiryDate:  row['inWarranty'] ===true ? this.convertToTimestamp(row['warrantyExpiryDate']) ?? null:null,
+            warrantyPeriod: row['inWarranty'] ===true ? row['warrantyPeriod'] ?? null:null,
+            warrantyPeriodType:row['inWarranty'] ===true ?  row['warrantyPeriodType'] ?? null:null,
+            warrantyStartDate: row['inWarranty'] ===true ? this.convertToTimestamp(row['warrantyStartDate']) ?? null:null,
+
+          })),
+        };
+        const activityObj = {
+          module: 'inventory',
+          page: 'stockInwardEntry',
+          action: 'create',
+          title: `Stock Inward - ${warehouse}`,
+        };  
+        console.log(importData,'importData')      
+        savePromises.push(
+          this.bulkImportSave(importData, activityObj, collectionName)
+            .then(success => {
+              if (!success) allSuccess = false;
+              return success;
+            })
+            .catch(err => {
+              console.error('Save failed:', err);
+              allSuccess = false;
+              return false;
+            })
+        );
+      }
+    }
+      else{
 
     for (const row of data) {
       let importData = { ...row };
@@ -456,7 +577,9 @@ export class BulkImportService {
             title: importData['sizeCode'],
           };
           break;
-      }
+      
+    }
+
 
       savePromises.push(
         this.bulkImportSave(importData, activityObj, collectionName)
@@ -471,6 +594,7 @@ export class BulkImportService {
           })
       );
     }
+  }
 
     await Promise.all(savePromises);
 
@@ -513,9 +637,31 @@ export class BulkImportService {
 
     return Timestamp.fromDate(parsedDate);
   }
+  calculateTaxAmt(row: any, fieldName: any) {
+    let data:any=null;
+    const cost = parseFloat(row['cost']) || 0;
+    const percentage = parseFloat(row['taxPer']) || 0;
+    const qtyReceived = parseFloat(row['qtyReceived']) || 0;
+
+    const taxAmt = ((cost * qtyReceived) * (percentage / 100));
+
+    const totalAmt = (cost * qtyReceived) + taxAmt;
+
+    const unitPrice = qtyReceived > 0 ? (totalAmt / qtyReceived) : 0;
+    if (fieldName === "taxAmt") { data = taxAmt.toFixed(2); }
+    if (fieldName === "totalValue") { data = totalAmt.toFixed(2) }
+    if (fieldName === "unitPrice") { data = unitPrice.toFixed(2) }
+
+
+    return data;
+
+
+
+  }
 
 
   getIdByValue(value: any, fieldType: any, pageName: any) {
+    console.log(fieldType,pageName)
     let documentId: any = null;
     if (fieldType.collectionRef === 'vehicleMake' && value) {
       documentId = this.vehicleMake.find((res: any) => res.value.trim().toLowerCase() === value.trim().toLowerCase())?.id ?? null
@@ -575,6 +721,18 @@ export class BulkImportService {
     }
     else if (fieldType.collectionRef === 'vendorServices' && value) {
       documentId = this.vendorServices.find((res: any) => res?.key?.toLowerCase().trim() === value?.toLowerCase().trim())?.value ?? null
+    }
+    else if (fieldType.collectionRef === 'partMaterialMaster' && value) {
+      documentId = this.partMasterData.find((res: any) => res?.partName?.toLowerCase().trim() === value?.toLowerCase().trim())?.id ?? null
+    }
+    else if (fieldType.collectionRef === 'partMake' && value) {
+      documentId = this.partMakeData.find((res: any) => res?.value?.toLowerCase().trim() === value?.toLowerCase().trim())?.id ?? null
+    }
+    else if (fieldType.collectionRef === 'partModel' && value) {
+      documentId = this.partModelData.find((res: any) => res?.value?.toLowerCase().trim() === value?.toLowerCase().trim())?.id ?? null
+    }
+    else if (fieldType.collectionRef === 'employeeMaster' && value) {
+      documentId = this.empData.find((res: any) => res?.name?.toLowerCase().trim() === value?.toLowerCase().trim())?.id ?? null
     }
     return documentId;
   }
@@ -643,7 +801,7 @@ export class BulkImportService {
         city: city,
         isSampleMode: 'both'
       };
-    }
+    }   
     //  else if(collectionName==='vehicleModel') {      
     //   param = {
     //     collection: collectionName,
@@ -722,28 +880,88 @@ export class BulkImportService {
 
 
 
+  // async bulkImportSave(formData: any, activityObj: any, collectionName: string) {
+  //   console.log('ImportData', formData);
+  //   // this.toasterService.showLoader('Creating...');
+  
+
+  //   return this.backendService
+  //     .addDocumentNew(collectionName, formData, activityObj)
+  //     .then((documentReference: DocumentReference) => {
+  //       // the documentReference provides access to the newly created document
+  //       console.log('Data Import Success', documentReference);        
+        
+  //       return true;
+  //     })
+  //     .catch(error => {
+  //       console.error('Error while importing data error', error);
+  //       this.toasterService.showToasterWithAction(
+  //         'Data Import Failed',
+  //         'Ok'
+  //       );
+  //       return false;
+  //     });
+  // }
+
   async bulkImportSave(formData: any, activityObj: any, collectionName: string) {
     console.log('ImportData', formData);
-    // this.toasterService.showLoader('Creating...');
-
-    return this.backendService
-      .addDocumentNew(collectionName, formData, activityObj)
-      .then((documentReference: DocumentReference) => {
-        // the documentReference provides access to the newly created document
+  
+    if (collectionName === "stockInwardEntry") {
+      const data = await this.docService.docAllocation('stockInward', formData.refDate);
+      console.log('createInwardEntry data', formData);
+      if (data) {
+        formData.refId = data;  
+      
+        // const q = query(
+        //   collection(this.db, 'stockInwardEntry'),
+        //   orderBy('refDate', 'desc'),
+        //   limit(1)
+        // );
+        // const querySnapshot = await getDocs(q);
+        // const lastRecord: any = querySnapshot?.docs?.length ? querySnapshot.docs[0].data() : null;
+      }
+  
+      if (formData?.parts) {
+        formData.parts = await this.inventoryService.checkAvailableStock(formData);
+        console.log("formData.parts", formData.parts);
+      }
+    }
+  
+    return this.backendService.addDocumentNew(collectionName, formData, activityObj)
+      .then(async (documentReference: DocumentReference) => {
         console.log('Data Import Success', documentReference);
-        // this.toasterService.closeLoader();
-        // this.toasterService.success('Import Data Successfully');
+        if (collectionName === "stockInwardEntry") {
+          try {
+            const docSnapshot = await getDoc(documentReference);
+            if (docSnapshot.exists()) {
+              const dataWithId: any = {
+                id: docSnapshot.id,
+                ...docSnapshot.data(),
+              };
+              console.log("dataWithId", dataWithId);  
+               this.inventoryService.addPartStockSerialNumberWithoutCondition(
+                dataWithId?.parts,
+                dataWithId?.warehouse,
+                'create'
+              );
+               this.inventoryService.addPartLedger(dataWithId, 'create');
+               this.inventoryService.updatePOPartsFlag(formData.parts, []);
+            }
+          } catch (error) {
+            console.error('Error in post-save processing:', error);
+           
+          }
+        }
         return true;
       })
       .catch(error => {
         console.error('Error while importing data error', error);
-        this.toasterService.showToasterWithAction(
-          'Data Import Failed',
-          'Ok'
-        );
+        this.toasterService.showToasterWithAction('Data Import Failed', 'Ok');
         return false;
       });
   }
+  
+  
 
   update(pageName: any) {
 
@@ -772,7 +990,7 @@ export class BulkImportService {
   async updateValidation(pageName: any) {
     try {
       let data: any = [];
-      data = this.dataObjs["vehicleTypeMasterValidations"];
+      data = this.dataObjs["stockInwardEntryValidations"];
       //data= this.dataObjs["employeeMasterValidations"];
       //       driverMasterValidations
       // employeeMasterValidations
@@ -783,7 +1001,7 @@ export class BulkImportService {
       // vendorMasterValidations
 
       await this.backendService
-        .updateImportValidationCollection("validations", "vehicleTypeMasterValidations", data);
+        .updateImportValidationCollection("validations", "stockInwardEntryValidations", data);
 
       return true;
     } catch (error) {
@@ -1782,6 +2000,154 @@ export class BulkImportService {
         // "maxLength": 1,
         maxLength: 1
       }
+    },
+    "stockInwardEntryValidations": {
+      "Receiving Warehouse": {
+        fieldName: "warehouse",
+        fieldType: {
+          collectionRef: "location",
+          foreignKeyRefCollection: "location",
+          type: "Foreign Key",
+        },
+        required: true,
+        saveAsId: true
+      },
+      "Received By": {
+        fieldName: "receivedBy",
+        fieldType: {
+          collectionRef: "employeeMaster",
+          foreignKeyRefCollection: "employeeMaster",
+          type: "Foreign Key",
+        },
+        required: true,
+        saveAsId: true
+      },
+      "Receivied By Branch": {
+        fieldName: "receivingByBranch",      
+        required: false
+      },
+      "Supplier Name": {
+        fieldName: "supplierName",      
+        required: false
+      },
+      "Party Ref. Number": {
+        fieldName: "partyRefNumber",      
+        required: false
+      },
+      "Party Ref. Date": {
+        fieldName: "partyRefDate",      
+        required: false
+      },
+      "Remarks": {
+        fieldName: "remarks",      
+        required: false
+      },
+      "isPOChecked":{
+        fieldName: "isPOChecked",      
+        required: false
+      },
+      "PO":{
+        fieldName: "PO",      
+        required: false
+      },
+      "Part": {
+        fieldName: "partId",
+        fieldType: {
+          collectionRef: "partMaterialMaster",
+          foreignKeyRefCollection: "partMaterialMaster",
+          type: "Foreign Key",
+        },
+        required: true,
+        saveAsId: true
+      },
+      "Make":{        
+          fieldName: "makeId",
+          fieldType: {
+            collectionRef: "partMake",
+            foreignKeyRefCollection: "partMake",
+            type: "custom",
+          },
+          required: false,
+          saveAsId: true
+       
+      },
+      "Model":{        
+        fieldName: "modelId",
+          fieldType: {
+            collectionRef: "partModel",
+            foreignKeyRefCollection: "partModel",
+            type: "custom",
+          },
+          required: false,
+          saveAsId: true
+      },     
+      "Cost":{
+        fieldName: "cost",       
+        required: true,    
+        dataType:"number"
+      },   
+      "Tax Percentage":{
+        fieldName: "taxPer",       
+        required: true,     
+        dataType:"number"
+      },
+      "Quantity Received":{
+        fieldName: "qtyReceived",       
+        required: true,    
+        dataType:"number"
+      },
+      "Unit Price":{
+        fieldName: "unitPrice",       
+        required: false,      
+        dataType:"number"
+      },
+      
+      "Tax Amount":{
+        fieldName: "taxAmt",       
+        required: false,  
+        dataType:"number"
+      },
+      
+      "Total Value":{
+        fieldName: "totalValue",       
+        required: false,    
+        dataType:"number"
+      },      
+      "Available Quantity" :{
+        fieldName: "availableQty",       
+        required: false,     
+        dataType:"number"
+      },      
+      "Condition of Stock": {
+        fieldName: "conditionOfStock",
+        required: false,
+      },  
+       "In Warranty":{  fieldName: "inWarranty",
+       required: true,},
+      "Warranty Period":{  fieldName: "warrantyPeriod",
+      required: false, } ,    
+      "Duration":{  fieldName: "warrantyPeriodType",
+      fieldType: {
+        type: "static",
+      },    
+      staticDropdown: true,
+      required: false,},
+      "Serial Numbers":{  fieldName: "partSerialNumber",
+      required: false, dataType:'Array'}  ,   
+      "Start Date":{  fieldName: "warrantyStartDate",
+      required: false,}, 
+      "End Date":{  fieldName: "warrantyExpiryDate",
+      required: false,},     
+      "Parts Remarks":{ fieldName: "remarks" ,
+      required: false,}
+     
+    
+    
+   
+     
+     
+    
+     
     },
 
 

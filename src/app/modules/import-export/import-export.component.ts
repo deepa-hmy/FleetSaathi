@@ -54,7 +54,8 @@ export class ImportExportComponent {
   { title: "Employee", page: "employeeMaster", template: "EmployeeMaster" },
   { title: "Driver", page: "driverMaster", template: "EmployeeMasterDriver" },
   { title: "Document Schedule", page: "documentSchedule", template: "DocumentSchedule" },
-  { title: "Vendor", page: "vendorMaster", template: "VendorMaster" }]
+  { title: "Vendor", page: "vendorMaster", template: "VendorMaster" },
+  { title: "Stock-Inward", page: "stockInwardEntry", template: "StockInward" }]
 
   defaultColumns: string[] = [
     'pages',

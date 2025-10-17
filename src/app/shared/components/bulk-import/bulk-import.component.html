@@ -118,11 +118,17 @@
                                 </th>
                                 <td mat-cell *matCellDef="let element let i =index"  (click)="onEditStart(i,element,element[disCol],disCol)" [ngClass]="{'error-row': validateAndGetError(element[disCol], disCol, element).isError}" >
                                   <div class="cell-content"  [matTooltip]="element[disCol]" *ngIf="!isEditing(i,disCol)">
-                                    {{ truncateTitle( element[disCol],30 )}} 
+                                    <ng-container *ngIf="disCol?.toString().trim().toLowerCase() === 'start date' || disCol?.toString().trim().toLowerCase() === 'end date'; else normalText">
+                                      {{ element[disCol] | date: 'dd/MM/yyyy' }}
+                                     </ng-container>
+                                     <ng-template #normalText>
+                                       {{ truncateTitle(element[disCol], 30) }}
+                                     </ng-template>   
                                     <mat-icon *ngIf="validateAndGetError(element[disCol], disCol, element).isError"
                                       matTooltip="{{ validateAndGetError(element[disCol], disCol, element).errorMessage }}"
                                       class="error-icon" style="color: black;">info</mat-icon>
                                   </div>
+                                
                                   
                                   <!-- Edit mode (input field) -->
                                   <div class="cell-content" *ngIf="isEditing(i, disCol)">
@@ -195,7 +201,12 @@
                         </th>
                         <td class="importtd" *matCellDef="let element let i =index"  >
                           <div class="cell-content"  [matTooltip]="element[disCol]" >
-                            {{ truncateTitle( element[disCol],30 )}}                           
+                            <ng-container *ngIf="disCol?.toString().trim().toLowerCase() === 'start date' || disCol?.toString().trim().toLowerCase() === 'end date'; else normalText">
+                            {{ element[disCol] | date: 'dd/MM/yyyy' }}
+                            </ng-container>
+                            <ng-template #normalText>
+                              {{ truncateTitle(element[disCol], 30) }}
+                            </ng-template>                        
                           </div> 
                           </td>
                       </div>
