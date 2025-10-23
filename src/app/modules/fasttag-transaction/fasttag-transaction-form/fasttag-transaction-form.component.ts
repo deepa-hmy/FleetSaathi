@@ -38,6 +38,7 @@ import { DocumentData, documentId, where } from '@angular/fire/firestore';
 import { ValidationService } from 'src/app/shared/services/validation.service';
 import { firstValueFrom, forkJoin, take } from 'rxjs';
 import { FastTagService } from '../../fast-tag/fast-tag.service';
+import { VehicleRegisterService } from '../../vehicle-register/vehicle-register.service';
 
 @Component({
   selector: 'app-fasttag-transaction-form',
@@ -55,6 +56,8 @@ import { FastTagService } from '../../fast-tag/fast-tag.service';
 })
 export class FasttagTransactionFormComponent {
   @ViewChild('autoInput1') autoInput1: ElementRef;
+  @ViewChild('filterValue1') filterValue1: any;
+
   // @ViewChild(MatInput, { static: false }) firstInput: MatInput;
 
   @ViewChild('firstInput') firstInput: ElementRef;
@@ -66,6 +69,7 @@ export class FasttagTransactionFormComponent {
   today = new Date();
   vehicleData: any[] = [];
   fastTagMasterData: any = [];
+  plazaData: any = [];
   allVehicleData: any = [];
   // bankData: any = [{
   //   id: '011',
@@ -76,8 +80,11 @@ export class FasttagTransactionFormComponent {
   // }].sort((a, b) => a.bankName.localeCompare(b.bankName));
   limitSet = false;
   currentactivityObjData: any
+  selectedVehicle: any;
   linkedBankControl: FormControl;
   fastTagId: any;
+  tollplazaNameControl: FormControl;
+  tempVehicleList: any;
 
   constructor(
     private fb: FormBuilder,
@@ -87,6 +94,7 @@ export class FasttagTransactionFormComponent {
     public toasterService: ToasterService,
     public dialogRef: MatDialogRef<FasttagTransactionFormComponent>,
     public dialog: MatDialog,
+    public vehicleMasterService: VehicleRegisterService,
     private validationService: ValidationService,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     @Inject(MAT_DIALOG_DATA) public data: any
@@ -98,20 +106,28 @@ export class FasttagTransactionFormComponent {
     //Create form based on service item interface
     this.fastTagTransactionForm = this.fb.group({
       transactionId: [null, Validators.compose([Validators.required])],
-      transactionDate: [null, Validators.compose([Validators.required])],
+      transactionDate: [new Date(), Validators.compose([Validators.required])],
       vehicleId: [null, Validators.compose([Validators.required])],
       tollplazacode: [null, Validators.compose([Validators.required])],
       tollplazaName: [null, Validators.compose([Validators.required])],
       plazaId: [null,],
       tollAmount: [0, Validators.compose([Validators.required])],
       status: ['Active', Validators.compose([Validators.required])],
+      refId: [null,],
+      refDate: [new Date(), Validators.compose([Validators.required])],
     });
-    // this.linkedBankControl = this.fastTagTransactionForm.get('linkedBank') as FormControl;
+    this.tollplazaNameControl = this.fastTagTransactionForm.get('tollplazaName') as FormControl;
+
+    this.fasttagTransactionService.getAllPlazaMaster().subscribe((data) => {
+      this.plazaData = data;
+    })
   }
 
   ngOnInit() {
     console.log("data", this.data);
-
+    this.vehicleMasterService.getAllVehicleMaster().subscribe(data => {
+      this.tempVehicleList = data;
+    });
     this.initializeData()
     if (this.fastTagTransactionForm) {
       // const linkedBank = this.fastTagTransactionForm.get('linkedBank');
@@ -121,13 +137,13 @@ export class FasttagTransactionFormComponent {
       //     console.log("this.bankData after", this.bankData);
       //   });
       // }
-      const vehicle = this.fastTagTransactionForm.get('vehicleId');
-      if (vehicle) {
-        vehicle.valueChanges.subscribe(vehicle => {
-          this.vehicleData = this.filterOptions(this.allVehicleData, vehicle, 'vehicle');
-          console.log("this.vehicleData after", this.vehicleData);
-        });
-      }
+      // const vehicle = this.fastTagTransactionForm.get('vehicleId');
+      // if (vehicle) {
+      //   vehicle.valueChanges.subscribe(vehicle => {
+      //     this.vehicleData = this.filterOptions(this.allVehicleData, vehicle, 'vehicle');
+      //     console.log("this.vehicleData after", this.vehicleData);
+      //   });
+      // }
     }
   }
 
@@ -135,10 +151,12 @@ export class FasttagTransactionFormComponent {
     forkJoin({
       vehicleData: firstValueFrom(this.fasttagTransactionService.getAllVehicleOfLoggedinUser()),
       fastTagMasterData: firstValueFrom(this.fastTagService.getAllFastTag()),
+      plazaData: firstValueFrom(this.fasttagTransactionService.getAllPlazaMaster()),
     }).subscribe({
-      next: ({ vehicleData, fastTagMasterData }) => {
+      next: ({ vehicleData, fastTagMasterData, plazaData }) => {
         console.log("vehicleData", vehicleData);
         this.fastTagMasterData = fastTagMasterData
+        this.plazaData = plazaData
 
         const filteredVehicles = vehicleData.filter((vehicle: any) => {
           return fastTagMasterData.some((item: any) =>
@@ -164,6 +182,16 @@ export class FasttagTransactionFormComponent {
     });
   }
 
+  onOptionSelectedCity(event: any) {
+    const tempValue = event;
+    console.log("tempValue", tempValue);
+    this.fastTagTransactionForm.patchValue({ tollplazaName: tempValue });
+    const obj: any = this.plazaData.find(
+      (x: any) => tempValue === x.tollplazaName
+    );
+    this.fastTagTransactionForm.patchValue({ tollplazacode: obj.tollplazacode });
+  }
+
   handlePatchForm(vehicleData: any) {
     this.action = this.data.action;
     this.fasttagTransactionService.getFastTagTransactionById(this.data.id)
@@ -176,9 +204,8 @@ export class FasttagTransactionFormComponent {
         console.log("scm 196", scm);
         this.fastTagId = this.fastTagMasterData.find((x: any) => x.vehicleId == scm?.['vehicleId'])?.fastTagId;
         this.fastTagTransactionForm.patchValue(scm as any);
-        const vehicle = vehicleData.find((x: any) => x.id === scm?.['vehicleId']);
-        this.fastTagTransactionForm.controls['vehicleId'].setValue(vehicle?.['numberPlate'])
-
+        this.selectedVehicle = vehicleData.find((x: any) => x.id === scm?.['vehicleId']);
+        
         let data = await this.fasttagTransactionService.getPlazaMasterById(scm?.['plazaId']);
         console.log("plaza master data", data);
         this.fastTagTransactionForm.controls['tollplazacode'].setValue(data?.['tollplazacode'])
@@ -199,6 +226,9 @@ export class FasttagTransactionFormComponent {
   formatDates(element: any) {
     if (element!['transactionDate']) {
       element!['transactionDate'] = element!['transactionDate'].toDate();
+    }
+    if (element!['refDate']) {
+      element!['refDate'] = element!['refDate'].toDate();
     }
   }
 
@@ -276,7 +306,7 @@ export class FasttagTransactionFormComponent {
 
   submitForm() {
     let newactivityObjData = this.fastTagTransactionForm.value;
-    this.setIdToValue();
+    // this.setIdToValue();
     if (this.data.action === 'create') {
       this.plazaMaster('create', this.fastTagTransactionForm.value);
     } else if (this.data.action === 'edit') {
@@ -322,13 +352,23 @@ export class FasttagTransactionFormComponent {
       }
     }
     else {
-      let data = {
-        tollplazacode: formData.tollplazacode,
-        tollplazaName: formData.tollplazaName,
-      }
-      this.validationService.updateSpecificKeyDocumentOfVehicle('plazaMaster', formData?.plazaId, data).then((success) => {
+      // let data = {
+      //   tollplazacode: formData.tollplazacode,
+      //   tollplazaName: formData.tollplazaName,
+      // }
+      // this.validationService.updateSpecificKeyDocumentOfVehicle('plazaMaster', formData?.plazaId, data).then((success) => {
+      // })
+      console.log("this.fastTagTransactionForm.value", this.fastTagTransactionForm.value, formData)
+      let query = [where('tollplazacode', '==', formData.tollplazacode), where('tollplazaName', '==', formData.tollplazaName)]
+      let checkForDuplicate = await this.validationService.checkDuplication('plazaMaster', '', '', 'status', query)
+      let documentId;
+      console.log("checkForDuplicate", checkForDuplicate)
+      if (Array.isArray(checkForDuplicate) && checkForDuplicate.length > 0) {
+        documentId = checkForDuplicate[0]?.['id'];
+        console.log("documentId", documentId)
+        formData['plazaId'] = documentId;
         this.update(newactivityObjData);
-      })
+      }
     }
   }
 
@@ -361,7 +401,7 @@ export class FasttagTransactionFormComponent {
   update(newactivityObjData: any) {
     this.convertMomentToDate(this.fastTagTransactionForm.value);
     this.convertMomentToDate(newactivityObjData);
-    let formData : any = this.fastTagTransactionForm.value
+    let formData: any = this.fastTagTransactionForm.value
     delete formData?.tollplazacode;
     delete formData?.tollplazaName;
     this.fasttagTransactionService.updateFastTagTransaction(
@@ -440,6 +480,85 @@ export class FasttagTransactionFormComponent {
           queries
         );
       }
+    }
+  }
+
+  selectVehicle(element: any) {
+    this.selectedVehicle = element;
+    this.fastTagTransactionForm.patchValue({
+      vehicleId: this.selectedVehicle.id,
+    });
+
+    // const item = this.allVehicleData.find(
+    //   (x: any) => x.id === this.selectedVehicle.id
+    // );
+
+    this.fastTagId = this.fastTagMasterData.find((x: any) => x.vehicleId == this.selectedVehicle.id)?.fastTagId;
+
+    this.tempVehicleList = [];
+    if (this.filterValue1) {
+      this.filterValue1.nativeElement.value = '';
+    }
+  }
+
+  deSelectVehicle(element: any) {
+    this.selectedVehicle = undefined;
+    this.fastTagTransactionForm.patchValue({
+      vehicleId: null,
+    });
+    this.tempVehicleList = this.allVehicleData;
+    this.fastTagId = null;
+  }
+
+  async onInputFocus(flag: string) {
+    if (flag === 'filterValue1') {
+      this.tempVehicleList = this.allVehicleData;
+    }
+  }
+
+  onInputBlur(flag: string) {
+    if (flag === 'filterValue1') {
+      if (this.filterValue1) {
+        this.filterValue1.nativeElement.value = '';
+      }
+    }
+  }
+
+  onFilterApplied(flag: string) {
+    if (flag === 'filterValue1') {
+      const filterText = (
+        this.filterValue1.nativeElement as HTMLInputElement
+      ).value
+        .trim()
+        .toLowerCase();
+
+      this.tempVehicleList = this.allVehicleData.filter(
+        (x: any) =>
+          (x.yearOfManufacture &&
+            x.yearOfManufacture
+              .toString()
+              .trim()
+              .toLowerCase()
+              .includes(filterText)) ||
+          x.make.trim().toLowerCase().includes(filterText) ||
+          x.model.trim().toLowerCase().includes(filterText) ||
+          x.numberPlate.trim().toLowerCase().includes(filterText) ||
+          x.vehicleTypeMaster.trim().toLowerCase().includes(filterText)
+      );
+    }
+  }
+
+  checkInvalidPlazaName(value: any, data: any) {
+    // let value = this.employeeForm.controls['department'].value
+    if (value) {
+      const isInvalid = this.validationService.checkInvalidData(value, data);
+      if (isInvalid) {
+        return true;
+      } else {
+        return false;
+      }
+    } else {
+      return false;
     }
   }
 

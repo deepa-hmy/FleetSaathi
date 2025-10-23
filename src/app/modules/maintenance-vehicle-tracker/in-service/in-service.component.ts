@@ -400,7 +400,7 @@ export class InServiceComponent {
       const vehicleIn = this.mapTyreRetreadingData(vehicleInData, 'in')
 
       // Fetch vehicleOut data after receiving vehicleIn data
-      this.vehicleTrackerService.getAllVehicleOut("null").subscribe(vehicleOutData => {
+      this.vehicleTrackerService.getAllVehicleOut().subscribe(vehicleOutData => {
         console.log("Vehicle Out Data:", vehicleOutData);
         const vehicleOut = this.mapTyreRetreadingData(vehicleOutData, 'out')
 

@@ -522,7 +522,7 @@
           </mat-expansion-panel>
 
           <mat-expansion-panel (opened)="panelOpenState = true" (closed)="panelOpenState = true" *ngIf="visibleModules.includes('Fast Tag')|| visibleModules.includes('FastTag Creation') ||
-       visibleModules.includes('Assign fastTag')">
+       visibleModules.includes('Assign fastTag') || visibleModules.includes('FastTag Transaction') || visibleModules.includes('FastTag Recharge')">
             <mat-expansion-panel-header>
               <mat-panel-title>
                 <i class="flaticon-credit-card-1"></i>
@@ -539,12 +539,12 @@
                   <span class="title">Account</span>
                 </a>
 
-                <a routerLink="/assign-fasttag" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                <!-- <a routerLink="/assign-fasttag" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
                   [routerLinkActiveOptions]="{ exact: true }" *ngIf="visibleModules.includes('Assign fastTag')">
                   <i><span class="material-symbols-outlined submenuIcon">credit_card_gear
                     </span></i>
                   <span class="title">Assign</span>
-                </a>
+                </a> -->
 
                 <a routerLink="/fast-tag" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
                   [routerLinkActiveOptions]="{ exact: true }" *ngIf="visibleModules.includes('Fast Tag')">
@@ -556,6 +556,12 @@
                   [routerLinkActiveOptions]="{ exact: true }" *ngIf="visibleModules.includes('Fasttag Transaction')">
                   <i><span class="material-symbols-outlined submenuIcon">credit_card</span></i>
                   <span class="title">Transaction</span>
+                </a>
+                
+                <a routerLink="/fasttag-recharge" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }" *ngIf="visibleModules.includes('Fasttag Recharge')">
+                  <i><span class="material-symbols-outlined submenuIcon">credit_card</span></i>
+                  <span class="title">Recharge</span>
                 </a>
 
               </div>

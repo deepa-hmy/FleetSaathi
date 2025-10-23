@@ -40,6 +40,7 @@ export class CommonComponent {
   originalTyreData: any = [];
   @Input() control: FormControl | null = null;
   @Input() cityData: any = [];
+  @Input() plazaData: any = [];
   @Input() tyreData: any = [];
   @Input() selectedTyre: any;
   @Input() canDelete: boolean;
@@ -414,18 +415,18 @@ export class CommonComponent {
 
   }
 
-  AddNewCity(selectedValue: string) {
+  AddNewCity(selectedValue: string,modalType: string) {
 
     if (selectedValue == 'add') {
-      this.appOptionForm('40vw', '40vh', '40vw', '40vh', 'add')
+      this.appOptionForm('40vw', '40vh', '40vw', '40vh', 'add',modalType)
     }
     else {
-      this.appOptionForm('40vw', '60vh', '40vw', '60vh', 'showTable')
+      this.appOptionForm('40vw', '60vh', '40vw', '60vh', 'showTable',modalType)
     }
   }
 
 
-  appOptionForm(width: string, height: string, maxWidth: string, maxHeight: string, type: string) {
+  appOptionForm(width: string, height: string, maxWidth: string, maxHeight: string, type: string,modalType: string) {
     const dialogConfig = new MatDialogConfig();
     // dialogConfig.scrollStrategy = this.scrollStrategy;    
     dialogConfig.width = width;
@@ -437,6 +438,7 @@ export class CommonComponent {
     dialogConfig.disableClose = true;
     dialogConfig.data = {
       action: type,
+      type: modalType,
     };
 
     const dialogRef = this.dialog.open(
@@ -447,7 +449,7 @@ export class CommonComponent {
     dialogRef.afterClosed().subscribe(result => {
       console.log('Dialog result: value', result);
       if (result) {
-        this.control?.setValue(result?.city);
+        this.control?.setValue(result?.city ?? result?.tollplazaName);
       }
     });
   }

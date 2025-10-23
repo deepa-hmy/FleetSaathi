@@ -705,7 +705,8 @@ export class VehicleOutComponent {
   drop(element: any) { }
   openCreateFormDialog(
     enterAnimationDuration: string,
-    exitAnimationDuration: string
+    exitAnimationDuration: string,
+    type: string,
   ): void {
     //open employee master form dialog
     const dialogConfig = new MatDialogConfig();
@@ -716,12 +717,22 @@ export class VehicleOutComponent {
     dialogConfig.enterAnimationDuration = enterAnimationDuration;
     dialogConfig.exitAnimationDuration = exitAnimationDuration;
     dialogConfig.disableClose = true;
-    dialogConfig.data = {
-      action: 'create',
-      selectedIndex: 1,
-      type: 'vehicleOut',
-      canDelete: this.getAccessRole.canDelete,
-    };
+    if (type == 'out') {
+      dialogConfig.data = {
+        action: 'create',
+        selectedIndex: 1,
+        type: 'vehicleOut',
+        canDelete: this.getAccessRole.canDelete,
+      };
+    } else {
+      dialogConfig.data = {
+        action: 'create',
+        selectedIndex: 0,
+        type: 'vehicleIn',
+        canDelete: this.getAccessRole.canDelete,
+      };
+    }
+
     const dialogRef = this.dialog.open(
       MaintenanceVehicleTrackerFormComponent,
       dialogConfig

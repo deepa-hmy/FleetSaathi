@@ -23,6 +23,7 @@ import { FasttagTransactionFormComponent } from './fasttag-transaction-form/fast
 import { FasttagTransactionService } from './fasttag-transaction.service';
 import { forkJoin, firstValueFrom } from 'rxjs';
 import { BackendService } from 'src/app/shared/services/backend.service';
+import { AnyKindOfDictionary } from 'lodash';
 
 @Component({
   selector: 'app-fasttag-transaction',
@@ -69,11 +70,13 @@ export class FasttagTransactionComponent {
 
   //set table default columns
   defaultColumns: string[] = [
+    'refId',
+    'refDate',
     'transactionId',
     'transactionDate',
     'numberPlate',
-    'tollplazacode',
     'tollplazaName',
+    'tollplazacode',
     'tollAmount',
     'status',
     'action',
@@ -90,6 +93,14 @@ export class FasttagTransactionComponent {
 
     this.columnConfigs = [
       {
+        columnDef: 'refId',
+        header: 'Ref No.',
+        cell: (element:any) => `${element.refId}`,
+        sortable: true,
+        filterable: true,
+        width: '100px',
+      },
+      {
         columnDef: 'transactionId',
         header: 'Transaction Id',
         cell: (element: any) => `${element?.transactionId}`,
@@ -99,8 +110,16 @@ export class FasttagTransactionComponent {
       },
       {
         columnDef: 'transactionDate',
-        header: 'Date',
+        header: 'Transaction Date',
         cell: (element: any) => `${this.formatDate(element?.transactionDate instanceof Timestamp ? element?.transactionDate?.toDate() : element?.transactionDate)}`,
+        sortable: true,
+        filterable: true,
+        width: '100px',
+      },
+      {
+        columnDef: 'refDate',
+        header: 'Ref Date',
+        cell: (element: any) => `${this.formatDate(element?.refDate instanceof Timestamp ? element?.refDate?.toDate() : element?.refDate)}`,
         sortable: true,
         filterable: true,
         width: '100px',

@@ -92,6 +92,7 @@ export class ValidationService {
         option?.bankName?.toLowerCase() === formValue?.toLowerCase() ||
         option?.name?.toLowerCase() === formValue?.toLowerCase() ||
         option?.bank?.toLowerCase() === formValue?.toLowerCase() ||
+        option?.tollplazaName?.toLowerCase() === formValue?.toLowerCase() ||
         // option?.toLowerCase() === formValue?.toLowerCase() ||
         option?.issuingCompany?.toLowerCase() === formValue?.toLowerCase()
       );

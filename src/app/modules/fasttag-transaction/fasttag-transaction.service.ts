@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { DocumentData, DocumentReference, orderBy, where } from '@firebase/firestore';
 import { Observable } from 'rxjs';
 import { BackendService } from 'src/app/shared/services/backend.service';
+import { DocAllocationService } from 'src/app/shared/services/doc-allocation.service';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
 
 @Injectable({
@@ -11,12 +12,14 @@ export class FasttagTransactionService {
 
   constructor(
     private toasterService: ToasterService,
-    private backendService: BackendService
+    private backendService: BackendService,
+    private docService: DocAllocationService
   ) {
     // this.getAllFastTagTransaction();
   }
 
   fastTagTransaction$: Observable<DocumentData[]>;
+  plazaData$: Observable<DocumentData[]>;
 
   async createFastTagTransaction(formData: any) {
     console.log('formData', formData);
@@ -27,23 +30,40 @@ export class FasttagTransactionService {
       action: 'create',
       title: formData.transactionId,
     };
-    return this.backendService
-      .addDocumentNew('fastTagTransaction', formData, activityObj)
-      .then((documentReference: DocumentReference) => {
-        // the documentReference provides access to the newly created document
-        console.log('fastTagTransaction success', documentReference);
-        this.toasterService.closeLoader();
-        this.toasterService.success('FastTag Transaction Created');
-        return true;
-      })
-      .catch(error => {
-        console.error('FastTag Transaction Creation Error', error);
-        this.toasterService.showToasterWithAction(
-          'FastTag Transaction Creation Failed',
-          'Ok'
-        );
-        return false;
-      });
+    console.log('data', formData.refDate);
+
+    const data = await this.docService.docAllocation(
+      'FastTagTransaction',
+      formData.refDate
+    );
+    console.log('data refNumber', data);
+
+    if (data) {
+      formData.refId = formData?.refId || data;
+      return this.backendService
+        .addDocumentNew('fastTagTransaction', formData, activityObj)
+        .then((documentReference: DocumentReference) => {
+          // the documentReference provides access to the newly created document
+          console.log('fastTagTransaction success', documentReference);
+          this.toasterService.closeLoader();
+          this.toasterService.success('FastTag Transaction Created');
+          return true;
+        })
+        .catch(error => {
+          console.error('FastTag Transaction Creation Error', error);
+          this.toasterService.showToasterWithAction(
+            'FastTag Transaction Creation Failed',
+            'Ok'
+          );
+          return false;
+        });
+    } else {
+      this.toasterService.showToasterWithAction(
+        'No documents found for the specified page',
+        'Ok'
+      );
+      return false;
+    }
   }
 
 
@@ -75,21 +95,46 @@ export class FasttagTransactionService {
       });
   }
 
+
+  async updatePlazaMaster(formData: any, id: string) {
+    const activityObj = {
+      module: 'FasTag',
+      page: 'FastTagTransaction',
+      action: 'update',
+      title: formData.tollplazaName,
+    };
+    console.log("this.cityStateForm.value", formData, id);
+    await this.backendService.updateDocumentNew('plazaMaster', id, formData, activityObj).then((result) => {
+      this.toasterService.showToasterWithAction(
+        'Plaza Record Updated',
+        'Ok'
+      );
+      return true;
+    }).catch(() => {
+      this.toasterService.showToasterWithAction(
+        'Plaza Record Failed',
+        'Ok'
+      );
+      return false;
+    })
+    return false;
+  }
+
   // get FastTagTransaction
   /**
    * Gets the data for FastTag Transaction
    * @returns Observable of FastTag Transaction
    * */
   getAllFastTagTransaction(type: string) {
-    console.log("getAllFastTagTransaction type",type)
+    console.log("getAllFastTagTransaction type", type)
     if (type == 'Active') {
       const q = [where("status", "==", 'Active'), where('isSampleMode', 'in', [this.backendService.isSampleMode.value.isSampleMode, 'both'])]
-      this.fastTagTransaction$ = this.backendService.getCollection('fastTagTransaction',q);
+      this.fastTagTransaction$ = this.backendService.getCollection('fastTagTransaction', q);
       return this.fastTagTransaction$;
     }
     else if (type == 'both') {
       const q = [where("status", "in", ['Active', 'Inactive']), where('isSampleMode', 'in', [this.backendService.isSampleMode.value.isSampleMode, 'both'])]
-      this.fastTagTransaction$ = this.backendService.getCollection('fastTagTransaction',q);
+      this.fastTagTransaction$ = this.backendService.getCollection('fastTagTransaction', q);
       return this.fastTagTransaction$;
     }
     else {
@@ -113,7 +158,8 @@ export class FasttagTransactionService {
   }
 
   getAllPlazaMaster() {
-    return this.backendService.getCollection('plazaMaster');
+    this.plazaData$ = this.backendService.getCollection('plazaMaster');
+    return this.plazaData$;
   }
 
   getAllVehicleOfLoggedinUser() {

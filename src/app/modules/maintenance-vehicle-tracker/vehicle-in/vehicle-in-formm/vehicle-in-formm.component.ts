@@ -418,6 +418,7 @@ export class VehicleInFormComponent {
           const formData = this.formatDates(item)
           console.log("formData", formData);
           this.vehicleInForm.patchValue(formData as any)
+          this.vehicleInForm.controls['odometerReading'].setValue(null);
           this.currentRecord = formData
           console.log("currentRecord", formData);
 
