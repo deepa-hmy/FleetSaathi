@@ -126,11 +126,11 @@
                 </div>
             </div> -->
 
-            <div class="col-lg-6 col-md-6 col-sm-1">
+            <div class="col-lg-4 col-md-4 col-sm-1">
                 <div class="form-field-wrap">
                     <label class="employe-label">Toll Plaza Name<span class="text-red">*</span></label>
                     <app-common [plazaData]="plazaData" [collectionNameOption]="'plazaMaster'"
-                        [control]="tollplazaNameControl" [canDelete]="true" [type]="'toll-plaza'"
+                        [control]="tollplazaNameControl" [codeControl]="tollplazaCodeControl" [canDelete]="true" [type]="'toll-plaza'"
                         (optionSelected)="onOptionSelectedCity($event)"></app-common>
                     <div *ngIf="this.fastTagTransactionForm.get('tollplazaName')?.hasError('required') &&
                             this.fastTagTransactionForm.get('tollplazaName')?.touched">
@@ -147,7 +147,7 @@
                     -->
                 </div>
             </div>
-            <div class="col-lg-6 col-md-6 col-sm-1">
+            <div class="col-lg-4 col-md-4 col-sm-1">
                 <div class="form-field-wrap" [ngClass]="{'disabled-input': true}">
                     <label class="employe-label">Toll Plaza Code<span class="text-red">*</span></label>
                     <div class="input-control">
@@ -160,7 +160,7 @@
                     </div>
                 </div>
             </div>
-            <div class="col-lg-6 col-md-6 col-sm-1">
+            <div class="col-lg-4 col-md-4 col-sm-1">
                 <div class="form-field-wrap">
                     <label class="employe-label">Toll Amount <span class="text-red">*</span></label>
                     <div class="input-control">

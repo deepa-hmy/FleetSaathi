@@ -84,6 +84,7 @@ export class FasttagTransactionFormComponent {
   linkedBankControl: FormControl;
   fastTagId: any;
   tollplazaNameControl: FormControl;
+  tollplazaCodeControl: FormControl;
   tempVehicleList: any;
 
   constructor(
@@ -117,6 +118,7 @@ export class FasttagTransactionFormComponent {
       refDate: [new Date(), Validators.compose([Validators.required])],
     });
     this.tollplazaNameControl = this.fastTagTransactionForm.get('tollplazaName') as FormControl;
+    this.tollplazaCodeControl = this.fastTagTransactionForm.get('tollplazacode') as FormControl;
 
     this.fasttagTransactionService.getAllPlazaMaster().subscribe((data) => {
       this.plazaData = data;

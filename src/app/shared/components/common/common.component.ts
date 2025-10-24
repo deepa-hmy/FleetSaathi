@@ -39,6 +39,7 @@ export class CommonComponent {
   locationData: any = [];
   originalTyreData: any = [];
   @Input() control: FormControl | null = null;
+  @Input() codeControl: FormControl | null = null;
   @Input() cityData: any = [];
   @Input() plazaData: any = [];
   @Input() tyreData: any = [];
@@ -450,6 +451,7 @@ export class CommonComponent {
       console.log('Dialog result: value', result);
       if (result) {
         this.control?.setValue(result?.city ?? result?.tollplazaName);
+        this.codeControl?.setValue(result?.tollplazacode);
       }
     });
   }

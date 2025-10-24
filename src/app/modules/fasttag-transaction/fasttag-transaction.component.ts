@@ -95,7 +95,7 @@ export class FasttagTransactionComponent {
       {
         columnDef: 'refId',
         header: 'Ref No.',
-        cell: (element:any) => `${element.refId}`,
+        cell: (element: any) => `${element.refId}`,
         sortable: true,
         filterable: true,
         width: '100px',
@@ -211,25 +211,27 @@ export class FasttagTransactionComponent {
   async initializeData() {
     forkJoin({
       vehicleData: firstValueFrom(this.fasttagTransactionService.getAllVehicleMaster()),
-      plazaData: firstValueFrom(this.fasttagTransactionService.getAllPlazaMaster()),
+      // plazaData: firstValueFrom(this.fasttagTransactionService.getAllPlazaMaster()),
     }).subscribe({
-      next: ({ vehicleData, plazaData }) => {
+      next: ({ vehicleData }) => {
         console.log("vehicleData", vehicleData);
-        this.fasttagTransactionService.getAllFastTagTransaction('both').subscribe(async (data: any) => {
-          console.log("getAllFastTag", data);
-          let itemArray = data
+        this.fasttagTransactionService.getAllPlazaMaster().subscribe((plazaData: any) => {
+          this.fasttagTransactionService.getAllFastTagTransaction('both').subscribe(async (data: any) => {
+            console.log("getAllFastTag", data);
+            let itemArray = data
 
-          itemArray.forEach((item: any) => {
-            const vehicle = vehicleData.find((x: any) => x.id === item.vehicleId);
-            item['numberPlate'] = vehicle ? vehicle?.['numberPlate'] : null;
+            itemArray.forEach((item: any) => {
+              const vehicle = vehicleData.find((x: any) => x.id === item.vehicleId);
+              item['numberPlate'] = vehicle ? vehicle?.['numberPlate'] : null;
 
-            const plaza = plazaData.find((x: any) => x.id === item.plazaId);
-            item['tollplazacode'] = plaza ? plaza?.['tollplazacode'] : null;
-            item['tollplazaName'] = plaza ? plaza?.['tollplazaName'] : null;
+              const plaza = plazaData.find((x: any) => x.id === item.plazaId);
+              item['tollplazacode'] = plaza ? plaza?.['tollplazacode'] : null;
+              item['tollplazaName'] = plaza ? plaza?.['tollplazaName'] : null;
+            })
+
+            this.originalData = itemArray;
+            this.dataSource.data = itemArray;
           })
-
-          this.originalData = itemArray;
-          this.dataSource.data = itemArray;
         })
       },
       error: (err) => console.error("Error in forkJoin", err),
