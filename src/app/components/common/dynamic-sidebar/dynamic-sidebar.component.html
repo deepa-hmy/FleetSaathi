@@ -521,8 +521,9 @@
             </div>
           </mat-expansion-panel>
 
-          <mat-expansion-panel (opened)="panelOpenState = true" (closed)="panelOpenState = true" *ngIf="visibleModules.includes('Fast Tag')|| visibleModules.includes('FastTag Creation') ||
-       visibleModules.includes('Assign fastTag') || visibleModules.includes('FastTag Transaction') || visibleModules.includes('FastTag Recharge')">
+          <mat-expansion-panel (opened)="panelOpenState = true" (closed)="panelOpenState = true"
+            *ngIf="visibleModules.includes('Fast Tag')|| visibleModules.includes('FastTag Creation') ||
+       visibleModules.includes('Assign fastTag') || visibleModules.includes('FastTag Transaction') || visibleModules.includes('FastTag Recharge') || visibleModules.includes('Upload FastTag Statement')">
             <mat-expansion-panel-header>
               <mat-panel-title>
                 <i class="flaticon-credit-card-1"></i>
@@ -533,10 +534,17 @@
             <div class="sidebar-sub-menu">
               <div class="sidemenu-item">
 
+                <a routerLink="/fasttag-statement-upload" class="sidebar-menu-link submenuAnchor"
+                  routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
+                  *ngIf="visibleModules.includes('Upload FastTag Statement')">
+                  <i><span class="material-symbols-outlined submenuIcon">credit_card</span></i>
+                  <span class="title">Upload FastTag Statement</span>
+                </a>
+
                 <a routerLink="/fasttag-creation" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
                   [routerLinkActiveOptions]="{ exact: true }" *ngIf="visibleModules.includes('FastTag Creation')">
                   <i><span class="material-symbols-outlined submenuIcon">credit_card</span></i>
-                  <span class="title">Account</span>
+                  <span class="title">Accounts</span>
                 </a>
 
                 <!-- <a routerLink="/assign-fasttag" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
@@ -551,13 +559,13 @@
                   <i><span class="material-symbols-outlined submenuIcon">credit_card</span></i>
                   <span class="title">FastTag</span>
                 </a>
-                
+
                 <a routerLink="/fasttag-transaction" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
                   [routerLinkActiveOptions]="{ exact: true }" *ngIf="visibleModules.includes('Fasttag Transaction')">
                   <i><span class="material-symbols-outlined submenuIcon">credit_card</span></i>
                   <span class="title">Transaction</span>
                 </a>
-                
+
                 <a routerLink="/fasttag-recharge" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
                   [routerLinkActiveOptions]="{ exact: true }" *ngIf="visibleModules.includes('Fasttag Recharge')">
                   <i><span class="material-symbols-outlined submenuIcon">credit_card</span></i>

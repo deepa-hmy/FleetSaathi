@@ -740,6 +740,7 @@ const routes: Routes = [
   { path: 'assign-fasttag', loadChildren: () => import('./modules/assign-fasttag/assign-fasttag.module').then(m => m.AssignFasttagModule) },
   { path: 'fasttag-transaction', loadChildren: () => import('./modules/fasttag-transaction/fasttag-transaction.module').then(m => m.FasttagTransactionModule) },
   { path: 'fasttag-recharge', loadChildren: () => import('./modules/fasttag-recharge/fasttag-recharge.module').then(m => m.FasttagRechargeModule) },
+  { path: 'fasttag-statement-upload', loadChildren: () => import('./modules/fasttag-statement-upload/fasttag-statement-upload.module').then(m => m.FasttagStatementUploadModule) },
   // {
   //   path: 'import-export',
   //   loadChildren: () =>

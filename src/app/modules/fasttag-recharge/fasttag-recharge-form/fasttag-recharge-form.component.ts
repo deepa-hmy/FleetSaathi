@@ -237,13 +237,13 @@ export class FasttagRechargeFormComponent {
   onOptionSelected(event: any, type: string): void {
     const tempValue = event.option.value;
     console.log("tempValue", tempValue);
-    const item = this.allVehicleData.find(
-      (x: any) => x.id === tempValue
-    );
-    this.fastTagRechargeForm.controls['vehicleId'].setValue(
-      item?.numberPlate
-    ); // Use setValue to update
-    this.fastTagId = this.fastTagMasterData.find((x: any) => x.vehicleId == tempValue)?.fastTagId;
+    // const item = this.allVehicleData.find(
+    //   (x: any) => x.id === tempValue
+    // );
+    // this.fastTagRechargeForm.controls['vehicleId'].setValue(
+    //   item?.numberPlate
+    // ); // Use setValue to update
+    // this.fastTagId = this.fastTagMasterData.find((x: any) => x.vehicleId == tempValue)?.fastTagId;
   }
 
   onKeyPress(event: any) {
@@ -399,6 +399,7 @@ export class FasttagRechargeFormComponent {
   }
 
   selectVehicle(element: any) {
+    console.log("selectVehicle",element);
     this.selectedVehicle = element;
     this.fastTagRechargeForm.patchValue({
       vehicleId: this.selectedVehicle.id,
