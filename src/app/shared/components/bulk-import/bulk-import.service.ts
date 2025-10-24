@@ -101,6 +101,7 @@ export class BulkImportService {
   partMasterData: any = [];
   partMakeData: any = [];
   partModelData: any = [];
+  warehouseLocationData:any=[];
 
   constructor(
     private backendService: BackendService,
@@ -159,8 +160,8 @@ export class BulkImportService {
         documentSchedule,
         partMasterData,
         partMakeData,
-        partModelData
-      ] =
+        partModelData,
+           ] =
         await Promise.all([
           firstValueFrom(this.vtmService.vehicleMakes$),
           firstValueFrom(this.vtmService.vehicleModels$),
@@ -189,10 +190,10 @@ export class BulkImportService {
           firstValueFrom(this.documentService.getAllDocumentMaster()),
           firstValueFrom(this.documentMasterService.getAllDocumentTypes()),
           firstValueFrom(this.documentService.getAllDocumentSchedules()),
-          firstValueFrom(this.partService.getAllPartMaterialMaster()),
+          firstValueFrom(this.partService.getAllPartMaterialMaster('Active')),
           firstValueFrom(this.inventoryService.getAllMake()),
-          firstValueFrom(this.inventoryService.getAllModels())
-
+          firstValueFrom(this.inventoryService.getAllModels()),
+         
 
         ]);
       this.vehicleMake = vehicleMakes;
@@ -224,7 +225,8 @@ export class BulkImportService {
       this.documentSchedule = documentSchedule;
       this.partMasterData=partMasterData;
       this.partMakeData=partMakeData;
-      this.partModelData=partModelData
+      this.partModelData=partModelData;
+    
 
 
 
@@ -252,105 +254,102 @@ export class BulkImportService {
 
 
   async saveDataAsPerPageName(pageName: any, data: any) {
-    console.log('databeforeSave',data);
+    // console.log('databeforeSave',data);
     let collectionName = "";
     let allSuccess = true;
     const savePromises: Promise<boolean>[] = [];
     const modelUpdates: { collection: string, id: string, data: any }[] = [];
     if (pageName === 'stockInwardEntry') {
       collectionName = 'stockInwardEntry';
-  
+      
       // Group data by Receiving Warehouse and Received By
       const groupedData: { [warehouse: string]: any[] } = {};
       for (const row of data) {
-        const warehouse = row['warehouse']+ row['receivedBy'];      
-        if (!groupedData[warehouse]) groupedData[warehouse] = [];
-        groupedData[warehouse].push(row);
-        //update part make id in part model 
-        if(row['makeId'] !=null){
-        modelUpdates.push({
-          collection: 'partModel',
-          id: row['modelId'],
-          data: { makeId: row['makeId'] }
-        });
-      }
-      if(row['partId'] !=null && row['makeId'] !=null){
-        modelUpdates.push({
-          collection: 'partMake',
-          id: row['makeId'],
-          data: { partId: row['partId'] }
-        });
+      const warehouse = row['warehouse'] + row['receivedBy'];
+      if (!groupedData[warehouse]) groupedData[warehouse] = [];
+      groupedData[warehouse].push(row);
+      
+      // update part make id in part model 
+      if (row['makeId'] != null) {
+      modelUpdates.push({
+      collection: 'partModel',
+      id: row['modelId'],
+      data: { makeId: row['makeId'] }
+      });
       }
       
-
-        delete row['modelId_Exist'];
-      }   
-    
-  
+      if (row['partId'] != null && row['makeId'] != null) {
+      modelUpdates.push({
+      collection: 'partMake',
+      id: row['makeId'],
+      data: { partId: row['partId'] }
+      });
+      }
+      
+      delete row['modelId_Exist'];
+      }
+      
+      // Sequential saving to avoid duplicate refId
       for (const [warehouse, rows] of Object.entries(groupedData)) {
-        console.log(groupedData);
-        const importData = {
-          warehouse: rows[0].warehouse??null,
-          inwardDate: this.convertToTimestamp(new Date()),
-          inwardType: 'otherInward',
-          refDate: this.convertToTimestamp(new Date()),
-          remrks: rows[0].remark??null,
-          PO: null,
-          isPOChecked: false,
-          partyRefDate: null,
-          partyRefNumber: null,
-          receivedBy: rows[0].receivedBy??null,
-          receivingByBranch: null,
-          supplierName: null,
-          parts: rows.map(row => ({            
+      const importData = {
+      warehouse: rows[0].warehouse ?? null,
+      inwardDate: this.convertToTimestamp(new Date()),
+      inwardType: 'otherInward',
+      refDate: this.convertToTimestamp(new Date()),
+      remrks: rows[0].remark ?? null,
+      PO: null,
+      isPOChecked: false,
+      partyRefDate: null,
+      partyRefNumber: null,
+      receivedBy: rows[0].receivedBy ?? null,
+      receivingByBranch: null,
+      supplierName: null,
+      parts: rows.map(row => ({
+      part: row['partId'],
+      qtyReceived: row['qtyReceived'] ?? null,
+      conditionOfStock: row['conditionOfStock'] ?? 'Good',
+      cost: row['cost'] ?? null,
+      inWarranty: row['inWarranty'] ?? false,
+      make: row['makeId'] ?? null,
+      model: row['modelId'] ?? null,
+      partNumber: row['partNumber'] ?? null,
+      partSerialNumber: typeof row['partSerialNumber'] === 'string'
+      ? row['partSerialNumber'].split(',').map((item: any) => item.trim())
+      : [],
+      qtyTransferred: row['qtyTransferred'] ?? null,
+      remarks: row['remarks'] ?? null,
+      sid: row['sid'] ?? null,
+      taxAmt: this.calculateTaxAmt(row, 'taxAmt') ?? null,
+      taxPer: row['taxPer'] ?? null,
+      unitPrice: this.calculateTaxAmt(row, 'unitPrice') ?? null,
+      totalValue: this.calculateTaxAmt(row, 'totalValue') ?? null,
+      serialNumber: row['serialNumber'] ?? null,
+      warrantyExpiryDate: row['inWarranty'] === true ? this.convertToTimestamp(row['warrantyExpiryDate']) ?? null : null,
+      warrantyPeriod: row['inWarranty'] === true ? row['warrantyPeriod'] ?? null : null,
+      warrantyPeriodType: row['inWarranty'] === true ? row['warrantyPeriodType'] ?? null : null,
+      warrantyStartDate: row['inWarranty'] === true ? this.convertToTimestamp(row['warrantyStartDate']) ?? null : null,
+      })),
+      };
       
-            part: row['partId'],          
-            qtyReceived: row['qtyReceived'] ?? null,
-            conditionOfStock: row['conditionOfStock'] ?? 'Good',
-            cost: row['cost'] ?? null,
-            inWarranty: row['inWarranty'] ?? false,
-            makeId:  row['makeId'] ?? null,
-            modelId: row['modelId'] ?? null,
-            partNumber: row['partNumber'] ?? null,
-            partSerialNumber:row['partSerialNumber'] = typeof row['partSerialNumber'] === 'string'
-            ? row['partSerialNumber'].split(',').map((item:any) => item.trim())
-            : [],
-            qtyTransferred: row['qtyTransferred'] ?? null,
-            remarks: row['remarks'] ?? null,
-            sid: row['sid'] ?? null,
-            taxAmt: this.calculateTaxAmt(row,'taxAmt') ?? null,
-            taxPer: row['taxPer'] ?? null,
-            unitPrice: this.calculateTaxAmt(row,'unitPrice') ?? null,
-            totalValue:this.calculateTaxAmt(row,'totalValue')??null,
-            serialNumber: row['serialNumber'] ?? null,
-            warrantyExpiryDate:  row['inWarranty'] ===true ? this.convertToTimestamp(row['warrantyExpiryDate']) ?? null:null,
-            warrantyPeriod: row['inWarranty'] ===true ? row['warrantyPeriod'] ?? null:null,
-            warrantyPeriodType:row['inWarranty'] ===true ?  row['warrantyPeriodType'] ?? null:null,
-            warrantyStartDate: row['inWarranty'] ===true ? this.convertToTimestamp(row['warrantyStartDate']) ?? null:null,
-
-          })),
-        };
-        const activityObj = {
-          module: 'inventory',
-          page: 'stockInwardEntry',
-          action: 'create',
-          title: `Stock Inward - ${warehouse}`,
-        };  
-        console.log(importData,'importData')      
-        savePromises.push(
-          this.bulkImportSave(importData, activityObj, collectionName)
-            .then(success => {
-              if (!success) allSuccess = false;
-              return success;
-            })
-            .catch(err => {
-              console.error('Save failed:', err);
-              allSuccess = false;
-              return false;
-            })
-        );
+      const activityObj = {
+      module: 'inventory',
+      page: 'stockInwardEntry',
+      action: 'create',
+      title: `Stock Inward - ${warehouse}`,
+      };
+      
+      // console.log(importData, 'importData');
+      
+      // Save one group at a time (sequentially to avoid refId duplication)
+      try {
+      const success = await this.bulkImportSave(importData, activityObj, collectionName);
+      if (!success) allSuccess = false;
+      } catch (err) {
+      console.error('Save failed:', err);
+      allSuccess = false;
       }
-    }
+      }
+      }
       else{
 
     for (const row of data) {
@@ -440,11 +439,11 @@ export class BulkImportService {
           importData['lastRenewed'] = importData['lastRenewed'] ? this.convertToTimestamp(importData['lastRenewed']) : null;
           let lastRenew = importData['lastRenewed'] instanceof Timestamp ? importData['lastRenewed']?.toDate() : importData['lastRenewed'];
           let docData = this.documentMaster.find((data: any) => data.id == importData['docMasterId']) ?? null;
-          console.log("docData", docData);
+          // console.log("docData", docData);
           let periodName = timePeriod.find((data: any) => data.value == docData?.renewalPeriod)?.unit ?? null;
-          console.log("periodName", periodName, docData?.renewalFrequency);
-          console.log("importData['lastRenewed']", importData['lastRenewed']);
-          console.log("lastRenew", lastRenew);
+          // console.log("periodName", periodName, docData?.renewalFrequency);
+          // console.log("importData['lastRenewed']", importData['lastRenewed']);
+          // console.log("lastRenew", lastRenew);
 
           importData['renewalPeriod'] = Number(docData?.renewalPeriod ?? 1);
           importData['renewalFrequency'] = Number(docData?.renewalFrequency ?? 30);
@@ -463,7 +462,7 @@ export class BulkImportService {
             importData['nextRenewal'] = nextRenewal ? this.convertToTimestamp(nextRenewal) : null;
           }
 
-          console.log("final Import Data", importData);
+          // console.log("final Import Data", importData);
 
           let vehicleName = this.vehicleMasterData.find((data: any) => data.id == importData['vehicleId'])?.numberPlate ?? null;
           activityObj = {
@@ -661,33 +660,34 @@ export class BulkImportService {
 
 
   getIdByValue(value: any, fieldType: any, pageName: any) {
-    console.log(fieldType,pageName)
+    // console.log(fieldType,pageName)
     let documentId: any = null;
     if (fieldType.collectionRef === 'vehicleMake' && value) {
       documentId = this.vehicleMake.find((res: any) => res.value.trim().toLowerCase() === value.trim().toLowerCase())?.id ?? null
-      console.log('vehicleMake', documentId)
+      // console.log('vehicleMake', documentId)
     }
     else if (fieldType.collectionRef === 'vehicleModel' && value) {
       documentId = this.vehicleModel.find((res: any) => res.value.trim().toLowerCase() === value.trim().toLowerCase())?.id ?? null
-      console.log('vehicleModel', documentId)
+      // console.log('vehicleModel', documentId)
     }
     else if (fieldType.collectionRef === 'location' && value) {
-      if (pageName === "tyreEntry") {
+      if (pageName === "tyreEntry" || pageName === "stockInwardEntry") {
         documentId = this.filteredLoactionMaster.find((res: any) => res.locationName.toLowerCase().trim() === value.toLowerCase().trim())?.id ?? null
 
       } 
+    
       else {
         documentId = this.loactionMaster.find((res: any) => res.locationName.toLowerCase().trim() === value.toLowerCase().trim())?.id ?? null
       }
-      console.log('location', documentId)
+      // console.log('location', documentId)
     }
     else if (fieldType === 'classOfVehicleId' && value) {
       documentId = this.classOptions.find((res: any) => res?.value?.toLowerCase()?.trim() === value?.toLowerCase()?.trim())?.id ?? null
-      console.log('classOfVehicleId', documentId)
+      // console.log('classOfVehicleId', documentId)
     }
     else if (fieldType === 'issueAuth' && value) {
       documentId = this.issueAuths.find((res: any) => res?.value?.toLowerCase()?.trim() === value?.toLowerCase()?.trim())?.id ?? null
-      console.log('issueAuth', documentId)
+      // console.log('issueAuth', documentId)
     }
     else if (fieldType.collectionRef === 'tyreSize' && value) {
       documentId = this.tyreSizes.find((res: any) => res?.sizeCode?.toLowerCase().trim() === value?.toLowerCase().trim())?.id ?? null
@@ -710,14 +710,14 @@ export class BulkImportService {
         documentId = this.vehicleMasterData.find((res: any) => res.numberPlate.toLowerCase().trim() === value.toLowerCase().trim())?.id ?? null
 
       }
-      console.log('location', documentId)
+      // console.log('location', documentId)
     }
     else if (fieldType.collectionRef === "fuelTypes" && value) {
       documentId = this.fuelTypes.find((x: any) => x.value?.toLowerCase()?.trim() === value?.toLowerCase()?.trim())?.id;
     }
     else if (fieldType.collectionRef === 'vendorMaster' && value) {
       documentId = this.vendorMasterData.find((res: any) => res?.vendorName?.toLowerCase()?.trim() === value?.toLowerCase()?.trim())?.id ?? null
-      console.log('vendorMaster', documentId)
+      // console.log('vendorMaster', documentId)
     }
     else if (fieldType.collectionRef === 'vendorServices' && value) {
       documentId = this.vendorServices.find((res: any) => res?.key?.toLowerCase().trim() === value?.toLowerCase().trim())?.value ?? null
@@ -739,7 +739,7 @@ export class BulkImportService {
 
   getVehicleTypeMaster(makeId: any, modelId: any) {
     let data = this.vehicleTypeMaster.find((res: any) => res.makeId === makeId && res.modelId === modelId)
-    console.log(data, ':vehicleType', 'makeid:', makeId, 'modelId:', modelId)
+    // console.log(data, ':vehicleType', 'makeid:', makeId, 'modelId:', modelId)
     return data
   }
 
@@ -747,7 +747,7 @@ export class BulkImportService {
     let value: any = null;
     if (filedType === 'vehicleCategory' && id) {
       value = this.vehicleCategories.find((res: any) => res.id.trim() === id.trim())?.value ?? null
-      console.log('vehicleCategory', value)
+      // console.log('vehicleCategory', value)
     }
 
     return value;
@@ -773,7 +773,7 @@ export class BulkImportService {
 
   async createCustomField(value: string, collectionName: string, row: any, fieldName: string) {//,extraData:any
     let param: any = {};
-    console.log(row);
+    // console.log(row);
     if (collectionName === "cityStateLists") {
       let state = '';
       let city = '';
@@ -831,7 +831,7 @@ export class BulkImportService {
   }
 
   async getDataByValue(value: string, collectionName: string, row: any, fieldName: any) {
-    console.log(fieldName, row, value);
+    // console.log(fieldName, row, value);
     let queries: any = [];
     let state = ''; let city = '';
     if (collectionName === 'cityStateLists') {
@@ -875,55 +875,17 @@ export class BulkImportService {
     return await firstValueFrom(documents$); // Await as a Promise
   }
 
-
-
-
-
-
-  // async bulkImportSave(formData: any, activityObj: any, collectionName: string) {
-  //   console.log('ImportData', formData);
-  //   // this.toasterService.showLoader('Creating...');
   
-
-  //   return this.backendService
-  //     .addDocumentNew(collectionName, formData, activityObj)
-  //     .then((documentReference: DocumentReference) => {
-  //       // the documentReference provides access to the newly created document
-  //       console.log('Data Import Success', documentReference);        
-        
-  //       return true;
-  //     })
-  //     .catch(error => {
-  //       console.error('Error while importing data error', error);
-  //       this.toasterService.showToasterWithAction(
-  //         'Data Import Failed',
-  //         'Ok'
-  //       );
-  //       return false;
-  //     });
-  // }
-
   async bulkImportSave(formData: any, activityObj: any, collectionName: string) {
-    console.log('ImportData', formData);
+    // console.log('ImportData', formData);
   
     if (collectionName === "stockInwardEntry") {
       const data = await this.docService.docAllocation('stockInward', formData.refDate);
-      console.log('createInwardEntry data', formData);
-      if (data) {
-        formData.refId = data;  
-      
-        // const q = query(
-        //   collection(this.db, 'stockInwardEntry'),
-        //   orderBy('refDate', 'desc'),
-        //   limit(1)
-        // );
-        // const querySnapshot = await getDocs(q);
-        // const lastRecord: any = querySnapshot?.docs?.length ? querySnapshot.docs[0].data() : null;
-      }
+      formData.refId = data;
   
       if (formData?.parts) {
         formData.parts = await this.inventoryService.checkAvailableStock(formData);
-        console.log("formData.parts", formData.parts);
+        // console.log("formData.parts", formData.parts);
       }
     }
   
@@ -938,24 +900,23 @@ export class BulkImportService {
                 id: docSnapshot.id,
                 ...docSnapshot.data(),
               };
-              console.log("dataWithId", dataWithId);  
-               this.inventoryService.addPartStockSerialNumberWithoutCondition(
+  
+              await this.inventoryService.addPartStockSerialNumberWithoutCondition(
                 dataWithId?.parts,
                 dataWithId?.warehouse,
                 'create'
               );
-               this.inventoryService.addPartLedger(dataWithId, 'create');
-               this.inventoryService.updatePOPartsFlag(formData.parts, []);
+              await this.inventoryService.addPartLedger(dataWithId, 'create');
+              await this.inventoryService.updatePOPartsFlag(formData.parts, []);
             }
           } catch (error) {
             console.error('Error in post-save processing:', error);
-           
           }
         }
         return true;
       })
       .catch(error => {
-        console.error('Error while importing data error', error);
+        console.error('Error while importing data:', error);
         this.toasterService.showToasterWithAction('Data Import Failed', 'Ok');
         return false;
       });
@@ -2123,7 +2084,7 @@ export class BulkImportService {
         required: false,
       },  
        "In Warranty":{  fieldName: "inWarranty",
-       required: true,},
+       required: true},
       "Warranty Period":{  fieldName: "warrantyPeriod",
       required: false, } ,    
       "Duration":{  fieldName: "warrantyPeriodType",

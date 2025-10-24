@@ -96,6 +96,7 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
   private processingCustomFields: Map<string, Promise<any>> = new Map();
   showLoader: boolean = false;
   stockInwardColoums=["Warranty Period","Duration","Serial Numbers","Start Date","End Date"];
+  dateColumns=['start date','end date','birth date','join date'];
   constructor(
     private fb: FormBuilder,
     public toasterService: ToasterService,
@@ -501,6 +502,9 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
           else if (this.valrules?.id === "vehicleMasterValidations") {
               locationMasterData = this.bulkimportService.loactionMaster.filter((res:any)=>res?.locationType.includes('Office'));
           }
+          else if (this.valrules?.id === "stockInwardEntryValidations") {
+            locationMasterData = this.bulkimportService.filteredLoactionMaster.filter((res:any)=>res?.locationType.includes('Warehouse'));
+         }
           else {
             locationMasterData = this.bulkimportService.loactionMaster;
           }
@@ -803,8 +807,8 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
       if (Array.isArray(durationData)) {
         isValid = false;
       }
-
     }
+    
     return isValid
   }
 
@@ -876,6 +880,7 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
         if (isRequired && (value === null || value === undefined || value === '')) {
           errorMessage.push(key + ' is required');
         }
+      
 
         if (this.valrules?.id === "vehicleTypeMasterValidations" || key === "Category" || key === "Make" || key === "Model") {
           const category = element['Category'] ? element['Category']?.toString() : '';
@@ -1009,6 +1014,13 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
             errorMessage.push(`Duplicate Serial Numbers found: ${[...new Set(duplicates)].join(', ')}`);
           }
         }
+        if (this.valrules?.id === "stockInwardEntryValidations"  && key==="In Warranty" && element['In Warranty'] !== undefined) {
+         const data =this.isValidBooleanValue(element['In Warranty']);
+         if(!data){
+          errorMessage.push(`In warranty must be true or false`);
+         
+         }
+        }
       
       
 
@@ -1050,7 +1062,7 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
           //dont check for vehicleTypeMaster tyreSize
           // for stockInwardEntryValidation Page check as per InWarranty value
           if ((this.valrules?.id !== 'stockInwardEntryValidations' || 
-          (this.valrules?.id === "stockInwardEntryValidations" && isInWarranty )) &&
+          (this.valrules?.id === "stockInwardEntryValidations")) &&
           validationRule.fieldType && dataType !== "Array" 
           && !this.isValidFieldType(validationRule.fieldType, value?.toString().trim(), disCol, element, dataType)) {
           
@@ -1085,31 +1097,63 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
 
 
 
+   isValidBooleanValue(value: unknown): boolean | null {
+    if (typeof value === "boolean") return true;
+    if (typeof value === "string") {
+      if (value.toString().trim().toLowerCase() === "true" ||value.toString().trim().toLowerCase() === "false") return true;    
+    }   
+    return false; // invalid boolean
+  }
 
-  // Function to detect and transform date fields
+  // transformData(data: any[]): any[] {
+  //   return data.filter(item => {
+  //     // Check if any of the values in the item are not undefined
+  //     const rowEmpty = Object.values(item).every((res: any) => res === undefined);
+
+  //     if (!rowEmpty) {
+  //       // If the row is not empty, transform it
+  //       let transformedItem: any = { ...item };
+  //       for (const key in item) {
+  //         if (item.hasOwnProperty(key) && key != "") {
+  //           const value = item[key];
+  //           // If the value is a valid date, transform it
+  //           if (typeof value === 'object' && !isNaN(Date.parse(value))) {
+  //             transformedItem[key] = this.transformDate(value);
+  //           }
+  //         }
+  //       }
+  //       //  console.log(transformedItem);
+  //       return true;
+  //     }
+
+  //     return false;
+  //   });
+  // }
   transformData(data: any[]): any[] {
-    return data.filter(item => {
+   
+    return data.reduce((acc: any[], item: any) => {
       // Check if any of the values in the item are not undefined
       const rowEmpty = Object.values(item).every((res: any) => res === undefined);
-
+  
       if (!rowEmpty) {
-        // If the row is not empty, transform it
+        // Clone the item so we don't mutate the original
         let transformedItem: any = { ...item };
-        for (const key in item) {
-          if (item.hasOwnProperty(key) && key != "") {
-            const value = item[key];
-            // If the value is a valid date, transform it
-            if (typeof value === 'object' && !isNaN(Date.parse(value))) {
-              transformedItem[key] = this.transformDate(value);
-            }
-          }
-        }
-        //  console.log(transformedItem);
-        return true;
+  
+        // Update Start Date if conditions match
+        if (
+          (transformedItem['Start Date'] === undefined || transformedItem['Start Date'] === null) &&
+          transformedItem['In Warranty']?.toString().trim().toLowerCase() === "true" &&
+          this.data.pageName === "stockInwardEntry"
+        ) {
+          transformedItem['Start Date'] = new Date();
+        }  
+  
+        // Push transformed item to result
+        acc.push(transformedItem);
       }
-
-      return false;
-    });
+  
+      return acc;
+    }, []);
   }
 
 
@@ -1219,9 +1263,20 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
         const sizecode = this.setTyreSizeCode(element, index);
         this.filelist[actualIndex]['Size code'] = sizecode;
       }
-      if (this.data.pageName === "stockInwardEntry") {      
+      
+      if (this.data.pageName === "stockInwardEntry" && column==="Start Date"  && (element['In Warranty'].toString().trim()?.toLowerCase()==="true" )) {  
+        // this.filelist[actualIndex]['Start Date'] = element['Start Date']?? new Date();       
+        let start = element['Start Date'];
+        if (!start) {
+          this.filelist[actualIndex]['Start Date']  = new Date();
+        } else {
+          this.filelist[actualIndex]['Start Date'] = this.parseDate(start);
+        }
+      }
+      if (this.data.pageName === "stockInwardEntry" && (element['In Warranty'].toString().trim()?.toLowerCase()==="true" ) ) {      
         const endDate=  this.getWarrantyEndDate(element);
-          this.filelist[actualIndex]['End Date'] = endDate;
+          this.filelist[actualIndex]['End Date'] = endDate;  
+          this.filelist[actualIndex]['Start Date'] = element['Start Date']?? new Date();      
        
       }
       this.applyValidation();//apply validation
@@ -1233,19 +1288,35 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
 
   }
 
+  parseDate(val: any): Date {
+    if (!val) return new Date();
+  
+    // Already a Date
+    if (val instanceof Date) return val;
+  
+    let str = val.toString().trim().toLowerCase();
+  
+    // Convert things like "10oct2025" → "10 oct 2025"
+    str = str.replace(/(\d+)([a-zA-Z]{3,})/, '$1 $2 ');
+  
+    const date = new Date(str);
+    return isNaN(date.getTime()) ? new Date() : date;
+  }
+
   getWarrantyEndDate(element:any){
     let newDate:any =null;
     let period =element['Warranty Period'] as string;
-    let time = element['Duration'] ?? 1;
-    let warrantyStartDate = element['Start Date']
-    if(period!=undefined && time!=undefined && warrantyStartDate !=undefined){
+    let time = element['Duration'] ;
+    let warrantyStartDate = element['Start Date']?? new Date();
+    let inWarranty=element['In Warranty']??false;
+    if(period!=undefined && time!=undefined && warrantyStartDate !=undefined && inWarranty.toString().trim().toLowerCase()==="true"){
      newDate = moment(warrantyStartDate).add(time, period)
-    console.log("period", period);
-    console.log("time", time);
-    console.log("warrantyStartDate", warrantyStartDate);
-    console.log("newDate", newDate);
+    // console.log("period", period);
+    // console.log("time", time);
+    // console.log("warrantyStartDate", warrantyStartDate);
+    // console.log("newDate", newDate);
     }
-   return newDate.toDate();
+   return newDate?.toDate()??'';
   }
 
 
@@ -1276,7 +1347,7 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
             this.finalImportData = this.exceldata;
             this.finalImportData = this.finalImportData.filter((row: any) => !row.delete && row.isValid);
             this.finalImportDataSource.data = this.finalImportData;
-            console.log('load Excel data', this.finalImportDataSource.data)
+            // console.log('load Excel data', this.finalImportDataSource.data)
             setTimeout(() => {
               this.finalImportDataSource.paginator = this.paginator2;
               this.finalImportDataSource.sort = this.sort2;
@@ -1452,6 +1523,11 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
     const id = await this.bulkimportService.getIdByValue(value?.toString().toLowerCase(), type, pageName);
     this.idCache.set(key, id);
     return id;
+  }
+
+  formatDate(date: any) {
+    const d = new Date(date);
+    return isNaN(d.getTime()) ? null : d.toLocaleDateString('en-GB'); // dd/MM/yyyy
   }
 
 

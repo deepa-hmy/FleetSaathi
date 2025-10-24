@@ -923,7 +923,7 @@ export class StockInwardEntryService {
   //   }
   // }
 
-  private async updatePOPartsFlag(partsData: any[], deleteParts: any[]) {
+   async updatePOPartsFlag(partsData: any[], deleteParts: any[]) {
     // Step 1: Group partsData by POId
     const partsGroupedByPO: { [POId: string]: string[] } = {};
     for (const part of partsData) {

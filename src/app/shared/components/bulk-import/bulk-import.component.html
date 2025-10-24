@@ -118,8 +118,9 @@
                                 </th>
                                 <td mat-cell *matCellDef="let element let i =index"  (click)="onEditStart(i,element,element[disCol],disCol)" [ngClass]="{'error-row': validateAndGetError(element[disCol], disCol, element).isError}" >
                                   <div class="cell-content"  [matTooltip]="element[disCol]" *ngIf="!isEditing(i,disCol)">
-                                    <ng-container *ngIf="disCol?.toString().trim().toLowerCase() === 'start date' || disCol?.toString().trim().toLowerCase() === 'end date'; else normalText">
-                                      {{ element[disCol] | date: 'dd/MM/yyyy' }}
+                                    <ng-container *ngIf="dateColumns.includes(disCol?.toString().trim().toLowerCase()); else normalText">
+                                      <!-- {{ element[disCol] | date: 'dd/MM/yyyy' }} -->
+                                      {{ formatDate(element[disCol]) }}
                                      </ng-container>
                                      <ng-template #normalText>
                                        {{ truncateTitle(element[disCol], 30) }}
@@ -201,8 +202,9 @@
                         </th>
                         <td class="importtd" *matCellDef="let element let i =index"  >
                           <div class="cell-content"  [matTooltip]="element[disCol]" >
-                            <ng-container *ngIf="disCol?.toString().trim().toLowerCase() === 'start date' || disCol?.toString().trim().toLowerCase() === 'end date'; else normalText">
-                            {{ element[disCol] | date: 'dd/MM/yyyy' }}
+                            <ng-container *ngIf=" dateColumns.includes(disCol?.toString().trim().toLowerCase()); else normalText">
+                            <!-- {{ element[disCol] | date: 'dd/MM/yyyy' }} -->
+                            {{ formatDate(element[disCol]) }}
                             </ng-container>
                             <ng-template #normalText>
                               {{ truncateTitle(element[disCol], 30) }}

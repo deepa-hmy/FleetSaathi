@@ -54,6 +54,12 @@ export class InventoryComponent implements OnInit {
   warehouseList: any = [];
   empList: any = [];
   supplierList: any = [];
+  inwardTypeMap: Record<string, string> = {
+    supplierInward: 'Supplier Inward',
+    stockTransfer: 'Stock Transfer',
+    excessInward: 'Excess Inward',
+    otherInward: 'Other Inward'
+  };
   constructor(
     public dialog: MatDialog,
     private readonly scrollStrategyOptions: ScrollStrategyOptions,
@@ -160,13 +166,16 @@ export class InventoryComponent implements OnInit {
       const locationMap = new Map(this.warehouseList.map((m: any) => [m.id, m.locationName]));
       const vendorMap = new Map(this.supplierList.map((m: any) => [m.id, m.vendorName]));
       const employeeMap = new Map(this.empList.map((m: any) => [m.id, m.name]));
+   
       
+    
       // Map over items and assign values
       itemArray.forEach((item: any) => {
         item.warehouseName = locationMap.get(item.warehouse) ?? null;
         item.suppName = vendorMap.get(item.supplierName) ?? null;
         item.receiverName = employeeMap.get(item.receivedBy) ?? null;
-        item.inwardTypeName = item.inwardType == 'supplierInward' ?  'Supplier Inward' : item.inwardType;
+        // item.inwardTypeName = item.inwardType == 'supplierInward' ?  'Supplier Inward' : item.inwardType;        
+         item.inwardTypeName = this.inwardTypeMap[item.inwardType] || item.inwardType;
       });
 
       const data2 = data.sort((a: any, b: any) => {

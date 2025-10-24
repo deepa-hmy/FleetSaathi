@@ -212,6 +212,23 @@ export class StockInwardEntryComponent implements OnInit {
     ];
   }
 
+  applyValidationAsPerInwardType(type:any){
+    if (type === 'supplierInward') {
+      this.stockInwardForm.controls['supplierName'].setValidators(Validators.required);
+      this.stockInwardForm.controls['partyRefNumber'].setValidators(Validators.required);
+      this.stockInwardForm.controls['partyRefDate'].setValidators(Validators.required);
+    } else {
+      this.stockInwardForm.controls['supplierName'].setValidators(null);  // Set null instead of just clearValidators()
+      this.stockInwardForm.controls['partyRefNumber'].setValidators(null);
+      this.stockInwardForm.controls['partyRefDate'].setValidators(null);
+    }
+  
+    // Force validation update
+    this.stockInwardForm.controls['supplierName'].updateValueAndValidity();
+    this.stockInwardForm.controls['partyRefNumber'].updateValueAndValidity();
+    this.stockInwardForm.controls['partyRefDate'].updateValueAndValidity();
+  }
+
   onOptionSelected(event: any) {
     console.log("supplierInward onOptionSelected", event?.value);
   
@@ -270,15 +287,28 @@ export class StockInwardEntryComponent implements OnInit {
           this.stockInwardForm.get('warehouse')?.disable();
           this.stockInwardForm.get('inwardType')?.clearValidators();
           this.stockInwardForm.get('inwardType')?.updateValueAndValidity();
-          this.stockInwardForm.get('inwardType')?.disable();
+          this.stockInwardForm.get('inwardType')?.disable();        
           if(data.isPOChecked){
             this.stockInwardForm.get('PO')?.updateValueAndValidity();
              this.stockInwardForm.get('PO')?.disable();
             this.stockInwardForm.get('isPOChecked')?.disable();
           }
-          this.getSidData(data.parts);
+          this.getSidData(data.parts);        
+          this.applyValidationAsPerInwardType(this.stockInwardForm.get('inwardType')?.value);
           this.cdRef.detectChanges();
           this.hasChange = false;
+          // if (!this.stockInwardForm.valid) {
+          //   const invalid = [];
+          //   const controls = this.stockInwardForm.controls;
+          //   for (const name in controls) {
+          //     if (controls[name].invalid) {
+          //       invalid.push(name);
+          //     }
+          //   }
+           
+          
+          //   console.log('invalid controls', invalid);
+          // }
         });
     } else if (this.data.action === 'view') {
       this.action = 'view';
@@ -298,6 +328,7 @@ export class StockInwardEntryComponent implements OnInit {
           }
           this.stockInwardForm.disable();
           this.getSidData(data.parts);
+          this.applyValidationAsPerInwardType(this.stockInwardForm.get('inwardType')?.value);
         //  console.log('view',data.parts);
           this.cdRef.detectChanges();
           this.hasChange = false;
