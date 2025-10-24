@@ -12,7 +12,6 @@ import { ConfirmationDialogComponent } from 'src/app/shared/components/confirmat
 import { ToasterService } from 'src/app/shared/services/toaster.service';
 import * as XLSX from 'xlsx';
 import { VehicleRegisterService } from '../../vehicle-register/vehicle-register.service';
-import { FuelStatementUploadService } from 'src/app/shared/services/fuel-statement-upload.service';
 import { PetroCardService } from '../../petro-card/petro-card.service';
 import { BackendService } from 'src/app/shared/services/backend.service';
 import { TripScheduleService } from '../../trip/trip-schedule/trip-schedule.service.spec';
@@ -26,6 +25,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { VehicleTypeMasterService } from '../../vehicle-type-master/vehicle-type-master.service';
 import { BulkImportComponent } from 'src/app/shared/components/bulk-import/bulk-import.component';
 import { BulkImportService } from 'src/app/shared/components/bulk-import/bulk-import.service';
+import { FasttagStatementUploadService } from '../fasttag-statement-upload.service';
 
 export const MY_FORMATS = {
     parse: {
@@ -38,17 +38,17 @@ export const MY_FORMATS = {
 };
 
 @Component({
-  selector: 'app-fasttag-statement-upload-entry',
-  templateUrl: './fasttag-statement-upload-entry.component.html',
-  styleUrls: ['./fasttag-statement-upload-entry.component.scss'],
-  providers: [
-          {
-              provide: DateAdapter,
-              useClass: MomentDateAdapter,
-              deps: [MAT_DATE_LOCALE, MAT_MOMENT_DATE_ADAPTER_OPTIONS],
-          },
-          { provide: MAT_DATE_FORMATS, useValue: MY_FORMATS },
-      ],
+    selector: 'app-fasttag-statement-upload-entry',
+    templateUrl: './fasttag-statement-upload-entry.component.html',
+    styleUrls: ['./fasttag-statement-upload-entry.component.scss'],
+    providers: [
+        {
+            provide: DateAdapter,
+            useClass: MomentDateAdapter,
+            deps: [MAT_DATE_LOCALE, MAT_MOMENT_DATE_ADAPTER_OPTIONS],
+        },
+        { provide: MAT_DATE_FORMATS, useValue: MY_FORMATS },
+    ],
 })
 export class FasttagStatementUploadEntryComponent {
     @ViewChild(MatPaginator) paginator: MatPaginator;
@@ -119,7 +119,7 @@ export class FasttagStatementUploadEntryComponent {
         private dialog: MatDialog,
         private vehicleService: VehicleRegisterService,
         private toasterService: ToasterService,
-        private fuelStatementService: FuelStatementUploadService,
+        private fastTagStatementUploadService: FasttagStatementUploadService,
         private petroCardsService: PetroCardService,
         public backendService: BackendService,
         private driverService: EmployeeMasterService,
@@ -250,12 +250,13 @@ export class FasttagStatementUploadEntryComponent {
                 const workbook = XLSX.read(e.target.result, { type: 'binary' });
                 const worksheet = workbook.Sheets[workbook.SheetNames[0]];
                 const jsonData = XLSX.utils.sheet_to_json(worksheet);
+                console.log("jsonData", jsonData);
 
                 // Process and validate the Excel data
                 const processedEntries = this.processExcelData(jsonData);
                 if (processedEntries.length > 0) {
                     console.log("processedEntries", processedEntries);
-                    // this.showLoader = false;
+                    this.showLoader = false;
                     this.saveDieselEntries(processedEntries);
                 } else {
                     this.toasterService.error(
@@ -287,7 +288,7 @@ export class FasttagStatementUploadEntryComponent {
 
         excelData.forEach(async (row, index) => {
             try {
-                const newDataArray: any = []; let fuelType: any = null; let fuelTypeValue: any = null; let fuelStationId: any = null;
+                const newDataArray: any = [];
                 const mappedIds = [];
                 // console.log(row);
                 for (let key in row) {
@@ -297,12 +298,12 @@ export class FasttagStatementUploadEntryComponent {
                 }
                 // Validate required fields - adjust based on your Excel structure
                 if (
-                    !newDataArray['Vehicle No. (Card)']?.toString().trim() || //vehicle No
-                    !newDataArray['Merchant Name']?.toString().trim() || //fuel station
-                    !newDataArray['Quantity']?.toString().trim() ||// qty
-                    !newDataArray['RSP']?.toString().trim() ||//rate
-                    !newDataArray['Amount']?.toString().trim() ||// amount
-                    !newDataArray['Txn Mode Value']?.toString().trim()// txn mode value
+                    !newDataArray['VRN']?.toString().trim() || //vehicle No
+                    !newDataArray['Unique Transaction ID']?.toString().trim() || //fuel station
+                    !newDataArray['Transaction Date']?.toString().trim() ||// qty
+                    !newDataArray['Plaza Code']?.toString().trim() ||//rate
+                    !newDataArray['Transaction Description']?.toString().trim() ||// amount
+                    !newDataArray['Debit Amt']?.toString().trim()// txn mode value
                 ) {
                     //   console.warn(
                     //       `Skipping row ${index + 2} - missing required fields`
@@ -312,27 +313,12 @@ export class FasttagStatementUploadEntryComponent {
                     );
                     return;
                 }
-                const vehicleNo = newDataArray['Vehicle No. (Card)']
-                    ?.toString().toLowerCase()
-                    .trim();
-                const petrolPump = newDataArray['Merchant Name']
-                    ?.toString().toLowerCase()
-                    .trim();
-
+                const vehicleNo = newDataArray['VRN']?.toString().toLowerCase().trim();
 
                 //matched vehicle
                 const matchedVehicle = this.filteredVehicles.find(
                     (v: any) => v.numberPlate.trim().toLowerCase() === vehicleNo
                 );
-
-                //match fuelStation
-                const matchedPump = this.petrolPumpData.find(
-                    (p: any) => p.vendorName.toString().toLowerCase() === petrolPump?.toString()?.toLowerCase()
-                );
-
-                if (!matchedPump && this.petrolPumpFieldCache.has(petrolPump?.toString()?.toLowerCase())) {
-                    this.petrolPumpFieldCache.get(petrolPump?.toString()?.toLowerCase());
-                }
 
                 if (!matchedVehicle) {//|| !matchedPump
                     this.toasterService.showToaster(`Skipping row ${index + 2
@@ -345,39 +331,21 @@ export class FasttagStatementUploadEntryComponent {
                 const vtm = this.vehicleTypeMasterData.find(
                     (e: any) => e.id === matchedVehicle?.vehicleTypeMaster
                 );
-                fuelType = vtm?.fuelTypeId ?? null;
-                const fuelTypeInfo = this.fuelType.find((fuelData: any) => fuelData.id === vtm?.fuelTypeId);
-                fuelTypeValue = fuelTypeInfo?.value ?? null;
                 // Create entry object
                 const entry: any = {
-                    fuelDate: this.parseExcelDate(
-                        newDataArray['Txn Date'] || new Date()
+                    transactionDate : this.parseExcelDate(
+                        newDataArray['Transaction Date'] || new Date()
                     ),
-                    vehicleId: matchedVehicle.id,
-                    fuelStationId: matchedPump ? matchedPump.id : 0,
-                    fuelStationName: petrolPump?.toString()?.toUpperCase(),
-                    fuelTypeId: fuelType ?? null,
-                    fuelTypeValue: fuelTypeValue ?? null,
-                    fuelQty: parseFloat(newDataArray['Quantity']),
-                    fuelRate: parseFloat(newDataArray['RSP']),
-                    fuelAmount: parseFloat(newDataArray['Amount']),
-                    IsVerified: false,
-                    vehicleNo: newDataArray['Vehicle No. (Card)']
-                        ?.toString()
-                        .trim(),
-                    //  paymentMode:this.petroCardId??null ,                 
-                    paymentMode: newDataArray['Txn Mode'],
-                    txnModeValue: newDataArray['Txn Mode Value'],
-                    odometerReading: newDataArray['Odometer (User Entry)'] ? parseFloat(newDataArray['Odometer (User Entry)']) ?? 0 : 0,
-                    fuelEntryID: null,
-                    fileReference: 'IOCL Upload',
+                    tollAmount: newDataArray['Debit Amt'],
+                    transactionId : newDataArray['Unique Transaction ID'],
+                    tollplazaName : newDataArray['Transaction Description']?.trim(),
+                    tollplazacode : newDataArray['Plaza Code'],
+                    vehicleId : matchedVehicle.id,
                 };
 
                 // Additional validation
                 if (
-                    isNaN(entry.fuelQty) ||
-                    isNaN(entry.fuelRate) ||
-                    isNaN(entry.fuelAmount)
+                    isNaN(entry.tollAmount)
                 ) {
                     this.toasterService.showToaster(`Skipping row ${index + 2
                         } - invalid numeric values `);
@@ -462,11 +430,11 @@ export class FasttagStatementUploadEntryComponent {
     private async saveDieselEntries(entries: any[]): Promise<void> {
         try {
 
-            console.log("Upload Type", this.fuelStatementEntryUploadForm.get('uploadTypeFilter')?.value,entries);
+            console.log("Upload Type", this.fuelStatementEntryUploadForm.get('uploadTypeFilter')?.value, entries);
             this.showLoader = true;
             const savedEntries = [];
-            const saveSuccess = await this.fuelStatementService.uploadFuelStatement(entries, this.fuelStatementEntryUploadForm.get('uploadTypeFilter')?.value);
-            console.log('saveSuccess',saveSuccess)
+            const saveSuccess = await this.fastTagStatementUploadService.uploadFastTagStatement(entries, this.fuelStatementEntryUploadForm.get('uploadTypeFilter')?.value);
+            console.log('saveSuccess', saveSuccess)
             if (saveSuccess) {
                 this.dialogRef.close();
                 this.toasterService.success("Fuel Statement Uploaded Successfully");
