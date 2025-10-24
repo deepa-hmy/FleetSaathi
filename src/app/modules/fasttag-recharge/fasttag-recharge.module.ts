@@ -4,6 +4,7 @@ import { CommonModule } from '@angular/common';
 import { FasttagRechargeRoutingModule } from './fasttag-recharge-routing.module';
 import { FasttagRechargeComponent } from './fasttag-recharge.component';
 import { FasttagRechargeFormComponent } from './fasttag-recharge-form/fasttag-recharge-form.component';
+import { SharedModule } from 'src/app/shared/shared.module';
 
 
 @NgModule({
@@ -13,7 +14,8 @@ import { FasttagRechargeFormComponent } from './fasttag-recharge-form/fasttag-re
   ],
   imports: [
     CommonModule,
-    FasttagRechargeRoutingModule
+    FasttagRechargeRoutingModule,
+    SharedModule
   ]
 })
 export class FasttagRechargeModule { }
