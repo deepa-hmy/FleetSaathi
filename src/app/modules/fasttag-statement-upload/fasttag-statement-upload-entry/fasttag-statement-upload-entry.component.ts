@@ -26,6 +26,7 @@ import { VehicleTypeMasterService } from '../../vehicle-type-master/vehicle-type
 import { BulkImportComponent } from 'src/app/shared/components/bulk-import/bulk-import.component';
 import { BulkImportService } from 'src/app/shared/components/bulk-import/bulk-import.service';
 import { FasttagStatementUploadService } from '../fasttag-statement-upload.service';
+import { FastTagService } from '../../fast-tag/fast-tag.service';
 
 export const MY_FORMATS = {
     parse: {
@@ -122,6 +123,7 @@ export class FasttagStatementUploadEntryComponent {
         private fastTagStatementUploadService: FasttagStatementUploadService,
         private petroCardsService: PetroCardService,
         public backendService: BackendService,
+        public fastTagService: FastTagService,
         private driverService: EmployeeMasterService,
         private vendorMasterService: VendorMasterService,
         public vtmService: VehicleTypeMasterService,
@@ -163,42 +165,23 @@ export class FasttagStatementUploadEntryComponent {
 
             forkJoin({
                 vehicleList: firstValueFrom(this.backendService.getAllVehicleMasterOfLoggedInUser("Active")),
-                petroCards: firstValueFrom(this.petroCardsService.getAllPetroCard("Active")),
-                driverList: firstValueFrom(this.driverService.getAllEmployeeMaster(undefined, "driver")),
-                fuelStationList: this.vendorMasterService.getServiceCenterVendorMaster('fuel', 'Active'),
-                fuelTypes: firstValueFrom(this.vtmService.fuelTypes$),
+                fastTagMasterData: firstValueFrom(this.fastTagService.getAllFastTag()),
                 vehicleTypeMasterData: firstValueFrom(this.vtmService.getAllVehicleTypeMaster())
-
             }).subscribe((res) => {
                 const vehicles = res.vehicleList;
-                const petroCardData = res.petroCards;
-                const drivers = res.driverList;
-                this.fuelType = res.fuelTypes;
                 this.vehicleTypeMasterData = res.vehicleTypeMasterData;
-                this.petrolPumpData = res.fuelStationList ?? [];
                 //vehicle data
-                this.vehicles = this.filteredVehicles = vehicles ? vehicles
-                    //   .filter(
-                    //           (res: any) =>
-                    //               (res.ownerShipType === 'OWNED' ||
-                    //                   res.ownerShipType === 'ATTACHED')                      
-                    //       )
-                    .sort((a: any, b: any) => {
+
+                const filteredVehicles = vehicles.filter((vehicle: any) => {
+                    return res.fastTagMasterData.some((item: any) =>
+                        item?.vehicleId === vehicle?.id && item?.status === 'Active'
+                    );
+                });
+
+                this.vehicles = this.filteredVehicles = filteredVehicles ? filteredVehicles.sort((a: any, b: any) => {
                         return a.numberPlate.localeCompare(b.numberPlate);
                     }) : [];
-
-                //petro card data
-                this.petroCardData = petroCardData ? petroCardData
-                    .sort((a: any, b: any) => {
-                        return a.cardNumber.localeCompare(b.cardNumber);
-                    }) : [];
-                // drivers data
-                this.filteredDrivers = this.drivers = drivers ? drivers
-                    .sort((a: any, b: any) => {
-                        return a.name.localeCompare(b.name);
-                    }) : [];
             })
-
         } catch (err) {
             this.toasterService.error('Failed to load data');
         } finally {
@@ -257,7 +240,7 @@ export class FasttagStatementUploadEntryComponent {
                 if (processedEntries.length > 0) {
                     console.log("processedEntries", processedEntries);
                     this.showLoader = false;
-                    this.saveDieselEntries(processedEntries);
+                    this.saveEntries(processedEntries);
                 } else {
                     this.toasterService.error(
                         'No valid entries found in the Excel file'
@@ -333,14 +316,17 @@ export class FasttagStatementUploadEntryComponent {
                 );
                 // Create entry object
                 const entry: any = {
-                    transactionDate : this.parseExcelDate(
+                    transactionDate: this.parseExcelDate(
                         newDataArray['Transaction Date'] || new Date()
                     ),
                     tollAmount: newDataArray['Debit Amt'],
-                    transactionId : newDataArray['Unique Transaction ID'],
-                    tollplazaName : newDataArray['Transaction Description']?.trim(),
-                    tollplazacode : newDataArray['Plaza Code'],
-                    vehicleId : matchedVehicle.id,
+                    transactionId: newDataArray['Unique Transaction ID'],
+                    tollplazaName: newDataArray['Transaction Description']?.trim(),
+                    tollplazacode: newDataArray['Plaza Code'],
+                    vehicleId: matchedVehicle.id,
+                    IsVerified: false,
+                    fileReference: 'IOCL Upload',
+                    fastTagID: null,
                 };
 
                 // Additional validation
@@ -406,6 +392,10 @@ export class FasttagStatementUploadEntryComponent {
 
 
 
+
+
+
+
     getPaymentMode(data: any) {
         switch (data) {
             case 'cash':
@@ -427,7 +417,7 @@ export class FasttagStatementUploadEntryComponent {
      * Saves new diesel entries to the database
      * @param entries Array of DieselEntry to save
      */
-    private async saveDieselEntries(entries: any[]): Promise<void> {
+    private async saveEntries(entries: any[]): Promise<void> {
         try {
 
             console.log("Upload Type", this.fuelStatementEntryUploadForm.get('uploadTypeFilter')?.value, entries);

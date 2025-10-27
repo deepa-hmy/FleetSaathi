@@ -164,7 +164,7 @@
     //  }
      .mat-column-OdometerReading {
       width: 100px;
-      text-align: right;
+      // text-align: right;
      }
      .mat-column-FillUpDate {
      text-align: center;
@@ -187,7 +187,7 @@
      .mat-column-DieselQuantity,
      .mat-column-Rate,
      .mat-column-Amount {
-      text-align: right;
+      // text-align: right;
       padding-right: 24px;
      }
   
@@ -235,12 +235,12 @@
   .amount-value {
    font-weight: 500;
    color: #2e7d32;
-   float: right;
+  //  float: right;
   }
   .deductionamount-value{
     font-weight: 500;
    color: red;
-   float: right;
+  //  float: right;
   }
   
   .amount-total-cell{

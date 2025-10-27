@@ -105,7 +105,7 @@
         </mat-card-header>
         <mat-card-content>
             <div class="mat-elevation-z8 tagus-mat-table"  >
-                <table #dataTable mat-table [dataSource]="fuelStatementEntryDataSource" matSort 
+                <table #dataTable mat-table [dataSource]="fastTagStatementEntryDataSource" matSort 
                 cdkDropList cdkDropListOrientation="horizontal" *ngIf="!showTableLoader; else loader" >
                     <ng-container *ngFor="let column of columnConfigs" [matColumnDef]="column.columnDef">
                         <th mat-header-cell *matHeaderCellDef mat-sort-header>

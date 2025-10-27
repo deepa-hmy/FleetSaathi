@@ -13,7 +13,6 @@ import { RolesBasedAuthService } from 'src/app/shared/components/roles-based-aut
 import { AuthService } from 'src/app/shared/services/auth.service';
 import { DateAdapter, MAT_DATE_FORMATS, MAT_DATE_LOCALE } from '@angular/material/core';
 import { MAT_MOMENT_DATE_ADAPTER_OPTIONS, MomentDateAdapter } from '@angular/material-moment-adapter';
-import { FuelStatementUploadService } from 'src/app/shared/services/fuel-statement-upload.service';
 import { firstValueFrom, forkJoin } from 'rxjs';
 import { Timestamp } from '@angular/fire/firestore';
 import { VehicleRegisterService } from '../vehicle-register/vehicle-register.service';
@@ -26,6 +25,7 @@ import { FasttagStatementVerifyEntryComponent } from './fasttag-statement-verify
 import { ActivityLogDetailComponent } from 'src/app/shared/components/activitylog/activitylog-detail/activitylog-detail.component';
 import * as pdfMake from 'pdfmake/build/pdfmake';
 import * as XLSX from 'xlsx';
+import { FasttagStatementUploadService } from './fasttag-statement-upload.service';
 export const MY_FORMATS = {
   parse: {
     dateInput: 'DD/MM/YYYY',
@@ -53,7 +53,7 @@ export class FasttagStatementUploadComponent {
   searchValue = '';
   activeFilters: { column: string; values: string[] }[] = [];
   filters: { [key: string]: string[] } = {};
-  fuelStatementEntryDataSource = new MatTableDataSource<any>();
+  fastTagStatementEntryDataSource = new MatTableDataSource<any>();
   columnFilteringEnabled = false;
   originalData: any[] = [];
   displayedColumns: string[] = [
@@ -92,7 +92,7 @@ export class FasttagStatementUploadComponent {
 
   ];
 
-  fuelStatementEntryList: any = [];
+  fastTagStatementEntryList: any = [];
   columnConfigsToShow: any = [];
   currentDate = new Date();
   endDate: any = this.currentDate.toISOString().split('T')[0];
@@ -130,7 +130,7 @@ export class FasttagStatementUploadComponent {
     public rolesBasedAuthService: RolesBasedAuthService,
     public authService: AuthService,
     public toasterService: ToasterService,
-    private fuelStatementService: FuelStatementUploadService,
+    private fasttagStatementUploadService: FasttagStatementUploadService,
     private vehicleService: VehicleRegisterService,
     private petroCardsService: PetroCardService,
     public backendService: BackendService,
@@ -149,8 +149,8 @@ export class FasttagStatementUploadComponent {
     this.endDate = this.currentDate.toISOString().split('T')[0];
     this.startDate = new Date(this.currentDate);
     this.displayedColumns = this.defaultColumns.slice();
-    this.fuelStatementEntryDataSource.paginator = this.paginator;
-    Promise.all([this.getFuelStatementEntryList()])
+    this.fastTagStatementEntryDataSource.paginator = this.paginator;
+    Promise.all([this.getFastTagStatementEntryList()])
       .then(() => {
         console.log('All data fetched successfully.');
       })
@@ -222,7 +222,7 @@ export class FasttagStatementUploadComponent {
 
 
 
-  async getFuelStatementEntryList() {
+  async getFastTagStatementEntryList() {
     try {
       this.showTableLoader = true;
       // Check if both startDate and endDate are available
@@ -235,37 +235,40 @@ export class FasttagStatementUploadComponent {
           .toDate();
 
         let entries: any = [] = await firstValueFrom(
-          this.fuelStatementService.getFuelSatementEntries(
+          this.fasttagStatementUploadService.getFastTagSatementEntries(
             formattedStartDate,
             formattedEndDate
           )
         );
 
+        console.log("entries",entries);
+        
         // check if any verified record found then disable
         const updatedEntries = await Promise.all(
           (entries ?? []).map(async (entry: any) => {
             const verifiedData: any[] = await firstValueFrom(
-              this.fuelStatementService.getVerifiedFuelStatementById(entry.id)
+              this.fasttagStatementUploadService.getVerifiedFastTagStatementById(entry.id)
             );
             const isVerified = (verifiedData ?? []).some((item: any) => item?.IsVerified === true);
             const hasDeleteRights = this.rights?.canDelete || this.rights?.all;
-
+            
             return {
               ...entry,
               deleteFlag: hasDeleteRights && isVerified,
             };
           })
         );
+        console.log("updatedEntries",updatedEntries);
 
 
-        this.fuelStatementEntryList = updatedEntries ?? [];
+        this.fastTagStatementEntryList = updatedEntries ?? [];
         const datanew = this.preloadCellValues(updatedEntries ?? []);
-        this.fuelStatementEntryDataSource.data = updatedEntries;
-        this.originalData = this.fuelStatementEntryDataSource.data;
+        this.fastTagStatementEntryDataSource.data = updatedEntries;
+        this.originalData = this.fastTagStatementEntryDataSource.data;
         setTimeout(() => {
-          this.fuelStatementEntryDataSource.paginator = this.paginator;
-          this.fuelStatementEntryDataSource.sort = this.sort;
-          this.fuelStatementEntryDataSource.sortingDataAccessor = (item, property) => {
+          this.fastTagStatementEntryDataSource.paginator = this.paginator;
+          this.fastTagStatementEntryDataSource.sort = this.sort;
+          this.fastTagStatementEntryDataSource.sortingDataAccessor = (item, property) => {
             switch (property) {
               case 'Upload Date': return new Date((item.uploadDate as Timestamp).toDate());
               default: return item[property];
@@ -273,7 +276,7 @@ export class FasttagStatementUploadComponent {
           };
         });
 
-        //  console.log(this.fuelStatementEntryList);
+        //  console.log(this.fastTagStatementEntryList);
         this.showTableLoader = false;
       } else {
         this.toasterService.showToasterWithAction(
@@ -301,7 +304,7 @@ export class FasttagStatementUploadComponent {
 
       const filteredData =
         this.columnFilteringEnabled && this.activeFilters.length > 0
-          ? this.fuelStatementEntryDataSource.filteredData
+          ? this.fastTagStatementEntryDataSource.filteredData
           : this.originalData;
 
       const filteredAndSearchedData = filteredData.filter((data) =>
@@ -313,10 +316,10 @@ export class FasttagStatementUploadComponent {
       );
 
       console.log(filteredAndSearchedData);
-      this.fuelStatementEntryDataSource.data =
+      this.fastTagStatementEntryDataSource.data =
         filteredAndSearchedData;
     } else {
-      this.fuelStatementEntryDataSource.data = this.originalData;
+      this.fastTagStatementEntryDataSource.data = this.originalData;
     }
   }
 
@@ -397,13 +400,13 @@ export class FasttagStatementUploadComponent {
     this.activeFilters = activeFilters;
 
     if (activeFilters.length === 0) {
-      this.fuelStatementEntryDataSource.filter = '';
-      this.fuelStatementEntryDataSource.data = this.originalData;
+      this.fastTagStatementEntryDataSource.filter = '';
+      this.fastTagStatementEntryDataSource.data = this.originalData;
       this.applySearch();
       return;
     }
 
-    this.fuelStatementEntryDataSource.filterPredicate = (
+    this.fastTagStatementEntryDataSource.filterPredicate = (
       data: any,
       filter: string
     ) => {
@@ -433,7 +436,7 @@ export class FasttagStatementUploadComponent {
       return true;
     };
 
-    this.fuelStatementEntryDataSource.filter =
+    this.fastTagStatementEntryDataSource.filter =
       JSON.stringify(activeFilters);
     // this.vtmService.testQuery();
     // this.vtmService.createFilterQuery(this.filters);
@@ -578,7 +581,7 @@ export class FasttagStatementUploadComponent {
     dialogRef.afterClosed().subscribe((result) => {
       console.log(`Trip Incentive Input Entry  Dialog result: ${result}`);
       //  this.ngOnInit();
-      this.getFuelStatementEntryList();
+      this.getFastTagStatementEntryList();
     });
   }
 
@@ -611,7 +614,7 @@ export class FasttagStatementUploadComponent {
     dialogRef.afterClosed().subscribe((result) => {
       console.log(`Trip Incentive Input Entry  Dialog result: ${result}`);
       //  this.ngOnInit();
-      this.getFuelStatementEntryList();
+      this.getFastTagStatementEntryList();
     });
   }
 
@@ -632,8 +635,8 @@ export class FasttagStatementUploadComponent {
     dialogConfig.disableClose = true;
     dialogConfig.data = {
       action: 'edit',
-      fuelStatementEntryList:
-        this.fuelStatementEntryList.filter(
+      fastTagStatementEntryList:
+        this.fastTagStatementEntryList.filter(
           (res: any) =>
             res.id ===
             element.id
@@ -653,7 +656,7 @@ export class FasttagStatementUploadComponent {
     dialogRef.afterClosed().subscribe((result) => {
       console.log(`Diesel Posting Entry  Dialog result: ${result}`);
       // this.ngOnInit();
-      this.getFuelStatementEntryList();
+      this.getFastTagStatementEntryList();
     });
   }
 
@@ -674,8 +677,8 @@ export class FasttagStatementUploadComponent {
     dialogConfig.disableClose = true;
     dialogConfig.data = {
       action: 'view',
-      fuelStatementEntryList:
-        this.fuelStatementEntryList.filter(
+      fastTagStatementEntryList:
+        this.fastTagStatementEntryList.filter(
           (res: any) =>
             res.id ===
             element.id
@@ -696,7 +699,7 @@ export class FasttagStatementUploadComponent {
     dialogRef.afterClosed().subscribe((result) => {
       console.log(`Diesel Posting Entry Dialog result: ${result}`);
       // this.ngOnInit();
-      this.getFuelStatementEntryList();
+      this.getFastTagStatementEntryList();
     });
   }
 
@@ -721,7 +724,7 @@ export class FasttagStatementUploadComponent {
     consfirmDialogRef.afterClosed().subscribe((result) => {
       if (result) {
         console.log(element);
-        this.fuelStatementService
+        this.fasttagStatementUploadService
           .deleteFuelStatementEntry(element.refNo, element.id)
           .then(
             (success: any) => {
@@ -731,7 +734,7 @@ export class FasttagStatementUploadComponent {
                   'Record Deleted'
                 );
                 //  this.dialogRef.close();   
-                Promise.all([this.getFuelStatementEntryList()])
+                Promise.all([this.getFastTagStatementEntryList()])
                   .then(() => {
                     console.log('All data fetched successfully.');
                   })
@@ -759,7 +762,7 @@ export class FasttagStatementUploadComponent {
 
   exportAsExcel() {
 
-    const filteredData = this.fuelStatementEntryDataSource.data.map(row => {
+    const filteredData = this.fastTagStatementEntryDataSource.data.map(row => {
       const filteredRow: any = {};
       this.displayedColumns.forEach(col => {
         if (col !== 'action') {
@@ -779,7 +782,7 @@ export class FasttagStatementUploadComponent {
     XLSX.writeFile(wb, 'Fuel Statement Upload Report.xlsx');
   }
   exportAsPDF() {
-    const filteredData = this.fuelStatementEntryDataSource.data.map(row => {
+    const filteredData = this.fastTagStatementEntryDataSource.data.map(row => {
       const filteredRow: any = {};
       this.displayedColumns.forEach(col => {
         if (col !== 'action') {
@@ -957,7 +960,7 @@ export class FasttagStatementUploadComponent {
 
       // Call the API only if both dates are set
       if (this.startDate && this.endDate) {
-        this.getFuelStatementEntryList();
+        this.getFastTagStatementEntryList();
       }
     }
   }
@@ -969,7 +972,7 @@ export class FasttagStatementUploadComponent {
 
       // Call the API only if both dates are set
       if (this.startDate && this.endDate) {
-        this.getFuelStatementEntryList();
+        this.getFastTagStatementEntryList();
       }
     }
   }

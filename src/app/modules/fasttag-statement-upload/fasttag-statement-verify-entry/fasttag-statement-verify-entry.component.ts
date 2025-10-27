@@ -12,23 +12,21 @@ import * as moment from 'moment';
 import { firstValueFrom, forkJoin } from 'rxjs';
 import { ConfirmationDialogComponent } from 'src/app/shared/components/confirmation-dialog/confirmation-dialog.component';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
-import * as XLSX from 'xlsx';
 import { VehicleRegisterService } from '../../vehicle-register/vehicle-register.service';
-import { FuelStatementUploadService } from 'src/app/shared/services/fuel-statement-upload.service';
 import { PetroCardService } from '../../petro-card/petro-card.service';
 import { BackendService } from 'src/app/shared/services/backend.service';
-import { TripScheduleService } from '../../trip/trip-schedule/trip-schedule.service.spec';
 import { EmployeeMasterService } from '../../employee-master/employee-master.service';
 import { DateAdapter, MAT_DATE_FORMATS, MAT_DATE_LOCALE } from '@angular/material/core';
 import { MAT_MOMENT_DATE_ADAPTER_OPTIONS, MomentDateAdapter } from '@angular/material-moment-adapter';
 import { VendorMasterService } from '../../vendor-master/vendor-master.service';
-import { Timestamp } from '@angular/fire/firestore';
-import { letterSpacing } from 'html2canvas/dist/types/css/property-descriptors/letter-spacing';
+import { Timestamp, where } from '@angular/fire/firestore';
 import { v4 as uuidv4 } from 'uuid';
 import { VehicleTypeMasterService } from '../../vehicle-type-master/vehicle-type-master.service';
-import { BulkImportComponent } from 'src/app/shared/components/bulk-import/bulk-import.component';
 import { BulkImportService } from 'src/app/shared/components/bulk-import/bulk-import.service';
 import { ActivityLogDetailComponent } from 'src/app/shared/components/activitylog/activitylog-detail/activitylog-detail.component';
+import { FasttagStatementUploadService } from '../fasttag-statement-upload.service';
+import { FasttagTransactionService } from '../../fasttag-transaction/fasttag-transaction.service';
+import { ValidationService } from 'src/app/shared/services/validation.service';
 
 export const MY_FORMATS = {
   parse: {
@@ -67,13 +65,10 @@ export class FasttagStatementVerifyEntryComponent {
   displayedColumns: string[] = [
     'select',
     'VehicleNo',
-    'PetrolPumpName',
-    'DieselQuantity',
-    'Rate',
+    'TollPlazaName',
+    'TollPlazaCode',
     'Amount',
     'RefDate',
-    'PaymentMode',
-    'OdometerReading',
     'IsVerified',
   ];
 
@@ -114,15 +109,12 @@ export class FasttagStatementVerifyEntryComponent {
     private fb: FormBuilder,
     public dialogRef: MatDialogRef<FasttagStatementVerifyEntryComponent>,
     private dialog: MatDialog,
-    private vehicleService: VehicleRegisterService,
     private toasterService: ToasterService,
-    private fuelStatementService: FuelStatementUploadService,
-    private petroCardsService: PetroCardService,
+    private fasttagStatementUploadService: FasttagStatementUploadService,
+    private fasttagTransactionService: FasttagTransactionService,
+    private validationService: ValidationService,
     public backendService: BackendService,
-    private driverService: EmployeeMasterService,
-    private vendorMasterService: VendorMasterService,
     public vtmService: VehicleTypeMasterService,
-    private bulkimportService: BulkImportService,
     @Inject(MAT_DIALOG_DATA) public data: any
   ) {
     if (data) {
@@ -149,8 +141,6 @@ export class FasttagStatementVerifyEntryComponent {
   private initializeForm(): void {
     this.dieselForm = this.fb.group({
       vehicleFilter: [''],
-      driverFilter: [''],
-      petroCardFilter: [''],
       startDate: [this.startDate],
       endDate: [this.endDate],
       refDate: [this.currentDate],
@@ -168,44 +158,17 @@ export class FasttagStatementVerifyEntryComponent {
 
       forkJoin({
         vehicleList: firstValueFrom(this.backendService.getAllVehicleMasterOfLoggedInUser("Active")),
-        petroCards: firstValueFrom(this.petroCardsService.getAllPetroCard("Active")),
-        driverList: firstValueFrom(this.driverService.getAllEmployeeMaster(undefined, "driver")),
-        fuelStationList: this.vendorMasterService.getServiceCenterVendorMaster('fuel', 'Active'),
-        fuelTypes: firstValueFrom(this.vtmService.fuelTypes$),
         vehicleTypeMasterData: firstValueFrom(this.vtmService.getAllVehicleTypeMaster())
 
       }).subscribe((res) => {
         const vehicles = res.vehicleList;
-        const petroCardData = res.petroCards;
-        const drivers = res.driverList;
-        this.fuelType = res.fuelTypes;
         this.vehicleTypeMasterData = res.vehicleTypeMasterData;
-        this.petrolPumpData = res.fuelStationList ?? [];
         //vehicle data
         this.vehicles = this.filteredVehicles = vehicles ? vehicles
-          //   .filter(
-          //           (res: any) =>
-          //               (res.ownerShipType === 'OWNED' ||
-          //                   res.ownerShipType === 'ATTACHED')                      
-          //       )
           .sort((a: any, b: any) => {
             return a.numberPlate.localeCompare(b.numberPlate);
           }) : [];
-
-        //petro card data
-        this.petroCardData = petroCardData ? petroCardData
-          .sort((a: any, b: any) => {
-            return a.cardNumber.localeCompare(b.cardNumber);
-          }) : [];
-        this.dieselForm.get('petroCardFilter')?.disable();
-        // drivers data
-        this.filteredDrivers = this.drivers = drivers ? drivers
-          .sort((a: any, b: any) => {
-            return a.name.localeCompare(b.name);
-          }) : [];
       })
-
-
       await this.loadData();
     } catch (err) {
       this.toasterService.error('Failed to load data');
@@ -236,7 +199,7 @@ export class FasttagStatementVerifyEntryComponent {
       this.dieselForm.patchValue({ refDate: moment.utc(this.data.refDate) });
       this.dieselForm.patchValue({ refNo: this.data.refNo });
       let entries: any = await firstValueFrom(
-        this.fuelStatementService.getFuelStatementById(this.data.id
+        this.fasttagStatementUploadService.getFuelStatementById(this.data.id
         )
       );
 
@@ -261,7 +224,7 @@ export class FasttagStatementVerifyEntryComponent {
       });
     }
     catch (err: any) {
-      this.toasterService.error('Failed to load fuel statement entries');
+      this.toasterService.error('Failed to load FastTag statement entries');
       console.error(err);
     } finally {
       this.showLoader = false;
@@ -283,34 +246,34 @@ export class FasttagStatementVerifyEntryComponent {
         .toDate();
 
       let entries: any = [] = await firstValueFrom(
-        this.fuelStatementService.getPendingForVerificationEntries(
+        this.fasttagStatementUploadService.getPendingForVerificationEntries(
           startMoment,
           endMoment, this.vehicleFilter ? this.vehicleId : 0
         )
       );
 
-      const dieselData = entries ? entries.sort((a: any, b: any) => {
+      const fastTagData = entries ? entries.sort((a: any, b: any) => {
         return (
-          new Date(a.fuelDate).getTime() -
-          new Date(b.fuelDate).getTime()
+          new Date(a.transactionDate).getTime() -
+          new Date(b.transactionDate).getTime()
         );
       })
         : [];
 
-      this.filteredEntries = new MatTableDataSource(dieselData);
+      this.filteredEntries = new MatTableDataSource(fastTagData);
       setTimeout(() => {
         this.filteredEntries.paginator = this.paginator;
         this.filteredEntries.sort = this.sort;
         this.filteredEntries.sortingDataAccessor = (item, property) => {
           switch (property) {
-            case 'RefDate': return (item.fuelDate as Timestamp).toDate().getTime();//new Date((item.fuelDate as Timestamp).toDate());
+            case 'RefDate': return (item.transactionDate as Timestamp).toDate().getTime();//new Date((item.fuelDate as Timestamp).toDate());
             default: return item[property];
           }
         };
       });
 
     } catch (err: any) {
-      this.toasterService.error('Failed to load pending diesel entries');
+      this.toasterService.error('Failed to load pending FastTag entries');
       console.error(err);
     } finally {
       this.showLoader = false;
@@ -441,9 +404,11 @@ export class FasttagStatementVerifyEntryComponent {
     );
     consfirmDialogRef.afterClosed().subscribe(async (result) => {
       if (result) {
+        console.log("result", result)
         const selectedIds = this.selection.selected
           .map((entry) => entry.id)
           .filter((id) => !!id);
+        console.log("selectedIds", selectedIds)
         if (this.selection.selected.length === 0) {
           this.toasterService.showToaster(
             'Please select at least one entry'
@@ -457,60 +422,69 @@ export class FasttagStatementVerifyEntryComponent {
           (v: any) => v.id === this.vehicleId
         );
 
-        const matchPetroCard = this.petroCardData.find((p: any) => p.id === this.petroCardId);
-
-        if (!matchPetroCard) {
-          this.toasterService.showToaster("Petro Card not selected ");
-        }
-
         if (!matchedVehicle) {//|| !matchedPump
           this.toasterService.showToaster("Vehicle No. not selected");
           return;
         }
-        let fuelTypeId: any = null; let fuelTypeValue: any = null;
 
-        //get fuelType by vehicle type master             
-        const vtm = this.vehicleTypeMasterData.find(
-          (e: any) => e.id === matchedVehicle.vehicleTypeMaster
-        );
+        console.log("this.selection.selected", this.selection.selected);
 
-        fuelTypeId = vtm.fuelTypeId ?? null; //fuel Type Id
-        const fuelTypeInfo = this.fuelType.find((fuelData: any) => fuelData.id === vtm.fuelTypeId); //fuel type record
-        fuelTypeValue = fuelTypeInfo.value ?? null; //fuel type value
         //create itemList for fuel entry 
-        const itemList = this.selection.selected.map(
-          (Item, index) => ({
-            fuelAmount: Item.fuelAmount ?? null,
-            fuelDate: Item.fuelDate ?? null,
-            fuelTypeId: Item.fuelTypeId ?? null,
-            fuelType: Item.fuelTypeValue ?? null,
-            fuelQty: Item.fuelQty ?? null,
-            fuelRate: Item.fuelRate ?? null,
-            fuelStation: Item.fuelStationId ?? null,
-            fuelTime: moment(new Date((Item.fuelDate as Timestamp).toDate())).format('HH:mm') ?? null,
-            odometerReading: parseFloat(Item.odometerReading) ?? null,
-            paymentMode: matchPetroCard.id ?? null,
-            receiptNumber: '',
-            remarks: '',
-            uuid: uuidv4(),
-            vehicleNo: this.vehicleId ?? null
-          })
-        );
-        let formData: any = []
-        formData = {
-          driverValue: this.driverId,
-          formType: 'vehicle',
-          fuelValue: fuelTypeValue ?? null,
-          fuelType: fuelTypeId ?? null,
-          itemList: itemList,
-          receipts: [],
-          referenceDate: new Date(),
-          referenceNumber: '',
+        const itemList = this.selection.selected.map((Item, index) => ({
+          id: Item.id ?? null,
+          tollAmount: Number(Item.tollAmount) ?? 0,
+          transactionId: Item.transactionId ?? null,
+          refDate: new Date(),
+          transactionDate: Item.transactionDate ?? null,
+          tollplazaName: Item.tollplazaName ?? null,
+          tollplazacode: Item.tollplazacode ?? null,
+          uuid: uuidv4(),
+          vehicleId: this.vehicleId ?? null,
           status: 'Active',
-          vehicleValue: this.vehicleId
-        };
+        })
+        )as any[]; ;
+
+        for (const item of itemList) {
+          const query = [
+            where('tollplazacode', '==', item.tollplazacode),
+            where('tollplazaName', '==', item.tollplazaName)
+          ];
+
+          const checkForDuplicate = await this.validationService.checkDuplication(
+            'plazaMaster', '', '', 'status', query
+          );
+
+          let documentId;
+
+          if (Array.isArray(checkForDuplicate) && checkForDuplicate.length > 0) {
+            documentId = checkForDuplicate[0]?.id;
+            item.plazaId = documentId;
+            delete item.tollplazacode;
+            delete item.tollplazaName;
+          } else {
+            const data = {
+              tollplazacode: item.tollplazacode,
+              tollplazaName: item.tollplazaName,
+            };
+
+            try {
+              const id = await this.fasttagTransactionService.createPlazaMaster(data);
+              documentId = id;
+              item.plazaId = documentId;
+              delete item.tollplazacode;
+              delete item.tollplazaName;
+            } catch (error) {
+              this.showLoader = false;
+              console.error("Error creating plaza:", error);
+            }
+          }
+        }
+
+
+        console.log("itemList", itemList)
+        //tollplazacode tollplazaName -> if not then create the record in plaza master collection and get plazaId 
         this.showLoader = true;
-        const saveSuccess = await this.fuelStatementService.savefuelEntries(formData, selectedIds);
+        const saveSuccess = await this.fasttagStatementUploadService.saveFastTagEntries(itemList, selectedIds);
         if (saveSuccess) {
           this.dialogRef.close();
           this.toasterService.success("Verification done for selected records ");
@@ -563,7 +537,7 @@ export class FasttagStatementVerifyEntryComponent {
    */
   getTotalAmount(): number {
     return this.filteredEntries.filteredData.reduce(
-      (sum, entry) => sum + parseFloat(entry.fuelAmount),
+      (sum, entry) => sum + parseFloat(entry.tollAmount),
       0
     );
   }
@@ -818,7 +792,7 @@ export class FasttagStatementVerifyEntryComponent {
     );
     consfirmDialogRef.afterClosed().subscribe((result) => {
       if (result) {
-        this.fuelStatementService
+        this.fasttagStatementUploadService
           .deleteFuelStatementEntry(this.data.refNo, this.data.id)
           .then(
             (success: any) => {
@@ -892,7 +866,7 @@ export class FasttagStatementVerifyEntryComponent {
         //       ids
         //   );
         this.showLoader = true;
-        this.fuelStatementService
+        this.fasttagStatementUploadService
           .deletePendingVerificatioFuelStatements(this.selection.selected)
           .then(
             (success: any) => {

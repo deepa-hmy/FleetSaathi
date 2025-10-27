@@ -8,23 +8,26 @@ import { FuelEntryService } from '../fuel-entry/fuel-entry.service';
 import { OdometerService } from 'src/app/shared/services/odometer.service';
 import { DocAllocationService } from 'src/app/shared/services/doc-allocation.service';
 import { BackendService } from 'src/app/shared/services/backend.service';
+import { FasttagTransactionService } from '../fasttag-transaction/fasttag-transaction.service';
 
 @Injectable({
   providedIn: 'root'
 })
 export class FasttagStatementUploadService {
   constructor(private backendService: BackendService,
-    private toasterService: ToasterService, private fuelEntryService: FuelEntryService, private odometerService: OdometerService, private docService: DocAllocationService) { }
+    private toasterService: ToasterService, private fuelEntryService: FuelEntryService, private odometerService: OdometerService, private docService: DocAllocationService, private fasttagTransactionService: FasttagTransactionService) { }
 
 
   // get fuel statement data
   async findExistingFastTagStatements(
-    keys: { vehicleId: string, transactionDate: any }[]
+    keys: { vehicleId: string, transactionDate: any, tollplazacode: string, tollplazaName: string }[]
   ): Promise<any[]> {
     const queries = keys.map(async (k) => {
 
       const filters = [
         where('vehicleId', '==', k.vehicleId),
+        where('tollplazaName', '==', k.tollplazaName),
+        where('tollplazacode', '==', k.tollplazacode),
         where('transactionDate', '==', Timestamp.fromDate(new Date(k.transactionDate))),
         where(
           'isSampleMode',
@@ -76,7 +79,9 @@ export class FasttagStatementUploadService {
     // Step 1: Prepare unique keys for duplicate checking
     const uniqueKeys = data.map((row: any) => ({
       vehicleId: row.vehicleId,
-      transactionDate: row.transactionDate
+      transactionDate: row.transactionDate,
+      tollplazaName: row.tollplazaName,
+      tollplazacode: row.tollplazacode,
     }));
 
     console.log("uniqueKeys", uniqueKeys);
@@ -87,7 +92,7 @@ export class FasttagStatementUploadService {
     // Step 2: Build a set of existing unique keys
     const existingKeySet = new Set(
       existingRecords.map((rec: any) =>
-        `${rec.vehicleId}-${new Date((rec.transactionDate as Timestamp).toDate()).toISOString()}`
+        `${rec.vehicleId}-${rec.tollplazaName}-${rec.tollplazacode}-${new Date((rec.transactionDate as Timestamp).toDate())}`
       )
     );
     console.log("existingKeySet", existingKeySet);
@@ -100,7 +105,7 @@ export class FasttagStatementUploadService {
     let totalDueStatement = 0;
 
     for (const row of data) {
-      const fastTagKey = `${row.vehicleId}-${row.transactionDate}`;
+      const fastTagKey = `${row.vehicleId}-${row.tollplazaName}-${row.tollplazacode}-${row.transactionDate}`;
       if (existingKeySet.has(fastTagKey) || saveEntries.has(fastTagKey)) {
         console.log(`Duplicate found, skipping: ${fastTagKey}`);
         continue;
@@ -123,6 +128,9 @@ export class FasttagStatementUploadService {
     // Step 4: Stop if nothing valid to upload
     if (validFastTagStatements.length === 0) {
       console.log("No valid FastTag statements to upload.");
+      this.toasterService.showToaster(
+        'All entries are duplicate'
+      );
       return false;
     }
 
@@ -248,26 +256,26 @@ export class FasttagStatementUploadService {
     let data: any = []
     if (vehicleId === 0 || vehicleId === '') {
 
-      const queries = [where('fuelDate', '>=', Timestamp.fromDate(new Date(startDate))),
-      where('fuelDate', '<=', Timestamp.fromDate(new Date(endDate))),
+      const queries = [where('transactionDate', '>=', Timestamp.fromDate(new Date(startDate))),
+      where('transactionDate', '<=', Timestamp.fromDate(new Date(endDate))),
       where('isSampleMode', '==', this.backendService.isSampleMode.value.isSampleMode), where('IsVerified', '==', false)
 
       ];
       data = this.backendService.getCollection(
-        'fuelStatement',
+        'fastTagStatement',
         queries
       );
 
     }
     else {
 
-      const queries = [where('fuelDate', '>=', Timestamp.fromDate(new Date(startDate))),
-      where('fuelDate', '<=', Timestamp.fromDate(new Date(endDate))), where('vehicleId', '==', vehicleId)
+      const queries = [where('transactionDate', '>=', Timestamp.fromDate(new Date(startDate))),
+      where('transactionDate', '<=', Timestamp.fromDate(new Date(endDate))), where('vehicleId', '==', vehicleId)
         , where('isSampleMode', '==', this.backendService.isSampleMode.value.isSampleMode), where('IsVerified', '==', false)
 
       ];
       data = this.backendService.getCollection(
-        'fuelStatement',
+        'fastTagStatement',
         queries
       );
 
@@ -288,7 +296,7 @@ export class FasttagStatementUploadService {
 
     ];
     data = this.backendService.getCollection(
-      'fuelStatement',
+      'fastTagStatement',
       queries
     );
     return data;
@@ -303,7 +311,7 @@ export class FasttagStatementUploadService {
     where('isSampleMode', '==', this.backendService.isSampleMode.value.isSampleMode)
     ];
     data = this.backendService.getCollection(
-      'fuelStatement',
+      'fastTagStatement',
       queries
     );
     return data;
@@ -311,14 +319,14 @@ export class FasttagStatementUploadService {
   }
 
   // get verified fuel statements by fuel statement Entry id
-  getVerifiedFuelStatementById(id: any) {
+  getVerifiedFastTagStatementById(id: any) {
     let data: any = []
 
     const queries = [where('fuelStatementEntryId', '==', id),
     where('isSampleMode', '==', this.backendService.isSampleMode.value.isSampleMode), where('IsVerified', '==', true)
     ];
     data = this.backendService.getCollection(
-      'fuelStatement',
+      'fastTagStatement',
       queries
     );
     return data;
@@ -345,7 +353,7 @@ export class FasttagStatementUploadService {
 
 
   //get  fuel statements entries
-  getFuelSatementEntries(startDate: any, endDate: any) {
+  getFastTagSatementEntries(startDate: any, endDate: any) {
     let data: any = []
 
     const queries = [where('uploadDate', '>=', Timestamp.fromDate(new Date(startDate))),
@@ -386,7 +394,7 @@ export class FasttagStatementUploadService {
 
     const childActivityObject = {
       module: 'fuel',
-      page: 'fuelStatement',
+      page: 'fastTagStatement',
       action: 'delete',
     };
 
@@ -406,7 +414,7 @@ export class FasttagStatementUploadService {
         const newDate = new Date((c.fuelDate as Timestamp).toDate());
         const fuelDate = moment(newDate).format('DD/MM/YYYY HH:mm:ss');
 
-        return this.backendService.deleteDocumentNew('fuelStatement', c.id, {
+        return this.backendService.deleteDocumentNew('fastTagStatement', c.id, {
           ...childActivityObject,
           title: `Fuel Statement for ${c.vehicleNo} - ${fuelDate}`,
           documentId: c.id,
@@ -460,13 +468,13 @@ export class FasttagStatementUploadService {
   //       const fuelDate = moment(new Date((row.fuelDate as Timestamp).toDate())).format('DD/MM/YYYY HH:mm:ss');
   //       const activityObj = {
   //         module: 'fuel',
-  //         page: 'fuelStatement',
+  //         page: 'fastTagStatement',
   //         action: 'delete',
   //         title: `Fuel Statement for ${row.vehicleNo} - ${fuelDate}`,
   //         documentId: row.id,
   //       };
 
-  //       await this.backendService.deleteDocumentNew('fuelStatement', row.id, activityObj);
+  //       await this.backendService.deleteDocumentNew('fastTagStatement', row.id, activityObj);
 
   //       // Only track if fuel Statement is  deleted
   //       if (row.fuelStatementEntryId) fuelStatementEntryIdsToCheck.add(row.fuelStatementEntryId);
@@ -523,12 +531,12 @@ export class FasttagStatementUploadService {
           const fuelDate = moment(new Date((row.fuelDate as Timestamp).toDate())).format('DD/MM/YYYY HH:mm:ss');
           const activityObj = {
             module: 'fuel',
-            page: 'fuelStatement',
+            page: 'fastTagStatement',
             action: 'delete',
             title: `Fuel Statement for ${row.vehicleNo} - ${fuelDate}`,
             documentId: row.id,
           };
-          await this.backendService.deleteDocumentNew('fuelStatement', row.id, activityObj);
+          await this.backendService.deleteDocumentNew('fastTagStatement', row.id, activityObj);
 
           // Only track if fuel Statement is deleted
           if (row.fuelStatementEntryId) fuelStatementEntryIdsToCheck.add(row.fuelStatementEntryId);
@@ -618,61 +626,26 @@ export class FasttagStatementUploadService {
 
 
   // update verified fuel statements and create fuel entry
-  async savefuelEntries(data: any, selectedIds: any) {
-    let allSuccess = true;
-    const savePromises: Promise<boolean>[] = [];
-    let increment = 1;
-
-    // Get last odometer reading
-    const lastOdoRow = await this.getLastOdometerReading(data.vehicleValue);
-    let lastOdometer = lastOdoRow ? parseFloat(lastOdoRow.odometerReading) : 0;
-
-    if (data.itemList) {
-      for (const item of data.itemList) {
-        const date = new Date((item.fuelDate as Timestamp).toDate());
-        let odo = parseFloat(item.odometerReading) || 0;
-
-        // If odometer not passed, suggest one
-        if (!odo) odo = lastOdometer + increment;
-
-        // Check odometer
-        const result = await this.odometerService.checkOdoMeterValue(odo, date, data.vehicleValue, lastOdometer, false);
-
-        if (result === true) {
-          item.odometerReading = odo;
-          lastOdometer = odo;
-        } else {
-          // Get a valid odometer based on error message
-          const corrected = this.getValidOdometerFromMessage(result, lastOdometer, increment);
-          item.odometerReading = corrected;
-          lastOdometer = corrected;
-        }
-
-        increment++;
-      }
-    }
-
-
-    // --- save fuel entry 
-    savePromises.push(
-      this.fuelEntryService.createfuelEntry(data)
-        .then((res) => {
-          if (res) {
-            console.log('fuel Entry update output ', res);
-            this.updateFuelStatementVerificationFlag(selectedIds, res)
-          }
-          return res ? true : false;
-        }
-        )
-        .catch(err => {
-          return false;
+  async saveFastTagEntries(itemListData: any[], selectedIds: any): Promise<boolean> {
+    try {
+      console.log("selectedIds", selectedIds)
+      await Promise.all(
+        itemListData.map(async (item) => {
+          console.log("item", item);
+          const refId = await this.fasttagTransactionService.createFastTagTransaction(item);
+          if (!refId) throw new Error("Transaction failed");
+          console.log("item?.id", item?.id);
+          await this.updateFastTagStatementVerificationFlag(item?.id, refId);
         })
-    );
-
-
-    await Promise.all(savePromises);
-    return allSuccess;
+      );
+      console.log("All FastTag entries saved successfully!");
+      return true;
+    } catch (error) {
+      console.error("Error in saveFastTagEntries:", error);
+      return false;
+    }
   }
+
 
 
   // get valid odometer value as per message
@@ -704,29 +677,38 @@ export class FasttagStatementUploadService {
 
 
   //update IsVerified=true verification flag on fuel stament verification
-  async updateFuelStatementVerificationFlag(selectedIds: any, res: any) {
-    let allverifySuccess = true;
-    const verifyPromises: Promise<boolean>[] = [];
-
-    for (const id of selectedIds) {
-
-      verifyPromises.push(
-        this.backendService.updateSpecificKey('fuelStatement', id, { IsVerified: true, fuelEntryID: res ?? null })
-          .then(() => {
-            return true;
-          }
-          )
-          .catch(err => {
-            ;
-            allverifySuccess = false
-            return false;
-          })
-      );
+  async updateFastTagStatementVerificationFlag(id: any, res: any) {
+    try {
+      let result =  await this.backendService.updateSpecificKey('fastTagStatement', id, { IsVerified: true, fastTagID: res ?? null });
+      return result;
+    } catch (error) {
+      return false;
     }
-
-    await Promise.all(verifyPromises);
-    return allverifySuccess;
   }
+
+  // async updateFastTagStatementVerificationFlag(selectedIds: any, res: any) {
+  //   let allverifySuccess = true;
+  //   const verifyPromises: Promise<boolean>[] = [];
+
+  //   for (const id of selectedIds) {
+
+  //     verifyPromises.push(
+  //       this.backendService.updateSpecificKey('fastTagStatement', id, { IsVerified: true, fuelEntryID: res ?? null })
+  //         .then(() => {
+  //           return true;
+  //         }
+  //         )
+  //         .catch(err => {
+  //           ;
+  //           allverifySuccess = false
+  //           return false;
+  //         })
+  //     );
+  //   }
+
+  //   await Promise.all(verifyPromises);
+  //   return allverifySuccess;
+  // }
 
 
   // add vendor master if not exist in excel

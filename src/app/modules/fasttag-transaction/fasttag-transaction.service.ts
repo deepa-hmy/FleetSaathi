@@ -47,7 +47,7 @@ export class FasttagTransactionService {
           console.log('fastTagTransaction success', documentReference);
           this.toasterService.closeLoader();
           this.toasterService.success('FastTag Transaction Created');
-          return true;
+          return documentReference?.id;
         })
         .catch(error => {
           console.error('FastTag Transaction Creation Error', error);
