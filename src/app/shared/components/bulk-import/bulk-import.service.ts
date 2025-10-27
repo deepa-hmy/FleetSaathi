@@ -101,7 +101,11 @@ export class BulkImportService {
   partMasterData: any = [];
   partMakeData: any = [];
   partModelData: any = [];
+  partMaster: any = [];
+  partMake: any = [];
+  partModel: any = [];
   warehouseLocationData:any=[];
+  receivedByEmp:any=[];
 
   constructor(
     private backendService: BackendService,
@@ -236,6 +240,33 @@ export class BulkImportService {
   }
 
 
+
+  async loadCollectionData(){
+    try {
+      const [
+    partMasterData,
+    partMakeData,
+    partModelData,
+    location,
+    emp
+       ] =
+    await Promise.all([
+    firstValueFrom(this.partService.getAllPartMaterialMaster()),
+    firstValueFrom(this.inventoryService.getAllMake()),
+    firstValueFrom(this.inventoryService.getAllModels()),  
+    firstValueFrom(this.locationMasterService.getFilteredLocationMaster()),
+    firstValueFrom(this.employeeMasterService.getAllEmployeeMaster()),
+   
+  ]);
+    this.partMaster=partMasterData;
+    this.partMake=partMakeData;
+    this.partModel=partModelData;
+    this.warehouseLocationData=location;
+    this.receivedByEmp=emp
+  } catch (error) {
+    console.error('Error during initialization:', error);
+  }
+  }
 
   getVehicleClassForImport() {
     return this.vehicleClassForImport$ = this.backendService.getCollection('vehicleClass');
@@ -743,11 +774,26 @@ export class BulkImportService {
     return data
   }
 
-  getValueById(id: any, filedType: any) {
+  getValueById(id: any, fieldType: any) {
     let value: any = null;
-    if (filedType === 'vehicleCategory' && id) {
+    if (fieldType === 'vehicleCategory' && id) {
       value = this.vehicleCategories.find((res: any) => res.id.trim() === id.trim())?.value ?? null
       // console.log('vehicleCategory', value)
+    }
+    else if (fieldType === 'partMaterialMaster' && id) {
+      value = this.partMaster.find((res: any) => res?.id.trim() === id.trim())?.partName ?? ''
+    }
+    else if (fieldType=== 'partMake' && id) {
+      value = this.partMake.find((res: any) => res?.id.trim() === id.trim())?.value ?? ''
+    }
+    else if (fieldType === 'partModel' && id) {
+      value = this.partModel.find((res: any) => res?.id.trim() === id?.trim())?.value ?? ''
+    }
+    else if (fieldType === 'empolyeeMaster' && id) {
+      value = this.receivedByEmp.find((res: any) => res?.id?.trim() === id?.trim())?.name ?? ''
+    }
+    else if (fieldType === 'location' && id) {
+      value = this.warehouseLocationData.find((res: any) => res?.id?.trim() === id?.trim())?.locationName ?? ''
     }
 
     return value;

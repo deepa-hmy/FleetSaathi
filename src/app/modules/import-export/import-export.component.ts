@@ -35,6 +35,7 @@ import { TyreSizeService } from '../tyre/tyre-size/tyre-size.service';
 import { TyreEntryService } from '../tyre/tyre-entry/tyre-entry.service';
 import { DocumentService } from '../document/document.service';
 import { DocumentMasterService } from '../document-master/document-master.service';
+import { StockInwardEntryService } from '../inventory/inventory.service';
 
 @Component({
   selector: 'app-import-export',
@@ -86,6 +87,7 @@ export class ImportExportComponent {
   originalData: VehicleMaster[] | EmployeeMaster[] | VehicleTypeMaster[] | TyreSize[] | TyreEntry[] | VendorMaster[] = [];
   tyreEntry: TyreEntry[] = [];
   tyreRetreadOutData: TyreRetreadingOut[] = []
+  stockInwardData:any=[];
 
   @ViewChild(MatPaginator) paginator: MatPaginator;
   @ViewChild(MatSort) sort: MatSort;
@@ -123,12 +125,15 @@ export class ImportExportComponent {
     private backendService: BackendService,
     private tyreEntryService: TyreEntryService,
     private bulkimportService: BulkImportService,
-    private authService: AuthService
+    private authService: AuthService,
+    public stockInwardEntryService :StockInwardEntryService
   ) { }
 
   ngOnInit() {
     this.displayedColumns = this.defaultColumns.slice();
-    this.getVehicleMasterData()
+    this.getVehicleMasterData();   
+    
+   
   }
 
   getVehicleMasterData() {
@@ -152,7 +157,8 @@ export class ImportExportComponent {
       depts: firstValueFrom(this.employeeMasterService.employeeDepartment$),
       vehicleMaster: firstValueFrom(this.backendService.getAllVehicleMasterOfLoggedInUser()),
       documentSchedule: firstValueFrom(this.documentService.getDocumentSchedules()),
-      desigs: firstValueFrom(this.employeeMasterService.employeeDesignation$)
+      desigs: firstValueFrom(this.employeeMasterService.employeeDesignation$),
+     
     }).subscribe(
       (results) => {
         this.vehicleCategorieData = results.vehicleCategories;
@@ -323,7 +329,8 @@ export class ImportExportComponent {
 
           // this.originalData = tyre as TyreEntry[];
           this.tyreEntry = itemArray as TyreEntry[];
-        });
+        });     
+        
       },
       (error) => {
         console.error('Error initializing data:', error);
@@ -1947,6 +1954,207 @@ export class ImportExportComponent {
       width: '100px',
     },
   ];
+   //stock Inward columns
+  stockInwardColumnConfigs: ColumnConfig[] = [
+    {
+      columnDef: 'ReferenceNo',
+      header: 'ReferenceNo',
+      cell: (element: any) => `${element.ReferenceNo}`,
+      sortable: true,
+      filterable: true,
+      width: '100px',
+    },
+    {
+      columnDef: 'Inward Date',
+      header: 'Inward Date',
+      cell: (element: any) => `${
+        element?.InwardDate? formatDate(
+          element?.InwardDate instanceof Timestamp
+            ? element?.InwardDate.toDate()
+            : element?.InwardDate,
+          'dd/MM/yyyy',
+          'en-US'
+        ):''}`,
+      sortable: true,
+      filterable: true,
+      width: '100px',
+    },
+    {
+      columnDef: 'InwardType',
+      header: 'Inward Type',
+      cell: (element: any) => `${element.InwardType}`,
+      sortable: true,
+      filterable: true,
+      width: '100px',
+    },            
+    {
+      columnDef: 'ReceivingWarehouse',
+      header: 'Receiving Warehouse',
+      cell: (element: any) => `${element.ReceivingWarehouse}`,
+      sortable: true,
+      filterable: true,
+      width: '100px',
+    },
+    {
+      columnDef: 'ReceiviedByBranch',
+      header: 'Receivied By Branch',
+      cell: (element: any) => `${element.ReceiviedByBranch}`,
+      sortable: true,
+      filterable: true,
+      width: '100px',
+    },
+    {
+      columnDef: 'ReceivedBy',
+      header: 'Received By',
+      cell: (element: any) => `${element.ReceivedBy}`,
+      sortable: true,
+      filterable: true,
+      width: '100px',
+    },
+    {
+      columnDef: 'Remarks',
+      header: 'Remarks',
+      cell: (element: any) => `${element.Remarks}`,    
+      sortable: true,
+      filterable: true,
+      width: '100px',
+    },
+    {
+      columnDef: 'Part',
+      header: 'Part',     
+      cell: (element: any) => `${element.Part}`,
+      sortable: true,
+      filterable: true,
+      width: '100px',
+    },
+    {
+      columnDef: 'Make',
+      header: 'Make',
+      cell: (element: any) => `${element?.Make}`,
+      sortable: true,
+      filterable: true,
+      width: '100px',
+    },
+    {
+      columnDef: 'Model',
+      header: 'Model',
+      cell: (element: any) => `${element?.Model}`,
+      sortable: true,
+      filterable: true,
+      width: '100px',
+    },
+    {
+      columnDef: 'Cost',
+      header: 'Cost',
+      cell: (element: any) => `${element.Cost}`,
+      sortable: true,
+      filterable: true,
+      width: '100px',
+    },
+    {
+      columnDef: 'TaxPercentage',
+      header: 'Tax Percentage',
+      cell: (element: any) => `${element.TaxPercentage}`,
+      sortable: true,
+      filterable: true,
+      width: '100px',
+    },    
+
+    {
+      columnDef: 'QuantityTransfer',
+      header: 'Quantity Transfer',
+      cell: (element: any) => `${element.QuantityTransfer}`,
+      sortable: true,
+      filterable: true,
+      width: '100px',
+    },
+    {
+      columnDef: 'QuantityReceived',
+      header: 'Quantity Received',
+      cell: (element: any) => `${element.QuantityReceived}`,
+      sortable: true,
+      filterable: true,
+      width: '100px',
+    },
+    {
+      columnDef: 'ConditionofStock',
+      header: 'Condition of Stock',
+      cell: (element: any) => `${element.ConditionofStock}`,
+      sortable: true,
+      filterable: true,
+      width: '100px',
+    },
+    {
+      columnDef: 'InWarranty',
+      header: 'In Warranty',
+      cell: (element: any) => `${element.InWarranty}`,
+      sortable: true,
+      filterable: true,
+      width: '100px',
+    },
+    {
+      columnDef: 'WarrantyPeriod',
+      header: 'Warranty Period',
+      cell: (element: any) => `${element.WarrantyPeriod}`,
+      sortable: true,
+      filterable: true,
+      width: '100px',
+    },
+    {
+      columnDef: 'Duration',
+      header: 'Duration',
+      cell: (element: any) => `${element.Duration}`,
+      sortable: true,
+      filterable: true,
+      width: '100px',
+    },
+    {
+      columnDef: 'SerialNumbers',
+      header: 'Serial Numbers',
+      cell: (element: any) => `${element.SerialNumbers}`,
+      sortable: true,
+      filterable: true,
+      width: '100px',
+    },      
+    {
+      columnDef: 'StartDate',
+      header: 'Start Date',
+      cell: (element: any) => `${
+        element?.StartDate? formatDate(
+          element?.StartDate instanceof Timestamp
+            ? element?.StartDate.toDate()
+            : element?.StartDate,
+          'dd/MM/yyyy',
+          'en-US'
+        ):''}`,
+      sortable: true,
+      filterable: true,
+      width: '100px',
+    },
+    {
+      columnDef: 'EndDate',
+      header: 'End Date',
+      cell: (element: any) => `${
+        element?.EndDate? formatDate(
+       element?.EndDate instanceof Timestamp
+         ? element?.EndDate.toDate()
+         : element?.EndDate,
+       'dd/MM/yyyy',
+       'en-US'
+     ):''}`,
+      sortable: true,
+      filterable: true,
+      width: '100px',
+    },
+    {
+      columnDef: 'PartsRemarks',
+      header: 'Parts Remarks',
+      cell: (element: any) => `${element.PartsRemarks}`,
+      sortable: true,
+      filterable: true,
+      width: '100px',
+    },
+  ];
 
   formatDate(date: Date) {
     const d = new Date(date);
@@ -1981,7 +2189,7 @@ export class ImportExportComponent {
 
   }
 
-  Export(template: string) {
+  async Export(template: string) {
     if (template === 'VehicleMaster') {
       this.exportAsExcel(this.vehicleMasterColumnConfigs, this.vehicleMasterData, template)
     }
@@ -2006,6 +2214,12 @@ export class ImportExportComponent {
     if (template === 'DocumentSchedule') {
       this.exportAsExcel(this.DocumentScheduleConfigs, this.documentSchedule, template)
     }
+    if(template==="StockInward"){
+      await this.bulkimportService.loadCollectionData();
+      await this.getStockInwardEntryCollectionData();
+      console.log(this.stockInwardData)
+      this.exportAsExcel(this.stockInwardColumnConfigs,this.stockInwardData,template)
+    }
   }
 
   exportAsExcel(configs: ColumnConfig[], originalData: typeof this.originalData, pageName: string) {
@@ -2029,7 +2243,7 @@ export class ImportExportComponent {
 
     const ws: XLSX.WorkSheet = XLSX.utils.aoa_to_sheet(wsData);
     const wb: XLSX.WorkBook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'EmployeeMaster');
+    XLSX.utils.book_append_sheet(wb, ws, pageName);
 
     XLSX.writeFile(wb, pageName + '.xlsx');
   }
@@ -2060,5 +2274,70 @@ export class ImportExportComponent {
       console.log(`Bulk Import Dialog result: ${result}`);
     });
 
+  }
+  async getStockInwardEntryCollectionData(){
+  const res= await firstValueFrom(this.stockInwardEntryService.getAllStockInward());
+ this.stockInwardData=  res.map(doc => this.getStockInwardEntryData(doc)).flat()
+  .filter(data => data !== undefined);
+  return this.stockInwardData?.sort((a: any, b: any) => {
+    const dateA = a.InwardDate instanceof Timestamp ? a?.InwardDate?.toDate() : a?.InwardDate;
+    const dateB = b.InwardDate instanceof Timestamp ? b?.InwardDate?.toDate() : b?.InwardDate;
+    if (dateA < dateB) return -1;
+    if (dateA > dateB) return 1;
+    return 0;
+  })??[];
+  }
+
+  getStockInwardEntryData(data:any){   
+     const dataArray: any = [];                        
+     if (data && data.parts && data.parts.length > 0) {
+       data.parts.forEach((item: any, index: number) => {
+         dataArray.push({
+           'id': data.id, 
+           'InwardDate':data.inwardDate?? '',
+           'InwardType':data.inwardType??'',
+           'ReferenceNo':data.refId??'',
+           'ReceivingWarehouse': this.bulkimportService.getValueById(data.warehouse,'location') ?? '' ,
+           'ReceiviedByBranch': data.receivingByBranch ?? '',
+           'ReceivedBy':  this.bulkimportService.getValueById(data.receivedBy,'empolyeeMaster') ?? '',
+           'Remarks': data.remarks ?? '',
+           'Part': this.bulkimportService.getValueById(item.partId,'partMaterialMaster'),
+           'Make': this.bulkimportService.getValueById(item.makeId,'partMake') ,
+           'Model': this.bulkimportService.getValueById(item.modelId ,'partModel'),
+           'Cost': item.cost ?? 0,
+           'TaxPercentage':item.taxPer ?? 0,         
+           'QuantityTransfer': item.qtyTransferred ?? 0,
+           'QuantityReceived': item.qtyReceived ?? 0,
+           'ConditionofStock': item.conditionOfStock  ?? 'Good',
+           'InWarranty': item.inWarranty  ?? 'false',
+           'WarrantyPeriod': item.warrantyPeriod ?? '',       
+           'Duration': item.warrantyPeriodType ??'',
+           'SerialNumbers': item.partSerialNumber ?? '',
+           'StartDate':  item.warrantyStartDate ?? null,
+           'EndDate': item.warrantyExpiryDate ??null,
+           'PartsRemarks': item.remarks ?? '',            
+         });
+       });
+
+     
+    }
+    return dataArray;
+
+
+ 
+
+  }
+
+  parseDate(dateStr: string): Date {
+    // Split the date string in DD/MM/YYYY format and convert it to YYYY-MM-DD 
+    const [day, month, year] = dateStr.split('/');
+    return new Date(`${year}-${month}-${day}`);
+  }
+
+  normalizeDate(date: Date): Date {
+
+    const normalizedDate = new Date(date);
+    normalizedDate.setHours(0, 0, 0, 0); // Set the time to 00:00:00
+    return normalizedDate;
   }
 }
