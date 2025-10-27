@@ -16,7 +16,7 @@
         </button>
     </div>
 
-    <form *ngIf="!showLoader; else loader" [formGroup]="dieselForm" (ngSubmit)="submitDieselForm()">
+    <form *ngIf="!showLoader; else loader" [formGroup]="fastTagForm" (ngSubmit)="submitDieselForm()">
         <!-- Filter Section -->
         <section class="filter-section">
             <div class="filter-row">
@@ -92,14 +92,14 @@
                             <mat-datepicker #dp panelClass="example-month-picker"></mat-datepicker>
                         </div>
                         <div *ngIf="
-                dieselForm.get('refDate')?.hasError('required') &&
-                dieselForm.get('refDate')?.touched
+                fastTagForm.get('refDate')?.hasError('required') &&
+                fastTagForm.get('refDate')?.touched
                   ">
                             <span class="text-red">Reference date is required</span>
                         </div>
                         <div *ngIf="
-                dieselForm.get('refDate')?.hasError('invalidDate') &&
-                dieselForm.get('refDate')?.touched
+                fastTagForm.get('refDate')?.hasError('invalidDate') &&
+                fastTagForm.get('refDate')?.touched
                   ">
                             <span class="text-red">Reference date is invalid</span>
                         </div>
@@ -121,7 +121,7 @@
 
                     <button *ngIf="data.action==='create'" type="button" style="    margin-top: -40px;"
                         class="verify-btn entrybutton" (click)="verifySelected()" [disabled]="(selection.selected.length === 0)||
-                  (!this.dieselForm.get('vehicleFilter')?.value ) 
+                  (!this.fastTagForm.get('vehicleFilter')?.value ) 
                    || !rights?.canAdd || !rights?.all">
                         <i class="flaticon-check"></i> Verify Selected </button>
 

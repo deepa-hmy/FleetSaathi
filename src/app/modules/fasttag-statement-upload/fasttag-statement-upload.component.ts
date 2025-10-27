@@ -624,6 +624,7 @@ export class FasttagStatementUploadComponent {
     element: any,
     action: any
   ): void {
+    console.log("element",element)
     const dialogConfig = new MatDialogConfig();
     // dialogConfig.scrollStrategy = this.scrollStrategy;
     dialogConfig.width = '95vw';

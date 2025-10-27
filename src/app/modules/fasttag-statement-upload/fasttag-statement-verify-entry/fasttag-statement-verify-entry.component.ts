@@ -57,7 +57,7 @@ export class FasttagStatementVerifyEntryComponent {
   @ViewChild('autoVehicle') autoVehicle: ElementRef;
   @ViewChild(MatSort) sort: MatSort;
   // Form setup
-  dieselForm: FormGroup;
+  fastTagForm: FormGroup;
   showLoader = false;
 
   hasChange = false;
@@ -117,6 +117,7 @@ export class FasttagStatementVerifyEntryComponent {
     public vtmService: VehicleTypeMasterService,
     @Inject(MAT_DIALOG_DATA) public data: any
   ) {
+    console.log("this.data",this.data)
     if (data) {
       this.action = this.data.action;
       this.rights = this.data.rights;
@@ -139,7 +140,7 @@ export class FasttagStatementVerifyEntryComponent {
    * Initializes the form controls
    */
   private initializeForm(): void {
-    this.dieselForm = this.fb.group({
+    this.fastTagForm = this.fb.group({
       vehicleFilter: [''],
       startDate: [this.startDate],
       endDate: [this.endDate],
@@ -185,7 +186,7 @@ export class FasttagStatementVerifyEntryComponent {
     if (this.data.action === 'create') {
       await this.loadPendingForVerificationEntries();
     } else {
-      await this.loadFuelSatementEntryData();
+      await this.loadFastTagSatementEntryData();
     }
   }
 
@@ -193,31 +194,33 @@ export class FasttagStatementVerifyEntryComponent {
   /**
    * Loads fuel entry data from the service
    */
-  async loadFuelSatementEntryData() {
+  async loadFastTagSatementEntryData() {
     try {
       this.showLoader = true;
-      this.dieselForm.patchValue({ refDate: moment.utc(this.data.refDate) });
-      this.dieselForm.patchValue({ refNo: this.data.refNo });
+      this.fastTagForm.patchValue({ refDate: moment.utc(this.data.refDate) });
+      this.fastTagForm.patchValue({ refNo: this.data.refNo });
       let entries: any = await firstValueFrom(
-        this.fasttagStatementUploadService.getFuelStatementById(this.data.id
+        this.fasttagStatementUploadService.getFastTagStatementById(this.data.id
         )
       );
 
-      const dieselData = entries ? entries.sort((a: any, b: any) => {
+      console.log("entries",entries)
+
+      const fastTagData = entries ? entries.sort((a: any, b: any) => {
         return (
-          new Date(a.fuelDate).getTime() -
-          new Date(b.fuelDate).getTime()
+          new Date(a.transactionDate).getTime() -
+          new Date(b.transactionDate).getTime()
         );
       })
         : [];
 
-      this.filteredEntries = new MatTableDataSource(dieselData);
+      this.filteredEntries = new MatTableDataSource(fastTagData);
       setTimeout(() => {
         this.filteredEntries.paginator = this.paginator;
         this.filteredEntries.sort = this.sort;
         this.filteredEntries.sortingDataAccessor = (item, property) => {
           switch (property) {
-            case 'RefDate': return (item.fuelDate as Timestamp).toDate().getTime();// new Date((item.fuelDate as Timestamp).toDate());
+            case 'RefDate': return (item.transactionDate as Timestamp).toDate().getTime();// new Date((item.transactionDate as Timestamp).toDate());
             default: return item[property];
           }
         };
@@ -266,7 +269,7 @@ export class FasttagStatementVerifyEntryComponent {
         this.filteredEntries.sort = this.sort;
         this.filteredEntries.sortingDataAccessor = (item, property) => {
           switch (property) {
-            case 'RefDate': return (item.transactionDate as Timestamp).toDate().getTime();//new Date((item.fuelDate as Timestamp).toDate());
+            case 'RefDate': return (item.transactionDate as Timestamp).toDate().getTime();//new Date((item.transactionDate as Timestamp).toDate());
             default: return item[property];
           }
         };
@@ -311,7 +314,7 @@ export class FasttagStatementVerifyEntryComponent {
         property
       ) => {
         switch (property) {
-          case 'RefDate': return (item.fuelDate as Timestamp).toDate().getTime(); // new Date((item.fuelDate as Timestamp).toDate()); 
+          case 'RefDate': return (item.transactionDate as Timestamp).toDate().getTime(); // new Date((item.transactionDate as Timestamp).toDate()); 
           default: return item[property];
         }
       };
@@ -322,7 +325,7 @@ export class FasttagStatementVerifyEntryComponent {
    * Filters entries based on form controls
    */
   filterEntries(): void {
-    const { vehicleFilter, startDate, endDate } = this.dieselForm.value;
+    const { vehicleFilter, startDate, endDate } = this.fastTagForm.value;
 
     this.filteredEntries.data = this.allEntries.filter((entry) => {
       // Filter by vehicle
@@ -729,9 +732,9 @@ export class FasttagStatementVerifyEntryComponent {
     }
     if (this.startDate && this.endDate && this.startDate < this.endDate) {
       // Call the API only if both dates are set
-      this.dieselForm.patchValue({ startDate: this.startDate });
-      this.dieselForm.patchValue({ endDate: this.endDate });
-      //   console.log(this.dieselForm.value);
+      this.fastTagForm.patchValue({ startDate: this.startDate });
+      this.fastTagForm.patchValue({ endDate: this.endDate });
+      //   console.log(this.fastTagForm.value);
       await this.loadPendingForVerificationEntries();
     }
   }
@@ -745,8 +748,8 @@ export class FasttagStatementVerifyEntryComponent {
     const vehicleId = event.option.value;
     this.vehicleId = vehicleId ?? 0
     this.vehicleFilter = this.filteredVehicles.find((res: any) => vehicleId === res.id)?.numberPlate ?? '';
-    this.dieselForm.patchValue({ vehicleFilter: this.vehicleFilter });
-    this.dieselForm.get('petroCardFilter')?.enable();
+    this.fastTagForm.patchValue({ vehicleFilter: this.vehicleFilter });
+    this.fastTagForm.get('petroCardFilter')?.enable();
     this.filteredPetroCardData = this.petroCardData.filter((res: any) => res.assignVehicle.includes(vehicleId)) ?? [];
     await this.loadPendingForVerificationEntries();
   }
@@ -758,7 +761,7 @@ export class FasttagStatementVerifyEntryComponent {
     const driverId = event.option.value;
     this.driverId = driverId ?? 0;
     this.driverFilter = this.filteredDrivers.find((res: any) => driverId === res.id)?.name ?? '';
-    this.dieselForm.patchValue({ driverFilter: this.driverFilter });
+    this.fastTagForm.patchValue({ driverFilter: this.driverFilter });
   }
 
   /**
@@ -768,7 +771,7 @@ export class FasttagStatementVerifyEntryComponent {
     const cardId = event.option.value;
     this.petroCardId = cardId ?? 0
     this.petroCardFilter = this.filteredPetroCardData.find((res: any) => cardId === res.id)?.cardNumber ?? '';
-    this.dieselForm.patchValue({ petroCardFilter: this.petroCardFilter });
+    this.fastTagForm.patchValue({ petroCardFilter: this.petroCardFilter });
   }
 
 
@@ -867,7 +870,7 @@ export class FasttagStatementVerifyEntryComponent {
         //   );
         this.showLoader = true;
         this.fasttagStatementUploadService
-          .deletePendingVerificatioFuelStatements(this.selection.selected)
+          .deletePendingVerificatioFastTagStatements(this.selection.selected)
           .then(
             (success: any) => {
               //  console.log(success);

@@ -304,10 +304,10 @@ export class FasttagStatementUploadService {
   }
 
   // get all fuel statements by fuel statement entry id
-  getFuelStatementById(id: any) {
+  getFastTagStatementById(id: any) {
     let data: any = []
 
-    const queries = [where('fuelStatementEntryId', '==', id),
+    const queries = [where('fastTagStatementEntryId', '==', id),
     where('isSampleMode', '==', this.backendService.isSampleMode.value.isSampleMode)
     ];
     data = this.backendService.getCollection(
@@ -322,7 +322,7 @@ export class FasttagStatementUploadService {
   getVerifiedFastTagStatementById(id: any) {
     let data: any = []
 
-    const queries = [where('fuelStatementEntryId', '==', id),
+    const queries = [where('fastTagStatementEntryId', '==', id),
     where('isSampleMode', '==', this.backendService.isSampleMode.value.isSampleMode), where('IsVerified', '==', true)
     ];
     data = this.backendService.getCollection(
@@ -334,7 +334,7 @@ export class FasttagStatementUploadService {
   }
 
   // get fuel statement entry by id
-  getFuelSatementEntriesById(Id: any) {
+  getFastTagSatementEntriesById(Id: any) {
     let data: any = []
 
     const queries = [where(documentId(), '==', Id),
@@ -385,7 +385,7 @@ export class FasttagStatementUploadService {
     this.toasterService.showLoader('Deleting...');
 
     const activityObj = {
-      module: 'fuel',
+      module: 'fastTag',
       page: 'fastTagStatementEntry',
       action: 'delete',
       title: `Fuel Statement Entry Ref No: ${refNo}`,
@@ -393,14 +393,14 @@ export class FasttagStatementUploadService {
     };
 
     const childActivityObject = {
-      module: 'fuel',
+      module: 'fastTag',
       page: 'fastTagStatement',
       action: 'delete',
     };
 
     try {
       // Fetch child records for the given fastTagStatementEntry
-      const children: any[] = await firstValueFrom(this.getFuelStatementById(fuelStatementEntryId));
+      const children: any[] = await firstValueFrom(this.getFastTagStatementById(fuelStatementEntryId));
 
       // Check if any child record is verified
       if (children.some((c: any) => c.IsVerified === true)) {
@@ -455,10 +455,10 @@ export class FasttagStatementUploadService {
 
 
   // delete fuel statement items pending for verification
-  // async deletePendingVerificatioFuelStatements(formData: any[]) {
+  // async deletePendingVerificatioFastTagStatements(formData: any[]) {
   //   this.toasterService.showLoader('Deleting...');
 
-  //   const fuelStatementEntryIdsToCheck = new Set<string>();
+  //   const fastTagStatementEntryIdsToCheck = new Set<string>();
 
   //   // Step 1: Delete unverified children in parallel
   //   const deleteResults = await Promise.all(formData.map(async (row) => {
@@ -467,7 +467,7 @@ export class FasttagStatementUploadService {
   //     try {
   //       const fuelDate = moment(new Date((row.fuelDate as Timestamp).toDate())).format('DD/MM/YYYY HH:mm:ss');
   //       const activityObj = {
-  //         module: 'fuel',
+  //         module: 'fastTag',
   //         page: 'fastTagStatement',
   //         action: 'delete',
   //         title: `Fuel Statement for ${row.vehicleNo} - ${fuelDate}`,
@@ -477,7 +477,7 @@ export class FasttagStatementUploadService {
   //       await this.backendService.deleteDocumentNew('fastTagStatement', row.id, activityObj);
 
   //       // Only track if fuel Statement is  deleted
-  //       if (row.fuelStatementEntryId) fuelStatementEntryIdsToCheck.add(row.fuelStatementEntryId);
+  //       if (row.fuelStatementEntryId) fastTagStatementEntryIdsToCheck.add(row.fuelStatementEntryId);
 
   //       return true;
   //     } catch (err) {
@@ -487,14 +487,14 @@ export class FasttagStatementUploadService {
   //   }));
 
   //   // Step 2: Check and delete empty fastTagStatementEntry
-  //   await Promise.all([...fuelStatementEntryIdsToCheck].map(async (fuelStatementEntryId) => {
+  //   await Promise.all([...fastTagStatementEntryIdsToCheck].map(async (fuelStatementEntryId) => {
   //     try {
-  //       const fuelStatementItems :any=[]=  await firstValueFrom(this.getFuelStatementById(fuelStatementEntryId));
-  //       const fastTagStatementEntry :any=[]=  await firstValueFrom(this.getFuelSatementEntriesById(fuelStatementEntryId));         
+  //       const fuelStatementItems :any=[]=  await firstValueFrom(this.getFastTagStatementById(fuelStatementEntryId));
+  //       const fastTagStatementEntry :any=[]=  await firstValueFrom(this.getFastTagSatementEntriesById(fuelStatementEntryId));         
   //       const unVerifiedFuelStatementItems = fuelStatementItems.filter((child: any) => !child.IsVerified);
   //       if (unVerifiedFuelStatementItems.length === 0) {
   //         const fuelStatementEntryActivityObj = {
-  //           module: 'fuel',
+  //           module: 'fastTag',
   //           page: 'fastTagStatementEntry',
   //           action: 'delete',
   //           title: `Fuel Statement Entry Ref No: ${fastTagStatementEntry?.refNo}`,
@@ -518,9 +518,9 @@ export class FasttagStatementUploadService {
   //   return allSuccess;
   // }
 
-  async deletePendingVerificatioFuelStatements(formData: any[]) {
+  async deletePendingVerificatioFastTagStatements(formData: any[]) {
     this.toasterService.showLoader('Deleting...');
-    const fuelStatementEntryIdsToCheck = new Set<string>();
+    const fastTagStatementEntryIdsToCheck = new Set<string>();
 
     // Step 1: Delete unverified children in parallel
     const deleteResults = await Promise.all(
@@ -528,18 +528,18 @@ export class FasttagStatementUploadService {
         if (row.IsVerified) return true; // Skip verified
 
         try {
-          const fuelDate = moment(new Date((row.fuelDate as Timestamp).toDate())).format('DD/MM/YYYY HH:mm:ss');
+          const transactionDate = moment(new Date((row.transactionDate as Timestamp).toDate())).format('DD/MM/YYYY HH:mm:ss');
           const activityObj = {
-            module: 'fuel',
+            module: 'fastTag',
             page: 'fastTagStatement',
             action: 'delete',
-            title: `Fuel Statement for ${row.vehicleNo} - ${fuelDate}`,
+            title: `FastTag Statement for ${row?.vehicleNo} - ${transactionDate}`,
             documentId: row.id,
           };
           await this.backendService.deleteDocumentNew('fastTagStatement', row.id, activityObj);
 
           // Only track if fuel Statement is deleted
-          if (row.fuelStatementEntryId) fuelStatementEntryIdsToCheck.add(row.fuelStatementEntryId);
+          if (row.fastTagStatementEntryId) fastTagStatementEntryIdsToCheck.add(row.fastTagStatementEntryId);
 
           return true;
         } catch (err) {
@@ -551,46 +551,42 @@ export class FasttagStatementUploadService {
 
     // Step 2: Check, update or delete fastTagStatementEntry for each parent id
     await Promise.all(
-      [...fuelStatementEntryIdsToCheck].map(async (fuelStatementEntryId) => {
+      [...fastTagStatementEntryIdsToCheck].map(async (fastTagStatementEntryId) => {
         try {
-          const fuelStatementItems: any[] = await firstValueFrom(this.getFuelStatementById(fuelStatementEntryId));
-          const fastTagStatementEntry: any = await firstValueFrom(this.getFuelSatementEntriesById(fuelStatementEntryId));
+          const fastTagStatementItems: any[] = await firstValueFrom(this.getFastTagStatementById(fastTagStatementEntryId));
+          const fastTagStatementEntry: any = await firstValueFrom(this.getFastTagSatementEntriesById(fastTagStatementEntryId));
 
           const refNo = fastTagStatementEntry ? fastTagStatementEntry[0].refNo : ''
-          const unVerifiedFuelStatementItems = fuelStatementItems.filter((child: any) => !child.IsVerified);
+          const unVerifiedFastTagStatementItems = fastTagStatementItems.filter((child: any) => !child.IsVerified);
           console.log(fastTagStatementEntry, 'fuelSattementEntry');
-          if (fuelStatementItems.length === 0) {
+          if (fastTagStatementItems.length === 0) {
             // No child records left, delete parent
-            const fuelStatementEntryActivityObj = {
-              module: 'fuel',
+            const fastTagStatementEntryActivityObj = {
+              module: 'fastTag',
               page: 'fastTagStatementEntry',
               action: 'delete',
-              title: `Fuel Statement Entry Ref No: ${refNo}`,
-              documentId: fuelStatementEntryId,
+              title: `FastTag Statement Entry Ref No: ${refNo}`,
+              documentId: fastTagStatementEntryId,
             };
-            await this.backendService.deleteDocumentNew('fastTagStatementEntry', fuelStatementEntryId, fuelStatementEntryActivityObj);
+            await this.backendService.deleteDocumentNew('fastTagStatementEntry', fastTagStatementEntryId, fastTagStatementEntryActivityObj);
           } else {
             // There are still child records - update totals in parent
 
             // Calculate sums for qty, rate, amount
-            const totalQty = fuelStatementItems.reduce((sum, item) => sum + parseFloat(item.fuelQty || 0), 0);
-            const totalRate = fuelStatementItems.reduce((sum, item) => sum + parseFloat(item.fuelRate || 0), 0);
-            const totalAmount = fuelStatementItems.reduce((sum, item) => sum + parseFloat(item.fuelAmount || 0), 0);
-            const totalEntries = fuelStatementItems.length;
+            const totalAmount = fastTagStatementItems.reduce((sum, item) => sum + parseFloat(item.tollAmount || 0), 0);
+            const totalEntries = fastTagStatementItems.length;
 
             // Create update object
             const updateObj = {
               totalEntries,
-              totalQty,
-              totalRate,
-              totalAmount,
+              totalAmount
             };
 
-            await this.backendService.updateSpecificKey('fastTagStatementEntry', fuelStatementEntryId,
-              { totalAmount: totalAmount, totalEntries: totalEntries, totalQty: totalQty, totalRate: totalRate });
+            await this.backendService.updateSpecificKey('fastTagStatementEntry', fastTagStatementEntryId,
+              updateObj);
           }
         } catch (err) {
-          console.error(`Failed to delete or update fuel statement entry: ${fuelStatementEntryId}`, err);
+          console.error(`Failed to delete or update fuel statement entry: ${fastTagStatementEntryId}`, err);
         }
       })
     );
@@ -599,7 +595,7 @@ export class FasttagStatementUploadService {
 
     const allSuccess = deleteResults.every((r) => r === true);
     allSuccess
-      ? this.toasterService.success('All fuel statements deleted successfully')
+      ? this.toasterService.success('All FastTag statements deleted successfully')
       : this.toasterService.showToasterWithAction('Some deletions failed', 'OK');
 
     return allSuccess;
