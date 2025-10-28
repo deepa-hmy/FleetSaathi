@@ -78,6 +78,7 @@ export class ValidationService {
         // option?.categoryName === formValue ||
         option?.value?.toLowerCase().trim() === formValue?.toLowerCase().trim() ||
         option?.city?.toLowerCase() === formValue?.toLowerCase() ||
+        option?.state?.toLowerCase() === formValue?.toLowerCase() ||
         option?.locationName?.toLowerCase() === formValue?.toLowerCase() ||
         option?.categoryName?.toLowerCase() === formValue?.toLowerCase() ||
         option?.sizeCode?.toLowerCase() === formValue?.toLowerCase() ||

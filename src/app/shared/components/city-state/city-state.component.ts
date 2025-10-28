@@ -10,6 +10,7 @@ import { MatSort } from '@angular/material/sort';
 import { ColumnConfig } from '../../interfaces/column-config';
 import { MatTableDataSource } from '@angular/material/table';
 import { FasttagTransactionService } from 'src/app/modules/fasttag-transaction/fasttag-transaction.service';
+import { ValidationService } from '../../services/validation.service';
 
 @Component({
   selector: 'app-city-state',
@@ -34,7 +35,8 @@ export class CityStateComponent {
 
   constructor(
     @Inject(MAT_DIALOG_DATA) public data: any,
-    public dialogRef: MatDialogRef<CityStateComponent>, public dialog: MatDialog, private fb: FormBuilder, private toasterService: ToasterService, private cityStateService: CityStateService, private fasttagTransactionService: FasttagTransactionService
+    public dialogRef: MatDialogRef<CityStateComponent>, public dialog: MatDialog, private fb: FormBuilder, private toasterService: ToasterService, private cityStateService: CityStateService, private fasttagTransactionService: FasttagTransactionService,
+    private validationService: ValidationService
   ) {
     this.cityStateService.getAllCityStateList();
     this.cityStateService.getAllState();
@@ -297,6 +299,21 @@ export class CityStateComponent {
       this.dialogRef.close(data);
     } else {
       this.dialogRef.close(this.cityLastData);
+    }
+  }
+
+  checkInvalidCategory(value: any, data: any) {
+    if (value) {
+      const isInvalid = this.validationService.checkInvalidData(value, data);
+      if (isInvalid) {
+        this.cityStateForm.controls['state'].setErrors({ invalidState: true });
+        return true;
+      } else {
+        this.cityStateForm.controls['state'].setErrors(null);
+        return false;
+      }
+    } else {
+      return false;
     }
   }
 
