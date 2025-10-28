@@ -30,6 +30,10 @@
                 </mat-option>
               </mat-autocomplete>
             </div>
+
+            <div *ngIf="checkInvalidCategory(cityStateForm.controls['state']?.value,stateData)">
+              <span class="text-red">'Invalid State. Please choose from the options.</span>
+            </div>
           </div>
         </div>
       </div>
@@ -41,12 +45,26 @@
         <!-- <button type="submit" [disabled]="cityStateForm.invalid">
           <i class="ri-add-fill"></i>Add
         </button> -->
-        <button type="submit" [disabled]="tollForm.invalid" *ngIf="data?.action == 'add'">
-          <i class="ri-add-fill"></i>Add
-        </button>
-        <button type="submit" [disabled]="tollForm.invalid" *ngIf="data?.action == 'edit'">
-          <i class="ri-add-fill"></i>Update
-        </button>
+        <ng-container *ngIf="data.type == 'toll-plaza' && (data?.action == 'add' || data?.action == 'edit')">
+          <button type="submit" [disabled]="tollForm.invalid" *ngIf="data?.action == 'add'">
+            <i class="ri-add-fill"></i>Add
+          </button>
+        </ng-container>
+        <ng-container *ngIf="data.type == 'toll-plaza' && (data?.action == 'add' || data?.action == 'edit')">
+          <button type="submit" [disabled]="tollForm.invalid" *ngIf="data?.action == 'edit'">
+            <i class="ri-add-fill"></i>Update
+          </button>
+        </ng-container>
+        <ng-container *ngIf="data.type == 'city-state' && (data?.action == 'add' || data?.action == 'edit')">
+          <button type="submit" [disabled]="cityStateForm.invalid" *ngIf="data?.action == 'add'">
+            <i class="ri-add-fill"></i>Add
+          </button>
+        </ng-container>
+        <ng-container *ngIf="data.type == 'city-state' && (data?.action == 'add' || data?.action == 'edit')">
+          <button type="submit" [disabled]="cityStateForm.invalid" *ngIf="data?.action == 'edit'">
+            <i class="ri-add-fill"></i>Update
+          </button>
+        </ng-container>
       </div>
     </form>
 

@@ -76,6 +76,7 @@ export class LocationMasterFormComponent {
   locationTypeOptions: any[] = [];
   locationTypecontrol: FormControl;
   cityControl: FormControl;
+  stateControl: FormControl;
   currentactivityObjData: any
   locationTypes: string[] = []
 
@@ -162,6 +163,7 @@ export class LocationMasterFormComponent {
     });
     this.locationTypecontrol = this.locationMasterForm.get('locationType') as FormControl; // Assign department control
     this.cityControl = this.locationMasterForm.get('city') as FormControl; // Assign department control
+    this.stateControl = this.locationMasterForm.get('state') as FormControl; // Assign department control
   }
 
   // eslint-disable-next-line @angular-eslint/use-lifecycle-interface

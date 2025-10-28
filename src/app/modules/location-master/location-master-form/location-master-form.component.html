@@ -273,7 +273,7 @@
 
           <ng-container *ngIf="options">
             <app-common [cityData]="options" [collectionNameOption]="'cityStateLists'"
-              [control]="cityControl" [canDelete]="data?.canDelete" [type]="'city-state'" (optionSelected)="onOptionSelectedOption($event)"></app-common>
+              [control]="cityControl" [stateControl]="stateControl" [canDelete]="data?.canDelete" [type]="'city-state'" (optionSelected)="onOptionSelectedOption($event)"></app-common>
           </ng-container>
 
           <div *ngIf="checkInvalidDepartment(locationMasterForm.controls['city'].value,options)">

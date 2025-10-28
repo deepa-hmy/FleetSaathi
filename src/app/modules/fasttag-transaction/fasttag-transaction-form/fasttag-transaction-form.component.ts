@@ -62,6 +62,7 @@ export class FasttagTransactionFormComponent {
 
   @ViewChild('firstInput') firstInput: ElementRef;
   action: string;
+  currentAmount: any;
   showLoader = false;
   fastTagTransactionForm: FormGroup;
   hasChange: boolean;
@@ -207,9 +208,12 @@ export class FasttagTransactionFormComponent {
         this.fastTagId = this.fastTagMasterData.find((x: any) => x.vehicleId == scm?.['vehicleId'])?.fastTagId;
         this.fastTagTransactionForm.patchValue(scm as any);
         this.selectedVehicle = vehicleData.find((x: any) => x.id === scm?.['vehicleId']);
-        
         let data = await this.fasttagTransactionService.getPlazaMasterById(scm?.['plazaId']);
         console.log("plaza master data", data);
+        let fastTagData = this.fastTagMasterData.find((x: any) => x.vehicleId == scm?.['vehicleId']);
+        console.log("fastTagData", fastTagData);
+        this.fastTagId = fastTagData?.fastTagId;
+        this.currentAmount = fastTagData?.closingBalance;
         this.fastTagTransactionForm.controls['tollplazacode'].setValue(data?.['tollplazacode'])
         this.fastTagTransactionForm.controls['tollplazaName'].setValue(data?.['tollplazaName'])
         this.hasChange = false;
@@ -495,7 +499,10 @@ export class FasttagTransactionFormComponent {
     //   (x: any) => x.id === this.selectedVehicle.id
     // );
 
-    this.fastTagId = this.fastTagMasterData.find((x: any) => x.vehicleId == this.selectedVehicle.id)?.fastTagId;
+    let fastTagData = this.fastTagMasterData.find((x: any) => x.vehicleId == this.selectedVehicle.id);
+    console.log("fastTagData", fastTagData);
+    this.fastTagId = fastTagData?.fastTagId;
+    this.currentAmount = fastTagData?.closingBalance;
 
     this.tempVehicleList = [];
     if (this.filterValue1) {
@@ -510,6 +517,7 @@ export class FasttagTransactionFormComponent {
     });
     this.tempVehicleList = this.allVehicleData;
     this.fastTagId = null;
+    this.currentAmount = null;
   }
 
   async onInputFocus(flag: string) {

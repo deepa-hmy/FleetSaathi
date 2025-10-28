@@ -15,7 +15,7 @@ import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
 import { Timestamp } from '@angular/fire/firestore';
 import { StockInwardEntryService } from '../../inventory.service';
-import { LocationMasterService  } from 'src/app/modules/location-master/location-master.service';
+import { LocationMasterService } from 'src/app/modules/location-master/location-master.service';
 import { VendorMasterService } from 'src/app/modules/vendor-master/vendor-master.service';
 import { EmployeeMasterService } from 'src/app/modules/employee-master/employee-master.service';
 import { PoEntryComponent } from '../po-entry.component';
@@ -57,11 +57,11 @@ export class PoListComponent implements OnInit {
   constructor(
     public dialog: MatDialog,
     private readonly scrollStrategyOptions: ScrollStrategyOptions,
-    public createFormDialogRef: MatDialogRef<PoEntryComponent>,  
+    public createFormDialogRef: MatDialogRef<PoEntryComponent>,
     public locationMasterService: LocationMasterService,
     public employeeMasterService: EmployeeMasterService,
     public vendorMasterService: VendorMasterService,
-    private poService:POService
+    private poService: POService
   ) {
     this.scrollStrategy = this.scrollStrategyOptions.noop();
   }
@@ -71,9 +71,14 @@ export class PoListComponent implements OnInit {
     this.dataSource.paginator = this.paginator;
     this.dataSource.sort = this.sort;
     this.poService.getAllPOEntryData().subscribe((data: any) => {
-      this.originalData = data as any[];
-      this.dataSource.data = data as any[];
-      console.log('data', data);
+      const data2 = data.sort((a: any, b: any) => {
+        const dateA = a.refDate instanceof Timestamp ? a.refDate?.toDate() : a.refDate;
+        const dateB = b.refDate instanceof Timestamp ? b.refDate?.toDate() : b.refDate;
+        return dateB - dateA; // Descending
+      });
+      this.originalData = data2 as any[];
+      this.dataSource.data = data2 as any[];
+      console.log('data', data2);
       this.applyFilters();
     });
     this.columnConfigs = [
@@ -97,7 +102,7 @@ export class PoListComponent implements OnInit {
         sortable: true,
         filterable: true,
         width: '100px',
-      },          
+      },
       {
         columnDef: 'Supplier Name',
         header: 'Supplier Name',
@@ -106,19 +111,19 @@ export class PoListComponent implements OnInit {
         filterable: true,
         width: '100px',
       },
-                
+
       {
         columnDef: 'Party Ref No',
-        header:  'Party Ref No',
+        header: 'Party Ref No',
         cell: (element: any) => `${element.partyRefNumber}`,
         sortable: true,
         filterable: true,
         width: '100px',
       },
-                
+
       {
         columnDef: 'Party Ref Date',
-        header: 'Party Ref Date',      
+        header: 'Party Ref Date',
         cell: (element: any) => {
           const date: any = element.partyRefDate;
           if (date && date instanceof Timestamp) {
@@ -131,23 +136,23 @@ export class PoListComponent implements OnInit {
       },
       {
         columnDef: 'Expected Delivery Date',
-        header: 'Expected Delivery Date',  cell: (element: any) => {
+        header: 'Expected Delivery Date', cell: (element: any) => {
           const date: any = element.expectedDeliveryDate;
           if (date && date instanceof Timestamp) {
             return this.formatDate(date.toDate());
           } else return '-';
-        },     
+        },
         sortable: true,
         filterable: true,
         width: '100px',
       }
     ];
-    await Promise.all([    
+    await Promise.all([
       this.getEmployees(),
       this.getVendorData(),
     ]);
   }
- 
+
   ngAfterViewInit() {
     this.dataSource.paginator = this.paginator;
     this.dataSource.sort = this.sort;
@@ -234,7 +239,7 @@ export class PoListComponent implements OnInit {
           : this.originalData;
 
       const filteredAndSearchedData = filteredData.filter(data =>
-        Object.values(data).some((value:any) => {
+        Object.values(data).some((value: any) => {
           if (value) {
             return value.toString().toLowerCase().includes(searchValue);
           }
@@ -365,133 +370,134 @@ export class PoListComponent implements OnInit {
   }
 
   exportAsExcel() {
-           
+
     const filteredData = this.dataSource.data.map(row => {
-          const filteredRow: any = {};
-          this.displayedColumns.forEach(col => {
-              if(col!=='action'){
-              filteredRow[col] = row[col];}
-          });
-          return filteredRow;
+      const filteredRow: any = {};
+      this.displayedColumns.forEach(col => {
+        if (col !== 'action') {
+          filteredRow[col] = row[col];
+        }
       });
- 
-          const ws: XLSX.WorkSheet = XLSX.utils.json_to_sheet(
-              filteredData
-          ); //converts a DOM TABLE element to a worksheet
-          const wb: XLSX.WorkBook = XLSX.utils.book_new();
-          XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
- 
-          /* save to file */
-          XLSX.writeFile(wb, 'PO Entry Report.xlsx');
+      return filteredRow;
+    });
+
+    const ws: XLSX.WorkSheet = XLSX.utils.json_to_sheet(
+      filteredData
+    ); //converts a DOM TABLE element to a worksheet
+    const wb: XLSX.WorkBook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+
+    /* save to file */
+    XLSX.writeFile(wb, 'PO Entry Report.xlsx');
+  }
+  exportAsPDF() {
+    const filteredData = this.dataSource.data.map(row => {
+      const filteredRow: any = {};
+      this.displayedColumns.forEach(col => {
+        if (col !== 'action') {
+          filteredRow[col] = row[col];
+        }
+      });
+      return filteredRow;
+    });
+
+    if (!filteredData.length) return;
+
+    const columns = Object.keys(filteredData[0]);
+
+    const docDefinition: any = {
+      // pageOrientation: 'landscape',
+      pageMargins: [30, 30, 30, 30],
+      defaultStyle: {
+        fontSize: 10, // Shrink font for many columns
+        margin: [0, 0, 0, 0]
+      },
+      content: [
+        {
+          text: 'PO Entry Report',
+          style: 'header',
+          margin: [0, 0, 0, 10]
+        },
+        this._table(filteredData, columns)
+      ],
+      styles: {
+        header: {
+          fontSize: 14,
+          bold: true,
+          alignment: 'center'
+        }
       }
-    exportAsPDF() {
-        const filteredData = this.dataSource.data.map(row => {
-            const filteredRow: any = {};
-            this.displayedColumns.forEach(col => {
-                if (col !== 'action') {
-                    filteredRow[col] = row[col];
-                }
-            });
-            return filteredRow;
-        });
+    };
 
-        if (!filteredData.length) return;
+    pdfMake.createPdf(docDefinition).download('PO Entry Report.pdf');
+  }
+  _table(data: any[], cols: any[]) {
+    // Define specific widths for selected columns
+    const columnWidthMap: Record<string, string | number> = {
+      'Ref No': 'auto',
+      'Ref Date': 60,
+      'Supplier Name': '*',
+      'Party Ref No': 60,
+      'Party Ref Date': 60,
+      'Expected Delivery Date': 60,
 
-        const columns = Object.keys(filteredData[0]);
+    };
 
-        const docDefinition: any = {
-           // pageOrientation: 'landscape',
-            pageMargins: [30, 30, 30, 30],
-            defaultStyle: {
-                fontSize: 10, // Shrink font for many columns
-                margin: [0, 0, 0, 0]
-            },
-            content: [
-                {
-                    text: 'PO Entry Report',
-                    style: 'header',
-                    margin: [0, 0, 0, 10]
-                },
-                this._table(filteredData, columns)
-            ],
-            styles: {
-                header: {
-                    fontSize: 14,
-                    bold: true,
-                    alignment: 'center'
-                }
-            }
-        };
+    // Dynamically assign width based on column name
+    const colWidths = cols.map(col => {
+      const key = col; // Normalize for case-insensitive match
+      return columnWidthMap[key] ?? '*'; // Use mapped width or fallback to '*'
+    });
 
-        pdfMake.createPdf(docDefinition).download('PO Entry Report.pdf');
-    }
-    _table(data: any[], cols: any[]) {
-        // Define specific widths for selected columns
-        const columnWidthMap: Record<string, string | number> = {           
-            'Ref No':'auto',
-            'Ref Date':60,
-            'Supplier Name':'*',
-            'Party Ref No':60,
-            'Party Ref Date':60,
-            'Expected Delivery Date':60,
+    return {
+      table: {
+        headerRows: 1,
+        widths: colWidths,
+        body: this._buildTableBody(data, cols),
+      },
+      layout: {
+        fillColor: (rowIndex: number) => (rowIndex === 0 ? '#CCCCCC' : null),
+        paddingLeft: () => 2,
+        paddingRight: () => 2,
+        paddingTop: () => 2,
+        paddingBottom: () => 2,
+      }, width: '100%'
+    };
+  }
 
-        };
+  _buildTableBody(data: any[], cols: any[]) {
+    const body = [];
 
-        // Dynamically assign width based on column name
-        const colWidths = cols.map(col => {
-            const key = col; // Normalize for case-insensitive match
-            return columnWidthMap[key] ?? '*'; // Use mapped width or fallback to '*'
-        });
+    // Define which columns should be right-aligned
+    const rightAlignColumns = ['Ref No'];
 
-        return {
-            table: {
-                headerRows: 1,
-                widths: colWidths,
-                body: this._buildTableBody(data, cols),
-            },
-            layout: {
-                fillColor: (rowIndex: number) => (rowIndex === 0 ? '#CCCCCC' : null),
-                paddingLeft: () => 2,
-                paddingRight: () => 2,
-                paddingTop: () => 2,
-                paddingBottom: () => 2,
-            }, width: '100%'
-        };
-    }
+    // Header row
+    body.push(
+      cols.map(col => ({ text: col, bold: true }))
+    );
 
-    _buildTableBody(data: any[], cols: any[]) {
-        const body = [];
+    // Data rows
+    data.forEach(row => {
+      const dataRow = cols.map(col => {
+        const value = row[col];
+        const formattedValue = value !== null && value !== undefined ? value.toString() : '';
 
-        // Define which columns should be right-aligned
-        const rightAlignColumns = ['Ref No'];
+        // Apply right alignment if the column is in the list
+        if (rightAlignColumns.includes(col)) {
+          return {
+            text: formattedValue,
+            alignment: 'right'
+          };
+        }
 
-        // Header row
-        body.push(
-            cols.map(col => ({ text: col, bold: true }))
-        );
+        return { text: formattedValue, alignment: 'left' };
+      });
 
-        // Data rows
-        data.forEach(row => {
-            const dataRow = cols.map(col => {
-                const value = row[col];
-                const formattedValue = value !== null && value !== undefined ? value.toString() : '';
+      body.push(dataRow);
+    });
 
-                // Apply right alignment if the column is in the list
-                if (rightAlignColumns.includes(col)) {
-                    return {
-                        text: formattedValue,
-                        alignment: 'right'
-                    };
-                }
-
-                return { text: formattedValue, alignment: 'left' };
-            });
-
-            body.push(dataRow);
-        });
-
-        return body;
-    }
+    return body;
+  }
 
   openActivityLog(
     enterAnimationDuration: string,
@@ -575,7 +581,7 @@ export class PoListComponent implements OnInit {
     });
   }
 
-//check isstockInEntryDone  
+  //check isstockInEntryDone  
   getDeleteFlag(element: any) {
     return element?.parts?.some((res: any) => res.isStockInEntryDone === true);
   }

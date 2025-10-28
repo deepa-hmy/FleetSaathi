@@ -114,7 +114,7 @@ export class FastTagComponent {
       {
         columnDef: 'openingBalance',
         header: 'Opening Balance',
-        cell: (element: FastTag) => `${element.openingBalance}`,
+        cell: (element: FastTag) => `${element.closingBalance}`,
         sortable: true,
         filterable: true,
         width: '100px',

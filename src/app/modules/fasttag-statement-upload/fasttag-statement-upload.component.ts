@@ -61,8 +61,6 @@ export class FasttagStatementUploadComponent {
     'Upload Date',
     'Upload Type',
     'Total Entries',
-    'Total Qty',
-    'Total Rate',
     'Total Amount',
     //   'Vehicle No',
     //   'Fuel Station',
@@ -79,8 +77,6 @@ export class FasttagStatementUploadComponent {
     'Upload Date',
     'Upload Type',
     'Total Entries',
-    'Total Qty',
-    'Total Rate',
     'Total Amount',
     //   'Vehicle No',
     //   'Fuel Station',
@@ -499,25 +495,6 @@ export class FasttagStatementUploadComponent {
       filterable: true,
       width: '120px',
     },
-
-
-    {
-      columnDef: 'Total Qty',
-      header: 'Total Qty',
-      cell: (element: any) => `${element.totalQty ?? 0}`,
-      sortable: true,
-      filterable: true,
-      width: '100px',
-    },
-    {
-      columnDef: 'Total Rate',
-      header: 'Total Rate',
-      cell: (element: any) => `${element.totalRate ?? 0}`,
-      sortable: true,
-      filterable: true,
-      width: '100px',
-    },
-
     {
       columnDef: 'Total Amount',
       header: 'Total Amount',
@@ -830,8 +807,6 @@ export class FasttagStatementUploadComponent {
       'Upload Date': 'auto',
       'Upload Type': 70,
       'Total Entries': 65,
-      'Total Qty': 65,
-      'Total Rate': 65,
       'Total Amount': 65
 
     };
@@ -862,7 +837,7 @@ export class FasttagStatementUploadComponent {
     const body = [];
 
     // Define which columns should be right-aligned
-    const rightAlignColumns = ['Ref No', 'Total Entries', 'Total Qty', 'Total Rate', 'Total Amount'];
+    const rightAlignColumns = ['Ref No', 'Total Entries', 'Total Amount'];
 
     // Header row
     body.push(
