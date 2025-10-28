@@ -19,6 +19,8 @@ import { VehicleRegisterService } from '../../vehicle-register/vehicle-register.
 import { VendorMasterService } from '../../vendor-master/vendor-master.service';
 import { MaintenanceVehicleTrackerFormComponent } from '../maintenance-vehicle-tracker-form/maintenance-vehicle-tracker-form.component';
 import { MaintenanceVehicleTrackerService } from '../maintenance-vehicle-tracker.service';
+import { ValidationService } from 'src/app/shared/services/validation.service';
+import { firstValueFrom } from 'rxjs';
 
 @Component({
   selector: 'app-in-service',
@@ -60,6 +62,7 @@ export class InServiceComponent {
     public rolesBasedAuthService: RolesBasedAuthService,
     public authService: AuthService,
     public vehicleTrackerService: MaintenanceVehicleTrackerService,
+    public validationService: ValidationService,
     public vehicleMasterService: VehicleRegisterService,
     public empMasterService: EmployeeMasterService,
     public vendorMasterService: VendorMasterService,
@@ -405,14 +408,51 @@ export class InServiceComponent {
         const vehicleOut = this.mapTyreRetreadingData(vehicleOutData, 'out')
 
         // Combine the two datasets
-        const combinedData = [...vehicleIn, ...vehicleOut].sort((a, b) => {
-          const refIdA = a['refId'] || "";
-          const refIdB = b['refId'] || "";
-          return refIdA.localeCompare(refIdB);
+        const combinedData = [...vehicleIn, ...vehicleOut];
+        combinedData.forEach((item: any) => {
+          let baseDate: Date | null = null;
+          let timeString: string | null = null;
+
+          // If sentDate/sentTime exist → use them, else use returnDate/returnTime
+          if (item?.sentDate) {
+            baseDate = item.sentDate instanceof Timestamp ? item.sentDate.toDate() : new Date(item.sentDate);
+            timeString = item.sentTime;
+          } else if (item?.returnDate) {
+            baseDate = item.returnDate instanceof Timestamp ? item.returnDate.toDate() : new Date(item.returnDate);
+            timeString = item.returnTime;
+          }
+
+          if (baseDate && timeString) {
+            // Convert 12-hour time string to hours/minutes
+            const [time, modifier] = timeString.split(" ");
+            let [hours, minutes] = time.split(":").map(Number);
+
+            if (modifier === "PM" && hours < 12) hours += 12;
+            if (modifier === "AM" && hours === 12) hours = 0;
+
+            // Create new date with same date but updated time
+            const combinedDate = new Date(baseDate);
+            combinedDate.setHours(hours);
+            combinedDate.setMinutes(minutes);
+            combinedDate.setSeconds(0);
+            combinedDate.setMilliseconds(0);
+
+            item["date"] = combinedDate;
+          } else {
+            item["date"] = null;
+          }
+        });
+
+
+        combinedData.sort((a: any, b: any) => {
+          const dateA = a.date ? new Date(a.date).getTime() : 0;
+          const dateB = b.date ? new Date(b.date).getTime() : 0;
+          return dateB - dateA; // Descending (latest first)
         });
 
         // Update the table data source
         this.dataSource.data = combinedData;
+        this.originalData = combinedData;
         console.log("Combined Data:", this.dataSource.data);
 
         // Assign paginator and sort after data is loaded
@@ -719,8 +759,16 @@ export class InServiceComponent {
     });
   }
 
-  deleteRecord(element: any) {
+  async deleteRecord(element: any) {
     //show confirmation dialog
+    console.log("element", element);
+    let collectionName: any;
+    if (element?.flag == 'in') {
+      collectionName = 'vehicleInTracker'
+    } else {
+      collectionName = 'vehicleOutTracker'
+    }
+    let isOdometerMatch = await firstValueFrom(this.validationService.checkLastOdometerMatch(element?.odometerReading, element?.selectedVehicle));
     const enterAnimationDuration = '225ms';
     const exitAnimationDuration = '225ms';
     const consfirmDialogRef = this.dialog.open(ConfirmationDialogComponent, {
@@ -734,11 +782,23 @@ export class InServiceComponent {
         cancelButtonText: 'No',
       },
     });
-    consfirmDialogRef.afterClosed().subscribe(result => {
+    consfirmDialogRef.afterClosed().subscribe(async (result) => {
       if (result) {
-        this.vehicleTrackerService.deleteVehicleTracker(
-          element
-        );
+        if (element?.flag == 'in') {
+          console.log("isOdometerMatch", isOdometerMatch);
+          this.vehicleTrackerService.deleteVehicleIn(
+            element,isOdometerMatch
+          ).then(async (success) => {
+            if (success) {
+              let updateData = { 'vehicleStatus': 'In-service' };
+              await this.validationService.updateSpecificKeyDocumentOfVehicle('vehicleMaster', element?.selectedVehicle, updateData)
+              await this.vehicleTrackerService.changeVehicleInRef(element.vehicleOutId)
+            }
+          });
+        }
+        else {
+          this.vehicleTrackerService.deleteVehicleOut(element,isOdometerMatch);
+        }
       }
     });
   }
@@ -846,6 +906,7 @@ export class InServiceComponent {
     }
   }
   drop(element: any) { }
+
   openCreateFormDialog(
     enterAnimationDuration: string,
     exitAnimationDuration: string
@@ -872,5 +933,19 @@ export class InServiceComponent {
     dialogRef.afterClosed().subscribe(result => {
       console.log(`EmployeeMasterForm Dialog result: ${result}`);
     });
+  }
+
+  chekFirstDocumentOfVehicle(selectedVehicle: string, date: any): boolean {
+    if (!this.originalData || this.originalData.length === 0) {
+      return false;
+    }
+    // console.log('this.originalData',this.originalData);
+
+    const filterVehicleData = this.originalData
+      .filter((x: any) => x.selectedVehicle === selectedVehicle)
+      .sort((a: any, b: any) => new Date(b.date).getTime() - new Date(a.date).getTime());
+
+    // console.log('filterVehicleData',filterVehicleData);
+    return filterVehicleData.length > 0 && new Date(filterVehicleData[0].date).getTime() === new Date(date).getTime();
   }
 }
