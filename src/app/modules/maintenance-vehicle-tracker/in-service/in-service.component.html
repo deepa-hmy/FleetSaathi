@@ -197,19 +197,20 @@
             [disabled]="!getAccessRole?.all && !getAccessRole?.canView">
             <i class="ri-eye-line"></i>
           </button>
-          <button matTooltip="Edit" type="button" class="bg-transparent border-none position-relative"
+          <ng-container *ngIf="chekFirstDocumentOfVehicle(element.selectedVehicle,element.date)">
+            <button matTooltip="Edit" type="button" class="bg-transparent border-none position-relative"
             (click)="openEditFormDialog('200ms', '100ms', element.id,element.flag)"
-            [disabled]="!getAccessRole?.all && !getAccessRole?.canEdit">
-            <i class="ri-edit-line"></i>
-          </button>
-          <!-- <button matTooltip="Remove" type="button" class="bg-transparent border-none position-relative"
-                (click)="deleteRecord(element.id, element.name)" [disabled]="!getAccessRole?.all && !getAccessRole?.canDelete">
-                <i class="ri-delete-bin-line"></i>
-              </button> -->
+              [disabled]="!getAccessRole?.all && !getAccessRole?.canEdit">
+              <i class="ri-edit-line"></i>
+            </button>
+          </ng-container>
+
+          <ng-container *ngIf="chekFirstDocumentOfVehicle(element.selectedVehicle,element.date)">
           <button matTooltip="Remove" type="button" class="bg-transparent border-none position-relative"
             (click)="deleteRecord(element)" [disabled]="!getAccessRole?.all && !getAccessRole?.canDelete">
             <i class="ri-delete-bin-line"></i>
           </button>
+          </ng-container>
           <!-- </mat-menu> -->
         </td>
       </ng-container>

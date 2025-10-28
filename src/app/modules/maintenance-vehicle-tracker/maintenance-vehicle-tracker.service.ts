@@ -1,5 +1,5 @@
-import { Injectable } from '@angular/core';
-import { DocumentData, DocumentReference, getDoc, where } from '@angular/fire/firestore';
+import { inject, Injectable } from '@angular/core';
+import { doc, DocumentData, DocumentReference, Firestore, getDoc, where } from '@angular/fire/firestore';
 import { Observable } from 'rxjs';
 import { VehicleIn, VehicleOut, VehicleTracker } from 'src/app/shared/interfaces/vehicleTracker';
 import { BackendService } from 'src/app/shared/services/backend.service';
@@ -23,6 +23,9 @@ export class MaintenanceVehicleTrackerService {
     private odometerService: OdometerService,
     private vehicleMasterService: VehicleRegisterService
   ) { }
+
+  db: Firestore = inject(Firestore); // inject Cloud Firestore
+
 
 
   async createVehicleOut(formData: any) {
@@ -52,7 +55,7 @@ export class MaintenanceVehicleTrackerService {
     // })
 
     const data = await this.docService.docAllocation(
-      'VehicleTracker',
+      'VehicleOut',
       formData.sentDate
     );
     if (data) {
@@ -70,7 +73,7 @@ export class MaintenanceVehicleTrackerService {
           console.log('vehicleTracker success', documentReference);
           this.toasterService.closeLoader();
           this.toasterService.success('vehicle Tracker Created');
-          getDoc(documentReference).then((docSnapshot: any) => {
+          getDoc(documentReference).then(async (docSnapshot: any) => {
             if (docSnapshot.exists()) {
               const dataWithId = {
                 id: docSnapshot.id,
@@ -80,13 +83,13 @@ export class MaintenanceVehicleTrackerService {
               let activityObj = {
                 module: 'maintenance',
                 page: 'maintenancevehicletracker',
-                collection: 'maintenancevehicletracker',
+                collection: 'vehicleOutTracker',
                 action: 'create',
 
               };
               dataWithId['vehicleValue'] = dataWithId.selectedVehicle
               dataWithId['date'] = dataWithId.sentDate;
-              this.odometerService.updateVehicleMaster(dataWithId, 'create', activityObj);
+              await this.odometerService.updateVehicleMaster(dataWithId, 'create', activityObj);
               // this.updateVehicleIssueEntry(dataWithId);
             }
           });
@@ -139,7 +142,7 @@ export class MaintenanceVehicleTrackerService {
     // })
 
     const data = await this.docService.docAllocation(
-      'VehicleTracker',
+      'VehicleIn',
       formData.returnDate
     );
     if (data) {
@@ -162,13 +165,33 @@ export class MaintenanceVehicleTrackerService {
       // return null
       // })
 
-      formData.refId = formData.refId || data;
+      formData.refId = data;
 
 
       return this.backendService.addDocumentNew('vehicleInTracker', formData, activityObj)
         .then((documentReference: DocumentReference) => {
           // the documentReference provides access to the newly created document
           console.log('vehicleTracker success', documentReference);
+          getDoc(documentReference).then(async (docSnapshot: any) => {
+            if (docSnapshot.exists()) {
+              const dataWithId = {
+                id: docSnapshot.id,
+                ...docSnapshot.data(),
+              };
+              console.log("documentReference dataWithId", dataWithId);
+              let activityObj = {
+                module: 'maintenance',
+                page: 'maintenancevehicletrackerIn',
+                collection: 'vehicleInTracker',
+                action: 'create',
+
+              };
+              dataWithId['vehicleValue'] = dataWithId.selectedVehicle
+              dataWithId['date'] = dataWithId.returnDate;
+              await this.odometerService.updateVehicleMaster(dataWithId, 'create', activityObj);
+              // this.updateVehicleIssueEntry(dataWithId);
+            }
+          });
           this.toasterService.closeLoader();
           this.toasterService.success('vehicle Tracker Created');
           return true;
@@ -417,6 +440,28 @@ export class MaintenanceVehicleTrackerService {
       .updateDocumentNew('vehicleOutTracker', id, formData, activityObj, activityCompareData)
       .then(async (documentReference: any) => {
         console.log('Maintenance Vehicle Tracker success');
+
+        getDoc(documentReference).then(async (docSnapshot: any) => {
+          if (docSnapshot.exists()) {
+            const dataWithId = {
+              id: docSnapshot.id,
+              ...docSnapshot.data(),
+            };
+            console.log("documentReference dataWithId", dataWithId);
+            let activityObj = {
+              module: 'maintenance',
+              page: 'maintenancevehicletrackerOut',
+              collection: 'vehicleOutTracker',
+              action: 'create',
+
+            };
+            dataWithId['vehicleValue'] = dataWithId.selectedVehicle
+            dataWithId['date'] = dataWithId.sentDate;
+            await this.odometerService.updateVehicleMaster(dataWithId, 'update', activityObj);
+            // this.updateVehicleIssueEntry(dataWithId);
+          }
+        });
+
         let updateData = { 'vehicleStatus': 'In-service' };
 
         // return this.vehicleMasterService.updateVehicleMaster(formData.selectedVehicle, vehicleMaster_updated, vehicleMaster_old, vehicleMaster_updated)
@@ -507,12 +552,12 @@ export class MaintenanceVehicleTrackerService {
             console.log("documentReference dataWithId", dataWithId);
             let activityObj = {
               module: 'maintenance',
-              page: 'maintenanceVehicleTracker',
-              collection: 'vehicleOutTracker',
+              page: 'maintenanceVehicleTrackerIn',
+              collection: 'vehicleInTracker',
               action: 'update',
             };
             dataWithId['vehicleValue'] = dataWithId.selectedVehicle
-            dataWithId['date'] = dataWithId.dropOffDate;
+            dataWithId['date'] = dataWithId.returnDate;
             this.odometerService.updateVehicleMaster(dataWithId, 'update', activityObj);
             // this.updateVehicleIssueEntry(dataWithId);
           }
@@ -531,7 +576,7 @@ export class MaintenanceVehicleTrackerService {
       });
   }
 
-  async deleteVehicleTracker(element: any) {
+  async deleteVehicleTracker(element: any, collectionName: string) {
     this.toasterService.showLoader('Deleting...');
     const activityObj = {
       module: 'maintenance',
@@ -541,7 +586,7 @@ export class MaintenanceVehicleTrackerService {
       documentId: element.id,
     };
     return this.backendService
-      .deleteDocumentNew('vehicleTracker', element.id, activityObj)
+      .deleteDocumentNew(collectionName, element.id, activityObj)
       .then(() => {
         console.log('Maintenance Vehicle Tracker success');
         this.toasterService.closeLoader();
@@ -557,7 +602,8 @@ export class MaintenanceVehicleTrackerService {
         return false;
       });
   }
-  async deleteVehicleOut(element: any) {
+
+  async deleteVehicleOut(element: any, isOdometerMatch: any) {
     this.toasterService.showLoader('Deleting...');
     const activityObj = {
       module: 'maintenance',
@@ -566,6 +612,24 @@ export class MaintenanceVehicleTrackerService {
       title: element.selectedVehicle,
       documentId: element.id,
     };
+
+    const AID = localStorage.getItem('AID');
+    const collectionPath = `accounts/${AID}/vehicleOutTracker`;
+    const docSnapshot = await getDoc(doc(this.db, collectionPath, element.id));
+    if (docSnapshot.exists()) {
+      const dataWithId: any = {
+        id: docSnapshot.id,
+        ...docSnapshot.data(),
+      };
+      console.log("dataWithId", dataWithId);
+      dataWithId['vehicleValue'] = dataWithId.selectedVehicle
+      dataWithId['date'] = dataWithId.sentDate;
+
+      if (isOdometerMatch) {
+        await this.odometerService.updateVehicleMaster(dataWithId, 'delete', activityObj);
+      }
+    }
+
 
     let updateData = { 'vehicleStatus': 'Idle' };
 
@@ -589,7 +653,7 @@ export class MaintenanceVehicleTrackerService {
         return false;
       });
   }
-  async deleteVehicleIn(element: any) {
+  async deleteVehicleIn(element: any, isOdometerMatch: any) {
     this.toasterService.showLoader('Deleting...');
     const activityObj = {
       module: 'maintenance',
@@ -598,6 +662,24 @@ export class MaintenanceVehicleTrackerService {
       title: element.selectedVehicle,
       documentId: element.id,
     };
+
+    const AID = localStorage.getItem('AID');
+    const collectionPath = `accounts/${AID}/vehicleInTracker`;
+    const docSnapshot = await getDoc(doc(this.db, collectionPath, element.id));
+    if (docSnapshot.exists()) {
+      const dataWithId: any = {
+        id: docSnapshot.id,
+        ...docSnapshot.data(),
+      };
+      console.log("dataWithId", dataWithId);
+      dataWithId['vehicleValue'] = dataWithId.selectedVehicle
+      dataWithId['date'] = dataWithId.returnDate;
+
+      if (isOdometerMatch) {
+        await this.odometerService.updateVehicleMaster(dataWithId, 'delete', activityObj);
+      }
+    }
+
     return this.backendService
       .deleteDocumentNew('vehicleInTracker', element.id, activityObj)
       .then(() => {
@@ -623,6 +705,6 @@ export class MaintenanceVehicleTrackerService {
     // })
 
     let updatedData = { 'inRefId': null }
-    return await this.backendService.updateSpecificKey('vehicleOutTracker', id, updatedData);
+    return await this.backendService.updateSpecificKeyDocument('vehicleOutTracker', id, updatedData);
   }
 }

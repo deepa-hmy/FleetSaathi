@@ -15,6 +15,7 @@ import { MaintenanceVehicleTrackerFormComponent } from '../../maintenance-vehicl
 import { VendorMasterService } from 'src/app/modules/vendor-master/vendor-master.service';
 import { LocationMasterService } from 'src/app/modules/location-master/location-master.service';
 import { forkJoin } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
 
 import { MaintenanceVehicleTrackerService } from '../../maintenance-vehicle-tracker.service';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
@@ -135,13 +136,13 @@ export class VehicleInFormComponent {
       // dropOffTime: [moment().format('HH:mm'), Validators.compose([Validators.required])],
       returnTime: [moment().format('HH:mm'), Validators.compose([Validators.required])],
       returnDriverId: [null],
-      reuturnOdometerReading: [null,],
+      odometerReading: [null,],
       vehicleOutId: [null],
       refId: [null,],
       workStatus: ["Completed", Validators.compose([Validators.required])]
     })
 
-    this.odometerReadingControl = this.vehicleInForm.controls['reuturnOdometerReading'] as FormControl;
+    this.odometerReadingControl = this.vehicleInForm.controls['odometerReading'] as FormControl;
     // this.vehicleMasterService.getAllVehicleMaster().subscribe(data => {
     //   this.vehicleList = data;
     // });
@@ -184,18 +185,11 @@ export class VehicleInFormComponent {
 
       // Set vehicleList and filter available vehicles
       this.vehicleList = vehicleData;
-      this.AvailableVehicles = vehicleData.filter(vehicle =>
-        selectedVehicleIds.includes(vehicle['id'])
+      this.AvailableVehicles = vehicleData?.filter(vehicle =>
+        selectedVehicleIds?.includes(vehicle?.['id'])
       );
 
       console.log("Available Vehicles", this.AvailableVehicles);
-    });
-
-
-    this.empMasterService.getAllEmployeeMaster('Active', 'employee').subscribe(data => {
-      this.Employees = data;
-      this.allEmp = data
-      console.log("employees", data);
     });
 
     this.empMasterService.getAllEmployeeMaster('Active', 'driver').subscribe(data => {
@@ -301,7 +295,7 @@ export class VehicleInFormComponent {
     }
     if (type === "driver") {
       const driver = this.Drivers.find((item) => item.id == element.sentDriverId)
-      return driver.name || ""
+      return driver?.name || ""
     }
     if (type === "date") {
       if (element.sentDate && element.sentDate instanceof Timestamp) {
@@ -380,7 +374,11 @@ export class VehicleInFormComponent {
     }
   }
 
-  ngOnInit(): void {
+  async ngOnInit() {
+    this.Employees = await firstValueFrom(this.empMasterService.getAllEmployeeMaster('Active', 'employee'))
+    this.allEmp = JSON.parse(JSON.stringify(this.Employees));
+    console.log("employees", this.Employees);
+
     const receivedByController = this.vehicleInForm.get('receivedBy');
     console.log("receivedBy", receivedByController)
     const driverControl = this.vehicleInForm.get('returnDriverId');
@@ -420,6 +418,7 @@ export class VehicleInFormComponent {
           const formData = this.formatDates(item)
           console.log("formData", formData);
           this.vehicleInForm.patchValue(formData as any)
+          this.vehicleInForm.controls['odometerReading'].setValue(null);
           this.currentRecord = formData
           console.log("currentRecord", formData);
 
@@ -464,90 +463,46 @@ export class VehicleInFormComponent {
     // console.log("this.data", this.data);
 
     if (this.data.action === 'edit') {
-      this.currentactivityObjData = this.vehicleInForm.value
       this.action = 'edit';
+      this.currentactivityObjData = this.vehicleInForm.value
+      this.patchDataForm()
       console.log("this.data", this.data);
-      this.maintenanceVehicleTrackerService.getVehicleIn(this.data.id)
-        .then((item: DocumentData | null) => {
-          if (!item) {
-            this.toasterService.error("Vehicle tracker not found");
-            return
-          }
-          const formData = this.formatDates(item)
-          console.log("formData", formData);
-          this.vehicleInForm.patchValue(formData as any)
-
-          this.vehicleMasterService
-            .getAllVehicleMaster()
-            .subscribe(async data => {
-              if (data) {
-                const list = (await data) as any[];
-                this.selectedVehicleData = list.find(
-                  (x: any) => x.id === item['selectedVehicle']
-                );
-              }
-            });
-
-          let receivedBy = this.vehicleInForm.controls['receivedBy'].value
-          // let assignedTo = this.vehicleInForm.controls['assignedTo'].value
-          let returnDriverId = this.vehicleInForm.controls['returnDriverId'].value
-
-          if (receivedBy) {
-            let emp = this.Employees.filter(emp => emp.id == receivedBy)
-            this.vehicleInForm.controls['receivedBy'].setValue(emp[0].name)
-          }
-          // if (assignedTo) {
-          //   let emp = this.serviceCenters.filter(emp => emp.id == assignedTo)
-          //   this.vehicleInForm.controls['assignedTo'].setValue(emp[0].vendorName || emp[0].locationName)
-          // }
-          if (returnDriverId) {
-            let emp = this.Drivers.filter(emp => emp.id == returnDriverId)
-            this.vehicleInForm.controls['returnDriverId'].setValue(emp[0].name)
-          }
-
-        })
     } else if (this.data.action === 'view') {
       this.action = 'view';
       this.enableCreateButton = false;
-      this.maintenanceVehicleTrackerService
-        .getVehicleIn(this.data.id)
-        .then((cm: DocumentData | null) => {
-          if (!cm) {
-            this.toasterService.error('Entry data not found');
-            return;
-          }
-          const convertData = this.formatDates(cm);
-          this.vehicleInForm.patchValue(convertData as any);
-          this.backendService.getAllVehicleMasterOfLoggedInUser('Active')
-            .subscribe(async data => {
-              if (data) {
-                const list = (await data) as any[];
-                this.selectedVehicleData = list.find(
-                  (x: any) => x.id === cm['selectedVehicle']
-                );
-              }
-            });
-          this.vehicleInForm.disable();
-          this.hasChange = false;
-
-          let receivedBy = this.vehicleInForm.controls['receivedBy'].value
-          // let assignedTo = this.vehicleInForm.controls['assignedTo'].value
-          let returnDriverId = this.vehicleInForm.controls['returnDriverId'].value
-
-          if (receivedBy) {
-            let emp = this.Employees.filter(emp => emp.id == receivedBy)
-            this.vehicleInForm.controls['receivedBy'].setValue(emp[0].name)
-          }
-          // if (assignedTo) {
-          //   let emp = this.serviceCenters.filter(emp => emp.id == assignedTo)
-          //   this.vehicleInForm.controls['assignedTo'].setValue(emp[0].vendorName || emp[0].locationName)
-          // }
-          if (returnDriverId) {
-            let emp = this.Drivers.filter(emp => emp.id == returnDriverId)
-            this.vehicleInForm.controls['returnDriverId'].setValue(emp[0].name)
-          }
-        });
+      this.patchDataForm()
+      this.vehicleInForm.disable();
     }
+  }
+
+  patchDataForm() {
+    this.maintenanceVehicleTrackerService.getVehicleIn(this.data.id)
+      .then((item: DocumentData | null) => {
+        if (!item) {
+          this.toasterService.error("Vehicle tracker not found");
+          return
+        }
+        const formData = this.formatDates(item)
+        console.log("formData", formData);
+        this.vehicleInForm.patchValue(formData as any)
+        console.log("this.Employees", this.allEmp);
+        let receivedBy = this.allEmp.find(emp => emp?.id == formData?.receivedBy)
+        let driver = this.allDriver.find(driver => driver?.id == formData?.returnDriverId)
+        console.log("receivedBy,driver", receivedBy, driver);
+        this.vehicleInForm.controls['receivedBy'].setValue(receivedBy?.name)
+        this.vehicleInForm.controls['returnDriverId'].setValue(driver?.name)
+
+        this.vehicleMasterService
+          .getAllVehicleMaster()
+          .subscribe(async data => {
+            if (data) {
+              const list = (await data) as any[];
+              this.selectedVehicleData = list.find(
+                (x: any) => x.id === item['selectedVehicle']
+              );
+            }
+          });
+      })
   }
 
   filterOptions(options: any[], value: string, field: string): any[] {
@@ -614,7 +569,7 @@ export class VehicleInFormComponent {
     console.log("odometerEvent", event);
 
     const reading1 = parseInt(event.target.value)
-    const reading2 = parseInt(this.currentRecord.sentOdometerReading)
+    const reading2 = parseInt(this.currentRecord.odometerReading)
 
     console.log("readings", reading1, reading2);
 
@@ -841,9 +796,12 @@ export class VehicleInFormComponent {
 
   create() {
     console.log("this.vehicleInForm", this.vehicleInForm.value);
-    // console.log("this.currentRecord", this.currentRecord.id);
-    const recordId = this.data.element ? this.data.element.id : this.currentRecord.id
-    this.vehicleInForm.controls['vehicleOutId'].setValue(this.data.element.id || this.currentRecord.id)
+    console.log("this.currentRecord", this?.currentRecord?.id);
+    const recordId = this.data.element ? this.data.element.id : this.currentRecord.id;
+    let id = this.data?.element?.id ?? this?.currentRecord?.id ?? null;
+    console.log("id12", id)
+
+    this.vehicleInForm.controls['vehicleOutId'].setValue(id)
     // console.log("recordId", recordId);
 
     this.convertMomentToDate(this.vehicleInForm.value)
@@ -938,6 +896,20 @@ export class VehicleInFormComponent {
       });
     }
   }
+  //   checkInvalidDepartment(value: any, data: any) {
+  //     if (value) {
+  //       const isInvalid = this.validationService.checkInvalidData(value, data);
+  //       if (isInvalid) {
+  //         return true;
+  //       } else {
+  //         return false;
+  //       }
+  //     } else {
+  //       return false;
+  //     }
+  //   }
+  // }
+
   checkInvalidDepartment(value: any, data: any) {
     if (value) {
       const isInvalid = this.validationService.checkInvalidData(value, data);

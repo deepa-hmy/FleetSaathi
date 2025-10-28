@@ -244,7 +244,8 @@
       ">
             {{ 'Chasis Number is Invalid' }}</mat-error>
         </div>
-        <div class="form-field-wrap">
+
+        <!-- <div class="form-field-wrap">
           <label>Fast Tag Number</label>
           <div class="input-control">
             <i><span class="material-symbols-outlined">store</span></i>
@@ -260,7 +261,8 @@
               this.vehicleForm.get('fastTagNum')?.touched
               ">
             {{ 'Fast Tag Number is Invalid' }}</mat-error>
-        </div>
+        </div> -->
+
         <!-- <div class="form-field-wrap">
           <label>Vehicle Status</label>
           <div class="input-control">
@@ -1275,7 +1277,7 @@
       <button type="submit" *ngIf="action === 'create' && vehicleForm.valid">
         <i class="ri-add-fill"></i> Create
       </button>
-      
+
       <button type="submit" *ngIf="action === 'edit' && vehicleForm.valid" [disabled]="!vehicleForm.valid">
         <i class="ri-edit-fill"></i> Update
       </button>

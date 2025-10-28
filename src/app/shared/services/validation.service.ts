@@ -78,6 +78,7 @@ export class ValidationService {
         // option?.categoryName === formValue ||
         option?.value?.toLowerCase().trim() === formValue?.toLowerCase().trim() ||
         option?.city?.toLowerCase() === formValue?.toLowerCase() ||
+        option?.state?.toLowerCase() === formValue?.toLowerCase() ||
         option?.locationName?.toLowerCase() === formValue?.toLowerCase() ||
         option?.categoryName?.toLowerCase() === formValue?.toLowerCase() ||
         option?.sizeCode?.toLowerCase() === formValue?.toLowerCase() ||
@@ -91,6 +92,8 @@ export class ValidationService {
         option?.tyreId?.toLowerCase() === formValue?.toLowerCase() ||
         option?.bankName?.toLowerCase() === formValue?.toLowerCase() ||
         option?.name?.toLowerCase() === formValue?.toLowerCase() ||
+        option?.bank?.toLowerCase() === formValue?.toLowerCase() ||
+        option?.tollplazaName?.toLowerCase() === formValue?.toLowerCase() ||
         // option?.toLowerCase() === formValue?.toLowerCase() ||
         option?.issuingCompany?.toLowerCase() === formValue?.toLowerCase()
       );

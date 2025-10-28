@@ -21,6 +21,8 @@ import { LocationMasterService } from '../../location-master/location-master.ser
 import { VendorMasterService } from '../../vendor-master/vendor-master.service';
 import { Timestamp } from '@angular/fire/firestore';
 import { ConfirmationDialogComponent } from 'src/app/shared/components/confirmation-dialog/confirmation-dialog.component';
+import { firstValueFrom } from 'rxjs';
+import { ValidationService } from 'src/app/shared/services/validation.service';
 
 @Component({
   selector: 'app-vehicle-out',
@@ -64,8 +66,7 @@ export class VehicleOutComponent {
     public empMasterService: EmployeeMasterService,
     public vendorMasterService: VendorMasterService,
     public locationMasterService: LocationMasterService,
-
-
+    public validationService:ValidationService
   ) {
 
     this.columnConfigs = [
@@ -145,9 +146,9 @@ export class VehicleOutComponent {
         width: '100px',
       },
       {
-        columnDef: 'sentOdometerReading',
+        columnDef: 'odometerReading',
         header: 'Odometer Reading',
-        cell: (element: VehicleOut) => `${element.sentOdometerReading} km`,
+        cell: (element: VehicleOut) => `${element.odometerReading} km`,
         sortable: true,
         filterable: true,
         width: '100px',
@@ -260,7 +261,7 @@ export class VehicleOutComponent {
     'assignedBy',
     'assignedTo',
     'sentDateTime',
-    'sentOdometerReading',
+    'odometerReading',
     'reason',
     'action',
   ];
@@ -270,7 +271,7 @@ export class VehicleOutComponent {
     'assignedBy',
     'assignedTo',
     'sentDateTime',
-    'sentOdometerReading',
+    'odometerReading',
     'reason',
     'action',
   ];
@@ -284,9 +285,9 @@ export class VehicleOutComponent {
       .getAllVehicleOut("null")
       .subscribe(data => {
         let allData = data.sort((a: any, b: any) => {
-          const refIdA = a.refId || "";
-          const refIdB = b.refId || "";
-          return refIdB.localeCompare(refIdA);
+          const dateA = a.sentDate instanceof Timestamp ? a.sentDate?.toDate() : a.sentDate;
+          const dateB = b.sentDate instanceof Timestamp ? b.sentDate?.toDate() : b.sentDate;
+          return dateB - dateA;
         })
         console.log("allData out form reports", allData);
         this.originalData = allData as VehicleTracker[];
@@ -579,8 +580,9 @@ export class VehicleOutComponent {
     });
   }
 
-  deleteRecord(element: any) {
+  async deleteRecord(element: any) {
     //show confirmation dialog
+    let isOdometerMatch = await firstValueFrom(this.validationService.checkLastOdometerMatch(element?.odometerReading, element?.selectedVehicle));
     const enterAnimationDuration = '225ms';
     const exitAnimationDuration = '225ms';
     const consfirmDialogRef = this.dialog.open(ConfirmationDialogComponent, {
@@ -597,7 +599,7 @@ export class VehicleOutComponent {
     consfirmDialogRef.afterClosed().subscribe(result => {
       if (result) {
         this.vehicleTrackerService.deleteVehicleOut(
-          element
+          element,isOdometerMatch
         );
       }
     });
@@ -705,7 +707,8 @@ export class VehicleOutComponent {
   drop(element: any) { }
   openCreateFormDialog(
     enterAnimationDuration: string,
-    exitAnimationDuration: string
+    exitAnimationDuration: string,
+    type: string,
   ): void {
     //open employee master form dialog
     const dialogConfig = new MatDialogConfig();
@@ -716,12 +719,22 @@ export class VehicleOutComponent {
     dialogConfig.enterAnimationDuration = enterAnimationDuration;
     dialogConfig.exitAnimationDuration = exitAnimationDuration;
     dialogConfig.disableClose = true;
-    dialogConfig.data = {
-      action: 'create',
-      selectedIndex: 1,
-      type: 'vehicleOut',
-      canDelete: this.getAccessRole.canDelete,
-    };
+    if (type == 'out') {
+      dialogConfig.data = {
+        action: 'create',
+        selectedIndex: 1,
+        type: 'vehicleOut',
+        canDelete: this.getAccessRole.canDelete,
+      };
+    } else {
+      dialogConfig.data = {
+        action: 'create',
+        selectedIndex: 0,
+        type: 'vehicleIn',
+        canDelete: this.getAccessRole.canDelete,
+      };
+    }
+
     const dialogRef = this.dialog.open(
       MaintenanceVehicleTrackerFormComponent,
       dialogConfig

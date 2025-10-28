@@ -30,25 +30,25 @@
       <div class="col-lg-6 col-md-6 col-sm-1">
         <div class="form-field-wrap">
           <label class="employe-label" for="">Linked Bank Name <span class="text-red">*</span></label>
-          <!-- <div class="input-control">
+          <div class="input-control">
             <i><span class="material-symbols-outlined">source_environment</span></i>
-            <input type="text" placeholder="Select issuing company" class="example-input" formControlName="linkedBank"
-              #autoInput1 (focus)="selectAllText('autoInput1')" [matAutocomplete]="auto1" required />
-            <mat-autocomplete #auto1="matAutocomplete" (optionSelected)="onOptionSelected($event)">
+            <input type="text" placeholder="Select Bank" class="example-input" formControlName="linkedBank" #autoInput1
+              (focus)="selectAllText('autoInput1')" [matAutocomplete]="auto1" required />
+            <mat-autocomplete #auto1="matAutocomplete" (optionSelected)="onOptionSelected($event,'bank')">
               <mat-option *ngFor="let option of bankData" [value]="option?.id">
-                {{ option?.bankName }}
+                {{ option?.bank }} - {{option?.accountNo}}
               </mat-option>
             </mat-autocomplete>
-          </div> -->
-          <app-add-manage-option #firstInput [departmentOptions]="bankData" [action]='action'
+          </div>
+          <!-- <app-add-manage-option #firstInput [departmentOptions]="bankData" [action]='action'
             [iconName]="'source_environment'" [addOptionText]="'Bank'" [addOptionButtonText1]="'Add Bank'"
             [addOptionButtonText2]="'Manage Bank'" [collectionNameOption]="'bankData'" [control]="linkedBankControl"
-            [canDelete]="data.canDelete"></app-add-manage-option>
+            [canDelete]="data.canDelete"></app-add-manage-option> -->
           <div *ngIf="
                   fastTagForm.controls['linkedBank'].hasError('required') &&
                   fastTagForm.controls['linkedBank'].touched
                 ">
-            <span class="text-red">Linked Bank is required</span>
+            <span class="text-red">Bank Name is required</span>
           </div>
           <div *ngIf="checkInvalidDepartment(fastTagForm.controls['linkedBank'].value,bankData)">
             <span class="text-red">Invalid Bank. Please choose from the options.</span>
@@ -78,6 +78,28 @@
 
       <div class="col-lg-6 col-md-6 col-sm-1">
         <div class="form-field-wrap">
+          <label class="employe-label">Vehicle </label>
+          <div class="input-control">
+            <!-- <i><span class="material-symbols-outlined">car</span></i> -->
+            <i class="flaticon-truck"></i>
+            <input type="text" placeholder="Select Vehicle" class="example-input" formControlName="vehicleId"
+              #autoInput2 (focus)="selectAllText('autoInput2')" [matAutocomplete]="auto2" />
+            <mat-autocomplete #auto2="matAutocomplete" (optionSelected)="onOptionSelected($event,'vehicle')">
+              <mat-option *ngFor="let option of vehicleData" [value]="option?.id">
+                {{ option?.numberPlate }}
+              </mat-option>
+            </mat-autocomplete>
+          </div>
+          <div *ngIf="
+                this.fastTagForm.get('vehicleId')?.hasError('required') &&
+                this.fastTagForm.get('vehicleId')?.touched
+              ">
+            <span class="text-red">Vehicle is required</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="form-field-wrap">
           <label class="employe-label">Opening balance<span class="text-red">*</span></label>
           <div class="input-control">
             <i><span class="material-symbols-outlined">account_balance</span></i>
@@ -85,81 +107,25 @@
               (keypress)="onKeyPress($event)" required />
           </div>
           <div *ngIf="
-                this.fastTagForm.get('openingBalance')?.hasError('required') &&
-                this.fastTagForm.get('openingBalance')?.touched
-              ">
+              this.fastTagForm.get('openingBalance')?.hasError('required') &&
+              this.fastTagForm.get('openingBalance')?.touched
+            ">
             <span class="text-red">Balance is required</span>
           </div>
         </div>
       </div>
       <div class="col-lg-6 col-md-6 col-sm-1">
-        <div class="form-field-wrap">
-          <label class="employe-label" for="">Issuing date<span class="text-red">*</span></label>
-          <div class="input-control">
-            <i><span class="material-symbols-outlined">date_range</span></i>
-            <input formControlName="issuingDate" [matDatepicker]="dp2" placeholder="dd/mm/yyyy" (click)="dp2.open()" />
-            <mat-datepicker #dp2 startView="month" panelClass="example-month-picker"></mat-datepicker>
-          </div>
-          <div *ngIf="
-                fastTagForm.get('issuingDate')?.hasError('required') &&
-                fastTagForm.get('issuingDate')?.touched
-              ">
-            <span class="text-red">Issuing date is required</span>
-          </div>
-        </div>
-      </div>
-      <div class="col-lg-6 col-md-6 col-sm-1">
-        <div class="form-field-wrap">
-          <label class="employe-label" for="">Expiry date<span class="text-red">*</span></label>
-          <div class="input-control">
-            <i><span class="material-symbols-outlined">date_range</span></i>
-            <input formControlName="expiryDate" [matDatepicker]="dp1" placeholder="dd/mm/yyyy" (click)="dp1.open()" />
-            <mat-datepicker #dp1 startView="month" panelClass="example-month-picker"></mat-datepicker>
-          </div>
-          <div *ngIf="
-                fastTagForm.get('expiryDate')?.hasError('required') &&
-                fastTagForm.get('expiryDate')?.touched
-              ">
-            <span class="text-red">Expiry date is required</span>
-          </div>
-          <div *ngIf="
-                fastTagForm.get('expiryDate')?.hasError('invalidDate') &&
-                fastTagForm.get('expiryDate')?.touched
-              ">
-            <span class="text-red">Expiry date is invalid</span>
-          </div>
-        </div>
-      </div>
-      <div class="col-lg-6 col-md-6 col-sm-1">
-        <div class="form-field-wrap">
-          <label class="employe-label" for="">Card Status<span class="text-red">*</span></label>
-          <div class="input-control">
-            <i><span class="material-symbols-outlined">sweep</span></i>
-            <select formControlName="cardStatus" class="form-select">
-              <option value="active">Active</option>
-              <option value="expired">Expired</option>
-              <option value="lostStolen">Lost / Stolen</option>
-            </select>
-          </div>
-          <div *ngIf="
-                fastTagForm.controls['cardStatus'].hasError('required') &&
-                fastTagForm.controls['cardStatus'].touched
-              ">
-            <span class="text-red">Card Status is required</span>
-          </div>
+        <div class="tagus-form-group">
+          <mat-label>Status: </mat-label>
+          <mat-radio-group aria-label="Select an option" formControlName="status">
+            <mat-radio-button value="Active">Active</mat-radio-button>
+            <mat-radio-button value="Inactive">Inactive</mat-radio-button>
+          </mat-radio-group>
         </div>
       </div>
     </div>
 
-    <div class="col-lg-12 col-md-12 col-sm-1">
-      <div class="tagus-form-group">
-        <mat-label>Status: </mat-label>
-        <mat-radio-group aria-label="Select an option" formControlName="status">
-          <mat-radio-button value="Active">Active</mat-radio-button>
-          <mat-radio-button value="Inactive">Inactive</mat-radio-button>
-        </mat-radio-group>
-      </div>
-    </div>
+
     <div class="text-end">
       <button type="button" class="gray" (click)="close()">
         <i class="ri-close-fill"></i> Cancel
