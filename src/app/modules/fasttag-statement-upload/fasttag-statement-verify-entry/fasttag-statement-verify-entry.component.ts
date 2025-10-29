@@ -796,7 +796,7 @@ export class FasttagStatementVerifyEntryComponent {
     consfirmDialogRef.afterClosed().subscribe((result) => {
       if (result) {
         this.fasttagStatementUploadService
-          .deleteFuelStatementEntry(this.data.refNo, this.data.id)
+          .deleteFastTagStatementEntry(this.data.refNo, this.data.id)
           .then(
             (success: any) => {
               //  console.log(success);

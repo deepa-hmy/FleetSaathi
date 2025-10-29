@@ -290,8 +290,8 @@ export class FasttagStatementUploadService {
   getVerifiedFuelStatementAsPerDateRange(startDate: any, endDate: any) {
     let data: any = []
 
-    const queries = [where('fuelDate', '>=', Timestamp.fromDate(new Date(startDate))),
-    where('fuelDate', '<=', Timestamp.fromDate(new Date(endDate))),
+    const queries = [where('transactionDate', '>=', Timestamp.fromDate(new Date(startDate))),
+    where('transactionDate', '<=', Timestamp.fromDate(new Date(endDate))),
     where('isSampleMode', '==', this.backendService.isSampleMode.value.isSampleMode), where('IsVerified', '==', true)
 
     ];
@@ -381,7 +381,7 @@ export class FasttagStatementUploadService {
 
   // delete fuel statement entry 
 
-  async deleteFuelStatementEntry(refNo: any, fuelStatementEntryId: any) {
+  async deleteFastTagStatementEntry(refNo: any, fastTagStatementEntry: any) {
     this.toasterService.showLoader('Deleting...');
 
     const activityObj = {
@@ -389,7 +389,7 @@ export class FasttagStatementUploadService {
       page: 'fastTagStatementEntry',
       action: 'delete',
       title: `Fuel Statement Entry Ref No: ${refNo}`,
-      documentId: fuelStatementEntryId,
+      documentId: fastTagStatementEntry,
     };
 
     const childActivityObject = {
@@ -400,7 +400,7 @@ export class FasttagStatementUploadService {
 
     try {
       // Fetch child records for the given fastTagStatementEntry
-      const children: any[] = await firstValueFrom(this.getFastTagStatementById(fuelStatementEntryId));
+      const children: any[] = await firstValueFrom(this.getFastTagStatementById(fastTagStatementEntry));
 
       // Check if any child record is verified
       if (children.some((c: any) => c.IsVerified === true)) {
@@ -411,12 +411,12 @@ export class FasttagStatementUploadService {
 
       // Delete all child fuel statements
       const childResults = await Promise.all(children.map((c: any) => {
-        const newDate = new Date((c.fuelDate as Timestamp).toDate());
-        const fuelDate = moment(newDate).format('DD/MM/YYYY HH:mm:ss');
+        const newDate = new Date((c.transactionDate as Timestamp).toDate());
+        const transactionDate = moment(newDate).format('DD/MM/YYYY HH:mm:ss');
 
         return this.backendService.deleteDocumentNew('fastTagStatement', c.id, {
           ...childActivityObject,
-          title: `Fuel Statement for ${c.vehicleNo} - ${fuelDate}`,
+          title: `FastTag Statement for ${c.vehicleNo} - ${transactionDate}`,
           documentId: c.id,
         }).then(() => true).catch(() => false);
       }));
@@ -430,7 +430,7 @@ export class FasttagStatementUploadService {
       }
 
       // Delete the parent fuel statement entry
-      const parentDeleted = await this.backendService.deleteDocumentNew('fastTagStatementEntry', fuelStatementEntryId, activityObj)
+      const parentDeleted = await this.backendService.deleteDocumentNew('fastTagStatementEntry', fastTagStatementEntry, activityObj)
         .then(() => true)
         .catch(() => false);
 

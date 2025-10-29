@@ -681,7 +681,7 @@ export class FasttagStatementUploadComponent {
     });
   }
 
-  deleteFuelStatementEntry(element: any, action: any, page: any) {
+  deleteFastTagStatementEntry(element: any, action: any, page: any) {
     // Show confirmation dialog
     const enterAnimationDuration = '225ms';
     const exitAnimationDuration = '225ms';
@@ -703,7 +703,7 @@ export class FasttagStatementUploadComponent {
       if (result) {
         console.log(element);
         this.fasttagStatementUploadService
-          .deleteFuelStatementEntry(element.refNo, element.id)
+          .deleteFastTagStatementEntry(element.refNo, element.id)
           .then(
             (success: any) => {
               //  console.log(success);

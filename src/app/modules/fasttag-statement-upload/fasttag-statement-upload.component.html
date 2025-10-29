@@ -156,7 +156,7 @@
                             <button matTooltip="Edit" type="button" [disabled]="!this.rights?.canEdit|| !this.rights?.all"  class="bg-transparent border-none position-relative"      (click)="openEditFormDialog('200ms', '100ms',element,'edit')">
                                 <i class="ri-edit-line"></i>
                             </button>
-                            <button matTooltip="Remove" type="button"  [disabled]="element.deleteFlag"  class="bg-transparent border-none position-relative"   (click)="deleteFuelStatementEntry(element,'delete','fuelStatement')">
+                            <button matTooltip="Remove" type="button"  [disabled]="element.deleteFlag"  class="bg-transparent border-none position-relative"   (click)="deleteFastTagStatementEntry(element,'delete','fastTagStatement')">
                                 <i class="ri-delete-bin-line"></i>
                             </button>
                             <!-- </mat-menu> -->
