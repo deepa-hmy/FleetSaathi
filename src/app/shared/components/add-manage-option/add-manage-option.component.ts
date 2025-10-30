@@ -100,8 +100,12 @@ export class AddManageOptionComponent implements OnInit, AfterViewInit {
       if(changes['departmentOptions']?.currentValue && Array.isArray(changes['departmentOptions']?.currentValue)){
         this.departmentOptions = changes['departmentOptions'].currentValue;
       }
+
       this.control = changes['control'].currentValue;
 
+    }
+    if(changes && changes['control'] && changes['control'].currentValue){
+      this.control = changes['control'].currentValue;
     }
     this.cdr.detectChanges()
     if (this?.departmentOptions) {
@@ -202,13 +206,15 @@ export class AddManageOptionComponent implements OnInit, AfterViewInit {
     const target = event.option as HTMLSelectElement;
     const selectedValue = target.value;
     console.log("selectedValue", selectedValue);
+    console.log("this.departmentOptions", this.departmentOptions);
     const selectedOption = this.departmentOptions!.find(item => item.id === selectedValue);
 
 
-    // console.log("selectedValue",selectedValue);
+    console.log("selectedOption",selectedOption);
     // const selectedOption = target.options[target.selectedIndex];
     if (selectedOption) {
-      const selectedName = selectedOption.value || selectedOption.categoryName;
+      const selectedName = selectedOption?.value ?? selectedOption?.categoryName;
+      console.log("selectedName",selectedName);
       this.optionSelected.emit(selectedValue);
       this.IssuingAuthority.emit(selectedValue);
       this.optionId.emit(selectedValue)
