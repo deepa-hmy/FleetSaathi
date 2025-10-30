@@ -95,7 +95,8 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
   private customFieldCache: Map<string, any> = new Map();
   private processingCustomFields: Map<string, Promise<any>> = new Map();
   showLoader: boolean = false;
-  stockInwardColoums=["Warranty Period","Duration","Serial Numbers","Start Date","End Date"];
+  stockInwardColoums=["Warranty Period","Duration","Serial Numbers","Start Date","End Date","UOM"];
+
   dateColumns=['start date','end date','birth date','join date'];
   constructor(
     private fb: FormBuilder,
@@ -309,7 +310,8 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
     let displaycolumns: any = [];
 
     // Iterate over the original headers and filter based on validation rules
-    for (const column of columns) {
+    for (const col of columns) {
+      let column=col.toString().trim();
       const validationRule = valrules[column]; // Fetch the validation rule for this column
 
       // If the column exists in valrules and is required, add it to displaycolumns
@@ -317,10 +319,12 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
       if(this.data.pageName==="stockInwardEntry"){
         if (validationRule && validationRule.required) {
           displaycolumns.push(column);
+         
         }
         else if (this.stockInwardColoums.includes(column)) {
           displaycolumns.push(column);
         }
+       
       }else{
       if (validationRule && validationRule.required) {
         displaycolumns.push(column);
@@ -328,6 +332,7 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
     }
     }
 
+  
     // console.log(displaycolumns, 'displaycolumns');
     return displaycolumns;
   }
@@ -572,8 +577,8 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
           return checkValidity(value.trim(), this.bulkimportService.vendorMasterData, "vendorName");
         case 'employeeMaster':
          return checkValidity(value.trim(), this.bulkimportService.empData, "name");
-        case 'partMaterialMaster':
-          return checkValidity(value.trim(), this.bulkimportService.partMasterData, "partName");
+        // case 'partMaterialMaster':
+        //   return checkValidity(value.trim(), this.bulkimportService.partMasterData, "partName");
         default:
           return true; // If the foreign key reference collection is not recognized, return true (invalid)
       }
@@ -863,8 +868,9 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
     let hasErrorForPage = false;
     const errorMessage = [];
     let dataType: 'string' | 'email' | 'date' | 'number' | 'Array';
-    const isInWarranty = element['In Warranty'] === true || element['In Warranty']?.toString().toLowerCase() === 'true';
 
+    const isInWarranty = element['In Warranty'] === true || element['In Warranty']?.toString().toLowerCase() === 'true';
+  
    
     for (const [key, rule] of Object.entries(this.valrules)) {
       const validationRule = rule as ValidationRule;
@@ -872,7 +878,7 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
 
       if (disCol === key) {
         dataType = validationRule.dataType; 
-        const isStockInwardField = this.stockInwardColoums.includes(key);
+        const isStockInwardField = this.stockInwardColoums.includes(key) ;
         const isRequired = (
           (this.valrules?.id === 'stockInwardEntryValidations' && isInWarranty && isStockInwardField)
           || validationRule.required
@@ -1020,9 +1026,22 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
           errorMessage.push(`In warranty must be true or false`);
          
          }
+         
         }
       
+       // part material add unit of measurement required 
+    if (this.valrules?.id === "stockInwardEntryValidations"  && key==="UOM" ) {
+      if(element['Part']){
+      const isValid= this.bulkimportService.checkInvalidData(element['Part'],
+       this.bulkimportService.partMasterData, 'partName');
+   
+        if(isValid && (value==="" ||  value===null || value===undefined )){
+         errorMessage.push(`Unit of Measurement required to create part `);            
+        }
+      }
+    
       
+     }
 
 
 
@@ -1245,6 +1264,7 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
       if (column === "End Date") {
         return this.isEditKey.hasOwnProperty(key) ? false : false;
       }
+    
     }  
     return this.isEditKey.hasOwnProperty(key) ? this.isEditKey[key] : false;
 
@@ -1456,7 +1476,7 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
       }
 
       // Handle custom fields
-      else if (validationRule?.fieldType?.type === 'custom' && value) {
+      else if ((validationRule?.fieldType?.type === 'custom'  || (key==="Part" && this.data.pageName ==="stockInwardEntry") ) && value ) {
         const collection = validationRule.fieldType.collectionRef;
         const valueKey = value?.toString().trim().toUpperCase();
         let cacheKey = '';

@@ -20,6 +20,7 @@ import { I } from '@angular/cdk/keycodes';
 import { PartMasterService } from 'src/app/modules/part-master/part-master.service';
 import { StockInwardEntryService } from 'src/app/modules/inventory/inventory.service';
 import { DocAllocationService } from '../../services/doc-allocation.service';
+import { PartMaterialMaster } from '../../interfaces/part-master';
 export interface ValidationConfig {
   fieldName?: string;
   fieldType?: any;
@@ -106,6 +107,7 @@ export class BulkImportService {
   partModel: any = [];
   warehouseLocationData:any=[];
   receivedByEmp:any=[];
+  unitOfMeasurementData:any=[];
 
   constructor(
     private backendService: BackendService,
@@ -165,6 +167,7 @@ export class BulkImportService {
         partMasterData,
         partMakeData,
         partModelData,
+        unitOfMeasurementData,
            ] =
         await Promise.all([
           firstValueFrom(this.vtmService.vehicleMakes$),
@@ -197,6 +200,7 @@ export class BulkImportService {
           firstValueFrom(this.partService.getAllPartMaterialMaster('Active')),
           firstValueFrom(this.inventoryService.getAllMake()),
           firstValueFrom(this.inventoryService.getAllModels()),
+          firstValueFrom(this.partService.unitsOfMeasurement$)
          
 
         ]);
@@ -230,6 +234,7 @@ export class BulkImportService {
       this.partMasterData=partMasterData;
       this.partMakeData=partMakeData;
       this.partModelData=partModelData;
+      this.unitOfMeasurementData=unitOfMeasurementData;
     
 
 
@@ -316,6 +321,14 @@ export class BulkImportService {
       data: { partId: row['partId'] }
       });
       }
+      if (row['partId'] != null && row['uomId'] != null) {
+        modelUpdates.push({
+        collection: 'partMaterialMaster',
+        id: row['partId'],
+        data: { uomId: row['uomId'] }
+        });
+        }
+
       
       delete row['modelId_Exist'];
       }
@@ -344,9 +357,10 @@ export class BulkImportService {
       make: row['makeId'] ?? null,
       model: row['modelId'] ?? null,
       partNumber: row['partNumber'] ?? null,
-      partSerialNumber: typeof row['partSerialNumber'] === 'string'
-      ? row['partSerialNumber'].split(',').map((item: any) => item.trim())
-      : [],
+        partSerialNumber: typeof row['partSerialNumber'] === 'string'
+          ? row['partSerialNumber'].split(',').map((item: any) => item.trim()).filter(res => res != "") :
+          Array.isArray(row['partSerialNumber']) ? row['partSerialNumber']?.filter(res => !!res && res?.toString().trim() !== "")
+            : row['partSerialNumber'] != null ? [row['partSerialNumber']?.toString().trim()] : [],
       qtyTransferred: row['qtyTransferred'] ?? null,
       remarks: row['remarks'] ?? null,
       sid: row['sid'] ?? null,
@@ -847,23 +861,35 @@ export class BulkImportService {
         city: city,
         isSampleMode: 'both'
       };
-    }   
-    //  else if(collectionName==='vehicleModel') {      
-    //   param = {
-    //     collection: collectionName,
-    //     value: value.toString().trim().toUpperCase(),
-    //     isSampleMode: 'both',
-    //     makeId: extraData['makeId']
-    //   };
-    // }
-    // else if(collectionName==='tyreModals'){
-    //   param = {
-    //     collection: collectionName,
-    //     value: value.toString().trim().toUpperCase(),
-    //     isSampleMode: 'both',
-    //     tyreBrandId: extraData['brandId']
-    //   };
-    // }
+    } 
+    else if(collectionName==="partMaterialMaster")  {   
+   
+        
+      param = {
+        partName: value.toString().trim().toUpperCase(),
+        isSampleMode: this.backendService.isSampleMode.value.isSampleMode,
+        description: row['Description']?.toString().trim()??null,
+        gstPercentage: row['TaxPercentage']?.toString().trim()??null,
+        hsnCode: row['HSN Code']?.toString().trim()??null,
+        manufacturerName: null,
+        minStock: null,
+        modelNo: null,
+        partImg: "../assets/img/user/anonymous.png",
+        partNo: "",
+        status: "Active",
+        stockMaintain: false,
+        uomId: null,
+        upc: null,
+        warranty: false,
+        warrantyKms: null,
+        warrantyPeriod: null,
+        warrantyPeriodType: null,
+        warrantyType: null
+   
+  
+    } 
+  } 
+   
     else {
       param = {
         collection: collectionName,
@@ -901,19 +927,10 @@ export class BulkImportService {
 
 
     }
-    // else if(fieldName==='modelId' && collectionName==='vehicleModel'){
-    //  let make= row['Make']?.toString().toUpperCase().trim();
-    //  const makeDoc$ = this.backendService.getCollection('vehicleMake', [where("value", "==", make)]);
-    //  const makeDoc=await firstValueFrom(makeDoc$);
-    //  if(!makeDoc  || makeDoc.length===0){
-    //   return []
-    //  }
-    //  const makeId=makeDoc[0]?.['id'];
-    //   queries = [where("value", "==", value.toString().toUpperCase()),
-    //   where("makeId", "==", makeId)      
-    // ]; 
-
-    // }
+   
+    else if( collectionName==="partMaterialMaster"){
+     queries=[where("partName","==",value.toString().toUpperCase())];
+    }
     else {
       queries = [where("value", "==", value.toString().toUpperCase())];
     }
@@ -2146,7 +2163,14 @@ export class BulkImportService {
       "End Date":{  fieldName: "warrantyExpiryDate",
       required: false,},     
       "Parts Remarks":{ fieldName: "remarks" ,
-      required: false,}
+      required: false},
+      "UOM":{fieldName:"uomId", fieldType: {
+        collectionRef: "partMaterialMaster",
+        foreignKeyRefCollection: "partMaterialMaster",
+        type: "custom",
+      },
+      required: false,
+      saveAsId: true}
      
     
     
