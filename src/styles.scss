@@ -847,9 +847,10 @@ button {
           .mdc-data-table__content {
             .mdc-data-table__row {
               .mdc-data-table__cell {
-                overflow: unset;
+                overflow: hidden !important;
                 // padding: 15px 20px;
                 padding: 15px 0px 0px 10px;
+                // text-overflow: ellipsis;
                 // text-align: center;
                 white-space: nowrap;
                 color: var(--paragraphColor);
@@ -924,6 +925,11 @@ button {
                       left: 2px;
                       right: 2px;
                     }
+                    //  .mat-column-actions,
+    // .mat-column-status {
+    //   overflow: visible !important;
+    //   white-space: normal !important;
+    // }
                   }
                 }
 
@@ -2006,7 +2012,7 @@ button {
   }
 
   .title {
-    background: #f7f8f7;
+    background: #cfe2ff;
     padding: 5px 25px;
   }
 }
@@ -2551,6 +2557,8 @@ quill-editor {
     padding-right: 20px;
     margin-left: 0;
     background: #cfe2ff;
+    margin-top: 0 !important;
+    padding-top: 0 !important;
 
     .close-btn {
       transition: var(--transition);

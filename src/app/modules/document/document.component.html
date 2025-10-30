@@ -565,6 +565,7 @@
                                     <i class="ri-eye-line"></i>
                                 </button>
 
+                                <!-- card view edit delete -->
                                 <ng-container *ngIf="chekFirstDocumentOfVehicleByListing(element.vehicleId,element.receiptDate,element.docMasterId)">
                                     <!-- <ng-container *ngIf="i === 0"> -->
                                     <button matTooltip="Edit" type="button"
@@ -573,6 +574,7 @@
                                         <i class="ri-edit-line"></i>
                                     </button>
                                 </ng-container>
+                                
                                 <ng-container *ngIf="chekFirstDocumentOfVehicleByListing(element.vehicleId,element.receiptDate,element.docMasterId)">
                                     <!-- <ng-container *ngIf="i === 0"> -->
                                     <button matTooltip="Remove" type="button"

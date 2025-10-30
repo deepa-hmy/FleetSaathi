@@ -1,3 +1,84 @@
+/* ✅ Force truncation for MDC table cell */
+::ng-deep .mat-mdc-cell.mat-column-item {
+  flex: 0 0 230px !important; /* fixes MDC flex issue */
+  min-width: 0 !important; /* allows shrinking */
+  max-width: 230px !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  padding-right: 8px !important;
+}
+
+/* ✅ Fix the MDC inner wrapper that breaks ellipsis */
+::ng-deep .mat-mdc-cell.mat-column-item .mat-mdc-cell-content {
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  display: block !important;
+}
+
+/* ✅ Add your custom wrapper for consistent truncation */
+.truncate-wrapper {
+  display: block !important;
+  overflow: hidden !important;
+  white-space: nowrap !important;
+  text-overflow: ellipsis !important;
+  width: 100% !important;
+}
+
+.truncate-text {
+  display: inline-block !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  vertical-align: middle !important;
+}
+
+
+
+
+.header-sticky {
+  position: sticky;
+  top: 0;
+}
+.flex-header {
+  display: flex;
+  align-items: center;
+}
+.item-table {
+  max-height: 35vh;
+  overflow: auto;
+}
+.action-icons {
+  display: flex;
+  justify-content: space-around;
+  cursor: pointer;
+}
+.mat-elevation-z8
+  .mat-mdc-paginator-outer-container
+  .mat-mdc-paginator-container
+  .mat-mdc-icon-button.mat-mdc-button-base {
+  width: 30px;
+  height: 30px;
+  padding: 6px;
+  margin: 1px;
+  background: none;
+}
+
+.action-icons {
+  display: flex;
+  justify-content: space-around;
+  cursor: pointer;
+}
+
+.time-frequency {
+  display: flex;
+  justify-content: space-evenly;
+}
+
 .best-selling-products-table {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
@@ -12,7 +93,9 @@
         td {
           border-bottom: 1px solid #f7faff;
           vertical-align: middle;
+          // padding: 15.5px 10px;
           white-space: nowrap;
+          // text-align: center;
 
           .product-info {
             font-size: 14px;
@@ -22,7 +105,7 @@
               width: 50px;
             }
             .title {
-              // margin-left: 12px;
+              margin-left: 12px;
 
               span {
                 display: block;
@@ -92,9 +175,188 @@
     background-color: var(--whiteColor);
   }
 }
+.component-dark-theme {
+  .best-selling-products-table {
+    table,
+    .table {
+      tbody {
+        tr {
+          td {
+            border-bottom-color: #1f2226;
+
+            .product-info {
+              .title {
+                span {
+                  color: var(--whiteColor);
+                }
+              }
+              &:hover {
+                .title {
+                  span {
+                    color: var(--heraBlueColor);
+                  }
+                }
+              }
+            }
+          }
+          &:first-child {
+            td {
+              border-top-color: #1f2226;
+            }
+          }
+          &:last-child {
+            td {
+              border-bottom-color: #1f2226;
+            }
+          }
+        }
+      }
+    }
+    &::-webkit-scrollbar-thumb {
+      border-color: #1f2226;
+      background-color: rgba(255, 255, 255, 0.2);
+    }
+    &::-webkit-scrollbar-track {
+      background-color: #1f2226;
+    }
+  }
+}
+.component-rtl-enabled {
+  .best-selling-products-table {
+    table,
+    .table {
+      tbody {
+        tr {
+          td {
+            .product-info {
+              .title {
+                margin: {
+                  left: 0;
+                  right: 12px;
+                }
+              }
+            }
+            &:first-child {
+              padding: {
+                right: 0;
+                left: 60px;
+              }
+            }
+            &:last-child {
+              padding: {
+                right: 10px;
+                left: 0;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+@media only screen and (max-width: 767px) {
+  .best-selling-products-table {
+    table,
+    .table {
+      tbody {
+        tr {
+          td {
+            // padding: 12px 15px;
+
+            .product-info {
+              font-size: 13px;
+
+              img {
+                border-radius: 5px;
+                width: 50px;
+              }
+              .title {
+                margin-left: 10px;
+
+                span {
+                  font-size: 13.5px;
+                }
+              }
+            }
+            &.stock-number {
+              span {
+                font-size: 13.5px;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  .component-rtl-enabled {
+    .best-selling-products-table {
+      table,
+      .table {
+        tbody {
+          tr {
+            td {
+              .product-info {
+                .title {
+                  margin: {
+                    left: 0;
+                    right: 10px;
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+@media only screen and (min-width: 1600px) {
+  .best-selling-products-table {
+    table,
+    .table {
+      tbody {
+        tr {
+          td {
+            // padding: 16.5px 10px;
+
+            &:first-child {
+              padding-right: 0;
+            }
+          }
+        }
+      }
+    }
+  }
+  .component-rtl-enabled {
+    .best-selling-products-table {
+      table,
+      .table {
+        tbody {
+          tr {
+            td {
+              &:first-child {
+                padding: {
+                  left: 10px;
+                  right: 0;
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+.mat-mdc-card.tagus-card,
+.create-dialog-box .title {
+  background-color: #f4f5fa !important;
+}
 
 .title {
-  // margin-left: 12px;
+  margin-left: 12px;
 
   span {
     display: block;
@@ -120,25 +382,22 @@
   overflow-x: unset;
 }
 
-.dialog-padding {
-  padding: 25px;
+.mat-mdc-card {
+  &.tagus-card {
+    padding: 0 !important;
+  }
 }
 
 mat-card-content.mat-mdc-card-content {
-  max-height: 25vh;
+  max-height: 180px;
   overflow-y: auto;
 }
 
-.clickable {
-  cursor: pointer;
+.mdc-menu-surface.mat-mdc-select-panel {
+  max-height: 180px !important;
+  height: 180px !important;
 }
 
-.create-dialog-box .title {
-  background: #cfe2ff;
-}
-
-.action-icons {
-  display: flex;
-  justify-content: space-around;
-  cursor: pointer;
+::ng-deep .remove-border .tagus-form-group .mat-mdc-text-field-wrapper {
+  border: none !important;
 }

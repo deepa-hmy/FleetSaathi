@@ -35,6 +35,14 @@ import { ActivityLogDetailComponent } from 'src/app/shared/components/activitylo
   styleUrls: ['./inspections-entry.component.scss'],
 })
 export class InspectionsEntryComponent {
+  filterInspectionData: any;
+  InspectionData: any;
+  filterInspectionTemplateData: any;
+  InspectiontemplateData: any;
+  InspectionTemplateData: any;
+checkfirstDocumentOfVehicleByListing(arg0: any,arg1: any,arg2: any): any {
+throw new Error('Method not implemented.');
+}
   displayedColumns: string[] = [];
   activeFilters: { column: string; values: string[] }[] = [];
   columnFilteringEnabled = false;
@@ -59,6 +67,7 @@ export class InspectionsEntryComponent {
   @ViewChild('dataTable', { read: ElementRef }) table: ElementRef;
 
   getAccessRole: any;
+i: any;
   constructor(
     public dialog: MatDialog,
     private vendorMasterService: VendorMasterService,
@@ -91,6 +100,46 @@ export class InspectionsEntryComponent {
     'items',
     'action',
   ];
+
+
+
+
+  // Logic for edit view delte 
+  checkFirstInspectionOfVehicle(vehicleId: string, inspectionDate: any, templateId: any = null): boolean {
+    // console.log("vehicleId, inspectionDate, templateId",vehicleId, inspectionDate, templateId)
+
+    if (!this.filterInspectionTemplateData || this.filterInspectionTemplateData.length === 0) {
+      // console.log("filterDocumentRenewalData false");
+      return false;
+    }
+    const filterVehicleData = this.filterInspectionTemplateData
+      .filter((x: any) => x.vehicleId === vehicleId && x.template === templateId)
+      .sort((a: any, b: any) => new Date(b.inspectionDate).getTime() - new Date(a.inspectionDate).getTime());
+
+    // console.log("filterVehicleData",type,vehicleId,receiptDate,filterVehicleData)
+    const result = filterVehicleData.length > 0 && new Date(filterVehicleData[0].inspectionDate).getTime() === new Date(inspectionDate).getTime();
+    // console.log("filterDocumentRenewalData result",result);
+    return result
+  }
+
+
+//logic 2
+  checkFirstInspectionOfVehicleByListing(vehicleId: string, inspectionDate: any, title: any = null): boolean {
+
+    if (!this.InspectiontemplateData || this.InspectionTemplateData.length === 0) {
+      // console.log("filterDocumentRenewalData false");
+      return false;
+    }
+    const filterVehicleData = this.InspectionTemplateData
+      .filter((x: any) => x.vehicleId === vehicleId && x.TemplateId === title)
+      .sort((a: any, b: any) => new Date(b.inspectionDate).getTime() - new Date(a.inspectionDate).getTime());
+
+    // console.log("filterVehicleData",type,vehicleId,receiptDate,filterVehicleData)
+    const result = filterVehicleData.length > 0 && new Date(filterVehicleData[0].inspectionDate).getTime() === new Date(inspectionDate).getTime();
+    // console.log("filterDocumentRenewalData result",result);
+    return result
+  }
+
 
   // eslint-disable-next-line @angular-eslint/use-lifecycle-interface
   ngOnInit() {
@@ -240,9 +289,18 @@ export class InspectionsEntryComponent {
       let itemArray = data
 
       itemArray.forEach((item: any) => {
-        const vehicle = this.vehicleList.find((x: any) => x.id === item.vehicle);
-        item['vehicleName'] = vehicle ? vehicle.numberPlate : null
-      })
+  // ✅ attach vehicle name
+  const vehicle = this.vehicleList.find((x: any) => x.id === item.vehicle);
+  item['vehicleName'] = vehicle ? vehicle.numberPlate : null;
+
+  // ✅ ensure inspectionDate is always a JS Date
+  if (item.inspectionDate instanceof Timestamp) {
+    item.inspectionDate = item.inspectionDate.toDate();
+  } else if (typeof item.inspectionDate === 'string' || typeof item.inspectionDate === 'number') {
+    item.inspectionDate = new Date(item.inspectionDate);
+  }
+});
+
 
       itemArray.forEach((item: any) => {
         const inspector = this.driverList.find((x: any) => x.id === item.inspector);
