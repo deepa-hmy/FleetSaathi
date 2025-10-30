@@ -1,0 +1,57 @@
+<div class="vms-scrollable-dialog create-dialog-box scrollable-dialog">
+  <div class="title d-flex align-items-center justify-content-space-between">
+    <h4 class="mb-0">Upload FastTag Statement</h4>
+
+    <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+      <i class="flaticon-close"></i>
+    </button>
+  </div>
+
+  <form *ngIf="!showLoader; else loader" [formGroup]="fuelStatementEntryUploadForm" (ngSubmit)="submitfuelStatementEntryUploadForm()">
+    <!-- Filter Section -->
+    <section class="filter-section">
+      <div class="filter-row">
+        <!-- Filters -->
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Upload Type</label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">credit_card</span></i>
+            <input #secondInput type="text" class="inputFilter" placeholder="Select Upload Type" matInput
+              formControlName="uploadTypeFilter" #autoInput2 [matAutocomplete]="autoPetroCard"
+              (input)="onUploadTypeInputChange($event)" />
+            <mat-autocomplete #autoPetroCard="matAutocomplete" (optionSelected)="onUploadTypeSelected($event)">
+              <mat-option *ngFor="let col of uploadType" [value]="col['id']">
+                <span [innerHTML]="highlightuploadType(col.value)"></span>
+              </mat-option>
+            </mat-autocomplete>
+
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+
+        <div class="action-buttons" style="    margin-top: 30px;">
+          <button type="button" class="upload-btn entrybutton" (click)="fileInput.click()" *ngIf="data.action=='create'"
+            [disabled]="!rights?.canAdd || !rights?.all">
+            <i class="flaticon-upload"></i> Upload IOCL Excel
+          </button>
+          <input #fileInput type="file" accept=".xlsx,.xls" (change)="handleFileInput($event)" style="display: none;" />
+
+
+        </div>
+
+
+
+      </div>
+    </section>
+
+
+  </form>
+
+  <ng-template #loader>
+    <div class="loading-spinner">
+      <mat-spinner diameter="50"></mat-spinner>
+      <div>Loading...</div>
+    </div>
+  </ng-template>
+</div>

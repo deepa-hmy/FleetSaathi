@@ -43,7 +43,6 @@ export class FastTagComponent {
   //   bankName: "SBI"
   // }];
   bankData: any[] = [];
-  allBankData: any[] = [];
   dataSource = new MatTableDataSource<FastTag>();
   filters: { [key: string]: string[] } = {};
   filteredData = [];
@@ -63,7 +62,7 @@ export class FastTagComponent {
     public authService: AuthService,
     public fastTagService: FastTagService,
     public createFormDialogRef: MatDialogRef<FasttagFormComponent>,
-    private backendService:BackendService
+    private backendService: BackendService
   ) {
     this.scrollStrategy = this.scrollStrategyOptions.noop();
   }
@@ -72,11 +71,8 @@ export class FastTagComponent {
   defaultColumns: string[] = [
     'fastTagId',
     'bankName',
-    // 'linkedBank',
-    'issuingDate',
-    'expiryDate',
+    'numberPlate',
     'openingBalance',
-    'cardStatus',
     'status',
     'action',
   ];
@@ -94,53 +90,23 @@ export class FastTagComponent {
       {
         columnDef: 'fastTagId',
         header: 'FastTag Id',
-        cell: (element: FastTag) => `${element.fastTagId}`,
+        cell: (element: FastTag) => `${element?.fastTagId}`,
         sortable: true,
         filterable: true,
         width: '100px',
       },
-      // {
-      //   columnDef: 'linkedBank',
-      //   header: 'Bank Name',
-      //   // cell: (element: FastTag) => `${element.linkedBank}`,
-      //   cell: (element: FastTag) => {
-      //     let bank = this.bankData.find((x: any) => x.id === element.linkedBank)
-      //     return bank ? bank.bankName : '-'
-      //   },
-      //   sortable: true,
-      //   filterable: true,
-      //   width: '100px',
-      // },
       {
         columnDef: 'bankName',
-        header: 'Bank Name',
-        cell: (element: FastTag) => `${element.bankName}`,
+        header: 'Linked Bank',
+        cell: (element: FastTag) => `${element?.bankName} - ${element?.accountNo}`,
         sortable: true,
         filterable: true,
         width: '100px',
       },
       {
-        columnDef: 'expiryDate',
-        header: 'Expiry Date',
-        cell: (element: FastTag) => {
-          const date: any = element.expiryDate;
-          if (date && date instanceof Timestamp) {
-            return this.formatDate(date.toDate());
-          } else return '-';
-        },
-        sortable: true,
-        filterable: true,
-        width: '100px',
-      },
-      {
-        columnDef: 'issuingDate',
-        header: 'Issuing Date',
-        cell: (element: FastTag) => {
-          const date: any = element.issuingDate;
-          if (date && date instanceof Timestamp) {
-            return this.formatDate(date.toDate());
-          } else return '-';
-        },
+        columnDef: 'numberPlate',
+        header: 'Vehicle Number',
+        cell: (element: FastTag) => `${element.numberPlate}`,
         sortable: true,
         filterable: true,
         width: '100px',
@@ -148,28 +114,7 @@ export class FastTagComponent {
       {
         columnDef: 'openingBalance',
         header: 'Opening Balance',
-        cell: (element: FastTag) => `${element.openingBalance}`,
-        sortable: true,
-        filterable: true,
-        width: '100px',
-      },
-      {
-        columnDef: 'closingBalance',
-        header: 'Closing Balance',
         cell: (element: FastTag) => `${element.closingBalance}`,
-        sortable: true,
-        filterable: true,
-        width: '100px',
-      },
-      {
-        columnDef: 'cardStatus',
-        header: 'Card Status',
-        cell: (element: FastTag) =>
-          element.cardStatus === 'active'
-            ? 'Active'
-            : element.cardStatus === 'expired'
-              ? 'Expired'
-              : 'Lost / Stolen',
         sortable: true,
         filterable: true,
         width: '100px',
@@ -185,44 +130,42 @@ export class FastTagComponent {
     ];
   }
 
- async initializeData() {
+  truncateTitle(title: string, maxLength: number = 19) {
+    return title?.length > maxLength ? title?.substring(0, maxLength) + '...' : title;
+  }
+
+  async initializeData() {
     forkJoin({
       banks: firstValueFrom(this.fastTagService.getAllBanksData()),
+      vehicleData: firstValueFrom(this.fastTagService.getAllVehicleData()),
+      bankNameData: firstValueFrom(this.fastTagService.getAllBankName()),
     }).subscribe({
-      next: ({ banks }) => {
+      next: ({ banks, vehicleData, bankNameData }) => {
         console.log("banks", banks);
 
         this.bankData = banks
-        this.allBankData = banks
 
-        this.fastTagService.getAllFastTag('both').subscribe(async(data: any) => {
+        this.fastTagService.getAllFastTag('both').subscribe(async (data: any) => {
+          console.log("getAllFastTag", data);
           let itemArray = data
-          await this.updateFieldName(itemArray)
-
           itemArray.forEach((item: any) => {
             const bank = this.bankData.find((x: any) => x.id === item.linkedBank);
-            item['bankName'] = bank ? bank.value : null
+            console.log("bank filter", bank)
+            item['accountNo'] = bank ? bank?.accountNo : null;
+            const bankName = bankNameData.find(item => item?.['id'] == bank?.bankName)?.['value'];
+            console.log("bankName filter", bankName)
+            item['bankName'] = bankName ? bankName : null
+            const vehicle = vehicleData.find((x: any) => x.id === item.vehicleId);
+            item['numberPlate'] = vehicle ? vehicle?.['numberPlate'] : null
           })
 
-
-          this.originalData = data as FastTag[];
-          this.dataSource.data = data as FastTag[];
+          this.originalData = itemArray as FastTag[];
+          this.dataSource.data = itemArray as FastTag[];
         })
 
 
       },
       error: (err) => console.error("Error in forkJoin", err),
-    });
-  }
-
-
-  async updateFieldName(data: any) {
-    console.log("updateFieldName",data)
-    const itemsToUpdate = data.filter((item:any) => item.isSampleMode === 'On');
-    let updateData = {isSampleMode :  'both'};
-    itemsToUpdate.forEach(async(item:any) => {
-      console.log("itemsToUpdate",item.id)
-      await this.backendService.updateSpecificKeyDocument('fastTagMaster', item.id, updateData);
     });
   }
 

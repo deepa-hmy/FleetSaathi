@@ -420,9 +420,13 @@ export class AddEditPartsComponent implements OnInit {
   async onPartSelect(event: any) {
     this.partId = event?.option?.value;
     console.log("partId", this.partId);
-    let partName = this.copyPartList?.find(x => x.id == this.partId)?.partName ?? '';
-    console.log("partName", partName);
-    this.partsForm.patchValue({ part: partName });
+    let part = this.copyPartList?.find(x => x.id == this.partId);
+    console.log("partName", part);
+    this.partsForm.patchValue({ part: part?.partName });
+    this.partsForm.patchValue({ inWarranty: part?.warranty });
+    this.partsForm.patchValue({ inWarranty: part?.warranty });
+    this.partsForm.patchValue({ warrantyPeriod: part?.warrantyPeriod });
+    this.partsForm.patchValue({ warrantyPeriodType: part?.warrantyPeriodType });
     if (
       this.partsForm.value.make ||
       this.partsForm.value.model ||

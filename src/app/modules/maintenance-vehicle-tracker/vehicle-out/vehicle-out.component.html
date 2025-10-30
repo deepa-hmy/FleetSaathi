@@ -53,9 +53,17 @@
           </div>
           <div class="d-flex align-items-center employe-create-btn">
             <a [disabled]="!getAccessRole?.all && !getAccessRole?.canAdd" mat-flat-button
-              class="default-btn tagus small text-nowrap" (click)="openCreateFormDialog('200ms', '100ms')">
-              <i class="ri-add-fill"></i> Add New
+              class="default-btn tagus small text-nowrap mx-2" (click)="openCreateFormDialog('200ms', '100ms', 'out')">
+              <i class="ri-add-fill"></i> Vehicle Out
             </a>
+            <a [disabled]="!getAccessRole?.all && !getAccessRole?.canAdd" mat-flat-button
+              class="default-btn tagus small text-nowrap" (click)="openCreateFormDialog('200ms', '100ms', 'in')">
+              <i class="ri-add-fill"></i> Vehicle In
+            </a>
+            <!-- <a (click)="openCreateFormDialog('200ms', '100ms', 'in')" matTooltip="vehicle in" type="button"
+              class="bg-transparent border-none position-relative">
+              <i class="ri-add-fill"></i> Vehicle In
+            </a> -->
           </div>
         </div>
       </div>

@@ -170,7 +170,7 @@ export class VehicleInComponent {
       {
         columnDef: 'odometerReading',
         header: 'Odometer Reading',
-        cell: (element: VehicleTracker) => `${element.reuturnOdometerReading} km`,
+        cell: (element: VehicleTracker) => `${element.odometerReading} km`,
         sortable: true,
         filterable: true,
         width: '100px',
@@ -567,19 +567,19 @@ export class VehicleInComponent {
       },
     });
     consfirmDialogRef.afterClosed().subscribe(result => {
-      if (result) {
-        this.vehicleTrackerService.deleteVehicleIn(
-          element
-        ).then(async (success) => {
-          if (success) {
-            let updateData = { 'vehicleStatus': 'In-service' };
-            // return this.vehicleMasterService.updateVehicleMaster(formData.selectedVehicle, vehicleMaster_updated, vehicleMaster_old, vehicleMaster_updated)
-            await this.backendService.updateSpecificKeyDocument('vehicleMaster', element?.selectedVehicle, updateData)
-            await this.vehicleTrackerService.changeVehicleInRef(element.vehicleOutId)
+      // if (result) {
+      //   this.vehicleTrackerService.deleteVehicleIn(
+      //     element
+      //   ).then(async (success) => {
+      //     if (success) {
+      //       let updateData = { 'vehicleStatus': 'In-service' };
+      //       // return this.vehicleMasterService.updateVehicleMaster(formData.selectedVehicle, vehicleMaster_updated, vehicleMaster_old, vehicleMaster_updated)
+      //       await this.backendService.updateSpecificKeyDocument('vehicleMaster', element?.selectedVehicle, updateData)
+      //       await this.vehicleTrackerService.changeVehicleInRef(element.vehicleOutId)
 
-          }
-        });
-      }
+      //     }
+      //   });
+      // }
     });
   }
 

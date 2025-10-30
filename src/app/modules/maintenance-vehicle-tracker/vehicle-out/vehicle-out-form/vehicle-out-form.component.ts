@@ -134,11 +134,11 @@ export class VehicleOutFormComponent {
       sentTime: [moment().format('HH:mm'), Validators.compose([Validators.required])],
       // expReturnTime: [null],
       sentDriverId: [null],
-      sentOdometerReading: [null,],
+      odometerReading: [null,],
       refId: [null,]
     })
 
-    this.odometerReadingControl = this.vehicleOutForm.controls['sentOdometerReading'] as FormControl;
+    this.odometerReadingControl = this.vehicleOutForm.controls['odometerReading'] as FormControl;
     // this.vehicleMasterService.getAllVehicleMaster().subscribe(data => {
     //   this.vehicleList = data;
     // });
@@ -184,7 +184,7 @@ export class VehicleOutFormComponent {
       // Set vehicleList and filter available vehicles
       this.vehicleList = vehicleData;
       this.AvailableVehicles = vehicleData.filter(vehicle =>
-        !selectedVehicleIds?.includes(vehicle['id']) && vehicle['vehicleStatus'] !== "onTrip"
+        !selectedVehicleIds?.includes(vehicle['id']) && vehicle['vehicleStatus']?.toLowerCase()?.trim() == "idle"
       );
 
       console.log("Available Vehicles", this.AvailableVehicles);
@@ -506,6 +506,8 @@ export class VehicleOutFormComponent {
               this.selectedVehicleData = list.find(
                 (x: any) => x.id === cm['selectedVehicle']
               );
+              this.vehicleList.push(this.selectedVehicleData);
+              this.AvailableVehicles.push(this.selectedVehicleData);
             }
           });
         this.hasChange = false;
