@@ -116,8 +116,30 @@
       [matMenuTriggerFor]="menu">more_vert</span>
 
     <mat-menu #menu="matMenu">
-      <button mat-menu-item (click)="AddNewCity('add')">Add City</button>
-      <button mat-menu-item (click)="AddNewCity('showTable')">Manage City</button>
+      <button mat-menu-item (click)="AddNewCity('add','city-state')">Add City</button>
+      <button mat-menu-item (click)="AddNewCity('showTable','city-state')">Manage City</button>
+    </mat-menu>
+  </div>
+</ng-container>
+
+
+<ng-container *ngIf="type == 'toll-plaza'">
+  <div class="input-control">
+    <i><span class="material-symbols-outlined">location_city</span></i>
+
+    <input matInput placeholder="Select Name" [formControl]="control ?? dummyControl" [matAutocomplete]="auto" />
+    <mat-autocomplete #auto="matAutocomplete" (optionSelected)="onOptionSelectedOption($event)">
+      <mat-option *ngFor="let item of plazaData" [value]="item['tollplazaName']">
+        {{ item['tollplazaName'] }}
+      </mat-option>
+    </mat-autocomplete>
+
+    <span [ngClass]="{'input-disabled': !canDelete}" class="material-symbols-outlined" mat-button
+      [matMenuTriggerFor]="menu">more_vert</span>
+
+    <mat-menu #menu="matMenu">
+      <button mat-menu-item (click)="AddNewCity('add','toll-plaza')">Add Toll</button>
+      <button mat-menu-item (click)="AddNewCity('showTable','toll-plaza')">Manage Toll</button>
     </mat-menu>
   </div>
 </ng-container>

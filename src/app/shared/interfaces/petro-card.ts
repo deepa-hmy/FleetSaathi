@@ -34,6 +34,7 @@ export interface PetroCardRecharge {
 
 
 export interface FastTag {
+  accountNo: any;
   fastTagId: string | null;            // Unique FastTag ID
   linkedBank: string | null;           // Bank name linked to FastTag
   bankName: string | null;           // Bank name linked to FastTag
@@ -42,6 +43,7 @@ export interface FastTag {
   totalRechargeAmount: number;         // Total amount recharged
   totalUsedAmount: number;             // Total amount spent
   cardStatus: string;   // Status of the card (default active)
+  numberPlate: string;   // Status of the card (default active)
   status: string;                      // Current status (required)
   issuingDate: Timestamp | Date;            // Issue date of the FastTag
   expiryDate: Timestamp | Date;             // Expiry date of the FastTag

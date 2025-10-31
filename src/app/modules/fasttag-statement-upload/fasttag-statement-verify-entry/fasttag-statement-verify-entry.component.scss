@@ -1,0 +1,463 @@
+.vms-scrollable-dialog {
+    max-height: 90vh;
+    overflow-y: auto;
+  
+    .filter-section {
+     // padding: 20px;
+  
+      .filter-row {
+        display: flex;
+        align-items: flex-start;
+        flex-wrap: wrap;
+        gap: 20px;
+  
+        .grid-container {
+          display: flex;
+          flex-wrap: wrap;
+          gap: 20px;
+          flex: 1;
+  
+          .form-field-wrap,
+          mat-form-field {
+            flex: 1;
+            min-width: 250px;
+          }
+        }
+  
+        .action-buttons {
+          display: flex;
+          gap: 15px;
+  
+          .upload-btn,
+          .verify-btn {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            white-space: nowrap;
+          }
+        }
+      }
+    }
+  
+    .loading-spinner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 200px;
+      gap: 15px;
+    }
+  }
+  .refrenceId {
+    padding-left: 20px;
+    padding-top: 15px;
+}
+  
+  ::ng-deep .mat-mdc-paginator-navigation-first,
+  ::ng-deep .mat-mdc-paginator-navigation-previous,
+  ::ng-deep .mat-mdc-paginator-navigation-next,
+  ::ng-deep .mat-mdc-paginator-navigation-last {
+    background-color: white !important;
+  }
+  
+  .mat-mdc-table .mdc-data-table__header-row .mdc-data-table__header-cell {
+    padding: 0px 0px !important;
+  
+  }
+  
+  .mat-mdc-table .mdc-data-table__row .mdc-data-table__cell {
+   padding: 5px 5px !important;
+   
+  }
+  
+  .refrenceId{
+      padding-left: 50px;
+      padding-top: 15px;}
+
+
+
+      /* Trip List Section Styling */
+.section2 {
+   margin: 20px 0;
+  }
+  
+  .entrytable-container {
+   overflow-x: auto;
+   border-radius: 8px;
+   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+  }
+  
+  .entryPage-list-table {
+   width: 100%;
+   border-collapse: separate;
+   border-spacing: 0;
+  }
+  
+  .entryPage-list-header-row {
+   background-color: #cfe2ff;
+   color: white;
+   font-weight: 500;
+  }
+  
+  .entryPage-list-header-row th {
+   padding: 12px 16px;
+   font-size: 14px;
+   text-align: left;
+  }
+  
+  .entryPage-list-data-row td {
+   padding: 12px 16px;
+   font-size: 13px;
+   border-bottom: 1px solid #e0e0e0;
+  }
+  
+  .even-row {
+   background-color: #f9f9f9;
+  }
+  
+  .odd-row {
+   background-color: white;
+  }
+  
+  /* Column-specific styling */
+  .select-column {
+   width: 40px;
+   text-align: center;
+  }
+  
+  .document-no {
+   min-width: 120px;
+  }
+  
+  .document-date {
+   min-width: 100px;
+  }
+  
+  .vehicle-no {
+   min-width: 100px;
+  }  
+ 
+  
+  .incentive-type {
+   min-width: 200px;
+  }
+  
+  .incentive-type-control {
+   position: relative;
+   font-size: 13px;
+  }
+  
+  .incentive-amount {
+   min-width: 100px;
+   text-align: right;
+  }
+  
+  
+     .mat-column-VehicleNo {
+      width: 50px;
+     }
+     .mat-column-PetrolPumpName {
+      width: 180px;
+     }
+    //  .mat-column-PaymentMode {
+   
+    //  }
+     .mat-column-OdometerReading {
+      width: 100px;
+      // text-align: right;
+     }
+     .mat-column-FillUpDate {
+     text-align: center;
+     width: 100px;
+     }
+  
+     .mat-column-IsVerified {
+      width: 100px;
+      text-align: center;
+  
+      .verified {
+       color: #4caf50;
+      }
+  
+      .not-verified {
+       color: #f44336;
+      }
+     }
+  
+     .mat-column-DieselQuantity,
+     .mat-column-Rate,
+     .mat-column-Amount {
+      // text-align: right;
+      padding-right: 24px;
+     }
+  
+     
+   .summary-section {
+    margin: 20px;
+  
+    .summary-card {
+     display: flex;
+     justify-content: space-around;
+     background: #f5f5f5;
+     border-radius: 8px;
+     padding: 15px;
+  
+     .summary-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+  
+      .label {
+       font-size: 14px;
+       color: #666;
+       margin-bottom: 5px;
+      }
+  
+      .value {
+       font-size: 18px;
+       font-weight: 500;
+       color: #333;
+      }
+     }
+      @media (max-width: 600px) {
+      flex-direction: column;
+      gap: 15px;
+     }
+    }
+   }
+  
+   
+  
+  .currency-symbol {
+   color: #666;
+  }
+  
+  .amount-value {
+   font-weight: 500;
+   color: #2e7d32;
+  //  float: right;
+  }
+  .deductionamount-value{
+    font-weight: 500;
+   color: red;
+  //  float: right;
+  }
+  
+  .amount-total-cell{
+   float: right;
+  }
+  
+  .remarks {
+   min-width: 200px;
+  }
+  
+  .remarks-control {
+   width: 100%;
+  }
+  
+  .remarks-input {
+   width: 100%;
+   padding: 8px;
+   border: 1px solid #ddd;
+   border-radius: 4px;
+   font-size: 13px;
+  }
+  .entry-page-input{
+    width: 100%;
+   padding: 8px;
+   border: 1px solid #ddd;
+   border-radius: 4px;
+   font-size: 13px;
+  }
+  
+  .error-message {
+   font-size: 11px;
+   color: #f44336;
+   position: absolute;
+   bottom: -13px;
+   left: 0;
+  }
+  
+  .entryPage-list-paginator {
+   background-color: #f5f5f5;
+   border-bottom-left-radius: 8px;
+   border-bottom-right-radius: 8px;
+  }
+  
+  /* Hover effects */
+  .entryPage-list-data-row:hover {
+   background-color: #f0f0f0;
+   cursor: pointer;
+  }
+  
+  /* Responsive adjustments */
+  @media (max-width: 1200px) {
+   .entryPage-list-header-row th, 
+   .entryPage-list-data-row td {
+    padding: 10px 12px;
+    font-size: 12px;
+   }
+   
+   .driver, .from, .to {
+    min-width: 120px;
+    max-width: 150px;
+   }
+  }
+  
+  
+  .entrytable-container .mat-mdc-paginator .mat-form-field-appearance-outline .mdc-notched-outline {
+   display: none !important; 
+   width: 0px !important;
+  }
+  
+  
+  .entrytable-container .mat-mdc-paginator .mat-paginator-navigation-button {
+  
+   background: none !important; 
+   border: none !important;
+   box-shadow: none !important;
+   color: inherit !important;
+  }
+  
+  
+  
+  .entrytable-container .mat-mdc-paginator .mat-mdc-form-field-infix {
+    width: auto !important;
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+  }
+  
+  .entrytable-container .mat-mdc-paginator {
+   white-space: nowrap;
+  }
+  
+  
+  .entrytable-container .mat-mdc-paginator .mat-mdc-form-field {
+   width: auto !important;
+   min-width: 0 !important;
+   flex: 0 1 auto !important;
+  }
+  
+  
+  .entrytable-container .mat-mdc-paginator .mat-mdc-form-field .mat-mdc-floating-label {
+   white-space: nowrap !important;
+  }
+  .entrybutton[disabled] {
+    cursor: not-allowed ;
+    opacity: 0.6;
+    background-color: #ccc !important;
+    color: #666 !important; 
+    border: 1px solid #aaa; 
+  }
+  
+  .loading-spinner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 200px;
+    gap: 15px;
+   }
+  
+  
+  
+   // ----------------------------
+  
+  
+   .mat-form-field-appearance-outline .mat-form-field-wrapper {
+   padding-bottom: 0 !important;
+   margin-bottom: 0 !important;
+  }
+  
+  .mat-form-field {
+   font-size: 12px;
+   height: 36px !important;
+   margin: 0 !important;
+  }
+  
+  .mat-form-field-infix {
+   padding: 0 6px !important;
+  }
+  
+  input.mat-input-element {
+   padding: 2px 6px !important;
+   height: 28px !important;
+   font-size: 12px !important;
+  }
+  
+  .mat-autocomplete-panel .mat-option {
+   font-size: 12px !important;
+   min-height: 32px !important;
+   padding: 4px 10px !important;
+  }
+
+
+
+
+
+.mark {
+  background-color: yellow;
+  font-weight: bold;        
+}
+
+ ::ng-deep mark {
+  padding: .2em;
+  background-color: yellow !important;
+}
+
+.highlight {
+  background-color: yellow;  
+  font-weight: bold;      
+  color: black;        
+}
+
+.inputFilter:focus{
+   border: 0px!important;
+   border-color: white!important;
+       border: none!important;
+  outline: none!important;
+
+}
+
+
+.inputFilter{
+     border: 0px !important;
+      border-color: white!important;
+              &::placeholder {
+        color: #a9a9c8!important;
+        transition: var(--transition)!important;
+      }
+
+      &:focus {
+        border-color: none!important;
+        border: 0px!important;
+        border-color: white!important;
+            border: none!important;
+       outline: none!important;
+
+        &::placeholder {
+          color: transparent!important;
+        }
+      }
+}
+
+.inputFilter:focus-visible {
+  // border: #86b7fe;
+  // box-shadow: 0 0 0 .15rem rgba(13, 110, 253, .25);
+  box-shadow: none!important;
+}
+
+.input:focus-visible {
+  // border: #86b7fe;
+  // box-shadow: 0 0 0 .15rem rgba(13, 110, 253, .25);
+  box-shadow:none!important;
+}
+
+ng-deep .mat-mdc-text-field-wrapper {
+  width: 95% !important;
+}
+  
+  
+  
+  
+  

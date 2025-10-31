@@ -29,12 +29,24 @@ export class FastTagService {
     this.getAllFastTag();
   }
 
-  getAllBanksData() {
-    return this.backendService.getCollection('bankData');
-    // return this.fastTagCard$;
+  getAllFastTagMaster() {
+    return this.backendService.getCollection('fastTag');
   }
 
-  async createPetroCard(formData: any) {
+  getAllBanksData() {
+    return this.backendService.getCollection('fastTag');
+  }
+
+  getAllBankName() {
+    return this.backendService.getCollection('bankName');
+  }
+
+  getAllVehicleData() {
+    return this.backendService.getCollection('vehicleMaster');
+  }
+
+  async createFastTag(formData: any) {
+  // async createPetroCard(formData: any) {
     console.log('formData', formData);
     this.toasterService.showLoader('Creating...');
     const activityObj = {

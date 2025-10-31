@@ -11,18 +11,18 @@
     </mat-card-header>
     <mat-card-content>
         <mat-tab-group dynamicHeight (selectedTabChange)="onTabSelectionChange($event)">
-            <mat-tab label="In Service">
+            <mat-tab label="Vehicle Service">
                 <ng-container *ngIf="selectedTabIndex === 0">
                     <app-vehicle-out></app-vehicle-out>
                 </ng-container>
             </mat-tab>
-            <mat-tab label="Vehicle In">
+            <!-- <mat-tab label="Vehicle In">
                 <ng-container *ngIf="selectedTabIndex === 1">
                     <app-vehicle-in></app-vehicle-in>
                 </ng-container>
-            </mat-tab>
-            <mat-tab label="Vehicle Out">
-                <ng-container *ngIf="selectedTabIndex === 2">
+            </mat-tab> -->
+            <mat-tab label="Vehicle Tracker History">
+                <ng-container *ngIf="selectedTabIndex === 1">
                     <app-in-service></app-in-service>
                 </ng-container>
             </mat-tab>

@@ -1,0 +1,85 @@
+<div class="create-dialog-box scrollable-dialog">
+  <div class="title d-flex align-items-center justify-content-space-between">
+    <h4 class="mb-0" *ngIf="action === 'create'">New Fast Tag</h4>
+    <h4 class="mb-0" *ngIf="action === 'view' || action === 'edit'">
+      Fast Tag
+    </h4>
+    <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+      <i class="flaticon-close"></i>
+    </button>
+  </div>
+  <form *ngIf="!showLoader; else loader" [formGroup]="fastTagCrationForm" (ngSubmit)="submitForm()">
+    <div class="row">
+      <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label">Account Number<span class="text-red">*</span></label>
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">account_balance</span></i>
+            <input #firstInput type="text" formControlName="accountNo"
+              placeholder="Enter account number" required (blur)="validateForDuplication()"/>
+          </div>
+          <div *ngIf="
+                this.fastTagCrationForm.get('accountNo')?.hasError('required') &&
+                this.fastTagCrationForm.get('accountNo')?.touched
+              ">
+            <span class="text-red">Account Number is required</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-lg-6 col-md-6 col-sm-1">
+        <div class="form-field-wrap">
+          <label class="employe-label" for="">Bank Name <span class="text-red">*</span></label>
+          <!-- <div class="input-control">
+            <i><span class="material-symbols-outlined">source_environment</span></i>
+            <input type="text" placeholder="Select issuing company" class="example-input" formControlName="linkedBank"
+              #autoInput1 (focus)="selectAllText('autoInput1')" [matAutocomplete]="auto1" required />
+            <mat-autocomplete #auto1="matAutocomplete" (optionSelected)="onOptionSelected($event)">
+              <mat-option *ngFor="let option of bankData" [value]="option?.id">
+                {{ option?.bankName }}
+              </mat-option>
+            </mat-autocomplete>
+          </div> -->
+          <app-add-manage-option #firstInput [departmentOptions]="bankData" [action]='action'
+            [iconName]="'source_environment'" [addOptionText]="'Bank'" [addOptionButtonText1]="'Add Bank'"
+            [addOptionButtonText2]="'Manage Bank'" [collectionNameOption]="'bankName'" [control]="bankControl"
+            [canDelete]="data.canDelete"></app-add-manage-option>
+          <div *ngIf="
+                  fastTagCrationForm.controls['bankName'].hasError('required') &&
+                  fastTagCrationForm.controls['bankName'].touched
+                ">
+            <span class="text-red">Linked Bank is required</span>
+          </div>
+          <div *ngIf="checkInvalidDepartment(fastTagCrationForm.controls['bankName'].value,bankData)">
+            <span class="text-red">Invalid Bank. Please choose from the options.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-12 col-md-12 col-sm-1">
+      <div class="tagus-form-group">
+        <mat-label>Status: </mat-label>
+        <mat-radio-group aria-label="Select an option" formControlName="status">
+          <mat-radio-button value="Active">Active</mat-radio-button>
+          <mat-radio-button value="Inactive">Inactive</mat-radio-button>
+        </mat-radio-group>
+      </div>
+    </div>
+
+    <div class="text-end">
+      <button type="button" class="gray" (click)="close()">
+        <i class="ri-close-fill"></i> Cancel
+      </button>
+      <button type="submit" [disabled]="!fastTagCrationForm.valid" *ngIf="data?.action === 'create' && fastTagCrationForm.valid">
+        <i class="ri-add-fill"></i> Create
+      </button>
+      <button type="submit" [disabled]="!fastTagCrationForm.valid" *ngIf="data?.action === 'edit' && fastTagCrationForm.valid">
+        <i class="ri-edit-fill"></i> Update
+      </button>
+    </div>
+  </form>
+  <ng-template #loader>
+    <div>Loading...</div>
+  </ng-template>
+</div>

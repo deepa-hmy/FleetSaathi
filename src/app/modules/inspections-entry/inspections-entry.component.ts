@@ -29,6 +29,7 @@ import { InspectionItemMasterService } from '../inspection-item-master/inspectio
 import { RolesBasedAuthService } from 'src/app/shared/components/roles-based-auth/roles-based-auth.service';
 import { AuthService } from 'src/app/shared/services/auth.service';
 import { ActivityLogDetailComponent } from 'src/app/shared/components/activitylog/activitylog-detail/activitylog-detail.component';
+import { firstValueFrom } from 'rxjs';
 @Component({
   selector: 'app-inspections-entry',
   templateUrl: './inspections-entry.component.html',
@@ -142,9 +143,13 @@ i: any;
 
 
   // eslint-disable-next-line @angular-eslint/use-lifecycle-interface
-  ngOnInit() {
-    this.getVehicleList();
-    this.getDriverList();
+  async ngOnInit() {
+   this.vehicleList = await firstValueFrom(this.vehicleRegisterService.getAllVehicleMaster());
+    let data = await firstValueFrom(this.employeeMasterService.getAllEmployeeMaster())
+      this.driverList = data.filter(
+        (element: any) =>
+          element.status === 'Active' && element.type === 'employee'
+      );
     this.getAccessRoles()
     this.getDatasource()
     this.displayedColumns = this.defaultColumns.slice();
@@ -169,9 +174,9 @@ i: any;
         columnDef: 'inspectionDate',
         header: 'Inspection Date',
         cell: (element: InspectionsEntry) => {
-          const date: any = element.inspectionDate;
-          if (date && date instanceof Timestamp) {
-            return `${this.formatDate(date.toDate())}`;
+          const date: any = element.inspectionDate instanceof Timestamp ? element.inspectionDate?.toDate() : element.inspectionDate;
+          if (date) {
+            return `${this.formatDate(date)}`;
           } else return '-';
         },
         sortable: true,
@@ -289,27 +294,24 @@ i: any;
       let itemArray = data
 
       itemArray.forEach((item: any) => {
-  // ✅ attach vehicle name
-  const vehicle = this.vehicleList.find((x: any) => x.id === item.vehicle);
-  item['vehicleName'] = vehicle ? vehicle.numberPlate : null;
-
-  // ✅ ensure inspectionDate is always a JS Date
-  if (item.inspectionDate instanceof Timestamp) {
-    item.inspectionDate = item.inspectionDate.toDate();
-  } else if (typeof item.inspectionDate === 'string' || typeof item.inspectionDate === 'number') {
-    item.inspectionDate = new Date(item.inspectionDate);
-  }
-});
-
+        const vehicle = this.vehicleList.find((x: any) => x.id === item.vehicle);
+        item['vehicleName'] = vehicle ? vehicle.numberPlate : null
+        const date = item?.inspectionDate instanceof Timestamp ? item?.inspectionDate?.toDate() : item?.inspectionDate;
+        item.inspectionDate = date ?? null;
+      })
 
       itemArray.forEach((item: any) => {
         const inspector = this.driverList.find((x: any) => x.id === item.inspector);
         item['inspectorName'] = inspector ? inspector.name : null
       })
 
+      itemArray.sort((a: any, b: any) => {
+        return b.inspectionDate - a.inspectionDate
+      })
 
-      console.log('data', data);
-      this.originalData = data as InspectionsEntry[];
+
+      console.log('data', itemArray);
+      this.originalData = itemArray as InspectionsEntry[];
       this.dataSource.data = this.originalData;
       this.applyFilters();
     });
@@ -406,12 +408,6 @@ i: any;
     return formattedValue.replace('.00', '');
   }
 
-  getVehicleList() {
-    this.vehicleRegisterService.getAllVehicleMaster().subscribe((data: any) => {
-      this.vehicleList = data;
-    });
-  }
-
   deleteSingleRecord(id: string, element: any) {
     //show confirmation dialog
     const enterAnimationDuration = '225ms';
@@ -464,15 +460,6 @@ i: any;
       .catch((error: any) => {
         console.log('error', error);
       });
-  }
-
-  getDriverList() {
-    this.employeeMasterService.getAllEmployeeMaster().subscribe(data => {
-      this.driverList = data.filter(
-        (element: any) =>
-          element.status === 'Active' && element.type === 'employee'
-      );
-    });
   }
 
   openCreateFormDialog(
@@ -795,4 +782,50 @@ i: any;
       inputElements[i].value = '';
     }
   }
+
+  chekFirstDocumentOfVehicleByListing(vehicleId: string, inspectionDate: any, title: any = null): boolean {
+    if (!this.originalData || this.originalData.length === 0) {
+      return false;
+    }
+
+    const filterVehicleData: any = this.originalData
+      .filter((x: any) => x?.vehicle === vehicleId && x?.template === title)
+      .sort((a: any, b: any) => {
+        const dateA = a?.inspectionDate instanceof Date
+          ? a.inspectionDate
+          : a?.inspectionDate?.toDate
+            ? a.inspectionDate.toDate()
+            : new Date(a.inspectionDate);
+
+        const dateB = b?.inspectionDate instanceof Date
+          ? b.inspectionDate
+          : b?.inspectionDate?.toDate
+            ? b.inspectionDate.toDate()
+            : new Date(b.inspectionDate);
+
+        return dateB.getTime() - dateA.getTime(); // latest first
+      });
+
+
+    if (filterVehicleData.length === 0) return false;
+
+    const latestInspectionDate = filterVehicleData[0].inspectionDate instanceof Date
+      ? filterVehicleData[0].inspectionDate
+      : filterVehicleData[0].inspectionDate?.toDate
+        ? filterVehicleData[0].inspectionDate.toDate()
+        : new Date(filterVehicleData[0].inspectionDate);
+
+    const compareDate =
+      inspectionDate instanceof Date
+        ? inspectionDate
+        : inspectionDate?.toDate
+          ? inspectionDate.toDate()
+          : new Date(inspectionDate);
+
+    const result =
+      latestInspectionDate.getTime() === compareDate.getTime();
+
+    return result;
+  }
+
 }

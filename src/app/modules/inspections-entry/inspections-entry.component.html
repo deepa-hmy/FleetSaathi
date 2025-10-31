@@ -148,19 +148,19 @@
                   (click)="openViewFormDialog(element.id)">
                   <i class="ri-eye-line"></i>
                 </button>
-                
-                <ng-container *ngIf="checkFirstInspectionOfVehicle(element.vehicle,element.inspectionDate,element.template)">
-                <button matTooltip="Edit" type="button" class="bg-transparent border-none position-relative"
-                  (click)="openEditFormDialog('200ms', '100ms', element.id)">
-                  <i class="ri-edit-line"></i>
-                </button>
+                <ng-container
+                  *ngIf="chekFirstDocumentOfVehicleByListing(element.vehicle,element.inspectionDate,element.template)">
+                  <button matTooltip="Edit" type="button" class="bg-transparent border-none position-relative"
+                    (click)="openEditFormDialog('200ms', '100ms', element.id)">
+                    <i class="ri-edit-line"></i>
+                  </button>
                 </ng-container>
-
-                <ng-container *ngIf="checkFirstInspectionOfVehicle(element.vehicle,element.inspectionDate,element.template)">
-                <button matTooltip="Remove" type="button" class="bg-transparent border-none position-relative"
-                  (click)="deleteRecord(element.id, element)">
-                  <i class="ri-delete-bin-line"></i>
-                </button>
+                <ng-container
+                  *ngIf="chekFirstDocumentOfVehicleByListing(element.vehicle,element.inspectionDate,element.template)">
+                  <button matTooltip="Remove" type="button" class="bg-transparent border-none position-relative"
+                    (click)="deleteRecord(element.id, element)">
+                    <i class="ri-delete-bin-line"></i>
+                  </button>
                 </ng-container>
                 <!-- <button
                   matTooltip="Remove"

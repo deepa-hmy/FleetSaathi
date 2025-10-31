@@ -39,7 +39,10 @@ export class CommonComponent {
   locationData: any = [];
   originalTyreData: any = [];
   @Input() control: FormControl | null = null;
+  @Input() codeControl: FormControl | null = null;
+  @Input() stateControl: FormControl | null = null;
   @Input() cityData: any = [];
+  @Input() plazaData: any = [];
   @Input() tyreData: any = [];
   @Input() selectedTyre: any;
   @Input() canDelete: boolean;
@@ -159,15 +162,32 @@ export class CommonComponent {
       let docMaster = await firstValueFrom(this.documentService.getAllDocumentMaster());
       this.docSchedules = docSchedules.filter((x: any) => x.vehicleId == this.data?.vehicle?.id);
       this.docRenewals = docRenewals.filter((x: any) => x.vehicleId == this.data?.vehicle?.id);
+      
       this.docSchedules = this.docSchedules.map((schedule: any) => {
-        const renewal = this.docRenewals.find(
+
+        let renewal = this.docRenewals.filter(
           (r: any) => r.vehicleId === schedule.vehicleId && r.docMasterId === schedule.docMasterId
-        );
+        ).sort((a:any,b:any)=>b.receiptDate - a.receiptDate)
+
+        console.log("filter to get renewal",renewal);
+
+        renewal = renewal?.[0] ?? null;
+
+        let documentPdf;
+        let nextRenewDate;
+
+        if(renewal){
+          documentPdf = renewal?.documentName?.length > 0 ? renewal?.documentName : [];
+        }else{
+          documentPdf = schedule?.documentName ?? [];
+        }
+        
+        nextRenewDate = schedule?.nextRenewal instanceof Timestamp ? schedule?.nextRenewal?.toDate() : schedule?.nextRenewal;
+
         const docMasterName = docMaster.find(
           (r: any) => r.id === schedule.docMasterId
         )?.['title'] ?? '';
-        let documentPdf = renewal?.documentName?.length > 0 ? renewal?.documentName : schedule?.documentName ?? [];
-        let nextRenewDate = schedule?.nextRenewal instanceof Timestamp ? schedule?.nextRenewal?.toDate() : schedule?.nextRenewal;
+        
         if (docMasterName?.toLowerCase()?.trim() == 'insurance' && (renewal?.documentName?.length > 0 || schedule?.documentName?.length > 0)) {
           if (this.data?.vehicle?.insuranceFile?.length > 0) {
             documentPdf = this.data?.vehicle?.insuranceFile;
@@ -397,18 +417,18 @@ export class CommonComponent {
 
   }
 
-  AddNewCity(selectedValue: string) {
+  AddNewCity(selectedValue: string,modalType: string) {
 
     if (selectedValue == 'add') {
-      this.appOptionForm('40vw', '40vh', '40vw', '40vh', 'add')
+      this.appOptionForm('40vw', '40vh', '40vw', '40vh', 'add',modalType)
     }
     else {
-      this.appOptionForm('40vw', '60vh', '40vw', '60vh', 'showTable')
+      this.appOptionForm('40vw', '60vh', '40vw', '60vh', 'showTable',modalType)
     }
   }
 
 
-  appOptionForm(width: string, height: string, maxWidth: string, maxHeight: string, type: string) {
+  appOptionForm(width: string, height: string, maxWidth: string, maxHeight: string, type: string,modalType: string) {
     const dialogConfig = new MatDialogConfig();
     // dialogConfig.scrollStrategy = this.scrollStrategy;    
     dialogConfig.width = width;
@@ -420,6 +440,7 @@ export class CommonComponent {
     dialogConfig.disableClose = true;
     dialogConfig.data = {
       action: type,
+      type: modalType,
     };
 
     const dialogRef = this.dialog.open(
@@ -430,7 +451,9 @@ export class CommonComponent {
     dialogRef.afterClosed().subscribe(result => {
       console.log('Dialog result: value', result);
       if (result) {
-        this.control?.setValue(result?.city);
+        this.control?.setValue(result?.city ?? result?.tollplazaName);
+        this.codeControl?.setValue(result?.tollplazacode);
+        this.stateControl?.setValue(result?.state);
       }
     });
   }
