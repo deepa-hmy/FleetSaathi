@@ -878,7 +878,7 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
 
       if (disCol === key) {
         dataType = validationRule.dataType; 
-        const isStockInwardField = this.stockInwardColoums.includes(key) ;
+        const isStockInwardField = this.stockInwardColoums.includes(key) && key!="UOM" ;
         const isRequired = (
           (this.valrules?.id === 'stockInwardEntryValidations' && isInWarranty && isStockInwardField)
           || validationRule.required
