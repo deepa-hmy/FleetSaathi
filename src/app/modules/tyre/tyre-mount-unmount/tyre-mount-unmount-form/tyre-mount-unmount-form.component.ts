@@ -215,6 +215,7 @@ export class TyreMountUnmountFormComponent {
     private locationMasterService: LocationMasterService,
   ) {
 
+    console.log("this.data",this.data);
     combineLatest({
       tyreBrands: this.tyreEntryService.getTyreBrands(),
       // tyreModels:  this.tyreEntryService.getModelsFromTyreEntry(),
