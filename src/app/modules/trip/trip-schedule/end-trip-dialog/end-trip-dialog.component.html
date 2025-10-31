@@ -68,13 +68,16 @@
       </ng-container>
 
       <ng-container *ngIf="this.data.title == 'Pause Trip'">
-        <label class="employe-label">{{data.reasonLabel }}<span class="text-red">*</span></label>
+        <label class="employe-label">Select {{data.reasonLabel }}<span class="text-red">*</span></label>
         <app-add-manage-option [departmentOptions]=" this.reasonsData" [iconName]="'Pause'" [addOptionText]="'Reason'"
           [addOptionButtonText1]="'Add Pause Trip Reasons'" [addOptionButtonText2]="'Manage Pause Trip Reasons'"
           [collectionNameOption]="'reasonMaster'" [control]="reasoncontrol" [type]="'TripPauseReasons'"
           [canDelete]="data.canDelete"></app-add-manage-option>
         <div *ngIf=" endTripForm.controls['reason'].hasError('required') &&  endTripForm.controls['reason'].touched">
           <span class="text-red">Pause Trip Reason is required</span>
+        </div>
+        <div *ngIf="checkInvalidCategory(endTripForm.controls['reason']?.value,reasonsData)">
+          <span class="text-red">'Invalid Reason. Please choose from the options.</span>
         </div>
       </ng-container>
 
@@ -132,16 +135,19 @@
       [addOptionButtonText2]="'Manage End Trip Reasons'" [collectionNameOption]="'reasonMaster'"
       [control]="reasoncontrol" [type]="'TripEndReasons'"  [canDelete]="false" ></app-add-manage-option> -->
         <div class="form-field-wrap">
-          <label class="employe-label" for="">{{data.reasonLabel}} <span class="text-red">*</span></label>
+          <label class="employe-label" for="">Select {{data.reasonLabel}} <span class="text-red">*</span></label>
           <div class="input-control">
             <i><span class="material-symbols-outlined">commute</span></i>
-            <input type="text" placeholder={{data.reasonLabel}} formControlName="reason" [matAutocomplete]="auto4"
-              class="example-input">
+            <input type="text" placeholder={{data.reasonLabel}} formControlName="reason"
+              [matAutocomplete]="auto4" class="example-input">
             <mat-autocomplete #auto4="matAutocomplete">
               <ng-container *ngFor="let item of reasonsData">
                 <mat-option [value]="item['value']">{{item['value']}}</mat-option>
               </ng-container>
             </mat-autocomplete>
+          </div>
+          <div *ngIf="checkInvalidCategory(endTripForm.controls['reason']?.value,reasonsData)">
+            <span class="text-red">'Invalid Reason. Please choose from the options.</span>
           </div>
           <div *ngIf=" endTripForm.controls['reason'].hasError('required') &&  endTripForm.controls['reason'].touched">
             <span class="text-red">End Trip Reason is required</span>
