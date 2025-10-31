@@ -11,6 +11,7 @@ import { VehicleMaster } from 'src/app/shared/interfaces/vehicle-master';
 import { VehicleRegisterService } from 'src/app/modules/vehicle-register/vehicle-register.service';
 import { VehicleTypeMasterService } from 'src/app/modules/vehicle-type-master/vehicle-type-master.service';
 import { BackendService } from 'src/app/shared/services/backend.service';
+import { ValidationService } from 'src/app/shared/services/validation.service';
 
 
 @Component({
@@ -44,6 +45,7 @@ export class EndTripDialogComponent implements OnInit, AfterViewInit {
   optionValue: string = '';
   reasoncontrol: FormControl;
   reasonsData: any;
+  allreasonData: any;
   tripCardInfo: any;
   defualtreasonId: any;
   endTripReasonData: any
@@ -65,11 +67,8 @@ export class EndTripDialogComponent implements OnInit, AfterViewInit {
     public vehicleService: VehicleRegisterService,
     public vtmService: VehicleTypeMasterService,
     private backendService: BackendService,
-
-
+    private validationService: ValidationService,
     @Inject(MAT_DIALOG_DATA) public data: any
-
-
   ) {
     let type = "";
     if (this.data.title === 'Pause Trip') {
@@ -81,6 +80,7 @@ export class EndTripDialogComponent implements OnInit, AfterViewInit {
       this.reasonsData = res;
       // console.log("this.reasonsData", this.reasonsData);
       this.reasonsData = this.reasonsData.filter((d: any) => d.type === type);
+      this.allreasonData = this.reasonsData;
     })
 
     this.tripCardInfo = this.data.tripCardInfo;
@@ -119,9 +119,7 @@ export class EndTripDialogComponent implements OnInit, AfterViewInit {
         pauseTime: [moment().format('HH:mm'), Validators.compose([Validators.required])],
         tripEndOdometerReading: ['']
       });
-
     } else {
-
       this.endTripForm = this.fb.group({
         reason: ['TRIP COMPLETE', Validators.required],
         endDate: [new Date(), [Validators.required, this.customValidator.bind(this)]],
@@ -129,6 +127,17 @@ export class EndTripDialogComponent implements OnInit, AfterViewInit {
         tripEndOdometerReading: [this.data.tripCardInfo?.tripEndOdometerReading, [Validators.compose([Validators.required])]]
         // customReason: ''
       });
+    }
+    this.reasoncontrol = this.endTripForm.controls['reason'] as FormControl;
+
+    if (this.endTripForm) {
+      const reasonControl = this.endTripForm.get('reason');
+      if (reasonControl) {
+        reasonControl.valueChanges.subscribe(reason => {
+          this.reasonsData = this.filterOptions(this.allreasonData, reason, 'reason');
+          console.log("filter  this.allreasonDataList", this.allreasonData);
+        });
+      }
     }
     // this.reasoncontrol = this.endTripForm.get('reason') as FormControl;
     this.odometerReadingControl = this.endTripForm.controls['tripEndOdometerReading'] as FormControl;
@@ -147,10 +156,19 @@ export class EndTripDialogComponent implements OnInit, AfterViewInit {
     }
     this.vehicleId = this.data.tripCardInfo?.vehicleId;
     console.log('vehicleNo', this.vehicleId);
+  }
 
-
-
-
+  filterOptions(options: any[], value: string, control: string): any[] {
+    const filterValue = value ? value?.toLowerCase() : null;
+    if (value === null || value === '') {
+      return options;
+    }
+    if (control === 'reason') {
+      return options.filter((option: { [x: string]: string; }) =>
+        option['value']?.toLowerCase()?.includes(filterValue!.toLowerCase())
+      );
+    }
+    else return [];
   }
 
   onCancel(): void {
@@ -172,8 +190,10 @@ export class EndTripDialogComponent implements OnInit, AfterViewInit {
         result = {
           pauseDate: this.endTripForm.value.pauseDate,
           pauseTime: this.endTripForm.value.pauseTime,
-          pauseReason: this.endTripForm.value.reason
+          pauseReason: this.endTripForm.value.reason,
+          tripStatus: 'pauseTrip'
         }
+        console.log("Result....", result);
         this.dialogRef.close(result);
       }
       else {
@@ -329,6 +349,19 @@ export class EndTripDialogComponent implements OnInit, AfterViewInit {
           });
         });
     });
+  }
+
+  checkInvalidCategory(value: any, data: any) {
+    if (value) {
+      const isInvalid = this.validationService.checkInvalidData(value, data);
+      if (isInvalid) {
+        return true;
+      } else {
+        return false;
+      }
+    } else {
+      return false;
+    }
   }
 
   //   customValidator(control:any) {
