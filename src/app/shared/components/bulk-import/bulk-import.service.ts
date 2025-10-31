@@ -967,13 +967,13 @@ export class BulkImportService {
                 ...docSnapshot.data(),
               };
   
-               this.inventoryService.addPartStockSerialNumberWithoutCondition(
+              await this.inventoryService.addPartStockSerialNumberWithoutCondition(
                 dataWithId?.parts,
                 dataWithId?.warehouse,
                 'create'
               );
-               this.inventoryService.addPartLedger(dataWithId, 'create');
-               this.inventoryService.updatePOPartsFlag(formData.parts, []);
+              await this.inventoryService.addPartLedger(dataWithId, 'create');
+              await this.inventoryService.updatePOPartsFlag(formData.parts, []);
             }
           } catch (error) {
             console.error('Error in post-save processing:', error);
