@@ -50,20 +50,21 @@ import {
 } from '@angular/material/core';
 import { MAT_MOMENT_DATE_ADAPTER_OPTIONS, MomentDateAdapter } from '@angular/material-moment-adapter';
 import { MY_FORMATS } from 'src/app/modules/employee-master/employee-master.component';
+import * as moment from 'moment';
 
 @Component({
   selector: 'app-tyre-mount-unmount-form',
   templateUrl: './tyre-mount-unmount-form.component.html',
   styleUrls: ['./tyre-mount-unmount-form.component.scss'],
-    providers: [
-      {
-        provide: DateAdapter,
-        useClass: MomentDateAdapter,
-        deps: [MAT_DATE_LOCALE, MAT_MOMENT_DATE_ADAPTER_OPTIONS],
-      },
-  
-      { provide: MAT_DATE_FORMATS, useValue: MY_FORMATS },
-    ],
+  providers: [
+    {
+      provide: DateAdapter,
+      useClass: MomentDateAdapter,
+      deps: [MAT_DATE_LOCALE, MAT_MOMENT_DATE_ADAPTER_OPTIONS],
+    },
+
+    { provide: MAT_DATE_FORMATS, useValue: MY_FORMATS },
+  ],
 })
 export class TyreMountUnmountFormComponent {
   action: string;
@@ -411,8 +412,21 @@ export class TyreMountUnmountFormComponent {
     }
   }
 
+  convertMomentToDate(obj: any) {
+    for (const prop in obj) {
+      if (Object.prototype.hasOwnProperty.call(obj, prop)) {
+        if (moment.isMoment(obj[prop])) {
+          obj[prop] = obj[prop].toDate();
+        } else if (typeof obj[prop] === 'object') {
+          this.convertMomentToDate(obj[prop]);
+        }
+      }
+    }
+  }
+
   submitTyreMountForm() {
     // this.showLoader = true;
+    this.convertMomentToDate(this.tyreMountUnmountForm.value);
     if (this.action === 'create') {
       this.createTyreMountUnmount();
     } else if (this.action === 'edit') {
