@@ -382,7 +382,7 @@ export class TyreMountUnmountComponent {
 
 
   async getVehicleTypeMaster() {
-    await this.vtmService.vehicleTypeMaster$.subscribe(data => {
+    await this.vtmService.getAllVehicleTypeMaster().subscribe(data => {
       this.vehicleTypeMaster = data;
     });
   }
