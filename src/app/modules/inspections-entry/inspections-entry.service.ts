@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import {
   collection,
+  doc,
   DocumentData,
   documentId,
   DocumentReference,
@@ -19,6 +20,7 @@ import { BackendService } from 'src/app/shared/services/backend.service';
 import { DocAllocationService } from 'src/app/shared/services/doc-allocation.service';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
 import { VehicleRegisterService } from '../vehicle-register/vehicle-register.service';
+import { OdometerService } from 'src/app/shared/services/odometer.service';
 
 @Injectable({
   providedIn: 'root',
@@ -32,6 +34,7 @@ export class InspectionsEntryService {
     private toasterService: ToasterService,
     private docService: DocAllocationService,
     private backendService: BackendService,
+    private odometerService: OdometerService,
     private vehicleService: VehicleRegisterService
   ) {
     this.getAllInspectionsEntry();
@@ -77,6 +80,25 @@ export class InspectionsEntryService {
             this.toasterService.success(
               `Inspection Entry Created against ref. no.: ${data}`
             );
+            getDoc(documentReference).then(async (docSnapshot: any) => {
+              if (docSnapshot.exists()) {
+                const dataWithId = {
+                  id: docSnapshot.id,
+                  ...docSnapshot.data(),
+                };
+                console.log("documentReference dataWithId", dataWithId);
+                let activityObj = {
+                  module: 'inspections',
+                  page: 'inspectionEntry',
+                  collection: 'inspectionEntry',
+                  action: 'create',
+
+                };
+                dataWithId['vehicleValue'] = dataWithId.vehicle
+                dataWithId['date'] = dataWithId.inspectionDate;
+                await this.odometerService.updateVehicleMaster(dataWithId, 'create', activityObj);
+              }
+            });
             // getDoc(documentReference).then(docSnapshot => {
             //   if (docSnapshot.exists()) {
             //     const dataWithId = {
@@ -199,8 +221,7 @@ export class InspectionsEntryService {
   // }
 
   getAllInspectionsEntry(type?: string) {
-    const queries = [];
-
+    let queries: any = [where('isSampleMode', '==', this.backendService.isSampleMode.value.isSampleMode)];
     if (type === "Active") {
       queries.push(where("status", "==", "Active"));
     } else if (type === "both") { // Fixing incorrect duplicate condition
@@ -266,10 +287,30 @@ export class InspectionsEntryService {
     // }
     return this.backendService
       .updateDocumentNew('inspectionEntry', id, formData, activityObj, activityCompareData)
-      .then((documentReference: DocumentReference) => {
+      .then(async (documentReference: DocumentReference) => {
         console.log('inspectionsEntry success');
         this.toasterService.closeLoader();
         this.toasterService.success('Inspection Entry Updated');
+
+        getDoc(documentReference).then(async (docSnapshot: any) => {
+          if (docSnapshot.exists()) {
+            const dataWithId = {
+              id: docSnapshot.id,
+              ...docSnapshot.data(),
+            };
+            console.log("documentReference dataWithId", dataWithId);
+            let activityObj = {
+              module: 'inspections',
+              page: 'inspectionEntry',
+              collection: 'inspectionEntry',
+              action: 'update',
+
+            };
+            dataWithId['vehicleValue'] = dataWithId.vehicle
+            dataWithId['date'] = dataWithId.inspectionDate;
+            await this.odometerService.updateVehicleMaster(dataWithId, 'update', activityObj);
+          }
+        });
 
         // getDoc(documentReference).then(docSnapshot => {
         //   if (docSnapshot.exists()) {
@@ -327,7 +368,7 @@ export class InspectionsEntryService {
       });
   }
 
-  async deleteInspectionsEntryWithFlag(id: string, formData: any) {
+  async deleteInspectionsEntryWithFlag(id: string, formData: any, isOdometerMatch: any) {
     formData['status'] = 'Delete';
     console.log('delete InspectionsEntry', formData, id);
     this.toasterService.showLoader('Updating...');
@@ -338,6 +379,23 @@ export class InspectionsEntryService {
       title: formData.referenceNumber,
       documentId: id,
     };
+
+    const AID = localStorage.getItem('AID');
+    const collectionPath = `accounts/${AID}/inspectionEntry`;
+    const docSnapshot = await getDoc(doc(this.db, collectionPath, formData.id));
+    if (docSnapshot.exists()) {
+      const dataWithId: any = {
+        id: docSnapshot.id,
+        ...docSnapshot.data(),
+      };
+      console.log("dataWithId", dataWithId);
+      dataWithId['vehicleValue'] = dataWithId.vehicle
+      dataWithId['date'] = dataWithId.inspectionDate;
+
+      if (isOdometerMatch) {
+        await this.odometerService.updateVehicleMaster(dataWithId, 'delete', activityObj);
+      }
+    }
 
     return this.backendService
       .updateDocumentNew('inspectionEntry', id, formData, activityObj)

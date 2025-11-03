@@ -30,6 +30,9 @@ import { RolesBasedAuthService } from 'src/app/shared/components/roles-based-aut
 import { AuthService } from 'src/app/shared/services/auth.service';
 import { ActivityLogDetailComponent } from 'src/app/shared/components/activitylog/activitylog-detail/activitylog-detail.component';
 import { firstValueFrom } from 'rxjs';
+import { ValidationService } from 'src/app/shared/services/validation.service';
+import { InspectionScheduleService } from '../inspection-schedule/inspection-schedule.service';
+import * as moment from 'moment';
 @Component({
   selector: 'app-inspections-entry',
   templateUrl: './inspections-entry.component.html',
@@ -44,6 +47,7 @@ export class InspectionsEntryComponent {
   filters: { [key: string]: string[] } = {};
   filteredData = [];
   originalData: InspectionsEntry[] = [];
+  allInspectionData : any = [];
   searchValue = '';
   // set table columns
   columnConfigs: ColumnConfig[] = [];
@@ -66,11 +70,13 @@ export class InspectionsEntryComponent {
     private vehicleRegisterService: VehicleRegisterService,
     private employeeMasterService: EmployeeMasterService,
     private inspectionItems: InspectionItemMasterService,
-    private fuelEntrySerive: InspectionsEntryService,
+    private inspectionsEntryService: InspectionsEntryService,
     private inspectionTemplateService: InspectionTemplateService,
+    private inspectionScheduleService: InspectionScheduleService,
     private readonly scrollStrategyOptions: ScrollStrategyOptions,
     public rolesBasedAuthService: RolesBasedAuthService,
     public authService: AuthService,
+    private validationService: ValidationService,
     public createFormDialogRef: MatDialogRef<PetroCardFormComponent>
   ) {
     this.scrollStrategy = this.scrollStrategyOptions.noop();
@@ -95,12 +101,12 @@ export class InspectionsEntryComponent {
 
   // eslint-disable-next-line @angular-eslint/use-lifecycle-interface
   async ngOnInit() {
-   this.vehicleList = await firstValueFrom(this.vehicleRegisterService.getAllVehicleMaster());
+    this.vehicleList = await firstValueFrom(this.vehicleRegisterService.getAllVehicleMaster());
     let data = await firstValueFrom(this.employeeMasterService.getAllEmployeeMaster())
-      this.driverList = data.filter(
-        (element: any) =>
-          element.status === 'Active' && element.type === 'employee'
-      );
+    this.driverList = data.filter(
+      (element: any) =>
+        element.status === 'Active' && element.type === 'employee'
+    );
     this.getAccessRoles()
     this.getDatasource()
     this.displayedColumns = this.defaultColumns.slice();
@@ -241,7 +247,7 @@ export class InspectionsEntryComponent {
   }
 
   getDatasource() {
-    this.fuelEntrySerive.getAllInspectionsEntry("both").subscribe((data: any) => {
+    this.inspectionsEntryService.getAllInspectionsEntry("both").subscribe((data: any) => {
       let itemArray = data
 
       itemArray.forEach((item: any) => {
@@ -263,7 +269,9 @@ export class InspectionsEntryComponent {
 
       console.log('data', itemArray);
       this.originalData = itemArray as InspectionsEntry[];
-      this.dataSource.data = this.originalData;
+      this.dataSource.data = [...this.originalData];
+      this.allInspectionData = JSON.parse(JSON.stringify(this.originalData));
+
       this.applyFilters();
     });
   }
@@ -377,7 +385,7 @@ export class InspectionsEntryComponent {
     console.log('element', element);
     consfirmDialogRef.afterClosed().subscribe(result => {
       if (result) {
-        this.fuelEntrySerive
+        this.inspectionsEntryService
           .getInspectionsEntry(id)
           .then((success1: any) => {
             console.log('success1', success1);
@@ -385,7 +393,7 @@ export class InspectionsEntryComponent {
               (item: any) => item.uuid !== element.uuid
             );
             success1.itemList = filteredData;
-            this.fuelEntrySerive
+            this.inspectionsEntryService
               .updateInspectionsEntry(id, success1)
               .then((success2: any) => {
                 console.log('success2', success2);
@@ -497,8 +505,10 @@ export class InspectionsEntryComponent {
     });
   }
 
-  deleteRecord(id: string, element: any) {
+  async deleteRecord(id: string, element: any) {
+    console.log("element", element)
     //show confirmation dialog
+    let isOdometerMatch = await firstValueFrom(this.validationService.checkLastOdometerMatch(element?.inspectionDate, element?.vehicle));
     const enterAnimationDuration = '225ms';
     const exitAnimationDuration = '225ms';
     const consfirmDialogRef = this.dialog.open(ConfirmationDialogComponent, {
@@ -512,13 +522,89 @@ export class InspectionsEntryComponent {
         cancelButtonText: 'No',
       },
     });
-    consfirmDialogRef.afterClosed().subscribe(result => {
-      if (result)
-        // this.fuelEntrySerive.deleteInspectionsEntry(
-        this.fuelEntrySerive.deleteInspectionsEntryWithFlag(
-          id,
-          element
-        );
+    consfirmDialogRef.afterClosed().subscribe(async (result) => {
+      if (result) {
+        // this.inspectionsEntryService.deleteInspectionsEntry(
+        console.log("allInspectionData",this.allInspectionData)
+        await this.inspectionsEntryService.deleteInspectionsEntryWithFlag(id,element,isOdometerMatch);
+        let filterInspection = this.allInspectionData.filter((x: any) => x.vehicle == element.vehicle && x.template == element.template)?.sort((a: any, b: any) => {
+          return b.inspectionDate - a.inspectionDate
+        })
+        console.log("filterInspection", filterInspection);
+        if (filterInspection?.length > 1) {
+          this.inspectionScheduleService.getInspectionScheduleByVehicle(element?.vehicle).then(async (data: any) => {
+            let inspectionSchedule = data?.[0];
+            console.log("getInspectionScheduleByVehicle data", data);
+            let templateList = inspectionSchedule?.templateList;
+            console.log("getInspectionScheduleByVehicle templateList", templateList);
+            console.log("formData.template:", element?.template);
+
+            // find the template object (this returns a reference to the object inside templateList)
+            let filterByTemplate = templateList?.find(
+              (x: any) => x?.template && x?.template?.trim() === element?.template?.trim()
+            );
+            console.log("filterByTemplate (found)", filterByTemplate);
+            if (filterByTemplate) {
+              templateList = templateList.map((x: any) => {
+                if (x?.template?.trim() === element?.template?.trim()) {
+                  let frequencyInTime = Number(x?.frequencyInTime) || 1;
+                  let frequencyInTimeType = (x?.frequencyInTimeType || 'days')
+                    .toString()
+                    .trim()
+                    .toLowerCase();
+
+                  let inspectionDate =
+                    filterInspection?.[1]?.inspectionDate instanceof Timestamp
+                      ? filterInspection?.[1]?.inspectionDate?.toDate()
+                      : filterInspection?.[1]?.inspectionDate;
+
+                  console.log("filterInspection?.[1]?.inspectionDate",inspectionDate)
+
+                  const nextDueDate = moment(inspectionDate)
+                    .add(frequencyInTime, frequencyInTimeType)
+                    .toDate();
+
+                  return {
+                    ...x,
+                    nextDueDate,
+                    lastPerformedDate: inspectionDate,
+                    lastPerformedKms: element?.odometerReading ?? null,
+                  };
+                }
+                return x;
+              });
+              // inspectionSchedule.templateList = templateList;
+              console.log("Updated templateList:", templateList);
+              let data = {
+                templateList: templateList
+              };
+              let success = await this.validationService.updateSpecificKeyDocumentOfVehicle('inspectionSchedule', inspectionSchedule?.id, data);
+              console.log("success", success);
+            }
+          })
+        } else {
+          this.inspectionScheduleService
+            .getInspectionScheduleByVehicle(element?.vehicle)
+            .then(async (data: any) => {
+              let inspectionSchedule = data?.[0];
+              console.log("getInspectionScheduleByVehicle data", data);
+              let templateList = inspectionSchedule?.templateList;
+              console.log("getInspectionScheduleByVehicle templateList", templateList);
+              console.log("formData.template:", element?.template);
+
+              // find the template object (this returns a reference to the object inside templateList)
+              templateList = templateList.filter(
+                (x: any) => !(x?.template && x?.template?.trim() === element?.template?.trim())
+              );
+
+              console.log("filterByTemplate (found)", templateList);
+              let updatedData = {
+                templateList: templateList
+              };
+              let success = await this.validationService.updateSpecificKeyDocumentOfVehicle('inspectionSchedule', inspectionSchedule?.id, updatedData);
+            });
+        }
+      }
     });
   }
 

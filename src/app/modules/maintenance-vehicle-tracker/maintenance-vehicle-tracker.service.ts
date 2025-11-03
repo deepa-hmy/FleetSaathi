@@ -452,8 +452,7 @@ export class MaintenanceVehicleTrackerService {
               module: 'maintenance',
               page: 'maintenancevehicletrackerOut',
               collection: 'vehicleOutTracker',
-              action: 'create',
-
+              action: 'update',
             };
             dataWithId['vehicleValue'] = dataWithId.selectedVehicle
             dataWithId['date'] = dataWithId.sentDate;
