@@ -47,7 +47,7 @@ export class InspectionsEntryComponent {
   filters: { [key: string]: string[] } = {};
   filteredData = [];
   originalData: InspectionsEntry[] = [];
-  allInspectionData : any = [];
+  allInspectionData: any = [];
   searchValue = '';
   // set table columns
   columnConfigs: ColumnConfig[] = [];
@@ -247,33 +247,67 @@ export class InspectionsEntryComponent {
   }
 
   getDatasource() {
-    this.inspectionsEntryService.getAllInspectionsEntry("both").subscribe((data: any) => {
-      let itemArray = data
+    // this.inspectionsEntryService.getAllInspectionsEntry("both").subscribe((data: any) => {
+    //   let itemArray = data
 
+    //   itemArray.forEach((item: any) => {
+    //     const vehicle = this.vehicleList.find((x: any) => x.id === item.vehicle);
+    //     item['vehicleName'] = vehicle ? vehicle.numberPlate : null
+    //     const date = item?.inspectionDate instanceof Timestamp ? item?.inspectionDate?.toDate() : item?.inspectionDate;
+    //     item.inspectionDate = date ?? null;
+    //   })
+
+    //   itemArray.forEach((item: any) => {
+    //     const inspector = this.driverList.find((x: any) => x.id === item.inspector);
+    //     item['inspectorName'] = inspector ? inspector.name : null
+    //   })
+
+    //   itemArray.sort((a: any, b: any) => {
+    //     return b.inspectionDate - a.inspectionDate
+    //   })
+
+
+    //   console.log('data', itemArray);
+    //   this.originalData = itemArray as InspectionsEntry[];
+    //   this.dataSource.data = [...this.originalData];
+    //   this.allInspectionData = JSON.parse(JSON.stringify(this.originalData));
+
+    //   this.applyFilters();
+    // });
+
+    this.inspectionsEntryService.getAllInspectionsEntry("both").subscribe((data: any) => {
+      let itemArray = data;
+
+      // ✅ Step 1: Add vehicle & date info
       itemArray.forEach((item: any) => {
         const vehicle = this.vehicleList.find((x: any) => x.id === item.vehicle);
-        item['vehicleName'] = vehicle ? vehicle.numberPlate : null
-        const date = item?.inspectionDate instanceof Timestamp ? item?.inspectionDate?.toDate() : item?.inspectionDate;
-        item.inspectionDate = date ?? null;
-      })
+        item['vehicleName'] = vehicle ? vehicle.numberPlate : null;
 
+        const date = item?.inspectionDate instanceof Timestamp
+          ? item?.inspectionDate.toDate()
+          : item?.inspectionDate;
+        item.inspectionDate = date ?? null;
+      });
+
+      // ✅ Step 2: Add inspector info
       itemArray.forEach((item: any) => {
         const inspector = this.driverList.find((x: any) => x.id === item.inspector);
-        item['inspectorName'] = inspector ? inspector.name : null
-      })
+        item['inspectorName'] = inspector ? inspector.name : null;
+      });
 
-      itemArray.sort((a: any, b: any) => {
-        return b.inspectionDate - a.inspectionDate
-      })
-
+      // ✅ Step 3: Sort by inspectionDate (descending)
+      itemArray.sort((a: any, b: any) => b.inspectionDate - a.inspectionDate);
 
       console.log('data', itemArray);
+
+      // ✅ Step 4: Always update current table data
       this.originalData = itemArray as InspectionsEntry[];
       this.dataSource.data = [...this.originalData];
-      this.allInspectionData = JSON.parse(JSON.stringify(this.originalData));
 
+      // ✅ Step 6: Apply filters (works with updated data)
       this.applyFilters();
     });
+
   }
   // eslint-disable-next-line @angular-eslint/use-lifecycle-interface
   ngAfterViewInit() {
@@ -507,6 +541,7 @@ export class InspectionsEntryComponent {
 
   async deleteRecord(id: string, element: any) {
     console.log("element", element)
+    this.allInspectionData = this.originalData.map(item => ({ ...item }));
     //show confirmation dialog
     let isOdometerMatch = await firstValueFrom(this.validationService.checkLastOdometerMatch(element?.inspectionDate, element?.vehicle));
     const enterAnimationDuration = '225ms';
@@ -525,8 +560,7 @@ export class InspectionsEntryComponent {
     consfirmDialogRef.afterClosed().subscribe(async (result) => {
       if (result) {
         // this.inspectionsEntryService.deleteInspectionsEntry(
-        console.log("allInspectionData",this.allInspectionData)
-        await this.inspectionsEntryService.deleteInspectionsEntryWithFlag(id,element,isOdometerMatch);
+        console.log("allInspectionData", this.allInspectionData)
         let filterInspection = this.allInspectionData.filter((x: any) => x.vehicle == element.vehicle && x.template == element.template)?.sort((a: any, b: any) => {
           return b.inspectionDate - a.inspectionDate
         })
@@ -558,7 +592,7 @@ export class InspectionsEntryComponent {
                       ? filterInspection?.[1]?.inspectionDate?.toDate()
                       : filterInspection?.[1]?.inspectionDate;
 
-                  console.log("filterInspection?.[1]?.inspectionDate",inspectionDate)
+                  console.log("filterInspection?.[1]?.inspectionDate", inspectionDate)
 
                   const nextDueDate = moment(inspectionDate)
                     .add(frequencyInTime, frequencyInTimeType)
@@ -604,6 +638,7 @@ export class InspectionsEntryComponent {
               let success = await this.validationService.updateSpecificKeyDocumentOfVehicle('inspectionSchedule', inspectionSchedule?.id, updatedData);
             });
         }
+        await this.inspectionsEntryService.deleteInspectionsEntryWithFlag(id, element, isOdometerMatch);
       }
     });
   }
