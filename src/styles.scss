@@ -925,11 +925,12 @@ button {
                       left: 2px;
                       right: 2px;
                     }
+
                     //  .mat-column-actions,
-    // .mat-column-status {
-    //   overflow: visible !important;
-    //   white-space: normal !important;
-    // }
+                    // .mat-column-status {
+                    //   overflow: visible !important;
+                    //   white-space: normal !important;
+                    // }
                   }
                 }
 
@@ -2126,7 +2127,8 @@ button {
 
 .disabled-input {
   // pointer-events: none;
-  cursor: not-allowed; /* optional: gives "disabled" cursor look */
+  cursor: not-allowed;
+  /* optional: gives "disabled" cursor look */
   opacity: 0.5;
 }
 
@@ -6347,6 +6349,20 @@ quill-editor {
   padding: 15px !important;
 }
 
-.p-25-50px{
+.p-25-50px {
   padding: 25px 50px !important;
 }
+
+
+// .mdc-dialog__surface {
+//   position: relative;
+//   display: flex;
+//   flex-direction: column;
+//   flex-grow: 0;
+//   flex-shrink: 0;
+//   box-sizing: border-box;
+//   max-width: 90% !important;
+//   max-height: 90% !important;
+//   pointer-events: auto;
+//   overflow-y: auto;
+// }
