@@ -748,6 +748,7 @@ export class TyreMountUnmountFormComponent {
         newactivityObjData: this.newTyreMountUmnountData,
         currentactivityObjData: this.currentTyreMountUnmountData
       }
+      this.convertMomentToDate(this.tyreMountUnmountForm.value);
       const success = await this.tyreMountUnmountservice.updateTyreMountUnmount(
         this.data.id,
         <TyreMountUnmount>this.tyreMountUnmountForm.value,
