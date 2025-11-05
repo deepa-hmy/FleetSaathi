@@ -215,6 +215,7 @@ export class TyreMountUnmountFormComponent {
     private locationMasterService: LocationMasterService,
   ) {
 
+    console.log("this.data", this.data);
     combineLatest({
       tyreBrands: this.tyreEntryService.getTyreBrands(),
       // tyreModels:  this.tyreEntryService.getModelsFromTyreEntry(),
@@ -556,7 +557,7 @@ export class TyreMountUnmountFormComponent {
       }
       console.log("this.mountdataSource?.data", mountedData);
       console.log("payload For Tyre Mount Unmount Form", payload);
-
+      this.convertMomentToDate(payload);
       const success = await this.tyreMountUnmountservice.createTyreMountUnmount(
         <TyreMountUnmount>payload
       );
@@ -747,6 +748,7 @@ export class TyreMountUnmountFormComponent {
         newactivityObjData: this.newTyreMountUmnountData,
         currentactivityObjData: this.currentTyreMountUnmountData
       }
+      this.convertMomentToDate(this.tyreMountUnmountForm.value);
       const success = await this.tyreMountUnmountservice.updateTyreMountUnmount(
         this.data.id,
         <TyreMountUnmount>this.tyreMountUnmountForm.value,
