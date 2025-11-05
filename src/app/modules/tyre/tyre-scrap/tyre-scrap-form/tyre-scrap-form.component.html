@@ -104,6 +104,7 @@
                 {{ item.tyreId }}
               </mat-option>
             </mat-autocomplete>
+
           </div>
           <div *ngIf="tyreScrapForm.controls['tyre'].hasError('required') && tyreScrapForm.controls['tyre'].touched">
             <span class="text-red">Tyre is Required</span>
@@ -198,10 +199,8 @@
           <label class="employe-label" for="">Notes:</label>
           <div class="input-control">
             <i><span class="material-symbols-outlined">electric_rickshaw</span></i>
-            <textarea class="address-area" formControlName="notes"
-            cols="35"
-            rows="1"
-            placeholder="Enter Notes"> </textarea>
+            <textarea class="address-area" formControlName="notes" cols="35" rows="1"
+              placeholder="Enter Notes"> </textarea>
           </div>
         </div>
       </div>

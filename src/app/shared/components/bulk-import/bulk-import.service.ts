@@ -922,17 +922,20 @@ export class BulkImportService {
         return [];
       }
       else {
-        queries = [where("city", "==", city)];
+        queries = [where("city", "==", city), 
+        where("isSampleMode", "in", [this.backendService.isSampleMode.value.isSampleMode, 'both'])];
       }
 
 
     }
    
     else if( collectionName==="partMaterialMaster"){
-     queries=[where("partName","==",value.toString().toUpperCase())];
+     queries=[where("partName","==",value.toString().toUpperCase()),
+     where("isSampleMode", "in", [this.backendService.isSampleMode.value.isSampleMode, 'both'])];
     }
     else {
-      queries = [where("value", "==", value.toString().toUpperCase())];
+      queries = [where("value", "==", value.toString().toUpperCase()),
+       where("isSampleMode", "in", [this.backendService.isSampleMode.value.isSampleMode, 'both'])];
     }
     const documents$ = this.backendService.getCollection(collectionName, queries);
     return await firstValueFrom(documents$); // Await as a Promise
@@ -984,6 +987,8 @@ export class BulkImportService {
         return false;
       });
   }
+  
+
   
   
 
