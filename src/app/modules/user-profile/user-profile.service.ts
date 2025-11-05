@@ -25,7 +25,7 @@ export class UserProfileService {
    * @example
    * */
   getAllUsers() {
-    return this.backendService.getCollection('users');
+    return this.backendService.getDocumentsWithQuery('users');
   }
 
   // get current user profile

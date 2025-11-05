@@ -244,9 +244,8 @@ export class UsersComponent {
   ngAfterViewInit() {
     this.dataSource.paginator = this.paginator;
     this.dataSource.sort = this.sort;
-    this.dataSub = this.profileService
-      .getAllUsers()
-      .subscribe((data: DocumentData[]) => {
+    this.profileService.getAllUsers()
+      .then((data: DocumentData[]) => {
         this.originalData = data as UserProfile[];
         this.dataSource.data = data as UserProfile[];
         this.applyFilters();
