@@ -98,7 +98,7 @@ export class AddEditPartsComponent implements OnInit {
     }
     this.hasChange = false;
     this.type = this.data?.type;
-    this.partsForm = this.fb.group({
+    this.partsForm = this.fb.group({   
       part: [null, Validators.compose([Validators.required])],
       make: [null],
       model: [null],
@@ -119,6 +119,9 @@ export class AddEditPartsComponent implements OnInit {
       warrantyStartDate: [null],
       warrantyExpiryDate: [null],
       remarks: [null],
+      isStockInEntryDone : [false], 
+      POId:[null]  ,
+      poPartsEntryId:[null], 
     });
 
     this.makeControl = this.partsForm.controls['make'] as FormControl;
@@ -268,7 +271,7 @@ export class AddEditPartsComponent implements OnInit {
       this.formatDates(val);
       this.partsForm.patchValue({ ...val });
       this.partsForm.patchValue({ qtyReceived: val?.quantity });
-      // this.partsForm.patchValue({ unitPrice: val?.rate });
+     this.partsForm.patchValue({ unitPrice: val?.rate });
       this.serialNumbers = val?.partSerialNumber;
       this.partsForm.get('totalValue')?.setValue(val?.cost?.toFixed(2));
       this.partsForm.get('cost')?.setValue(val?.rate);
