@@ -33,6 +33,9 @@ import { firstValueFrom } from 'rxjs';
 import { ValidationService } from 'src/app/shared/services/validation.service';
 import { InspectionScheduleService } from '../inspection-schedule/inspection-schedule.service';
 import * as moment from 'moment';
+import { UploadService } from 'src/app/shared/services/upload.service';
+import { ReportService } from 'src/app/shared/services/report.service';
+import { ServiceCategoryMasterService } from '../service-category-master/service-category-master.service';
 @Component({
   selector: 'app-inspections-entry',
   templateUrl: './inspections-entry.component.html',
@@ -64,6 +67,12 @@ export class InspectionsEntryComponent {
   @ViewChild('dataTable', { read: ElementRef }) table: ElementRef;
 
   getAccessRole: any;
+  overview: any;
+  checklist: any;
+  photos: any;
+  faultData: any;
+  categoryData: any
+  faultItemList: any;
   constructor(
     public dialog: MatDialog,
     private vendorMasterService: VendorMasterService,
@@ -76,9 +85,15 @@ export class InspectionsEntryComponent {
     private readonly scrollStrategyOptions: ScrollStrategyOptions,
     public rolesBasedAuthService: RolesBasedAuthService,
     public authService: AuthService,
+    public uploadService: UploadService,
+    public reportService: ReportService,
     private validationService: ValidationService,
-    public createFormDialogRef: MatDialogRef<PetroCardFormComponent>
+    public createFormDialogRef: MatDialogRef<PetroCardFormComponent>,
+    public categoryMasterService: ServiceCategoryMasterService
   ) {
+    this.categoryMasterService.getAllCategoryMaster().subscribe(data => {
+      this.categoryData = data;
+    });
     this.scrollStrategy = this.scrollStrategyOptions.noop();
     this.getTemplateList();
     this.getInspectionItems();
@@ -735,6 +750,197 @@ export class InspectionsEntryComponent {
       this.applySearch();
     }
   }
+
+  downloadAsPDF(item: any) {
+    const promises: any = [
+      this.getOverview(item),
+      this.getChecklist(item.itemList),
+      this.getPhotosPromise(item),
+      this.getFaultDetails(item),
+    ];
+    Promise.all(promises)
+      .then(() => {
+        this.generatePDF();
+      })
+      .catch(error => {
+        console.log('error', error);
+      });
+  }
+
+  getOverview(item: any) {
+    const matchingVehicle = this.vehicleList.find(
+      (x: any) => x.id === item.vehicle
+    );
+    const vehicle = matchingVehicle
+      ? `${matchingVehicle.numberPlate}, ${matchingVehicle.year} - ${matchingVehicle.make} ${matchingVehicle.model} `
+      : '-';
+    const driver = this.driverList.find((x: any) => x.id === item.inspector);
+    this.overview = {
+      date: item.inspectionDate,
+      odometerReading: item.odometerReading,
+      formType: item.formType === 'schedule' ? 'Schedule' : 'Unschedule',
+      vehicle,
+      driver: driver ? driver.name : '-',
+      result: item.result === 'repairNeeded' ? 'Repair Needed' : 'Completed',
+      totalFaults: item.totalFault,
+      referenceNumber: item.referenceNumber,
+    };
+  }
+
+  getChecklist(items: any) {
+    const result: any = [];
+    items.forEach((item: any) => {
+      const itemListDataItem = this.inspectionItemsList.find(
+        (i: any) => i.id === item.item
+      );
+      const categoryName =
+        this.categoryData?.find((category: any) => category.id === item.category)
+          ?.categoryName || '';
+      result.push({
+        category: categoryName,
+        item: itemListDataItem?.itemName || '',
+        status: item.status,
+        comment: item.comment,
+      });
+    });
+    result.sort((a: any, b: any) => {
+      if (a.category.toLowerCase() < b.category.toLowerCase()) return -1;
+      if (a.category.toLowerCase() > b.category.toLowerCase()) return 1;
+      if (a.item.toLowerCase() < b.item.toLowerCase()) return -1;
+      if (a.item.toLowerCase() > b.item.toLowerCase()) return 1;
+      return 0;
+    });
+    this.checklist = result;
+  }
+
+  getPhotosPromise(item: any): Promise<any> {
+    const result: any = [];
+    item.itemList.forEach((item: any) => {
+      const itemListDataItem = this.inspectionItemsList.find(
+        (i: any) => i.id === item.item
+      );
+      if (item.file) {
+        item.file.forEach((element: any) => {
+          result.push({
+            photo: element,
+            item: itemListDataItem?.itemName || '',
+            status:
+              item.status === 'pass'
+                ? 'Pass'
+                : item.status === 'fail'
+                  ? 'Fail'
+                  : 'N/A',
+          });
+        });
+      }
+    });
+    const promises = result.map((item: any) =>
+      this.uploadService.getFileUpload(item.photo)
+    );
+    return Promise.all(promises).then((files: any) => {
+      files.forEach(async (file: any, index: any) => {
+        result[index].file = await file;
+      });
+      this.photos = result;
+    });
+  }
+
+  getFaultDetails(item: any) {
+    console.log('item to be', item);
+    this.faultItemList = item?.itemList?.filter(
+      (item: any) => item.status === 'fail'
+    );
+    this.checkForFaultEntry(item);
+    this.faultItemList = this.faultItemList.map((item: any) => ({
+      issueDescription: item?.faultItem?.issueDescription,
+      issueType: item?.faultItem?.issueType
+        ? this.categoryData?.find(
+          (category: any) => category.id === item?.faultItem?.issueType
+        )?.categoryName || ''
+        : '',
+      item: item?.faultItem?.item,
+      priorityLevel: item?.faultItem?.priorityLevel,
+    }));
+  }
+
+  checkForFaultEntry(item: any) {
+    if (item.result === 'repairNeeded' && item.totalFault > 0) {
+      if (this.faultItemList.length > 0) {
+        this.faultItemList.map((element: any) => {
+          element.faultItem = {
+            refDate: element?.faultItem?.refDate ?? item?.inspectionDate,
+            dateReported:
+              element?.faultItem?.dateReported ?? item?.inspectionDate,
+            issueDescription: element?.faultItem?.comment
+              ? element?.faultItem?.comment
+              : element?.comment
+                ? element?.comment
+                : '',
+            issueType: element?.faultItem?.category ?? element?.category,
+            selectedVehicle: item?.vehicle,
+            priorityLevel: element?.faultItem?.priorityLevel ?? 'Low',
+            reportedBy: item?.inspector,
+            beforeFix: element?.faultItem?.beforeFix
+              ? element?.faultItem?.beforeFix
+              : element?.file
+                ? element?.file
+                : null,
+            item: element?.faultItem?.item ?? 'fault1',
+            faultItemId: element?.faultItem?.faultItemId ?? null,
+          };
+        });
+      }
+    }
+  }
+
+  async generatePDF() {
+    const company = this.reportService?.companyDetails[0];
+    const obj: any = {
+      header: `Inspection Entry`,
+      layout: 'portrait',
+      companyName: company?.companyName ?? '',
+      companyLogo: company?.companyLogo ?? '',
+      tempalate: 'inspection-report',
+    };
+    obj['data'] = {
+      overview: this.overview,
+      checklist: this.checklist,
+      photos: this.photos,
+      faultItemList: this.faultItemList,
+    };
+    console.log('obj', obj);
+    this.reportService.exportAsPDF(obj).subscribe({
+      next: data => {
+        const dataArray: any = Object.values(data.data);
+        try {
+          const uint8Array = new Uint8Array(dataArray);
+          const blob = new Blob([uint8Array], {
+            type: 'application/pdf',
+          });
+          const url = window.URL.createObjectURL(blob);
+          // const scale = 1.3;
+          // const pdfUrlWithScale = `${url}#zoom=${scale * 100}`;
+          // this.pdfBlobUrl =
+          //   this.sanitizer.bypassSecurityTrustResourceUrl(pdfUrlWithScale);
+          // this.cdRef.detectChanges();
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `inspection-report.pdf`;
+          a.style.display = 'none';
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(() => {
+            window.open(url, '_blank');
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+          }, 0);
+        } catch (error) {
+          console.error('Error generating PDF:', error);
+        }
+      },
+    });
+  }
+
 
   exportAsExcel() {
     const ws: XLSX.WorkSheet = XLSX.utils.table_to_sheet(

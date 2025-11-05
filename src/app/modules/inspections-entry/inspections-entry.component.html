@@ -155,6 +155,10 @@
                     <i class="ri-edit-line"></i>
                   </button>
                 </ng-container>
+                <button matTooltip="Print" type="button" class="bg-transparent border-none position-relative"
+                  (click)="downloadAsPDF(element)">
+                  <i class="ri-printer-line"></i>
+                </button>
                 <ng-container
                   *ngIf="chekFirstDocumentOfVehicleByListing(element.vehicle,element.inspectionDate,element.template)">
                   <button matTooltip="Remove" type="button" class="bg-transparent border-none position-relative"

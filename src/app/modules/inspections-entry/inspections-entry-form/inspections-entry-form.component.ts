@@ -50,6 +50,8 @@ import { ReportIssueEntryService } from '../../report-issue-entry/report-issue-e
 import { IssueTrackerService } from '../../issue-tracker/issue-tracker.service';
 import { forkJoin, firstValueFrom } from 'rxjs';
 import { ValidationService } from 'src/app/shared/services/validation.service';
+import { UploadService } from 'src/app/shared/services/upload.service';
+import { ReportService } from 'src/app/shared/services/report.service';
 
 @Component({
   selector: 'app-inspections-entry-form',
@@ -121,6 +123,12 @@ export class InspectionsEntryFormComponent {
   vehicleData: any[]
   hasChange: boolean;
   odometerReadingControl: FormControl<any>;
+  overview: any;
+  checklist: any;
+  photos: any;
+  faultData: any;
+  inspectionItemsList: any;
+  faultItemLists: any;
   constructor(
     public inspectionsEntryService: InspectionsEntryService,
     public toasterService: ToasterService,
@@ -137,14 +145,14 @@ export class InspectionsEntryFormComponent {
     public reportIssueEntryService: ReportIssueEntryService,
     public issueTrackerService: IssueTrackerService,
     private validationService: ValidationService,
+    public uploadService: UploadService,
+    public reportService: ReportService,
     // public vehicleMasterService: VehicleRegisterService,
-
     public dialog: MatDialog,
     public cdRef: ChangeDetectorRef,
     private fb: FormBuilder,
     @Inject(MAT_DIALOG_DATA) public data: any
   ) {
-
     console.log("this.data", data)
 
     // this.categoryMasterService.getAllCategoryMaster().subscribe(data => {
@@ -319,6 +327,7 @@ export class InspectionsEntryFormComponent {
       petroCards: firstValueFrom(this.petroCardService.getAllPetroCard()),
       vehicleData: firstValueFrom(this.vehicleRegisterService.getAllVehicleMaster()),
       vtm: firstValueFrom(this.vtmService.getAllVehicleTypeMaster()),
+      inspectionItemsList: firstValueFrom(this.inspectionItemMasterService.getAllItemMaster()),
       totalTemplates: firstValueFrom(this.inspectionTemplateService
         .getAllInspectionTemplate())
     }).subscribe(
@@ -331,6 +340,7 @@ export class InspectionsEntryFormComponent {
         this.petroCards = res.petroCards
         this.vehicleData = res.vehicleData;
         this.totalTemplates = res.totalTemplates
+        this.inspectionItemsList = res.inspectionItemsList
 
         this.copyDriverList = [...this.driverList];
 
@@ -449,7 +459,7 @@ export class InspectionsEntryFormComponent {
     console.log("handleFuelEntry", scm);
     this.formatDates(scm);
     // const vehicle = await this.vehicleRegisterService.getVehicleMaster(scm['vehicle'])
-    const vehicle = this.vehicleData.find(x=>x.id == scm['vehicle']);
+    const vehicle = this.vehicleData.find(x => x.id == scm['vehicle']);
     console.log("vehicle", vehicle);
     this.selectedVehicle = vehicle
     this.inspectionEntryForm.patchValue(scm as any);
@@ -1524,7 +1534,7 @@ export class InspectionsEntryFormComponent {
           <InspectionsEntry>this.inspectionEntryForm.value, newactivityObjData,
           this.currentactivityObjData
         )
-        .then(async(success: any) => {
+        .then(async (success: any) => {
           this.inspectionScheduleService.getInspectionScheduleByVehicle(formData?.vehicle).then(async (data: any) => {
             let inspectionSchedule = data?.[0];
             console.log("getInspectionScheduleByVehicle data", data);
@@ -1571,7 +1581,7 @@ export class InspectionsEntryFormComponent {
               };
               let success = await this.validationService.updateSpecificKeyDocumentOfVehicle('inspectionSchedule', inspectionSchedule?.id, data);
               this.dialogRef.close();
-              console.log("success",success);
+              console.log("success", success);
             }
           })
           this.showLoader = false;
@@ -1818,6 +1828,209 @@ export class InspectionsEntryFormComponent {
     }
 
   }
+
+  downloadAsPDF() {
+    const item = this.inspectionEntryForm.value;
+    console.log("item",item);
+    const promises: any = [
+      this.getOverview(item),
+      this.getChecklist(item.itemList),
+      this.getPhotosPromise(item),
+      this.getFaultDetails(item),
+    ];
+    Promise.all(promises)
+      .then(() => {
+        this.generatePDF();
+      })
+      .catch(error => {
+        console.log('error', error);
+      });
+  }
+
+  getOverview(item: any) {
+    const matchingVehicle = this.vehicleList.find(
+      (x: any) => x.id === item.vehicle
+    );
+    const vehicle = matchingVehicle
+      ? `${matchingVehicle.numberPlate}, ${matchingVehicle.year} - ${matchingVehicle.make} ${matchingVehicle.model} `
+      : '-';
+    const driver = this.driverList.find((x: any) => x.id === item.inspector);
+    this.overview = {
+      // date: item?.inspectionDate
+      //   ? new Date(
+      //     item?.inspectionDate?.toDate().toISOString().split('T')[0] +
+      //     ' ' +
+      //     item?.inspectionDate?.toDate().toISOString().split('T')[1]
+      //   )
+      //   : null,
+      date: item?.inspectionDate
+        ? new Date(
+          item?.inspectionDate instanceof Date
+            ? item.inspectionDate
+            : item?.inspectionDate?.toDate
+              ? item.inspectionDate.toDate()
+              : item.inspectionDate
+        )
+        : null,
+      odometerReading: item.odometerReading,
+      formType: item.formType === 'schedule' ? 'Schedule' : 'Unschedule',
+      vehicle,
+      driver: driver ? driver.name : '-',
+      result: item.result === 'repairNeeded' ? 'Repair Needed' : 'Completed',
+      totalFaults: item.totalFault,
+      referenceNumber: item.referenceNumber,
+    };
+  }
+
+  getChecklist(items: any) {
+    const result: any = [];
+    items?.forEach((item: any) => {
+      const itemListDataItem = this.inspectionItemsList?.find(
+        (i: any) => i?.id === item?.item
+      );
+      const categoryName =
+        this.categoryData.find((category: any) => category.id === item.category)
+          ?.categoryName || '';
+      result.push({
+        category: categoryName,
+        item: itemListDataItem?.itemName || '',
+        status: item.status,
+        comment: item.comment,
+      });
+    });
+    result.sort((a: any, b: any) => {
+      if (a.category.toLowerCase() < b.category.toLowerCase()) return -1;
+      if (a.category.toLowerCase() > b.category.toLowerCase()) return 1;
+      if (a.item.toLowerCase() < b.item.toLowerCase()) return -1;
+      if (a.item.toLowerCase() > b.item.toLowerCase()) return 1;
+      return 0;
+    });
+    this.checklist = result;
+  }
+
+  getPhotosPromise(item: any): Promise<any> {
+    const result: any = [];
+    item.itemList.forEach((item: any) => {
+      const itemListDataItem = this.inspectionItemsList.find(
+        (i: any) => i.id === item.item
+      );
+      if (item.file) {
+        item.file.forEach((element: any) => {
+          result.push({
+            photo: element,
+            item: itemListDataItem?.itemName || '',
+            status:
+              item.status === 'pass'
+                ? 'Pass'
+                : item.status === 'fail'
+                  ? 'Fail'
+                  : 'N/A',
+          });
+        });
+      }
+    });
+    const promises = result.map((item: any) =>
+      this.uploadService.getFileUpload(item.photo)
+    );
+    return Promise.all(promises).then((files: any) => {
+      files.forEach(async (file: any, index: any) => {
+        result[index].file = await file;
+      });
+      this.photos = result;
+    });
+  }
+
+  getFaultDetails(item: any) {
+    this.faultItemLists = this.faultItemList.map((item: any) => ({
+      issueDescription: item?.faultItem?.issueDescription,
+      issueType: item?.faultItem?.issueType
+        ? this.categoryData.find(
+          (category: any) => category.id === item?.faultItem?.issueType
+        )?.categoryName || ''
+        : '',
+      item: item?.faultItem?.item,
+      priorityLevel: item?.faultItem?.priorityLevel,
+    }));
+  }
+
+  async generatePDF() {
+    const company = this.reportService?.companyDetails[0];
+    const obj: any = {
+      header: `Inspection Entry`,
+      layout: 'portrait',
+      companyName: company?.companyName ?? '',
+      companyLogo: company?.companyLogo ?? '',
+      tempalate: 'inspection-report',
+    };
+    obj['data'] = {
+      overview: this.overview,
+      checklist: this.checklist,
+      photos: this.photos,
+      faultItemList: this.faultItemLists,
+    };
+    console.log('obj', obj);
+    this.reportService.exportAsPDF(obj).subscribe({
+      next: data => {
+        const dataArray: any = Object.values(data.data);
+        try {
+          const uint8Array = new Uint8Array(dataArray);
+          const blob = new Blob([uint8Array], {
+            type: 'application/pdf',
+          });
+          const url = window.URL.createObjectURL(blob);
+          // const scale = 1.3;
+          // const pdfUrlWithScale = `${url}#zoom=${scale * 100}`;
+          // this.pdfBlobUrl =
+          //   this.sanitizer.bypassSecurityTrustResourceUrl(pdfUrlWithScale);
+          // this.cdRef.detectChanges();
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `inspection-report.pdf`;
+          a.style.display = 'none';
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(() => {
+            window.open(url, '_blank');
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+          }, 0);
+        } catch (error) {
+          console.error('Error generating PDF:', error);
+        }
+      },
+    });
+  }
+
+  // checkForFaultEntry(item: any) {
+  //   if (item.result === 'repairNeeded' && item.totalFault > 0) {
+  //     if (this.faultItemList.length > 0) {
+  //       this.faultItemList.map((element: any) => {
+  //         element.faultItem = {
+  //           refDate: element?.faultItem?.refDate ?? item?.inspectionDate,
+  //           dateReported:
+  //             element?.faultItem?.dateReported ?? item?.inspectionDate,
+  //           issueDescription: element?.faultItem?.comment
+  //             ? element?.faultItem?.comment
+  //             : element?.comment
+  //               ? element?.comment
+  //               : '',
+  //           issueType: element?.faultItem?.category ?? element?.category,
+  //           selectedVehicle: item?.vehicle,
+  //           priorityLevel: element?.faultItem?.priorityLevel ?? 'Low',
+  //           reportedBy: item?.inspector,
+  //           beforeFix: element?.faultItem?.beforeFix
+  //             ? element?.faultItem?.beforeFix
+  //             : element?.file
+  //               ? element?.file
+  //               : null,
+  //           item: element?.faultItem?.item ?? 'fault1',
+  //           faultItemId: element?.faultItem?.faultItemId ?? null,
+  //         };
+  //       });
+  //     }
+  //   }
+  // }
+
 
   checkInvalidCategory(value: any, data: any) {
     // console.log("value",value);

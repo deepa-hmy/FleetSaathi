@@ -108,17 +108,10 @@ export class FasttagCreationComponent {
   }
 
   initializeData() {
-    forkJoin({
-      bankData: firstValueFrom(this.fasttagCreationService.getAllBanksData()),
-    }).subscribe(
-      (results) => {
-        this.bankData = results.bankData;
-        this.getAllFastTagData();
-      },
-      (error) => {
-        console.error('Error initializing data:', error);
-      }
-    );
+    this.fasttagCreationService.getAllBanksData().subscribe((data)=>{
+      this.bankData = data;
+      this.getAllFastTagData();
+    })
   }
 
 

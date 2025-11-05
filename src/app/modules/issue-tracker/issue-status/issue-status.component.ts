@@ -59,6 +59,7 @@ export class IssueStatusComponent {
   // empData: any = [];
   serviceData: any = [];
   partData: any = [];
+  allPartData: any = [];
   copyServiceData: any = [];
   copyEmpEmpList: any = [];
   vendorData: any = [];
@@ -210,7 +211,7 @@ export class IssueStatusComponent {
 
   // eslint-disable-next-line @angular-eslint/use-lifecycle-interface
   async ngOnInit() {
-    this.tempEmpList = await firstValueFrom(this.empMasterService.getAllEmployeeMaster('Active','employee'));
+    this.tempEmpList = await firstValueFrom(this.empMasterService.getAllEmployeeMaster('Active', 'employee'));
     this.empEmpList = this.tempEmpList.filter((data: any) => data.type == "employee")
     console.log("this.empEmpList", this.empEmpList);
     this.copyEmpEmpList = JSON.parse(JSON.stringify(this.empEmpList))
@@ -338,6 +339,29 @@ export class IssueStatusComponent {
     const minutes = String(now.getMinutes()).padStart(2, '0');
     return `${String(hours).padStart(2, '0')}:${minutes} ${now.getHours() >= 12 ? 'PM' : 'AM'}`;
   };
+
+  findPart(value: string | null) {
+    console.log("value...", value);
+
+    if (value && value.trim() !== '') {
+      const filteredList = this.allPartData.filter((option: any) =>
+        option?.partName?.replace(/\s+/g, '')?.toLowerCase()?.includes(value.toLowerCase().replace(/\s+/g, ''))
+      );
+
+      const selectedPartIds = this.awaitingPartForm.controls['partName']?.value || [];
+      const selectedPart = this.allPartData.filter((part: any) =>
+        selectedPartIds.includes(part.id)
+      );
+
+      //  Merge selected + filtered results without duplicates
+      this.partData = [
+        ...new Map([...selectedPart, ...filteredList].map(v => [v.id, v])).values()
+      ];
+    } else {
+      // Step 4: If no input, show all parts
+      this.partData = [...this.allPartData];
+    }
+  }
 
 
 
@@ -484,13 +508,14 @@ export class IssueStatusComponent {
         (x: any) => !newData.some((y: any) => y.id === x.id)
       );
     this.partData = data;
+    this.allPartData = [...data];
   }
 
   async getVendorData() {
     let data = await firstValueFrom(this.vendorMasterService.getAllVendorMaster("Active"))
     this.vendorData = await data;
     this.copyVendorData = JSON.parse(JSON.stringify(this.vendorData))
-    if(this.data.action == 'edit'){
+    if (this.data.action == 'edit') {
       let filterDataService = this.copyVendorData?.find((item: any) => item?.id === this.data?.content?.vendorName)
       console.log("filterDataService", filterDataService);
       let serviceName = filterDataService?.vendorName ?? '';
@@ -584,9 +609,9 @@ export class IssueStatusComponent {
     }
 
     if (form?.notes) {
-        form.notes = form.notes ? form.notes : null;
+      form.notes = form.notes ? form.notes : null;
     }
-    
+
     this.dialogRef.close(form);
   }
 }

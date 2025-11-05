@@ -180,7 +180,8 @@
               </mat-option>
             </mat-autocomplete>
           </div>
-          <div *ngIf="checkInvalidCategory((inspectionEntryForm.controls['inspector']?.value)?.toLowerCase(),driverList)">
+          <div
+            *ngIf="checkInvalidCategory((inspectionEntryForm.controls['inspector']?.value)?.toLowerCase(),driverList)">
             <span class="text-red">'Invalid Size. Please choose from the options.</span>
           </div>
           <mat-error *ngIf="
@@ -245,7 +246,8 @@
               </mat-option>
             </mat-autocomplete>
           </div>
-          <div *ngIf="checkInvalidCategory((inspectionEntryForm.controls['template']?.value)?.toLowerCase(),templatesList)">
+          <div
+            *ngIf="checkInvalidCategory((inspectionEntryForm.controls['template']?.value)?.toLowerCase(),templatesList)">
             <span class="text-red">'Invalid Templates. Please choose from the options.</span>
           </div>
           <mat-error *ngIf="
@@ -467,6 +469,10 @@
         </div>
       </div>
       <div class="text-end">
+        <button type="button" class="blue" (click)="downloadAsPDF()"
+          *ngIf="action === 'edit' || action === 'view'">
+          <i class="ri-printer-line"></i> Print
+        </button>
         <button type="button" class="gray" (click)="triggerFileUploads()"
           *ngIf="action === 'create' || action === 'edit'">
           <i class="ri-upload-2-fill"></i> Upload Files

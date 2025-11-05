@@ -79,7 +79,7 @@ export class AddOptionComponent implements AfterViewInit, OnInit {
       const params: any = {
         collection: requestData.collection,
         ...Object.keys(this.data).reduce((acc: any, key: any) => {
-          const normalizedKey = key.toLowerCase();
+          const normalizedKey = key?.toLowerCase();
           if ((normalizedKey.endsWith('id') || normalizedKey === 'type') && this.data[key]) {
             acc[key] = this.data[key]; // Add this key and its value to the accumulator
           }
@@ -128,7 +128,7 @@ export class AddOptionComponent implements AfterViewInit, OnInit {
       const params: any = {
         collection: requestData.collection,
         ...Object.keys(this.data).reduce((acc: any, key: any) => {
-          const normalizedKey = key.toLowerCase();
+          const normalizedKey = key?.toLowerCase();
           if ((normalizedKey.endsWith('id') || normalizedKey === 'type') && this.data[key]) {
             acc[key] = this.data[key]; // Add this key and its value to the accumulator
           }
@@ -211,7 +211,7 @@ export class AddOptionComponent implements AfterViewInit, OnInit {
       //     acc[key] = this.data[key];
       //   }
       ...Object.keys(this.data).reduce((acc: any, key: any) => {
-        const normalizedKey = key.toLowerCase();
+        const normalizedKey = key?.toLowerCase();
         if ((normalizedKey.endsWith('id') || normalizedKey === 'type') && this.data[key]) {
           acc[key] = this.data[key]; // Add this key and its value to the accumulator
         }
@@ -264,7 +264,7 @@ export class AddOptionComponent implements AfterViewInit, OnInit {
         : { faultType: requestData?.faultType }),
 
       ...Object.keys(this.data).reduce((acc: any, key: any) => {
-        const normalizedKey = key.toLowerCase();
+        const normalizedKey = key?.toLowerCase();
         if ((normalizedKey.endsWith('id') || normalizedKey === 'type') && this.data[key]) {
           acc[key] = this.data[key]; // Add this key and its value to the accumulator
         }
@@ -275,7 +275,7 @@ export class AddOptionComponent implements AfterViewInit, OnInit {
     for (const key in this.data?.data) {
       if (
         this.data?.data.hasOwnProperty(key) &&  // Check if the key exists in the object
-        key.toLowerCase().endsWith('id') &&    // Check if the key ends with 'id' (case-insensitive)
+        key?.toLowerCase().endsWith('id') &&    // Check if the key ends with 'id' (case-insensitive)
         key.length > 2                          // Ensure key length is greater than 2 characters
       ) {
         // Add the key and its value to the params object
