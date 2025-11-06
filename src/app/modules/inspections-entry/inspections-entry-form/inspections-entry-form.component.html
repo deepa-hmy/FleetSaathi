@@ -469,8 +469,12 @@
         </div>
       </div>
       <div class="text-end">
-        <button type="button" class="blue" (click)="downloadAsPDF()"
+        <!-- <button type="button" class="blue mx-2" (click)="downloadAsPDF()"
           *ngIf="action === 'edit' || action === 'view'">
+          <i class="ri-printer-line"></i> Print
+        </button> -->
+        <button type="button" class="blue mx-2" (click)="downloadAsPDF()"
+          *ngIf="inspectionChecklistValidity() && inspectionEntryForm.valid">
           <i class="ri-printer-line"></i> Print
         </button>
         <button type="button" class="gray" (click)="triggerFileUploads()"

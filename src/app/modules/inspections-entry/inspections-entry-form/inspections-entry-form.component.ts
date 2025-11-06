@@ -390,11 +390,11 @@ export class InspectionsEntryFormComponent {
   }
   // eslint-disable-next-line @angular-eslint/use-lifecycle-interface
   ngAfterViewInit() {
-    if (this.firstInput) {
-      setTimeout(() => {
-        this.firstInput.focus({ preventScroll: true });
-      }, 200);
-    }
+    // if (this.firstInput) {
+    //   setTimeout(() => {
+    //     this.firstInput.focus({ preventScroll: true });
+    //   }, 200);
+    // }
     this.inspectionEntryForm.valueChanges.subscribe(value => {
       this.hasChange = true;
     });
