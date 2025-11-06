@@ -92,7 +92,7 @@ export class AddEditPoPartsComponent implements OnInit {
     private fb: FormBuilder,
     @Inject(MAT_DIALOG_DATA) public data: any
   ) {
-    console.log('data', data);
+    //console.log('data', data);
     this.action = 'create';  
     this.hasChange = false;
     this.type = this.data?.type;
@@ -102,18 +102,21 @@ export class AddEditPoPartsComponent implements OnInit {
       make: [null],
       model: [null],
       availableQty: [null],
-      // qtyTransferred: [null],
+      qtyTransferred: [null],
       qtyReceived: [null, Validators.compose([Validators.required])],
       unitPrice: [null, Validators.compose([Validators.required])],
+      cost: [0, Validators.compose([Validators.required])],
+      taxPer: [0, Validators.compose([Validators.required])],
+      taxAmt: [null,],   
       totalValue: [null],
-    //  conditionOfStock: ['Good'],
+      conditionOfStock: ['Good'],
       partNumber: [null],
       partSerialNumber: [null],
-      // inWarranty: [false],
-      // warrantyPeriod: [null],
-      // warrantyPeriodType: [null],
-      // warrantyStartDate: [null],
-      // warrantyExpiryDate: [null],
+      inWarranty: [false],
+      warrantyPeriod: [null],
+      warrantyPeriodType: [null],
+      warrantyStartDate: [null],
+      warrantyExpiryDate: [null],
       remarks: [null],
       isStockInEntryDone : [false],    
     });
@@ -138,8 +141,8 @@ export class AddEditPoPartsComponent implements OnInit {
       this.hide = this.partHide;
       this.hide = this.partHide;
       this.warehouseId = this.warehouseId;
-      console.log("this.partAction", this.partAction);
-      console.log("this.action", this.action);
+      // console.log("this.partAction", this.partAction);
+      // console.log("this.action", this.action);
      
     }
 
@@ -155,7 +158,7 @@ export class AddEditPoPartsComponent implements OnInit {
   }
 
   async ngOnInit() {
-    console.log("this.partsForm.availableQty", this.partsForm.get('availableQty')?.value);
+    //console.log("this.partsForm.availableQty", this.partsForm.get('availableQty')?.value);
     // this.action = 'create';
     await Promise.all([
       this.getAvailableStock(this.data?.warehouse),
@@ -210,13 +213,13 @@ export class AddEditPoPartsComponent implements OnInit {
       this.formatDates(val);
       this.partsForm.patchValue({ ...val });     
       if (val && val?.data) {
-        console.log("getSidData val.data", val.data);
+        //console.log("getSidData val.data", val.data);
         this.makeAvailId = val.data?.make;
         this.modelAvailId = val.data?.model;
         await this.getSidData(val.data);
       }
       else {
-        console.log("getSidData val", val);
+        //console.log("getSidData val", val);
         this.makeAvailId = val?.make;
         this.modelAvailId = val?.model;
         await this.getSidData(val);
@@ -244,12 +247,16 @@ export class AddEditPoPartsComponent implements OnInit {
 
     if (this.partAction == 'edit' && this.partData) {
       let val = this.partData;
-      console.log("this.partData", val);
-      console.log("this.partAction", this.partAction);
+      // console.log("this.partData", val);
+      // console.log("this.partAction", this.partAction);
       this.formatDates(val);
       this.partsForm.patchValue({ ...val });
       this.partsForm.patchValue({ qtyReceived: val?.quantity });
       this.partsForm.patchValue({ unitPrice: val?.rate });  
+      this.partsForm.get('totalValue')?.setValue(val?.cost?.toFixed(2));
+      this.partsForm.get('cost')?.setValue(val?.rate);
+      this.partsForm.get('taxAmt')?.setValue(val?.taxAmount);
+      this.partsForm.get('unitPrice')?.setValue(val?.unitPrice);
       await this.getSidData(val);
     }
   }
@@ -342,7 +349,7 @@ export class AddEditPoPartsComponent implements OnInit {
       .getAvailableStock(warehouseId)
       .then((data: any) => {
         this.availableStock = data;
-        console.log('availableStock', this.availableStock);
+       // console.log('availableStock', this.availableStock);
       })
       .catch((err: any) => {
         console.log('err', err);
@@ -366,7 +373,7 @@ export class AddEditPoPartsComponent implements OnInit {
 
   async onPartSelect(event: any) {
     this.partId = event?.value;
-    console.log("partId", this.partId);
+   // console.log("partId", this.partId);
     if (
       this.partsForm.value.make ||
       this.partsForm.value.model ||
@@ -391,7 +398,7 @@ export class AddEditPoPartsComponent implements OnInit {
   }
 
   async getModelId(event: any) {
-    console.log("getModelId", event);
+   // console.log("getModelId", event);
     this.modelId = event;
   }
 
@@ -401,12 +408,12 @@ export class AddEditPoPartsComponent implements OnInit {
     // console.log("getPartsBreakUpById",this?.data?.warehouse);
 
     this.inventoryService.getPartsBreakUpById(partId, this?.data?.warehouse).subscribe((data: any) => {
-      console.log("partsBreakUpdata", data);
+     // console.log("partsBreakUpdata", data);
       this.totalPartsQty = data.reduce((x: any, y: any) => x + y.availableQty, 0);
       this.totalPartsQty = data.reduce((total: number, item: any) => {
         return item.availableQty > 0 ? total + item.availableQty : total;
       }, 0);
-      console.log("totalPartsQty", this.totalPartsQty);
+      //console.log("totalPartsQty", this.totalPartsQty);
       this.partsBreakUp = data;
     })
   }
@@ -426,9 +433,9 @@ export class AddEditPoPartsComponent implements OnInit {
     // console.log("filterMake", filterMake);
     // }
 
-    console.log("partId", partId);
-    console.log("this.makeAvailId", this.makeAvailId);
-    console.log("this.modelAvailId", this.modelAvailId);
+    // console.log("partId", partId);
+    // console.log("this.makeAvailId", this.makeAvailId);
+    // console.log("this.modelAvailId", this.modelAvailId);
 
     if (!this.partsBreakUp || !partId) {
       return;
@@ -457,18 +464,18 @@ export class AddEditPoPartsComponent implements OnInit {
     );
 
     // console.log('Filtered Parts:', this.partsBreakUp);
-    console.log('Total Available Quantity:', this.totalPartsQty);
+   // console.log('Total Available Quantity:', this.totalPartsQty);
   }
 
   touchModel(event: any) {
     this.modelAvailId = event;
-    console.log("touch.value this.modelAvailId", this.modelAvailId);
+   // console.log("touch.value this.modelAvailId", this.modelAvailId);
     this.getPartsBreakUpByMakeModel()
   }
 
   touchMake(event: any) {
     this.makeAvailId = event;
-    console.log("touch.value this.makeAvailId", this.makeAvailId);
+   // console.log("touch.value this.makeAvailId", this.makeAvailId);
     // let makeId = this.partsForm.controls?.['make']?.value;
     if (!this.makeAvailId) {
       this.partsForm.controls?.['model']?.setValue(null);
@@ -521,8 +528,8 @@ export class AddEditPoPartsComponent implements OnInit {
       const serialFields = Object.keys(fieldMap).filter(key => key in serial); // e.g., ['partId', 'makeId']
       const formFields = Object.keys(formData); // e.g., ['part', 'make']
 
-      console.log("serialFields", serialFields)
-      console.log("formFields", formFields)
+      // console.log("serialFields", serialFields)
+      // console.log("formFields", formFields)
 
       // Map serialFields to expected form fields
       const mappedSerialFields = serialFields.map(key => fieldMap[key]);
@@ -567,9 +574,9 @@ export class AddEditPoPartsComponent implements OnInit {
         this.partsForm.get('unitPrice')?.value || '0'
       );
     data.totalValue = this.partsForm.get('totalValue')?.value || '0';
-    console.log("data", data);
+    // console.log("data", data);
     let warehouse = this?.data?.warehouse ?? this.warehouseId;
-    console.log("this.data.warehouse", warehouse);
+    // console.log("this.data.warehouse", warehouse);
     let checkWhichFiledExistFormData = ['part', 'make', 'model'];
     let filteredFormData: { [key: string]: any } = {};
 
@@ -603,9 +610,9 @@ export class AddEditPoPartsComponent implements OnInit {
   }
 
   add(event: MatChipInputEvent): void {
-    console.log("Event", event);
+    // console.log("Event", event);
     const value = (event?.value || '')?.trim();   
-    console.log("value", value); 
+    // console.log("value", value); 
     event.chipInput?.clear();
   }
 
@@ -661,11 +668,31 @@ export class AddEditPoPartsComponent implements OnInit {
     let time = this.partsForm.get('warrantyPeriod')?.value ?? 1;
     let warrantyStartDate = this.partsForm.get('warrantyStartDate')?.value
     let newDate = moment(warrantyStartDate).add(time, period)
-    console.log("period", period);
-    console.log("time", time);
-    console.log("warrantyStartDate", warrantyStartDate);
-    console.log("newDate", newDate);
+    // console.log("period", period);
+    // console.log("time", time);
+    // console.log("warrantyStartDate", warrantyStartDate);
+    // console.log("newDate", newDate);
     this.partsForm.get('warrantyExpiryDate')?.setValue(newDate.toDate())
+  }
+
+  calculateTaxAmt(): void {
+    const cost = parseFloat(this.partsForm.controls['cost'].value) || 0;
+    const percentage = parseFloat(this.partsForm.controls['taxPer'].value) || 0;
+    const qtyReceived = parseFloat(this.partsForm.controls['qtyReceived'].value) || 0;
+
+    const taxAmt = ((cost * qtyReceived) * (percentage / 100));
+
+    const totalAmt = (cost * qtyReceived) + taxAmt;
+
+    const unitPrice = qtyReceived > 0 ? (totalAmt / qtyReceived) : 0;
+
+    this.partsForm.patchValue({
+      taxAmt: taxAmt.toFixed(2),
+      totalValue: totalAmt.toFixed(2),
+      unitPrice: unitPrice.toFixed(2),
+    });
+
+   // console.log("Tax:", taxAmt, "Total:", totalAmt, "Unit:", unitPrice);
   }
 
 

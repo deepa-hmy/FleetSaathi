@@ -50,7 +50,7 @@
           <mat-divider class="mt-10 mb-20"></mat-divider>
           <h5 class="mb-20">Supplier Details</h5>
           <div class="col-lg-4 col-md-4 col-sm-1">
-            <div class="form-field-wrap">
+            <!-- <div class="form-field-wrap">
               <label class="employe-label">Supplier Name <span class="text-red">*</span></label>
               <div class="input-control">
                 <mat-select formControlName="supplierId" placeholder="Select supplier">
@@ -58,8 +58,30 @@
                     }}</mat-option>
                 </mat-select>
               </div>
+            </div> -->
+        
+          <div class="form-field-wrap">
+            <label>Supplier Name <span class="text-red">*</span></label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">interactive_space</span></i>
+              <input type="text" placeholder="Select supplier" formControlName="supplierId" [matAutocomplete]="auto"
+                class="example-input">
+              <mat-autocomplete #auto="matAutocomplete" >
+                <ng-container *ngFor="let vendor of tempSupplierList">                
+                  <mat-option [value]="vendor['vendorName']">{{vendor['vendorName']}}</mat-option>
+                </ng-container>
+              </mat-autocomplete>
+            </div>         
+            <div *ngIf="checkInvalid(poEntryForm.controls['supplierId']?.value)">
+              <span class="text-red">'Invalid Supplier. Please choose from the options.</span>
             </div>
+            <mat-error *ngIf="
+                    this.poEntryForm && this.poEntryForm.get('supplierId')?.hasError('required') &&
+                    this.poEntryForm.get('supplierId')?.touched
+                    ">
+              {{ 'Supplier Name is Required' }}</mat-error>
           </div>
+        </div> 
           <div class="col-lg-4 col-md-4 col-sm-1">
             <div class="form-field-wrap">
               <label class="employe-label" for="">Party Ref. Number <span class="text-red">*</span></label>
@@ -69,6 +91,7 @@
               </div>
             </div>
           </div>
+        
           <div class="col-lg-4 col-md-4 col-sm-1">
             <div class="form-field-wrap">
               <label class="employe-label" for="">Party Ref. Date <span class="text-red">*</span></label>
@@ -153,12 +176,12 @@
               <span *ngIf="action === 'view'" class="file-icon cursor-pointer" (click)="addEditParts('view', i, element)">
                 <i class="ri-eye-line"></i>
               </span>
-              <span *ngIf="action !== 'view'" class="file-icon cursor-pointer" [class.disabled]="action === 'view'"
+              <span *ngIf="action !== 'view'" class="file-icon cursor-pointer" [class.disabled]="getEditAndDeleteFlag(element)"
                 [attr.aria-readonly]="action === 'view' ? true : null" (click)="addEditParts('edit', i, element)">
                 <i class="ri-edit-line"></i>
               </span>
               &nbsp; &nbsp; &nbsp;
-              <span *ngIf="action !== 'view'" class="file-icon cursor-pointer" [class.disabled]="getDeleteFlag(element)"
+              <span *ngIf="action !== 'view'" class="file-icon cursor-pointer" [class.disabled]="getEditAndDeleteFlag(element)"
                 [attr.aria-readonly]="action === 'view' ? true : null" (click)="deleteParts(i)">
                 <i class="ri-delete-bin-5-line"></i>
               </span>

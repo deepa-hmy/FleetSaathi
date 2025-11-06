@@ -291,7 +291,8 @@ export class StockInwardEntryComponent implements OnInit {
           if(data.isPOChecked){
             this.stockInwardForm.get('PO')?.updateValueAndValidity();
              this.stockInwardForm.get('PO')?.disable();
-            this.stockInwardForm.get('isPOChecked')?.disable();
+            this.stockInwardForm.get('isPOChecked')?.disable();     
+            this.stockInwardForm.get('supplierName')?.disable();   
           }
           this.getSidData(data.parts);        
           this.applyValidationAsPerInwardType(this.stockInwardForm.get('inwardType')?.value);
@@ -530,6 +531,9 @@ if(this.action==='create'){
   async getVendorData() {
     this.supplierList =
       await this.vendorMasterService.getServiceCenterVendorMaster('parts');
+      this.supplierList.sort((a:any, b:any) =>
+      a.vendorName.localeCompare(b.vendorName)
+    );
   }
 
   // eslint-disable-next-line @angular-eslint/use-lifecycle-interface
@@ -604,9 +608,25 @@ if(this.action==='create'){
     }
   }
 
+  // deleteParts(index: number) {
+  //   this.deletedParts.push(this.partData[index]);
+  //   this.partData.splice(index, 1);
+  //   this.dataSource.data = this.partData;
+  // }
+
   deleteParts(index: number) {
-    this.deletedParts.push(this.partData[index]);
-    this.partData.splice(index, 1);
+    const selectedPart = this.partData[index];
+    const selectedPOId = selectedPart?.POId;
+    if (selectedPOId) {
+      const partsToDelete = this.partData.filter(p => p.POId === selectedPOId);
+      this.deletedParts.push(...partsToDelete);
+      this.partData = this.partData.filter(p => p.POId !== selectedPOId);
+      this.stockInwardForm.patchValue({ PO: null });
+      //this.stockInwardForm.patchValue({ isPOChecked: false });  
+    } else {
+      this.deletedParts.push(selectedPart);
+      this.partData.splice(index, 1);
+    }
     this.dataSource.data = this.partData;
   }
 
