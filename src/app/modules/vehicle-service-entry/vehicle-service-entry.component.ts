@@ -893,7 +893,8 @@ export class VehicleServiceEntryComponent {
   ): void {
     const dialogConfig = new MatDialogConfig();
     dialogConfig.maxWidth = '90vw';
-    dialogConfig.maxHeight = '80vh';
+    dialogConfig.maxHeight = '100vh';
+    dialogConfig.height = '100vh';
     dialogConfig.enterAnimationDuration = enterAnimationDuration;
     dialogConfig.exitAnimationDuration = exitAnimationDuration;
     dialogConfig.disableClose = true;
@@ -970,7 +971,8 @@ export class VehicleServiceEntryComponent {
   ): void {
     const dialogConfig = new MatDialogConfig();
     dialogConfig.maxWidth = '90vw';
-    dialogConfig.maxHeight = '90vh';
+    dialogConfig.maxHeight = '100vh';
+    dialogConfig.height = '100vh';
     dialogConfig.enterAnimationDuration = enterAnimationDuration;
     dialogConfig.exitAnimationDuration = exitAnimationDuration;
     dialogConfig.disableClose = true;
@@ -1267,7 +1269,8 @@ export class VehicleServiceEntryComponent {
     //if mobile then open router link instead of dialog
     const dialogConfig = new MatDialogConfig();
     dialogConfig.maxWidth = '80vw';
-    dialogConfig.maxHeight = '80vh';
+    dialogConfig.maxHeight = '100vh';
+    dialogConfig.height = '100vh';
     dialogConfig.enterAnimationDuration = '250ms';
     dialogConfig.exitAnimationDuration = '250ms';
     dialogConfig.disableClose = true;
