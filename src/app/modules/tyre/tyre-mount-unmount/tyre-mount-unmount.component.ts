@@ -36,6 +36,8 @@ import { TyreSize } from 'src/app/shared/interfaces/tyre/tyre-size';
 import { TyreSizeService } from '../tyre-size/tyre-size.service';
 import { Timestamp } from '@angular/fire/firestore';
 import { PetroCard } from 'src/app/shared/interfaces/petro-card';
+import { firstValueFrom } from 'rxjs';
+import { ValidationService } from 'src/app/shared/services/validation.service';
 
 @Component({
   selector: 'app-tyre-mount-unmount',
@@ -127,8 +129,8 @@ export class TyreMountUnmountComponent {
     },
     {
       columnDef: 'mileage',
-      header: 'Mileage',
-      cell: (element: TyreMountUnmount) => `${element.mileage}`,
+      header: 'Odometer',
+      cell: (element: any) => `${element?.odometerReading ?? 0}`,
       sortable: true,
       filterable: true,
       width: '100px',
@@ -290,6 +292,7 @@ export class TyreMountUnmountComponent {
     private datePipe: DatePipe,
     private rolesBasedAuthService: RolesBasedAuthService,
     private authService: AuthService,
+    private validationService: ValidationService,
     public vtmService: VehicleTypeMasterService,
     private tyreSizeService: TyreSizeService
   ) {
@@ -347,7 +350,7 @@ export class TyreMountUnmountComponent {
 
   getAllTyreMountUnmount() {
     this.tyreMountUnmountService.getAllTyreMountUnmount("both").subscribe(data => {
-      let itemArray = data
+      let itemArray = data?.sort((a:any,b:any)=>b?.mountUnmountDate - a?.mountUnmountDate)
 
       itemArray.forEach((item: any) => {
         const vehicle = this.vehicleMaster.find((x: any) => x.id === item.vehicleId);
@@ -671,8 +674,11 @@ export class TyreMountUnmountComponent {
   //     }
   //   });
   // }
-  deleteRecord(id: string, element: any) {
+
+  async deleteRecord(id: string, element: any) {
     //show confirmation dialog
+    let isOdometerMatch = await firstValueFrom(this.validationService.checkLastOdometerMatch(element?.odometerReading, element.vehicleId));
+    console.log("isOdometerMatch", isOdometerMatch);
     const enterAnimationDuration = '225ms';
     const exitAnimationDuration = '225ms';
     const consfirmDialogRef = this.dialog.open(ConfirmationDialogComponent, {
@@ -686,13 +692,36 @@ export class TyreMountUnmountComponent {
         cancelButtonText: 'No',
       },
     });
-    consfirmDialogRef.afterClosed().subscribe(result => {
+    consfirmDialogRef.afterClosed().subscribe(async (result) => {
       console.log(`Dialog result: ${result}`);
+      // if (result) {
+      //   let numberPlate: any;
+      //   numberPlate = this.vehicleMaster.find(res => res.id === element.vehicleId)?.numberPlate;
+      //   // this.tyreMountUnmountService.deleteTyreMountUnmount(id, numberPlate);
+      //   this.tyreMountUnmountService.deleteTyreMountUnmountWithFlag(id, element, numberPlate);
+      // }
+
+      let numberPlate: any;
+      numberPlate = this.vehicleMaster.find(res => res.id === element.vehicleId)?.numberPlate;
+
       if (result) {
-        let numberPlate: any;
-        numberPlate = this.vehicleMaster.find(res => res.id === element.vehicleId)?.numberPlate;
-        // this.tyreMountUnmountService.deleteTyreMountUnmount(id, numberPlate);
-        this.tyreMountUnmountService.deleteTyreMountUnmountWithFlag(id, element, numberPlate);
+        const activityObj = {
+          module: 'maintenance',
+          page: 'maintenanceServiceEntry',
+          action: 'update',
+          title: 'odometer reading',
+        };
+        if (await isOdometerMatch) {
+          await this.tyreMountUnmountService.deleteTyreMountUnmountWithFlag(id, element, numberPlate, isOdometerMatch);
+          await this.validationService.deleteAndRecalculate(element.vehicleId, activityObj);
+
+          // await this.updateMaintenanceSchedule(data); old  funciton not use
+        }
+        else {
+          console.log("else deleteVehicleIssueEntry")
+          await this.tyreMountUnmountService.deleteTyreMountUnmountWithFlag(id, element, numberPlate, isOdometerMatch);
+          // await this.updateMaintenanceSchedule(data);old  funciton not use
+        }
       }
     });
   }
@@ -882,6 +911,20 @@ export class TyreMountUnmountComponent {
         this.latestTyreActions[entry.tyreId] = entry;// Store the most recent action
       }
     });
+  }
+
+  chekFirstDocumentOfVehicle(vehicleId: string, mountUnmountDate: any): boolean {
+    if (!this.originalData || this.originalData.length === 0) {
+      return false;
+    }
+    // console.log('originalData',this.originalData);
+
+    const filterVehicleData = this.originalData
+      .filter((x: any) => x.vehicleId === vehicleId)
+      .sort((a: any, b: any) => new Date(b.mountUnmountDate).getTime() - new Date(a.mountUnmountDate).getTime());
+
+    // console.log('filterVehicleData',filterVehicleData);
+    return filterVehicleData.length > 0 && new Date(filterVehicleData[0].mountUnmountDate).getTime() === new Date(mountUnmountDate).getTime();
   }
 
   // Utility function to create a timestamp from seconds and nanoseconds

@@ -39,7 +39,7 @@ import { MatTableDataSource } from '@angular/material/table';
 import { MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
 import { TyreEntryService } from '../../tyre-entry/tyre-entry.service';
 import { values } from 'lodash';
-import { combineLatest } from 'rxjs';
+import { combineLatest, firstValueFrom } from 'rxjs';
 import { object } from '@angular/fire/database';
 import { OdometerService } from 'src/app/shared/services/odometer.service';
 import { LocationMasterService } from 'src/app/modules/location-master/location-master.service';
@@ -51,6 +51,7 @@ import {
 import { MAT_MOMENT_DATE_ADAPTER_OPTIONS, MomentDateAdapter } from '@angular/material-moment-adapter';
 import { MY_FORMATS } from 'src/app/modules/employee-master/employee-master.component';
 import * as moment from 'moment';
+import { ValidationService } from 'src/app/shared/services/validation.service';
 
 @Component({
   selector: 'app-tyre-mount-unmount-form',
@@ -199,7 +200,8 @@ export class TyreMountUnmountFormComponent {
   activetyreSizeData: any
   pageName = "TyreMountUnmount";
   axelConfigurationAllData: any;
-
+  odometerReadingControl: FormControl = new FormControl();
+  isOdometerMatch = false;
 
   constructor(
     private fb: FormBuilder,
@@ -212,6 +214,7 @@ export class TyreMountUnmountFormComponent {
     public vtmService: VehicleTypeMasterService,
     private tyreEntryService: TyreEntryService,
     private odometerService: OdometerService,
+    private validationService: ValidationService,
     private locationMasterService: LocationMasterService,
   ) {
 
@@ -242,13 +245,13 @@ export class TyreMountUnmountFormComponent {
     this.tyreMountUnmountForm = this.fb.group({
       tyreStatus: [''], //both
       vehicleId: [null, Validators.compose([Validators.required])], //both
-      mileage: [null, Validators.compose([Validators.required])], //both
-      mountUnmountDate: [null, Validators.compose([Validators.required])], //mount   
+      odometerReading: [null, Validators.compose([Validators.required])], //both
+      mountUnmountDate: [new Date(), Validators.compose([Validators.required])], //mount   
       axleConfiguration: [null], //both   
       tyreLocationId: [null], //unmount
       tyreId: [''], //mount,
       tyre: [''],
-      technician: [null, Validators.compose([Validators.required])], //both
+      technician: [null,], //both
       labourCost: [null], //both
       notes: [null], //both
       tyreSN: [''], //unmount
@@ -256,6 +259,8 @@ export class TyreMountUnmountFormComponent {
       // unmountDate: [null, Validators.compose([Validators.required])], //unmount
 
     });
+
+    this.odometerReadingControl = this.tyreMountUnmountForm.controls['odometerReading'] as FormControl;
   }
 
   ngOnInit(): void {
@@ -364,6 +369,8 @@ export class TyreMountUnmountFormComponent {
           this.toasterService.error('Tyre Mount/Unmount not found');
         }
         await this.selectedModel(tyreMountUnmount!['vehicleId']);
+        this.isOdometerMatch = await firstValueFrom(this.validationService.checkLastOdometerMatch(tyreMountUnmount?.['odometerReading'], tyreMountUnmount?.['vehicleId']));
+        console.log("isOdometerMatch", this.isOdometerMatch);
         this.setAxleConfig(tyreMountUnmount!['axleConfiguration']);
         this.formatDates(tyreMountUnmount);
         this.tyreMountUnmountForm.patchValue(tyreMountUnmount as any);
@@ -749,18 +756,49 @@ export class TyreMountUnmountFormComponent {
         currentactivityObjData: this.currentTyreMountUnmountData
       }
       this.convertMomentToDate(this.tyreMountUnmountForm.value);
-      const success = await this.tyreMountUnmountservice.updateTyreMountUnmount(
-        this.data.id,
-        <TyreMountUnmount>this.tyreMountUnmountForm.value,
-        this.deleteAxleConfigArray,
-        activityCompareData
-      );
-      // If createTyreMountUnmount is successful, perform necessary actions
-      if (success) {
-        this.showLoader = false;
+
+      if (this.isOdometerMatch) {
+        const activityObj = {
+          module: 'tyre',
+          page: 'Tyre Mount Unmount',
+          action: 'update',
+          title: 'odometer reading',
+        };
+        const success = await this.tyreMountUnmountservice.updateTyreMountUnmount(
+          this.data.id,
+          <TyreMountUnmount>this.tyreMountUnmountForm.value,
+          this.deleteAxleConfigArray,
+          activityCompareData
+        );
+        console.log("updateMaintenanceServiceEntry", success);
+        // || item?.itemType === "Unschedule"
+        this.validationService.updateAndRecalculate(this.newTyreMountUmnountData?.vehicleId, this.newTyreMountUmnountData?.odometerReading, activityObj);
         this.resettyreMountForm();
         this.dialogRef.close();
       }
+      else {
+        const success = await this.tyreMountUnmountservice.updateTyreMountUnmount(
+          this.data.id,
+          <TyreMountUnmount>this.tyreMountUnmountForm.value,
+          this.deleteAxleConfigArray,
+          activityCompareData
+        );
+        this.resettyreMountForm();
+        this.dialogRef.close();
+      }
+
+      // const success = await this.tyreMountUnmountservice.updateTyreMountUnmount(
+      //   this.data.id,
+      //   <TyreMountUnmount>this.tyreMountUnmountForm.value,
+      //   this.deleteAxleConfigArray,
+      //   activityCompareData
+      // );
+      // If createTyreMountUnmount is successful, perform necessary actions
+      // if (success) {
+      //   this.showLoader = false;
+      //   this.resettyreMountForm();
+      //   this.dialogRef.close();
+      // }
     } catch (error) {
       // Handle any errors that may occur during the process
       console.error('Error:', error);

@@ -171,16 +171,20 @@
               (click)="openViewFormDialog('200ms', '100ms', element.id)">
               <i class="ri-eye-line"></i>
             </button>
-            <button matTooltip="Edit" type="button" class="bg-transparent border-none position-relative"
-              (click)="openEditFormDialog('200ms', '100ms', element.id)">
-              <i class="ri-edit-line"></i>
-            </button>
-            <button matTooltip="Remove" type="button" class="bg-transparent border-none position-relative"
-              (click)="deleteRecord(element.id, element)" [disabled]="!checkIfDeleteable(element)">
-              <i class="ri-delete-bin-line"></i>
-              <!-- <i  *ngIf="!checkIfDeleteable(element)" class="ri-close-circle-line"></i> -->
+            <ng-container *ngIf="chekFirstDocumentOfVehicle(element.vehicleId,element.mountUnmountDate)">
+              <button matTooltip="Edit" type="button" class="bg-transparent border-none position-relative"
+                (click)="openEditFormDialog('200ms', '100ms', element.id)">
+                <i class="ri-edit-line"></i>
+              </button>
+            </ng-container>
 
-            </button>
+            <ng-container *ngIf="chekFirstDocumentOfVehicle(element.vehicleId,element.mountUnmountDate)">
+              <button matTooltip="Remove" type="button" class="bg-transparent border-none position-relative"
+                (click)="deleteRecord(element.id, element)" [disabled]="!checkIfDeleteable(element)">
+                <i class="ri-delete-bin-line"></i>
+                <!-- <i  *ngIf="!checkIfDeleteable(element)" class="ri-close-circle-line"></i> -->
+              </button>
+            </ng-container>
             <!-- </mat-menu> -->
           </td>
         </ng-container>
