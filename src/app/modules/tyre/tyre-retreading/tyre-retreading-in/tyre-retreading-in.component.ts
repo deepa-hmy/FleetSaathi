@@ -37,7 +37,7 @@ export class TyreRetreadingInComponent {
   displayedColumns: string[] = [];
   activeFilters: { column: string; values: string[] }[] = [];
   filters: { [key: string]: string[] } = {};
-  dataSource = new MatTableDataSource<TyreRetreadingIn>(ELEMENT_DATA);
+  dataSource = new MatTableDataSource<TyreRetreadingIn>([]);
   //list of all columns
   allColumns: string[] = [
     'refId',
@@ -715,18 +715,18 @@ export class TyreRetreadingInComponent {
   }
 
 }
-const ELEMENT_DATA: TyreRetreadingIn[] = [
-  {
-    id: 'ABC',
-    retreadingInDate: new Date(),
-    tyreId: '123',
-    treadDepth: '21',
-    // vendorName: 'anyone',
-    // retreadvendorId: 'anyone',
-    // sentBy: 'anyone',
-    lifeAfterRetread: '21',
-    retreadCost: '1000',
-    notes: 'none',
-    refId: 12
-  }
-];
+// const ELEMENT_DATA: TyreRetreadingIn[] = [
+//   {
+//     id: 'ABC',
+//     retreadingInDate: new Date(),
+//     tyreId: '123',
+//     treadDepth: '21',
+//     // vendorName: 'anyone',
+//     // retreadvendorId: 'anyone',
+//     // sentBy: 'anyone',
+//     lifeAfterRetread: '21',
+//     retreadCost: '1000',
+//     notes: 'none',
+//     refId: 12
+//   }
+// ];

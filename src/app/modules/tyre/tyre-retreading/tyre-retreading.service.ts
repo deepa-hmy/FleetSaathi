@@ -5,6 +5,7 @@ import { TyreRetreadingIn, TyreRetreadingOut } from 'src/app/shared/interfaces/t
 import { BackendService } from 'src/app/shared/services/backend.service';
 import { DocAllocationService } from 'src/app/shared/services/doc-allocation.service';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
+import { ValidationService } from 'src/app/shared/services/validation.service';
 
 @Injectable({
   providedIn: 'root'
@@ -12,11 +13,13 @@ import { ToasterService } from 'src/app/shared/services/toaster.service';
 
 export class TyreRetreadingService {
 
+  tyreRetreadingIn$: Observable<DocumentData[]>;
   tyreRetreadingOut$: Observable<DocumentData[]>;
   filteredTyres$: Observable<DocumentData[]>;
 
   constructor(
     private backendService: BackendService,
+    private validationService: ValidationService,
     private toasterService: ToasterService,
     private docService: DocAllocationService,
   ) {
@@ -148,18 +151,54 @@ export class TyreRetreadingService {
     //   );
     //   return false;
     // }
-    if (data) {
+
+
+      if (!data) {
+    this.toasterService.showToasterWithAction(
+      'No documents found for the specified page',
+      'Ok'
+    );
+    return false;
+  }
+
+      // if (data) {
       formData.refId = formData.refId || data;
 
-      return this.backendService
-        .addDocumentNew('tyreRetreadingIn', formData, activityObj)
-        .then(async (documentReference: DocumentReference) => {
+
+       return this.backendService
+    .addDocumentNew('tyreRetreadingIn', formData, activityObj)
+    .then(async (documentReference: DocumentReference) => {
+      // Update tyre status
+      await this.backendService.updateSpecificKey('tyreEntry', formData.tyreId, { status: 'InStock' });
           // the documentReference provides access to the newly created document
 
-          let updatedData = { 'status': 'InStock' }
-          this.backendService.updateSpecificKey('tyreEntry', formData.tyreId, updatedData)
+// Get existing projected life
+      const tyreDoc: any = await this.backendService.getDocument('tyreEntry', formData.tyreId);
+      const oldProjectedLife = Number(tyreDoc?.projectedLife || 0);
+      const addedLife = Number(formData.lifeAfterRetread || 0);
+
+      // Calculate new projected life
+      const newProjectedLife = oldProjectedLife + addedLife;
+
+
+         // Update projected life
+      await this.backendService.updateSpecificKey('tyreEntry', formData.tyreId, {
+        projectedLife: newProjectedLife
+      });
+
+       console.log(
+        `✅ [CREATE] Projected Life Updated for Tyre ${formData.tyreId}: ${oldProjectedLife} + ${addedLife} = ${newProjectedLife}`
+      );
+    //    // ✅ 4. Wrap up
+    //   this.toasterService.closeLoader();
+    //   this.toasterService.success('Tyre Retreading Created & Projected Life Updated');
+    //   this.saveDocIdInFileUploadIn(documentReference);
+    //   return true;
+    // })
+          // let updatedData = { 'status': 'InStock' }
+         // this.backendService.updateSpecificKey('tyreEntry', formData.tyreId, updatedData)
           // .then(() => {
-          console.log('tyreRetreadingOut success', documentReference);
+          // console.log('tyreRetreadingOut success', documentReference);
           this.toasterService.closeLoader();
           this.toasterService.success('Tyre Retreading Created');
           this.saveDocIdInFileUploadIn(documentReference);
@@ -181,16 +220,18 @@ export class TyreRetreadingService {
           );
           return false;
         });
-    } else {
-      this.toasterService.showToasterWithAction(
-        'No documents found for the specified page',
-        'Ok'
-      );
+    //  else {
+    //   this.toasterService.showToasterWithAction(
+    //     'No documents found for the specified page',
+    //     'Ok'
+    //   );
 
 
-      return false;
-    }
-  }
+  //     return false;
+  //   }
+  // }
+      
+}
 
   //get tyreRetreadingOut
   /**
@@ -351,7 +392,7 @@ export class TyreRetreadingService {
   }
   async updateTyreRetreadingIn(id: string, tyreId: string, formData: TyreRetreadingIn, newactivityObjData?: any,
     currentactivityObjData?: any) {
-    console.log('updateTyreRetreading', formData);
+    // console.log('updateTyreRetreading', formData);
     this.toasterService.showLoader('Updating...');
     const activityObj = {
       module: 'tyre',
@@ -377,19 +418,72 @@ export class TyreRetreadingService {
     }
 
 
-    let activityCompareData = {
+    const activityCompareData = {
       newactivityObjData,
       currentactivityObjData
 
     }
 
+    // 🔹 Step 2: Fetch old retreading data BEFORE updating document
+  const oldRetreadData: any = await this.backendService.getDocument('tyreRetreadingIn', id);
+  const oldLifeAfterRetread = Number(oldRetreadData?.lifeAfterRetread || 0);
+
     return this.backendService
       .updateDocumentNew('tyreRetreadingIn', id, formData, activityObj, activityCompareData)
       .then(async () => {
 
-        let updatedData = { 'status': 'InStock' }
-        await this.backendService.updateSpecificKey('tyreEntry', formData.tyreId, updatedData)
-        // .then(() => {
+        // let updatedData = { 'status': 'InStock' }
+     await this.backendService.updateSpecificKey('tyreEntry', formData.tyreId, {
+        status: 'InStock'
+      });
+        // if (formData.estimatedLifeAfterRetread) 
+
+        //  Always prefer lifeAfterRetread (user-entered kms) for projectedLife
+        // const projectedLifeValue = formData.lifeAfterRetread || formData.estimatedLife || null;
+      const tyreDoc: any = await this.backendService.getDocument('tyreEntry', formData.tyreId);
+      const oldProjectedLife = Number(tyreDoc?.projectedLife || 0);
+    const newLifeAfterRetread = Number(formData.lifeAfterRetread || 0);
+
+
+     // 🧮 Step 6: Apply correct formula
+      let newProjectedLife = oldProjectedLife - oldLifeAfterRetread + newLifeAfterRetread;
+
+      // 🚫 Prevent negative values
+      if (newProjectedLife < 0) newProjectedLife = 0;
+
+      // ✅ Step 3: Fetch old retreading-in data (before update)
+      // const oldRetreadData: any = await this.backendService.getDocument('tyreRetreadingIn', id);
+      // const oldLifeAfterRetread = Number(oldRetreadData?.lifeAfterRetread || 0);
+      // const newLifeAfterRetread = Number(formData.lifeAfterRetread || 0);
+
+      // 🧮 Step 4: Correct formula
+      // Subtract old life and add new life to projected life
+      // const newProjectedLife = oldProjectedLife - oldLifeAfterRetread + newLifeAfterRetread;
+
+     // ✅ Step 7: Update projected life
+      await this.backendService.updateSpecificKey('tyreEntry', formData.tyreId, {
+        projectedLife: newProjectedLife
+      });
+
+     
+      console.log(
+        `✅ Projected Life Updated for Tyre: ${oldProjectedLife} - ${oldLifeAfterRetread} + ${newLifeAfterRetread} = ${newProjectedLife}`
+      );
+      console.log(`🔁 Updated tyreEntry document for ID: ${formData.tyreId}`);
+        // if (projectedLifeValue && formData.tyreId) {
+        //   const updatedData = { projectedLife: projectedLifeValue };
+
+        //   await this.validationService.updateSpecificKeyDocumentOfVehicle('tyreEntry', formData.tyreId, updatedData)
+        //     .then(() => {
+        //       console.log("Firestore 'projectedLife' updated correctly:", updatedData);
+        //     })
+        //     .catch((err) => {
+        //       console.error("Firestore update failed:", err);
+        //     });
+        // } else {
+        //   console.warn("No valid projectedLife or tyreId found for update");
+        // }
+
 
         // }).catch((error) => {
         //   console.error('updateTyreEntry error', error);
@@ -457,25 +551,77 @@ export class TyreRetreadingService {
       title: formData.toString(),
       documentId: id,
     };
-    return this.backendService
-      .deleteDocumentNew('tyreRetreadingIn', id, activityObj)
-      .then(async () => {
-        console.log('deleteTyreRetreading success');
-        let updatedData = { 'status': 'RetreadOut' }
-        await this.backendService.updateSpecificKey('tyreEntry', formData.tyreId, updatedData)
+
+
+    try {
+    // 🔹 Step 1: Fetch the existing retreading record before deletion
+    const retreadDoc: any = await this.backendService.getDocument('tyreRetreadingIn', id);
+    if (!retreadDoc) {
+      this.toasterService.showToasterWithAction(
+        'Tyre Retreading record not found',
+        'Ok'
+      );
+      return false;
+    }
+
+
+     const deletedLife = Number(retreadDoc?.lifeAfterRetread || 0);
+
+    // 🔹 Step 2: Fetch the tyre entry to adjust Projected Life
+    const tyreDoc: any = await this.backendService.getDocument('tyreEntry', formData.tyreId);
+    if (!tyreDoc) {
+      this.toasterService.showToasterWithAction(
+        'Tyre entry not found in Assets',
+        'Ok'
+      );
+      return false;
+    }
+
+      const oldProjectedLife = Number(tyreDoc?.projectedLife || 0);
+    let newProjectedLife = oldProjectedLife - deletedLife;
+    if (newProjectedLife < 0) newProjectedLife = 0; // Prevent negative values
+
+    // 🔹 Step 3: Delete the retreading document
+    await this.backendService.deleteDocumentNew('tyreRetreadingIn', id, activityObj);
+
+    // 🔹 Step 4: Update the tyre entry with recalculated Projected Life & status
+    await this.backendService.updateSpecificKey('tyreEntry', formData.tyreId, {
+      projectedLife: newProjectedLife,
+      status: 'RetreadOut'
+    });
+     console.log(
+      `🗑️ Deleted Tyre Retreading In for tyreId ${formData.tyreId}: ${oldProjectedLife} - ${deletedLife} = ${newProjectedLife}`
+    );
+
+    // return this.backendService
+    //   .deleteDocumentNew('tyreRetreadingIn', id, activityObj)
+    //   .then(async () => {
+    //     console.log('deleteTyreRetreading success');
+    //     let updatedData = { 'status': 'RetreadOut' }
+    //     await this.backendService.updateSpecificKey('tyreEntry', formData.tyreId, updatedData)
         this.toasterService.closeLoader();
         this.toasterService.success('Tyre Retreading Deleted');
         return true;
-      })
-      .catch(error => {
-        console.error('deleteTyreRetreading error', error);
-        this.toasterService.showToasterWithAction(
-          'Tyre Retreading Deletion Failed',
-          'Ok'
-        );
-        return false;
-      });
+      // })
+
+      } catch (error) {
+    console.error('❌ deleteTyreRetreadingIn error', error);
+    this.toasterService.showToasterWithAction(
+      'Tyre Retreading Deletion Failed',
+      'Ok'
+    );
+    return false;
   }
+}
+  //     .catch(error => {
+  //       console.error('deleteTyreRetreading error', error);
+  //       this.toasterService.showToasterWithAction(
+  //         'Tyre Retreading Deletion Failed',
+  //         'Ok'
+  //       );
+  //       return false;
+  //     });
+  // }
 
   async deleteTyreRetreadingWithFlagOut(id: string, formData: any, tyreId: string) {
     formData['status'] = 'Delete';
@@ -544,13 +690,19 @@ export class TyreRetreadingService {
     this.getTyreRetreadingIn(doc.id)
       .then((scm: DocumentData | any) => {
         const tempArray: any = [];
-        scm.afterFix.map(async (x: any) => {
-          await tempArray.push(x);
-        });
-        scm.beforeFix.map(async (x: any) => {
-          await tempArray.push(x);
-        });
-        this.backendService.updateMultiple('fileUpload', doc.id, tempArray);
+        if (scm.afterFix) {
+          scm.afterFix.map(async (x: any) => {
+            await tempArray.push(x);
+          });
+        }
+        if (scm.beforeFix) {
+          scm.beforeFix.map(async (x: any) => {
+            await tempArray.push(x);
+          });
+        }
+        if (tempArray.length > 0) {
+          this.backendService.updateMultiple('fileUpload', doc.id, tempArray);
+        }
       })
       .catch(error => {
         return error;
