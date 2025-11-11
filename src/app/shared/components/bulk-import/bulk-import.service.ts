@@ -589,6 +589,7 @@ export class BulkImportService {
           importData['tyreImg'] = "assets/img/tyre/unmount.png";
           importData['purchaseDate'] = importData['purchaseDate'] ? this.convertToTimestamp(importData['purchaseDate']) : null;
           importData['tyreId'] = importData['tyreId'].toString();
+          importData['isRFIDAssign'] = false; 
           delete importData['entryType'];
 
           //  if (row['modelId_Exist'] === false) {

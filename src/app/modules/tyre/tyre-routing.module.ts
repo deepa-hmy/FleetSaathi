@@ -13,6 +13,7 @@ import { TyreRetreadingComponent } from './tyre-retreading/tyre-retreading.compo
 import { TyreMaintenanceComponent } from './tyre-maintenance/tyre-maintenance.component';
 import { TyreSaleComponent } from './tyre-sale/tyre-sale.component';
 import { TyreScrapSellComponent } from './tyre-scrap-sell/tyre-scrap-sell.component';
+import { RFIDComponent } from './rfid/rfid.component';
 
 const routes: Routes = [
   { path: 'tyre-size', component: TyreSizeComponent },
@@ -27,7 +28,8 @@ const routes: Routes = [
   { path: 'tyre-sale', component: TyreSaleComponent },
   { path: 'tyre-inspection', component: TyreInspectionComponent },
   { path: 'tyre-maintenance', component: TyreMaintenanceComponent },
-  { path: 'tyre-scrap-sell', component: TyreScrapSellComponent  }
+  { path: 'tyre-scrap-sell', component: TyreScrapSellComponent  },
+  { path: 'rfid-form', component: RFIDComponent  }
 ];
 
 @NgModule({
