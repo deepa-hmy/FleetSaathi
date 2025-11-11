@@ -2200,7 +2200,7 @@ export class TripScheduleFormComponent implements OnInit {
     dialogConfig.data = {
       action: 'create',
       title: 'entry',
-      tripformType: 'fuelStation',
+      tripformType: 'vehicle',
       fuelType: this.fuelType,
       vehicleInfo: this.selectedVehicle,
       driverInfo: this.tempDriverList.find(
@@ -2265,7 +2265,8 @@ export class TripScheduleFormComponent implements OnInit {
       driverInfo: this.tempDriverList.find(
         (x: any) => x.id === this.tripScheduleForm.get('driverId')?.value),
       formType: 'vehicle',
-      addType: 'tripSchedule'
+      addType: 'tripSchedule',
+      tripformType: 'vehicle',
     };
 
     const dialogRef = this.dialog.open(FuelEntryFormComponent, dialogConfig);

@@ -61,6 +61,8 @@ export class InspectionsEntryComponent {
   petroCards: any[] = [];
   templateList: any[] = [];
   inspectionItemsList: any[] = [];
+  vehicleModel: any[] = [];
+  vehicleMake: any[] = [];
 
   @ViewChild(MatPaginator) paginator: MatPaginator;
   @ViewChild(MatSort) sort: MatSort;
@@ -118,6 +120,8 @@ export class InspectionsEntryComponent {
   async ngOnInit() {
     this.vehicleList = await firstValueFrom(this.vehicleRegisterService.getAllVehicleMaster());
     let data = await firstValueFrom(this.employeeMasterService.getAllEmployeeMaster())
+    this.vehicleMake = await firstValueFrom(this.vehicleRegisterService.vehicleMakes())
+    this.vehicleModel = await firstValueFrom(this.vehicleRegisterService.vehicleModels())
     this.driverList = data.filter(
       (element: any) =>
         element.status === 'Active' && element.type === 'employee'
@@ -772,11 +776,12 @@ export class InspectionsEntryComponent {
       (x: any) => x.id === item.vehicle
     );
     const vehicle = matchingVehicle
-      ? `${matchingVehicle.numberPlate}, ${matchingVehicle.year} - ${matchingVehicle.make} ${matchingVehicle.model} `
+      ? `${matchingVehicle.numberPlate}, ${matchingVehicle.yearOfManufacture} - ${this.getMake(matchingVehicle.makeListId)} ${this.getModel(matchingVehicle.modelListId)} `
       : '-';
     const driver = this.driverList.find((x: any) => x.id === item.inspector);
+    let inspectionDate = item?.inspectionDate instanceof Date ? item.inspectionDate : item?.inspectionDate?.toDate ? item.inspectionDate.toDate() : item.inspectionDate
     this.overview = {
-      date: item.inspectionDate,
+      date: item?.inspectionDate ? this.formatDate(inspectionDate) : null,
       odometerReading: item.odometerReading,
       formType: item.formType === 'schedule' ? 'Schedule' : 'Unschedule',
       vehicle,
@@ -785,6 +790,14 @@ export class InspectionsEntryComponent {
       totalFaults: item.totalFault,
       referenceNumber: item.referenceNumber,
     };
+  }
+
+  getMake(makeId: string) {
+    return this.vehicleMake.find(x => x.id == makeId)?.value;
+  }
+
+  getModel(modelId: string) {
+    return this.vehicleModel.find(x => x.id == modelId)?.value;
   }
 
   getChecklist(items: any) {

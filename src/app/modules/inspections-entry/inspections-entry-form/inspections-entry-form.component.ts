@@ -52,6 +52,7 @@ import { forkJoin, firstValueFrom } from 'rxjs';
 import { ValidationService } from 'src/app/shared/services/validation.service';
 import { UploadService } from 'src/app/shared/services/upload.service';
 import { ReportService } from 'src/app/shared/services/report.service';
+import { AuthService } from 'src/app/shared/services/auth.service';
 
 @Component({
   selector: 'app-inspections-entry-form',
@@ -128,7 +129,10 @@ export class InspectionsEntryFormComponent {
   photos: any;
   faultData: any;
   inspectionItemsList: any;
+  vehicleModel: any[] = [];
+  vehicleMake: any[] = [];
   faultItemLists: any;
+  loggedInUserId: string | undefined = '';
   constructor(
     public inspectionsEntryService: InspectionsEntryService,
     public toasterService: ToasterService,
@@ -147,6 +151,7 @@ export class InspectionsEntryFormComponent {
     private validationService: ValidationService,
     public uploadService: UploadService,
     public reportService: ReportService,
+    public authService: AuthService,
     // public vehicleMasterService: VehicleRegisterService,
     public dialog: MatDialog,
     public cdRef: ChangeDetectorRef,
@@ -183,6 +188,7 @@ export class InspectionsEntryFormComponent {
     });
 
     this.odometerReadingControl = this.inspectionEntryForm.controls['odometerReading'] as FormControl;
+    this.loggedInUserId = this.authService.userSubject.getValue()?.uid;
   }
 
 
@@ -326,6 +332,8 @@ export class InspectionsEntryFormComponent {
       driverList: firstValueFrom(this.employeeMasterService.getAllEmployeeMaster('Active', 'employee')),
       petroCards: firstValueFrom(this.petroCardService.getAllPetroCard()),
       vehicleData: firstValueFrom(this.vehicleRegisterService.getAllVehicleMaster()),
+      vehicleMake: firstValueFrom(this.vehicleRegisterService.vehicleMakes()),
+      vehicleModel: firstValueFrom(this.vehicleRegisterService.vehicleModels()),
       vtm: firstValueFrom(this.vtmService.getAllVehicleTypeMaster()),
       inspectionItemsList: firstValueFrom(this.inspectionItemMasterService.getAllItemMaster()),
       totalTemplates: firstValueFrom(this.inspectionTemplateService
@@ -341,7 +349,8 @@ export class InspectionsEntryFormComponent {
         this.vehicleData = res.vehicleData;
         this.totalTemplates = res.totalTemplates
         this.inspectionItemsList = res.inspectionItemsList
-
+        this.vehicleMake = res.vehicleMake
+        this.vehicleModel = res.vehicleModel
         this.copyDriverList = [...this.driverList];
 
 
@@ -390,11 +399,11 @@ export class InspectionsEntryFormComponent {
   }
   // eslint-disable-next-line @angular-eslint/use-lifecycle-interface
   ngAfterViewInit() {
-    if (this.firstInput) {
-      setTimeout(() => {
-        this.firstInput.focus({ preventScroll: true });
-      }, 200);
-    }
+    // if (this.firstInput) {
+    //   setTimeout(() => {
+    //     this.firstInput.focus({ preventScroll: true });
+    //   }, 200);
+    // }
     this.inspectionEntryForm.valueChanges.subscribe(value => {
       this.hasChange = true;
     });
@@ -793,6 +802,21 @@ export class InspectionsEntryFormComponent {
     if (day.length < 2) day = '0' + day;
     return [day, month, year].join('/');
   }
+
+  formatDateString(date: Date) {
+    const d = new Date(date);
+    let month = '' + (d.getMonth() + 1);
+    let day = '' + d.getDate();
+    const year = d.getFullYear();
+    const time = d.toLocaleTimeString();
+
+    if (month.length < 2) month = '0' + month;
+    if (day.length < 2) day = '0' + day;
+
+    return [day, month, year].join('/') + ' ' + time;
+  }
+
+
 
   deleteItem(item: any, i: any) {
     item.isEdited = false;
@@ -1362,10 +1386,12 @@ export class InspectionsEntryFormComponent {
         page: 'inspectionEntry',
         documentId: this.data && this.data.id ? this.data.id : null,
         action: this.action,
+        uploadedBy: this.loggedInUserId
       },
     };
     const dialogRef = this.dialog.open(NewFileManagerComponent, dialogConfig);
     dialogRef.afterClosed().subscribe(result => {
+      console.log("result---",result)
       this.inspectionEntryForm.patchValue({
         files: result?.files ?? [],
       });
@@ -1401,6 +1427,7 @@ export class InspectionsEntryFormComponent {
         page: 'inspectionEntry',
         documentId: this.data && this.data.id ? this.data.id : this.selectedVehicle?.id,
         action: this.action,
+        uploadedBy: this.loggedInUserId
       },
     };
     const dialogRef = this.dialog.open(NewFileManagerComponent, dialogConfig);
@@ -1831,7 +1858,7 @@ export class InspectionsEntryFormComponent {
 
   downloadAsPDF() {
     const item = this.inspectionEntryForm.value;
-    console.log("item",item);
+    console.log("item", item);
     const promises: any = [
       this.getOverview(item),
       this.getChecklist(item.itemList),
@@ -1851,10 +1878,12 @@ export class InspectionsEntryFormComponent {
     const matchingVehicle = this.vehicleList.find(
       (x: any) => x.id === item.vehicle
     );
+    console.log("matchingVehicle", matchingVehicle)
     const vehicle = matchingVehicle
-      ? `${matchingVehicle.numberPlate}, ${matchingVehicle.year} - ${matchingVehicle.make} ${matchingVehicle.model} `
+      ? `${matchingVehicle.numberPlate}, ${matchingVehicle.yearOfManufacture} - ${this.getMake(matchingVehicle.makeListId)} ${this.getModel(matchingVehicle.modelListId)} `
       : '-';
-    const driver = this.driverList.find((x: any) => x.id === item.inspector);
+    let inspectionDate = item?.inspectionDate instanceof Date ? item.inspectionDate : item?.inspectionDate?.toDate ? item.inspectionDate.toDate() : item.inspectionDate
+    // const driver = this.copyDriverList.find((x: any) => x.id === item.inspector);
     this.overview = {
       // date: item?.inspectionDate
       //   ? new Date(
@@ -1863,24 +1892,37 @@ export class InspectionsEntryFormComponent {
       //     item?.inspectionDate?.toDate().toISOString().split('T')[1]
       //   )
       //   : null,
-      date: item?.inspectionDate
-        ? new Date(
-          item?.inspectionDate instanceof Date
-            ? item.inspectionDate
-            : item?.inspectionDate?.toDate
-              ? item.inspectionDate.toDate()
-              : item.inspectionDate
-        )
-        : null,
+      date: item?.inspectionDate ? this.formatDate(inspectionDate) : null,
       odometerReading: item.odometerReading,
       formType: item.formType === 'schedule' ? 'Schedule' : 'Unschedule',
       vehicle,
-      driver: driver ? driver.name : '-',
+      driver: item?.inspector ?? '-',
       result: item.result === 'repairNeeded' ? 'Repair Needed' : 'Completed',
       totalFaults: item.totalFault,
       referenceNumber: item.referenceNumber,
     };
   }
+
+  getMake(makeId: string) {
+    return this.vehicleMake.find(x => x.id == makeId)?.value;
+  }
+
+  getModel(modelId: string) {
+    return this.vehicleModel.find(x => x.id == modelId)?.value;
+  }
+
+  // formatDate(date: Date) {
+  //   const d = new Date(date);
+  //   let month = '' + (d.getMonth() + 1);
+  //   let day = '' + d.getDate();
+  //   const year = d.getFullYear();
+  //   const time = d.toLocaleTimeString();
+
+  //   if (month.length < 2) month = '0' + month;
+  //   if (day.length < 2) day = '0' + day;
+
+  //   return [day, month, year].join('/') + ' ' + time;
+  // }
 
   getChecklist(items: any) {
     const result: any = [];

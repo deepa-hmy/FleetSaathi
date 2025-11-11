@@ -4,14 +4,14 @@ import { documentId, DocumentReference, getDoc, orderBy, Timestamp, where } from
 import { ToasterService } from './toaster.service';
 import { VehicleRegisterService } from 'src/app/modules/vehicle-register/vehicle-register.service';
 import { firstValueFrom, take, takeUntil } from 'rxjs';
-import { TyreMountUnmountService } from 'src/app/modules/tyre/tyre-mount-unmount/tyre-mount-unmount.service';
+// import { TyreMountUnmountService } from 'src/app/modules/tyre/tyre-mount-unmount/tyre-mount-unmount.service';
 
 @Injectable({
   providedIn: 'root'
 })
 export class OdometerService {
 
-  constructor(private backendService: BackendService, public toasterService: ToasterService, private vehicleService: VehicleRegisterService, private tyreMountUnmountservice: TyreMountUnmountService) { }
+  constructor(private backendService: BackendService, public toasterService: ToasterService, private vehicleService: VehicleRegisterService) { }
 
 
 
@@ -786,7 +786,8 @@ export class OdometerService {
     const checkDriveAxle = await firstValueFrom(this.vehicleService.getVehicleTypeMaster(vehicleMaster[0]?.['vehicleTypeMaster']));
     console.log("checkDriveAxle", checkDriveAxle);
 
-    const tyreData = await firstValueFrom(this.tyreMountUnmountservice.getVehicleAxleConfiguration(vehicleId));
+    const tyreData = await firstValueFrom(this.vehicleService.getVehicleAxleConfiguration(vehicleId));
+    // const tyreData = await firstValueFrom(this.tyreMountUnmountservice.getVehicleAxleConfiguration(vehicleId));
     console.log("tyreData", tyreData);
 
     const groupedTyres: any = {};

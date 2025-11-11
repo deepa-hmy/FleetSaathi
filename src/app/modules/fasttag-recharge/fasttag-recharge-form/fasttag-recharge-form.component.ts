@@ -116,7 +116,7 @@ export class FasttagRechargeFormComponent {
           // this.validatePaymentMode.bind(this),
         ]),
       ],
-      status: ['Active', Validators.compose([Validators.required])],
+      // status: ['Active', Validators.compose([Validators.required])],
       referenceNumber: [null,],
       referenceDate: [new Date(), Validators.compose([Validators.required])],
       rechargeDate: [

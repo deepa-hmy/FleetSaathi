@@ -785,7 +785,9 @@ export class FuelEntryFormComponent {
       form: this.fuelEntryForm.value,
       itemList: this.fuelItemList,
       fuelData: this.data?.fuelType,
-      fuelList: this.fuelList
+      fuelList: this.fuelList,
+      driver: this.data?.driverInfo ?? null,
+      vehicle: this.data?.vehicleInfo ?? null,
     };
     const dialogRef = this.dialog.open(AddEditEntryComponent, dialogConfig);
     dialogRef.afterClosed().subscribe(result => {
@@ -793,9 +795,11 @@ export class FuelEntryFormComponent {
       if (!result) return;
       if (this.fuelEntryForm.value.formType === 'vehicle') {
         this.vehicleItemList = [...this.vehicleItemList, result];
+        console.log("this.vehicleItemList",this.vehicleItemList)
       } else {
         this.fuelEntryForm.patchValue({ fuelType: result?.fuelTypeId });
         this.fuelItemList = [...this.fuelItemList, result];
+        console.log("this.fuelItemList",this.fuelItemList)
       }
     });
   }
@@ -1199,7 +1203,7 @@ export class FuelEntryFormComponent {
   convertMomentToDate(obj: any) {
     for (const prop in obj) {
       if (Object.prototype.hasOwnProperty.call(obj, prop)) {
-        if (obj[prop] instanceof moment) {
+        if (moment.isMoment(obj[prop])) {
           obj[prop] = obj[prop].toDate();
         } else if (typeof obj[prop] === 'object') {
           this.convertMomentToDate(obj[prop]);

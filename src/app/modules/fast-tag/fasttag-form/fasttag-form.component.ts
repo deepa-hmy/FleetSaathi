@@ -104,7 +104,7 @@ export class FasttagFormComponent {
       linkedBank: [null, Validators.compose([Validators.required])],
       vehicleId: [null,],
       openingBalance: [0, Validators.compose([Validators.required])],
-      status: ['Active', Validators.compose([Validators.required])],
+      // status: ['Active', Validators.compose([Validators.required])],
     });
 
     this.linkedBankControl = this.fastTagForm.get('linkedBank') as FormControl;

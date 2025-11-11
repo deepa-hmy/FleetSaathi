@@ -137,8 +137,6 @@ export class AddEditEntryComponent {
     }
 
     if (this.type === 'fuelStation') {
-
-
       this.fuelEntryForm = this.fb.group({
         vehicleNo: [
           (this.val && this.val?.vehicleNo) ?? null,
@@ -190,8 +188,6 @@ export class AddEditEntryComponent {
         ],
         uuid: [uuidv4(), Validators.compose([])],
       });
-
-
 
     } else {
 
@@ -589,6 +585,13 @@ export class AddEditEntryComponent {
 
           this.allVehicle = this.vehicleList
           console.log(" this.vehicleList 506", this.vehicleList)
+          if (this.data?.action == 'create' && this.data?.vehicle) {
+            this.fuelEntryForm.controls['vehicleNo'].setValue(this.data?.vehicle.numberPlate)
+          }
+
+          if (this.data?.action == 'create' && this.data?.driver) {
+            this.fuelEntryForm.controls['driverName'].setValue(this.data?.driver.name)
+          }
         });
     });
     console.log(" this.vehicleList 509", this.vehicleList)
