@@ -105,18 +105,6 @@ export class FastTagService {
    * @returns Observable of Petro Card
    * */
   getAllFastTag(type?: string) {
-
-
-    if (type && type === "both") {
-      const q = [where("status", "in", ['Active', 'Inactive']), orderBy('fastTagId', 'asc'),where('isSampleMode', 'in', [this.backendService.isSampleMode.value.isSampleMode,'both'])]
-      this.fastTagCard$ = this.backendService.getCollection('fastTagMaster', q);
-      return this.fastTagCard$;
-    }
-    if (type && type === "Active") {
-      const q = [where("status", "==", 'Active')]
-      this.fastTagCard$ = this.backendService.getCollection('fastTagMaster', q);
-      return this.fastTagCard$;
-    }
     this.fastTagCard$ = this.backendService.getCollection('fastTagMaster');
     return this.fastTagCard$;
   }

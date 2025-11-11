@@ -104,6 +104,7 @@ export class FasttagCreationFormComponent {
     this.fastTagCrationForm = this.fb.group({
       accountNo: [null, Validators.compose([Validators.required])],
       bankName: [null, Validators.compose([Validators.required])],
+      openingBalance: [null, Validators.compose([Validators.required])],
       status: ['Active', Validators.compose([Validators.required])],
       timestamp: [new Date(),]
     });
