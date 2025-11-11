@@ -73,6 +73,8 @@ export class FasttagRechargeFormComponent {
   plazaData: any = [];
   statusList: string[] = ['Cash', 'Card', 'UPI', 'Net Banking', 'Credit Card']
   allVehicleData: any = [];
+  allBankData: any = [];
+  bankData: any = [];
   // bankData: any = [{
   //   id: '011',
   //   bankName: "HDFC"
@@ -107,7 +109,7 @@ export class FasttagRechargeFormComponent {
     this.hasChange = false;
     //Create form based on service item interface
     this.fastTagRechargeForm = this.fb.group({
-      vehicleId: [null, Validators.compose([Validators.required])],
+      linkedBank: [null, Validators.compose([Validators.required])],
       amount: [0, Validators.compose([Validators.required])],
       paymentMode: [
         null,
@@ -145,17 +147,31 @@ export class FasttagRechargeFormComponent {
       //     console.log("this.vehicleData after", this.vehicleData);
       //   });
       // }
+      const linkedBank = this.fastTagRechargeForm.get('linkedBank');
+      if (linkedBank) {
+        linkedBank.valueChanges.subscribe(name => {
+          this.bankData = this.filterOptions(this.allBankData, name, 'bank');
+          console.log("this.bankData after", this.bankData);
+        });
+      }
     }
   }
 
   initializeData() {
     forkJoin({
+      banks: firstValueFrom(this.fastTagService.getAllBanksData()),
+      bankName: firstValueFrom(this.fastTagService.getAllBankName()),
       vehicleData: firstValueFrom(this.fasttagRechargeService.getAllVehicleOfLoggedinUser()),
       fastTagMasterData: firstValueFrom(this.fastTagService.getAllFastTag()),
     }).subscribe({
-      next: ({ vehicleData, fastTagMasterData }) => {
+      next: ({ banks, bankName, vehicleData, fastTagMasterData }) => {
         console.log("vehicleData", vehicleData);
         this.fastTagMasterData = fastTagMasterData
+
+        banks.forEach((item: any) => {
+          const bank = bankName.find((x: any) => x.id === item.bankName);
+          item['bank'] = bank ? bank?.['value'] : null
+        })
 
         const filteredVehicles = vehicleData.filter((vehicle: any) => {
           return fastTagMasterData.some((item: any) =>
@@ -165,6 +181,9 @@ export class FasttagRechargeFormComponent {
 
         this.vehicleData = filteredVehicles;
         this.allVehicleData = filteredVehicles;
+
+        this.bankData = banks
+        this.allBankData = banks
 
         if (this.data.action === 'edit') {
           this.handlePatchForm(vehicleData)
@@ -192,7 +211,7 @@ export class FasttagRechargeFormComponent {
         this.formatDates(scm);
         console.log("scm 196", scm);
         let fastTagData = this.fastTagMasterData.find((x: any) => x.vehicleId == scm?.['vehicleId']);
-        console.log("fastTagData",fastTagData);
+        console.log("fastTagData", fastTagData);
         this.fastTagId = fastTagData?.fastTagId;
         this.currentAmount = fastTagData?.closingBalance;
         this.fastTagRechargeForm.patchValue(scm as any);
@@ -223,6 +242,12 @@ export class FasttagRechargeFormComponent {
     if (value === null) return options;
     const filterValue = value?.toLowerCase();
     // if (type == 'vehicle') {
+    if (type == 'bank') {
+      return options.filter(option =>
+        option?.bank?.toLowerCase()?.includes(filterValue) ||
+      option?.accountNo?.toLowerCase()?.includes(filterValue)
+      );
+    }
     return options.filter(option =>
       option['numberPlate']?.toLowerCase()?.includes(filterValue)
     );
@@ -237,6 +262,14 @@ export class FasttagRechargeFormComponent {
   onOptionSelected(event: any, type: string): void {
     const tempValue = event.option.value;
     console.log("tempValue", tempValue);
+    if (type == 'bank') {
+      const item = this.allBankData.find(
+        (x: any) => x.id === tempValue
+      );
+      this.fastTagRechargeForm.controls['linkedBank'].setValue(
+        item?.bank
+      ); // Use setValue to update
+    }
     // const item = this.allVehicleData.find(
     //   (x: any) => x.id === tempValue
     // );
@@ -293,7 +326,7 @@ export class FasttagRechargeFormComponent {
 
   submitForm() {
     let newactivityObjData = this.fastTagRechargeForm.value;
-    // this.setIdToValue();
+    this.setIdToValue();
     if (this.data.action === 'create') {
       this.create();
     } else if (this.data.action === 'edit') {
@@ -304,10 +337,21 @@ export class FasttagRechargeFormComponent {
   setIdToValue() {
     console.log("confirm", this.fastTagRechargeForm.value, this.data, this.action);
 
-    let vehicleId = this.fastTagRechargeForm.value?.vehicleId;
-    if (vehicleId) {
-      let vechId = this.allVehicleData.find((item: any) => item.numberPlate == vehicleId)?.id
-      this.fastTagRechargeForm.controls['vehicleId'].setValue(vechId)
+    // let vehicleId = this.fastTagRechargeForm.value?.vehicleId;
+    // if (vehicleId) {
+    //   let vechId = this.allVehicleData.find((item: any) => item.numberPlate == vehicleId)?.id
+    //   this.fastTagRechargeForm.controls['vehicleId'].setValue(vechId)
+    // }
+
+    let linkedBankId = this.fastTagRechargeForm.controls['linkedBank'].value.toUpperCase().trim();
+    if (linkedBankId) {
+      console.log("linkedBankId", linkedBankId)
+      const item = this.allBankData.find(
+        (x: any) => x.bank === linkedBankId
+      );
+      this.fastTagRechargeForm.controls['linkedBank'].setValue(
+        item?.id
+      ); // Use setValue to update
     }
   }
 
@@ -399,7 +443,7 @@ export class FasttagRechargeFormComponent {
   }
 
   selectVehicle(element: any) {
-    console.log("selectVehicle",element);
+    console.log("selectVehicle", element);
     this.selectedVehicle = element;
     this.fastTagRechargeForm.patchValue({
       vehicleId: this.selectedVehicle.id,
@@ -410,7 +454,7 @@ export class FasttagRechargeFormComponent {
     // );
 
     let fastTagData = this.fastTagMasterData.find((x: any) => x.vehicleId == this.selectedVehicle.id);
-    console.log("fastTagData",fastTagData);
+    console.log("fastTagData", fastTagData);
     this.fastTagId = fastTagData?.fastTagId;
     this.currentAmount = fastTagData?.closingBalance;
 
@@ -476,6 +520,20 @@ export class FasttagRechargeFormComponent {
       (option: any) => option === control.value
     );
     return matchingOption ? null : { invalidPaymentMode: true };
+  }
+
+  checkInvalidDepartment(value: any, data: any) {
+    // let value = this.employeeForm.controls['department'].value
+    if (value) {
+      const isInvalid = this.validationService.checkInvalidData(value, data);
+      if (isInvalid) {
+        return true;
+      } else {
+        return false;
+      }
+    } else {
+      return false;
+    }
   }
 
   checkInvalidPlazaName(value: any, data: any) {

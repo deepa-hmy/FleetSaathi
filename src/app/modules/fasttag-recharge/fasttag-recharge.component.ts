@@ -381,8 +381,8 @@ export class FasttagRechargeComponent {
     });
     consfirmDialogRef.afterClosed().subscribe(result => {
       if (result) {
-        // this.fasttagRechargeService.deleteFastTagTransaction(id, element?.transactionId);
-        this.fasttagRechargeService.deleteFastTagWithFlag(id, element);
+        this.fasttagRechargeService.deleteFastTagTransaction(id, element?.transactionId);
+        // this.fasttagRechargeService.deleteFastTagWithFlag(id, element);
       }
     });
   }

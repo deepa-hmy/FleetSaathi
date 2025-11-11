@@ -215,7 +215,7 @@ export class FasttagTransactionFormComponent {
         let fastTagData = this.fastTagMasterData.find((x: any) => x.vehicleId == scm?.['vehicleId']);
         console.log("fastTagData", fastTagData);
         this.fastTagId = fastTagData?.fastTagId;
-        this.fastTagAccountId = fastTagData?.fastTagAccountId;
+        this.fastTagAccountId = fastTagData?.linkedBank;
         this.currentAmount = fastTagData?.closingBalance;
         this.fastTagTransactionForm.controls['tollplazacode'].setValue(data?.['tollplazacode'])
         this.fastTagTransactionForm.controls['tollplazaName'].setValue(data?.['tollplazaName'])
@@ -509,7 +509,7 @@ export class FasttagTransactionFormComponent {
     let fastTagData = this.fastTagMasterData.find((x: any) => x.vehicleId == this.selectedVehicle.id);
     console.log("fastTagData", fastTagData);
     this.fastTagId = fastTagData?.fastTagId;
-    this.fastTagAccountId = fastTagData?.fastTagAccountId;
+    this.fastTagAccountId = fastTagData?.linkedBank;
     this.currentAmount = fastTagData?.closingBalance;
 
     this.tempVehicleList = [];
