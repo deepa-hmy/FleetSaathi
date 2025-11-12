@@ -84,6 +84,7 @@ export class FasttagTransactionFormComponent {
   selectedVehicle: any;
   linkedBankControl: FormControl;
   fastTagId: any;
+  fastTagAccountId: any;
   tollplazaNameControl: FormControl;
   tollplazaCodeControl: FormControl;
   tempVehicleList: any;
@@ -114,7 +115,7 @@ export class FasttagTransactionFormComponent {
       tollplazaName: [null, Validators.compose([Validators.required])],
       plazaId: [null,],
       tollAmount: [0, Validators.compose([Validators.required])],
-      status: ['Active', Validators.compose([Validators.required])],
+      // status: ['Active', Validators.compose([Validators.required])],
       refId: [null,],
       refDate: [new Date(), Validators.compose([Validators.required])],
     });
@@ -163,7 +164,7 @@ export class FasttagTransactionFormComponent {
 
         const filteredVehicles = vehicleData.filter((vehicle: any) => {
           return fastTagMasterData.some((item: any) =>
-            item?.vehicleId === vehicle?.id && item?.status === 'Active'
+            item?.vehicleId === vehicle?.id
           );
         });
 
@@ -206,6 +207,7 @@ export class FasttagTransactionFormComponent {
         this.formatDates(scm);
         console.log("scm 196", scm);
         this.fastTagId = this.fastTagMasterData.find((x: any) => x.vehicleId == scm?.['vehicleId'])?.fastTagId;
+        this.fastTagAccountId = this.fastTagMasterData.find((x: any) => x.vehicleId == scm?.['vehicleId'])?.linkedBank;
         this.fastTagTransactionForm.patchValue(scm as any);
         this.selectedVehicle = vehicleData.find((x: any) => x.id === scm?.['vehicleId']);
         let data = await this.fasttagTransactionService.getPlazaMasterById(scm?.['plazaId']);
@@ -213,6 +215,7 @@ export class FasttagTransactionFormComponent {
         let fastTagData = this.fastTagMasterData.find((x: any) => x.vehicleId == scm?.['vehicleId']);
         console.log("fastTagData", fastTagData);
         this.fastTagId = fastTagData?.fastTagId;
+        this.fastTagAccountId = fastTagData?.fastTagAccountId;
         this.currentAmount = fastTagData?.closingBalance;
         this.fastTagTransactionForm.controls['tollplazacode'].setValue(data?.['tollplazacode'])
         this.fastTagTransactionForm.controls['tollplazaName'].setValue(data?.['tollplazaName'])
@@ -263,6 +266,7 @@ export class FasttagTransactionFormComponent {
       item?.numberPlate
     ); // Use setValue to update
     this.fastTagId = this.fastTagMasterData.find((x: any) => x.vehicleId == tempValue)?.fastTagId;
+    this.fastTagAccountId = this.fastTagMasterData.find((x: any) => x.vehicleId == tempValue)?.linkedBank;
   }
 
   onKeyPress(event: any) {
@@ -410,6 +414,7 @@ export class FasttagTransactionFormComponent {
     let formData: any = this.fastTagTransactionForm.value
     delete formData?.tollplazacode;
     delete formData?.tollplazaName;
+    formData['fastTagAccountId'] = this.fastTagAccountId ?? null;
     this.fasttagTransactionService.updateFastTagTransaction(
       this.data.id, formData,
       'update', newactivityObjData, this.currentactivityObjData
@@ -427,8 +432,10 @@ export class FasttagTransactionFormComponent {
   }
 
   create() {
-    this.convertMomentToDate(this.fastTagTransactionForm.value);
-    this.fasttagTransactionService.createFastTagTransaction(this.fastTagTransactionForm.value)
+    let formData = this.fastTagTransactionForm.value;
+    this.convertMomentToDate(formData);
+    formData['fastTagAccountId'] = this.fastTagAccountId ?? null;
+    this.fasttagTransactionService.createFastTagTransaction(formData)
       .then((success: any) => {
         this.showLoader = false;
         if (success) {
@@ -502,6 +509,7 @@ export class FasttagTransactionFormComponent {
     let fastTagData = this.fastTagMasterData.find((x: any) => x.vehicleId == this.selectedVehicle.id);
     console.log("fastTagData", fastTagData);
     this.fastTagId = fastTagData?.fastTagId;
+    this.fastTagAccountId = fastTagData?.fastTagAccountId;
     this.currentAmount = fastTagData?.closingBalance;
 
     this.tempVehicleList = [];
@@ -517,6 +525,7 @@ export class FasttagTransactionFormComponent {
     });
     this.tempVehicleList = this.allVehicleData;
     this.fastTagId = null;
+    this.fastTagAccountId = null;
     this.currentAmount = null;
   }
 

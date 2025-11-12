@@ -65,6 +65,9 @@ export class FasttagCreationComponent {
   defaultColumns: string[] = [
     'accountNo',
     'bankName',
+    'openingBalance',
+    'totalRecharge',
+    'totalPayment',
     'status',
     'action',
   ];
@@ -97,6 +100,30 @@ export class FasttagCreationComponent {
         width: '100px',
       },
       {
+        columnDef: 'openingBalance',
+        header: 'Opening Balance',
+        cell: (element: any) => `${element?.openingBalance ?? 0}`,
+        sortable: true,
+        filterable: true,
+        width: '100px',
+      },
+      {
+        columnDef: 'totalRecharge',
+        header: 'Total Recharge',
+        cell: (element: any) => `${element?.totalRecharge ?? 0}`,
+        sortable: true,
+        filterable: true,
+        width: '100px',
+      },
+      {
+        columnDef: 'totalPayment',
+        header: 'Toll Payment',
+        cell: (element: any) => `${element?.totalPayment ?? 0}`,
+        sortable: true,
+        filterable: true,
+        width: '100px',
+      },
+      {
         columnDef: 'status',
         header: 'Status',
         cell: (element: any) => `${element.status}`,
@@ -108,17 +135,10 @@ export class FasttagCreationComponent {
   }
 
   initializeData() {
-    forkJoin({
-      bankData: firstValueFrom(this.fasttagCreationService.getAllBanksData()),
-    }).subscribe(
-      (results) => {
-        this.bankData = results.bankData;
-        this.getAllFastTagData();
-      },
-      (error) => {
-        console.error('Error initializing data:', error);
-      }
-    );
+    this.fasttagCreationService.getAllBanksData().subscribe((data)=>{
+      this.bankData = data;
+      this.getAllFastTagData();
+    })
   }
 
 

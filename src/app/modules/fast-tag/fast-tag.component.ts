@@ -72,8 +72,8 @@ export class FastTagComponent {
     'fastTagId',
     'bankName',
     'numberPlate',
-    'openingBalance',
-    'status',
+    // 'openingBalance',
+    // 'status',
     'action',
   ];
 
@@ -111,22 +111,22 @@ export class FastTagComponent {
         filterable: true,
         width: '100px',
       },
-      {
-        columnDef: 'openingBalance',
-        header: 'Opening Balance',
-        cell: (element: FastTag) => `${element.closingBalance}`,
-        sortable: true,
-        filterable: true,
-        width: '100px',
-      },
-      {
-        columnDef: 'status',
-        header: 'Status',
-        cell: (element: FastTag) => `${element.status}`,
-        sortable: true,
-        filterable: true,
-        width: '100px',
-      },
+      // {
+      //   columnDef: 'openingBalance',
+      //   header: 'Opening Balance',
+      //   cell: (element: FastTag) => `${element.closingBalance}`,
+      //   sortable: true,
+      //   filterable: true,
+      //   width: '100px',
+      // },
+      // {
+      //   columnDef: 'status',
+      //   header: 'Status',
+      //   cell: (element: FastTag) => `${element.status}`,
+      //   sortable: true,
+      //   filterable: true,
+      //   width: '100px',
+      // },
     ];
   }
 
@@ -145,7 +145,7 @@ export class FastTagComponent {
 
         this.bankData = banks
 
-        this.fastTagService.getAllFastTag('both').subscribe(async (data: any) => {
+        this.fastTagService.getAllFastTag().subscribe(async (data: any) => {
           console.log("getAllFastTag", data);
           let itemArray = data
           itemArray.forEach((item: any) => {

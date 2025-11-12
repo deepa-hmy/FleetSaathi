@@ -228,9 +228,12 @@ export class FasttagTransactionComponent {
               item['tollplazacode'] = plaza ? plaza?.['tollplazacode'] : null;
               item['tollplazaName'] = plaza ? plaza?.['tollplazaName'] : null;
             })
+            const sortedArray = itemArray.sort((a: any, b: any) => {
+              return b?.refDate - a?.refDate; // return required
+            });
 
-            this.originalData = itemArray;
-            this.dataSource.data = itemArray;
+            this.originalData = sortedArray;
+            this.dataSource.data = sortedArray;
           })
         })
       },

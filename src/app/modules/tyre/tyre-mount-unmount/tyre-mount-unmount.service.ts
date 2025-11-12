@@ -1,5 +1,5 @@
-import { Injectable } from '@angular/core';
-import { DocumentData, DocumentReference, orderBy, where } from '@angular/fire/firestore';
+import { inject, Injectable } from '@angular/core';
+import { doc, DocumentData, DocumentReference, Firestore, getDoc, orderBy, where } from '@angular/fire/firestore';
 import { Observable, firstValueFrom, map } from 'rxjs';
 import {
   TyreMountUnmount,
@@ -13,6 +13,7 @@ import { MatTableDataSource } from '@angular/material/table';
 import { cloneDeep, includes } from 'lodash';
 import { M } from '@angular/cdk/keycodes';
 import * as moment from 'moment';
+import { OdometerService } from 'src/app/shared/services/odometer.service';
 
 @Injectable({
   providedIn: 'root',
@@ -26,11 +27,13 @@ export class TyreMountUnmountService {
   tyreEntry: any;
   tyreBrands: any;
   tyreSizeDataList: any;
-  // currentactivityObjData: any
+  db: Firestore = inject(Firestore); // inject Cloud Firestore
+
 
   constructor(
     private backendService: BackendService,
     private toasterService: ToasterService,
+    private odometerService: OdometerService,
     private tyreEntryService: TyreEntryService
   ) {
     this.initialize();
@@ -789,6 +792,24 @@ export class TyreMountUnmountService {
         .addDocumentNew('tyreMountUnmount', formData, activityObj)
         .then((documentReference: DocumentReference) => {
           // The documentReference provides access to the newly created document
+          getDoc(documentReference).then(async (docSnapshot: any) => {
+            if (docSnapshot.exists()) {
+              const dataWithId = {
+                id: docSnapshot.id,
+                ...docSnapshot.data(),
+              };
+              console.log("documentReference dataWithId", dataWithId);
+              let activityObj = {
+                module: 'tyre',
+                page: 'Tyre Mount Unmount',
+                collection: 'tyreMountUnmount',
+                action: 'create',
+              };
+              dataWithId['vehicleValue'] = dataWithId.vehcileId
+              dataWithId['date'] = dataWithId.mountUnmountDate;
+              await this.odometerService.updateVehicleMaster(dataWithId, 'create', activityObj);
+            }
+          })
           console.log('Tyre Mount/Unmount success', documentReference);
           this.toasterService.closeLoader();
           this.toasterService.success('Tyre Mount/Unmount Entry Created');
@@ -942,7 +963,25 @@ export class TyreMountUnmountService {
 
     return this.backendService
       .updateDocumentNew('tyreMountUnmount', id, formData, activityObj, activityCompareData)
-      .then(() => {
+      .then((documentReference: any) => {
+        getDoc(documentReference).then(async (docSnapshot: any) => {
+          if (docSnapshot.exists()) {
+            const dataWithId = {
+              id: docSnapshot.id,
+              ...docSnapshot.data(),
+            };
+            console.log("documentReference dataWithId", dataWithId);
+            let activityObj = {
+              module: 'tyre',
+              page: 'Tyre Mount Unmount',
+              collection: 'tyreMountUnmount',
+              action: 'update',
+            };
+            dataWithId['vehicleValue'] = dataWithId.vehcileId
+            dataWithId['date'] = dataWithId.mountUnmountDate;
+            await this.odometerService.updateVehicleMaster(dataWithId, 'update', activityObj);
+          }
+        })
         this.toasterService.closeLoader();
         this.toasterService.success('Tyre mount/unmount Updated');
         this.updateTyreLocation(deleteAxleConfigArray, 'Edit', formData.vehicleId);
@@ -1052,7 +1091,7 @@ export class TyreMountUnmountService {
       });
   }
 
-  async deleteTyreMountUnmountWithFlag(id: string, formData: any, numberPlate: string) {
+  async deleteTyreMountUnmountWithFlag(id: string, formData: any, numberPlate: string, isOdometerMatch: boolean) {
     formData['status'] = 'Delete';
     console.log('deleteTyreMountUnmount', formData, id);
     this.toasterService.showLoader('Deleting...');
@@ -1063,6 +1102,26 @@ export class TyreMountUnmountService {
       title: `${numberPlate.toString()}'s Mounting/Unmounting Entry`,
       documentId: id,
     };
+
+    const AID = localStorage.getItem('AID');
+    const collectionPath = `accounts/${AID}/tyreMountUnmount`;
+    const docSnapshot = await getDoc(doc(this.db, collectionPath, id));
+
+    if (docSnapshot.exists()) {
+      const dataWithId: any = {
+        id: docSnapshot.id,
+        ...docSnapshot.data(),
+      };
+
+      console.log("dataWithId", dataWithId);
+      dataWithId['vehicleValue'] = dataWithId.vehcileId
+      dataWithId['date'] = dataWithId.mountUnmountDate;
+
+      if (isOdometerMatch) {
+        await this.odometerService.updateVehicleMaster(dataWithId, 'delete', activityObj);
+      }
+    }
+
     const tyreMountAxleConfig = await this.getTyreMountUnmount(id);
     if (tyreMountAxleConfig) {
       if (Array.isArray(tyreMountAxleConfig['axleConfiguration'])) {
@@ -1266,7 +1325,7 @@ export class TyreMountUnmountService {
     if (type && type === "Active") {
       const locationTypes = ['Warehouse']
       // const queries = [where('locationType', 'in', locationTypes), where('status', '==', 'Active')];
-      const queries = [where('locationType', 'array-contains-any', locationTypes), where('status', '==', 'Active'),where('isSampleMode', 'in', ['both', this.backendService.isSampleMode.value.isSampleMode])];
+      const queries = [where('locationType', 'array-contains-any', locationTypes), where('status', '==', 'Active'), where('isSampleMode', 'in', ['both', this.backendService.isSampleMode.value.isSampleMode])];
       //const queries = [where('locationType','==', 'Warehouse' )];
       this.filteredTyreLocation$ = this.backendService.getCollection(
         'locationMaster',

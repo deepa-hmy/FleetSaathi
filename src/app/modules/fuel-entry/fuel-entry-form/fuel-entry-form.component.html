@@ -397,7 +397,7 @@
       <div style="padding: 20px" class="col col-sm-12 col-md-12" *ngIf="
           fuelEntryForm.get('referenceDate')?.value &&
           fuelEntryForm.get('fuelValue')?.value &&
-          fuelEntryForm.get('formType')?.value === 'fuelStation' || data?.tripformType === 'fuelStation'
+          fuelEntryForm.get('formType')?.value === 'fuelStation'
         ">
         <div class="col col-sm-12 col-md-12" style="padding-bottom: 20px" *ngIf="action !== 'view'">
           <button type="button" class="gray" (click)="addNewEntry()">
@@ -730,7 +730,7 @@
           fuelEntryForm.get('driverValue')?.value &&
           fuelEntryForm.get('vehicleValue')?.value &&
           fuelEntryForm.get('fuelType')?.value &&
-          fuelEntryForm.get('formType')?.value === 'vehicle'
+          fuelEntryForm.get('formType')?.value === 'vehicle' || data?.tripformType === 'vehicle'
         ">
         <div class="col col-sm-12 col-md-12" style="padding-bottom: 20px" *ngIf="action !== 'view'">
           <button (click)="addNewEntry()" type="button" class="gray">

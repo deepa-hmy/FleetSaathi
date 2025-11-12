@@ -37,6 +37,7 @@ import { AddEditPoPartsComponent } from './add-edit-po-parts/add-edit-po-parts.c
 import { POService } from 'src/app/shared/services/po.service';
 import { first, firstValueFrom } from 'rxjs';
 import * as moment from 'moment';
+import { ValidationService } from 'src/app/shared/services/validation.service';
 @Component({
   selector: 'app-po-entry',
   templateUrl: './po-entry.component.html',
@@ -62,6 +63,7 @@ export class PoEntryComponent implements OnInit {
   warehouseList: any[] = [];
   empList: any[] = [];
   supplierList: any[] = [];
+  tempSupplierList: any[] = [];
   deletedParts: any[] = [];
   partData: any[] = [];
   displayedColumns: string[] = [
@@ -93,14 +95,18 @@ export class PoEntryComponent implements OnInit {
     public partService: PartMasterService,
     public cdRef: ChangeDetectorRef,
     public dialog: MatDialog,
+    private validationService:ValidationService,
     @Inject(MAT_DIALOG_DATA) public data: any
   ) {
-    console.log('this.data', data);
+    // console.log('this.data', data);
     if (this.data) {
+      this.supplierList=this.data.supplierList;
+      this.tempSupplierList=this.data.supplierList;
       this.action = this.data.action;
     } else {
       this.action = 'create';
     }
+  
     this.hasChange = false;
     this.poEntryForm = this.fb.group({
       refNo: [null, Validators.compose([])],
@@ -201,62 +207,35 @@ export class PoEntryComponent implements OnInit {
       (acc: any, curr: any) => acc + Number(curr[column] ?? 0),
       0
     );
-  }
+  } 
 
-  // async ngOnInit(): Promise<void> {
-  //   if (this.data.action != 'action') {
-  //     this.action = this.data.action;
-  //   const data:any=await firstValueFrom(this.poService.getPOEntryDataByID(this.data.id))
-  //     //  .then((data: any) => {
-        
-  //         if (!data) {
-  //           this.toasterService.error('Record not found');
-  //           return;
-  //         }
-  //         console.log(data[0],'entry')
-  //         this.currentDataFormValue = structuredClone(data[0]); // store current data
-  //         const val = data[0];
-  //         this.formatDates(val);
-  //         this.poEntryForm.patchValue({ ...val });        
-  //         this.formData = this.poEntryForm.value; 
-  //         this.getPartItemData(val?.parts);
-  //         this.cdRef.detectChanges();
-  //         this.hasChange = false;
-  //         if(this.action==='view'){
-  //           this.poEntryForm.disable();
-  //         }
-  //     // });
-  //   } 
-  //    else {
-  //     this.action = 'create';
-  //   }
-  //   await Promise.all([   
-  //     this.getEmployees(),
-  //     this.getVendorData(),
-  //     this.getPartData(),
-  //     this.getMakeData(),
-  //     this.getModelData()   
-  //   ]);
-  // }
-
+  
 
   async ngOnInit(): Promise<void>
    {
     this.action = this.data.action !== 'action' ? this.data.action : 'create';
-  
     try {
   
-      // const [poData = []] 
+     
       const [poData=[]] : any = await Promise.all([
         this.action !== 'create'
           ? firstValueFrom(this.poService.getPOEntryDataByID(this.data.id))
           : Promise.resolve([]as any), 
        this.getEmployees(),
-       this.getVendorData(),
+      //this.getVendorData(),
       this.getPartData(),
       this.getMakeData(),
       this.getModelData()
       ]);
+   
+    if (this.poEntryForm) {
+        const supplierControl = this.poEntryForm.get('supplierId');  
+        if (supplierControl) {
+          supplierControl.valueChanges.subscribe(value => { 
+            this.tempSupplierList = this.filterOptions(this.supplierList || [], value, 'supplier');           
+          });
+        }
+      }
     
       if (poData && poData?.length >0) {
         const val:any = poData[0];
@@ -266,12 +245,19 @@ export class PoEntryComponent implements OnInit {
         }
   
         this.currentDataFormValue = structuredClone(val);
-        console.log(val, 'entry');
+        // console.log(val, 'entry');
         this.formatDates(val);
-        this.poEntryForm.patchValue({ ...val });
-        this.formData = this.poEntryForm.value;
+        this.poEntryForm.patchValue({ ...val });      
+        this.formData = this.poEntryForm.value;  
+        const supplierName = this.supplierList.find(res => res.id === val.supplierId)?.vendorName ?? ''
+        this.poEntryForm.patchValue({ supplierId: supplierName });   
         this.getPartItemData(val?.parts);
         this.hasChange = false;
+        if (val.parts && val.parts.some((p: any) => p.isStockInEntryDone === true)) {
+          this.poEntryForm.get('supplierId')?.disable();
+        } else {
+          this.poEntryForm.get('supplierId')?.enable();
+        }      
   
         if (this.action === 'view') {
           this.poEntryForm.disable();
@@ -361,16 +347,21 @@ export class PoEntryComponent implements OnInit {
     });
   }
 
-  async getVendorData() {
-    this.supplierList =
-      await this.vendorMasterService.getServiceCenterVendorMaster('parts');
-  }
+  // async getVendorData() {
+  //   this.supplierList =
+  //     await this.vendorMasterService.getServiceCenterVendorMaster('parts');
+  //     this.supplierList.sort((a, b) =>
+  //     a.vendorName.localeCompare(b.vendorName)
+  //   );
+  // }
 
  
   ngAfterViewInit() {
     this.poEntryForm.valueChanges.subscribe(value => {
       this.hasChange = true;
     });
+   
+    
   }
 
   drop(event: CdkDragDrop<string[]>) {
@@ -423,7 +414,7 @@ export class PoEntryComponent implements OnInit {
   }
 
   addEditParts(flag: string, index?: string, data?: any) {
-    console.log('add entry');
+    // console.log('add entry');
     if (this.data.action === 'edit') {
       this.openCreateFormDialog(
         '200ms',
@@ -487,10 +478,12 @@ export class PoEntryComponent implements OnInit {
   }
 
   create() {
-    const data = this.poEntryForm.value;
-    // console.log("this.partData",this.partData);
+    const data = this.poEntryForm.value; 
     data['parts'] = this.partData;
-    console.log("this.poEntryForm.value",data);
+    const supplierName=this.poEntryForm.get('supplierId')?.value 
+    const supplierId = this.supplierList.find(res => res.vendorName.toString().trim().toLowerCase() === supplierName.toString().trim().toLowerCase() )?.id ?? null
+    data['supplierId']=supplierId;
+    // console.log("this.poEntryForm.value",data);
     this.poService.createPoEntry(data)
       .then(success => {
         this.showLoader = false;
@@ -506,6 +499,9 @@ export class PoEntryComponent implements OnInit {
 
   update() {
     const data = this.poEntryForm.value;
+    const supplierName=this.poEntryForm.get('supplierId')?.value 
+    const supplierId = this.supplierList.find(res => res.vendorName.toString().trim().toLowerCase() === supplierName.toString().trim().toLowerCase() )?.id ?? null
+    data['supplierId']=supplierId;
     data['parts'] = this.partData;
     data['deletedParts'] = this.deletedParts; 
     // data['expectedDeliveryDate']=data.expectedDeliveryDate?.toDate() ??null;
@@ -526,11 +522,46 @@ export class PoEntryComponent implements OnInit {
   }
 
 
-  getDeleteFlag(element: any):boolean {
+  getEditAndDeleteFlag(element: any):boolean {
    // console.log(element)
     return this.action === 'view' || element?.isStockInEntryDone === true;
   }
 
+  checkInvalid(value: any) {
+    let Invalid = false;
+    if (value) {
+      const supplier = this.supplierList?.find((res:any) => res?.vendorName?.toString().trim().toLowerCase() === value?.toString().trim().toLowerCase()) ?? []
+      if (supplier?.length ===0) {
+        Invalid = true;
+      }
+    }
+    return Invalid;
+  }
+
+  
+  filterOptions(options: any[], value: string, control: string): any[] {
+    const filterValue = value ? value?.toLowerCase() : null;
+  
+    if (value === null || value === '') {
+      return options;
+    }
+
+    // console.log("filterValue", filterValue);
+
+    if (control === 'supplier') {
+      return options.filter((option: { [x: string]: string; }) =>
+        option['vendorName']?.toLowerCase()?.includes(filterValue!.toLowerCase())
+      );
+    }
+
+    else return [];
+  }
+
+ 
+ 
+
+    
+ 
 
 }
 

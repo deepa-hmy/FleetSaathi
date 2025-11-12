@@ -105,7 +105,7 @@ export class ActivityLogDetailComponent implements OnInit, AfterViewInit {
     });
 
     //get user Data
-    this.users.getAllUsers().subscribe(userdata => {
+    this.users.getAllUsers().then(userdata => {
       this.userData = userdata;
     });
 

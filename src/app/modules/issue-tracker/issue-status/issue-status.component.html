@@ -618,7 +618,7 @@
       (ngSubmit)="submitForm(this.awaitingPartForm.value)">
       <div class="row">
         <div class="col-lg-6 col-md-6">
-          <div class="form-field-wrap">
+          <!-- <div class="form-field-wrap">
             <label class="employe-label" for="">Part's name</label>
             <div class="input-control">
               <i><span class="material-symbols-outlined">manufacturing</span></i>
@@ -635,7 +635,32 @@
               ">
               <span class="text-red">Part's name is required</span>
             </div>
+          </div> -->
+
+          <div class="form-field-wrap">
+            <label>Part's name</label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">groups</span></i>
+
+              <!-- MULTISELECT DROPDOWN -->
+              <mat-select formControlName="partName" multiple panelClass="part-select-panel">
+                <mat-form-field appearance="fill" style="width: 100%; margin-bottom: 8px;">
+                  <input #partInput matInput placeholder="Search Part name" (keyup)="findPart(partInput.value)"
+                    autocomplete="off" />
+                  <mat-icon matSuffix>search</mat-icon>
+                </mat-form-field>
+                <!-- OPTIONS LIST -->
+                <mat-option *ngFor="let element of partData" [value]="element.id">
+                  <div class="d-flex align-items-center product-info gray-color">
+                    <div class="title">
+                      {{ element.partName }}
+                    </div>
+                  </div>
+                </mat-option>
+              </mat-select>
+            </div>
           </div>
+
         </div>
         <!-- <div class="col-lg-6 col-md-6 col-sm-1">
           <div class="tagus-form-group">
@@ -720,8 +745,8 @@
             </div> -->
             <div class="input-control">
               <i><span class="material-symbols-outlined">contact_emergency</span></i>
-              <input type="text" placeholder="Select Vendor" class="example-input" formControlName="vendorName" #autoInput4
-                (focus)="selectAllText('autoInput4')" [matAutocomplete]="auto4" required />
+              <input type="text" placeholder="Select Vendor" class="example-input" formControlName="vendorName"
+                #autoInput4 (focus)="selectAllText('autoInput4')" [matAutocomplete]="auto4" required />
               <mat-autocomplete #auto4="matAutocomplete" required (closed)="onDropdownClosed()"
                 (optionSelected)="onOptionSelected($event,'vendor')">
                 <mat-option *ngFor="let element of vendorData" [value]="element.id">

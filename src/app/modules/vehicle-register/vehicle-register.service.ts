@@ -296,7 +296,7 @@ export class VehicleRegisterService {
   getAllDocumentMaster() {
     try {
       const whereClouse = [where("isSampleMode", "in", [this.backendService.isSampleMode.value.isSampleMode, 'both'])];
-       return this.backendService.getCollection('documentMaster', [...whereClouse, orderBy('title', 'asc')]);
+      return this.backendService.getCollection('documentMaster', [...whereClouse, orderBy('title', 'asc')]);
 
     } catch (error) {
       throw error;
@@ -377,6 +377,15 @@ export class VehicleRegisterService {
     console.log("getVehicleTypeMaster", id);
     let query = [where(documentId(), '==', id)];
     return this.backendService.getCollection('vehicleTypeMaster', query);
+  }
+
+  getVehicleAxleConfiguration(id: string) {
+    const queries = [where('vehicleId', '==', id)];
+    return this.backendService.getCollection(
+      'vehicleAxleConfiguration',
+      queries
+    );
+    // return this.filteredVehicleAxleConfiguartion$;
   }
 
   //update vehicleMaster

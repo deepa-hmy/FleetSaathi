@@ -97,10 +97,14 @@ export class FasttagCreationFormComponent {
     // this.action = 'create';
     this.action = 'create';
     this.hasChange = false;
+    this.fasttagCreationService.getAllBanksData().subscribe((data: any) => {
+      this.bankData = data;
+    })
     //Create form based on service item interface
     this.fastTagCrationForm = this.fb.group({
       accountNo: [null, Validators.compose([Validators.required])],
       bankName: [null, Validators.compose([Validators.required])],
+      openingBalance: [null, Validators.compose([Validators.required])],
       status: ['Active', Validators.compose([Validators.required])],
       timestamp: [new Date(),]
     });
@@ -125,8 +129,6 @@ export class FasttagCreationFormComponent {
   }
 
   async initializeData() {
-    this.bankData = await firstValueFrom(this.fasttagCreationService.getAllBanksData());
-
     if (this.data.action === 'edit') {
       this.handlePatchForm()
     }
@@ -183,8 +185,8 @@ export class FasttagCreationFormComponent {
   filterOptions(options: any[], value: string): any[] {
     if (value === null) return options;
     const filterValue = value?.toLowerCase();
-    return options.filter(option =>
-      option['value'].toLowerCase().includes(filterValue)
+    return options?.filter(option =>
+      option['value']?.toLowerCase()?.includes(filterValue)
     );
   }
 

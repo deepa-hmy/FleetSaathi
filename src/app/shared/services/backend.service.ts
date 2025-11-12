@@ -348,7 +348,7 @@ export class BackendService {
         'fuelEntryMaster': { locationKey: '', vehicleKey: 'vehicleValue' },
         'chargingEntryMaster': { locationKey: '', vehicleKey: 'vehicleValue' },
         'inspectionEntry': { locationKey: '', vehicleKey: 'vehicle' },
-        
+
         'tyreMountUnmount': { locationKey: 'tyreLocationId', vehicleKey: 'vehicleId' },
         'tyreRotation': { locationKey: '', vehicleKey: 'vehicle' },
         'tyreInspection': { locationKey: '', vehicleKey: 'vehicle' },
@@ -631,7 +631,13 @@ export class BackendService {
       // get a reference to the required collection
       // const dbCollection = collection(this.db, collectionName);
       // get the document from the collection
-      const q = query(dbCollection, ...queries);
+      let q;
+      if (queries) {
+        q = query(dbCollection, ...queries);
+      }
+      else {
+        q = query(dbCollection);
+      }
       const querySnapshot = await getDocs(q);
       if (querySnapshot.empty) return [];
       const documents = querySnapshot.docs.map(doc => ({

@@ -525,7 +525,7 @@ export class TyreEntryComponent implements OnInit {
     {
       columnDef: 'totalRunning',
       header: 'Tyre Running',
-      cell: (element: TyreEntry) => `${element?.totalRunning}`,
+      cell: (element: TyreEntry) => `${element?.totalRunning ?? 0}`,
       sortable: true,
       filterable: true,
       width: '100px',

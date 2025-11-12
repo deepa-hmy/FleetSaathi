@@ -80,29 +80,61 @@
             </div>
           </div>
         </div>
+  
         <div class="col-lg-4 col-md-4 col-sm-1">
           <div class="form-field-wrap">
-            <label class="employe-label" for="">Quantity Received<span class="text-red">*</span></label>
+            <label class="employe-label" for="">Cost<span class="text-red">*</span></label>
             <div class="input-control">
-              <input type="number" required formControlName="qtyReceived" placeholder="Enter quantity received*" />
-            </div>
-          </div>
-        </div>
-        <div class="col-lg-4 col-md-4 col-sm-1">
-          <div class="form-field-wrap">
-            <label class="employe-label" for="">Unit Price<span class="text-red">*</span></label>
-            <div class="input-control">
-              <input formControlName="unitPrice" type="number" required placeholder="Enter unit price*" />
+              <input formControlName="cost" type="number" required placeholder="0" (input)="calculateTaxAmt()" />
             </div>
           </div>
         </div>
   
+        <div class="col-lg-4 col-md-4 col-sm-1">
+          <div class="form-field-wrap">
+            <label class="employe-label" for="">Tax Percentage <span class="text-red">*</span></label>
+            <div class="input-control">
+              <input formControlName="taxPer" type="number" required placeholder="0" (input)="calculateTaxAmt()" />
+            </div>
+          </div>
+        </div>
+  
+        <div class="col-lg-4 col-md-4 col-sm-1">
+          <div class="form-field-wrap">
+            <label class="employe-label" for="">Quantity Received<span class="text-red">*</span></label>
+            <div class="input-control">
+              <input type="number" required formControlName="qtyReceived" placeholder="0" (input)="calculateTaxAmt()" />
+            </div>
+          </div>
+        </div>
+  
+        <div class="col-lg-2 col-md-2 col-sm-1">
+          <div class="form-field-wrap">
+            <label class="employe-label" for="">Unit Price</label>
+            <p>{{ partsForm.get('unitPrice')?.value }}</p>
+          </div>
+        </div>
+  
+        <div class="col-lg-2 col-md-2 col-sm-1">
+          <div class="form-field-wrap">
+            <label class="employe-label" for="">Tax Amount</label>
+            <p>{{ partsForm.get('taxAmt')?.value }}</p>
+          </div>
+        </div>
+  
+        <div class="col-lg-2 col-md-2 col-sm-1">
+          <div class="form-field-wrap">
+            <label class="employe-label" for="">Total Value</label>
+            <p>{{ partsForm.get('totalValue')?.value }}</p>
+          </div>
+        </div>
+<!--   
         <ng-container *ngIf="hide == true">
           <div class="col-lg-4 col-md-4 col-sm-1">
             <div class="form-field-wrap">
               <label class="employe-label cursor-pointer" for="" (click)="openPartsBreakUpModal('200ms','300ms')">
-                <!-- Available Quantity :
-                {{totalPartsQty ?? 0}} -->
+                Available Quantity :
+                {{totalPartsQty ?? 0}}
                 <p style="padding-top: 10px !important" class="cursor-pointer">
                   Total Value :
                   {{
@@ -113,32 +145,9 @@
               </label>
             </div>
           </div>
-        </ng-container>
+         </ng-container> -->
   
-        <!-- <div class="col-lg-4 col-md-4 col-sm-1">
-          <div class="refrence-group text-end">
-            <p class="refrenceId">
-              <i>
-                Available Quantity :
-                {{ partsForm.controls['availableQty'].value || '0' }}
-              </i>
-            </p>
-          </div>
-        </div> -->
-        <!-- <div class="col-lg-4 col-md-4 col-sm-1">
-          <div class="refrence-group text-end">
-            <p class="refrenceId">
-              <i>
-                Total Value :
-                {{
-                  partsForm.get('qtyReceived')?.value *
-                    partsForm.get('unitPrice')?.value || '0'
-                }}
-              </i>
-            </p>
-          </div>
-        </div> -->
-     
+       
   
         <div class="col-lg-12 col-md-12 col-sm-1">
           <div class="form-field-wrap">
@@ -165,3 +174,5 @@
       <div>Loading...</div>
     </ng-template>
   </div>
+
+

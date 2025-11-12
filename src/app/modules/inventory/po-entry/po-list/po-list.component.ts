@@ -172,6 +172,9 @@ export class PoListComponent implements OnInit {
   async getVendorData() {
     this.supplierList =
       await this.vendorMasterService.getServiceCenterVendorMaster('parts');
+      this.supplierList.sort((a:any, b:any) =>
+      a.vendorName.localeCompare(b.vendorName)
+    );
   }
 
   formatDate(date: Date) {
@@ -198,6 +201,7 @@ export class PoListComponent implements OnInit {
     dialogConfig.data = {
       action: 'create',
       title: 'entry',
+      supplierList: this.supplierList
     };
     const dialogRef = this.dialog.open(PoEntryComponent, dialogConfig);
     dialogRef.afterClosed().subscribe(result => {
@@ -529,6 +533,7 @@ export class PoListComponent implements OnInit {
     dialogConfig.data = {
       action: 'view',
       id: docId,
+      supplierList: this.supplierList
     };
     console.log('data in model', dialogConfig.data);
     const dialogRef = this.dialog.open(PoEntryComponent, dialogConfig);
@@ -552,6 +557,7 @@ export class PoListComponent implements OnInit {
     dialogConfig.data = {
       action: 'edit',
       id: docId,
+      supplierList: this.supplierList
     };
     const dialogRef = this.dialog.open(PoEntryComponent, dialogConfig);
     dialogRef.afterClosed().subscribe(result => {
