@@ -54,7 +54,6 @@ export class DocumentDashboardComponent {
   async setUpOfData() {
     this.docTitles = await firstValueFrom(this.documentDashboardService.getAllDocumentTiltes());
     this.documentSceheduleData = await firstValueFrom(this.documentDashboardService.getAllDocumentDashboard());
-    this.totalDocLength = this.documentSceheduleData?.length ?? 0;
     this.documentRenewalData = await firstValueFrom(this.documentDashboardService.getAllDocumentRenewalData());
     await this.countSetup()
     await this.getAllStatus()
@@ -169,10 +168,12 @@ export class DocumentDashboardComponent {
       );
     });
 
+    this.totalDocLength = filterdocumentRenewalData?.length ?? 0;
+
 
     console.log("filterdocumentSceheduleData", filterdocumentSceheduleData);
     console.log("filterdocumentRenewalData", filterdocumentRenewalData);
-    await this.createVehicleCategory(this.documentSceheduleData)
+    await this.createVehicleCategory(filterdocumentSceheduleData)
 
     this.categoriesYear = await this.getMonthDifference(this.startDate, this.endDate);
     this.yearCount = new Array(this.categoriesYear.length).fill(0);
@@ -180,7 +181,7 @@ export class DocumentDashboardComponent {
 
     await this.createRenewalTrends(filterdocumentRenewalData)
 
-    await this.renewalCounts(this.documentSceheduleData, this.documentRenewalData)
+    await this.renewalCounts(filterdocumentSceheduleData,filterdocumentRenewalData)
 
     // this.documentSceheduleData = this.documentSceheduleData.filter((x:any)=>{
     //   const nextRenewalDate = x.nextRenewal instanceof Timestamp ? x.nextRenewal?.toDate() : x.nextRenewal;

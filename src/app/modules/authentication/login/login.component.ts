@@ -4,6 +4,8 @@ import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { AuthService } from 'src/app/shared/services/auth.service';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
 import { collection, doc, Firestore, setDoc, updateDoc, } from '@angular/fire/firestore';
+import { BackendService } from 'src/app/shared/services/backend.service';
+import { LocationMasterService } from '../../location-master/location-master.service';
 
 @Component({
   selector: 'app-login',
@@ -24,6 +26,20 @@ export class LoginComponent {
     private toasterService: ToasterService,
     private db: Firestore
   ) {
+    // this.backendService.isSampleMode$.subscribe(data => {
+    //   console.log("sampleMode data", data.isSampleMode);
+
+    //   this.locationMasterService.getAllLocationMaster("Office").subscribe(data => {
+    //     console.log("LocaitonMasterData", data);
+    //     this.backendService.locationMaster = data;
+    //     let locationArrayId = this.backendService.locationMaster.map((item: any) => item.id);
+    //     this.backendService.getLocationWiseVehicle(locationArrayId);
+    //     this.backendService.locationId.push(...locationArrayId)
+    //     console.log("this.backendService.locationId", this.backendService.locationId);
+    //   });
+    // })
+
+
     this.loginForm = this.fb.group({
       email: [
         null,
@@ -38,22 +54,22 @@ export class LoginComponent {
 
   login() {
     this.getdata().then(res => {
-      //console.log('userData',this.userdata);
+      console.log('getdata', res);
       if (this.userdata != undefined) {
         if (this.enableLogin === true) {
           this.authService
             .loginWithEmail(this.loginForm.value.email, this.loginForm.value.password)
             .then(async res => {
-              await this.authService.getUserLocation(true,this.authService.userSubject.getValue()?.uid);
+              console.log("this.userdata", this.userdata);
               console.log("res log din", res);
               console.log("this.authService.userSubject.getValue()", this.authService.userSubject.getValue());
               const objdata = this.userdata;
               const obj = objdata.user;
               const AID = objdata.AID;
               console.log(AID)
-              localStorage.setItem('AID', AID);
               localStorage.setItem('AccountuserID', obj['userID']);
               localStorage.setItem('ExpiryDate', obj['expiryDate']);
+              await this.authService.getUserLocation(true, this.authService.userSubject.getValue()?.uid);
               this.toasterService.success('Welcome back!');
             })
             .catch(err => {
@@ -113,17 +129,20 @@ export class LoginComponent {
 
   async getdata() {
     try {
-      console.log("this.loginForm.value",this.loginForm.value);
+      console.log("this.loginForm.value", this.loginForm.value);
       await this.authService.addUser(this.loginForm.value.email)
         .then(res => {
-          console.log("res.data",res) 
-          if (!res.data || Object.keys(res.data).length === 0 || (res.data as any).error == "Account not found"){ 
+          console.log("res.data", res)
+          if (!res.data || Object.keys(res.data).length === 0 || (res.data as any).error == "Account not found") {
             this.toasterService.showToaster("User Not Exist With This Email");
             return;
-          }  
+          }
           this.userdata = res.data;
           const objdata = this.userdata;
           const obj = objdata.user;
+          const AID = objdata.AID;
+          console.log("AID",AID)
+          localStorage.setItem('AID', AID);
           //console.log('date',obj['expiryDate']);
 
           if (obj.expiryDate != undefined) {

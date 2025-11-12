@@ -14,6 +14,8 @@ export class SimpleCardComponent implements OnChanges {
   @Input() totalPlannedTrips : any
   @Input() vehicleUpTime : any
   @Input() fleetUtilisation : any
+  @Input() renewalCount : any
+  @Input() totalDocLength : any
   lostStolen : number = 0;
   ngOnChanges(changes: SimpleChanges): void {
     if (
@@ -63,6 +65,22 @@ export class SimpleCardComponent implements OnChanges {
       changes['totalPlannedTrips'].currentValue
     ) {
       this.totalPlannedTrips = changes['totalPlannedTrips'].currentValue;
+    }
+
+    if (
+      changes &&
+      changes['renewalCount'] &&
+      changes['renewalCount'].currentValue
+    ) {
+      this.renewalCount = changes['renewalCount'].currentValue;
+    }
+
+    if (
+      changes &&
+      changes['totalDocLength'] &&
+      changes['totalDocLength'].currentValue
+    ) {
+      this.totalDocLength = changes['totalDocLength'].currentValue;
     }
   }
 
