@@ -102,7 +102,7 @@ export class FasttagCreationComponent {
       {
         columnDef: 'openingBalance',
         header: 'Opening Balance',
-        cell: (element: any) => `${element?.openingBalance ?? 0}`,
+        cell: (element: any) => `${element?.closingBalance ?? 0}`,
         sortable: true,
         filterable: true,
         width: '100px',
@@ -110,7 +110,7 @@ export class FasttagCreationComponent {
       {
         columnDef: 'totalRecharge',
         header: 'Total Recharge',
-        cell: (element: any) => `${element?.totalRecharge ?? 0}`,
+        cell: (element: any) => `${element?.totalRechargeAmount ?? 0}`,
         sortable: true,
         filterable: true,
         width: '100px',
@@ -118,7 +118,7 @@ export class FasttagCreationComponent {
       {
         columnDef: 'totalPayment',
         header: 'Toll Payment',
-        cell: (element: any) => `${element?.totalPayment ?? 0}`,
+        cell: (element: any) => `${element?.totalUsedAmount ?? 0}`,
         sortable: true,
         filterable: true,
         width: '100px',

@@ -215,7 +215,17 @@ export class FasttagRechargeFormComponent {
         this.fastTagId = fastTagData?.fastTagId;
         this.currentAmount = fastTagData?.closingBalance;
         this.fastTagRechargeForm.patchValue(scm as any);
-        this.selectedVehicle = vehicleData.find((x: any) => x.id === scm?.['vehicleId']);
+        let linkedBankId = this.fastTagRechargeForm.controls['linkedBank'].value.toUpperCase().trim();
+        if (linkedBankId) {
+          console.log("linkedBankId", linkedBankId)
+          const item = this.allBankData.find(
+            (x: any) => x.id == scm?.['linkedBank']
+          );
+          this.fastTagRechargeForm.controls['linkedBank'].setValue(
+            item?.bank
+          ); // Use setValue to update
+        }
+        // this.selectedVehicle = vehicleData.find((x: any) => x.id === scm?.['vehicleId']);
         this.hasChange = false;
       });
   }
@@ -245,7 +255,7 @@ export class FasttagRechargeFormComponent {
     if (type == 'bank') {
       return options.filter(option =>
         option?.bank?.toLowerCase()?.includes(filterValue) ||
-      option?.accountNo?.toLowerCase()?.includes(filterValue)
+        option?.accountNo?.toLowerCase()?.includes(filterValue)
       );
     }
     return options.filter(option =>

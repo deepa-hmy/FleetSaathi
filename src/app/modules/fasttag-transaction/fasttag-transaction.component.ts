@@ -78,7 +78,6 @@ export class FasttagTransactionComponent {
     'tollplazaName',
     'tollplazacode',
     'tollAmount',
-    'status',
     'action',
   ];
 

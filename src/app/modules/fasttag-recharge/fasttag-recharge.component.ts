@@ -20,10 +20,11 @@ import { RolesBasedAuthService } from 'src/app/shared/components/roles-based-aut
 import { AuthService } from 'src/app/shared/services/auth.service';
 import { ActivityLogDetailComponent } from 'src/app/shared/components/activitylog/activitylog-detail/activitylog-detail.component';
 import { FasttagRechargeFormComponent } from './fasttag-recharge-form/fasttag-recharge-form.component';
-import { FasttagRechargeService } from './fasttag-recharge.service'; 
+import { FasttagRechargeService } from './fasttag-recharge.service';
 import { forkJoin, firstValueFrom } from 'rxjs';
 import { BackendService } from 'src/app/shared/services/backend.service';
 import { AnyKindOfDictionary } from 'lodash';
+import { FastTagService } from '../fast-tag/fast-tag.service';
 
 @Component({
   selector: 'app-fasttag-recharge',
@@ -63,7 +64,8 @@ export class FasttagRechargeComponent {
     public authService: AuthService,
     public fasttagRechargeService: FasttagRechargeService,
     public createFormDialogRef: MatDialogRef<FasttagRechargeFormComponent>,
-    private backendService: BackendService
+    private backendService: BackendService,
+    private fastTagService: FastTagService,
   ) {
     this.scrollStrategy = this.scrollStrategyOptions.noop();
   }
@@ -73,10 +75,9 @@ export class FasttagRechargeComponent {
     'referenceNumber',
     'referenceDate',
     'rechargeDate',
-    'numberPlate',
+    'bank',
     'paymentMode',
     'amount',
-    'status',
     'action',
   ];
 
@@ -115,9 +116,9 @@ export class FasttagRechargeComponent {
         width: '100px',
       },
       {
-        columnDef: 'numberPlate',
-        header: 'Vehicle Number',
-        cell: (element: any) => `${element.numberPlate}`,
+        columnDef: 'bank',
+        header: 'Account Name',
+        cell: (element: any) => `${element.bank}`,
         sortable: true,
         filterable: true,
         width: '100px',
@@ -193,8 +194,9 @@ export class FasttagRechargeComponent {
   async initializeData() {
     forkJoin({
       vehicleData: firstValueFrom(this.fasttagRechargeService.getAllVehicleMaster()),
+      bankName: firstValueFrom(this.fastTagService.getAllBankName()),
     }).subscribe({
-      next: ({ vehicleData }) => {
+      next: ({ vehicleData,bankName }) => {
         console.log("vehicleData", vehicleData);
         this.fasttagRechargeService.getAllFastTagRecharge('both').subscribe(async (data: any) => {
           console.log("getAllFastTag", data);
@@ -204,6 +206,12 @@ export class FasttagRechargeComponent {
             const vehicle = vehicleData.find((x: any) => x.id === item.vehicleId);
             item['numberPlate'] = vehicle ? vehicle?.['numberPlate'] : null;
           })
+
+          itemArray.forEach((item: any) => {
+          const bank = bankName.find((x: any) => x.linkedBank === item.bankName);
+          item['bank'] = bank ? bank?.['value'] : null
+        })
+
 
           this.originalData = itemArray;
           this.dataSource.data = itemArray;
