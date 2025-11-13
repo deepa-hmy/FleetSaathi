@@ -193,23 +193,27 @@ export class FasttagRechargeComponent {
 
   async initializeData() {
     forkJoin({
-      vehicleData: firstValueFrom(this.fasttagRechargeService.getAllVehicleMaster()),
+      // vehicleData: firstValueFrom(this.fasttagRechargeService.getAllVehicleMaster()),
+      fastTagData: firstValueFrom(this.fastTagService.getAllBanksData()),
       bankName: firstValueFrom(this.fastTagService.getAllBankName()),
     }).subscribe({
-      next: ({ vehicleData,bankName }) => {
-        console.log("vehicleData", vehicleData);
+      next: ({ fastTagData,bankName }) => {
+        // console.log("vehicleData", vehicleData);
         this.fasttagRechargeService.getAllFastTagRecharge('both').subscribe(async (data: any) => {
-          console.log("getAllFastTag", data);
+          console.log("bankName", bankName);
+          console.log("getAllFastTagRecharge", data);
           let itemArray = data
 
-          itemArray.forEach((item: any) => {
-            const vehicle = vehicleData.find((x: any) => x.id === item.vehicleId);
-            item['numberPlate'] = vehicle ? vehicle?.['numberPlate'] : null;
-          })
+          // itemArray.forEach((item: any) => {
+          //   const vehicle = vehicleData.find((x: any) => x.id === item.vehicleId);
+          //   item['numberPlate'] = vehicle ? vehicle?.['numberPlate'] : null;
+          // })
 
           itemArray.forEach((item: any) => {
-          const bank = bankName.find((x: any) => x.linkedBank === item.bankName);
-          item['bank'] = bank ? bank?.['value'] : null
+          const fasttag = fastTagData.find((x: any) => x.id === item.linkedBank);
+          const bank = bankName.find((x: any) => x.id === fasttag?.['bankName']);
+          let name = bank?.['value'] + '-' + fasttag?.['accountNo'];
+          item['bank'] = bank ? name : null
         })
 
 

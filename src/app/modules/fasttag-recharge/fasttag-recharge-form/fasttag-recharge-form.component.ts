@@ -213,7 +213,8 @@ export class FasttagRechargeFormComponent {
         let fastTagData = this.fastTagMasterData.find((x: any) => x.vehicleId == scm?.['vehicleId']);
         console.log("fastTagData", fastTagData);
         this.fastTagId = fastTagData?.fastTagId;
-        this.currentAmount = fastTagData?.closingBalance;
+        this.currentAmount = this.allBankData.find((data:any)=>data.id = scm?.['linkedBank'])?.closingBalance;
+        // this.currentAmount = fastTagData?.closingBalance;
         this.fastTagRechargeForm.patchValue(scm as any);
         let linkedBankId = this.fastTagRechargeForm.controls['linkedBank'].value.toUpperCase().trim();
         if (linkedBankId) {
@@ -280,6 +281,7 @@ export class FasttagRechargeFormComponent {
         item?.bank
       ); // Use setValue to update
     }
+    this.currentAmount = this.allBankData.find((data:any)=>data.id = tempValue)?.closingBalance;
     // const item = this.allVehicleData.find(
     //   (x: any) => x.id === tempValue
     // );
