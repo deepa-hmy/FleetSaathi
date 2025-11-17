@@ -79,6 +79,7 @@ export class VehicleServiceEntryFormComponent {
   statusList: string[] = ['Open', 'Inprogress', 'Resolved', 'Closed'];
   tempVehicleList: any = [];
   vehicleList: any = [];
+  idleVehicles: any = [];
   empList: any = [];
   tempEmpList: any = [];
   categoryData: any = [];
@@ -145,6 +146,7 @@ export class VehicleServiceEntryFormComponent {
     this.odometerReadingControl = this.itemMasterForm.controls['odometerReading'] as FormControl;
     this.vehicleMasterService.getAllVehicleMaster().subscribe(data => {
       this.vehicleList = data;
+      this.idleVehicles = data.filter((x: any) => x?.['vehicleStatus']?.toLowerCase()?.trim() == 'idle')
     });
 
     // this.vehicleServiceEntryService.changeServiceData(

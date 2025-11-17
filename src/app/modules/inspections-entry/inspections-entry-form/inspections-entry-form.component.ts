@@ -131,8 +131,11 @@ export class InspectionsEntryFormComponent {
   inspectionItemsList: any;
   vehicleModel: any[] = [];
   vehicleMake: any[] = [];
+  faultItems: any[] = [];
+  allFaultItems: any[] = [];
   faultItemLists: any;
   loggedInUserId: string | undefined = '';
+  faultTypeControl: FormControl;
   constructor(
     public inspectionsEntryService: InspectionsEntryService,
     public toasterService: ToasterService,
@@ -170,6 +173,7 @@ export class InspectionsEntryFormComponent {
     // this.getDriverList();
     // this.getPetroCards();
     // this.getVehicles();
+
     this.inspectionEntryForm = this.fb.group({
       formType: ['schedule', Validators.compose([Validators.required])],
       inspectionDate: [new Date(), Validators.compose([Validators.required])],
@@ -186,6 +190,7 @@ export class InspectionsEntryFormComponent {
       files: [[], Validators.compose([])],
       status: ["Active", Validators.compose([])],
     });
+
 
     this.odometerReadingControl = this.inspectionEntryForm.controls['odometerReading'] as FormControl;
     this.loggedInUserId = this.authService.userSubject.getValue()?.uid;
@@ -334,6 +339,7 @@ export class InspectionsEntryFormComponent {
       vehicleData: firstValueFrom(this.vehicleRegisterService.getAllVehicleMaster()),
       vehicleMake: firstValueFrom(this.vehicleRegisterService.vehicleMakes()),
       vehicleModel: firstValueFrom(this.vehicleRegisterService.vehicleModels()),
+      faultItems: firstValueFrom(this.inspectionsEntryService.getFaultAllFaults()),
       vtm: firstValueFrom(this.vtmService.getAllVehicleTypeMaster()),
       inspectionItemsList: firstValueFrom(this.inspectionItemMasterService.getAllItemMaster()),
       totalTemplates: firstValueFrom(this.inspectionTemplateService
@@ -348,6 +354,8 @@ export class InspectionsEntryFormComponent {
         this.petroCards = res.petroCards
         this.vehicleData = res.vehicleData;
         this.totalTemplates = res.totalTemplates
+        this.faultItems = res.faultItems
+        this.allFaultItems = [...res.faultItems]
         this.inspectionItemsList = res.inspectionItemsList
         this.vehicleMake = res.vehicleMake
         this.vehicleModel = res.vehicleModel
@@ -1311,6 +1319,21 @@ export class InspectionsEntryFormComponent {
 
   onResultChange(event: any) {
     console.log('event', event);
+    // this.faultItemList = this.faultItemList.map((item:any) => ({
+    //   ...item,
+    //   faultTypeControl: new FormControl(null)
+    // }));
+
+    this.faultItemList = this.faultItemList.map((el: any) => ({
+      ...el,
+      faultTypeControl: new FormControl(''),
+      faultOptions: this.getFaultData(el.category),        // original data
+      filteredFaultOptions: this.getFaultData(el.category) // filtered data
+    }));
+
+
+    console.log('faultItemList', this.faultItemList);
+
     if (event && event.value === 'repairNeeded') {
       this.checkForFaultEntry();
     }
@@ -1325,6 +1348,35 @@ export class InspectionsEntryFormComponent {
       element.faultItem['priorityLevel'] = event.value;
     }
   }
+
+  onFaultSelected(event: any, element: any) {
+    let tempvalue = event;
+    console.log("faultType", tempvalue);
+    let faultData = this.faultItems.find(x => x.id == tempvalue)
+    console.log("faultData", faultData);
+    element.faultTypeControl.setValue(faultData?.['faultType']);
+    // this.faultTypeControl?.setValue(faultData?.['faultType']);
+  }
+
+  getFaultData(catId: any) {
+    return this.faultItems.filter(x => x.categoryId == catId)
+  }
+
+  getInputValue(input: string, element: any) {
+    const value = input?.toLowerCase()?.trim();
+    console.log("getInputValue", value);
+    if (value) {
+      element.filteredFaultOptions = element?.faultOptions?.filter((item: any) =>
+        item?.faultType?.toLowerCase()?.includes(value)
+      );
+      console.log("getInputValue if", element)
+    } else {
+      // reset list
+      element.filteredFaultOptions = [...element?.faultOptions ?? []];
+      console.log("getInputValue else", element)
+    }
+  }
+
 
   checkForFaultEntry() {
     if (
@@ -1391,7 +1443,7 @@ export class InspectionsEntryFormComponent {
     };
     const dialogRef = this.dialog.open(NewFileManagerComponent, dialogConfig);
     dialogRef.afterClosed().subscribe(result => {
-      console.log("result---",result)
+      console.log("result---", result)
       this.inspectionEntryForm.patchValue({
         files: result?.files ?? [],
       });
@@ -1658,6 +1710,10 @@ export class InspectionsEntryFormComponent {
             }
           }
         });
+
+        console.log(" this.faultItemList",  this.faultItemList);
+        console.log("this.inspectionEntryForm.value", this.inspectionEntryForm.value);
+        return;
 
         const faultList: any = await Promise.all(
           this.faultItemList.map(async (item: any) => {

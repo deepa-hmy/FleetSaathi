@@ -122,7 +122,7 @@ export class ReportIssueEntryService {
               `Fault Reported  against ref. no.: ${data}`
             );
             this.saveDocIdInFileUpload(documentReference);
-            return true;
+            return documentReference?.id ?? true;
           })
           .catch(error => {
             console.error('reportIssueEntry error', error);

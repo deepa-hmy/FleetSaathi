@@ -414,4 +414,9 @@ export class InspectionsEntryService {
         return false;
       });
   }
+
+
+  getFaultAllFaults() {
+    return this.backendService.getCollection('faultItems');
+  }
 }
