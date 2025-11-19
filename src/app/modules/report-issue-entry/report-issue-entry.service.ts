@@ -303,7 +303,12 @@ export class ReportIssueEntryService {
    */
   async updateReportIssueEntry(formData: any, newactivityObjData?: any, currentactivityObjData?: any, id?: string) {
     console.log('updateReportIssueEntry', formData, id);
+    console.log('updateReportIssueEntry', formData, id);
     this.toasterService.showLoader('Updating...');
+    if(formData?.faultItemId){
+      id = formData?.faultItemId;
+    }
+    console.log('formData?.faultItemId', id);
 
     //check if duplicate Report Issue Entry name exists
     // const nameExists = await this.backendService.checkUniqueKeyWhileEdit(

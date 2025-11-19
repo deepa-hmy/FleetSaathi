@@ -411,7 +411,7 @@
                 </mat-select>
               </div> -->
 
-              <div class="form-field-wrap" *ngIf="action !== 'view'">
+              <div class="form-field-wrap" [ngClass]="{'disabled-input': action == 'view'}">
                 <label class="employe-label" for="">Fault </label>
                 <!-- <ng-container *ngIf="faultData"> -->
                   <app-add-manage-option [departmentOptions]="element.filteredFaultOptions" [iconName]="'location_city'"
@@ -422,9 +422,9 @@
                 <!-- </ng-container> -->
               </div>
 
-              <div *ngIf="action === 'view'">
+              <!-- <div *ngIf="action === 'view'">
                 {{ element?.faultItem?.item ?? '-' }}
-              </div>
+              </div> -->
             </td>
             <td mat-footer-cell *matFooterCellDef></td>
           </ng-container>
