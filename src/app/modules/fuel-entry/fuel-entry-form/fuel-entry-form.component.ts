@@ -168,7 +168,7 @@ export class FuelEntryFormComponent {
     this.fuelEntryForm = this.fb.group({
       referenceNumber: [null, Validators.compose([])],
       // referenceDate: [new Date(), Validators.compose([])],
-      referenceDate: [Validators.compose([Validators.required])],
+      referenceDate: [new Date(), Validators.compose([Validators.required])],
       formType: ['fuelStation', Validators.compose([Validators.required])],
       fuelValue: [null, Validators.compose([])],
       vehicleValue: [null, Validators.compose([])],

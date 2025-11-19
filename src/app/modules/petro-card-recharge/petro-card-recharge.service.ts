@@ -127,7 +127,7 @@ export class PetroCardRechargeService {
       q.push(where('status', '==', 'Active'));
     }
 
-    q.push(orderBy('referenceNumber', 'asc'));
+    q.push(orderBy('referenceNumber', 'desc'));
 
     this.petroCardReacharge$ = this.backendService.getCollection('petroCardRecharge', q);
     return this.petroCardReacharge$;

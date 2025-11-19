@@ -234,7 +234,7 @@ export class PetroCardComponent {
       let itemArray = data
 
       itemArray.forEach((item: any) => {
-        const vendor = this.vendorData.find((x: any) => x.id === item.issuingCompany);
+        const vendor = this.vendorData.find((x: any) => x.vendorName === item.issuingCompany);
         item['issuingCompanyName'] = vendor ? vendor.vendorName : null
       })
 

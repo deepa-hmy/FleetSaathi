@@ -15,6 +15,7 @@ import {
 })
 export class FasttagCreationService {
   bankNames$: Observable<DocumentData[]>;
+  bankNamesData$: Observable<DocumentData[]>;
 
 
   constructor(private backendService: BackendService, private toasterService: ToasterService) { }
@@ -23,8 +24,8 @@ export class FasttagCreationService {
 
 
   getAllBanksData() {
-    this.bankNames$ = this.backendService.getCollection('bankName');
-    return this.bankNames$;
+    this.bankNamesData$ = this.backendService.getCollection('bankName');
+    return this.bankNamesData$;
   }
 
 
