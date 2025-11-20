@@ -536,7 +536,7 @@ export class InspectionsEntryFormComponent {
       };
     });
 
-    console.log("this.faultItemList 539",this.faultItemList)
+    console.log("this.faultItemList 539", this.faultItemList)
 
 
     this.checkForFaultEntry();
@@ -1679,7 +1679,7 @@ export class InspectionsEntryFormComponent {
             cleaned.faultItem.faultType = cleaned.faultType;
           }
 
-           if (cleaned?.faultItem?.reportedBy) {
+          if (cleaned?.faultItem?.reportedBy) {
             item.faultItem.reportedBy = inspector;
           }
 
@@ -1726,7 +1726,7 @@ export class InspectionsEntryFormComponent {
               //   clonedItem?.faultItem,
               //   clonedItem?.faultItem?.faultItemId
               // );
-              await this.validationService.updateSpecificKeyDocumentOfVehicle('vehicleIssueEntry',clonedItem?.faultItem?.faultItemId,clonedItem?.faultItem)
+              await this.validationService.updateSpecificKeyDocumentOfVehicle('vehicleIssueEntry', clonedItem?.faultItem?.faultItemId, clonedItem?.faultItem)
               return clonedItem?.faultItem;
             }
 
@@ -1744,6 +1744,13 @@ export class InspectionsEntryFormComponent {
         );
 
         console.log("FINAL API Result faultList:", faultList);
+      }
+      else {
+        this.faultItemList.forEach((item: any) => {
+          delete item.faultOptions;
+          delete item.faultTypeControl;
+          delete item.filteredFaultOptions;
+        });
       }
 
 
@@ -1898,6 +1905,13 @@ export class InspectionsEntryFormComponent {
             this.createIssueProgressUpdate(item)
           );
         }
+      }
+      else {
+        this.faultItemList.forEach((item: any) => {
+          delete item.faultOptions;
+          delete item.faultTypeControl;
+          delete item.filteredFaultOptions;
+        });
       }
       console.log("this.faultItemList", this.faultItemList)
       this.inspectionEntryForm.value.itemList = this.faultItemList;
