@@ -318,7 +318,8 @@ export class FasttagFormComponent {
     let newactivityObjData = this.fastTagForm.value;
     this.fastTagForm.controls['fastTagId'].setValue(this.fastTagForm.controls['fastTagId'].value.toUpperCase().trim())
     let linkedBankControl = this.fastTagForm.controls['linkedBank'].value.toUpperCase().trim();
-    let vehicleControl = this.fastTagForm.controls['vehicleId'].value.trim();
+    // let vehicleControl = this.fastTagForm.controls['vehicleId'].value.trim();
+    let vehicleControl = this.fastTagForm.controls['vehicleId'].value?.trim() || null;
 
     if (linkedBankControl) {
       console.log("linkedBankControl", linkedBankControl)
@@ -330,14 +331,22 @@ export class FasttagFormComponent {
       ); // Use setValue to update
     }
 
-    if (vehicleControl) {
-      const item = this.allVehicleData.find(
-        (x: any) => x?.numberPlate === vehicleControl
-      );
-      this.fastTagForm.controls['vehicleId'].setValue(
-        item?.id
-      ); // Use setValue to update
-    }
+    // if (vehicleControl) {
+    //   const item = this.allVehicleData.find(
+    //     (x: any) => x?.numberPlate === vehicleControl
+    //   );
+    //   this.fastTagForm.controls['vehicleId'].setValue(
+    //     item?.id
+    //   ); // Use setValue to update
+    // }
+if (vehicleControl) {
+  const item = this.allVehicleData.find(
+    (x: any) => x?.numberPlate === vehicleControl
+  );
+  this.fastTagForm.controls['vehicleId'].setValue(item?.id || null);
+} else {
+  this.fastTagForm.controls['vehicleId'].setValue(null);
+}
 
     console.log("confirm", this.fastTagForm.value, this.data, this.action);
 

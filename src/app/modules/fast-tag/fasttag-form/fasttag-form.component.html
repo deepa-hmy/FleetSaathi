@@ -78,7 +78,8 @@
 
       <div class="col-lg-6 col-md-6 col-sm-1">
         <div class="form-field-wrap">
-          <label class="employe-label">Vehicle <span class="text-red">*</span></label>
+          <!-- <label class="employe-label">Vehicle <span class="text-red">*</span></label> -->
+           <label class="employe-label">Vehicle</label>
           <div class="input-control">
             <!-- <i><span class="material-symbols-outlined">car</span></i> -->
             <i class="flaticon-truck"></i>
@@ -90,12 +91,12 @@
               </mat-option>
             </mat-autocomplete>
           </div>
-          <div *ngIf="
+          <!-- <div *ngIf="
                 this.fastTagForm.get('vehicleId')?.hasError('required') &&
                 this.fastTagForm.get('vehicleId')?.touched
               ">
             <span class="text-red">Vehicle is required</span>
-          </div>
+          </div> -->
         </div>
       </div>
       <!-- <div class="col-lg-6 col-md-6 col-sm-1">
