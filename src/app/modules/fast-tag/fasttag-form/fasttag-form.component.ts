@@ -122,11 +122,23 @@ export class FasttagFormComponent {
           console.log("this.bankData after", this.bankData);
         });
       }
+      // const vehicle = this.fastTagForm.get('vehicleId');
+      // if (vehicle) {
+      //   vehicle.valueChanges.subscribe(vehicle => {
+      //     this.vehicleData = this.filterOptions(this.allVehicleData, vehicle, 'vehicle');
+      //     console.log("this.vehicleData after", this.vehicleData);
+      //   });
+      // }
       const vehicle = this.fastTagForm.get('vehicleId');
       if (vehicle) {
-        vehicle.valueChanges.subscribe(vehicle => {
-          this.vehicleData = this.filterOptions(this.allVehicleData, vehicle, 'vehicle');
-          console.log("this.vehicleData after", this.vehicleData);
+        vehicle.valueChanges.subscribe(val => {
+          if (!val) {
+            // If empty or null, show full list
+            this.vehicleData = [...this.allVehicleData];
+            return;
+          }
+
+          this.vehicleData = this.filterOptions(this.allVehicleData, val, 'vehicle');
         });
       }
     }
@@ -165,6 +177,8 @@ export class FasttagFormComponent {
 
         this.vehicleData = filteredVehicles;
         this.allVehicleData = filteredVehicles;
+        this.vehicleData = this.vehicleData.filter((v: any) => v && v.numberPlate);
+        this.allVehicleData = this.allVehicleData.filter((v: any) => v && v.numberPlate);
 
         this.bankData = banks
         this.allBankData = banks
@@ -203,8 +217,12 @@ export class FasttagFormComponent {
         this.fastTagForm.controls['linkedBank'].setValue(bankName);
 
         const vehicle = vehicleData.find((x: any) => x.id === scm?.['vehicleId']);
-        this.vehicleData.push(vehicle);
-        this.allVehicleData.push(vehicle);
+        if (vehicle && vehicle.numberPlate) {
+          this.vehicleData.push(vehicle);
+          this.allVehicleData.push(vehicle);
+        }
+        this.vehicleData = this.vehicleData.filter((v: any) => v && v.numberPlate);
+        this.allVehicleData = this.allVehicleData.filter((v: any) => v && v.numberPlate);
         this.fastTagForm.controls['vehicleId'].setValue(vehicle?.['numberPlate'])
 
         this.hasChange = false;
@@ -242,6 +260,18 @@ export class FasttagFormComponent {
       option?.accountNo?.toLowerCase()?.includes(filterValue)
     );
   }
+  // replace existing displayVehicle
+  displayVehicle = (val: string): string => {
+    if (!val) return '';
+    // try id lookup first
+    const byId = this.allVehicleData.find((v: any) => v.id === val);
+    if (byId) return byId.numberPlate;
+    // fallback: maybe val is already the numberPlate (what you store on the control)
+    const byPlate = this.allVehicleData.find((v: any) => v.numberPlate === val);
+    if (byPlate) return byPlate.numberPlate;
+    // final fallback: return val so the control shows something
+    return val;
+  };
 
 
   selectAllText(control: string) {
@@ -339,14 +369,14 @@ export class FasttagFormComponent {
     //     item?.id
     //   ); // Use setValue to update
     // }
-if (vehicleControl) {
-  const item = this.allVehicleData.find(
-    (x: any) => x?.numberPlate === vehicleControl
-  );
-  this.fastTagForm.controls['vehicleId'].setValue(item?.id || null);
-} else {
-  this.fastTagForm.controls['vehicleId'].setValue(null);
-}
+    if (vehicleControl) {
+      const item = this.allVehicleData.find(
+        (x: any) => x?.numberPlate === vehicleControl
+      );
+      this.fastTagForm.controls['vehicleId'].setValue(item?.id || null);
+    } else {
+      this.fastTagForm.controls['vehicleId'].setValue(null);
+    }
 
     console.log("confirm", this.fastTagForm.value, this.data, this.action);
 

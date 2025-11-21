@@ -28,6 +28,7 @@ import { DocumentData, Timestamp } from '@angular/fire/firestore';
 import { VehicleRegisterService } from '../../vehicle-register/vehicle-register.service';
 import { TripScheduleService } from '../trip-schedule/trip-schedule.service';
 import { EmployeeMasterService } from '../../employee-master/employee-master.service';
+import { data } from 'src/app/components/charts/apexcharts/datetime-area-chart/series-data';
 
 @Component({
   selector: 'app-trip-calendar-view',
@@ -257,6 +258,8 @@ export class TripCalendarViewComponent
     },
   };
   tripStatus: any;
+  vehicleMake: any;
+  vehicleModel: any;
 
   constructor(
     private tripCalendarService: TripCalendarViewService,
@@ -264,7 +267,14 @@ export class TripCalendarViewComponent
     public vehicleMasterService: VehicleRegisterService,
     public tripScheduleService: TripScheduleService,
     public empMasterService: EmployeeMasterService,
-  ) { }
+  ) { 
+    this.vehicleMasterService.vehicleMakes().subscribe((data: any) => {
+      this.vehicleMake = data;
+    })
+    this.vehicleMasterService.vehicleModels().subscribe((data: any) => {
+      this.vehicleModel = data;
+    })
+  }
 
   formatDate(date: any) {
     const d = new Date(date);
@@ -558,7 +568,7 @@ export class TripCalendarViewComponent
               if (x.vehicleId) {
                 const vehicle = this.allVehicles.find(vehicle => vehicle.id === x.vehicleId);
                 if (vehicle) {
-                  vehicles.add(`${vehicle.numberPlate} ${vehicle.make}-${vehicle.model}`);
+                  vehicles.add(`${vehicle.numberPlate} ${this.getValue(vehicle.makeId, 'make')}-${this.getValue(vehicle.modelListId, 'model')}`);
                 } else {
                   vehicles.add(x.vehicleId);
                 }
@@ -586,6 +596,19 @@ export class TripCalendarViewComponent
     console.log(groupTroupInfo, 'groupTroupInfo', tripEvents, 'tripEvents')
     return tripEvents;
   }
+getValue(listId: string, field: string) {
+  if (field === 'make') {
+    const makeData = this.vehicleMake?.find((m: any) => m.id === listId);
+    return makeData ? makeData.value : '';
+  }
+
+  if (field === 'model') {
+    const modelData = this.vehicleModel?.find((m: any) => m.id === listId);
+    return modelData ? modelData.value : '';
+  }
+
+  return '';
+}
 
   // Function to get enum by value
   getEnumByValue<T>(enumObj: any, value: number): T | undefined {

@@ -79,13 +79,14 @@
       <div class="col-lg-6 col-md-6 col-sm-1">
         <div class="form-field-wrap">
           <!-- <label class="employe-label">Vehicle <span class="text-red">*</span></label> -->
-           <label class="employe-label">Vehicle</label>
+          <label class="employe-label">Vehicle</label>
           <div class="input-control">
             <!-- <i><span class="material-symbols-outlined">car</span></i> -->
             <i class="flaticon-truck"></i>
             <input type="text" placeholder="Select Vehicle" class="example-input" formControlName="vehicleId"
               #autoInput2 (focus)="selectAllText('autoInput2')" [matAutocomplete]="auto2" />
-            <mat-autocomplete #auto2="matAutocomplete" (optionSelected)="onOptionSelected($event,'vehicle')">
+            <mat-autocomplete #auto2="matAutocomplete" (optionSelected)="onOptionSelected($event,'vehicle')"
+              matAutocompletePosition="below" [displayWith]="displayVehicle">
               <mat-option *ngFor="let option of vehicleData" [value]="option?.id">
                 {{ option?.numberPlate }}
               </mat-option>
