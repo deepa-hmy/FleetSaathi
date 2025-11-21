@@ -349,7 +349,7 @@
             ||  visibleModules.includes('Tyre rotation')  
            ||  visibleModules.includes('Tyre retreading') ||  visibleModules.includes('Tyre scrap')  
            ||  visibleModules.includes('Tyre sale') ||  visibleModules.includes('Tyre inspection')  
-           || visibleModules.includes('Tyre maintenance') " (opened)="panelOpenState = true"
+           || visibleModules.includes('Tyre maintenance')|| visibleModules.includes('RFID Master')" (opened)="panelOpenState = true"
             (closed)="panelOpenState = true">
             <mat-expansion-panel-header>
               <mat-panel-title>
@@ -370,10 +370,18 @@
                 </a>
               </div> -->
               <div class="sidemenu-item">
+                <a *ngIf="visibleModules.includes('RFID Master')" routerLink="/tyre/rfid-form"
+                  class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }">
+                  <i><span class="material-symbols-outlined submenuIcon">nfc</span></i>
+                  <span class="title">RFID</span>
+                </a>
+              </div>
+              <div class="sidemenu-item">
                 <a *ngIf="visibleModules.includes('Tyre mount/unmount')" routerLink="/tyre/tyre-mount-unmount"
                   class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
                   [routerLinkActiveOptions]="{ exact: true }">
-                  <i><span class="material-symbols-outlined submenuIcon">rebase_edit</span></i>
+                  <i><span class="material-symbols-outlined submenuIcon">handyman</span></i> 
                   <span class="title">Tyre mount/unmount</span>
                 </a>
               </div>
@@ -381,7 +389,7 @@
                 <a *ngIf="visibleModules.includes('Tyre rotation')" routerLink="/tyre/tyre-rotation"
                   class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
                   [routerLinkActiveOptions]="{ exact: true }">
-                  <i><span class="material-symbols-outlined submenuIcon">rebase_edit</span></i>
+                  <i><span class="material-symbols-outlined submenuIcon">autorenew</span></i>
                   <span class="title">Tyre rotation</span>
                 </a>
               </div>
@@ -389,7 +397,7 @@
                 <a *ngIf="visibleModules.includes('Tyre retreading')" routerLink="/tyre/tyre-retreading"
                   class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
                   [routerLinkActiveOptions]="{ exact: true }">
-                  <i><span class="material-symbols-outlined submenuIcon">rebase_edit</span></i>
+                  <i><span class="material-symbols-outlined submenuIcon">recycling</span></i>
                   <span class="title">Tyre retreading</span>
                 </a>
               </div>
@@ -397,7 +405,7 @@
                 <a *ngIf="visibleModules.includes('Tyre scrap sell')" routerLink="/tyre/tyre-scrap-sell"
                   class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
                   [routerLinkActiveOptions]="{ exact: true }">
-                  <i><span class="material-symbols-outlined submenuIcon">rebase_edit</span></i>
+                  <i><span class="material-symbols-outlined submenuIcon">delete_sweep</span></i>
                   <span class="title">Tyre scrap Sale</span>
                 </a>
               </div>
@@ -421,7 +429,7 @@
                 <a *ngIf="visibleModules.includes('Tyre inspection')" routerLink="/tyre/tyre-inspection"
                   class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
                   [routerLinkActiveOptions]="{ exact: true }">
-                  <i><span class="material-symbols-outlined submenuIcon">rebase_edit</span></i>
+                  <i><span class="material-symbols-outlined submenuIcon">search_check</span></i>
                   <span class="title">Tyre inspection</span>
                 </a>
               </div>
@@ -429,7 +437,7 @@
                 <a *ngIf="visibleModules.includes('Tyre maintenance')" routerLink="/tyre/tyre-maintenance"
                   class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
                   [routerLinkActiveOptions]="{ exact: true }">
-                  <i><span class="material-symbols-outlined submenuIcon">rebase_edit</span></i>
+                  <i><span class="material-symbols-outlined submenuIcon">build_circle</span></i>
                   <span class="title">Tyre maintenance</span>
                 </a>
               </div>

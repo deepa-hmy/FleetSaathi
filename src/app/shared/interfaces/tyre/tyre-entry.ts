@@ -34,4 +34,5 @@ export interface TyreEntry {
   DeadAxleKMs?: number;
   DriveAxleKMs?: number;
   axleTyresPosition:any;
+  isRFIDAssign?:boolean;
 }

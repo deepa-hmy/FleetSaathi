@@ -36,6 +36,8 @@ import { TyreRetreadingOutFormComponent } from './tyre-retreading/tyre-retreadin
 import { TyreRetreadingInComponent } from './tyre-retreading/tyre-retreading-in/tyre-retreading-in.component';
 import { TyreRetreadingInFormComponent } from './tyre-retreading/tyre-retreading-in/tyre-retreading-in-form/tyre-retreading-in-form.component';
 import { TyreRetreadingAllComponent } from './tyre-retreading/tyre-retreading-all/tyre-retreading-all.component';
+import {  RFIDComponent } from './rfid/rfid.component';
+import { RFIDFormComponent } from './rfid/rfid-form/rfid-form.component';
 
 @NgModule({
   declarations: [
@@ -71,7 +73,9 @@ import { TyreRetreadingAllComponent } from './tyre-retreading/tyre-retreading-al
     TyreRetreadingOutFormComponent,
     TyreRetreadingInComponent,
     TyreRetreadingInFormComponent,
-    TyreRetreadingAllComponent
+    TyreRetreadingAllComponent,  
+    RFIDComponent,
+    RFIDFormComponent
 
   ],
   imports: [

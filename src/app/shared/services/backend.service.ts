@@ -47,7 +47,6 @@ export class BackendService {
   loggedInVehicleMaster$: Observable<DocumentData[]>;
   hideHeader: boolean = true;
 
-
   async checkUniqueVehicle(vehicle: string, collectionName: string) {
     try {
       const AID = localStorage.getItem('AID');
@@ -327,6 +326,12 @@ export class BackendService {
       } else {
         const AID = localStorage.getItem('AID');
         this.collectionPath = `accounts/${AID}/${collectionName}`;
+      }
+      
+      let aid = localStorage.getItem('AID');
+      if (!aid) {
+        console.error(`❌ Missing AID for collection: ${collectionName}`);
+        return throwError(() => new Error('Account ID not found in localStorage'));
       }
 
       const dbCollection = collection(this.db, this.collectionPath) as CollectionReference<Type>;

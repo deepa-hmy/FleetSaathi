@@ -70,6 +70,7 @@ export class FasttagTransactionFormComponent {
   today = new Date();
   vehicleData: any[] = [];
   fastTagMasterData: any = [];
+  fastTagData: any = [];
   plazaData: any = [];
   allVehicleData: any = [];
   // bankData: any = [{
@@ -155,11 +156,13 @@ export class FasttagTransactionFormComponent {
     forkJoin({
       vehicleData: firstValueFrom(this.fasttagTransactionService.getAllVehicleOfLoggedinUser()),
       fastTagMasterData: firstValueFrom(this.fastTagService.getAllFastTag()),
+      fastTagData: firstValueFrom(this.fastTagService.getAllFastTagMaster()),
       plazaData: firstValueFrom(this.fasttagTransactionService.getAllPlazaMaster()),
     }).subscribe({
-      next: ({ vehicleData, fastTagMasterData, plazaData }) => {
+      next: ({ vehicleData, fastTagMasterData, fastTagData, plazaData }) => {
         console.log("vehicleData", vehicleData);
         this.fastTagMasterData = fastTagMasterData
+        this.fastTagData = fastTagData;
         this.plazaData = plazaData
 
         const filteredVehicles = vehicleData.filter((vehicle: any) => {
@@ -215,8 +218,9 @@ export class FasttagTransactionFormComponent {
         let fastTagData = this.fastTagMasterData.find((x: any) => x.vehicleId == scm?.['vehicleId']);
         console.log("fastTagData", fastTagData);
         this.fastTagId = fastTagData?.fastTagId;
-        this.fastTagAccountId = fastTagData?.fastTagAccountId;
-        this.currentAmount = fastTagData?.closingBalance;
+        this.fastTagAccountId = fastTagData?.linkedBank;
+        this.currentAmount = this.fastTagData.find((data:any)=>data.id == this.fastTagAccountId)?.closingBalance ?? 0;
+        // this.currentAmount = fastTagData?.closingBalance;
         this.fastTagTransactionForm.controls['tollplazacode'].setValue(data?.['tollplazacode'])
         this.fastTagTransactionForm.controls['tollplazaName'].setValue(data?.['tollplazaName'])
         this.hasChange = false;
@@ -267,6 +271,7 @@ export class FasttagTransactionFormComponent {
     ); // Use setValue to update
     this.fastTagId = this.fastTagMasterData.find((x: any) => x.vehicleId == tempValue)?.fastTagId;
     this.fastTagAccountId = this.fastTagMasterData.find((x: any) => x.vehicleId == tempValue)?.linkedBank;
+    this.currentAmount = this.fastTagData.find((data:any)=>data.id == this.fastTagAccountId)?.closingBalance ?? 0;
   }
 
   onKeyPress(event: any) {
@@ -509,9 +514,8 @@ export class FasttagTransactionFormComponent {
     let fastTagData = this.fastTagMasterData.find((x: any) => x.vehicleId == this.selectedVehicle.id);
     console.log("fastTagData", fastTagData);
     this.fastTagId = fastTagData?.fastTagId;
-    this.fastTagAccountId = fastTagData?.fastTagAccountId;
-    this.currentAmount = fastTagData?.closingBalance;
-
+    this.fastTagAccountId = fastTagData?.linkedBank;
+    this.currentAmount = this.fastTagData.find((data:any)=>data.id == this.fastTagAccountId)?.closingBalance ?? 0;
     this.tempVehicleList = [];
     if (this.filterValue1) {
       this.filterValue1.nativeElement.value = '';

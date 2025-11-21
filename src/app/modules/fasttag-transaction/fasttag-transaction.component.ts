@@ -78,7 +78,6 @@ export class FasttagTransactionComponent {
     'tollplazaName',
     'tollplazacode',
     'tollAmount',
-    'status',
     'action',
   ];
 
@@ -409,8 +408,8 @@ export class FasttagTransactionComponent {
     });
     consfirmDialogRef.afterClosed().subscribe(result => {
       if (result) {
-        // this.fasttagTransactionService.deleteFastTagTransaction(id, element?.transactionId);
-        this.fasttagTransactionService.deleteFastTagWithFlag(id, element);
+        this.fasttagTransactionService.deleteFastTagTransaction(id, element?.transactionId);
+        // this.fasttagTransactionService.deleteFastTagWithFlag(id, element);
       }
     });
   }

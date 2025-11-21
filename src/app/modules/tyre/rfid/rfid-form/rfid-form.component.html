@@ -1,0 +1,88 @@
+<div class="vms-scrollable-dialog create-dialog-box scrollable-dialog">
+  <div class="title d-flex align-items-center justify-content-space-between">
+      <h4 class="mb-0" *ngIf="this.data.action==='create'">Create RFID</h4>
+      <h4 class="mb-0" *ngIf="this.data.action==='edit'">Edit RFID</h4>
+      <h4 class="mb-0" *ngIf="this.data.action==='view'">View RFID</h4>
+      <div class="employe-btn-group  bg-transparent p-0 border-none"*ngIf="this.data.action!=='create'" >
+      <button  class=" bg-transparent p-0 border-none" matTooltip="Activity log"
+      (click)="openActivityLog('200ms', '100ms', this.data.id,'RFIDMaster')">
+      <span class="material-symbols-outlined">manage_search</span>
+     
+    </button> 
+  </div>  
+
+      <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
+          <i class="flaticon-close"></i>
+      </button>
+  </div>
+    <form *ngIf="!showLoader; else loader" [formGroup]="rfIdForm" >
+      <div class="row">
+        <div class="col-lg-6 col-md-6 col-sm-1">
+          <div class="form-field-wrap">
+            <label class="employe-label">RFID<span class="text-red">*</span></label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">123</span></i>
+              <input #firstInput type="text" formControlName="rfIdNo" (blur)="validateRFID()"
+                placeholder="Enter RFID" required />
+            </div>
+            <div *ngIf="
+                  this.rfIdForm.get('rfIdNo')?.hasError('required') &&
+                  this.rfIdForm.get('rfIdNo')?.touched
+                ">
+              <span class="text-red">RFID is required</span>
+            </div>
+            <div
+            *ngIf="rfIdForm.get('rfIdNo')?.errors?.['invalidRFID'] && !rfIdForm.get('rfIdNo')?.errors?.['required']">
+            <span class="text-red">RFID already exist</span>
+          </div>
+          </div>
+        </div>      
+  
+     
+  
+        <div class="col-lg-6 col-md-6 col-sm-1">
+          <div class="form-field-wrap">
+            <label class="employe-label">Tyre </label>
+            <div class="input-control">             
+                <i><span class="material-symbols-outlined">electric_rickshaw</span></i>
+              <input type="text" placeholder="Select Tyre" class="example-input" formControlName="tyreId"
+                #autoInput2 (focus)="selectAllText('autoInput2')" [matAutocomplete]="auto2" />
+              <mat-autocomplete #auto2="matAutocomplete" (optionSelected)="onOptionSelected($event,'tyre')">
+                <mat-option *ngFor="let option of tempTyreData" [value]="option?.tyreId">
+                  {{ option?.tyreId }}
+                </mat-option>
+              </mat-autocomplete>
+            </div>        
+          </div>
+        </div>      
+        <div class="col-lg-6 col-md-6 col-sm-1">
+          <div class="tagus-form-group">
+            <mat-label>Status: </mat-label>
+            <mat-radio-group aria-label="Select an option" formControlName="status">
+              <mat-radio-button value="Active">Active</mat-radio-button>
+              <mat-radio-button value="Inactive">Inactive</mat-radio-button>
+            </mat-radio-group>
+          </div>
+        </div>
+      </div>
+  
+  
+      <div class="text-end">
+        <button type="button" class="gray" (click)="close()">
+          <i class="ri-close-fill"></i> Cancel
+        </button>
+        <button type="submit" (click)="submitForm()" [disabled]="!rfIdForm.valid" *ngIf="data?.action === 'create' && rfIdForm.valid">
+          <i class="ri-add-fill"></i> Create
+        </button>
+        <button type="submit"  (click)="submitForm()" [disabled]="!rfIdForm.valid" *ngIf="data?.action === 'edit' && rfIdForm.valid">
+          <i class="ri-edit-fill"></i> Update
+        </button>
+      </div>
+    </form>
+    <ng-template #loader>
+      <div class="loading-spinner">
+          <mat-spinner diameter="50"></mat-spinner>
+          <div>Loading...</div>
+      </div>
+  </ng-template>
+  </div>

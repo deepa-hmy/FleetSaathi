@@ -74,20 +74,8 @@ export class FasttagRechargeService {
    * */
   getAllFastTagRecharge(type: string) {
     console.log("getAllFastTagRecharge type", type)
-    if (type == 'Active') {
-      const q = [where("status", "==", 'Active'), where('isSampleMode', 'in', [this.backendService.isSampleMode.value.isSampleMode, 'both'])]
-      this.fastTagTransaction$ = this.backendService.getCollection('fastTagRecharge', q);
-      return this.fastTagTransaction$;
-    }
-    else if (type == 'both') {
-      const q = [where("status", "in", ['Active', 'Inactive']), where('isSampleMode', 'in', [this.backendService.isSampleMode.value.isSampleMode, 'both'])]
-      this.fastTagTransaction$ = this.backendService.getCollection('fastTagRecharge', q);
-      return this.fastTagTransaction$;
-    }
-    else {
       this.fastTagTransaction$ = this.backendService.getCollection('fastTagRecharge');
       return this.fastTagTransaction$;
-    }
   }
 
   // get FastTag Transaction

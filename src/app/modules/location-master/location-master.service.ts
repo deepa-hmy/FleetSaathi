@@ -271,7 +271,7 @@ export class LocationMasterService {
   getAllLocationMaster(type: any = null) {
     let queries: any = [where("isSampleMode", "in", [this.backendService.isSampleMode.value.isSampleMode, "both"]), orderBy('locationName', 'asc')];
     // let queries: any = [where("isSampleMode", "in", [this.backendService.isSampleMode.value.isSampleMode, "both"])];
-
+    console.log("qqqqqqqqqq",queries)
     if (type) {
       if (type === "Active") {
         queries.push(where("status", "==", "Active"));
@@ -282,6 +282,7 @@ export class LocationMasterService {
         queries.push(where("status", "==", "Active"));
       }
     }
+    console.log("qquuuuuuuuuu",queries)
     return (this.locationMaster$ = this.backendService.getCollection("locationMaster", queries));
   }
 

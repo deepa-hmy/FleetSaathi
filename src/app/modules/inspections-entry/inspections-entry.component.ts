@@ -804,6 +804,7 @@ throw new Error('Method not implemented.');
   }
 
   downloadAsPDF(item: any) {
+    this.validationService.showLoader = true;
     const promises: any = [
       this.getOverview(item),
       this.getChecklist(item.itemList),
@@ -995,7 +996,9 @@ throw new Error('Method not implemented.');
             document.body.removeChild(a);
             window.URL.revokeObjectURL(url);
           }, 0);
+          this.validationService.showLoader = false;
         } catch (error) {
+          this.validationService.showLoader = false;
           console.error('Error generating PDF:', error);
         }
       },

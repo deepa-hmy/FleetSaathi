@@ -248,6 +248,7 @@ export class TyreEntryFormComponent {
       otherPhoto: [[], Validators.compose([])],
       entryType: ['single', Validators.compose([Validators.required])],
       axleTyresPosition: [[],],
+      isRFIDAssign:[false],
     }, { validator: this.compareValues('estimatedLife', 'treadWarning') });
 
     this.entryType = 'single';

@@ -17,7 +17,7 @@
 
   <div class="row">
     <app-counts [dashboard]="'document'" [expiredCount]="expiredCount" [upForRenewal]="upForRenewal"
-      [activeCompliant]="activeCompliant" [totalDocCount]="this.documentSceheduleData.length"></app-counts>
+      [activeCompliant]="activeCompliant" [totalDocCount]="this.filterdocumentSceheduleData.length"></app-counts>
 
 
     <div class="col-lg-6 col-md-6 col-sm-1">
@@ -30,8 +30,9 @@
         [categories]="categoriesYear"></app-total-issue>
     </div>
 
-    <div class="col-lg-6 col-md-6 col-sm-1">
-      <app-severity [dashboard]="'docRenewalCount'" [renewalCount]="renewalCount" [totalDocLength]="totalDocLength" ></app-severity>
+    <div class="col-lg-12 col-md-12 col-sm-1">
+      <app-simple-card [dashboard]="'docRenewalCount'" [renewalCount]="renewalCount" [totalDocLength]="totalDocLength">
+      </app-simple-card>
     </div>
 
   </div>

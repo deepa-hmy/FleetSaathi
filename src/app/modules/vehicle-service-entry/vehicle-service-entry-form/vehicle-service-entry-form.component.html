@@ -116,7 +116,7 @@
           <app-vehicle-card [action]="action" [selectedVehicle]="selectedVehicle"
             (vehicleSelected)="selectVehicle($event)" (vehicleDeselected)="deSelectVehicle($event)"
             (filterApplied)="onFilterApplied($event)" (inputFocus)="onInputFocus($event)"
-            (inputBlur)="onInputBlur($event)">
+            (inputBlur)="onInputBlur($event)" [vehicleList]="idleVehicles">
           </app-vehicle-card>
           <div *ngIf="selectedVehicle?.vehicleStatus === 'In-service'">
             <!-- <p style="color:#137af8">vehicle in service</p> -->

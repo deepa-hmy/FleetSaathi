@@ -29,6 +29,7 @@ export class AddManageOptionComponent implements OnInit, AfterViewInit {
   @Output() IssuingAuthority = new EventEmitter<string>();
   @Output() blur = new EventEmitter<string>();
   @Output() optionValue = new EventEmitter<string>();
+  @Output() inputValue = new EventEmitter<string>();
   @Input() vehicleCategoryId: string = ''
   @Input() optionFaultId: string = ''
   @Input() categoryId: string = ''
@@ -38,7 +39,7 @@ export class AddManageOptionComponent implements OnInit, AfterViewInit {
   @Input() type: string = '';
   @Input() canDelete: boolean;
   @Input() focusElement: string = '';
-  @Input() action:string=''
+  @Input() action: string = ''
   displayValue: string = '';
   // Dummy control to handle null case
   dummyControl = new FormControl(' ', Validators.required);
@@ -54,22 +55,26 @@ export class AddManageOptionComponent implements OnInit, AfterViewInit {
       input.select();
     }
   }
+
+
   onBlur(event: any): void {
     const inputValue = event?.target?.value;
     console.log('Blurred input value:', inputValue);
 
     const selectedOption = this.departmentOptions!.find(item => item.value === inputValue);
-    
+
     // if (selectedOption) {
-      console.log("selectedValue Blurred input value:",selectedOption?.id);
-      this.blur.emit(selectedOption?.id ?? null);
+    console.log("selectedValue Blurred input value:", selectedOption?.id);
+    this.blur.emit(selectedOption?.id ?? null);
     // }
     // this.blur.emit(inputValue); // if you want to emit to parent
   }
-  
 
-
-  
+  onInputChange(event: any) {
+    const value = event.target.value;
+    console.log("User typing:", value);
+    this.inputValue.emit(value);
+  }
 
 
   // ngOnChanges(changes: SimpleChanges) {
@@ -97,14 +102,14 @@ export class AddManageOptionComponent implements OnInit, AfterViewInit {
       changes['departmentOptions'] && changes['vehicleCategoryId'] && changes['optionFaultId'] &&
       changes['departmentOptions'].currentValue && changes['control'] && changes['control'].currentValue && changes['canDelete'].currentValue && changes['makeId'].currentValue && changes['focusElement'].currentValue
     ) {
-      if(changes['departmentOptions']?.currentValue && Array.isArray(changes['departmentOptions']?.currentValue)){
+      if (changes['departmentOptions']?.currentValue && Array.isArray(changes['departmentOptions']?.currentValue)) {
         this.departmentOptions = changes['departmentOptions'].currentValue;
       }
 
       this.control = changes['control'].currentValue;
 
     }
-    if(changes && changes['control'] && changes['control'].currentValue){
+    if (changes && changes['control'] && changes['control'].currentValue) {
       this.control = changes['control'].currentValue;
     }
     this.cdr.detectChanges()
@@ -121,10 +126,10 @@ export class AddManageOptionComponent implements OnInit, AfterViewInit {
 
   ngOnInit() {
     this.control?.valueChanges.subscribe(value => {
-    //   console.log("contrl valueChanges", value);
-    //   if (value) {
-    //     this.setInitialValue(value)
-    //   }
+      //   console.log("contrl valueChanges", value);
+      //   if (value) {
+      //     this.setInitialValue(value)
+      //   }
       // console.log("department Options",this.departmentOptions);
       if (this?.departmentOptions && Array.isArray(this?.departmentOptions) && this.departmentOptions?.length > 0) {
         let filterValue = this.departmentOptions!.filter((data) => data.id == value)
@@ -170,7 +175,7 @@ export class AddManageOptionComponent implements OnInit, AfterViewInit {
   // }
 
   ngAfterViewInit() {
-    console.log("focus",this.focusElement);
+    console.log("focus", this.focusElement);
     if (this.focusElement === 'focus' && this.action === 'create') {
       setTimeout(() => {
         this.inputRef?.nativeElement?.focus({ preventScroll: true });
@@ -210,11 +215,11 @@ export class AddManageOptionComponent implements OnInit, AfterViewInit {
     const selectedOption = this.departmentOptions!.find(item => item.id === selectedValue);
 
 
-    console.log("selectedOption",selectedOption);
+    console.log("selectedOption", selectedOption);
     // const selectedOption = target.options[target.selectedIndex];
     if (selectedOption) {
-      const selectedName = selectedOption?.value ?? selectedOption?.categoryName;
-      console.log("selectedName",selectedName);
+      const selectedName = selectedOption?.value ?? selectedOption?.categoryName ?? selectedOption?.faultType;
+      console.log("selectedName", selectedName);
       this.optionSelected.emit(selectedValue);
       this.IssuingAuthority.emit(selectedValue);
       this.optionId.emit(selectedValue)
@@ -275,7 +280,7 @@ export class AddManageOptionComponent implements OnInit, AfterViewInit {
     if (this.tyreBrandId) {
       dialogConfig.data['tyreBrandId'] = this.tyreBrandId;
     }
-    
+
     if (this.partId) {
       dialogConfig.data['partId'] = this.partId;
     }
