@@ -633,6 +633,9 @@ export class InspectionsEntryFormComponent {
           this.faultItemList = this.fuelItemList.filter(
             item => item.status === 'fail'
           );
+          console.log("fuelItemList", this.fuelItemList)
+          console.log("faultItemList", this.faultItemList)
+          console.log("this.inspectionEntryForm.value.totalFault", this.inspectionEntryForm.value.totalFault)
           this.checkForFaultEntry();
         });
     }
@@ -1446,6 +1449,30 @@ export class InspectionsEntryFormComponent {
           // this.faultArray.push({
           // });
         });
+
+        this.faultItemList = this.faultItemList?.map((el: any) => {
+
+          // Create form control first
+          const faultTypeControl = new FormControl('');
+
+          // Assign default value if faultItemId exists
+          if (el.faultType) {
+            const faultData = this.faultItems.find((x: any) => x.id === el.faultType);
+            console.log("faultData", faultData);
+
+            faultTypeControl.setValue(faultData?.faultType ?? '');
+          }
+
+          // Return the new object
+          return {
+            ...el,
+            faultTypeControl,
+            faultOptions: this.getFaultData(el.category),
+            filteredFaultOptions: this.getFaultData(el.category)
+          };
+        });
+
+        console.log("checkForFaulty Call",this.faultItemList)
       }
       this.cdRef.detectChanges();
     }
@@ -1529,6 +1556,9 @@ export class InspectionsEntryFormComponent {
   }
 
   submitForm() {
+    console.log("fuelItemList", this.fuelItemList)
+    console.log("faultItemList", this.faultItemList);
+    console.log("this.inspectionEntryForm.value", this.inspectionEntryForm.value);
     let newactivityObjData = this.inspectionEntryForm.value
     if (this.action === 'create') {
       this.create();
@@ -1562,7 +1592,6 @@ export class InspectionsEntryFormComponent {
       console.log("this.fuelItemList before", this.fuelItemList)
       console.log("this.faultItemList before", this.faultItemList)
 
-      this.inspectionEntryForm.value.itemList = [...this.faultItemList];
       console.log("this.inspectionEntryForm.value after", this.inspectionEntryForm.value)
 
       // this.inspectionEntryForm.value.itemList.map((item: any) => {
@@ -1757,7 +1786,13 @@ export class InspectionsEntryFormComponent {
       // if (faultList && faultList.length) {
       //   faultList.forEach((item: any) => this.createIssueProgressUpdate(item));
       // }
-      this.inspectionEntryForm.value.itemList = [...this.faultItemList];
+      let filterPassList = this.fuelItemList?.filter(x => x.status != 'fail') ?? [];
+      // const merged = [...this.faultItemList, ...filterPassList];
+      this.inspectionEntryForm.patchValue({
+        itemList: [...this.faultItemList, ...filterPassList]
+      });
+
+      // this.inspectionEntryForm.value.itemList = [...this.faultItemList];
       // this.inspectionEntryForm.value.itemList = this.fuelItemList;
       console.log('faultList', this.inspectionEntryForm.value);
       const formData = this.inspectionEntryForm.value;
@@ -1913,12 +1948,17 @@ export class InspectionsEntryFormComponent {
           delete item.filteredFaultOptions;
         });
       }
+      let filterPassList = this.fuelItemList?.filter(x => x.status != 'fail') ?? [];
+      console.log("filterPassList", filterPassList)
       console.log("this.faultItemList", this.faultItemList)
-      this.inspectionEntryForm.value.itemList = this.faultItemList;
+      // const merged = [...this.faultItemList, ...filterPassList];
+      this.inspectionEntryForm.patchValue({
+        itemList: [...this.faultItemList, ...filterPassList]
+      });
+      console.log("after this.inspectionEntryForm.value", this.inspectionEntryForm.value);
       this.convertMomentToDate(this.inspectionEntryForm.value);
       let formData = this.inspectionEntryForm.value;
       console.log("formData", formData)
-
 
       this.inspectionsEntryService
         .createInspectionsEntry(<InspectionsEntry>this.inspectionEntryForm.value)
