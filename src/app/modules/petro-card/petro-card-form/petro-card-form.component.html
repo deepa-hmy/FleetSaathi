@@ -56,9 +56,10 @@
             <input type="text" placeholder="Select issuing company" class="example-input"
               formControlName="issuingCompany" #autoInput1 (focus)="selectAllText('autoInput1')"
               [matAutocomplete]="auto1" required />
-            <mat-autocomplete #auto1="matAutocomplete" (optionSelected)="onOptionSelected($event)">
-              <mat-option *ngFor="let option of vendorData" [value]="option?.vendorName">
-                {{ option?.vendorName }}
+            <mat-autocomplete #auto1="matAutocomplete" (optionSelected)="onOptionSelected($event)"
+              [displayWith]="displayVendor">
+              <mat-option *ngFor="let option of vendorData" [value]="option.id">
+                {{ option.vendorName }}
               </mat-option>
             </mat-autocomplete>
           </div>
@@ -77,9 +78,18 @@
             ">
             <span class="text-red">Invalid issuing company. Please choose from the options.</span>
           </div> -->
-          <div *ngIf="checkInvalidDepartment(itemMasterForm.controls['issuingCompany'].value,vendorData)">
+          
+          <!-- <div *ngIf="checkInvalidDepartment(itemMasterForm.controls['issuingCompany'].value,vendorData)">
+            <span class="text-red">Invalid issuing company. Please choose from the options.</span>
+          </div> -->
+          <div *ngIf="
+    itemMasterForm.controls['issuingCompany'].touched &&
+    itemMasterForm.controls['issuingCompany'].value &&
+    !isValidVendor(itemMasterForm.controls['issuingCompany'].value)">
             <span class="text-red">Invalid issuing company. Please choose from the options.</span>
           </div>
+
+
         </div>
       </div>
       <div class="col-lg-6 col-md-6 col-sm-1">

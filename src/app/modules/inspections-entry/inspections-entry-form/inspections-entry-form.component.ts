@@ -136,6 +136,7 @@ export class InspectionsEntryFormComponent {
   faultItemLists: any;
   loggedInUserId: string | undefined = '';
   faultTypeControl: FormControl;
+onInspectorInput: any;
   constructor(
     public inspectionsEntryService: InspectionsEntryService,
     public toasterService: ToasterService,
@@ -178,7 +179,7 @@ export class InspectionsEntryFormComponent {
       formType: ['schedule', Validators.compose([Validators.required])],
       inspectionDate: [new Date(), Validators.compose([Validators.required])],
       vehicle: [null, Validators.compose([])],
-      inspector: [null, Validators.compose([])],
+      inspector: [null, Validators.compose([Validators.required])],
       odometerReading: [null, Validators.compose([])],
       template: [null, Validators.compose([])],
       totalFault: [null, Validators.compose([])],

@@ -733,9 +733,13 @@
                         <button class="action-btns">
                           <mat-icon (click)="openPassengerAddEditPopup(element, i)">edit</mat-icon>
                         </button>
-                        <button mat-icon-button color="warn" class="action-btns">
+                        <!-- <button mat-icon-button color="warn" class="action-btns">
                           <mat-icon (click)="deletePassenger(i)">delete</mat-icon>
-                        </button>
+                        </button> -->
+                        <button mat-icon-button color="warn" class="action-btns" (click)="deletePassenger(i)">
+  <mat-icon>delete</mat-icon>
+</button>
+
                       </div>
                     </td>
                     <td mat-footer-cell *matFooterCellDef></td>

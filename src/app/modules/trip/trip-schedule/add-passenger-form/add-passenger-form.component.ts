@@ -70,10 +70,10 @@ export class AddPassengerFormComponent implements OnInit {
     this.passengerData = this.passengerInfo.data
 
     this.passengerForm = this.fb.group({
-      passenegerName: [this.passengerData?.passenegerName],
+      passenegerName: [this.passengerData?.passenegerName || '', Validators.required],
       pickUpLocation: [this.passengerData?.pickUpLocation],
       dropOffLocation: [this.passengerData?.dropOffLocation],
-      contactNo: [this.passengerData?.contactNo, [Validators.pattern(/^[0-9]{10}$/)]],
+      contactNo: [this.passengerData?.contactNo, [Validators.required,Validators.pattern(/^[0-9]{10}$/)]],
       emailId: [this.passengerData?.emailId, [Validators.email]],
       charges: [this.passengerData?.charges]
     });
@@ -95,7 +95,13 @@ export class AddPassengerFormComponent implements OnInit {
     this.availableDropOffLocations = this.dropOffLocations.filter(location => location !== selectedPickUpLocation);
   }
 
+isSubmitted = false;
+
+ 
   AddPassenger(): void {
+     this.isSubmitted = true;
+    // show all red errors immediately
+    this.passengerForm.markAllAsTouched(); // forces red errors
     if (this.passengerForm.valid) {
       this.close(this.passengerForm.value);
     }

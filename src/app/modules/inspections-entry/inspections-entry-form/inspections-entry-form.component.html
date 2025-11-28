@@ -173,7 +173,7 @@
           <div class="input-control">
             <i><span class="material-symbols-outlined">ev_station</span></i>
             <input type="text" placeholder="Select inspector Name" matInput formControlName="inspector"
-              [matAutocomplete]="auto5" #autoInput5 />
+              [matAutocomplete]="auto5" #autoInput5 (input)="onInspectorInput($event)" />
             <mat-autocomplete #auto5="matAutocomplete" (optionSelected)="onOptionSelected($event, 'inspector')">
               <mat-option *ngFor="let item of driverList" [value]="item['id']">
                 {{ item['name'] }}
@@ -412,13 +412,18 @@
               </div> -->
 
               <div class="form-field-wrap" [ngClass]="{'disabled-input': action == 'view'}">
-                <label class="employe-label" for="">Fault </label>
+                <!-- <label class="employe-label" for="">Fault </label> -->
+                <label class="employe-label required-field" for="">
+                  Fault <span style="color: red">*</span>
+                </label>
+
                 <!-- <ng-container *ngIf="faultData"> -->
-                  <app-add-manage-option [departmentOptions]="element.filteredFaultOptions" [iconName]="'location_city'"
-                    [addOptionText]="'Fault Type'" [addOptionButtonText1]="'Add fault type'"
-                    [addOptionButtonText2]="'Manage fault type'" [collectionNameOption]="'faultItems'"
-                    [categoryId]="element?.category" [canDelete]="true" [changeControl]="'faultType'"
-                    (optionId)="onFaultSelected($event,element)" (inputValue)="getInputValue($event, element)" [control]="element?.faultTypeControl"></app-add-manage-option>
+                <app-add-manage-option [departmentOptions]="element.filteredFaultOptions" [iconName]="'location_city'"
+                  [addOptionText]="'Fault Type'" [addOptionButtonText1]="'Add fault type'"
+                  [addOptionButtonText2]="'Manage fault type'" [collectionNameOption]="'faultItems'"
+                  [categoryId]="element?.category" [canDelete]="true" [changeControl]="'faultType'"
+                  (optionId)="onFaultSelected($event,element)" (inputValue)="getInputValue($event, element)"
+                  [control]="element?.faultTypeControl"></app-add-manage-option>
                 <!-- </ng-container> -->
               </div>
 
@@ -513,6 +518,16 @@
           ">
           <i class="ri-edit-fill"></i> Update
         </button>
+        <!-- <button type="submit" [disabled]="!inspectionEntryForm.valid || !isFaultItemsValid()" *ngIf="
+    action === 'edit' &&
+    inspectionChecklistValidity() &&
+    inspectionEntryForm.valid &&
+    isFaultItemsValid()
+    ">
+          <i class="ri-edit-fill"></i> Update
+        </button> -->
+
+
       </div>
     </div>
   </form>

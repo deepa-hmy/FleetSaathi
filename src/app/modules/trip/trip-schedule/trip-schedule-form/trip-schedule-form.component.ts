@@ -273,7 +273,7 @@ export class TripScheduleFormComponent implements OnInit {
       driverId: [null, Validators.required],
       startDate: [new Date(), Validators.required],
       endDate: [new Date(), Validators.required],
-      startTime: ['9:00', Validators.required],
+      startTime: [null, Validators.required],
       endTime: ['9:00', Validators.required],
       notes: [null],
       vehicleId: [null, Validators.required],
@@ -292,6 +292,17 @@ export class TripScheduleFormComponent implements OnInit {
         arrivalReminder: [false],
         // scheduleUsers: []
       }),
+      // Set current time in startTime
+      // const now = new Date();
+      // const currentTime = now.toTimeString().slice(0, 5); // "HH:mm"
+
+      // // Only set for ADD mode (not edit)
+      // if (this.action === 'create') {
+      //   this.tripScheduleForm.patchValue({
+      //     startTime: currentTime
+      //   });
+      // }
+
       detailTypes: ['Passenger'],
       expenseFieldDetails: this.fb.array(
         this.expenseFields.map(expenseField =>
@@ -394,6 +405,15 @@ export class TripScheduleFormComponent implements OnInit {
 
 
     this.action = this.data.action;
+    // Auto set current time for both Plan Trip & Actual Trip when creating
+if (this.action === 'create') {
+  const now = new Date();
+  const currentTime = now.toTimeString().slice(0, 5); // HH:mm
+
+  this.tripScheduleForm.patchValue({
+    startTime: currentTime
+  });
+}
     console.log('this.action', this.action);
     this.pageTitle = this.data.pageTitle;
     //At the Edit Time tripAcheduleData check and trip type also

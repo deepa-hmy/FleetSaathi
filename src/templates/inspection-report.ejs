@@ -154,7 +154,7 @@
         <% data.data.faultItemList.forEach((item) => { %>
           <tr>
             <td ><%= item.issueType %></td>
-            <td><%= item.item %></td>
+            <td><%= item.item || '-' %></td>
             <td><%= item.issueDescription %></td>
             <td><%= item.priorityLevel %></td>
           </tr>

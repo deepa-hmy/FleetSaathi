@@ -57,18 +57,37 @@ export class AddManageOptionComponent implements OnInit, AfterViewInit {
   }
 
 
+  // onBlur(event: any): void {
+  //   const inputValue = event?.target?.value;
+  //   console.log('Blurred input value:', inputValue);
+
+  //   const selectedOption = this.departmentOptions!.find(item => item.value === inputValue);
+
+  //   // if (selectedOption) {
+  //   console.log("selectedValue Blurred input value:", selectedOption?.id);
+  //   this.blur.emit(selectedOption?.id ?? null);
+  //   // }
+  //   // this.blur.emit(inputValue); // if you want to emit to parent
+  // }
+
   onBlur(event: any): void {
-    const inputValue = event?.target?.value;
-    console.log('Blurred input value:', inputValue);
+  const inputValue = event?.target?.value;
+  console.log('Blurred input value:', inputValue);
 
-    const selectedOption = this.departmentOptions!.find(item => item.value === inputValue);
+  const selectedOption = this.departmentOptions!.find(
+    item => item.faultType?.toLowerCase() === inputValue?.toLowerCase()
+  );
 
-    // if (selectedOption) {
-    console.log("selectedValue Blurred input value:", selectedOption?.id);
-    this.blur.emit(selectedOption?.id ?? null);
-    // }
-    // this.blur.emit(inputValue); // if you want to emit to parent
+  // ⭐ IMPORTANT: Never emit null — keep previous valid selection
+  if (selectedOption) {
+    this.blur.emit(selectedOption.id);
+  } else {
+    // If user types something else → keep same text, do NOT clear
+    this.control?.setValue(inputValue);
+    this.blur.emit(this.control?.value);  
   }
+}
+
 
   onInputChange(event: any) {
     const value = event.target.value;

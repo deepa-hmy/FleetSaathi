@@ -84,7 +84,9 @@ export class PetroCardFormComponent {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     @Inject(MAT_DIALOG_DATA) public data: any
   ) {
-    this.action = 'create';
+    //  this.action = data.action;   
+    // this.action = 'create';
+    this.action = data?.action ?? 'create';
     this.hasChange = false;
     // this.getIssuingCompany();
     //Create form based on service item interface
@@ -118,6 +120,7 @@ export class PetroCardFormComponent {
     if (issuingCompany) {
       issuingCompany.valueChanges.subscribe(value => {
         this.filteredVendors = this.filterOptions(this.vendorData, value);
+        console.log("COMPONENT ACTION:", this.action);
       });
     }
   }
@@ -237,18 +240,19 @@ export class PetroCardFormComponent {
         }
 
         this.formatDates(scm);
-const vendor = this.vendorData.find((v: any) => {
-  const firestoreValue = scm['issuingCompany']?.toString().trim().toLowerCase();
-  return (
-    v.id === scm['issuingCompany'] ||
-    v.vendorName?.trim().toLowerCase() === firestoreValue
-  );
-});
+        const vendor = this.vendorData.find((v: any) => {
+          const firestoreValue = scm['issuingCompany']?.toString().trim().toLowerCase();
+          return (
+            v.id === scm['issuingCompany'] ||
+            v.vendorName?.trim().toLowerCase() === firestoreValue
+          );
+        });
 
 
         this.itemMasterForm.patchValue({
           ...scm,
-          issuingCompany: vendor ? vendor.vendorName : scm['issuingCompany']
+          // issuingCompany: vendor ? vendor.vendorName : scm['issuingCompany']
+          issuingCompany: vendor ? vendor.id : scm['issuingCompany']
         });
 
 
@@ -271,7 +275,7 @@ const vendor = this.vendorData.find((v: any) => {
 
 
   ngAfterViewInit() {
-    if (this.data.action === 'create') {
+    if (this.action === 'create') {
       setTimeout(() => {
 
         this.firstInput?.nativeElement.focus({ preventScroll: true });
@@ -310,8 +314,8 @@ const vendor = this.vendorData.find((v: any) => {
   }
 
   onOptionSelected(event: MatAutocompleteSelectedEvent): void {
-    const vendorName = event.option.value;
-    this.itemMasterForm.patchValue({ issuingCompany: vendorName });
+    const vendor = this.vendorData.find((x: any) => x.id === event.option.value);
+    this.itemMasterForm.patchValue({ issuingCompany: vendor?.id });
   }
 
 
@@ -382,8 +386,9 @@ const vendor = this.vendorData.find((v: any) => {
       .getServiceCenterVendorMaster('fuel')
       .then(async data => {
         const selectedCategory = this.vendorData.find(
-          (x: any) => this.itemMasterForm.value.issuingCompany === x.vendorName
+          (x: any) => x.id === this.itemMasterForm.value.issuingCompany
         );
+
 
         this.itemMasterForm.value.issuingCompany = await selectedCategory?.id;
         if (this.action === 'create') {
@@ -552,6 +557,27 @@ const vendor = this.vendorData.find((v: any) => {
   //     cardNumber
   //   );
   // }
+  isValidVendor(value: any): boolean {
+  if (!value || !this.vendorData) return false;
+  return this.vendorData.some((v:any) => v.id === value);
+}
+
+  displayVendor = (value: any): string => {
+    if (!value) return '';
+
+    // If value is vendor ID
+    if (typeof value === 'string') {
+      const vendor = this.vendorData?.find((v: any) => v.id === value);
+      return vendor?.vendorName ?? '';
+    }
+
+    // If value is a vendor object
+    if (typeof value === 'object') {
+      return value.vendorName ?? '';
+    }
+
+    return '';
+  };
 
   async validatePetroCard() {
     const cardNumber = this.itemMasterForm.controls['cardNumber']?.value?.toUpperCase()?.trim();
@@ -568,7 +594,7 @@ const vendor = this.vendorData.find((v: any) => {
         this.data,
         this.dialogRef
       );
-      if (this.data.action === 'create') {
+      if (this.action === 'create') {
         const queries = [where('cardNumber', '==', cardNumber), where('cardName', '==', cardName)]
         await this.validationService.checkDuplicationOnCreate(
           'petroCardMaster',
@@ -577,7 +603,7 @@ const vendor = this.vendorData.find((v: any) => {
           queries
         );;
       }
-      if (this.data.action === 'edit') {
+      if (this.action === 'edit') {
         const queries = [where('cardNumber', '==', cardNumber), where('cardName', '==', cardName), where(documentId(), '!=', this.data?.id)]
         await this.validationService.checkDuplicationWhileUpdate(
           'petroCardMaster',
