@@ -1,0 +1,136 @@
+// copyWholeCollectionData
+// now Working on Production show choose targetDb for Source
+const copyWholeCollectionData = async (req, res) => {
+  try {
+    const collectionName = req?.query?.collectionName;
+    const aid = req?.query?.aid;
+    const sendAid = req?.query?.sendAid;
+    const type = req?.query?.type;
+    const from = req?.query?.from;
+
+    if (!collectionName) {
+      return res.status(400).json({
+        success: false,
+        message: "collectionName is required",
+      });
+    }
+
+    let query;
+    let fetchData = [];
+
+    // Fetching from source
+    if (aid && type !== "copyDocument") {
+      console.log("inside ");
+
+      query = targetDb.collection(`accounts/${aid}/${collectionName}`); // getting from prod
+      // query = query.where("isSampleMode", "in", ["On", "both"]);
+    } else if (type === "copyDocument") {
+      console.log("📁 Copying all subcollections of accounts/" + aid);
+
+      const docRef = targetDb.collection("accounts").doc(aid);
+      const subcollections = await docRef.listCollections();
+
+      for (const subCol of subcollections) {
+        const subColName = subCol.id;
+        console.log(`📂 Subcollection: ${subColName}`);
+
+        const subColSnapshot = await subCol.get();
+
+        for (const subDoc of subColSnapshot.docs) {
+          const docId = subDoc.id;
+          const docData = subDoc.data();
+
+          console.log(`📄 Copying doc ${docId} from ${subColName}`);
+
+          // Add to fetchData array (for backup/file)
+          fetchData.push({
+            parentDocId: aid,
+            subCollection: subColName,
+            id: docId,
+            ...docData,
+          });
+
+          // 🔁 Write to target DB under accounts/{sendAid}/{subCollection}/{docId}
+          await db
+            .doc(`accounts/${sendAid}/${subColName}/${docId}`)
+            .set(docData);
+        }
+      }
+      return res.status(200).json({
+        success: true,
+        message: "✅ Data fetched and stored into destination successfully",
+      });
+    } else {
+      query = db.collection(`${collectionName}`); // getting from db
+    }
+
+    const querySnapshot = await query.get();
+    querySnapshot.forEach((doc) => {
+      // console.log("doc", doc);
+
+      fetchData.push({ id: doc.id, ...doc.data() });
+    });
+
+    console.log("Fetched Data:", fetchData.length, "documents");
+
+    // Save to file
+    const filePath = path.join(
+      __dirname,
+      "../copyCollectionFiles",
+      `${collectionName}.json`
+    );
+
+    // Insert into target
+    for (let i = 0; i < fetchData.length; i++) {
+      const { id, ...docData } = fetchData[i];
+      console.log("docData", docData);
+      if (aid) {
+        if (from == "sameDB") {
+          console.log("sameDB", from);
+          // await targetDb
+          //   .doc(`accounts/${sendAid}/${collectionName}/${id}`)
+          //   .set(docData); // Set with same document ID
+          await targetDb
+            .collection(`accounts/${sendAid}/${collectionName}`)
+            .doc(id)
+            .set(docData); // Set with same document ID in prod
+        } else {
+          await db
+            .collection(`accounts/${sendAid}/${collectionName}`)
+            .doc(id)
+            .set(docData);
+        }
+      } else {
+        try {
+          if (from == "sameDB") {
+            console.log("sameDB", from);
+            await targetDb.collection(collectionName).doc(id).set(docData);
+          } else {
+            await targetDb.collection(collectionName).doc(id).set(docData);
+          }
+        } catch (error) {
+          console.log("error", error);
+        }
+      }
+    }
+
+    // await fs.writeFileSync(
+    //   filePath,
+    //   JSON.stringify(fetchData, null, 2),
+    //   "utf-8"
+    // );
+    // console.log(`Data saved to ${filePath}`);
+
+    return res.status(200).json({
+      success: true,
+      message: "✅ Data fetched and stored into destination successfully",
+    });
+  } catch (error) {
+    console.error("❌ Error in copyWholeCollectionData:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Error fetching or storing data",
+      error: error.message,
+    });
+  }
+};
