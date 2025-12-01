@@ -80,6 +80,15 @@ export class EndTripDialogComponent implements OnInit, AfterViewInit {
       this.reasonsData = res;
       // console.log("this.reasonsData", this.reasonsData);
       this.reasonsData = this.reasonsData.filter((d: any) => d.type === type);
+      // ➕ ADD NEW REASON TYPE FOR TERMINATED (ONLY FOR END TRIP)
+      if (this.data.title !== 'Pause Trip') {
+        this.reasonsData.push({
+          id: 'TERMINATED',     // OR generate unique ID like backend gives
+          value: 'TRIP TERMINATED',
+          type: 'TripEndReasons'
+        });
+      }
+
       this.allreasonData = this.reasonsData;
     })
 
@@ -124,8 +133,9 @@ export class EndTripDialogComponent implements OnInit, AfterViewInit {
         reason: ['TRIP COMPLETE', Validators.required],
         endDate: [new Date(), [Validators.required, this.customValidator.bind(this)]],
         endTime: [moment().format('HH:mm'), Validators.compose([Validators.required])],
-        tripEndOdometerReading: [this.data.tripCardInfo?.tripEndOdometerReading, [Validators.compose([Validators.required])]]
+        tripEndOdometerReading: [this.data.tripCardInfo?.tripEndOdometerReading, [Validators.compose([Validators.required])]],
         // customReason: ''
+        terminatedRemark: ['']  //  ⬅️ Add here ONLY
       });
     }
     this.reasoncontrol = this.endTripForm.controls['reason'] as FormControl;
@@ -156,6 +166,19 @@ export class EndTripDialogComponent implements OnInit, AfterViewInit {
     }
     this.vehicleId = this.data.tripCardInfo?.vehicleId;
     console.log('vehicleNo', this.vehicleId);
+    // ⬇️ MOVE THIS HERE — INSIDE ngOnInit ONLY
+    this.endTripForm.get('reason')?.valueChanges.subscribe(val => {
+      const control = this.endTripForm.get('terminatedRemark');
+      if (!control) return;
+
+      if (val === 'TRIP TERMINATED') {
+        control.setValidators([Validators.required]);
+      } else {
+        control.clearValidators();
+        control.setValue('');
+      }
+      control.updateValueAndValidity();
+    });
   }
 
   filterOptions(options: any[], value: string, control: string): any[] {
@@ -212,7 +235,13 @@ export class EndTripDialogComponent implements OnInit, AfterViewInit {
           } else if (this.endTripForm.value.reason === "OTHER") {
             result.tripStatus = 'other'
           }
+
+          // Add remark ONLY for terminated
+          if (this.endTripForm.value.reason === "TRIP TERMINATED") {
+            result.terminatedRemark = this.endTripForm.value.terminatedRemark;
+          }
         }
+
 
 
         console.log("result", result);

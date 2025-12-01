@@ -2,22 +2,22 @@
   <div class="d-flex align-items-center justify-content-space-between" style="margin-bottom: 20px">
     <h4>Document Dashboard</h4>
     <div>
-      <mat-form-field appearance="fill" class="example-full-width">
+      <!-- <mat-form-field appearance="fill" class="example-full-width">
         <mat-label>Enter a date range</mat-label>
         <mat-date-range-input [rangePicker]="picker">
           <input matStartDate placeholder="Start date" [(ngModel)]="startDate" (dateChange)="onDateChange()" />
           <input matEndDate placeholder="End date" [(ngModel)]="endDate" (dateChange)="onDateChange()" />
         </mat-date-range-input>
-        <!-- <mat-hint class="mt-5">DD/MM/YYYY – DD/MM/YYYY</mat-hint> -->
-        <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
+        <mat-hint class="mt-5">DD/MM/YYYY – DD/MM/YYYY</mat-hint> -->
+        <!-- <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
         <mat-date-range-picker #picker></mat-date-range-picker>
-      </mat-form-field>
+      </mat-form-field> -->
     </div>
   </div>
 
   <div class="row">
     <app-counts [dashboard]="'document'" [expiredCount]="expiredCount" [upForRenewal]="upForRenewal"
-      [activeCompliant]="activeCompliant" [totalDocCount]="this.documentSceheduleData.length"></app-counts>
+      [activeCompliant]="activeCompliant" [totalDocCount]="this.filterdocumentSceheduleData.length"></app-counts>
 
 
     <div class="col-lg-6 col-md-6 col-sm-1">

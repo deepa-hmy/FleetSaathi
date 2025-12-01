@@ -115,23 +115,20 @@ export class TyreRetreadingInFormComponent {
     @Inject(MAT_DIALOG_DATA) public data: any
   ) {
     console.log("data from parent", this.data);
-
-
-    this.action = 'create';
-    this.hasChange = false;
     //Create form based on VehicleTypeMaster interface
     this.TyreRetreadingInForm = this.fb.group({
       retreadingInDate: [new Date(), Validators.compose([Validators.required])],
-      tyreId: [null, Validators.compose([Validators.required])],
+      retreadingOutDate: [null, Validators.compose([Validators.required])],
+      sentBy: [null, Validators.compose([Validators.required])],
+      retreadvendorId: [null, Validators.compose([Validators.required])],
       treadDepth: [null, [Validators.required, Validators.min(0)]],
+      tyreId: [null, Validators.compose([Validators.required])],
       lifeAfterRetread: [null, Validators.compose([Validators.required])],
+      // estimatedLife: [null, Validators.compose([Validators.required, Validators.min(0)])],
       retreadCost: [null, Validators.compose([Validators.required])],
       notes: [null, Validators.compose([])],
       refId: [null, Validators.compose([])],
 
-      retreadvendorId: [null, Validators.compose([Validators.required])],
-      sentBy: [null, Validators.compose([Validators.required])],
-      retreadingOutDate: [null, Validators.compose([Validators.required])],
       retreadOutId: [null, Validators.compose([])],
       retreadOutNotes: [null, Validators.compose([])],
       retreadingStatus: ['Completed', Validators.compose([])],
@@ -219,6 +216,21 @@ export class TyreRetreadingInFormComponent {
   //     }
   //   );
   // }
+
+isFormCompletelyValid(): boolean {
+  const controls = this.TyreRetreadingInForm.controls;
+
+  // Loop through every field in form
+  return Object.keys(controls).every(key => {
+    const control = controls[key];
+    // ✅ Ignore disabled controls
+    if (control.disabled) return true;
+    // ✅ Required fields must have value & be valid
+    return control.valid && control.value !== null && control.value !== '';
+  });
+}
+
+
 
   endDateValidator(form: FormGroup): ValidationErrors | null {
     const start = form.get('retreadingOutDate')?.value;
@@ -419,7 +431,8 @@ export class TyreRetreadingInFormComponent {
         } else if (this.data.action === 'view') {
           this.TyreRetreadingInForm.disable();
           this.handlePatchData()
-        } else {
+        } else if (this.data.action === 'create') {
+          this.action = 'create'; //  FIX: ensure action is set
           if (this.data?.selectedTyre) {
             const tyre = this.allTyreEntry.find((x) => x.id === this.data?.selectedTyre)
             this.tyreSelected(tyre)
@@ -445,6 +458,12 @@ export class TyreRetreadingInFormComponent {
         }
         this.formatDates(TyreRetreadingOut, 'retreadingInDate')
         this.TyreRetreadingInForm.patchValue(TyreRetreadingOut as any);
+
+
+        this.TyreRetreadingInForm.patchValue({
+          estimatedLife: TyreRetreadingOut?.['estimatedLife'] ?? TyreRetreadingOut?.['lifeAfterRetread'] ?? ''
+        });
+
         this.selectedTyre = this.allTyreEntry.find(
           (x: any) => x.id == TyreRetreadingOut!['tyreId']
         );
@@ -556,6 +575,19 @@ export class TyreRetreadingInFormComponent {
       //                   initialValue[key])
       this.hasChange = true;
     });
+    //     setTimeout(() => {
+    //   console.log(" Form Valid:", this.TyreRetreadingInForm.valid);
+    //   console.log(" Form Errors:", this.TyreRetreadingInForm.errors);
+    //   console.log(" Form Values:", this.TyreRetreadingInForm.value);
+    // }, 1500);
+    // console.log("🧩 Action Mode:", this.action);
+    // console.log("🧩 Form Valid:", this.TyreRetreadingInForm.valid);
+    console.log("🧩 Form Value:", this.TyreRetreadingInForm.value);
+    // console.log("Form Valid:", this.TyreRetreadingInForm.valid);
+    console.log("Action:", this.action);
+    // console.log("Enabled Controls:", Object.keys(this.TyreRetreadingInForm.controls)
+      // .filter(key => !this.TyreRetreadingInForm.get(key)?.disabled));
+
   }
 
   // formatDates(tyreRetreading: any) {
@@ -750,11 +782,35 @@ export class TyreRetreadingInFormComponent {
     } catch (error) {
       console.error("Error updating retreading data:", error);
     }
+    //  console.log(" Update button clicked!");
+    console.log("Form Valid:", this.TyreRetreadingInForm.valid);
+    console.log("Form Errors:", this.TyreRetreadingInForm.errors);
+    console.log("Form Values:", this.TyreRetreadingInForm.value);
+  }
+
+  checkFormFieldValidity(formGroup: FormGroup) {
+    Object.keys(formGroup.controls).forEach(key => {
+      const control = formGroup.get(key);
+
+      if (control) {
+          if (control.disabled) {
+        console.log(`⚙️ ${key} is disabled (ignored in validation)`);
+        return;
+      }
+        if (control.valid) {
+          console.log(`✅ ${key} is valid`);
+        } else {
+          console.warn(`❌ ${key} is invalid`, control.errors);
+        }
+      }
+    });
   }
 
 
   submitTyreRetreadingForm() {
-    let newactivityObjData = JSON.parse(JSON.stringify(this.TyreRetreadingInForm.value));
+    // console.log("Submit button clicked!", this.TyreRetreadingInForm.getRawValue());
+    this.checkFormFieldValidity(this.TyreRetreadingInForm);
+    let newactivityObjData = JSON.parse(JSON.stringify(this.TyreRetreadingInForm.getRawValue()));
     this.showLoader = true;
 
     this.TyreRetreadingInForm.removeControl('retreadvendorId');
@@ -777,20 +833,20 @@ export class TyreRetreadingInFormComponent {
     // const tyre = this.tyreEntry.find((x) => x.tyreId === tyreId)
     // this.TyreRetreadingInForm?.controls['tyreId'].setValue(tyre?.id)
 
-    console.log("form", this.TyreRetreadingInForm.value);
+    console.log("form", this.TyreRetreadingInForm.getRawValue);
     // const driverName = this.TyreRetreadingInForm?.value?.sendBy
     // const driver = this.empData.find((x) => x.name === driverName)
     // this.TyreRetreadingInForm?.controls['sendBy'].setValue(driver?.id)
 
-    if (this.action === 'create') {
+    if (this.data.action === 'create') {
       this.createTyreRetreading();
-    } else if (this.action === 'edit') {
+    } else if (this.data.action === 'edit') {
       this.updateTyreRetreading(newactivityObjData);
     }
   }
 
   createTyreRetreading() {
-    const payload: TyreRetreadingIn = this.TyreRetreadingInForm.value;
+    const payload: TyreRetreadingIn = this.TyreRetreadingInForm.getRawValue();
     // const tyre = this.allTyreEntry.find(
     //   (x: any) => x.tyreId == payload.tyreId
     // )
@@ -815,7 +871,7 @@ export class TyreRetreadingInFormComponent {
   }
 
   async updateTyreRetreading(newactivityObjData: any) {
-    const payload: TyreRetreadingOut = this.TyreRetreadingInForm.value;
+    const payload: TyreRetreadingOut = this.TyreRetreadingInForm.getRawValue();
     // const tyre = this.allTyreEntry.find(
     //   (x: any) => x.tyreId == payload.tyreId
     // )
@@ -829,7 +885,7 @@ export class TyreRetreadingInFormComponent {
     this.convertMomentToDate(newactivityObjData)
 
     this.tyreRetreadingService
-      .updateTyreRetreadingIn(this.data.id, this.selectedTyre!.tyreId, <TyreRetreadingIn>this.TyreRetreadingInForm.value,
+      .updateTyreRetreadingIn(this.data.id, this.selectedTyre!.tyreId, <TyreRetreadingIn>this.TyreRetreadingInForm.getRawValue(),
         newactivityObjData, this.currentactivityObjData
       )
       .then(success => {
@@ -920,7 +976,7 @@ export class TyreRetreadingInFormComponent {
   convertMomentToDate(obj: any) {
     for (const prop in obj) {
       if (Object.prototype.hasOwnProperty.call(obj, prop)) {
-        if (obj[prop] instanceof moment) {
+        if (moment.isMoment(obj[prop])) {
           obj[prop] = obj[prop].toDate();
         } else if (typeof obj[prop] === 'object') {
           this.convertMomentToDate(obj[prop]);

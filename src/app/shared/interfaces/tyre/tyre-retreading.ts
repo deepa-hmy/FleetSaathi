@@ -18,6 +18,7 @@ export interface TyreRetreadingOut {
 }
 
 export interface TyreRetreadingIn {
+  estimatedLife: number;
   refId: any;
   id: string,
   retreadingInDate: any;
@@ -31,6 +32,7 @@ export interface TyreRetreadingIn {
   lifeAfterRetread: string;
   retreadCost: string;
   notes: string;
+  projectedLife?: number;
 }
 export interface TyreRetreading {
   retreadingInDate?: string | number | Date;

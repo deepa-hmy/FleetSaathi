@@ -53,7 +53,7 @@ export class IssueTrackerFormComponent {
     private vtmService: VehicleTypeMasterService,
     private authService: AuthService,
     public dialog: MatDialog,
-    private cdr:ChangeDetectorRef,
+    private cdr: ChangeDetectorRef,
     @Inject(MAT_DIALOG_DATA) public data: any
   ) {
     console.log('abcdefgh', this.data);
@@ -70,6 +70,7 @@ export class IssueTrackerFormComponent {
   files: any = [];
   steps: any = [];
   activeStage: string = 'Open'
+  loggedInUserName: string = '';
   issueStatus = [
     'Open',
     'Assign',
@@ -98,11 +99,23 @@ export class IssueTrackerFormComponent {
     this.vehicleMake = await firstValueFrom(this.vtmService.vehicleMakes());
 
     this.vehicleModel = await firstValueFrom(this.vtmService.vehicleModels());
-    
+
     this.vendorData = await firstValueFrom(this.vendorMasterService.getAllVendorMaster("Active"))
-    
+
     this.loggedInUserId = this.authService.userSubject.getValue()?.uid;
 
+    // const loggedInUid = this.authService.userSubject.getValue()?.uid;
+
+    const authUid = this.authService.userSubject.getValue()?.uid;
+
+    const loggedInEmp = this.empData.find(
+      (x: any) => x.uid === authUid || x.id === authUid
+    );
+
+    this.loggedInUserName = loggedInEmp?.name ?? '';
+    console.log("Logged in user name:", this.loggedInUserName);
+
+    console.log("EMP DATA", this.empData);
 
     await this.getPartData();
     this.fetchIssueProgressUpdate();
@@ -139,26 +152,42 @@ export class IssueTrackerFormComponent {
       content: item.content,
       maintenanceData: this.maintenanceData,
       serviceData: this.serviceData,
-      empData: this.empData
+      empData: this.empData,
+      loggedInUserName: this.loggedInUserName   // ⭐ ADD THIS
     };
     const dialogRef = this.dialog.open(IssueStatusComponent, dialogConfig);
     dialogRef.afterClosed().subscribe(result => {
       console.log(`IssueStatusComponent Dialog result:`, result);
-      if (!result) {
-        const item = this.issueStatus.find(status =>
-          this.steps[this.steps.length - 1]?.label.includes(status)
-        );
-        console.log('item', item);
-        this.selectedIssueType = item;
-        // this.selectedIssueType = this.activeStage;
-        return;
-      }
+      // if (!result) {
+      //   const item = this.issueStatus.find(status =>
+      //     this.steps[this.steps.length - 1]?.label.includes(status)
+      //   );
+       if (!result) {
+    console.warn("Dialog closed without submitting.");
+
+    // Restore previous step
+    let prevStep = this.steps[this.steps.length - 1];
+    this.selectedIssueType = prevStep.label.split(" - ")[0];
+
+    // this.autoInput1.nativeElement.focus();
+    // this.autoInput1.nativeElement.select();
+    return;
+       }
+      //   console.log('item', item);
+      //   this.selectedIssueType = item;
+      //   // this.selectedIssueType = this.activeStage;
+      //   return;
+      // }
       // const currentStep = this.steps[this.steps.length - 1];
       const currentStep = this.steps[i];
       console.log("currentstep", currentStep);
 
-      currentStep.content = result;
-      item.content = result;
+      currentStep.content = {
+        ...result,
+        closedBy: result.closedByName || result.closedBy
+      };
+
+      // item.content = result;
       // const value = item.label.split(' - ')[0];
       const value = currentStep.label.split(' - ')[0];
       if (value === 'Assign')
@@ -569,7 +598,10 @@ export class IssueTrackerFormComponent {
       value,
       maintenanceData: this.maintenanceData,
       selectedIssueType: this.selectedIssueType,
-      activeStage: this.activeStage
+      activeStage: this.activeStage,
+      loggedInUserId: this.loggedInUserId,
+       loggedInUserName: this.loggedInUserName,
+      empData: this.empData
     };
     const dialogRef = this.dialog.open(IssueStatusComponent, dialogConfig);
     dialogRef.afterClosed().subscribe(result => {
@@ -583,41 +615,73 @@ export class IssueTrackerFormComponent {
       //   // this.autoInput1.nativeElement.select();
       //   return;
       // }
+       if (!result) {
+    console.warn("Dialog closed without submitting.");
+
+    // Restore previous step
+    let prevStep = this.steps[this.steps.length - 1];
+    this.selectedIssueType = prevStep.label.split(" - ")[0];
+
+    this.autoInput1.nativeElement.focus();
+    this.autoInput1.nativeElement.select();
+    return;
+  }
       if (result) {
         if (value === 'Assign')
           this.steps.push({
             label: `${value} - ${this.formatDate(result.assignedDate)}`,
-            content: result,
+            content: {
+              ...result,
+              closedBy: result.closedByName || result.closedBy
+            }
           });
         else if (value === 'Awaiting Approval')
           this.steps.push({
             label: `${value} - ${this.formatDate(result.approvalDate)}`,
-            content: result,
+            content: {
+              ...result,
+              closedBy: result.closedByName || result.closedBy
+            }
           });
         else if (value === 'Awaiting Parts')
           this.steps.push({
             label: `${value} - ${this.formatDate(result.expectedDate)}`,
-            content: result,
+            content: {
+      ...result,
+      closedBy: result.closedByName || result.closedBy
+    }
           });
         else if (value === 'Inprogress')
           this.steps.push({
             label: `${value} - ${this.formatDate(result.expectedDate)}`,
-            content: result,
+            content: {
+      ...result,
+      closedBy: result.closedByName || result.closedBy
+    }
           });
         else if (value === 'Resolved')
           this.steps.push({
             label: `${value} - ${this.formatDate(result.resolvedDate)}`,
-            content: result,
+            content: {
+      ...result,
+      closedBy: result.closedByName || result.closedBy
+    }
           });
         else if (value === 'Closed')
           this.steps.push({
             label: `${value} - ${this.formatDate(result.date)}`,
-            content: result,
+            content: {
+      ...result,
+      closedBy: result.closedByName || result.closedBy
+    }
           });
         else
           this.steps.push({
             label: `${value} - ${this.formatDate(result.assignedDate)}`,
-            content: result,
+            content: {
+      ...result,
+      closedBy: result.closedByName || result.closedBy
+    }
           });
 
         this.save(value)

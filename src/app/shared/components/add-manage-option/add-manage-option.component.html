@@ -33,7 +33,7 @@
 <div class="input-control">
   <i><span class="material-symbols-outlined">{{iconName}}</span></i>
 
-  <input #inputRef matInput (click)="selectInputValue(inputRef)" (blur)="onBlur($event)" placeholder="Select Options"
+  <input #inputRef matInput (click)="selectInputValue(inputRef)" (input)="onInputChange($event)" (blur)="onBlur($event)" placeholder="Select Options"
     [formControl]="control ?? dummyControl" [matAutocomplete]="auto" />
   <mat-autocomplete #auto="matAutocomplete" (optionSelected)="onOptionSelectedOption($event)">
     <ng-container *ngIf="departmentOptions && departmentOptions.length > 0">

@@ -109,7 +109,7 @@ export class TripScheduleFormComponent implements OnInit {
   vehicleList: any = [];
   allVehicle: any = [];
   vtmData: any = [];
-  categoryName : string = '';
+  categoryName: string = '';
   // options: google.maps.MapOptions = {
   //   mapTypeId: 'hybrid',
   //   zoomControl: false,
@@ -273,7 +273,7 @@ export class TripScheduleFormComponent implements OnInit {
       driverId: [null, Validators.required],
       startDate: [new Date(), Validators.required],
       endDate: [new Date(), Validators.required],
-      startTime: ['9:00', Validators.required],
+      startTime: [null, Validators.required],
       endTime: ['9:00', Validators.required],
       notes: [null],
       vehicleId: [null, Validators.required],
@@ -292,6 +292,17 @@ export class TripScheduleFormComponent implements OnInit {
         arrivalReminder: [false],
         // scheduleUsers: []
       }),
+      // Set current time in startTime
+      // const now = new Date();
+      // const currentTime = now.toTimeString().slice(0, 5); // "HH:mm"
+
+      // // Only set for ADD mode (not edit)
+      // if (this.action === 'create') {
+      //   this.tripScheduleForm.patchValue({
+      //     startTime: currentTime
+      //   });
+      // }
+
       detailTypes: ['Passenger'],
       expenseFieldDetails: this.fb.array(
         this.expenseFields.map(expenseField =>
@@ -373,25 +384,36 @@ export class TripScheduleFormComponent implements OnInit {
 
     this.vehicleCategories = await firstValueFrom(this.vtmService.getVehicleCategories())
 
-    this.allCategories = await firstValueFrom(this.tsService.getAllFinancialCategories())
-    
-
-    if (this.data.action === 'create') {
-      this.expenseCategories = this?.allCategories;
-    } else {
-      let trip = await firstValueFrom(this.tsService.getTripSchedulById(this.data.tripScheduleData.tripId));
-      if (trip && trip?.['expenseFieldDetails']) {
-        this.expenseCategories = this.allCategories?.filter(
-          (category: any) =>
-            !trip?.['expenseFieldDetails']?.some((field: any) => field?.fieldLabel === category?.value)
-        );
+    this.tsService.getAllFinancialCategories().subscribe(async (data: any) => {
+      this.allCategories = data;
+      if (this.data.action === 'create') {
+        this.expenseCategories = this?.allCategories;
       } else {
-        // If `trip` or `trip.expenseFieldDetails` is undefined, assign all categories
-        this.expenseCategories = [...this.allCategories];
+        this.tsService.getTripSchedulById(this.data.tripScheduleData.tripId).subscribe((trip: any) => {
+          if (trip && trip?.['expenseFieldDetails']) {
+            this.expenseCategories = this.allCategories?.filter(
+              (category: any) =>
+                !trip?.['expenseFieldDetails']?.some((field: any) => field?.fieldLabel === category?.value)
+            );
+          } else {
+            // If `trip` or `trip.expenseFieldDetails` is undefined, assign all categories
+            this.expenseCategories = [...this.allCategories];
+          }
+        })
       }
-    }
+    })
+
 
     this.action = this.data.action;
+    // Auto set current time for both Plan Trip & Actual Trip when creating
+if (this.action === 'create') {
+  const now = new Date();
+  const currentTime = now.toTimeString().slice(0, 5); // HH:mm
+
+  this.tripScheduleForm.patchValue({
+    startTime: currentTime
+  });
+}
     console.log('this.action', this.action);
     this.pageTitle = this.data.pageTitle;
     //At the Edit Time tripAcheduleData check and trip type also
@@ -505,6 +527,7 @@ export class TripScheduleFormComponent implements OnInit {
       let addVehicle = this.allVehicle.find((x: any) => x.id == this.data?.tripScheduleData?.vehicleId)
       this.AvailableVehicles.push(addVehicle)
       this.vehicleList.push(addVehicle)
+      this.selectVehicle(addVehicle);//added for select vehicle related Data.
 
       let addEmployee = this.tempEmpList.find((x: any) => x.id == this.data?.tripScheduleData?.driverId)
       console.log("addEmployee", addEmployee)
@@ -1404,16 +1427,16 @@ export class TripScheduleFormComponent implements OnInit {
     console.log("this.copyDriverList", this.copyDriverList);
     console.log("this.selectedVehicle", this.selectedVehicle);
 
-    let vtmCatData = this.vtmData.find((vtm:any)=>vtm.id == this.selectedVehicle?.vehicleTypeMaster)
-    console.log("vtmCatData",vtmCatData?.categoryId);
-    
-    let name = this.vehicleCategories.find(x=>x.id == vtmCatData?.categoryId)?.value ?? '';
-    name = name?.toLowerCase()?.trim();
-    this.categoryName = name?.includes('container') ? 'Cargo' : name == 'truck' ? 'Cargo' : name == 'bus' ? 'Passenger' 
-    : 'other';
-    console.log("categoryName",this.categoryName);
+    let vtmCatData = this.vtmData.find((vtm: any) => vtm.id == this.selectedVehicle?.vehicleTypeMaster)
+    console.log("vtmCatData", vtmCatData?.categoryId);
 
-    if(this.categoryName != 'other'){
+    let name = this.vehicleCategories.find(x => x.id == vtmCatData?.categoryId)?.value ?? '';
+    name = name?.toLowerCase()?.trim();
+    this.categoryName = name?.includes('container') ? 'Cargo' : name == 'truck' ? 'Cargo' : name == 'bus' ? 'Passenger'
+      : 'other';
+    console.log("categoryName", this.categoryName);
+
+    if (this.categoryName != 'other') {
       this.tripScheduleForm.controls['detailTypes']?.setValue(this.categoryName);
     }
 

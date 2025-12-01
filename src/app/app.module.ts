@@ -450,7 +450,6 @@ import { FuelEntryComponent } from './modules/fuel-entry/fuel-entry.component';
 import { DynamicSidebarComponent } from './components/common/dynamic-sidebar/dynamic-sidebar.component';
 import { InspectionItemMasterFormComponent } from './modules/inspection-item-master/inspection-item-master-form/inspection-item-master-form.component';
 // import { InspectionEntryModule } from './modules/inspection-entry/inspection-entry.module';
-import { InspectionsEntryComponent } from './modules/inspections-entry/inspections-entry.component';
 import { VehicleDashboardComponent } from './modules/dashboard/vehicle-dashboard/vehicle-dashboard.component';
 import { AverageComponent } from './modules/dashboard/common/average/average.component';
 import { SimpleCardComponent } from './modules/dashboard/common/simple-card/simple-card.component';
@@ -849,7 +848,6 @@ import { RouteReuseStrategy } from '@angular/router';
     FuelEntryComponent,
     DynamicSidebarComponent,
     InspectionItemMasterFormComponent,
-    InspectionsEntryComponent,
     AverageComponent,
     SimpleCardComponent,
     LocationComponent,

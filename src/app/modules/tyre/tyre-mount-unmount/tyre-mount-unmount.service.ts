@@ -12,6 +12,7 @@ import { TyreEntry } from 'src/app/shared/interfaces/tyre/tyre-entry';
 import { MatTableDataSource } from '@angular/material/table';
 import { cloneDeep, includes } from 'lodash';
 import { M } from '@angular/cdk/keycodes';
+import * as moment from 'moment';
 import { OdometerService } from 'src/app/shared/services/odometer.service';
 
 @Injectable({
@@ -785,6 +786,8 @@ export class TyreMountUnmountService {
       formData.axleConfiguration = axleConfigData;
 
       // Now proceed with creating the Tyre Mount/Unmount entry
+      this.convertMomentToDate(formData);
+      // console.log('Before saving, mountUnmountDate:', formData.mountUnmountDate);
       return this.backendService
         .addDocumentNew('tyreMountUnmount', formData, activityObj)
         .then((documentReference: DocumentReference) => {
@@ -1521,6 +1524,18 @@ export class TyreMountUnmountService {
   // Utility function to create a timestamp from seconds and nanoseconds
   createTimestamp(seconds: number, nanoseconds: number): number {
     return seconds * 1000 + nanoseconds / 1000000;  // Convert to milliseconds
+  }
+
+  convertMomentToDate(obj: any) {
+    for (const prop in obj) {
+      if (Object.prototype.hasOwnProperty.call(obj, prop)) {
+        if (moment.isMoment(obj[prop])) {
+          obj[prop] = obj[prop].toDate();
+        } else if (typeof obj[prop] === 'object') {
+          this.convertMomentToDate(obj[prop]);
+        }
+      }
+    }
   }
 
 }

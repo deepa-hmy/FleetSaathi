@@ -120,8 +120,9 @@ export class FasttagCreationFormComponent {
       const bankName = this.fastTagCrationForm.get('bankName');
       if (bankName) {
         bankName.valueChanges.subscribe(name => {
-          this.fasttagCreationService.bankNames$.subscribe((data: any) => {
+          this.fasttagCreationService.bankNamesData$.subscribe((data: any) => {
             this.bankData = this.filterOptions(data, name);
+            console.log("filtered bank data", this.bankData);
           })
         });
       }
