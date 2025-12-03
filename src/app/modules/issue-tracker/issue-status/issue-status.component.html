@@ -521,8 +521,8 @@
               <mat-datepicker #dp4 panelClass="example-month-picker"></mat-datepicker>
             </div>
             <div *ngIf="
-                assignStatusForm.get('approvalDate')?.hasError('required') &&
-                assignStatusForm.get('approvalDate')?.touched
+              awaitingApprovalForm.get('approvalDate')?.hasError('required') &&
+              awaitingApprovalForm.get('approvalDate')?.touched
               ">
               <span class="text-red">Approval date is required</span>
             </div>
@@ -696,8 +696,8 @@
               <mat-datepicker #dp1 panelClass="example-month-picker"></mat-datepicker>
             </div>
             <div *ngIf="
-                assignStatusForm.get('expectedDate')?.hasError('required') &&
-                assignStatusForm.get('expectedDate')?.touched
+                awaitingPartForm.get('expectedDate')?.hasError('required') &&
+                awaitingPartForm.get('expectedDate')?.touched
               ">
               <span class="text-red">Part expected by date is required</span>
             </div>
@@ -818,8 +818,8 @@
               <mat-datepicker #dp5 panelClass="example-month-picker"></mat-datepicker>
             </div>
             <div *ngIf="
-                assignStatusForm.get('expectedDate')?.hasError('required') &&
-                assignStatusForm.get('expectedDate')?.touched
+                inprogressForm.get('expectedDate')?.hasError('required') &&
+              inprogressForm.get('expectedDate')?.touched
               ">
               <span class="text-red">Expected date is required</span>
             </div>
@@ -925,8 +925,8 @@
               </mat-select>
             </div>
             <div *ngIf="
-                assignStatusForm.get('against')?.hasError('required') &&
-                assignStatusForm.get('against')?.touched
+                reslovedForm.get('against')?.hasError('required') &&
+                reslovedForm.get('against')?.touched
               ">
               <span class="text-red">Resolved against is required</span>
             </div>
@@ -994,8 +994,8 @@
               <mat-datepicker #dp6 panelClass="example-month-picker"></mat-datepicker>
             </div>
             <div *ngIf="
-                assignStatusForm.get('resolvedDate')?.hasError('required') &&
-                assignStatusForm.get('resolvedDate')?.touched
+                reslovedForm.get('resolvedDate')?.hasError('required') &&
+                reslovedForm.get('resolvedDate')?.touched
               ">
               <span class="text-red">Resolved date is required</span>
             </div>
@@ -1070,8 +1070,8 @@
               <mat-datepicker #dp7 panelClass="example-month-picker"></mat-datepicker>
             </div>
             <div *ngIf="
-                assignStatusForm.get('date')?.hasError('required') &&
-                assignStatusForm.get('date')?.touched
+                closedForm.get('date')?.hasError('required') &&
+                closedForm.get('date')?.touched
               ">
               <span class="text-red">Closed date is required</span>
             </div>
@@ -1104,13 +1104,54 @@
         </div>
         <div class="col-lg-6 col-md-6 col-sm-1">
           <div class="form-field-wrap">
-            <label class="employe-label" for="">Closed By</label>
-            <div class="input-control">
-              <i><span class="material-symbols-outlined">person_check</span></i>
-              <input matInput required placeholder="Enter closed by" formControlName="closedBy" />
-            </div>
+  <label class="employe-label" for="">Closed By</label>
+  <div class="input-control">
+    <i><span class="material-symbols-outlined">person_check</span></i>
+
+    <!-- <input matInput type="text"
+           placeholder="Closed by"
+             [value]="displayEmp(closedForm.get('closedBy')?.value)" 
+           (focus)="onClosedByFocus()"
+           (input)="filterClosedBy($event)"
+           formControlName="closedBy"
+           [matAutocomplete]="closedByAuto" /> -->
+
+
+           <input matInput type="text"
+       placeholder="Closed by"
+       formControlName="closedBy"
+       (focus)="onClosedByFocus()"
+       (input)="filterClosedBy($event)"
+       [matAutocomplete]="closedByAuto" />
+
+
+    <mat-icon matSuffix style="cursor:pointer" (click)="clearClosedBy()">close</mat-icon>
+
+    <mat-autocomplete #closedByAuto="matAutocomplete"
+                      [displayWith]="displayEmp"
+                      (optionSelected)="onClosedBySelected($event)">
+
+      <mat-option *ngFor="let emp of filteredClosedByList" [value]="emp.id">
+        {{ emp.name }}
+      </mat-option>
+
+    </mat-autocomplete>
+  </div>
+
+
           </div>
-          <!-- <div class="tagus-form-group">
+        </div>
+
+
+
+
+
+
+      </div>
+      <!-- </div>
+</div>
+</div> -->
+      <!-- <div class="tagus-form-group">
             <mat-form-field appearance="fill">
               <i><span class="material-symbols-outlined">person_check</span></i>
               <mat-label>Closed By</mat-label>
@@ -1121,8 +1162,8 @@
                 formControlName="closedBy" />
             </mat-form-field>
           </div> -->
-        </div>
-      </div>
+      <!-- </div> -->
+      <!-- </div> -->
       <div class="row">
         <div class="col-lg-6 col-md-6 col-sm-1">
           <div class="form-field-wrap">

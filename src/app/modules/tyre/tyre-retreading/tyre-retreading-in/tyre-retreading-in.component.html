@@ -119,16 +119,31 @@
                             (click)="openViewFormDialog(element.id)">
                             <i class="ri-eye-line"></i>
                         </button>
-                        <button [disabled]="!accessRoles?.all && !accessRoles?.canEdit" matTooltip="Edit" type="button"
+                        <!-- <button [disabled]="!accessRoles?.all && !accessRoles?.canEdit" matTooltip="Edit" type="button"
                             class="bg-transparent border-none position-relative"
                             (click)="openEditFormDialog('200ms', '100ms', element.id)">
                             <i class="ri-edit-line"></i>
-                        </button>
-                        <button [disabled]="!accessRoles?.all && !accessRoles?.canDelete" matTooltip="Remove"
+                        </button> -->
+                        <ng-container *ngIf="chekFirstDocumentOfVehicle(element.tyreId,element.retreadingInDate)">
+                            <button matTooltip="Edit" type="button" class="bg-transparent border-none position-relative"
+                                (click)="openEditFormDialog('200ms', '100ms', element.id)">
+                                <i class="ri-edit-line"></i>
+                            </button>
+                        </ng-container>
+
+
+                        <ng-container *ngIf="chekFirstDocumentOfVehicle(element.tyreId,element.retreadingInDate)">
+                            <button matTooltip="Remove" type="button"
+                                class="bg-transparent border-none position-relative"
+                                (click)="deleteRecord(element.id, element)">
+                                <i class="ri-delete-bin-line"></i>
+                            </button>
+                        </ng-container>
+                        <!-- <button [disabled]="!accessRoles?.all && !accessRoles?.canDelete" matTooltip="Remove"
                             type="button" class="bg-transparent border-none position-relative"
                             (click)="deleteRecord(element.id, element)">
                             <i class="ri-delete-bin-line"></i>
-                        </button>
+                        </button> -->
                     </td>
                 </ng-container>
 

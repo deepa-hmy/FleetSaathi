@@ -119,19 +119,10 @@ export class TyreScrapFormComponent {
   getTyreEntries() {
     this.tyreRetreadingService.getFilteredTyres().subscribe(data => {
       console.log("tyres", data);
-      const tyres: TyreEntry[] = data.map((doc: any) => doc as TyreEntry);
 
-     this.tyreEntry = tyres.filter(
-      tyre =>
-        tyre.status?.toLowerCase() === 'unmount' ||
-        tyre.status?.toLowerCase() === 'inactive'     
-    );
+      this.tyreEntry = data as TyreEntry[];
+      this.filteredTyreEntry = data as TyreEntry[];
 
-      // this.tyreEntry = data as TyreEntry[];
-      // this.filteredTyreEntry = data as TyreEntry[];
-      this.filteredTyreEntry = this.tyreEntry;
-      console.log("Filtered tyres for scrap sale:", this.filteredTyreEntry);
-      // console.log("Tyre statuses:", tyres.map(t => t.status));
     });
   }
   // make sure to destory the editor

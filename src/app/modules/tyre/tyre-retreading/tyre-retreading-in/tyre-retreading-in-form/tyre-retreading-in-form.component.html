@@ -530,17 +530,17 @@
       <button type="button" class="gray" (click)="close()">
         <i class="ri-close-fill"></i> Cancel
       </button>
-      <button type="submit" [disabled]="!TyreRetreadingInForm.valid"
+      <button type="submit" 
         *ngIf="action === 'create' && TyreRetreadingInForm.valid">
         <i class="ri-add-fill"></i> Create
       </button>
-      <button type="submit" [disabled]="!TyreRetreadingInForm.valid"
-        *ngIf="action === 'edit' && TyreRetreadingInForm.valid">
+      <button type="submit" [disabled]="TyreRetreadingInForm.invalid"
+        *ngIf="action === 'edit'">
         <i class="ri-edit-fill"></i> Update
       </button>
     </div>
 
-
+<!-- [disabled]="TyreRetreadingInForm.invalid" -->
   </form>
   <!-- <div class="row d-flex justify-content-center align-items-center"
     *ngIf="filteredTyreEntry && data.action==='create' && (filteredTyreEntry===[] ||filteredTyreEntry.length<=0)">

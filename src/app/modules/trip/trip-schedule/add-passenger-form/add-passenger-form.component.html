@@ -5,16 +5,22 @@
             <i class="flaticon-close"></i>
         </button>
     </div>
-    <form [formGroup]="passengerForm">
+    <form [formGroup]="passengerForm" (ngSubmit)="AddPassenger()">
         <div class="row">
             <div class="col-lg-12 col-md-12 col-sm-12">
                 <div class="tagus-form-group without-icon">
                     <mat-form-field appearance="fill">
                         <mat-label>Name</mat-label>
-                        <input matInput placeholder="Enter Name" formControlName="passenegerName"   >
+                        <input matInput placeholder="Enter Name" formControlName="passenegerName">
                         <!-- <mat-error *ngIf="passengerForm.get('passenegerName')?.hasError('required')">
                             Name is required
                         </mat-error> -->
+                        <mat-error *ngIf="
+                            passengerForm.get('passenegerName')?.hasError('required') &&
+                            (passengerForm.get('passenegerName')?.touched || isSubmitted)
+                        ">
+                            Name is required
+                        </mat-error>
                     </mat-form-field>
                 </div>
             </div>
@@ -22,11 +28,20 @@
                 <div class="tagus-form-group without-icon">
                     <mat-form-field appearance="fill">
                         <mat-label>Contact No.</mat-label>
-                        <input matInput placeholder="Enter Contact No." formControlName="contactNo"  maxlength="10">
+                        <input matInput placeholder="Enter Contact No." formControlName="contactNo" maxlength="10">
                         <!-- <mat-error *ngIf="passengerForm.get('contactNo')?.hasError('required')">
                             Contact number is required
                         </mat-error> -->
-                        <mat-error *ngIf="passengerForm.get('contactNo')?.hasError('pattern')">
+                        <mat-error *ngIf="
+                            passengerForm.get('contactNo')?.hasError('required') &&
+                            (passengerForm.get('contactNo')?.touched || isSubmitted)
+                        ">
+                            Contact number is required
+                        </mat-error>
+                        <mat-error *ngIf="
+                         passengerForm.get('contactNo')?.hasError('pattern') &&
+                            (passengerForm.get('contactNo')?.touched || isSubmitted)
+                            ">
                             Contact number must be 10 digits
                         </mat-error>
                     </mat-form-field>
@@ -50,9 +65,9 @@
                 <div class="tagus-form-group without-icon">
                     <mat-form-field appearance="fill">
                         <mat-label>Pick Up Location</mat-label>
-                        <mat-select formControlName="pickUpLocation"   >
+                        <mat-select formControlName="pickUpLocation">
                             <!-- <mat-option *ngFor="let location of availablePickUpLocations" [value]="location">{{ location -->
-                                <mat-option *ngFor="let location of pickUpLocations" [value]="location">{{ location
+                            <mat-option *ngFor="let location of pickUpLocations" [value]="location">{{ location
                                 }}</mat-option>
                         </mat-select>
                         <!-- <mat-error *ngIf="passengerForm.get('pickUpLocation')?.hasError('required')">
@@ -65,7 +80,7 @@
                 <div class="tagus-form-group without-icon">
                     <mat-form-field appearance="fill">
                         <mat-label>Drop Off Location</mat-label>
-                        <mat-select formControlName="dropOffLocation"   >
+                        <mat-select formControlName="dropOffLocation">
                             <!-- <mat-option *ngFor="let location of availableDropOffLocations" [value]="location">{{ -->
                             <mat-option *ngFor="let location of dropOffLocations" [value]="location">{{
                                 location }}</mat-option>
@@ -80,7 +95,7 @@
                 <div class="tagus-form-group without-icon">
                     <mat-form-field appearance="fill">
                         <mat-label>Charges</mat-label>
-                        <input type="number" matInput placeholder="Enter charges" formControlName="charges"   >
+                        <input type="number" matInput placeholder="Enter charges" formControlName="charges">
                         <!-- <mat-error *ngIf="passengerForm.get('charges')?.hasError('required')">
                             Charges are required
                         </mat-error> -->
@@ -88,12 +103,19 @@
                 </div>
             </div>
             <div class="col-lg-12 col-md-12 col-sm-12">
-                <div class="d-flex justify-content-space-between">
-                    <button type="submit" (click)="AddPassenger()"><i class="ri-add-fill"></i>Submit</button>
+                <div class="d-flex justify-content-end" style="gap: 10px;">
+
                     <button type="button" class="gray" (click)="close(undefined)">
                         <i class="ri-close-fill"></i> Cancel
                     </button>
+
+                    <button type="submit" [disabled]="passengerForm.invalid">
+                        <i class="ri-add-fill"></i> Submit
+                    </button>
+
+
                 </div>
+
             </div>
         </div>
     </form>

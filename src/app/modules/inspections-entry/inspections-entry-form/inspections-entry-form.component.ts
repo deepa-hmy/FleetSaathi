@@ -131,8 +131,12 @@ export class InspectionsEntryFormComponent {
   inspectionItemsList: any;
   vehicleModel: any[] = [];
   vehicleMake: any[] = [];
+  faultItems: any[] = [];
+  allFaultItems: any[] = [];
   faultItemLists: any;
   loggedInUserId: string | undefined = '';
+  faultTypeControl: FormControl;
+onInspectorInput: any;
   constructor(
     public inspectionsEntryService: InspectionsEntryService,
     public toasterService: ToasterService,
@@ -170,11 +174,12 @@ export class InspectionsEntryFormComponent {
     // this.getDriverList();
     // this.getPetroCards();
     // this.getVehicles();
+
     this.inspectionEntryForm = this.fb.group({
       formType: ['schedule', Validators.compose([Validators.required])],
       inspectionDate: [new Date(), Validators.compose([Validators.required])],
       vehicle: [null, Validators.compose([])],
-      inspector: [null, Validators.compose([])],
+      inspector: [null, Validators.compose([Validators.required])],
       odometerReading: [null, Validators.compose([])],
       template: [null, Validators.compose([])],
       totalFault: [null, Validators.compose([])],
@@ -186,6 +191,7 @@ export class InspectionsEntryFormComponent {
       files: [[], Validators.compose([])],
       status: ["Active", Validators.compose([])],
     });
+
 
     this.odometerReadingControl = this.inspectionEntryForm.controls['odometerReading'] as FormControl;
     this.loggedInUserId = this.authService.userSubject.getValue()?.uid;
@@ -334,6 +340,7 @@ export class InspectionsEntryFormComponent {
       vehicleData: firstValueFrom(this.vehicleRegisterService.getAllVehicleMaster()),
       vehicleMake: firstValueFrom(this.vehicleRegisterService.vehicleMakes()),
       vehicleModel: firstValueFrom(this.vehicleRegisterService.vehicleModels()),
+      faultItems: firstValueFrom(this.inspectionsEntryService.getFaultAllFaults()),
       vtm: firstValueFrom(this.vtmService.getAllVehicleTypeMaster()),
       inspectionItemsList: firstValueFrom(this.inspectionItemMasterService.getAllItemMaster()),
       totalTemplates: firstValueFrom(this.inspectionTemplateService
@@ -348,6 +355,8 @@ export class InspectionsEntryFormComponent {
         this.petroCards = res.petroCards
         this.vehicleData = res.vehicleData;
         this.totalTemplates = res.totalTemplates
+        this.faultItems = res.faultItems
+        this.allFaultItems = [...res.faultItems]
         this.inspectionItemsList = res.inspectionItemsList
         this.vehicleMake = res.vehicleMake
         this.vehicleModel = res.vehicleModel
@@ -502,9 +511,35 @@ export class InspectionsEntryFormComponent {
     // }
     // this.faultItemList = faultList;
     // this.inspectionEntryForm.value.faultItemList = faultList;
-    this.faultItemList = this.fuelItemList.filter(
+    let faultItemListData = this.fuelItemList.filter(
       (item: any) => item.status === 'fail'
     );
+
+    this.faultItemList = faultItemListData?.map((el: any) => {
+
+      // Create form control first
+      const faultTypeControl = new FormControl('');
+
+      // Assign default value if faultItemId exists
+      if (el.faultType) {
+        const faultData = this.faultItems.find((x: any) => x.id === el.faultType);
+        console.log("faultData", faultData);
+
+        faultTypeControl.setValue(faultData?.faultType ?? '');
+      }
+
+      // Return the new object
+      return {
+        ...el,
+        faultTypeControl,
+        faultOptions: this.getFaultData(el.category),
+        filteredFaultOptions: this.getFaultData(el.category)
+      };
+    });
+
+    console.log("this.faultItemList 539", this.faultItemList)
+
+
     this.checkForFaultEntry();
 
     // this.selectedVehicle =
@@ -522,6 +557,7 @@ export class InspectionsEntryFormComponent {
       this.inspectionScheduleService
         .getInspectionScheduleByVehicle(scm['vehicle'])
         .then((data: any) => {
+          console.log("getInspectionScheduleByVehicle", data);
           const templateList = data[0]?.templateList.map((x: any) => {
             const template = this.totalTemplates.find(
               (y: any) => y.id === x?.template
@@ -598,6 +634,9 @@ export class InspectionsEntryFormComponent {
           this.faultItemList = this.fuelItemList.filter(
             item => item.status === 'fail'
           );
+          console.log("fuelItemList", this.fuelItemList)
+          console.log("faultItemList", this.faultItemList)
+          console.log("this.inspectionEntryForm.value.totalFault", this.inspectionEntryForm.value.totalFault)
           this.checkForFaultEntry();
         });
     }
@@ -1311,6 +1350,21 @@ export class InspectionsEntryFormComponent {
 
   onResultChange(event: any) {
     console.log('event', event);
+    // this.faultItemList = this.faultItemList.map((item:any) => ({
+    //   ...item,
+    //   faultTypeControl: new FormControl(null)
+    // }));
+
+    this.faultItemList = this.faultItemList.map((el: any) => ({
+      ...el,
+      faultTypeControl: new FormControl(''),
+      faultOptions: this.getFaultData(el.category),        // original data
+      filteredFaultOptions: this.getFaultData(el.category) // filtered data
+    }));
+
+
+    console.log('faultItemList', this.faultItemList);
+
     if (event && event.value === 'repairNeeded') {
       this.checkForFaultEntry();
     }
@@ -1325,6 +1379,37 @@ export class InspectionsEntryFormComponent {
       element.faultItem['priorityLevel'] = event.value;
     }
   }
+
+  onFaultSelected(event: any, element: any) {
+    let tempvalue = event;
+    console.log("faultType", tempvalue);
+    let faultData = this.faultItems.find(x => x.id == tempvalue)
+    console.log("faultData", faultData);
+    element.faultTypeControl.setValue(faultData?.['faultType']);
+    element['faultType'] = faultData?.id ?? null;
+    console.log("faultItemList after select", this.faultItemList);
+    // this.faultTypeControl?.setValue(faultData?.['faultType']);
+  }
+
+  getFaultData(catId: any) {
+    return this.faultItems.filter(x => x.categoryId == catId)
+  }
+
+  getInputValue(input: string, element: any) {
+    const value = input?.toLowerCase()?.trim();
+    console.log("getInputValue", value);
+    if (value) {
+      element.filteredFaultOptions = element?.faultOptions?.filter((item: any) =>
+        item?.faultType?.toLowerCase()?.includes(value)
+      );
+      console.log("getInputValue if", element)
+    } else {
+      // reset list
+      element.filteredFaultOptions = [...element?.faultOptions ?? []];
+      console.log("getInputValue else", element)
+    }
+  }
+
 
   checkForFaultEntry() {
     if (
@@ -1359,11 +1444,36 @@ export class InspectionsEntryFormComponent {
                 ? element?.file
                 : null,
             item: element?.faultItem?.item ?? 'fault1',
+            faultType: element?.faultItem?.faultType ?? null,
             faultItemId: element?.faultItem?.faultItemId ?? null,
           };
           // this.faultArray.push({
           // });
         });
+
+        this.faultItemList = this.faultItemList?.map((el: any) => {
+
+          // Create form control first
+          const faultTypeControl = new FormControl('');
+
+          // Assign default value if faultItemId exists
+          if (el.faultType) {
+            const faultData = this.faultItems.find((x: any) => x.id === el.faultType);
+            console.log("faultData", faultData);
+
+            faultTypeControl.setValue(faultData?.faultType ?? '');
+          }
+
+          // Return the new object
+          return {
+            ...el,
+            faultTypeControl,
+            faultOptions: this.getFaultData(el.category),
+            filteredFaultOptions: this.getFaultData(el.category)
+          };
+        });
+
+        console.log("checkForFaulty Call",this.faultItemList)
       }
       this.cdRef.detectChanges();
     }
@@ -1391,7 +1501,7 @@ export class InspectionsEntryFormComponent {
     };
     const dialogRef = this.dialog.open(NewFileManagerComponent, dialogConfig);
     dialogRef.afterClosed().subscribe(result => {
-      console.log("result---",result)
+      console.log("result---", result)
       this.inspectionEntryForm.patchValue({
         files: result?.files ?? [],
       });
@@ -1447,6 +1557,9 @@ export class InspectionsEntryFormComponent {
   }
 
   submitForm() {
+    console.log("fuelItemList", this.fuelItemList)
+    console.log("faultItemList", this.faultItemList);
+    console.log("this.inspectionEntryForm.value", this.inspectionEntryForm.value);
     let newactivityObjData = this.inspectionEntryForm.value
     if (this.action === 'create') {
       this.create();
@@ -1476,7 +1589,11 @@ export class InspectionsEntryFormComponent {
       // if (this.inspectionEntryForm.value.formType === 'vehicle')
       //   this.inspectionEntryForm.value.itemList = [...this.vehicleItemList];
       // else
-      this.inspectionEntryForm.value.itemList = [...this.fuelItemList];
+      console.log("this.inspectionEntryForm.value before", this.inspectionEntryForm.value)
+      console.log("this.fuelItemList before", this.fuelItemList)
+      console.log("this.faultItemList before", this.faultItemList)
+
+      console.log("this.inspectionEntryForm.value after", this.inspectionEntryForm.value)
 
       // this.inspectionEntryForm.value.itemList.map((item: any) => {
       //   for (const key in item) {
@@ -1492,68 +1609,195 @@ export class InspectionsEntryFormComponent {
       //   }
       // });
 
+      // if (this.inspectionEntryForm.value.result === 'repairNeeded') {
+      //   this.faultItemList.forEach((item: any) => {
+      //     if (item && item.faultItem && item.faultItem.dateReported) {
+      //       if (item.faultItem.dateReported instanceof Date) {
+      //         item.faultItem.dateReported = moment(
+      //           item.faultItem.dateReported,
+      //           'DD/MM/YYYY'
+      //         ).toDate();
+      //         // this.convertMomentToDate(item);
+      //       } else {
+      //         item.faultItem.dateReported =
+      //           item.faultItem.dateReported.toDate();
+      //       }
+      //     }
+      //     if (item && item.faultItem && item.faultItem.refDate) {
+      //       if (item.faultItem.refDate instanceof Date) {
+      //         item.faultItem.refDate = moment(
+      //           item.faultItem.refDate,
+      //           'DD/MM/YYYY'
+      //         ).toDate();
+      //         // this.convertMomentToDate(item);
+      //       } else {
+      //         item.faultItem.refDate = item.faultItem.refDate.toDate();
+      //       }
+      //     }
+
+      //     if (item?.faultType) {
+      //       item.faultItem.faultType = item.faultType;
+      //     }
+
+      //     // convert undefined to null
+      //     for (const key in item) {
+      //       if (item[key] === undefined) {
+      //         item[key] = null;
+      //       }
+      //     }
+
+      //     delete item.faultOptions;
+      //     delete item.faultTypeControl;
+      //     delete item.filteredFaultOptions;
+      //   });
+
+      //   this.inspectionEntryForm.value.itemList = [...this.faultItemList];
+
+      //   console.log('this.inspectionEntryForm.value', this.inspectionEntryForm.value);
+      //   console.log('faultItemList', this.faultItemList);
+
+      //   const faultList: any = await Promise.all(
+      //     this.faultItemList.map(async (item: any) => {
+      //       // Deep clone to avoid losing fields
+      //       const deepclone = JSON.parse(JSON.stringify(item));
+      //       console.log("his.faultItemList.map", deepclone)
+      //       if (item && item?.faultItem?.faultItemId) {
+      //         const result: any =
+      //           await this.reportIssueEntryService.updateReportIssueEntry(
+      //             item.faultItem,
+      //             item.faultItem.faultItemId
+      //           );
+      //         return item?.faultItem || null;
+      //       } else {
+      //         const result: any =
+      //           await this.reportIssueEntryService.createReportIssueEntry(
+      //             item.faultItem
+      //           );
+      //         item.faultItem.id = result;
+      //         item.faultItem.faultItemId = result;
+      //         return item?.faultItem || null;
+      //       }
+      //     })
+      //   );
+      // }
+
       if (this.inspectionEntryForm.value.result === 'repairNeeded') {
-        this.faultItemList.map((item: any) => {
-          if (item && item.faultItem && item.faultItem.dateReported) {
-            if (item.faultItem.dateReported instanceof Date) {
-              item.faultItem.dateReported = moment(
-                item.faultItem.dateReported,
-                'DD/MM/YYYY'
-              ).toDate();
-              this.convertMomentToDate(item);
-            } else {
-              item.faultItem.dateReported =
-                item.faultItem.dateReported.toDate();
-            }
+
+        // STEP 1: CLEAN AND PREPARE DATA
+        this.faultItemList = this.faultItemList.map((item: any) => {
+
+          const cleaned = { ...item }; // shallow clone safe for this level
+          console.log("cleaned", cleaned)
+
+          // 1. FIX DATES
+          if (cleaned.faultItem?.dateReported) {
+            cleaned.faultItem.dateReported =
+              cleaned.faultItem.dateReported instanceof Date
+                ? cleaned.faultItem.dateReported
+                : cleaned.faultItem.dateReported.toDate();
           }
-          if (item && item.faultItem && item.faultItem.refDate) {
-            if (item.faultItem.refDate instanceof Date) {
-              item.faultItem.refDate = moment(
-                item.faultItem.refDate,
-                'DD/MM/YYYY'
-              ).toDate();
-              this.convertMomentToDate(item);
-            } else {
-              item.faultItem.refDate = item.faultItem.refDate.toDate();
-            }
+
+          if (cleaned.faultItem?.refDate) {
+            cleaned.faultItem.refDate =
+              cleaned.faultItem.refDate instanceof Date
+                ? cleaned.faultItem.refDate
+                : cleaned.faultItem.refDate.toDate();
           }
-          // for (const key in item) {
-          //   if (item[key] === undefined) {
-          //     item[key] = null;
-          //   }
-          // }
+
+          // 2. COPY faultType to nested object
+          if (cleaned.faultType) {
+            cleaned.faultItem.faultType = cleaned.faultType;
+          }
+
+          if (cleaned?.faultItem?.reportedBy) {
+            item.faultItem.reportedBy = inspector;
+          }
+
+          // // 3. Convert undefined → null
+          // Object.keys(cleaned).forEach((key) => {
+          //   if (cleaned[key] === undefined) cleaned[key] = null;
+          // });
+
+          // 4. REMOVE UI-ONLY FIELDS SAFELY
+          delete cleaned.faultOptions;
+          delete cleaned.faultTypeControl;
+          delete cleaned.filteredFaultOptions;
+
+          return cleaned;
         });
 
-        console.log('this.inspectionEntryForm.value', this.inspectionEntryForm.value);
-        const faultList: any = await Promise.all(
+        // DEBUG
+        console.log("CLEANED faultItemList BEFORE API:", this.faultItemList);
+
+        // STEP 2: PROCESS API CALLS
+        const faultList = await Promise.all(
           this.faultItemList.map(async (item: any) => {
-            if (item && item.faultItem && item.faultItem.faultItemId) {
-              const result: any =
-                await this.reportIssueEntryService.updateReportIssueEntry(
-                  item.faultItem,
-                  item.faultItem.faultItemId
-                );
-              return result || null;
-            } else {
-              const result: any =
-                await this.reportIssueEntryService.createReportIssueEntry(
-                  item.faultItem
-                );
-              item.faultItem.faultItemId = result.id;
-              return result || null;
+
+            // deep clone to prevent async mutation issues
+            // const clonedItem = JSON.parse(JSON.stringify(item));
+
+            const clonedItem = { ...item }; // sahllow clone
+
+            console.log("PROCESSING:", clonedItem);
+
+            if (clonedItem?.faultItem?.dateReported) {
+              clonedItem.faultItem.dateReported = new Date(clonedItem.faultItem.dateReported);
             }
+
+            if (clonedItem?.faultItem?.refDate) {
+              clonedItem.faultItem.refDate = new Date(clonedItem.faultItem.refDate);
+            }
+
+            // UPDATE
+            console.log("clonedItem?.faultItem?.faultItemId outside", clonedItem?.faultItem?.faultItemId)
+            if (clonedItem?.faultItem?.faultItemId) {
+              console.log("clonedItem?.faultItem?.faultItemId inside", clonedItem?.faultItem?.faultItemId)
+              // await this.reportIssueEntryService.updateReportIssueEntry(
+              //   clonedItem?.faultItem,
+              //   clonedItem?.faultItem?.faultItemId
+              // );
+              await this.validationService.updateSpecificKeyDocumentOfVehicle('vehicleIssueEntry', clonedItem?.faultItem?.faultItemId, clonedItem?.faultItem)
+              return clonedItem?.faultItem;
+            }
+
+
+            // CREATE
+            const resultId = await this.reportIssueEntryService.createReportIssueEntry(
+              clonedItem.faultItem
+            );
+            console.log("resultId", resultId)
+            clonedItem.faultItem.id = resultId;
+            clonedItem.faultItem.faultItemId = resultId;
+
+            return clonedItem;
           })
         );
+
+        console.log("FINAL API Result faultList:", faultList);
       }
+      else {
+        this.faultItemList.forEach((item: any) => {
+          delete item.faultOptions;
+          delete item.faultTypeControl;
+          delete item.filteredFaultOptions;
+        });
+      }
+
+
       // if (faultList && faultList.length) {
       //   faultList.forEach((item: any) => this.createIssueProgressUpdate(item));
       // }
-      this.convertMomentToDate(this.inspectionEntryForm.value);
-      this.inspectionEntryForm.value.itemList = this.fuelItemList;
+      let filterPassList = this.fuelItemList?.filter(x => x.status != 'fail') ?? [];
+      // const merged = [...this.faultItemList, ...filterPassList];
+      this.inspectionEntryForm.patchValue({
+        itemList: [...this.faultItemList, ...filterPassList]
+      });
+
+      // this.inspectionEntryForm.value.itemList = [...this.faultItemList];
+      // this.inspectionEntryForm.value.itemList = this.fuelItemList;
       console.log('faultList', this.inspectionEntryForm.value);
       const formData = this.inspectionEntryForm.value;
       // -------------------------------
-      this.convertMomentToDate(this.inspectionEntryForm.value);
       console.log('this.inspectionEntryForm.value', this.inspectionEntryForm.value);
       this.inspectionsEntryService
         .updateInspectionsEntry(
@@ -1629,6 +1873,7 @@ export class InspectionsEntryFormComponent {
 
       console.log("inspectorName", inspectorName)
       console.log("templateName", templateName)
+      console.log("this.faultItemList", this.faultItemList)
 
       const tempOne = this.copytemplatesList.find(x => x.templateName == templateName)?.id
       const inspector = this.copyDriverList.find(x => x.name == inspectorName)?.id
@@ -1637,27 +1882,45 @@ export class InspectionsEntryFormComponent {
       this.inspectionEntryForm.patchValue({ template: tempOne })
 
       if (this.inspectionEntryForm.value.result === 'repairNeeded') {
-        this.faultItemList.map((item: any) => {
-          if (item && item.faultItem && item.faultItem.dateReported) {
+        this.faultItemList.forEach((item: any) => {
+          if (item?.faultItem?.dateReported) {
             item.faultItem.dateReported = moment(
               item.faultItem.dateReported,
               'DD/MM/YYYY'
             ).toDate();
-            this.convertMomentToDate(item);
           }
-          if (item && item.faultItem && item.faultItem.refDate) {
+
+          if (item?.faultItem?.refDate) {
             item.faultItem.refDate = moment(
               item.faultItem.refDate,
               'DD/MM/YYYY'
             ).toDate();
-            this.convertMomentToDate(item);
           }
+
+          if (item?.faultType) {
+            item.faultItem.faultType = item.faultType;
+          }
+
+          if (item?.faultItem?.reportedBy) {
+            item.faultItem.reportedBy = inspector;
+          }
+
+          // convert undefined to null
           for (const key in item) {
             if (item[key] === undefined) {
               item[key] = null;
             }
           }
+
+          delete item.faultOptions;
+          delete item.faultTypeControl;
+          delete item.filteredFaultOptions;
+
         });
+
+        this.inspectionEntryForm.value.itemList = this.faultItemList;
+        console.log("this.faultItemList", this.faultItemList)
+        console.log("this.inspectionEntryForm.value", this.inspectionEntryForm.value);
 
         const faultList: any = await Promise.all(
           this.faultItemList.map(async (item: any) => {
@@ -1665,22 +1928,38 @@ export class InspectionsEntryFormComponent {
               await this.reportIssueEntryService.createReportIssueEntry(
                 item.faultItem
               );
-            item.faultItem.faultItemId = result.id;
-            return result || null;
+            console.log("createReportIssueEntry", result)
+            // item.faultItem.faultItemId = result;
+            item.faultItem.id = result;
+            item.faultItem.faultItemId = result;
+            return item.faultItem || null;
           })
         );
         if (faultList && faultList.length) {
+          console.log("faultList", faultList)
           faultList.forEach((item: any) =>
             this.createIssueProgressUpdate(item)
           );
         }
       }
-      console.log("this.fuelItemList", this.fuelItemList)
-      this.inspectionEntryForm.value.itemList = this.fuelItemList;
+      else {
+        this.faultItemList.forEach((item: any) => {
+          delete item.faultOptions;
+          delete item.faultTypeControl;
+          delete item.filteredFaultOptions;
+        });
+      }
+      let filterPassList = this.fuelItemList?.filter(x => x.status != 'fail') ?? [];
+      console.log("filterPassList", filterPassList)
+      console.log("this.faultItemList", this.faultItemList)
+      // const merged = [...this.faultItemList, ...filterPassList];
+      this.inspectionEntryForm.patchValue({
+        itemList: [...this.faultItemList, ...filterPassList]
+      });
+      console.log("after this.inspectionEntryForm.value", this.inspectionEntryForm.value);
       this.convertMomentToDate(this.inspectionEntryForm.value);
       let formData = this.inspectionEntryForm.value;
       console.log("formData", formData)
-
 
       this.inspectionsEntryService
         .createInspectionsEntry(<InspectionsEntry>this.inspectionEntryForm.value)
@@ -1785,15 +2064,12 @@ export class InspectionsEntryFormComponent {
   }
 
   createIssueProgressUpdate(data: any) {
+    // new Date(data.dateReported?.seconds * 1000)
     const steps = [
       {
-        label: `Open - ${this.formatDate(
-          new Date(data.dateReported?.seconds * 1000)
-        )}`,
+        label: `Open - ${this.formatDate(data.dateReported)}`,
         content: {
-          dateReported: this.formatDate(
-            new Date(data.dateReported?.seconds * 1000)
-          ),
+          dateReported: this.formatDate(data.dateReported),
         },
       },
     ];
@@ -1848,6 +2124,10 @@ export class InspectionsEntryFormComponent {
       this.inspectionEntryForm.patchValue({ inspector: inspector?.name });
     }
     else if (controlName == 'template') {
+      this.fuelItemList = [];
+      this.faultItemList = [];
+      this.inspectionEntryForm.value.itemList = [];
+      this.inspectionEntryForm.controls['result'].setValue(null);
       let driver = this.copytemplatesList.find((item: any) => item.id == tempValue);
       console.log("copytemplatesList Data Of Template", driver);
       this.inspectionEntryForm.patchValue({ template: driver.templateName });

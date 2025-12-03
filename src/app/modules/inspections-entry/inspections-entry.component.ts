@@ -42,6 +42,14 @@ import { ServiceCategoryMasterService } from '../service-category-master/service
   styleUrls: ['./inspections-entry.component.scss'],
 })
 export class InspectionsEntryComponent {
+  filterInspectionData: any;
+  InspectionData: any;
+  filterInspectionTemplateData: any;
+  InspectiontemplateData: any;
+  InspectionTemplateData: any;
+checkfirstDocumentOfVehicleByListing(arg0: any,arg1: any,arg2: any): any {
+throw new Error('Method not implemented.');
+}
   displayedColumns: string[] = [];
   activeFilters: { column: string; values: string[] }[] = [];
   columnFilteringEnabled = false;
@@ -115,6 +123,46 @@ export class InspectionsEntryComponent {
     'items',
     'action',
   ];
+
+
+
+
+  // Logic for edit view delte 
+  checkFirstInspectionOfVehicle(vehicleId: string, inspectionDate: any, templateId: any = null): boolean {
+    // console.log("vehicleId, inspectionDate, templateId",vehicleId, inspectionDate, templateId)
+
+    if (!this.filterInspectionTemplateData || this.filterInspectionTemplateData.length === 0) {
+      // console.log("filterDocumentRenewalData false");
+      return false;
+    }
+    const filterVehicleData = this.filterInspectionTemplateData
+      .filter((x: any) => x.vehicleId === vehicleId && x.template === templateId)
+      .sort((a: any, b: any) => new Date(b.inspectionDate).getTime() - new Date(a.inspectionDate).getTime());
+
+    // console.log("filterVehicleData",type,vehicleId,receiptDate,filterVehicleData)
+    const result = filterVehicleData.length > 0 && new Date(filterVehicleData[0].inspectionDate).getTime() === new Date(inspectionDate).getTime();
+    // console.log("filterDocumentRenewalData result",result);
+    return result
+  }
+
+
+//logic 2
+  checkFirstInspectionOfVehicleByListing(vehicleId: string, inspectionDate: any, title: any = null): boolean {
+
+    if (!this.InspectiontemplateData || this.InspectionTemplateData.length === 0) {
+      // console.log("filterDocumentRenewalData false");
+      return false;
+    }
+    const filterVehicleData = this.InspectionTemplateData
+      .filter((x: any) => x.vehicleId === vehicleId && x.TemplateId === title)
+      .sort((a: any, b: any) => new Date(b.inspectionDate).getTime() - new Date(a.inspectionDate).getTime());
+
+    // console.log("filterVehicleData",type,vehicleId,receiptDate,filterVehicleData)
+    const result = filterVehicleData.length > 0 && new Date(filterVehicleData[0].inspectionDate).getTime() === new Date(inspectionDate).getTime();
+    // console.log("filterDocumentRenewalData result",result);
+    return result
+  }
+
 
   // eslint-disable-next-line @angular-eslint/use-lifecycle-interface
   async ngOnInit() {
@@ -756,6 +804,7 @@ export class InspectionsEntryComponent {
   }
 
   downloadAsPDF(item: any) {
+    this.validationService.showLoader = true;
     const promises: any = [
       this.getOverview(item),
       this.getChecklist(item.itemList),
@@ -947,7 +996,9 @@ export class InspectionsEntryComponent {
             document.body.removeChild(a);
             window.URL.revokeObjectURL(url);
           }, 0);
+          this.validationService.showLoader = false;
         } catch (error) {
+          this.validationService.showLoader = false;
           console.error('Error generating PDF:', error);
         }
       },

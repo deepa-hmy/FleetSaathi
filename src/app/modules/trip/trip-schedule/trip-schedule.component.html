@@ -142,10 +142,19 @@
       <div class="completed-trips-list">
         <div class="d-flex document-listing-header w-max-content g-5px">
           <h4>Planned Trips</h4>
-          <select [(ngModel)]="selectedPeriodPlanned"
+          <!-- <select [(ngModel)]="selectedPeriodPlanned"
             (change)="filterTripsByPeriod(selectedPeriodPlanned,'planned','tripPlanned')">
             <option *ngFor="let period of plannedTimePeriods">{{ period }}</option>
+          </select> -->
+          <select [(ngModel)]="selectedPeriodPlanned"
+            (change)="filterTripsByPeriod(selectedPeriodPlanned, 'planned', 'tripPlanned')">
+
+            <option *ngFor="let period of plannedTimePeriods" [value]="period">
+              {{ period }}
+            </option>
+
           </select>
+
         </div>
         <!-- <div class="document-listing-items">
           <div class="document-card document-card-planned"
@@ -248,7 +257,9 @@
                   <div class="class-16">
                     <div class="class-17">
                       <div class="class-18 mx-1" matTooltip="Start trip"
-                        (click)="startTrip(document.tripId,document.vehicleId!=undefined?document.vehicleId :'') ; $event.stopPropagation()" *ngIf="getVehicleStatus(document.vehicleId)"> <!--[ngClass]="{'disabled-input':  getVehicleStatus(document.vehicleId)}"-->
+                        (click)="startTrip(document.tripId,document.vehicleId!=undefined?document.vehicleId :'') ; $event.stopPropagation()"
+                        *ngIf="getVehicleStatus(document.vehicleId)">
+                        <!--[ngClass]="{'disabled-input':  getVehicleStatus(document.vehicleId)}"-->
                         <img src="../../../../assets/img/trip-icons/start.png" class="manage-icon" alt="icons">
                       </div>
                       <div class="class-19" (click)="cancelTrip(document.tripId); $event.stopPropagation()"
@@ -430,6 +441,10 @@
                   <img [src]="document.vehicleImg" alt="Vehicle Photo" class="vehicle-img">
                   <div class="class-6">
                     <div class="class-7">{{ document.numberPlate }}</div>
+                    <!-- ⭐ ADD BADGE HERE ⭐ -->
+                    <div class="cancel-badge" *ngIf="document.status === 4">
+                      Cancelled Trip
+                    </div>
                     <div class="class-8">{{ document.tripTitle }}</div>
                   </div>
                 </div>

@@ -7,7 +7,8 @@
                     <div class="row py-15px">
                         <div class="d-flex align-items-center p-0 h-24px">
                             <div class="col-lg-1 col-md-1 col-sm-1 mb-2 add-home">
-                                <button><i class="ri-home-line"></i></button>
+                                <!-- <button><i class="ri-home-line">A</i></button> -->
+                                   <p class="route-letter">A</p>
                             </div>
 
                             <div class="col-lg-10 col-md-10 col-sm-1 w-20rem ml-10px">
@@ -38,7 +39,8 @@
                                 <div *ngFor="let data of markers; let i = index" class="stops-container" cdkDrag>
                                     <div class="d-flex justify-content-between">
                                         <div class="Alphabets">
-                                            <p>{{ getAlphabet(i)}}</p>
+                                            <!-- <p>{{ getAlphabet(i)}}</p> -->
+                                            <p>{{ getAlphabet(i + 1)}}</p>
                                         </div>
                                         <div class="col-lg-6 col-md-6 col-sm-1 stops-data w-72p">
                                             <p>{{data.placeName}}</p>
@@ -71,7 +73,10 @@
                         <div class="d-flex align-items-center p-0 h-24px">
 
                             <div class="col-lg-1 col-md-1 col-sm-1 mt-2 add-destination">
-                                <button><i class="ri-check-line"></i></button>
+                                <!-- <button><i class="ri-check-line"></i></button> -->
+                                <p class="route-letter">
+                                    {{ getAlphabet(markers.length + 1) }}
+                                </p>
                             </div>
                             <div class="col-lg-10 col-md-10 col-sm-10 mt-3 w-22rem ml-10px">
                                 <app-auto-complete-place [autocompleteInput]="routeInfoForm.value.destination.placeName"

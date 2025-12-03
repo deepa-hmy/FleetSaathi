@@ -34,6 +34,10 @@ export class VmsMapComponent implements OnInit {
   markers: LatitudeLongtitudeLiteral[] = [];
   markerIdCounter: number = 0; // Unique ID counter for markers
   infoContent = '';
+  mapMarkers: google.maps.Marker[] = [];
+  getLabelForList(index: number): string {
+  return String.fromCharCode(65 + index);
+}
   directionsService: google.maps.DirectionsService;
   directionsRenderer: google.maps.DirectionsRenderer;
   distanceMatrixService: google.maps.DistanceMatrixService;
@@ -303,7 +307,7 @@ export class VmsMapComponent implements OnInit {
     // console.log("destinationPlace",destinationPlace);
 
     //if originPlace and destinationPlace is not present then return
-    if (!originPlace && !destinationPlace) {
+    if (!originPlace || !destinationPlace) {
       return;
     }
 
@@ -314,6 +318,36 @@ export class VmsMapComponent implements OnInit {
       location: new google.maps.LatLng(stop.latitude, stop.longitude),
       stopover: true
     }));
+this.mapMarkers.forEach(m => m.setMap(null));
+this.mapMarkers = [];
+
+// Full ordered list: A = origin, B–E = stops, F = destination
+const points = [
+  originPlace,
+  ...stops,
+  destinationPlace
+];
+// Create markers with A → F labels
+points.forEach((point, index) => {
+  let label = "";
+
+  if (index === 0) {
+    label = "A";                       // Start
+  } else if (index === points.length - 1) {
+    label = String.fromCharCode(65 + points.length - 1); // Last
+  } else {
+    label = String.fromCharCode(65 + index); // Middle letters (B, C, D...)
+  }
+
+  const marker = new google.maps.Marker({
+    position: { lat: point.latitude, lng: point.longitude },
+    map: this.map.googleMap,
+    label: label
+  });
+
+  // save marker so we can clear later
+  this.mapMarkers.push(marker);
+});
     // console.log("waypoints",waypoints);
     this.directionsService.route({
       origin: new google.maps.LatLng(originPlace.latitude, originPlace.longitude),
@@ -340,7 +374,7 @@ export class VmsMapComponent implements OnInit {
     // console.log("destinationPlace", destinationPlace);
 
     //if originPlace and destinationPlace is not available then return
-    if (!originPlace && !destinationPlace) {
+    if (!originPlace || !destinationPlace) {
       return;
     }
 

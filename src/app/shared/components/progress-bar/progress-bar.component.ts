@@ -3,7 +3,7 @@ import { Component, Input } from '@angular/core';
 import { ValidationService } from '../../services/validation.service';
 
 @Component({
-  selector: 'app-progress-bar',
+  selector: 'app-progress-loader-bar',
   templateUrl: './progress-bar.component.html',
   styleUrls: ['./progress-bar.component.scss']
 })

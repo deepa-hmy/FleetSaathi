@@ -4,9 +4,10 @@ import { InspectionsEntryFormComponent } from './inspections-entry-form/inspecti
 import { SharedModule } from 'src/app/shared/shared.module';
 import { InspectionsEntryRoutingModule } from './inspections-entry-routing.module';
 import { CommonModelComponent } from './common-model/common-model.component';
+import { InspectionsEntryComponent } from './inspections-entry.component';
 
 @NgModule({
-  declarations: [InspectionsEntryFormComponent, CommonModelComponent],
+  declarations: [InspectionsEntryFormComponent,InspectionsEntryComponent,CommonModelComponent],
   imports: [CommonModule, SharedModule, InspectionsEntryRoutingModule],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })

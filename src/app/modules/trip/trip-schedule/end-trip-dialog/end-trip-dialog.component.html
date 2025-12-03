@@ -154,6 +154,25 @@
           </div>
         </div>
 
+
+        <!-- SHOW ONLY IF TRIP TERMINATED SELECTED -->
+<div *ngIf="endTripForm.get('reason')?.value === 'TRIP TERMINATED'" class="form-field-wrap">
+  <label class="employe-label">Why Trip Terminated? <span class="text-red">*</span></label>
+  <div class="input-control">
+    <textarea
+      rows="3"
+      formControlName="terminatedRemark"
+      placeholder="Enter reason for termination"
+      class="example-input">
+    </textarea>
+  </div>
+
+  <div *ngIf="endTripForm.controls['terminatedRemark'].hasError('required') 
+              && endTripForm.controls['terminatedRemark'].touched">
+    <span class="text-red">Termination remark is required.</span>
+  </div>
+</div>
+
       </ng-container>
 
       <ng-container *ngIf="this.data.title != 'Pause Trip'">

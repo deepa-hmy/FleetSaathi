@@ -68,6 +68,7 @@ export class PetroCardFormComponent {
   today = new Date();
   vendorData: any = [];
   allVendorData: any = [];
+  filteredVendors: any[] = [];
   limitSet = false;
   currentactivityObjData: any
 
@@ -83,9 +84,11 @@ export class PetroCardFormComponent {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     @Inject(MAT_DIALOG_DATA) public data: any
   ) {
-    this.action = 'create';
+    //  this.action = data.action;   
+    // this.action = 'create';
+    this.action = data?.action ?? 'create';
     this.hasChange = false;
-    this.getIssuingCompany();
+    // this.getIssuingCompany();
     //Create form based on service item interface
     this.itemMasterForm = this.fb.group({
       cardNumber: [null, Validators.compose([Validators.required])],
@@ -110,110 +113,169 @@ export class PetroCardFormComponent {
   }
 
   ngOnInit() {
-    this.initializeData()
-    if (this.itemMasterForm) {
-      const issuingCompany = this.itemMasterForm.get('issuingCompany');
-      if (issuingCompany) {
-        issuingCompany.valueChanges.subscribe(issue => {
-          this.vendorMasterService
-            .getServiceCenterVendorMaster('fuel', 'Active')
-            .then(data => {
-              this.vendorData = this.filterOptions(data, issue);
-            });
-        });
-      }
+    this.initializeData();
+
+    const issuingCompany = this.itemMasterForm.get('issuingCompany');
+
+    if (issuingCompany) {
+      issuingCompany.valueChanges.subscribe(value => {
+        this.filteredVendors = this.filterOptions(this.vendorData, value);
+        console.log("COMPONENT ACTION:", this.action);
+      });
     }
-
-
   }
 
+
+
+  // initializeData() {
+  //   forkJoin({
+  //     vendorData: this.vendorMasterService.getServiceCenterVendorMaster('fuel', 'Active')
+  //   }).subscribe(({ vendorData }) => {
+  //     console.log("res123", vendorData);
+
+  //     this.vendorData = vendorData.sort((a: any, b: any) => a?.vendorName?.localeCompare(b?.vendorName))
+  //     this.allVendorData = vendorData.sort((a: any, b: any) => a?.vendorName?.localeCompare(b?.vendorName))
+  //     if (this.data.action === 'edit') {
+  //       setTimeout(() => {
+  //         this.currentactivityObjData = this.itemMasterForm.value
+  //       }, 500);
+  //       this.action = 'edit';
+  //       this.handlePatchData()
+  // this.petroCardService
+  //   .getPetroCard(this.data.id)
+  //   .then((scm: DocumentData | any) => {
+  //     if (!scm) {
+  //       this.toasterService.error('Petro card not found');
+  //       return;
+  //     }
+  //     this.formatDates(scm);
+  //     this.vendorMasterService
+  //       .getServiceCenterVendorMaster('fuel')
+  //       .then(async data => {
+  //         if (data) {
+  //           const list = (await data) as any[];
+  //           const item = list.find(
+  //             (x: any) => x.id === scm['issuingCompany']
+  //           );
+  //           this.itemMasterForm.controls['issuingCompany'].setValue(
+  //             item?.vendorName
+  //           );
+  //           this.cdRef.markForCheck();
+  //         }
+  //       });
+  //     this.itemMasterForm.patchValue(scm as any);
+  //     if (this.itemMasterForm.value.setLimit === true) {
+  //       this.limitSet = true;
+  //     }
+  //     this.hasChange = false;
+  //   });
+  //     } else if (this.data.action === 'view') {
+  //       this.action = 'view';
+
+  //       this.itemMasterForm.disable();
+  //       this.handlePatchData()
+  //     } else {
+  //       this.action = 'create';
+  //     }
+  //   })
+  // }
   initializeData() {
-    forkJoin({
-      vendorData: this.vendorMasterService.getServiceCenterVendorMaster('fuel', 'Active')
-    }).subscribe(({ vendorData }) => {
-      console.log("res123", vendorData);
+    this.vendorMasterService
+      .getServiceCenterVendorMaster('fuel', 'Active')
+      .then((vendorData: any[]) => {
 
-      this.vendorData = vendorData.sort((a: any, b: any) => a?.vendorName?.localeCompare(b?.vendorName))
-      this.allVendorData = vendorData.sort((a: any, b: any) => a?.vendorName?.localeCompare(b?.vendorName))
-      if (this.data.action === 'edit') {
-        setTimeout(() => {
-          this.currentactivityObjData = this.itemMasterForm.value
-        }, 500);
-        this.action = 'edit';
-        this.handlePatchData()
-        // this.petroCardService
-        //   .getPetroCard(this.data.id)
-        //   .then((scm: DocumentData | any) => {
-        //     if (!scm) {
-        //       this.toasterService.error('Petro card not found');
-        //       return;
-        //     }
-        //     this.formatDates(scm);
-        //     this.vendorMasterService
-        //       .getServiceCenterVendorMaster('fuel')
-        //       .then(async data => {
-        //         if (data) {
-        //           const list = (await data) as any[];
-        //           const item = list.find(
-        //             (x: any) => x.id === scm['issuingCompany']
-        //           );
-        //           this.itemMasterForm.controls['issuingCompany'].setValue(
-        //             item?.vendorName
-        //           );
-        //           this.cdRef.markForCheck();
-        //         }
-        //       });
-        //     this.itemMasterForm.patchValue(scm as any);
-        //     if (this.itemMasterForm.value.setLimit === true) {
-        //       this.limitSet = true;
-        //     }
-        //     this.hasChange = false;
-        //   });
-      } else if (this.data.action === 'view') {
-        this.action = 'view';
+        this.vendorData = vendorData.sort((a, b) =>
+          a.vendorName.localeCompare(b.vendorName)
+        );
 
-        this.itemMasterForm.disable();
-        this.handlePatchData()
-      } else {
-        this.action = 'create';
-      }
-    })
+        // Now vendorData is 100% loaded — safe to patch
+        if (this.data.action === 'edit' || this.data.action === 'view') {
+          setTimeout(() => {
+            this.handlePatchData();
+          }, 50);
+        }
+      });
   }
+
+
+
+  // handlePatchData() {
+  //   this.petroCardService
+  //     .getPetroCard(this.data.id)
+  //     .then((scm: DocumentData | null) => {
+  //       if (!scm) {
+  //         this.toasterService.error('Petro card not found');
+  //         return;
+  //       }
+  //       this.formatDates(scm);
+  //       this.itemMasterForm.patchValue(scm as any);
+  //       if (this.itemMasterForm.value.setLimit === true) {
+  //         this.limitSet = true;
+  //       }
+
+  // this.vendorMasterService
+  //   .getServiceCenterVendorMaster('fuel')
+  //   .then(async data => {
+  //     if (data) {
+  // const list = (await data) as any[];
+  //       const item = this.vendorData?.find(
+  //         (x: any) => x.id === scm['issuingCompany']
+  //       );
+  //       this.itemMasterForm.controls['issuingCompany'].setValue(
+  //         item?.vendorName
+  //       );
+  //       this.cdRef.markForCheck();
+  //       // }
+  //       // });
+  //       this.hasChange = false;
+  //     });
+  // }
 
   handlePatchData() {
-    this.petroCardService
-      .getPetroCard(this.data.id)
-      .then((scm: DocumentData | null) => {
+    this.petroCardService.getPetroCard(this.data.id)
+      .then((scm: any) => {
         if (!scm) {
           this.toasterService.error('Petro card not found');
           return;
         }
+
         this.formatDates(scm);
-        this.itemMasterForm.patchValue(scm as any);
-        if (this.itemMasterForm.value.setLimit === true) {
-          this.limitSet = true;
+        const vendor = this.vendorData.find((v: any) => {
+          const firestoreValue = scm['issuingCompany']?.toString().trim().toLowerCase();
+          return (
+            v.id === scm['issuingCompany'] ||
+            v.vendorName?.trim().toLowerCase() === firestoreValue
+          );
+        });
+
+
+        this.itemMasterForm.patchValue({
+          ...scm,
+          // issuingCompany: vendor ? vendor.vendorName : scm['issuingCompany']
+          issuingCompany: vendor ? vendor.id : scm['issuingCompany']
+        });
+
+
+
+        this.limitSet = scm['setLimit'] === true;
+
+        if (this.data.action === 'view') {
+          this.itemMasterForm.disable();
         }
 
-        // this.vendorMasterService
-        //   .getServiceCenterVendorMaster('fuel')
-        //   .then(async data => {
-        //     if (data) {
-        // const list = (await data) as any[];
-        const item = this.vendorData?.find(
-          (x: any) => x.id === scm['issuingCompany']
-        );
-        this.itemMasterForm.controls['issuingCompany'].setValue(
-          item?.vendorName
-        );
-        this.cdRef.markForCheck();
-        // }
-        // });
         this.hasChange = false;
+        this.cdRef.markForCheck();
+        console.log("FIRESTORE DATA:", scm);
+        console.log("VENDORS:", this.vendorData);
+        console.log("MATCHED VENDOR:", vendor);
+
       });
   }
 
+
+
   ngAfterViewInit() {
-    if (this.data.action === 'create') {
+    if (this.action === 'create') {
       setTimeout(() => {
 
         this.firstInput?.nativeElement.focus({ preventScroll: true });
@@ -252,9 +314,10 @@ export class PetroCardFormComponent {
   }
 
   onOptionSelected(event: MatAutocompleteSelectedEvent): void {
-    const tempValue = event.option.value;
-    this.itemMasterForm.patchValue({ issueType: tempValue });
+    const vendor = this.vendorData.find((x: any) => x.id === event.option.value);
+    this.itemMasterForm.patchValue({ issuingCompany: vendor?.id });
   }
+
 
   onKeyPress(event: any) {
     const input = event.target;
@@ -322,9 +385,11 @@ export class PetroCardFormComponent {
     this.vendorMasterService
       .getServiceCenterVendorMaster('fuel')
       .then(async data => {
-        const selectedCategory: any = data.find((x: any) =>
-          this.itemMasterForm.value.issuingCompany.includes(x?.vendorName)
+        const selectedCategory = this.vendorData.find(
+          (x: any) => x.id === this.itemMasterForm.value.issuingCompany
         );
+
+
         this.itemMasterForm.value.issuingCompany = await selectedCategory?.id;
         if (this.action === 'create') {
           this.create();
@@ -387,7 +452,7 @@ export class PetroCardFormComponent {
         }
       }
       console.log("this.itemMasterForm.value", this.itemMasterForm.value);
-      this.itemMasterForm.patchValue({closingBalance: this.itemMasterForm?.value?.openingBalance});
+      this.itemMasterForm.patchValue({ closingBalance: this.itemMasterForm?.value?.openingBalance });
       console.log("this.itemMasterForm.value", this.itemMasterForm.value);
       this.convertMomentToDate(this.itemMasterForm.value);
       this.petroCardService
@@ -492,6 +557,27 @@ export class PetroCardFormComponent {
   //     cardNumber
   //   );
   // }
+  isValidVendor(value: any): boolean {
+  if (!value || !this.vendorData) return false;
+  return this.vendorData.some((v:any) => v.id === value);
+}
+
+  displayVendor = (value: any): string => {
+    if (!value) return '';
+
+    // If value is vendor ID
+    if (typeof value === 'string') {
+      const vendor = this.vendorData?.find((v: any) => v.id === value);
+      return vendor?.vendorName ?? '';
+    }
+
+    // If value is a vendor object
+    if (typeof value === 'object') {
+      return value.vendorName ?? '';
+    }
+
+    return '';
+  };
 
   async validatePetroCard() {
     const cardNumber = this.itemMasterForm.controls['cardNumber']?.value?.toUpperCase()?.trim();
@@ -508,7 +594,7 @@ export class PetroCardFormComponent {
         this.data,
         this.dialogRef
       );
-      if (this.data.action === 'create') {
+      if (this.action === 'create') {
         const queries = [where('cardNumber', '==', cardNumber), where('cardName', '==', cardName)]
         await this.validationService.checkDuplicationOnCreate(
           'petroCardMaster',
@@ -517,7 +603,7 @@ export class PetroCardFormComponent {
           queries
         );;
       }
-      if (this.data.action === 'edit') {
+      if (this.action === 'edit') {
         const queries = [where('cardNumber', '==', cardNumber), where('cardName', '==', cardName), where(documentId(), '!=', this.data?.id)]
         await this.validationService.checkDuplicationWhileUpdate(
           'petroCardMaster',

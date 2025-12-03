@@ -1640,7 +1640,7 @@ export class DocumentComponent {
     }
   }
 
-
+// Logic for edit view delte 
   chekFirstDocumentOfVehicle(vehicleId: string, receiptDate: any, title: any = null): boolean {
 
     if (!this.filterDocumentRenewalData || this.filterDocumentRenewalData.length === 0) {
@@ -1658,7 +1658,7 @@ export class DocumentComponent {
   }
 
 
-
+//logic 2
   chekFirstDocumentOfVehicleByListing(vehicleId: string, receiptDate: any, title: any = null): boolean {
 
     if (!this.DocumentRenewalData || this.DocumentRenewalData.length === 0) {
