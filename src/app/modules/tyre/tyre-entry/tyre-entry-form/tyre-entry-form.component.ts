@@ -1606,10 +1606,10 @@ export class TyreEntryFormComponent {
 
     const dialogConfig = new MatDialogConfig();
     // dialogConfig.scrollStrategy = this.scrollStrategy;
-    dialogConfig.width = '40vw';
-    dialogConfig.height = '50vh';
-    dialogConfig.maxWidth = '40vw';
-    dialogConfig.maxHeight = '50vh';
+    dialogConfig.width = '80vw';
+    dialogConfig.height = '70vh';
+    dialogConfig.maxWidth = '80vw';
+    dialogConfig.maxHeight = '80vh';
     dialogConfig.enterAnimationDuration = enterAnimationDuration;
     dialogConfig.exitAnimationDuration = exitAnimationDuration;
     dialogConfig.disableClose = true;

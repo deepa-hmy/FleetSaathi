@@ -1572,6 +1572,14 @@ export class TyreAxleConfigurationComponent implements OnChanges {
     'treadPosition',
     'remove',
   ];
+
+  axelConfigColumns: string[] = [  
+   
+    'axle',
+    'treadPosition',
+    'tyreSN'
+    
+  ];
   // dataSource: MatTableDataSource<vehicleAxleConfiguration>;
   showEditTimeConfig = true;
   // configuredAxleConfig: any;
@@ -2473,8 +2481,17 @@ export class TyreAxleConfigurationComponent implements OnChanges {
       value = `${tyreSN}, ${tyreBrand}, ${tyreSize} `
 
     }
+   
     return value
 
+  }
+
+  getTyreSN(element:any){
+    let value='';
+    if ( this.tyreMountUnmountService.tyreEntry) {
+      value = this.tyreMountUnmountService.tyreEntry?.find((x: any) => x.id === element.tyreId)?.tyreId as string ?? '-';
+    }
+    return value??'';
   }
 
 

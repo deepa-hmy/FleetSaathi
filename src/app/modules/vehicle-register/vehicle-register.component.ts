@@ -52,6 +52,9 @@ import { BackendService } from 'src/app/shared/services/backend.service';
 import { BulkImportComponent } from 'src/app/shared/components/bulk-import/bulk-import.component';
 import { LocationMasterService } from '../location-master/location-master.service';
 import { CommonComponent } from 'src/app/shared/components/common/common.component';
+import { TyreAxleConfigurationComponent } from '../tyre/tyre-mount-unmount/tyre-axle-configuration/tyre-axle-configuration.component';
+import { vehicleAxleConfiguration } from 'src/app/shared/interfaces/tyre/tyre-mount-unmount';
+import { TyreMountUnmountService } from '../tyre/tyre-mount-unmount/tyre-mount-unmount.service';
 (pdfMake as any).vfs = pdfFonts.pdfMake.vfs;
 
 @Component({
@@ -64,6 +67,10 @@ export class VehicleRegisterComponent implements OnInit, AfterViewInit {
   vehicleLimit: any;
   vehicleCategorieData: any;
   getAccessRole: any;
+  axleConfig: vehicleAxleConfiguration[];
+  vehicleInfo: any[];
+  draggedItem: vehicleAxleConfiguration[];
+  selectedVehicleData:any=[]
 
 
   drop(event: CdkDragDrop<string[]>) {
@@ -690,6 +697,7 @@ export class VehicleRegisterComponent implements OnInit, AfterViewInit {
     private rolesBasedAuthService: RolesBasedAuthService,
     private authService: AuthService,
     private locationMasterService: LocationMasterService,
+    private tyreMountUnmountservice:TyreMountUnmountService,
     @Inject(DOCUMENT) private document: Document
   ) {
     this.scrollStrategy = this.scrollStrategyOptions.noop();
@@ -1283,7 +1291,82 @@ export class VehicleRegisterComponent implements OnInit, AfterViewInit {
       console.log(`ActivitylogDetail Dialog result: ${result}`);
     });
   }
+
+  async selectedModel(element:any) {
+    const selectedVM = element;
+    if (selectedVM) {
+      this.selectedVehicleData = selectedVM;
+     // console.log("this.vehicleInfo[123]", this.selectedVehicleData);
+      this.vtmService
+        .getVehicleTypeMaster(this.selectedVehicleData.vehicleTypeMaster)
+        .then((vtm: any | null) => {
+          this.selectedVehicleData = [this.selectedVehicleData, vtm];
+          this.tyreMountUnmountservice.vehicleInfos = this.selectedVehicleData;
+         // console.log("this.selectedVehicleData", this.selectedVehicleData);
+          this.getVehicleAxleConfiguration(selectedVM!.id);
+        });
+
+    }
+  }
+  async getVehicleAxleConfiguration(vehicleId: string) {
+    //console.log("getVehicleAxleConfiguration", vehicleId)
+    await this.tyreMountUnmountservice
+      .getVehicleAxleConfiguration(vehicleId)
+      .subscribe(data => {
+        this.axleConfig = data as vehicleAxleConfiguration[];
+        this.draggedItem = [...this.axleConfig];
+        this.tyreMountUnmountservice.clearAxleTyresPosition();
+        if (this.selectedVehicleData?.length >= 2) {
+          this.tyreMountUnmountservice.changeConfig(this.selectedVehicleData?.[1]?.axleConfiguration);
+        }
+        if (this?.draggedItem) {
+          this.tyreMountUnmountservice.draggedItems = this.tyreMountUnmountservice.sortTyreDataByCurrentTime(this.draggedItem);
+          this.tyreMountUnmountservice.setEditTimeConfig(this.draggedItem);
+        }
+        this.tyreMountUnmountservice.getAxleTyreConfigForVehicle();
+      console.log('axelTyrePosition',this.tyreMountUnmountservice.AxleTyresPosition);
+
+      });
+  }
+
+
+
+ async showVehicleConfig(element:any){
+   await this.selectedModel(element)
+      const dialogConfig = new MatDialogConfig();
+      // dialogConfig.scrollStrategy = this.scrollStrategy;
+      dialogConfig.width = '80vw';
+      dialogConfig.height = '70vh';
+      dialogConfig.maxWidth = '80vw';
+      dialogConfig.maxHeight = '80vh';
+      dialogConfig.enterAnimationDuration = '200ms';
+      dialogConfig.exitAnimationDuration =  '100ms';
+      dialogConfig.disableClose = true;
+      dialogConfig.data = {
+        action: 'edit',
+        mountingType: '',
+        axleConfig:this.axleConfig,
+        draggedItem: this.draggedItem,
+        unmountSuccess: false,
+        vehicleInfo: element,
+        doEditTimeConfig: true,
+      };
+  
+      console.log("dialogConfig.data", dialogConfig.data);
+  
+  
+      const dialogRef = this.dialog.open(
+        TyreAxleConfigurationComponent,
+        dialogConfig
+      );
+  
+      dialogRef.afterClosed().subscribe(result => {
+        console.log(`Vehicle Tyre Config Dialog result: ${result}`);
+      });
+    
+  }
 }
+
 
 // create dummy data accoding to VehicleMaster model
 const ELEMENT_DATA: VehicleMaster[] = [
