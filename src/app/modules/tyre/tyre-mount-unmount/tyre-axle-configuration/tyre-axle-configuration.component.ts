@@ -2488,7 +2488,7 @@ export class TyreAxleConfigurationComponent implements OnChanges {
 
   getTyreSN(element:any){
     let value='';
-    if ( this.tyreMountUnmountService.tyreEntry) {
+    if ( this.tyreMountUnmountService.tyreEntry && element.status==='mount') {
       value = this.tyreMountUnmountService.tyreEntry?.find((x: any) => x.id === element.tyreId)?.tyreId as string ?? '-';
     }
     return value??'';
