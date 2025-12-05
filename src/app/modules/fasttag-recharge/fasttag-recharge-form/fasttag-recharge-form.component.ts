@@ -105,7 +105,8 @@ export class FasttagRechargeFormComponent {
   ) {
     console.log("data", this.data);
     // this.action = 'create';
-    this.action = 'create';
+    // this.action = 'create';
+    this.action = this.data?.action;
     this.hasChange = false;
     //Create form based on service item interface
     this.fastTagRechargeForm = this.fb.group({
@@ -150,9 +151,24 @@ export class FasttagRechargeFormComponent {
       const linkedBank = this.fastTagRechargeForm.get('linkedBank');
       if (linkedBank) {
         linkedBank.valueChanges.subscribe(name => {
+          const isId = this.allBankData.some((x: any) => x.id === name);
+
+          if (isId) {
+            this.bankData = this.allBankData;  // prevents [] and removes invalid error
+            return;
+          }
+
           this.bankData = this.filterOptions(this.allBankData, name, 'bank');
+
+
           console.log("this.bankData after", this.bankData);
         });
+        setInterval(() => {
+          console.log("Form Valid:", this.fastTagRechargeForm.valid);
+          console.log("linkedBank:", this.fastTagRechargeForm.controls['linkedBank'].value);
+          console.log("linkedBank Errors:", this.fastTagRechargeForm.controls['linkedBank'].errors);
+        }, 1500);
+
       }
     }
   }
@@ -186,50 +202,111 @@ export class FasttagRechargeFormComponent {
         this.allBankData = banks
 
         if (this.data.action === 'edit') {
-          this.handlePatchForm(vehicleData)
+          this.action = 'edit';
+          this.handlePatchForm(vehicleData);
         }
-        if (this.data.action === 'view') {
+        else if (this.data.action === 'view') {
+          this.action = 'view';
           this.fastTagRechargeForm.disable();
-          this.handlePatchForm(vehicleData)
+          this.handlePatchForm(vehicleData);
         }
         else {
           this.action = 'create';
         }
+
       },
       error: (err) => console.error("Error in forkJoin", err),
     });
   }
 
-  handlePatchForm(vehicleData: any) {
-    this.action = this.data.action;
-    this.fasttagRechargeService.getFastTagRechargeById(this.data.id)
-      .then(async (scm: DocumentData | null) => {
-        if (!scm) {
-          this.toasterService.error('Petro card not found');
-          return;
+ handlePatchForm(vehicleData: any) {
+  this.action = this.data.action;
+
+  this.fasttagRechargeService.getFastTagRechargeById(this.data.id)
+    .then(async (scm: DocumentData | null) => {
+
+      if (!scm) {
+        this.toasterService.error('Petro card not found');
+        return;
+      }
+
+      this.formatDates(scm);
+      console.log("scm 196", scm);
+
+      let fastTagData = this.fastTagMasterData.find(
+        (x: any) => x.vehicleId == scm?.['vehicleId']
+      );
+
+      console.log("fastTagData", fastTagData);
+
+      this.fastTagId = fastTagData?.fastTagId;
+
+      this.currentAmount = this.allBankData.find(
+        (data: any) => data.id == scm?.['linkedBank']
+      )?.closingBalance;
+
+      // ---------------------------------------
+      // 🔥 IMPORTANT: Disable linkedBank before patching
+      // ---------------------------------------
+      if (this.action === 'edit') {
+        this.fastTagRechargeForm.controls['linkedBank'].disable({ emitEvent: false });
+      }
+
+      // ---------------------------------------
+      // 1️⃣ PATCH VALUE FIRST
+      // ---------------------------------------
+      this.fastTagRechargeForm.patchValue(scm as any);
+
+      // ---------------------------------------
+      // 2️⃣ Find correct bank object
+      // ---------------------------------------
+      const item = this.allBankData.find(
+        (x: any) => x.id == scm?.['linkedBank']
+      );
+
+      // ---------------------------------------
+      // 3️⃣ Set correct ID in form
+      // ---------------------------------------
+      this.fastTagRechargeForm.controls['linkedBank']
+        .setValue(item?.id, { emitEvent: false });
+
+      // ---------------------------------------
+      // 4️⃣ Prevent autocomplete filtering
+      // ---------------------------------------
+      this.bankData = [...this.allBankData];
+
+      // ---------------------------------------
+      // 5️⃣ FORCE final correction after UI initializes
+      // ---------------------------------------
+      setTimeout(() => {
+        this.fastTagRechargeForm.controls['linkedBank']
+          .setValue(item?.id, { emitEvent: false });
+
+        this.bankData = [...this.allBankData];
+
+        // ---------------------------------------
+        // Re-enable and validate cleanly
+        // ---------------------------------------
+        if (this.action === 'edit') {
+          this.fastTagRechargeForm.controls['linkedBank'].enable({ emitEvent: false });
+          this.fastTagRechargeForm.controls['linkedBank'].setErrors(null);
+          this.fastTagRechargeForm.updateValueAndValidity({ emitEvent: false });
         }
-        this.formatDates(scm);
-        console.log("scm 196", scm);
-        let fastTagData = this.fastTagMasterData.find((x: any) => x.vehicleId == scm?.['vehicleId']);
-        console.log("fastTagData", fastTagData);
-        this.fastTagId = fastTagData?.fastTagId;
-        this.currentAmount = this.allBankData.find((data:any)=>data.id = scm?.['linkedBank'])?.closingBalance;
-        // this.currentAmount = fastTagData?.closingBalance;
-        this.fastTagRechargeForm.patchValue(scm as any);
-        let linkedBankId = this.fastTagRechargeForm.controls['linkedBank'].value.toUpperCase().trim();
-        if (linkedBankId) {
-          console.log("linkedBankId", linkedBankId)
-          const item = this.allBankData.find(
-            (x: any) => x.id == scm?.['linkedBank']
-          );
-          this.fastTagRechargeForm.controls['linkedBank'].setValue(
-            item?.bank
-          ); // Use setValue to update
-        }
-        // this.selectedVehicle = vehicleData.find((x: any) => x.id === scm?.['vehicleId']);
-        this.hasChange = false;
-      });
-  }
+      }, 0);
+
+      // ---------------------------------------
+      // 6️⃣ Extra safety: clear validation errors again
+      // ---------------------------------------
+      if (this.action === 'edit') {
+        this.fastTagRechargeForm.controls['linkedBank'].setErrors(null);
+        this.fastTagRechargeForm.controls['linkedBank']
+          .updateValueAndValidity({ emitEvent: false });
+      }
+
+      this.hasChange = false;
+    });
+}
+
 
   ngAfterViewInit() {
     if (this.data.action === 'create') {
@@ -271,25 +348,32 @@ export class FasttagRechargeFormComponent {
   }
 
   onOptionSelected(event: any, type: string): void {
-    const tempValue = event.option.value;
-    console.log("tempValue", tempValue);
-    if (type == 'bank') {
-      const item = this.allBankData.find(
-        (x: any) => x.id === tempValue
-      );
-      this.fastTagRechargeForm.controls['linkedBank'].setValue(
-        item?.bank
-      ); // Use setValue to update
+    const selectedId = event.option.value;
+
+    if (type === 'bank') {
+      const item = this.allBankData.find((x: any) => x.id === selectedId);
+
+      // Set the bank ID properly
+      this.fastTagRechargeForm.controls['linkedBank'].setValue(item?.id);
+
+      // 🔥 FIX — Completely clear errors & mark field as valid
+      this.fastTagRechargeForm.controls['linkedBank'].setErrors(null);
+      this.fastTagRechargeForm.controls['linkedBank'].updateValueAndValidity({ emitEvent: false });
     }
-    this.currentAmount = this.allBankData.find((data:any)=>data.id = tempValue)?.closingBalance;
-    // const item = this.allVehicleData.find(
-    //   (x: any) => x.id === tempValue
-    // );
-    // this.fastTagRechargeForm.controls['vehicleId'].setValue(
-    //   item?.numberPlate
-    // ); // Use setValue to update
-    // this.fastTagId = this.fastTagMasterData.find((x: any) => x.vehicleId == tempValue)?.fastTagId;
+
+    this.currentAmount = this.allBankData.find((b: any) => b.id === selectedId)?.closingBalance;
   }
+
+
+
+  // const item = this.allVehicleData.find(
+  //   (x: any) => x.id === tempValue
+  // );
+  // this.fastTagRechargeForm.controls['vehicleId'].setValue(
+  //   item?.numberPlate
+  // ); // Use setValue to update
+  // this.fastTagId = this.fastTagMasterData.find((x: any) => x.vehicleId == tempValue)?.fastTagId;
+  // }
 
   onKeyPress(event: any) {
     const input = event.target;
@@ -345,27 +429,64 @@ export class FasttagRechargeFormComponent {
       this.update(newactivityObjData);
     }
   }
+  displayBank = (id: any) => {
+    if (!id) return '';
 
-  setIdToValue() {
-    console.log("confirm", this.fastTagRechargeForm.value, this.data, this.action);
+    const item = this.allBankData.find((x: any) => x.id === id);
 
-    // let vehicleId = this.fastTagRechargeForm.value?.vehicleId;
-    // if (vehicleId) {
-    //   let vechId = this.allVehicleData.find((item: any) => item.numberPlate == vehicleId)?.id
-    //   this.fastTagRechargeForm.controls['vehicleId'].setValue(vechId)
-    // }
+    if (item) return `${item.bank} - ${item.accountNo}`;
 
-    let linkedBankId = this.fastTagRechargeForm.controls['linkedBank'].value.toUpperCase().trim();
-    if (linkedBankId) {
-      console.log("linkedBankId", linkedBankId)
-      const item = this.allBankData.find(
-        (x: any) => x.bank === linkedBankId
-      );
-      this.fastTagRechargeForm.controls['linkedBank'].setValue(
-        item?.id
-      ); // Use setValue to update
+    // CRITICAL: If Angular can't map display text → it auto-selects first option.
+    // Returning the raw id prevents this.
+    return id;
+  };
+
+
+  // setIdToValue() {
+  //   console.log("confirm", this.fastTagRechargeForm.value, this.data, this.action);
+
+  //   // let vehicleId = this.fastTagRechargeForm.value?.vehicleId;
+  //   // if (vehicleId) {
+  //   //   let vechId = this.allVehicleData.find((item: any) => item.numberPlate == vehicleId)?.id
+  //   //   this.fastTagRechargeForm.controls['vehicleId'].setValue(vechId)
+  //   // }
+
+  //   let linkedBankId = this.fastTagRechargeForm.controls['linkedBank'].value.toUpperCase().trim();
+  //   if (linkedBankId) {
+  //     console.log("linkedBankId", linkedBankId)
+  //     let linkedBankValue = this.fastTagRechargeForm.controls['linkedBank'].value;
+
+  //     const item = this.allBankData.find(
+  //       (x: any) => x.id === linkedBankValue || x.bank === linkedBankValue
+  //     );
+
+  //     if (item) {
+  //       this.fastTagRechargeForm.controls['linkedBank'].setValue(item.id);
+  //     }
+  //     // Use setValue to update
+  //   }
+  // }
+ setIdToValue() {
+  // 🚫 Do NOT modify linkedBank during edit mode
+  if (this.action === 'edit') return;
+
+  let linkedBankValue = this.fastTagRechargeForm.controls['linkedBank'].value;
+
+  if (linkedBankValue) {
+    const normalizedValue = linkedBankValue.toString().toUpperCase().trim();
+
+    const item = this.allBankData.find(
+      (x: any) =>
+        x.id.toString().toUpperCase().trim() === normalizedValue ||
+        x.bank.toString().toUpperCase().trim() === normalizedValue
+    );
+
+    if (item) {
+      this.fastTagRechargeForm.controls['linkedBank'].setValue(item.id);
     }
   }
+}
+
 
   convertMomentToDate(obj: any) {
     for (const prop in obj) {
@@ -546,6 +667,23 @@ export class FasttagRechargeFormComponent {
     } else {
       return false;
     }
+  }
+  isInvalidBank(): boolean {
+    // FIX: In edit mode, do not validate bank input
+    if (this.action === 'edit') return false;
+
+    const value = this.fastTagRechargeForm.controls['linkedBank'].value;
+    if (!value) return false;
+
+    // If value is a valid ID → valid
+    if (this.allBankData.some((x: any) => x.id === value)) return false;
+
+    // If matches a bank name → valid
+    if (this.allBankData.some((x: any) =>
+      x.bank.toLowerCase() === value.toString().toLowerCase()
+    )) return false;
+
+    return true;
   }
 
   checkInvalidPlazaName(value: any, data: any) {

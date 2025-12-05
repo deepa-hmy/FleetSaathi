@@ -459,17 +459,36 @@
                       <br></span><span class="class-14">Est. End Date:</span><span class="class-15"> {{
                       convertDateToString(document.endDate) }}</span></div>
                   <div class="class-16">
-                    <div class="class-17">
+                    <!-- <div class="class-17">
                       <div class="class-18 mx-1"
-                        (click)="openCreateFormDialog('200ms', '100ms', 'view', document,'Edit Trip'); $event.stopPropagation()"
+                      (click)="openCreateFormDialog('200ms','100ms','edit', document,'Edit Trip'); $event.stopPropagation()"
                         matTooltip="Manage trip">
+
+                        (click)="openCreateFormDialog('200ms', '100ms', 'edit', document,'Edit Trip') -->
+                    <!-- 
                         <img src="../../../../assets/img/trip-icons/schedule.png" class="manage-icon" alt="icons">
                       </div>
                       <div class="class-19" (click)="resumeTrip(document.tripId,document); $event.stopPropagation()"
                         *ngIf="document.status !=  tripStatus.Completed" matTooltip="Resume trip">
                         <img src="../../../../assets/img/trip-icons/restart.png" class="manage-icon" alt="icons">
                       </div>
+                    </div>  -->
+                    <div class="class-17">
+
+                      <!-- 🔵 ALWAYS VISIBLE UPDATE BUTTON -->
+                      <div class="class-18 mx-1" matTooltip="Manage trip"
+                        (click)="openCreateFormDialog('200ms','100ms','edit', document,'Edit Trip'); $event.stopPropagation()">
+                        <img src="../../../../assets/img/trip-icons/schedule.png" class="manage-icon" alt="icons">
+                      </div>
+
+                      <!-- Resume Trip button (only if NOT completed) -->
+                      <div class="class-19" (click)="resumeTrip(document.tripId,document); $event.stopPropagation()"
+                        *ngIf="document.status != tripStatus.Completed" matTooltip="Resume trip">
+                        <img src="../../../../assets/img/trip-icons/restart.png" class="manage-icon" alt="icons">
+                      </div>
+
                     </div>
+
                   </div>
                 </div>
               </div>

@@ -523,6 +523,7 @@ if (this.action === 'create') {
     this.dayFrequency.push(this.fb.control(4));
 
     if (this.data.action === 'edit' || this.data.action === 'view') {
+      this.action = 'edit';
 
       let addVehicle = this.allVehicle.find((x: any) => x.id == this.data?.tripScheduleData?.vehicleId)
       this.AvailableVehicles.push(addVehicle)
@@ -706,7 +707,7 @@ if (this.action === 'create') {
     //   });
     //   // this.tripScheduleForm.disable();
     // }
-    else {
+   else if (this.data.action === 'create') {
       this.generateTripId('tripPlanned');
       this.action = 'create';
       this.isDataLoaded = true;

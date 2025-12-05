@@ -68,6 +68,7 @@ export class FasttagCreationComponent {
     'openingBalance',
     'totalRecharge',
     'totalPayment',
+    'closingBalance',
     'status',
     'action',
   ];
@@ -102,7 +103,8 @@ export class FasttagCreationComponent {
       {
         columnDef: 'openingBalance',
         header: 'Opening Balance',
-        cell: (element: any) => `${element?.closingBalance ?? 0}`,
+        // cell: (element: any) => `${element?.closingBalance ?? 0}`,
+        cell: (element: any) => `${element?.openingBalance ?? 0}`,
         sortable: true,
         filterable: true,
         width: '100px',
@@ -118,11 +120,20 @@ export class FasttagCreationComponent {
       {
         columnDef: 'totalPayment',
         header: 'Toll Payment',
-        cell: (element: any) => `${element?.totalUsedAmount ?? 0}`,
+        cell: (element: any) => `${this.toNumber(element?.totalUsedAmount)}`,
         sortable: true,
         filterable: true,
         width: '100px',
       },
+      {
+        columnDef: 'closingBalance',
+        header: 'Closing Balance',
+        cell: (element: any) => `${this.toNumber(element?.closingBalance)}`,
+        sortable: true,
+        filterable: true,
+        width: '100px',
+      },
+
       {
         columnDef: 'status',
         header: 'Status',
@@ -133,9 +144,15 @@ export class FasttagCreationComponent {
       },
     ];
   }
+  toNumber(val: any): number {
+  if (val === null || val === undefined || val === '') return 0;
+  const n = Number(val);
+  return isNaN(n) ? 0 : n;
+}
+
 
   initializeData() {
-    this.fasttagCreationService.getAllBanksData().subscribe((data)=>{
+    this.fasttagCreationService.getAllBanksData().subscribe((data) => {
       this.bankData = data;
       this.getAllFastTagData();
     })
@@ -145,7 +162,7 @@ export class FasttagCreationComponent {
   async getAllFastTagData() {
     console.log("first", this.bankData)
     this.fasttagCreationService.getAllBankCreationData('both').subscribe((data: any) => {
-      console.log("second",data);
+      console.log("second", data);
       data.forEach((item: any) => {
         const filterName = this.bankData.find((bank: any) => bank.id === item.bankName);
         item['bank'] = filterName ? filterName.value : null;

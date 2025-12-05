@@ -165,20 +165,48 @@ export class FasttagFormComponent {
         //   return !banks.some((bank: any) => bank?.assignVehicle?.includes(vehicle?.id));
         // });
 
-        const filteredVehicles = vehicleData.filter((vehicle: any) => {
-          return !fastTagMasterData.some((item: any) =>
-            item?.vehicleId === vehicle?.id && item?.status === 'Active'
-          );
-        });
+        // const filteredVehicles = vehicleData.filter((vehicle: any) => {
+        //   return !fastTagMasterData.some((item: any) =>
+        //     item?.vehicleId === vehicle?.id && item?.status === 'Active'
+        //   );
+        // });
 
+
+        // console.log("filteredVehicles", filteredVehicles);
+
+
+        // this.vehicleData = filteredVehicles;
+        // this.allVehicleData = filteredVehicles;
+        // this.vehicleData = this.vehicleData.filter((v: any) => v && v.numberPlate);
+        // this.allVehicleData = this.allVehicleData.filter((v: any) => v && v.numberPlate);
+//-----------------------------------------------------------------------------------------------------------------------
+        // STEP 1: all used vehicles except deleted ones
+        const usedVehicleIds = fastTagMasterData
+          .filter((x: any) => x['vehicleId'] && x['status'] !== 'Delete')
+          .map((x: any) => x['vehicleId']);
+
+        // STEP 2: allow current vehicle in edit mode
+        let allowedVehicleId: string | null = null;
+
+        if (this.data.action === 'edit') {
+          const editItem = fastTagMasterData.find((x: any) => x['id'] === this.data.id);
+          allowedVehicleId = editItem ? editItem['vehicleId'] : null;
+        }
+
+        // STEP 3: filter only unused vehicles
+        const filteredVehicles = vehicleData.filter((vehicle: any) => {
+          // allow selected vehicle in edit mode
+          if (vehicle['id'] === allowedVehicleId) return true;
+
+          // hide used vehicles
+          return !usedVehicleIds.includes(vehicle['id']);
+        });
 
         console.log("filteredVehicles", filteredVehicles);
 
-
-        this.vehicleData = filteredVehicles;
-        this.allVehicleData = filteredVehicles;
-        this.vehicleData = this.vehicleData.filter((v: any) => v && v.numberPlate);
-        this.allVehicleData = this.allVehicleData.filter((v: any) => v && v.numberPlate);
+        // STEP 4: final cleaned list
+        this.vehicleData = filteredVehicles.filter((v: any) => v && v['numberPlate']);
+        this.allVehicleData = [...this.vehicleData];
 
         this.bankData = banks
         this.allBankData = banks
