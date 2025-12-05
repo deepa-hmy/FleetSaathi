@@ -168,6 +168,7 @@ export class ScheduleReportComponent {
         obj.printReport=this.reportService.printReport??true;
         obj.isShowSelectColumns=this.reportService.isShowSelectColumns??true; 
         obj.externalActiveFilters=this.reportService.externalActiveFilters??[];
+        obj.showUpComingDate=this.reportService.showUpComingDate??false;
         this.reportService
           .updateReport(this.reportService.reportId, obj,'')
           .then(success => {

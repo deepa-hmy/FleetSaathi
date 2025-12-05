@@ -60,7 +60,7 @@
 
 
 
-          <div class="form-field-wrap w-23" *ngIf="this.isShowPaymentMode">
+          <div class="form-field-wrap w-30" *ngIf="this.isShowPaymentMode">
 
             <div class="input-control">
               <i><span class="material-symbols-outlined">price_change</span></i>
@@ -97,7 +97,7 @@
               </div> -->
           </div>
 
-          <div class="form-field-wrap w-23" *ngIf="this.isShowFuelStation">
+          <div class="form-field-wrap w-30" *ngIf="this.isShowFuelStation">
             <div class="input-control">
               <i><span class="material-symbols-outlined">tire_repair</span></i>
               <input #thirdInput type="text" placeholder="Select fuel station" matInput #autoInput3
@@ -195,10 +195,10 @@
 
       <div class="d-flex align-items-center flex-column w-100">
         <div class="w-100 employe-list-content">
-          <div class="form-field-wrap w-23" *ngIf="this.reportService.isShowSelectColumns">
+          <div class="form-field-wrap w-21" *ngIf="this.reportService.isShowSelectColumns">
             <div class="input-control">
               <mat-select multiple placeholder="Select A Columns" [(ngModel)]="reportService.selectedColumns"
-                (selectionChange)="filterColumns($event.value)">
+                (selectionChange)="filterColumns($event.value)"  class="fixed-width-select">
                 <mat-option *ngFor="let col of reportService.allColumnData" [value]="col">
                   {{ col }}
                 </mat-option>

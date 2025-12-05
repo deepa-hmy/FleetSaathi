@@ -2262,15 +2262,19 @@ onInspectorInput: any;
     });
   }
 
-  getFaultDetails(item: any) {
+  getFaultDetails(item: any) {   
+
     this.faultItemLists = this.faultItemList.map((item: any) => ({
-      issueDescription: item?.faultItem?.issueDescription,
+      issueDescription: item?.item ? this.getItems(item?.item) : '(no item)' +item?.comment ? ' - ' + item?.comment : '',
       issueType: item?.faultItem?.issueType
         ? this.categoryData.find(
           (category: any) => category.id === item?.faultItem?.issueType
         )?.categoryName || ''
         : '',
-      item: item?.faultItem?.item,
+        //get fault item       
+      item:item?.faultItem?.faultType
+      ? this.faultItems.find( (res: any) => res.id === item?.faultItem?.faultType)?.faultType || ''
+      : '',     
       priorityLevel: item?.faultItem?.priorityLevel,
     }));
   }

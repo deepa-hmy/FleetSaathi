@@ -130,6 +130,7 @@ export class ReportsService {
   data: any;
   loggedingUserId: any;
   accessRoles: any = [];
+  showUpComingDate:boolean=false;
 
   // constructor(,public reportService: ReportsService) {
   //   this.reportService.getTableData();

@@ -243,3 +243,15 @@
     }
   }
 }
+
+.fixed-width-select {
+  width: 200px !important;   /* Set fixed width here */
+  max-width: 200px !important;
+}
+
+.mat-select-trigger {
+  display: block !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important; /* Show ... instead of expanding */
+}

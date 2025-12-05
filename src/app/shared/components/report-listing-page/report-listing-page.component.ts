@@ -303,6 +303,7 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
     obj.printReport = this.reportService.printReport ?? true;
     obj.isShowSelectColumns = this.reportService.isShowSelectColumns ?? true;
     obj.externalActiveFilters = this.reportService.externalActiveFilters ?? [];
+    obj.showUpComingDate=this.reportService.showUpComingDate??false;
     // obj.markAsFav = fav ? fav : [];
     obj.markAsFav = type;
     obj.id = element.id;
@@ -845,5 +846,6 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
     this.reportService.selectedDate = data.selectedDate ?? [];//for start date ,end date
     this.reportService.isShowSelectColumns = data.isShowSelectColumns ?? true;
     this.reportService.externalActiveFilters = data.externalActiveFilters ?? [];
+    this.reportService.showUpComingDate=data.showUpComingDate??false;
   }
 }

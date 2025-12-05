@@ -259,35 +259,56 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
     this.faultData = faultData;
     this.tempFuelStationList = this.reportService.fuelStationList;
 
-    // 👉 Set default date range if not already set
+    //  Set default date range if not already set
     if (
       !this.reportService.selectedDate?.startDate ||
       !this.reportService.selectedDate?.endDate
     ) {
       const today = new Date();
-      const after30Days = new Date();
-      after30Days.setDate(today.getDate() + 30);
-
+      let startDate = new Date();
+      let endDate = new Date();
+    
+      if (
+        this.reportService.selectedModuleName === 'Upcoming Document Expiry' ||
+        this.reportService.showUpComingDate === true
+      ) {
+        // Start = today
+        startDate = new Date(today);
+    
+        // End = today + 30 days
+        endDate = new Date(today);
+        endDate.setDate(endDate.getDate() + 30);
+      } else {
+        // Start = today - 30 days
+        startDate = new Date(today);
+        startDate.setDate(startDate.getDate() - 30);
+    
+        // End = today
+        endDate = new Date(today);
+      }
+    
+      // Save into service
       this.reportService.selectedDate = {
-        startDate: moment(today).format('DD/MM/YYYY'),
-        endDate: moment(after30Days).format('DD/MM/YYYY'),
+        startDate: moment(startDate).format('DD/MM/YYYY'),
+        endDate: moment(endDate).format('DD/MM/YYYY'),
       };
     }
-
-    // 👉 Patch date into form
+    
+    //  Patch date into form
     this.reportForm.patchValue({
       selectedDate: {
         startDate: this.reportService.selectedDate.startDate,
         endDate: this.reportService.selectedDate.endDate,
       },
     });
+    
 
-    console.log("✅ Auto-loaded date range:", this.reportForm.value.selectedDate);
+    console.log(" Auto-loaded date range:", this.reportForm.value.selectedDate);
 
-    // 👉 Now fetch data automatically
+    //  Now fetch data automatically
     await this.getTableData();
 
-    // 👉 Apply external filters if any
+    //  Apply external filters if any
     if (this.reportService.externalActiveFilters && this.reportService.externalActiveFilters.length > 0) {
       this.reportService.externalActiveFilters.forEach((filter: any) => {
         const { column, values } = filter;
@@ -334,61 +355,79 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   initializeComponent() {
-    //set 1 month date range
-    const startDate = new Date();
-    const newStartDate = startDate.setDate(startDate.getDate() + 30);
-    const currentDate = new Date();
-    const endDate = new Date(currentDate);
-    const startDate1 = new Date(endDate);
-    endDate.setDate(startDate1.getDate() + 30);
-    this.startDate = currentDate;
-    this.endDate = endDate;
-    // //console.log('INIT');
-    this.reportForm = this.fb.group({
-      selectedDate: [
-        {
-          startDate: moment(startDate1).format('DD/MM/YYYY'),
-          endDate: moment().format('DD/MM/YYYY'),
-        },
-      ],
-      markAsFav: [this.reportService.markAsFav],
-    });
-    if (this.reportService?.reportType !== 'system' &&
-      this.reportService.selectedDate?.startDate
-      && this.reportService.selectedDate?.endDate) {
+
+    
+  const today = new Date();
+  let startDate: Date;
+  let endDate: Date;
+ 
+  const isUpcoming =
+    this.reportService.selectedModuleName === 'Upcoming Document Expiry' ||
+    this.reportService.showUpComingDate === true;
+
+  if (isUpcoming) {
+    // start = today
+    // end = today + 30
+    startDate = new Date();
+    endDate = new Date();
+    endDate.setDate(endDate.getDate() + 30);
+  } else {
+    // start = today - 30
+    // end = today
+    startDate = new Date();
+    startDate.setDate(startDate.getDate() - 30);
+
+    endDate = new Date();
+  }
+
+  // Save dates for component use
+  this.startDate = new Date(startDate);
+  this.endDate = new Date(endDate);
+
+
+  this.reportForm = this.fb.group({
+    selectedDate: [
+      {
+        startDate: moment(startDate).format('DD/MM/YYYY'),
+        endDate: moment(endDate).format('DD/MM/YYYY'),
+      },
+    ],
+    markAsFav: [this.reportService.markAsFav],
+  }); 
+  
+    if (
+      this.reportService?.reportType !== 'system' &&
+      this.reportService.selectedDate?.startDate &&
+      this.reportService.selectedDate?.endDate
+    ) {
       this.reportForm.patchValue({
         selectedDate: {
-          startDate: this.reportService?.selectedDate?.startDate ?? '',
-          endDate: this.reportService?.selectedDate?.endDate ?? '',
+          startDate: this.reportService.selectedDate.startDate,
+          endDate: this.reportService.selectedDate.endDate,
         },
       });
-
-      this.startDate = moment(this.reportService?.selectedDate?.startDate);
-      this.endDate = moment(this.reportService?.selectedDate?.endDate);
-      console.log(this.startDate, this.endDate)
+  
+      this.startDate = moment(this.reportService.selectedDate.startDate);
+      this.endDate   = moment(this.reportService.selectedDate.endDate);
     }
-
-    //console.log("this.reportService.selectedModuleName",this.reportService.selectedModuleName);
-    //console.log("this.reportService.markAsFav",this.reportService.markAsFav);
-    // //console.log("");
+  
+    // Mark as favorite
     this.markAsFav = this.reportService.markAsFav;
+
     const columns = this.reportService.moduleList.find(
       (res: any) => res.name == this.reportService.selectedModuleName
     );
-    console.log('columns', columns);
+  
     if (columns) {
       this.columnConfigs = columns?.allColumns.filter((res: any) =>
         this.reportService?.selectedColumns.includes(res?.columnDef)
       );
-      console.log("this.columnConfigs", this.columnConfigs);
-
+  
       this.getGroupByColumnsList(columns?.allColumns);
-
-
-    }
-    //console.log("this.userSub",this.userSub);
-
-    if (this.userSub) this.userSub?.unsubscribe();
+    }  
+  
+    if (this.userSub) this.userSub.unsubscribe();
+  
     this.userSub = this.reportService
       .getAllDocument('users')
       .subscribe((data: any) => {
@@ -396,8 +435,8 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
           this.userList = data;
         }, 100);
       });
-    ////console.log('this.columnConfigs', this.columnConfigs);
   }
+  
   ngAfterViewInit() {
     // console.log('ngAfterViewInit called');
     // this.dataSource.sort = this.empTbSortWithObject;
@@ -1247,6 +1286,7 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
     obj.printReport = this.reportService.printReport ?? true;
     obj.isShowSelectColumns = this.reportService.isShowSelectColumns ?? true;
     obj.externalActiveFilters = this.reportService.externalActiveFilters ?? [];
+    obj.showUpComingDate=this.reportService.showUpComingDate??false;
     //console.log('obj', obj);
 
     if (this.reportService.reportType == 'system') {
@@ -1538,6 +1578,7 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
     obj.printReport = this.reportService.printReport ?? true;
     obj.isShowSelectColumns = this.reportService.isShowSelectColumns ?? true;
     obj.externalActiveFilters = this.reportService.externalActiveFilters ?? [];
+    obj.showUpComingDate=this.reportService.showUpComingDate??false;
 
 
     this.reportService
