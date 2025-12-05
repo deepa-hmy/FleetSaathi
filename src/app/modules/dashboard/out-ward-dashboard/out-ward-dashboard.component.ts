@@ -388,30 +388,68 @@ export class OutWardDashboardComponent {
   //   console.log('Grand Total Price:', totalVariable);
   // }
 
+  // getTotalInwardStockValue(inwardData: any) {
+  //   let totalInwardStockValue = 0;
+
+  //   inwardData.forEach((item: any) => {
+  //     item.parts.forEach((part: any) => {
+  //       totalInwardStockValue += part.totalValue;
+  //     });
+  //   });
+
+  //   this.totalStockValue = totalInwardStockValue;
+  //   console.log('Grand Total Price:', this.totalStockValue);
+  //   console.log(typeof this.totalStockValue, this.totalStockValue);
+  // }
   getTotalInwardStockValue(inwardData: any) {
     let totalInwardStockValue = 0;
 
+    console.log("------- VERIFY TOTAL STOCK VALUE -------");
+
+    // Log each part
     inwardData.forEach((item: any) => {
       item.parts.forEach((part: any) => {
-        totalInwardStockValue += part.totalValue;
+        console.log(
+          "Part:", part.sid,
+          "Qty:", part.qtyReceived,
+          "Unit Price:", part.unitPrice,
+          "TotalValue:", part.totalValue
+        );
       });
     });
 
+    // Calculate the total
+    inwardData.forEach((item: any) => {
+      item.parts.forEach((part: any) => {
+        totalInwardStockValue += Number(part.totalValue) || 0;
+      });
+    });
+
+    console.log("Computed Total:", totalInwardStockValue);
+    console.log("---------------------------------------");
+
     this.totalStockValue = totalInwardStockValue;
-    console.log('Grand Total Price:', this.totalStockValue);
+    console.log("Final Total:", this.totalStockValue);
   }
 
 
   getLowStockItemCount(inwardData: any) {
-    this.lowStockCount = 0
+    this.lowStockCount = 0;
+    console.log("---- VERIFY LOW STOCK ITEMS ----");
     //  on part master have feild (Minimum Stock Quantatity) if stock is less then then its fall here
     this.availableStockData.forEach((item: any) => {
       this.partData.forEach((part: any) => {
         if (part.id == item.part && part?.minStock && item?.availableQty <= part?.minStock) {
+          console.log(
+            "LOW STOCK →",
+            "Part:", part.partName,
+            "Available:", item.availableQty,
+            "MinStock:", part.minStock
+          );
           this.lowStockCount++
         }
-      })
-    })
+      });
+    });
 
     // inwardData.forEach((item: any) => {
     //   item.parts.forEach((partItem: any) => {
@@ -427,6 +465,7 @@ export class OutWardDashboardComponent {
 
   getNearLowStockItemCount() {
     this.nearLowStockCount = 0;
+    console.log("---- VERIFY NEARING LOW STOCK ITEMS ----");
     //on part master have feild (Minimum Stock Quantatity) if stock is less then then its fall here
     this.availableStockData.forEach((item: any) => {
       this.partData.forEach((part: any) => {
@@ -434,6 +473,13 @@ export class OutWardDashboardComponent {
           let minStock = part?.minStock * 1.2;
           let nearLowStockCount = item?.availableQty;
           if (nearLowStockCount < minStock) {
+            console.log(
+              "NEARING LOW STOCK →",
+              part.partName,
+              "Available:", item.availableQty,
+              "Min:", part.minStock,
+              "Threshold:", minStock
+            );
             this.nearLowStockCount++
           }
         }
@@ -448,6 +494,7 @@ export class OutWardDashboardComponent {
   getTotalOutwardStockValue(outwardData: any) {
     console.log("getTotalOutwardStockValue");
     let totalOutwardStockValue = 0;
+    console.log("---- VERIFY OUTWARD STOCK VALUE ----");
     let latestUnitPrice = 0;
 
     outwardData.forEach((item: any) => {
@@ -461,16 +508,23 @@ export class OutWardDashboardComponent {
             return p.sid === part.sid
           });
           if (matchedPart) {
-            latestUnitPrice = matchedPart.unitPrice;
-            break; // Latest found
+            latestUnitPrice = Number(matchedPart.unitPrice) || 0; break; // Latest found
           }
         }
 
         const itemTotal = (part.issuedQty || 0) * (latestUnitPrice || 0);
+        console.log(
+          "Part:", part.sid,
+          "IssuedQty:", part.issuedQty,
+          "UnitPrice:", latestUnitPrice,
+          "Total:", itemTotal
+        );
+
         totalOutwardStockValue += itemTotal;
       });
     });
     this.outwardStockValue = totalOutwardStockValue;
+    console.log("Outward Total:", totalOutwardStockValue);
     // console.log('✅ Grand Total Outward Stock Value:', totalOutwardStockValue);
   }
 
@@ -492,7 +546,8 @@ export class OutWardDashboardComponent {
             let data = {
               partName: part.partName,
               availableQty: item.availableQty,
-              minQtythreshold: stockCount,
+              // minQtythreshold: stockCount,
+              minQtythreshold: part.minStock
             }
             this.minQtythresholdData.push(data);
           }
@@ -518,7 +573,7 @@ export class OutWardDashboardComponent {
       const date = item?.inwardDate instanceof Timestamp ? item.inwardDate.toDate() : item?.inwardDate;
       return date >= oneWeekAgo;
     });
-    console.log("this.partData -->",partMap)
+    console.log("this.partData -->", partMap)
     console.log("Recent 1 Week Inward Stock Data:", recentData);
     console.log("availableStockData", this.availableStockData?.length);
 
@@ -652,38 +707,87 @@ export class OutWardDashboardComponent {
   //   { MH04BB5678: 3 }
   // ]
 
+  // getPartIssuedLocations(outwardData: any) {
+
+  //   const filteredOutwardData = outwardData.filter((item: any) => item?.stockIssueId || item?.stockIssueId == null);
+  //   console.log("filteredOutwardData", filteredOutwardData)
+
+  //   let totalAvailableQty = this.availableStockData.reduce((total: any, item: any) => total + item.availableQty, 0);
+  //   console.log("totalAvailableQty", totalAvailableQty)
+  //   const partMap = new Map(this.partData?.map((item: any) => [item.id, item.partName]));
+
+  //   const issuedPartMap = new Map<string, { partId: string; partName: string; partCount: number }>();
+
+  //   filteredOutwardData.forEach((outwarditem: any) => {
+  //     outwarditem.parts.forEach((part: any) => {
+  //       let partId = this.availableStockData.find((item: any) => item?.id == part.sid)?.part;
+  //       const partName: any = partMap.get(partId) ?? "Unknown";
+  //       const existing = issuedPartMap.get(partName);
+
+  //       if (existing) {
+  //         existing.partCount += part.issuedQty;
+  //       } else {
+  //         issuedPartMap.set(partId, {
+  //           partId,
+  //           partName,
+  //           partCount: part.issuedQty
+  //         });
+  //       }
+  //     });
+  //   });
+
+  //   this.issuedPartsOfEachLocation = Array.from(issuedPartMap.values());
+  //   console.log("issuedPartsOfEachLocation", this.issuedPartsOfEachLocation);
+  // }
+
   getPartIssuedLocations(outwardData: any) {
+  console.log("🔥 getPartIssuedLocations() CALLED");
+  console.log("Incoming outwardData:", outwardData);
 
-    const filteredOutwardData = outwardData.filter((item: any) => item?.stockIssueId || item?.stockIssueId == null);
-    console.log("filteredOutwardData", filteredOutwardData)
+  const filteredOutwardData = outwardData.filter((item: any) => item?.stockIssueId || item?.stockIssueId == null);
+  console.log("Filtered Outward Data:", filteredOutwardData);
 
-    let totalAvailableQty = this.availableStockData.reduce((total: any, item: any) => total + item.availableQty, 0);
-    console.log("totalAvailableQty", totalAvailableQty)
-    const partMap = new Map(this.partData?.map((item: any) => [item.id, item.partName]));
-
-    const issuedPartMap = new Map<string, { partId: string; partName: string; partCount: number }>();
-
-    filteredOutwardData.forEach((outwarditem: any) => {
-      outwarditem.parts.forEach((part: any) => {
-        let partId = this.availableStockData.find((item: any) => item?.id == part.sid)?.part;
-        const partName: any = partMap.get(partId) ?? "Unknown";
-        const existing = issuedPartMap.get(partName);
-
-        if (existing) {
-          existing.partCount += part.issuedQty;
-        } else {
-          issuedPartMap.set(partId, {
-            partId,
-            partName,
-            partCount: part.issuedQty
-          });
-        }
-      });
-    });
-
-    this.issuedPartsOfEachLocation = Array.from(issuedPartMap.values());
-    console.log("issuedPartsOfEachLocation", this.issuedPartsOfEachLocation);
+  if (!filteredOutwardData.length) {
+    console.log("⚠️ No outward data found after filter");
+    return;
   }
+
+  const partMap = new Map(this.partData.map((item: any) => [item.id, item.partName]));
+  const issuedPartMap = new Map();
+
+  filteredOutwardData.forEach((outwardItem: any, i: number) => {
+    console.log(`➡️ Processing outward item #${i}:`, outwardItem);
+
+    outwardItem.parts?.forEach((part: any, j: number) => {
+      console.log(`   🔸 Part #${j}:`, part);
+
+      let partId = this.availableStockData.find((x: any) => x.id == part.sid)?.part;
+      console.log("   🔹 partId:", partId);
+
+      let partName: any = partMap.get(partId);
+      console.log("   🔹 partName from map:", partName);
+
+      if (typeof partName !== "string") {
+        partName = String(partName ?? "Unknown");
+      }
+
+      let existing = issuedPartMap.get(partName);
+      if (existing) {
+        existing.partCount += part.issuedQty;
+      } else {
+        issuedPartMap.set(partName, {
+          partId,
+          partName,
+          partCount: part.issuedQty
+        });
+      }
+    });
+  });
+
+  this.issuedPartsOfEachLocation = Array.from(issuedPartMap.values());
+  console.log("✅ Final issuedPartsOfEachLocation:", this.issuedPartsOfEachLocation);
+}
+
 
   // getTopFiveInwardsItems(inwardData:any){
   //   inwardData.forEach((item:any) => {
@@ -713,18 +817,31 @@ export class OutWardDashboardComponent {
         let partId = this.availableStockData.find((item: any) => item?.id == part?.sid)?.part;
         console.log("partId", partId);
         let partName: any = partMap.get(partId) ?? "Unknown";
+        // const existing = topFiveInwards.get(partName);
+
+        // if (existing) {
+        //   existing.totalQty += part.qtyReceived;
+        //   existing.totalValue += part.totalValue;
+        // } else {
+        //   topFiveInwards.set(partName, {
+        //     partName,
+        //     totalValue: part.totalValue,
+        //     totalQty: part.qtyReceived
+        //   });
+        // }
         const existing = topFiveInwards.get(partName);
 
         if (existing) {
           existing.totalQty += part.qtyReceived;
-          existing.totalValue += part.totalValue;
+          existing.totalValue += Number(part.totalValue) || 0;
         } else {
           topFiveInwards.set(partName, {
             partName,
-            totalValue: part.totalValue,
-            totalQty: part.qtyReceived
+            totalQty: part.qtyReceived,
+            totalValue: Number(part.totalValue) || 0
           });
         }
+
       });
     });
 
@@ -751,8 +868,7 @@ export class OutWardDashboardComponent {
           const data = this.stockInwardData[i];
           const matchedPart = data.parts?.find((p: any) => p.sid === part.sid);
           if (matchedPart) {
-            latestUnitPrice = matchedPart.unitPrice;
-            break;
+            latestUnitPrice = Number(matchedPart.unitPrice) || 0; break;
           }
         }
 
@@ -772,6 +888,7 @@ export class OutWardDashboardComponent {
             totalQty: part.issuedQty,
             totalValue: itemTotal
           });
+
         }
       });
     });

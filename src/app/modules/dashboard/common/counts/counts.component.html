@@ -410,7 +410,7 @@
   <div class="col">
     <mat-card class="single-stats-box tagus-card mb-25">
       <div class="d-flex align-items-center justify-content-space-between">
-        <h3>₹ {{ totalStockValue }}</h3>
+        <h3>₹ {{ totalStockValue.toFixed(2) }}</h3>
         <div class="icon">
           <i class="ri-coupon-line"></i>
         </div>
@@ -454,7 +454,7 @@
   <div class="col">
     <mat-card class="single-stats-box tagus-card mb-25">
       <div class="d-flex align-items-center justify-content-space-between">
-        <h3>₹ {{ outwardStockValue }}</h3>
+        <h3>₹ {{ outwardStockValue.toFixed(2) }}</h3>
         <div class="icon">
           <i class="ri-shape-2-line"></i>
         </div>

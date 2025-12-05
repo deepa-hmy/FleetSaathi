@@ -1022,42 +1022,65 @@ export class TripScheduleComponent implements OnInit, OnDestroy {
 
     //   console.log("filteredOngoingTrips", this.filteredOngoingTrips);
     // }
-if (listType === "planned") {
-      this.filteredPlannedTrips = this.tripCardInfo
-        .filter((x: any) => {
-          let tripStartDate = x?.startDate instanceof Timestamp ? x.startDate.toDate() : new Date(x.startDate);
-          return tripStartDate && currentDate <= tripStartDate && tripStartDate <= endDate && x?.tripType == tripTypeStatus && x?.isTripStart == false;
-        })
-        .sort((a: any, b: any) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
 
-      console.log("filteredPlannedTrips", this.filteredPlannedTrips);
-    }
+    // if (listType === "planned") {
+    //   this.filteredPlannedTrips = this.tripCardInfo
+    //     .filter((x: any) => {
+    //       let tripStartDate = x?.startDate instanceof Timestamp ? x.startDate.toDate() : new Date(x.startDate);
+    //       return tripStartDate && currentDate <= tripStartDate && tripStartDate <= endDate && x?.tripType == tripTypeStatus && x?.isTripStart == false;
+    //     })
+    //     .sort((a: any, b: any) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
 
-//  if (listType === "planned") {
+    //   console.log("filteredPlannedTrips", this.filteredPlannedTrips);
+    // }
 
-//   const startOfPeriod = new Date(currentDate);
-//   startOfPeriod.setHours(0,0,0,0);
+ if (listType === "planned") {
+  this.filteredPlannedTrips = this.tripCardInfo
+    .filter((x: any) => {
+      let tripStartDate =
+        x?.startDate instanceof Timestamp
+          ? x.startDate.toDate()
+          : new Date(x.startDate);
 
-//   const endOfPeriodFinal = new Date(endDate);
-//   endOfPeriodFinal.setHours(23,59,59,999);
+      return (
+        x.status !== TripStatus.Cancelled &&        // 🟢 EXCLUDE CANCELLED TRIPS
+        tripStartDate &&
+        currentDate <= tripStartDate &&
+        tripStartDate <= endDate &&
+        x?.tripType == tripTypeStatus &&
+        x?.isTripStart == false
+      );
+    })
+    .sort((a: any, b: any) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
+}
 
-//   this.filteredPlannedTrips = this.tripCardInfo
-//     .filter((x: any) => {
 
-//       const startDate = x.startDate instanceof Timestamp
-//             ? x.startDate.toDate()
-//             : new Date(x.startDate);
 
-//       return (
-//         x.status === TripStatus.Scheduled &&
-//         x.isTripStart === false &&
-//         startDate >= startOfPeriod &&
-//         startDate <= endOfPeriodFinal
-//       );
+    //  if (listType === "planned") {
 
-//     })
-//     .sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
-// }
+    //   const startOfPeriod = new Date(currentDate);
+    //   startOfPeriod.setHours(0,0,0,0);
+
+    //   const endOfPeriodFinal = new Date(endDate);
+    //   endOfPeriodFinal.setHours(23,59,59,999);
+
+    //   this.filteredPlannedTrips = this.tripCardInfo
+    //     .filter((x: any) => {
+
+    //       const startDate = x.startDate instanceof Timestamp
+    //             ? x.startDate.toDate()
+    //             : new Date(x.startDate);
+
+    //       return (
+    //         x.status === TripStatus.Scheduled &&
+    //         x.isTripStart === false &&
+    //         startDate >= startOfPeriod &&
+    //         startDate <= endOfPeriodFinal
+    //       );
+
+    //     })
+    //     .sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
+    // }
 
     if (listType === "ongoing") {
 
@@ -1096,35 +1119,32 @@ if (listType === "planned") {
     //       return tripEndDate && currentDate <= tripEndDate && tripEndDate <= endDate && x?.tripType == tripTypeStatus;
     //     })
     //     .sort((a: any, b: any) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
-    if (listType === "completed") {
-      this.filteredCompletedTrips = this.tripCardInfo
-        .filter((x: any) => {
-          let tripEndDate = x?.endDate instanceof Timestamp ? x.endDate.toDate() : new Date(x.endDate);
+ if (listType === "completed") {
+  this.filteredCompletedTrips = this.tripCardInfo
+    .filter((x: any) => {
+      let tripEndDate =
+        x?.endDate instanceof Timestamp
+          ? x.endDate.toDate()
+          : new Date(x.endDate);
 
-          // return (
-          //   (x.status === TripStatus.Completed || x.status === TripStatus.Cancelled) &&   // 👈 ADD THIS
-          //   tripEndDate &&
-          //   currentDate <= tripEndDate &&
-          //   tripEndDate <= endDate &&
-          //   x.tripType === tripTypeStatus
-          // );
-          return (
-            (x.status === TripStatus.Completed || x.status === TripStatus.Cancelled) &&
-            tripEndDate &&
-            currentDate <= tripEndDate &&
-            tripEndDate <= endDate
-          );
+      // Cancelled planned trip does NOT have endDate → use startDate
+      if (x.status === TripStatus.Cancelled && !x.endDate) {
+        tripEndDate =
+          x.startDate instanceof Timestamp
+            ? x.startDate.toDate()
+            : new Date(x.startDate);
+      }
 
-        })
-        .sort((a: any, b: any) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
-
-      console.log("filteredCompletedTrips", this.filteredCompletedTrips);
-    }
-
-    if (listType === "cancelled") {
-      this.filteredCancelledTrips = this.tripCardInfo
-        .filter((x: any) => x.status === TripStatus.Cancelled)
-        .sort((a: any, b: any) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
+      return (
+        (x.status === TripStatus.Completed || x.status === TripStatus.Cancelled) &&
+        tripEndDate &&
+        currentDate <= tripEndDate &&
+        tripEndDate <= endDate
+      );
+    })
+      // ⭐ VERY IMPORTANT – Keeps full object intact
+    // .map(x => ({ ...x }))
+    .sort((a: any, b: any) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
 
       console.log("filteredCancelledTrips", this.filteredCancelledTrips);
     }
