@@ -471,6 +471,12 @@ import { ImportExportModule } from './modules/import-export/import-export.module
 import { OutWardDashboardComponent } from './modules/dashboard/out-ward-dashboard/out-ward-dashboard.component';
 import { CustomReuseStrategy } from './custom-reuse-strategy';
 import { RouteReuseStrategy } from '@angular/router';
+import { ControlCenterComponent } from './modules/gps-control-center/pages/control-center/control-center.component';
+import { MapViewerComponent } from './modules/gps-control-center/components/map-viewer/map-viewer.component';
+import { TripsListComponent } from './modules/gps-control-center/components/trips-list/trips-list.component';
+import { VehiclesListComponent } from './modules/gps-control-center/components/vehicles-list/vehicles-list.component';
+import { DriversListComponent } from './modules/gps-control-center/components/drivers-list/drivers-list.component';
+import { MapControlsComponent } from './modules/gps-control-center/components/map-controls/map-controls.component';
 
 @NgModule({
   declarations: [
@@ -855,7 +861,13 @@ import { RouteReuseStrategy } from '@angular/router';
     FuelConsumptionComponent,
     ChartOverviewComponent,
     TripTrendComponent,
-    TripDetailsComponent, 
+    TripDetailsComponent,
+    ControlCenterComponent,
+    MapViewerComponent,
+    TripsListComponent,
+    VehiclesListComponent,
+    DriversListComponent,
+    MapControlsComponent, 
    
   ],
   imports: [

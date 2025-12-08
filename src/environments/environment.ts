@@ -9,6 +9,9 @@ export const environment = {
   messagingSenderId: "105714982528",
   appId: "1:105714982528:web:8e89de077cd3f898d79065"
   },
+   googleMapsApiKey: 'AIzaSyBG4wBO4sL7x00N7vZtZ7scj5d48NFzPA0',
+  apiUrl: 'http://localhost:3000/api',
+  wsUrl: 'ws://localhost:8080'
   // firebase: {
   //   apiKey: "AIzaSyD2DbNgnincHf_XX1tPFDTbBEFBITDonuM",
   //   authDomain: "fs-prd.firebaseapp.com",
