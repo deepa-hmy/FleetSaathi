@@ -741,6 +741,14 @@ const routes: Routes = [
   { path: 'fasttag-transaction', loadChildren: () => import('./modules/fasttag-transaction/fasttag-transaction.module').then(m => m.FasttagTransactionModule) },
   { path: 'fasttag-recharge', loadChildren: () => import('./modules/fasttag-recharge/fasttag-recharge.module').then(m => m.FasttagRechargeModule) },
   { path: 'fasttag-statement-upload', loadChildren: () => import('./modules/fasttag-statement-upload/fasttag-statement-upload.module').then(m => m.FasttagStatementUploadModule) },
+  
+  // GPS Control Center route
+  {
+    path: 'gps-control-center',
+    loadChildren: () => import('./modules/gps-control-center/gps-control-center.module')
+      .then(m => m.GpsControlCenterModule)
+  },
+  
   // {
   //   path: 'import-export',
   //   loadChildren: () =>

@@ -440,7 +440,6 @@ import { IssueTotalComponent } from './modules/dashboard/common/total-issue/tota
 import { MaintenanceDashboardComponent } from './modules/dashboard/maintenance-dashboard/maintenance-dashboard.component';
 import { ServiceDashboardComponent } from './modules/dashboard/service-dashboard/service-dashboard.component';
 import { IssueCostComponent } from './modules/dashboard/common/cost/cost.component';
-import { GoogleMapsModule } from '@angular/google-maps';
 import { NgxDaterangepickerMd } from 'ngx-daterangepicker-material';
 import { ReportListComponent } from './modules/report-list/report-list.component';
 import { ToasterService } from './shared/services/toaster.service';
@@ -471,12 +470,19 @@ import { ImportExportModule } from './modules/import-export/import-export.module
 import { OutWardDashboardComponent } from './modules/dashboard/out-ward-dashboard/out-ward-dashboard.component';
 import { CustomReuseStrategy } from './custom-reuse-strategy';
 import { RouteReuseStrategy } from '@angular/router';
-import { ControlCenterComponent } from './modules/gps-control-center/pages/control-center/control-center.component';
-import { MapViewerComponent } from './modules/gps-control-center/components/map-viewer/map-viewer.component';
-import { TripsListComponent } from './modules/gps-control-center/components/trips-list/trips-list.component';
-import { VehiclesListComponent } from './modules/gps-control-center/components/vehicles-list/vehicles-list.component';
-import { DriversListComponent } from './modules/gps-control-center/components/drivers-list/drivers-list.component';
-import { MapControlsComponent } from './modules/gps-control-center/components/map-controls/map-controls.component';
+// import { ControlCenterComponent } from './modules/gps-control-center/pages/control-center/control-center.component';
+// import { MapViewerComponent } from './modules/gps-control-center/components/map-viewer/map-viewer.component';
+// import { TripsListComponent } from './modules/gps-control-center/components/trips-list/trips-list.component';
+// import { VehiclesListComponent } from './modules/gps-control-center/components/vehicles-list/vehicles-list.component';
+// import { DriversListComponent } from './modules/gps-control-center/components/drivers-list/drivers-list.component';
+// import { MapControlsComponent } from './modules/gps-control-center/components/map-controls/map-controls.component';
+
+// Add to your existing imports section:
+import { GoogleMapsModule } from '@angular/google-maps';
+import { NgxSpinnerModule } from 'ngx-spinner'; // For loading indicators
+
+// GPS Control Center Module
+import { GpsControlCenterModule } from './modules/gps-control-center/gps-control-center.module'
 
 @NgModule({
   declarations: [
@@ -862,12 +868,12 @@ import { MapControlsComponent } from './modules/gps-control-center/components/ma
     ChartOverviewComponent,
     TripTrendComponent,
     TripDetailsComponent,
-    ControlCenterComponent,
-    MapViewerComponent,
-    TripsListComponent,
-    VehiclesListComponent,
-    DriversListComponent,
-    MapControlsComponent, 
+    // ControlCenterComponent,
+    // MapViewerComponent,
+    // TripsListComponent,
+    // VehiclesListComponent,
+    // DriversListComponent,
+    // MapControlsComponent, 
    
   ],
   imports: [
@@ -935,7 +941,8 @@ import { MapControlsComponent } from './modules/gps-control-center/components/ma
     ColorPickerModule,
     GridsterModule,
     AngularFireDatabaseModule,
-    AngularFireDatabaseModule,
+     // NgxSpinnerModule for loading indicators
+    NgxSpinnerModule,
     provideFirebaseApp(() => initializeApp(environment.firebase)),
     provideAnalytics(() => getAnalytics()),
     provideAuth(() => getAuth()),
@@ -947,9 +954,14 @@ import { MapControlsComponent } from './modules/gps-control-center/components/ma
     provideRemoteConfig(() => getRemoteConfig()),
     provideStorage(() => getStorage()),
     CommonModule,
-    ImportExportModule
+    ImportExportModule,
+     // GPS Control Center Module
+      GpsControlCenterModule,
   ],
   // InspectionEntryModule,
+
+  
+
 
   providers: [
     ScreenTrackingService,
