@@ -562,7 +562,7 @@
                 </div>
               </span>
             </td>
-            <td mat-footer-cell *matFooterCellDef>Total Quantity:</td>
+            <td mat-footer-cell *matFooterCellDef class="total-footer">Total Quantity:</td>
           </ng-container>
 
           <!-- Fuel Quantity -->
@@ -584,7 +584,7 @@
                 </div>
               </span>
             </td>
-            <td mat-footer-cell *matFooterCellDef class="text-end">
+            <td mat-footer-cell *matFooterCellDef class="text-end total-footer">
               {{ getTotalValue('fuelQty') }}
             </td>
           </ng-container>
@@ -608,7 +608,7 @@
                 </div>
               </span>
             </td>
-            <td mat-footer-cell *matFooterCellDef class="text-end">
+            <td mat-footer-cell *matFooterCellDef class="text-end total-footer">
               Total Amount:
             </td>
           </ng-container>
@@ -627,7 +627,7 @@
                 }}
               </span>
             </td>
-            <td mat-footer-cell *matFooterCellDef class="text-end">
+            <td mat-footer-cell *matFooterCellDef class="text-end total-footer">
               {{ getTotalValue('fuelAmount') }}
             </td>
           </ng-container>
@@ -726,12 +726,13 @@
         </table>
       </div>
       <div style="padding: 20px" class="col col-sm-12 col-md-12" *ngIf="
-          fuelEntryForm.get('referenceDate')?.value &&
-          fuelEntryForm.get('driverValue')?.value &&
-          fuelEntryForm.get('vehicleValue')?.value &&
-          fuelEntryForm.get('fuelType')?.value &&
-          fuelEntryForm.get('formType')?.value === 'vehicle' || data?.tripformType === 'vehicle'
-        ">
+       fuelEntryForm.get('formType')?.value === 'vehicle' &&
+       fuelEntryForm.get('referenceDate')?.value &&
+       fuelEntryForm.get('driverValue')?.value &&
+       fuelEntryForm.get('vehicleValue')?.value &&
+       fuelEntryForm.get('fuelType')?.value
+      ">
+
         <div class="col col-sm-12 col-md-12" style="padding-bottom: 20px" *ngIf="action !== 'view'">
           <button (click)="addNewEntry()" type="button" class="gray">
             <i class="ri-add-line"></i> Add New Entry
@@ -844,8 +845,8 @@
                 </div>
               </span>
             </td>
-            <td mat-footer-cell *matFooterCellDef class="text-end">
-              <span class="font-weight-bold"> Total Quantity: </span>
+            <td mat-footer-cell *matFooterCellDef class="text-end total-footer">
+               Total Quantity: 
             </td>
           </ng-container>
 
@@ -868,10 +869,10 @@
                 </div>
               </span>
             </td>
-            <td mat-footer-cell *matFooterCellDef>
-              <span class="font-weight-bold">
+            <td mat-footer-cell *matFooterCellDef class="total-footer">
+              <!-- <span class="font-weight-bold"> -->
                 {{ getTotalValue('fuelQty') }}
-              </span>
+              <!-- </span> -->
             </td>
           </ng-container>
 
@@ -894,8 +895,10 @@
                 </div>
               </span>
             </td>
-            <td mat-footer-cell *matFooterCellDef class="text-end">
-              <span class="font-weight-bold"> Total Amount: </span>
+            <td mat-footer-cell *matFooterCellDef class="text-end total-footer">
+              <!-- <span class="font-weight-bold"> -->
+                 Total Amount: 
+              <!-- </span> -->
             </td>
           </ng-container>
 
@@ -913,10 +916,10 @@
                 }}
               </span>
             </td>
-            <td mat-footer-cell *matFooterCellDef>
-              <span class="font-weight-bold">
+            <td mat-footer-cell *matFooterCellDef class="total-footer">
+              <!-- <span class="font-weight-bold"> -->
                 {{ getTotalValue('fuelAmount') }}
-              </span>
+              <!-- </span> -->
             </td>
           </ng-container>
 

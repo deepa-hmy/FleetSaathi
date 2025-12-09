@@ -220,27 +220,38 @@ export class EndTripDialogComponent implements OnInit, AfterViewInit {
         this.dialogRef.close(result);
       }
       else {
-        result = {
-          endDate: this.endTripForm.value.endDate,
-          endTime: this.endTripForm.value.endTime,
-          endReason: this.endTripForm.value.reason,
-          tripEndOdometerReading: this.endTripForm.value.tripEndOdometerReading,
-          odometerReading: this.endTripForm.value.tripEndOdometerReading
-        }
-        if (this.data.title !== 'Pause Trip') {
-          if (this.endTripForm.value.reason === "TERMINATED") {
-            result.tripStatus = 'tripTerminated'
+          // ✅ 1. Set CURRENT TIME *before* creating the result object
+          let endTimeValue = this.endTripForm.value.endTime;
+
+          if (this.endTripForm.value.reason === "TRIP TERMINATED") {
+            endTimeValue = moment().format("HH:mm");
+            this.endTripForm.patchValue({ endTime: endTimeValue });
+            console.log("Termination time set to:", endTimeValue);
+          }
+
+          // ✅ 2. NOW create the result using updated endTime
+          result = {
+            endDate: this.endTripForm.value.endDate,
+            endTime: endTimeValue,   // <-- NEW CORRECT VALUE
+            endReason: this.endTripForm.value.reason,
+            tripEndOdometerReading: this.endTripForm.value.tripEndOdometerReading,
+            odometerReading: this.endTripForm.value.tripEndOdometerReading
+          };
+
+          // Trip status
+          if (this.endTripForm.value.reason === "TRIP TERMINATED") {
+            result.tripStatus = "tripTerminated";
+            result.terminatedRemark = this.endTripForm.value.terminatedRemark;
           } else if (this.endTripForm.value.reason === "TRIP COMPLETE") {
-            result.tripStatus = 'tripCompleted'
+            result.tripStatus = "tripCompleted";
           } else if (this.endTripForm.value.reason === "OTHER") {
-            result.tripStatus = 'other'
+            result.tripStatus = "other";
           }
 
           // Add remark ONLY for terminated
           if (this.endTripForm.value.reason === "TRIP TERMINATED") {
             result.terminatedRemark = this.endTripForm.value.terminatedRemark;
           }
-        }
 
 
 

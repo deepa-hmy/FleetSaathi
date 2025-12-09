@@ -60,10 +60,10 @@ export class DocumentDashboardComponent {
     await this.getAllStatus()
   }
 
-  onDateChange() {
-    this.countSetup()
-    this.getAllStatus();
-  }
+  // onDateChange() {
+  //   this.countSetup()
+  //   this.getAllStatus();
+  // }
 
 
   async countSetup() {
@@ -84,15 +84,16 @@ export class DocumentDashboardComponent {
         ? x.nextRenewal?.toDate()
         : x?.nextRenewal;
 
-      const startDateOnly = this.startDate ? new Date(new Date(this.startDate).setHours(0, 0, 0, 0)) : null;
-      const endDateOnly = this.endDate ? new Date(new Date(this.endDate).setHours(0, 0, 0, 0)) : null;
-      const nextRenewalOnly = nextRenewalDate ? new Date(nextRenewalDate.setHours(0, 0, 0, 0)) : null;
+      // const startDateOnly = this.startDate ? new Date(new Date(this.startDate).setHours(0, 0, 0, 0)) : null;
+      // const endDateOnly = this.endDate ? new Date(new Date(this.endDate).setHours(0, 0, 0, 0)) : null;
+      // const nextRenewalOnly = nextRenewalDate ? new Date(nextRenewalDate.setHours(0, 0, 0, 0)) : null;
 
-      return (
-        nextRenewalOnly &&
-        (!startDateOnly || nextRenewalOnly >= startDateOnly) &&
-        (!endDateOnly || nextRenewalOnly <= endDateOnly)
-      );
+      // return (
+      //   nextRenewalOnly &&
+      //   (!startDateOnly || nextRenewalOnly >= startDateOnly) &&
+      //   (!endDateOnly || nextRenewalOnly <= endDateOnly)
+      // );
+      return true; // show all data since date filter removed
     });
 
     // let filterdocumentRenewalData = this.documentRenewalData.filter((x: any) => {
@@ -175,27 +176,29 @@ export class DocumentDashboardComponent {
         ? x.nextRenewal?.toDate()
         : x?.nextRenewal;
 
-      const startDateOnly = this.startDate ? new Date(new Date(this.startDate).setHours(0, 0, 0, 0)) : null;
-      const endDateOnly = this.endDate ? new Date(new Date(this.endDate).setHours(0, 0, 0, 0)) : null;
-      const nextRenewalOnly = nextRenewalDate ? new Date(nextRenewalDate.setHours(0, 0, 0, 0)) : null;
+      // const startDateOnly = this.startDate ? new Date(new Date(this.startDate).setHours(0, 0, 0, 0)) : null;
+      // const endDateOnly = this.endDate ? new Date(new Date(this.endDate).setHours(0, 0, 0, 0)) : null;
+      // const nextRenewalOnly = nextRenewalDate ? new Date(nextRenewalDate.setHours(0, 0, 0, 0)) : null;
 
-      return (
-        nextRenewalOnly &&
-        (!startDateOnly || nextRenewalOnly >= startDateOnly) &&
-        (!endDateOnly || nextRenewalOnly <= endDateOnly)
-      );
+      // return (
+      //   nextRenewalOnly &&
+      //   (!startDateOnly || nextRenewalOnly >= startDateOnly) &&
+      //   (!endDateOnly || nextRenewalOnly <= endDateOnly)
+      // );
+      return true;
     });
 
     let filterdocumentRenewalData = this.documentRenewalData.filter((x: any) => {
       const receiptDate = x?.receiptDate instanceof Timestamp ? x.receiptDate?.toDate() : x?.receiptDate; receiptDate
-      const startDateOnly = this.startDate ? new Date(new Date(this.startDate).setHours(0, 0, 0, 0)) : null;
-      const endDateOnly = this.endDate ? new Date(new Date(this.endDate).setHours(0, 0, 0, 0)) : null;
-      const receiptDateOnly = receiptDate ? new Date(receiptDate.setHours(0, 0, 0, 0)) : null;
-      return (
-        receiptDateOnly &&
-        (!startDateOnly || receiptDateOnly >= startDateOnly) &&
-        (!endDateOnly || receiptDateOnly <= endDateOnly)
-      );
+      // const startDateOnly = this.startDate ? new Date(new Date(this.startDate).setHours(0, 0, 0, 0)) : null;
+      // const endDateOnly = this.endDate ? new Date(new Date(this.endDate).setHours(0, 0, 0, 0)) : null;
+      // const receiptDateOnly = receiptDate ? new Date(receiptDate.setHours(0, 0, 0, 0)) : null;
+      // return (
+      //   receiptDateOnly &&
+      //   (!startDateOnly || receiptDateOnly >= startDateOnly) &&
+      //   (!endDateOnly || receiptDateOnly <= endDateOnly)
+      // );
+      return true;
     });
 
 

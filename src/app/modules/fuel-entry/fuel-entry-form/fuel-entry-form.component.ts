@@ -788,7 +788,9 @@ export class FuelEntryFormComponent {
       fuelList: this.fuelList,
       driver: this.data?.driverInfo ?? null,
       vehicle: this.data?.vehicleInfo ?? null,
-    };
+       // ⭐⭐ ADD THIS LINE ⭐⭐
+    selectedVehicle: this.selectedVehicle
+  };
     const dialogRef = this.dialog.open(AddEditEntryComponent, dialogConfig);
     dialogRef.afterClosed().subscribe(result => {
       console.log(`AddEditEntryComponent Dialog result:`, result);

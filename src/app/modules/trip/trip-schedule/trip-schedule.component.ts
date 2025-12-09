@@ -267,17 +267,19 @@ export class TripScheduleComponent implements OnInit, OnDestroy {
           numberPlate: vehicleInfo.numberPlate,
           driverName: empInfo != undefined ? empInfo.name : '',
           driverImg: profileImage,
-          startDate: moment(trip.startDate.toDate(), "DD/MM/YYYY").toDate(),
-          endDate: trip.endDate != null ? moment(trip.endDate.toDate(), "DD/MM/YYYY").toDate() : new Date(),
-          pauseDate: trip.pauseDate != null ? moment(trip.pauseDate.toDate(), "DD/MM/YYYY").toDate() : null,
-          resumeDate: trip.resumeDate != null ? moment(trip.resumeDate.toDate(), "DD/MM/YYYY").toDate() : null,
+          startDate: trip.startDate ? trip.startDate.toDate() : null,
+          endDate: trip.endDate ? trip.endDate.toDate() : null,
+          // ← ADD THESE TWO LINES:
+          startTime: trip.startTime ?? '',
+          // endTime: trip.endTime ?? '',
+          pauseDate: trip.pauseDate ? trip.pauseDate.toDate() : null,
+          resumeDate: trip.resumeDate ? trip.resumeDate.toDate() : null,
           pauseTime: trip.pauseTime != null ? trip.pauseTime : '',
           resumeTime: trip.resumeTime != undefined ? trip.resumeTime : '',
-          endTime: trip.endTime != undefined ? trip.endDate : '',
-          pauseReason: trip.pauseReason != undefined ? trip.pauseReason : '',
+          endTime: trip.endTime ?? '', pauseReason: trip.pauseReason != undefined ? trip.pauseReason : '',
           endReason: trip.endReason != undefined ? trip.endReason : '',
           reason: trip.reason != undefined ? trip.reason : '',
-          ETA: trip.endDate != null ? moment(trip.endDate.toDate(), "DD/MM/YYYY").toDate().toString() : '',
+          ETA: trip.endDate ? trip.endDate.toDate().toString() : '',
           status: trip.status ?? TripStatus.Scheduled,
           tripId: trip.id,
           progress: 40,
@@ -395,17 +397,19 @@ export class TripScheduleComponent implements OnInit, OnDestroy {
           numberPlate: vehicleInfo.numberPlate,
           driverName: empInfo != undefined ? empInfo.name : '',
           driverImg: profileImage,
-          startDate: moment(trip.startDate.toDate(), "DD/MM/YYYY").toDate(),
-          endDate: trip.endDate != null ? moment(trip.endDate.toDate(), "DD/MM/YYYY").toDate() : new Date(),
-          pauseDate: trip.pauseDate != null ? moment(trip.pauseDate.toDate(), "DD/MM/YYYY").toDate() : null,
-          resumeDate: trip.resumeDate != null ? moment(trip.resumeDate.toDate(), "DD/MM/YYYY").toDate() : null,
+          startDate: trip.startDate ? trip.startDate.toDate() : null,
+          endDate: trip.endDate ? trip.endDate.toDate() : null,
+          // ← ADD THESE TWO LINES:
+          startTime: trip.startTime ?? '',
+          // endTime: trip.endTime ?? '',
+          pauseDate: trip.pauseDate ? trip.pauseDate.toDate() : null,
+          resumeDate: trip.resumeDate ? trip.resumeDate.toDate() : null,
           pauseTime: trip.pauseTime != null ? trip.pauseTime : '',
           resumeTime: trip.resumeTime != undefined ? trip.resumeTime : '',
-          endTime: trip.endTime != undefined ? trip.endDate : '',
-          pauseReason: trip.pauseReason != undefined ? trip.pauseReason : '',
+          endTime: trip.endTime ?? '', pauseReason: trip.pauseReason != undefined ? trip.pauseReason : '',
           endReason: trip.endReason != undefined ? trip.endReason : '',
           reason: trip.reason != undefined ? trip.reason : '',
-          ETA: trip.endDate != null ? moment(trip.endDate.toDate(), "DD/MM/YYYY").toDate().toString() : '',
+          ETA: trip.endDate ? trip.endDate.toDate().toString() : '',
           status: trip.status ?? TripStatus.Scheduled,
           tripId: trip.id,
           progress: 40,
@@ -1034,25 +1038,25 @@ export class TripScheduleComponent implements OnInit, OnDestroy {
     //   console.log("filteredPlannedTrips", this.filteredPlannedTrips);
     // }
 
- if (listType === "planned") {
-  this.filteredPlannedTrips = this.tripCardInfo
-    .filter((x: any) => {
-      let tripStartDate =
-        x?.startDate instanceof Timestamp
-          ? x.startDate.toDate()
-          : new Date(x.startDate);
+    if (listType === "planned") {
+      this.filteredPlannedTrips = this.tripCardInfo
+        .filter((x: any) => {
+          let tripStartDate =
+            x?.startDate instanceof Timestamp
+              ? x.startDate.toDate()
+              : new Date(x.startDate);
 
-      return (
-        x.status !== TripStatus.Cancelled &&        // 🟢 EXCLUDE CANCELLED TRIPS
-        tripStartDate &&
-        currentDate <= tripStartDate &&
-        tripStartDate <= endDate &&
-        x?.tripType == tripTypeStatus &&
-        x?.isTripStart == false
-      );
-    })
-    .sort((a: any, b: any) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
-}
+          return (
+            x.status !== TripStatus.Cancelled &&        //  EXCLUDE CANCELLED TRIPS
+            tripStartDate &&
+            currentDate <= tripStartDate &&
+            tripStartDate <= endDate &&
+            x?.tripType == tripTypeStatus &&
+            x?.isTripStart == false
+          );
+        })
+        .sort((a: any, b: any) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
+    }
 
 
 
@@ -1119,32 +1123,32 @@ export class TripScheduleComponent implements OnInit, OnDestroy {
     //       return tripEndDate && currentDate <= tripEndDate && tripEndDate <= endDate && x?.tripType == tripTypeStatus;
     //     })
     //     .sort((a: any, b: any) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
- if (listType === "completed") {
-  this.filteredCompletedTrips = this.tripCardInfo
-    .filter((x: any) => {
-      let tripEndDate =
-        x?.endDate instanceof Timestamp
-          ? x.endDate.toDate()
-          : new Date(x.endDate);
+    if (listType === "completed") {
+      this.filteredCompletedTrips = this.tripCardInfo
+        .filter((x: any) => {
+          let tripEndDate =
+            x?.endDate instanceof Timestamp
+              ? x.endDate.toDate()
+              : new Date(x.endDate);
 
-      // Cancelled planned trip does NOT have endDate → use startDate
-      if (x.status === TripStatus.Cancelled && !x.endDate) {
-        tripEndDate =
-          x.startDate instanceof Timestamp
-            ? x.startDate.toDate()
-            : new Date(x.startDate);
-      }
+          // Cancelled planned trip does NOT have endDate → use startDate
+          if (x.status === TripStatus.Cancelled && !x.endDate) {
+            tripEndDate =
+              x.startDate instanceof Timestamp
+                ? x.startDate.toDate()
+                : new Date(x.startDate);
+          }
 
-      return (
-        (x.status === TripStatus.Completed || x.status === TripStatus.Cancelled) &&
-        tripEndDate &&
-        currentDate <= tripEndDate &&
-        tripEndDate <= endDate
-      );
-    })
-      // ⭐ VERY IMPORTANT – Keeps full object intact
-    // .map(x => ({ ...x }))
-    .sort((a: any, b: any) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
+          return (
+            (x.status === TripStatus.Completed || x.status === TripStatus.Cancelled || x.status === TripStatus.Terminated) &&
+            tripEndDate &&
+            currentDate <= tripEndDate &&
+            tripEndDate <= endDate
+          );
+        })
+        //  VERY IMPORTANT – Keeps full object intact
+        // .map(x => ({ ...x }))
+        .sort((a: any, b: any) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
 
       console.log("filteredCancelledTrips", this.filteredCancelledTrips);
     }
@@ -1189,14 +1193,22 @@ export class TripScheduleComponent implements OnInit, OnDestroy {
             tripSchedule.isTripStart = true;
             tripSchedule.tripType = "tripActual";
             tripSchedule.tripPlannedId = id
-            tripSchedule.endDate = null;
-            tripSchedule.endTime = null;
+            //  Use planned trip estimated end date/time instead of null
+            tripSchedule.endDate = (tripInfo as any).endDate;
+            tripSchedule.endTime = (tripInfo as any).endTime;
+
+            console.log(" Using Planned EndTime in tripActual:", tripSchedule.endTime);
+
 
 
             let notificationSend = false;
 
             this.convertMomentToDate(tripSchedule)
             // this.tripScheduleService.createTripSchedule(tripSchedule, true, tripSchedule.status).then(res => {
+            console.log("FINAL tripActual object before saving:", tripSchedule);
+            console.log("Saving startDate:", tripSchedule.startDate);
+            console.log("Saving startTime:", tripSchedule.startTime);
+
             this.tripScheduleService.createTripSchedule(tripSchedule, true, tripSchedule.status).then(async res => {
               // this.tripScheduleService.updateTripSchedule(id, tripSchedule, true, tripSchedule.status).then((res) => {
               this.getFilteredTripData()
@@ -1392,7 +1404,13 @@ export class TripScheduleComponent implements OnInit, OnDestroy {
           if (tripInfo) {
             console.log("")
             let updateTripScheduleInfo = tripInfo as TripSchedule;
-            updateTripScheduleInfo.status = TripStatus.Completed;
+            // updateTripScheduleInfo.status = TripStatus.Completed;
+            if (result.tripStatus === "tripTerminated") {
+              updateTripScheduleInfo.status = TripStatus.Terminated;
+            } else {
+              updateTripScheduleInfo.status = TripStatus.Completed;
+            }
+
             updateTripScheduleInfo.endDate = moment?.isMoment(result?.endDate) ? result?.endDate.toDate() : result?.endDate;
             // updateTripScheduleInfo.endDate = result.endDate;
             updateTripScheduleInfo.endTime = result.endTime;
@@ -1632,9 +1650,35 @@ export class TripScheduleComponent implements OnInit, OnDestroy {
     hours = hours ? hours : 12; // the hour '0' should be '12'
     return `${hours}:${minutes} ${ampm}`;
   }
+  // formatDateWithTime(date: Date, time: string) {
+  //   if (!date) return '';
+
+  //   const [hours, minutes] = (time ?? '00:00').split(':').map(Number);
+
+  //   const newDate = new Date(date);
+  //   newDate.setHours(hours);
+  //   newDate.setMinutes(minutes);
+
+  //   return moment(newDate).format("DD/MM/YYYY HH:mm");
+  // }
+  formatDateWithTime(date: Date, time: string) {
+    if (!date) return '';
+
+    // if both date & time exist → show both
+    if (time && time !== '') {
+      return moment(`${moment(date).format("YYYY-MM-DD")} ${time}`, "YYYY-MM-DD HH:mm")
+        .format("DD/MM/YYYY HH:mm");
+    }
+
+    // if only date exists → show ONLY date
+    return moment(date).format("DD/MM/YYYY");
+  }
+
 }
 
+
 export interface TripCardInfo {
+  startTime: string;
   tripTitle: string;
   vehicleImg: string;
   vehicleId?: string;

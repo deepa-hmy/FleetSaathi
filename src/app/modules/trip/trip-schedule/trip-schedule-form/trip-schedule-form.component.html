@@ -985,13 +985,16 @@
                       <!-- <a [routerLink]="['/fuel-entry']"  routerLinkActive="active">Add Fuel Entry</a> -->
                       <!-- <button type="button" (click)="openCreateFormDialog('200ms', '100ms')" 
               style="margin-bottom:10px;"><i class="ri-add-fill"></i> Add Fuel Entry</button> -->
-                      <a *ngIf=!this.fuelEntryId style="color: blue;" (click)="openCreateFormDialog('200ms', '100ms' )"
-                        routerLinkActive="active">Add Fuel Entry</a>
-                      <a *ngIf=this.fuelEntryId style="color: blue;"
-                        (click)=" openEditFormDialog('200ms', '100ms',this.fuelEntryId)"
-                        routerLinkActive="active">Update
-                        Fuel
-                        Entry</a>
+                      <a *ngIf="!this.fuelEntryId" style="color: blue; cursor: pointer;"
+                        (click)="openCreateFormDialog('200ms', '100ms')">
+                        Add Fuel Entry
+                      </a>
+
+                      <a *ngIf="this.fuelEntryId" style="color: blue; cursor: pointer;"
+                        (click)="openEditFormDialog('200ms', '100ms', this.fuelEntryId)">
+                        Update Fuel Entry
+                      </a>
+
 
                     </p>
                   </div>
