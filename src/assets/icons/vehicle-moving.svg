@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
+  <circle cx="20" cy="20" r="20" fill="#34A853" fill-opacity="0.1"/>
+  <path d="M12 24H28V26H12V24ZM10 18H30V22H10V18ZM13 14H27L28 16H12L13 14Z" fill="#34A853"/>
+  <circle cx="15" cy="28" r="3" fill="#2E8B47"/>
+  <circle cx="25" cy="28" r="3" fill="#2E8B47"/>
+  <!-- Speed lines -->
+  <path d="M32 20L35 20" stroke="#34A853" stroke-width="2"/>
+  <path d="M32 24L35 24" stroke="#34A853" stroke-width="2"/>
+  <path d="M32 28L35 28" stroke="#34A853" stroke-width="2"/>
+</svg>

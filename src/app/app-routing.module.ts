@@ -665,11 +665,11 @@ const routes: Routes = [
       ),
     canActivate: [AuthGuard],
   },
-  {
-    path: 'gps',
-    loadChildren: () =>
-      import('./modules/gps/gps.module').then(m => m.GPSModule),
-  },
+  // {
+  //   path: 'gps',
+  //   loadChildren: () =>
+  //     import('./modules/gps/gps.module').then(m => m.GPSModule),
+  // },
   {
     path: 'users',
     loadChildren: () =>
@@ -744,7 +744,7 @@ const routes: Routes = [
   
   // GPS Control Center route
   {
-    path: 'gps-control-center',
+    path: 'gps',
     loadChildren: () => import('./modules/gps-control-center/gps-control-center.module')
       .then(m => m.GpsControlCenterModule)
   },

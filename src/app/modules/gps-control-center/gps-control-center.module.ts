@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterModule, Routes } from '@angular/router';
 import { GoogleMapsModule } from '@angular/google-maps';
 
-// Material imports that you already have
+// Material imports
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
@@ -14,7 +14,7 @@ import { MatBadgeModule } from '@angular/material/badge';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTabsModule } from '@angular/material/tabs';
 
-// Components
+// Components - FIXED: Use correct relative paths
 import { ControlCenterComponent } from './pages/control-center/control-center.component';
 import { MapViewerComponent } from './components/map-viewer/map-viewer.component';
 import { TripsListComponent } from './components/trips-list/trips-list.component';
@@ -57,7 +57,12 @@ const routes: Routes = [
     RouterModule.forChild(routes)
   ],
   exports: [
-    ControlCenterComponent
+    ControlCenterComponent,
+    MapViewerComponent,
+    TripsListComponent,
+    VehiclesListComponent,
+    DriversListComponent,
+    MapControlsComponent
   ]
 })
 export class GpsControlCenterModule { }

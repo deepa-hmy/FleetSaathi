@@ -1,1 +1,226 @@
-<p>trips-list works!</p>
+<div class="trips-list-container">
+  <!-- Header with filters -->
+  <div class="list-header">
+    <div class="header-left">
+      <h3>
+        <i class="fas fa-route me-2"></i>
+        Trips
+        <span class="badge bg-primary ms-2">{{trips.length}}</span>
+      </h3>
+      <div class="filter-badges">
+        <span class="badge bg-primary me-1" (click)="filterTrips(TripStatus.IN_PROGRESS)">
+          Active: {{getActiveTrips().length}}
+        </span>
+        <span class="badge bg-warning me-1" (click)="filterTrips(TripStatus.DELAYED)">
+          Delayed: {{filterByStatus(TripStatus.DELAYED).length}}
+        </span>
+        <span class="badge bg-secondary me-1" (click)="filterTrips(TripStatus.PENDING)">
+          Pending: {{filterByStatus(TripStatus.PENDING).length}}
+        </span>
+      </div>
+    </div>
+    
+    <div class="search-box">
+      <input 
+        type="text" 
+        [value]="searchTerm" 
+        (input)="onSearchInputChange($event)"
+        placeholder="Search trips, vehicle, driver..." 
+        class="form-control"
+      >
+      <i class="fas fa-search"></i>
+    </div>
+  </div>
+  
+  <!-- Loading State -->
+  <div *ngIf="isLoading" class="loading-state">
+    <div class="spinner-border text-primary" role="status">
+      <span class="visually-hidden">Loading...</span>
+    </div>
+    <p>Loading trips...</p>
+  </div>
+  
+  <!-- Empty State -->
+  <div *ngIf="!isLoading && trips.length === 0" class="empty-state">
+    <i class="fas fa-route fa-3x mb-3"></i>
+    <p class="mb-2">No trips found</p>
+    <small class="text-muted">Try adjusting your search or filters</small>
+  </div>
+  
+  <!-- Trips List -->
+  <div *ngIf="!isLoading && trips.length > 0" class="trips-list">
+    <div 
+      *ngFor="let trip of trips" 
+      class="trip-item"
+      [class.selected]="selectedTripId === trip.id"
+      [class.trip-active]="isTripActive(trip)"
+      [class.trip-delayed]="trip.status === TripStatus.DELAYED"
+      [class.trip-completed]="isTripCompleted(trip)"
+      [class.trip-cancelled]="isTripCancelled(trip)"
+      (click)="onTripClick(trip)"
+    >
+      <!-- Trip Header -->
+      <div class="trip-header">
+        <div class="trip-title-section">
+          <div class="trip-icon">
+            <i class="fas fa-route"></i>
+          </div>
+          <div class="trip-info">
+            <h5 class="trip-number">{{trip.tripNumber}}</h5>
+            <div class="trip-meta-small">
+              <span class="customer-badge" *ngIf="trip.customerName">
+                <i class="fas fa-user-tie me-1"></i>
+                {{trip.customerName}}
+              </span>
+              <span class="date-badge">
+                <i class="far fa-calendar me-1"></i>
+                {{getFormattedDate(trip.startTime || trip.scheduledStartTime)}}
+              </span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="trip-status-section">
+          <span [class]="getStatusBadgeClass(trip.status)">
+            {{getStatusText(trip.status)}}
+          </span>
+          <div class="delay-indicator" *ngIf="trip.isDelayed">
+            <i class="fas fa-clock text-warning me-1"></i>
+            {{trip.delayMinutes}}m late
+          </div>
+        </div>
+      </div>
+      
+      <!-- Route Information -->
+      <div class="trip-route-section">
+        <div class="route-points">
+          <div class="route-point origin">
+            <i class="fas fa-map-marker-alt text-success"></i>
+            <div>
+              <strong>From:</strong>
+              <span class="route-text">{{trip.origin}}</span>
+              <small class="text-muted d-block">{{getFormattedTime(trip.startTime)}}</small>
+            </div>
+          </div>
+          
+          <div class="route-stops" *ngIf="hasStops(trip)">
+            <div class="route-stop" *ngFor="let stop of trip.stops">
+              <i class="fas fa-circle" 
+                 [class.text-primary]="stop.type === 'pickup'"
+                 [class.text-success]="stop.type === 'delivery'"
+                 [class.text-warning]="stop.type === 'checkpoint'">
+              </i>
+              <small>{{stop.name}}</small>
+            </div>
+          </div>
+          
+          <div class="route-point destination">
+            <i class="fas fa-flag-checkered text-danger"></i>
+            <div>
+              <strong>To:</strong>
+              <span class="route-text">{{trip.destination}}</span>
+              <small class="text-muted d-block">{{getFormattedTime(trip.estimatedEndTime)}}</small>
+            </div>
+          </div>
+        </div>
+        
+        <div class="route-distance">
+          <span class="distance-badge">
+            <i class="fas fa-road"></i>
+            {{getDistanceInfo(trip)}}
+          </span>
+          <span class="duration-badge">
+            <i class="fas fa-clock"></i>
+            {{getDurationInfo(trip)}}
+          </span>
+        </div>
+      </div>
+      
+      <!-- Trip Details -->
+      <div class="trip-details-section">
+        <div class="detail-row">
+          <div class="detail-item">
+            <i class="fas fa-truck"></i>
+            <div>
+              <small>Vehicle</small>
+              <strong>{{getVehicleName(trip)}}</strong>
+            </div>
+          </div>
+          
+          <div class="detail-item">
+            <i class="fas fa-user"></i>
+            <div>
+              <small>Driver</small>
+              <strong>{{getDriverName(trip)}}</strong>
+            </div>
+          </div>
+          
+          <div class="detail-item" *ngIf="trip.cargoDetails">
+            <i class="fas fa-box"></i>
+            <div>
+              <small>Cargo</small>
+              <strong>{{getCargoInfo(trip)}}</strong>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Progress Bar -->
+        <div class="trip-progress-section" *ngIf="isTripActive(trip)">
+          <div class="progress-header">
+            <span>Progress</span>
+            <span class="eta-text">
+              <i class="fas fa-hourglass-half me-1"></i>
+              {{getTimeRemaining(trip)}}
+            </span>
+          </div>
+          <div class="progress">
+            <div 
+              class="progress-bar" 
+              [class.bg-primary]="trip.status === TripStatus.IN_PROGRESS"
+              [class.bg-warning]="trip.status === TripStatus.DELAYED"
+              [class.bg-info]="trip.status === TripStatus.ASSIGNED"
+              [style.width.%]="getProgressPercentage(trip)"
+              role="progressbar"
+              [attr.aria-valuenow]="getProgressPercentage(trip)"
+              aria-valuemin="0"
+              aria-valuemax="100"
+            >
+              {{getProgressPercentage(trip).toFixed(0)}}%
+            </div>
+          </div>
+        </div>
+        
+        <!-- Completed/Cancelled Info -->
+        <div class="trip-completion-section" *ngIf="isTripCompleted(trip) || isTripCancelled(trip)">
+          <div class="completion-info">
+            <i [class]="isTripCompleted(trip) ? 'fas fa-check-circle text-success' : 'fas fa-times-circle text-danger'"></i>
+            <span>
+              {{isTripCompleted(trip) ? 'Completed' : 'Cancelled'}}
+              at {{getFormattedTime(trip.endTime)}}
+            </span>
+          </div>
+          <div class="actual-duration" *ngIf="trip.actualDuration">
+            <small>Actual Duration: {{getActualDurationInfo(trip)}}</small>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Action Area -->
+      <div class="trip-action-section">
+        <div class="action-buttons">
+          <button class="btn btn-sm btn-outline-primary me-2" (click)="onTripClick(trip); $event.stopPropagation()">
+            <i class="fas fa-eye me-1"></i> View
+          </button>
+          <button class="btn btn-sm btn-outline-secondary" *ngIf="hasStops(trip)" (click)="$event.stopPropagation()">
+            <i class="fas fa-list-ol me-1"></i> {{getStopsCount(trip)}} Stops
+          </button>
+        </div>
+        <div class="last-updated">
+          <small class="text-muted">
+            Updated: {{getFormattedDateTime(trip.updatedAt)}}
+          </small>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

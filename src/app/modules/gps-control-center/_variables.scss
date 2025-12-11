@@ -1,0 +1,83 @@
+// Colors
+$primary-color: #4285F4;
+$primary-light: rgba(66, 133, 244, 0.1);
+$primary-dark: #3367D6;
+
+$secondary-color: #34A853;
+$secondary-light: rgba(52, 168, 83, 0.1);
+$secondary-dark: #2E8B47;
+
+$accent-color: #FBBC05;
+$accent-light: rgba(251, 188, 5, 0.1);
+$accent-dark: #F9AB00;
+
+$danger-color: #EA4335;
+$danger-light: rgba(234, 67, 53, 0.1);
+$danger-dark: #D32F2F;
+
+$warning-color: #FF9800;
+$warning-light: rgba(255, 152, 0, 0.1);
+$warning-dark: #F57C00;
+
+$info-color: #9b59b6;
+
+$success-color: #34A853;
+$success-light: rgba(52, 168, 83, 0.1);
+$success-dark: #2E8B47;
+
+// Neutrals
+$background-color: #F8F9FA;
+$light-bg: #F1F3F4;
+$hover-bg: #E8F0FE;
+$selected-bg: #E8F0FE;
+
+$text-dark: #202124;
+$text-color: #5F6368;
+$text-light: #80868B;
+$text-muted: #9AA0A6;
+
+$border-color: #DADCE0;
+$border-light: #E8EAED;
+
+// Shadows
+$shadow-sm: 0 1px 2px 0 rgba(60, 64, 67, 0.3), 0 1px 3px 1px rgba(60, 64, 67, 0.15);
+$shadow-md: 0 2px 6px 2px rgba(60, 64, 67, 0.15), 0 1px 2px 0 rgba(60, 64, 67, 0.3);
+$shadow-lg: 0 4px 8px 3px rgba(60, 64, 67, 0.15), 0 1px 3px 0 rgba(60, 64, 67, 0.3);
+
+// Typography
+$font-family: 'Roboto', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+$font-size-base: 14px;
+
+// Spacing
+$spacing-xs: 0.25rem;
+$spacing-sm: 0.5rem;
+$spacing-md: 1rem;
+$spacing-lg: 1.5rem;
+$spacing-xl: 2rem;
+
+// Border Radius
+$border-radius-sm: 4px;
+$border-radius-md: 8px;
+$border-radius-lg: 12px;
+
+// Mixins
+@mixin text-truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@mixin flex-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@mixin card-shadow {
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  border-radius: $border-radius-md;
+}
+
+@mixin transition($property: all, $duration: 0.2s, $timing: ease) {
+  transition: $property $duration $timing;
+}

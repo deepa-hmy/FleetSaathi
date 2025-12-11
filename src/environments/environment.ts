@@ -14,8 +14,23 @@ export const environment = {
    googleMapsApiKey: 'AIzaSyBG4wBO4sL7x00N7vZtZ7scj5d48NFzPA0',
 
    // API URLs for GPS Control Center
-  apiUrl: 'http://localhost:3000/api',
-  wsUrl: 'ws://localhost:8080',
+  apiUrl: 'http://localhost:5004/api',
+  wsUrl: 'ws://localhost:5004',
+
+  // WebSocket configuration
+  socketConfig: {
+    reconnection: true,
+    reconnectionAttempts: 5,
+    reconnectionDelay: 1000
+  },
+  
+  // Map configuration
+  mapConfig: {
+    defaultCenter: { lat: 20.5937, lng: 78.9629 }, // Center of India
+    defaultZoom: 6,
+    minZoom: 3,
+    maxZoom: 18
+  },
 
 
   // firebase: {
