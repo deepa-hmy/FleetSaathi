@@ -76,6 +76,7 @@ export class FilterService {
   /**
    * Filter by status
    */
+  
   filterByStatus<T extends { status: string }>(items: T[], status: string): T[] {
     if (!status || status === 'all') {
       return items;
@@ -485,4 +486,6 @@ export class FilterService {
       driver.status === DriverStatus.AVAILABLE
     );
   }
+
+  
 }

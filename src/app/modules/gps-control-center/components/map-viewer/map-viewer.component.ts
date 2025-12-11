@@ -46,6 +46,12 @@ export class MapViewerComponent implements OnInit, AfterViewInit, OnChanges, OnD
   @Input() selectedDriver?: Driver;
   @Input() showAllVehicles: boolean = true;
   @Input() isLoading: boolean = false;
+
+  @Input() showTraffic: boolean = false;
+@Input() satelliteView: boolean = false;
+@Input() heatmapMode: boolean = false;
+@Input() clusteringEnabled: boolean = true;
+@Input() darkMode: boolean = false;
   
   @Output() vehicleSelected = new EventEmitter<Vehicle>();
   @Output() driverSelected = new EventEmitter<Driver>();
@@ -1214,4 +1220,25 @@ export class MapViewerComponent implements OnInit, AfterViewInit, OnChanges, OnD
       this.trafficLayer.setMap(this.map);
     }
   }
+
+  
+toggleSatelliteView(): void {
+  // Implementation for toggling satellite view
+  console.log('Toggling satellite view');
+}
+
+toggleHeatmap(): void {
+  // Implementation for toggling heatmap
+  console.log('Toggling heatmap');
+}
+
+toggleClustering(): void {
+  // Implementation for toggling clustering
+  console.log('Toggling clustering');
+}
+
+toggleDarkMode(): void {
+  // Implementation for toggling dark mode
+  console.log('Toggling dark mode');
+}
 }

@@ -4,78 +4,110 @@ import {
   OnDestroy, 
   ViewChild, 
   AfterViewInit,
-  ChangeDetectorRef 
+  ChangeDetectorRef,
+  HostListener,
+  ElementRef,
+  Inject,
+  Optional
 } from '@angular/core';
-import { Subscription, combineLatest, BehaviorSubject } from 'rxjs';
-import { debounceTime, distinctUntilChanged, switchMap, tap } from 'rxjs/operators';
-import { NgxSpinnerService } from 'ngx-spinner';
+import { Subscription, BehaviorSubject } from 'rxjs';
+import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
+import { DatePipe } from '@angular/common';
 
 import { Trip, TripStatus } from '../../models/trip.model';
-import { Vehicle, VehicleStatus, VehicleType, FuelType } from '../../models/vehicle.model';
+import { Vehicle, VehicleStatus, VehicleType } from '../../models/vehicle.model';
 import { Driver, DriverStatus } from '../../models/driver.model';
 import { MapViewerComponent } from '../../components/map-viewer/map-viewer.component';
 import { GpsDataService } from '../../services/gps-data.service';
 import { SocketService } from '../../services/websocket.service';
 import { FilterService } from '../../services/filter.service';
-import { NotificationService } from '../../services/notification.service'
+import { NotificationService } from '../../services/notification.service';
+import { AnalyticsService } from '../../services/analytics.service';
+import { ExportService } from '../../services/export.service';
 
 interface Selection {
   type: 'trip' | 'vehicle' | 'driver' | 'all' | 'none';
   id?: string;
   data?: any;
+  timestamp?: Date;
 }
 
 interface DashboardStats {
   totalTrips: number;
   activeTrips: number;
+  completedToday: number;
   totalVehicles: number;
   availableVehicles: number;
+  activeVehicles: number;
   totalDrivers: number;
   availableDrivers: number;
+  activeDrivers: number;
   vehiclesMoving: number;
   vehiclesIdle: number;
   delayedTrips: number;
   maintenanceVehicles: number;
-  onTripDrivers: number;
+  avgSpeed: number;
+  totalDistance: number;
+  fuelEfficiency: number;
+}
+
+interface Alert {
+  id: string;
+  type: 'vehicle' | 'driver' | 'trip' | 'system';
+  severity: 'info' | 'warning' | 'critical';
+  title: string;
+  message: string;
+  timestamp: Date;
+  acknowledged: boolean;
+  data?: any;
 }
 
 @Component({
   selector: 'app-control-center',
   templateUrl: './control-center.component.html',
-  styleUrls: ['./control-center.component.scss']
+  styleUrls: ['./control-center.component.scss'],
+  providers: [DatePipe]
 })
 export class ControlCenterComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild(MapViewerComponent) mapViewer!: MapViewerComponent;
+  @ViewChild('searchInput') searchInput!: ElementRef;
   
-  // Data
+  // Data stores
   trips: Trip[] = [];
   vehicles: Vehicle[] = [];
   drivers: Driver[] = [];
   
+  // Filtered data
   filteredTrips: Trip[] = [];
   filteredVehicles: Vehicle[] = [];
   filteredDrivers: Driver[] = [];
   
   // Selection state
   selection: Selection = { type: 'all' };
+  previousSelection?: Selection;
   
-  // Search terms
-  tripSearchTerm: string = '';
-  vehicleSearchTerm: string = '';
-  driverSearchTerm: string = '';
-  
-  // Filter options
+  // Search & filters
+  globalSearchTerm: string = '';
   tripStatusFilter: TripStatus | 'all' = 'all';
   vehicleTypeFilter: VehicleType | 'all' = 'all';
   driverStatusFilter: DriverStatus | 'all' = 'all';
   
-  // Search subjects for debouncing
-  private tripSearchSubject = new BehaviorSubject<string>('');
-  private vehicleSearchSubject = new BehaviorSubject<string>('');
-  private driverSearchSubject = new BehaviorSubject<string>('');
+  // Advanced filters
+  showAdvancedFilters = false;
+  dateRangeFilter = 'today';
+  regionFilter = 'all';
+  fleetFilter = 'all';
   
-  // Loading states
+  // UI state
+  sidebarCollapsed = false;
+  showNotifications = false;
+  showAlerts = false;
+  showTimeline = false;
+  isRefreshing = false;
+  isWebSocketConnected = true;
+  isWebSocketDisconnected = false;
   isLoading = {
+    initial: true,
     trips: false,
     vehicles: false,
     drivers: false,
@@ -86,62 +118,130 @@ export class ControlCenterComponent implements OnInit, AfterViewInit, OnDestroy 
   stats: DashboardStats = {
     totalTrips: 0,
     activeTrips: 0,
+    completedToday: 0,
     totalVehicles: 0,
     availableVehicles: 0,
+    activeVehicles: 0,
     totalDrivers: 0,
     availableDrivers: 0,
+    activeDrivers: 0,
     vehiclesMoving: 0,
     vehiclesIdle: 0,
     delayedTrips: 0,
     maintenanceVehicles: 0,
-    onTripDrivers: 0
+    avgSpeed: 0,
+    totalDistance: 0,
+    fuelEfficiency: 0
   };
   
-  // Last update time
-  lastUpdateTime: Date = new Date();
+  // Alerts
+  alerts: Alert[] = [];
+  unreadAlerts = 0;
+  criticalAlerts = 0;
   
-  // Unread notifications count
-  unreadNotifications: number = 0;
+  // Real-time metrics
+  lastUpdateTime = new Date();
+  wsConnectionTime = new Date();
+  dataUpdateCount = 0;
   
-  // UI state
-  sidebarCollapsed = false;
-  showNotifications = false;
-  isRefreshing = false;
-  isWebSocketConnected = true;
-  isWebSocketDisconnected = false;
+  // Notifications
+  unreadNotifications = 0;
+  notificationSettings = {
+    soundEnabled: true,
+    popupEnabled: true,
+    alertTypes: {
+      critical: true,
+      warning: true,
+      info: false
+    }
+  };
+  
+  // Map settings
+  mapSettings = {
+    trafficLayer: false,
+    satelliteView: false,
+    heatmapMode: false,
+    clustering: true,
+    autoZoom: true,
+    darkMode: false
+  };
+  
+  // Time-based data
+  timeFilter = 'realtime';
+  historicalData: any[] = [];
+  
+  // Search subjects
+  private globalSearchSubject = new BehaviorSubject<string>('');
+  private tripFilterSubject = new BehaviorSubject<string>('');
+  private vehicleFilterSubject = new BehaviorSubject<string>('');
+  private driverFilterSubject = new BehaviorSubject<string>('');
   
   // Subscriptions
-  private subscriptions: Subscription = new Subscription();
+  private subscriptions = new Subscription();
   private wsSubscription?: Subscription;
+  private dataUpdateSubscription?: Subscription;
+  
+  // Screen state
+  isMobileView = false;
+  screenWidth = window.innerWidth;
   
   // Enum references for template
   TripStatus = TripStatus;
   VehicleStatus = VehicleStatus;
   DriverStatus = DriverStatus;
   VehicleType = VehicleType;
-  FuelType = FuelType;
+  
+  // Chart data (for mini charts)
+  tripTrendData: number[] = [65, 59, 80, 81, 56, 55, 40];
+  vehicleUtilizationData: number[] = [75, 85, 60, 90, 45, 80, 95];
   
   constructor(
-    private gpsDataService: GpsDataService,
-    private webSocketService: SocketService,
-    private filterService: FilterService,
-    private notificationService: NotificationService,
-    private spinner: NgxSpinnerService,
-    private cdr: ChangeDetectorRef
-  ) {
-    // Setup search debouncing
-    this.setupSearchFilters();
+  private gpsDataService: GpsDataService,
+  private webSocketService: SocketService,
+  private filterService: FilterService,
+  private notificationService: NotificationService,
+  private datePipe: DatePipe,
+  private cdr: ChangeDetectorRef,
+  private elementRef: ElementRef,
+  @Optional() private analyticsService?: AnalyticsService,
+  @Optional() private exportService?: ExportService
+) {
+  // Initialize optional services if not provided
+  if (!this.analyticsService) {
+    this.analyticsService = new AnalyticsService();
+  }
+  if (!this.exportService) {
+    this.exportService = new ExportService();
+  }
+  
+  this.setupSearchFilters();
+  this.checkScreenSize();
+}
+  
+  @HostListener('window:resize')
+  onResize() {
+    this.checkScreenSize();
+  }
+  
+  private checkScreenSize() {
+    this.screenWidth = window.innerWidth;
+    this.isMobileView = this.screenWidth < 992;
+    
+    if (this.isMobileView) {
+      this.sidebarCollapsed = true;
+    }
   }
   
   ngOnInit() {
     this.loadInitialData();
     this.setupRealTimeUpdates();
     this.setupNotifications();
+    this.setupAnalytics();
   }
   
   ngAfterViewInit() {
-    // Add event listeners for custom events from map info windows
     this.setupCustomEventListeners();
+    this.focusSearchOnShortcut();
   }
   
   ngOnDestroy() {
@@ -149,69 +249,76 @@ export class ControlCenterComponent implements OnInit, AfterViewInit, OnDestroy 
     if (this.wsSubscription) {
       this.wsSubscription.unsubscribe();
     }
+    if (this.dataUpdateSubscription) {
+      this.dataUpdateSubscription.unsubscribe();
+    }
     this.webSocketService.disconnect();
   }
   
   private loadInitialData() {
-    this.spinner.show();
+    this.isLoading.initial = true;
     
-    // Load trips, vehicles, and drivers in parallel using GpsDataService
     const loadSub = this.gpsDataService.refreshAll().subscribe({
       next: ([trips, vehicles, drivers]) => {
-        this.trips = trips;
-        this.vehicles = vehicles;
-        this.drivers = drivers;
+        this.trips = this.sortTrips(trips);
+        this.vehicles = this.sortVehicles(vehicles);
+        this.drivers = this.sortDrivers(drivers);
         
         this.applyFilters();
         this.updateStats();
+        this.updateAlerts();
         this.lastUpdateTime = new Date();
         
-        this.isLoading.trips = false;
-        this.isLoading.vehicles = false;
-        this.isLoading.drivers = false;
-        
-        this.spinner.hide();
-        
-        // Initial map update
-        setTimeout(() => {
-          if (this.mapViewer) {
+        // Initialize map data
+        if (this.mapViewer) {
+          setTimeout(() => {
             this.mapViewer.vehicles = this.vehicles;
             this.mapViewer.drivers = this.drivers;
             this.mapViewer.trips = this.trips;
             this.mapViewer.showAllVehicles = true;
-          }
-        }, 100);
+          }, 100);
+        }
+        
+        this.isLoading.initial = false;
+        this.cdr.detectChanges();
       },
       error: (error) => {
         console.error('Error loading initial data:', error);
-        this.spinner.hide();
+        this.isLoading.initial = false;
         
-        // Show notification
-        this.notificationService.addNotification({
-          type: 'system',
-          title: 'Data Load Error',
-          message: 'Failed to load data from server. Using cached data.',
-          priority: 'high'
-        });
+        // Fallback to demo data
+        this.setupDemoData();
         
-        // Use service demo data as fallback
-        this.setupDataObservables();
+        this.addAlert({
+  id: `data-error-${Date.now()}`,
+  type: 'system',
+  severity: 'critical',
+  title: 'Data Load Error',
+  message: 'Failed to load live data. Using demo data.',
+  timestamp: new Date(),
+  acknowledged: false,
+  data: { error: error.message }
+});
       }
     });
     
     this.subscriptions.add(loadSub);
   }
   
+  private setupDemoData() {
+    // Use service demo data as fallback
+    this.setupDataObservables();
+  }
+  
   private setupDataObservables() {
-    // Subscribe to data observables from GpsDataService
     const tripsSub = this.gpsDataService.getActiveTrips().subscribe(trips => {
-      this.trips = trips;
+      this.trips = this.sortTrips(trips);
       this.applyFilters();
       this.updateStats();
     });
     
     const vehiclesSub = this.gpsDataService.getAllVehicles().subscribe(vehicles => {
-      this.vehicles = vehicles;
+      this.vehicles = this.sortVehicles(vehicles);
       this.applyFilters();
       this.updateStats();
       
@@ -221,7 +328,7 @@ export class ControlCenterComponent implements OnInit, AfterViewInit, OnDestroy 
     });
     
     const driversSub = this.gpsDataService.getAllDrivers().subscribe(drivers => {
-      this.drivers = drivers;
+      this.drivers = this.sortDrivers(drivers);
       this.applyFilters();
       this.updateStats();
       
@@ -235,87 +342,144 @@ export class ControlCenterComponent implements OnInit, AfterViewInit, OnDestroy 
     this.subscriptions.add(driversSub);
   }
   
-  private applyFilters(): void {
-    // Apply search filter to trips
-    let filteredTrips = this.tripSearchTerm 
-      ? this.filterService.filterTrips(this.trips, this.tripSearchTerm)
-      : [...this.trips];
-    
-    // Apply status filter to trips
-    if (this.tripStatusFilter !== 'all') {
-      filteredTrips = this.filterService.filterByStatus(filteredTrips, this.tripStatusFilter);
-    }
-    
-    this.filteredTrips = filteredTrips;
-    
-    // Apply search filter to vehicles
-    let filteredVehicles = this.vehicleSearchTerm
-      ? this.filterService.filterVehicles(this.vehicles, this.vehicleSearchTerm)
-      : [...this.vehicles];
-    
-    // Apply type filter to vehicles
-    if (this.vehicleTypeFilter !== 'all') {
-      filteredVehicles = this.filterService.filterVehiclesByType(filteredVehicles, this.vehicleTypeFilter);
-    }
-    
-    this.filteredVehicles = filteredVehicles;
-    
-    // Apply search filter to drivers
-    let filteredDrivers = this.driverSearchTerm
-      ? this.filterService.filterDrivers(this.drivers, this.driverSearchTerm)
-      : [...this.drivers];
-    
-    // Apply status filter to drivers
-    if (this.driverStatusFilter !== 'all') {
-      filteredDrivers = this.filterService.filterByStatus(filteredDrivers, this.driverStatusFilter);
-    }
-    
-    this.filteredDrivers = filteredDrivers;
+  private sortTrips(trips: Trip[]): Trip[] {
+    return trips.sort((a, b) => {
+      // Priority: Delayed > In Progress > Other
+      if (a.status === TripStatus.DELAYED && b.status !== TripStatus.DELAYED) return -1;
+      if (b.status === TripStatus.DELAYED && a.status !== TripStatus.DELAYED) return 1;
+      if (a.status === TripStatus.IN_PROGRESS && b.status !== TripStatus.IN_PROGRESS) return -1;
+      if (b.status === TripStatus.IN_PROGRESS && a.status !== TripStatus.IN_PROGRESS) return 1;
+      
+      // Then by start time (most recent first)
+      const aTime = a.startTime ? new Date(a.startTime).getTime() : 0;
+      const bTime = b.startTime ? new Date(b.startTime).getTime() : 0;
+      return bTime - aTime;
+    });
+  }
+  
+  private sortVehicles(vehicles: Vehicle[]): Vehicle[] {
+    return vehicles.sort((a, b) => {
+      // Priority: On Trip > Moving > Available > Maintenance > Offline
+      const statusOrder = {
+        [VehicleStatus.ON_TRIP]: 1,
+        [VehicleStatus.AVAILABLE]: 3,
+        [VehicleStatus.MAINTENANCE]: 4,
+        [VehicleStatus.OFFLINE]: 5,
+        [VehicleStatus.RESERVED]: 2
+      };
+      
+      const aOrder = statusOrder[a.status] || 6;
+      const bOrder = statusOrder[b.status] || 6;
+      
+      if (aOrder !== bOrder) return aOrder - bOrder;
+      
+      // Then by registration number
+      return a.registrationNumber.localeCompare(b.registrationNumber);
+    });
+  }
+  
+  private sortDrivers(drivers: Driver[]): Driver[] {
+    return drivers.sort((a, b) => {
+      // Priority: On Trip > Available > Other statuses
+      if (a.status === DriverStatus.ON_TRIP && b.status !== DriverStatus.ON_TRIP) return -1;
+      if (b.status === DriverStatus.ON_TRIP && a.status !== DriverStatus.ON_TRIP) return 1;
+      if (a.status === DriverStatus.AVAILABLE && b.status !== DriverStatus.AVAILABLE) return -1;
+      if (b.status === DriverStatus.AVAILABLE && a.status !== DriverStatus.AVAILABLE) return 1;
+      
+      // Then by name
+      return a.name.localeCompare(b.name);
+    });
   }
   
   private setupSearchFilters() {
-    // Trip search with debouncing
-    const tripSearchSub = this.tripSearchSubject.pipe(
+    // Global search with debouncing
+    const globalSearchSub = this.globalSearchSubject.pipe(
       debounceTime(300),
       distinctUntilChanged()
     ).subscribe(searchTerm => {
-      this.tripSearchTerm = searchTerm;
+      this.globalSearchTerm = searchTerm;
       this.applyFilters();
     });
     
-    // Vehicle search with debouncing
-    const vehicleSearchSub = this.vehicleSearchSubject.pipe(
-      debounceTime(300),
-      distinctUntilChanged()
-    ).subscribe(searchTerm => {
-      this.vehicleSearchTerm = searchTerm;
-      this.applyFilters();
-    });
+    this.subscriptions.add(globalSearchSub);
+  }
+  
+  public applyFilters(): void {
+    // Apply global search across all data types
+    if (this.globalSearchTerm) {
+      const searchTerm = this.globalSearchTerm.toLowerCase();
+      
+      this.filteredTrips = this.trips.filter(trip => 
+        trip.tripNumber?.toLowerCase().includes(searchTerm) ||
+        trip.origin?.toLowerCase().includes(searchTerm) ||
+        trip.destination?.toLowerCase().includes(searchTerm) ||
+        this.getVehicleName(trip.vehicleId)?.toLowerCase().includes(searchTerm) ||
+        this.getDriverName(trip.driverId)?.toLowerCase().includes(searchTerm)
+      );
+      
+      this.filteredVehicles = this.vehicles.filter(vehicle =>
+        vehicle.registrationNumber?.toLowerCase().includes(searchTerm) ||
+        vehicle.make?.toLowerCase().includes(searchTerm) ||
+        vehicle.model?.toLowerCase().includes(searchTerm) ||
+        vehicle.vin?.toLowerCase().includes(searchTerm)
+      );
+      
+      this.filteredDrivers = this.drivers.filter(driver =>
+        driver.name?.toLowerCase().includes(searchTerm) ||
+        driver.employeeId?.toLowerCase().includes(searchTerm) ||
+        driver.contactNumber?.includes(searchTerm) ||
+        driver.licenseNumber?.toLowerCase().includes(searchTerm)
+      );
+    } else {
+      // Apply individual filters
+      const trips = this.tripStatusFilter === 'all' ? this.trips : 
+                    this.filterService.filterByStatus(this.trips, this.tripStatusFilter as TripStatus);
+      this.filteredTrips = trips;
+      
+      const vehicles = this.vehicleTypeFilter === 'all' ? this.vehicles :
+                      this.filterService.filterVehiclesByType(this.vehicles, this.vehicleTypeFilter as VehicleType);
+      this.filteredVehicles = vehicles;
+      
+      const drivers = this.driverStatusFilter === 'all' ? this.drivers :
+                     this.filterService.filterByStatus(this.drivers, this.driverStatusFilter as DriverStatus);
+      this.filteredDrivers = drivers;
+    }
     
-    // Driver search with debouncing
-    const driverSearchSub = this.driverSearchSubject.pipe(
-      debounceTime(300),
-      distinctUntilChanged()
-    ).subscribe(searchTerm => {
-      this.driverSearchTerm = searchTerm;
-      this.applyFilters();
-    });
+    // Apply additional filters if needed
+    if (this.regionFilter !== 'all') {
+      // Implement region filtering logic
+    }
     
-    this.subscriptions.add(tripSearchSub);
-    this.subscriptions.add(vehicleSearchSub);
-    this.subscriptions.add(driverSearchSub);
+    if (this.fleetFilter !== 'all') {
+      // Implement fleet filtering logic
+    }
   }
   
   private setupRealTimeUpdates() {
+    // Connect to WebSocket
+    this.webSocketService.reconnect();
+    
     // Subscribe to WebSocket messages
     this.wsSubscription = this.webSocketService.getMessages().subscribe({
       next: (message) => {
         this.handleWebSocketMessage(message);
+        this.dataUpdateCount++;
       },
       error: (error) => {
         console.error('WebSocket error:', error);
         this.isWebSocketConnected = false;
         this.isWebSocketDisconnected = true;
+        
+        this.addAlert({
+  id: `websocket-error-${Date.now()}`,
+  type: 'system',
+  severity: 'critical',
+  title: 'WebSocket Disconnected',
+  message: 'Lost connection to real-time data feed.',
+  timestamp: new Date(),
+  acknowledged: false,
+  data: { error: error.message }
+});
       }
     });
     
@@ -324,7 +488,19 @@ export class ControlCenterComponent implements OnInit, AfterViewInit, OnDestroy 
       next: (connected) => {
         this.isWebSocketConnected = connected;
         this.isWebSocketDisconnected = !connected;
-        console.log('WebSocket connection status:', connected);
+        
+        if (connected) {
+        this.addAlert({
+  id: `connection-restored-${Date.now()}`,
+  type: 'system',
+  severity: 'info',
+  title: 'Connection Restored',
+  message: 'Real-time data feed reconnected.',
+  timestamp: new Date(),
+  acknowledged: false,
+  data: { timestamp: new Date() }
+});
+        }
       }
     });
     
@@ -332,7 +508,6 @@ export class ControlCenterComponent implements OnInit, AfterViewInit, OnDestroy 
   }
   
   private setupNotifications() {
-    // Subscribe to notification updates
     const notificationSub = this.notificationService.notifications$.subscribe(notifications => {
       this.unreadNotifications = notifications.filter(n => !n.read).length;
     });
@@ -340,198 +515,1042 @@ export class ControlCenterComponent implements OnInit, AfterViewInit, OnDestroy 
     this.subscriptions.add(notificationSub);
   }
   
+  private setupAnalytics() {
+    // Subscribe to analytics data
+    if (this.analyticsService) {
+      const analyticsSub = this.analyticsService.getDashboardMetrics().subscribe(metrics => {
+        // Update stats with analytics data
+        this.stats.avgSpeed = metrics.avgSpeed || 0;
+        this.stats.totalDistance = metrics.totalDistance || 0;
+        this.stats.fuelEfficiency = metrics.fuelEfficiency || 0;
+      });
+      
+      this.subscriptions.add(analyticsSub);
+    }
+  }
+  
   private setupCustomEventListeners() {
-    // Listen for events from map info windows
-    window.addEventListener('selectVehicle', (event: any) => {
-      const vehicleId = event.detail;
-      const vehicle = this.vehicles.find(v => v.id === vehicleId);
-      if (vehicle) {
-        this.onVehicleSelect(vehicle);
+    // Listen for keyboard shortcuts
+    document.addEventListener('keydown', (event) => {
+      // Focus search on Ctrl/Cmd + K
+      if ((event.ctrlKey || event.metaKey) && event.key === 'k') {
+        event.preventDefault();
+        this.focusSearch();
       }
-    });
-    
-    window.addEventListener('selectDriver', (event: any) => {
-      const driverId = event.detail;
-      const driver = this.drivers.find(d => d.id === driverId);
-      if (driver) {
-        this.onDriverSelect(driver);
+      
+      // Refresh on F5 or Ctrl/Cmd + R
+      if (event.key === 'F5' || ((event.ctrlKey || event.metaKey) && event.key === 'r')) {
+        event.preventDefault();
+        this.refreshData();
       }
-    });
-    
-    window.addEventListener('centerOnVehicle', (event: any) => {
-      const vehicleId = event.detail;
-      const vehicle = this.vehicles.find(v => v.id === vehicleId);
-      if (vehicle?.currentLocation) {
-        this.centerOnSelection();
+      
+      // Clear selection on Escape
+      if (event.key === 'Escape' && this.selection.type !== 'all') {
+        this.onClearSelection();
       }
     });
   }
   
+  private focusSearchOnShortcut() {
+    // This method is called from afterViewInit
+  }
+  
   private handleWebSocketMessage(message: any) {
-    switch (message.type) {
-      case 'vehicle_update':
-        this.handleVehicleUpdate(message);
-        break;
-      
-      case 'driver_update':
-        this.handleDriverUpdate(message);
-        break;
-      
-      case 'trip_update':
-        this.handleTripUpdate(message);
-        break;
-      
-      case 'notification':
-        this.handleNotification(message);
-        break;
-      
-      default:
-        console.log('Unhandled WebSocket message:', message);
+    try {
+      switch (message.type) {
+        case 'vehicle_update':
+          this.handleVehicleUpdate(message);
+          break;
+        
+        case 'driver_update':
+          this.handleDriverUpdate(message);
+          break;
+        
+        case 'trip_update':
+          this.handleTripUpdate(message);
+          break;
+        
+        case 'alert':
+          this.handleAlertMessage(message);
+          break;
+        
+        case 'system':
+          this.handleSystemMessage(message);
+          break;
+        
+        default:
+          console.debug('Unhandled WebSocket message:', message);
+      }
+    } catch (error) {
+      console.error('Error handling WebSocket message:', error, message);
     }
   }
   
   private handleVehicleUpdate(message: any) {
     const { vehicleId, data } = message;
-    
-    // Update vehicle in local array
     const index = this.vehicles.findIndex(v => v.id === vehicleId);
+    
     if (index !== -1) {
+      const oldVehicle = this.vehicles[index];
       const updatedVehicle = {
-        ...this.vehicles[index],
-        currentLocation: data.location,
-        speed: data.speed,
-        heading: data.heading,
-        status: data.status || this.vehicles[index].status,
+        ...oldVehicle,
+        ...data,
         lastUpdated: new Date()
       };
       
       this.vehicles[index] = updatedVehicle;
       
-      // Reapply filters
-      this.applyFilters();
+      // Check for status changes that should generate alerts
+      if (oldVehicle.status !== updatedVehicle.status) {
+        this.generateVehicleStatusAlert(oldVehicle, updatedVehicle);
+      }
       
-      // Update map if vehicle is visible
+      // Check for critical conditions
+      this.checkVehicleAlerts(updatedVehicle);
+      
+      // Update UI
+      this.applyFilters();
+      this.updateStats();
+      
       if (this.mapViewer) {
         this.mapViewer.vehicles = [...this.vehicles];
       }
       
-      // Update stats
-      this.updateStats();
-      
       this.lastUpdateTime = new Date();
-      this.cdr.detectChanges();
+      
+      // Update selection if this vehicle is selected
+      if (this.selection.type === 'vehicle' && this.selection.id === vehicleId) {
+        this.selection.data = updatedVehicle;
+      }
     }
   }
   
   private handleDriverUpdate(message: any) {
     const { driverId, data } = message;
-    
     const index = this.drivers.findIndex(d => d.id === driverId);
+    
     if (index !== -1) {
       const updatedDriver = {
         ...this.drivers[index],
-        currentLocation: data.location,
+        ...data,
         lastUpdated: new Date()
       };
       
       this.drivers[index] = updatedDriver;
-      
-      // Reapply filters
       this.applyFilters();
+      this.updateStats();
       
       if (this.mapViewer) {
         this.mapViewer.drivers = [...this.drivers];
       }
       
       this.lastUpdateTime = new Date();
-      this.cdr.detectChanges();
+      
+      if (this.selection.type === 'driver' && this.selection.id === driverId) {
+        this.selection.data = updatedDriver;
+      }
     }
   }
   
   private handleTripUpdate(message: any) {
     const { tripId, data } = message;
-    
     const index = this.trips.findIndex(t => t.id === tripId);
+    
     if (index !== -1) {
+      const oldTrip = this.trips[index];
       const updatedTrip = {
-        ...this.trips[index],
+        ...oldTrip,
         ...data,
         updatedAt: new Date()
       };
       
       this.trips[index] = updatedTrip;
-      
-      // Reapply filters
       this.applyFilters();
-      
-      // Add notification for trip status change
-      if (data.status && this.trips[index].status !== data.status) {
-        this.notificationService.addTripNotification(
-          updatedTrip, 
-          this.getTripEventFromStatus(data.status)
-        );
-      }
-      
-      // Update stats
       this.updateStats();
       
+      // Generate alerts for status changes
+      if (oldTrip.status !== updatedTrip.status) {
+        this.generateTripStatusAlert(oldTrip, updatedTrip);
+      }
+      
+      // Check for delays
+      if (updatedTrip.status === TripStatus.IN_PROGRESS && updatedTrip.estimatedEndTime) {
+        const estimatedEnd = new Date(updatedTrip.estimatedEndTime).getTime();
+        const now = new Date().getTime();
+        const delay = Math.max(0, now - estimatedEnd);
+        
+        if (delay > 15 * 60 * 1000) { // 15 minutes delay
+          this.generateDelayAlert(updatedTrip, delay);
+        }
+      }
+      
       this.lastUpdateTime = new Date();
-      this.cdr.detectChanges();
+      
+      if (this.selection.type === 'trip' && this.selection.id === tripId) {
+        this.selection.data = updatedTrip;
+      }
     }
   }
   
-  private handleNotification(message: any) {
-    const { notification } = message;
-    this.notificationService.addNotification(notification);
+  private handleAlertMessage(message: any) {
+    const { alert } = message;
+    this.addAlert(alert);
   }
   
-  private getTripEventFromStatus(status: TripStatus): 'started' | 'delayed' | 'completed' | 'cancelled' {
-    switch (status) {
-      case TripStatus.IN_PROGRESS:
-        return 'started';
-      case TripStatus.DELAYED:
-        return 'delayed';
-      case TripStatus.COMPLETED:
-        return 'completed';
-      case TripStatus.CANCELLED:
-        return 'cancelled';
-      default:
-        return 'started';
+  private handleSystemMessage(message: any) {
+    const { system, data } = message;
+    
+    switch (system) {
+      case 'health_check':
+        console.log('System health:', data);
+        break;
+      case 'maintenance':
+        this.addAlert({
+  id: `maintenance-alert-${Date.now()}`,
+  type: 'system',
+  severity: 'info',
+  title: 'System Maintenance',
+  message: data.message,
+  timestamp: new Date(),
+  acknowledged: false
+});
+        break;
     }
   }
   
-  // UI State Management
-  toggleSidebar(): void {
+  private generateVehicleStatusAlert(oldVehicle: Vehicle, newVehicle: Vehicle) {
+    const statusMap = {
+      [VehicleStatus.ON_TRIP]: 'On Trip',
+      [VehicleStatus.AVAILABLE]: 'Available',
+      [VehicleStatus.MAINTENANCE]: 'Maintenance',
+      [VehicleStatus.OFFLINE]: 'Offline',
+      [VehicleStatus.RESERVED]: 'Reserved'
+    };
+    
+    const alert: Alert = {
+      id: `vehicle-status-${newVehicle.id}-${Date.now()}`,
+      type: 'vehicle',
+      severity: newVehicle.status === VehicleStatus.MAINTENANCE ? 'warning' : 'info',
+      title: `Vehicle Status Changed: ${newVehicle.registrationNumber}`,
+      message: `${statusMap[oldVehicle.status] || oldVehicle.status} → ${statusMap[newVehicle.status] || newVehicle.status}`,
+      timestamp: new Date(),
+      acknowledged: false,
+      data: { vehicleId: newVehicle.id, oldStatus: oldVehicle.status, newStatus: newVehicle.status }
+    };
+    
+    this.addAlert(alert);
+  }
+  
+  private generateTripStatusAlert(oldTrip: Trip, newTrip: Trip) {
+    const statusMap = {
+      [TripStatus.PENDING]: 'Pending',
+      [TripStatus.ASSIGNED]: 'Assigned',
+      [TripStatus.IN_PROGRESS]: 'In Progress',
+      [TripStatus.COMPLETED]: 'Completed',
+      [TripStatus.CANCELLED]: 'Cancelled',
+      [TripStatus.DELAYED]: 'Delayed'
+    };
+    
+    const severity = newTrip.status === TripStatus.DELAYED ? 'warning' : 
+                     newTrip.status === TripStatus.CANCELLED ? 'warning' : 'info';
+    
+    const alert: Alert = {
+      id: `trip-status-${newTrip.id}-${Date.now()}`,
+      type: 'trip',
+      severity,
+      title: `Trip Status Changed: ${newTrip.tripNumber}`,
+      message: `${statusMap[oldTrip.status] || oldTrip.status} → ${statusMap[newTrip.status] || newTrip.status}`,
+      timestamp: new Date(),
+      acknowledged: false,
+      data: { tripId: newTrip.id, oldStatus: oldTrip.status, newStatus: newTrip.status }
+    };
+    
+    this.addAlert(alert);
+  }
+  
+  private generateDelayAlert(trip: Trip, delayMs: number) {
+    const delayMinutes = Math.floor(delayMs / (60 * 1000));
+    
+    const alert: Alert = {
+      id: `trip-delay-${trip.id}-${Date.now()}`,
+      type: 'trip',
+      severity: delayMinutes > 60 ? 'critical' : 'warning',
+      title: `Trip Delayed: ${trip.tripNumber}`,
+      message: `Delayed by ${delayMinutes} minutes`,
+      timestamp: new Date(),
+      acknowledged: false,
+      data: { tripId: trip.id, delayMinutes }
+    };
+    
+    this.addAlert(alert);
+  }
+  
+  private checkVehicleAlerts(vehicle: Vehicle) {
+    // Check fuel level
+    if (vehicle.fuelLevel !== undefined) {
+      if (vehicle.fuelLevel < 10) {
+        this.addAlert({
+          id: `fuel-low-${vehicle.id}-${Date.now()}`,
+          type: 'vehicle',
+          severity: 'critical',
+          title: `Low Fuel: ${vehicle.registrationNumber}`,
+          message: `Fuel level at ${vehicle.fuelLevel}%`,
+          timestamp: new Date(),
+          acknowledged: false,
+          data: { vehicleId: vehicle.id, fuelLevel: vehicle.fuelLevel }
+        });
+      } else if (vehicle.fuelLevel < 25) {
+        this.addAlert({
+          id: `fuel-warning-${vehicle.id}-${Date.now()}`,
+          type: 'vehicle',
+          severity: 'warning',
+          title: `Fuel Warning: ${vehicle.registrationNumber}`,
+          message: `Fuel level at ${vehicle.fuelLevel}%`,
+          timestamp: new Date(),
+          acknowledged: false,
+          data: { vehicleId: vehicle.id, fuelLevel: vehicle.fuelLevel }
+        });
+      }
+    }
+    
+    // Check speed violations
+    if (vehicle.speed && vehicle.speed > 100) {
+      this.addAlert({
+        id: `speed-violation-${vehicle.id}-${Date.now()}`,
+        type: 'vehicle',
+        severity: 'warning',
+        title: `Speed Violation: ${vehicle.registrationNumber}`,
+        message: `Speed: ${vehicle.speed} km/h`,
+        timestamp: new Date(),
+        acknowledged: false,
+        data: { vehicleId: vehicle.id, speed: vehicle.speed }
+      });
+    }
+  }
+  
+  private addAlert(alertData: Partial<Alert> & { 
+  type: Alert['type']; 
+  severity: Alert['severity']; 
+  title: string; 
+  message: string; 
+  timestamp: Date; 
+}) {
+  const newAlert: Alert = {
+    id: alertData.id || `${alertData.type}-${Date.now()}`,
+    type: alertData.type,
+    severity: alertData.severity,
+    title: alertData.title,
+    message: alertData.message,
+    timestamp: alertData.timestamp,
+    acknowledged: alertData.acknowledged || false,
+    data: alertData.data
+  };
+  
+  this.alerts.unshift(newAlert);
+  
+  // Keep only last 50 alerts
+  if (this.alerts.length > 50) {
+    this.alerts = this.alerts.slice(0, 50);
+  }
+  
+  this.updateAlertCounts();
+  
+  // Play sound for critical alerts if enabled
+  if (this.notificationSettings.soundEnabled && newAlert.severity === 'critical') {
+    this.playAlertSound();
+  }
+  
+  // Show popup if enabled
+  if (this.notificationSettings.popupEnabled) {
+    this.showAlertPopup(newAlert);
+  }
+}
+  
+  private updateAlertCounts() {
+    this.unreadAlerts = this.alerts.filter(a => !a.acknowledged).length;
+    this.criticalAlerts = this.alerts.filter(a => !a.acknowledged && a.severity === 'critical').length;
+  }
+  
+  private playAlertSound() {
+    // Simple beep sound
+    const audio = new Audio('data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAZGF0YQQ=');
+    audio.play().catch(console.error);
+  }
+  
+  private showAlertPopup(alert: Alert) {
+    // Implementation depends on your notification system
+    console.log('Alert:', alert);
+  }
+  
+  private updateAlerts() {
+    // Clear old alerts (older than 24 hours)
+    const twentyFourHoursAgo = new Date();
+    twentyFourHoursAgo.setHours(twentyFourHoursAgo.getHours() - 24);
+    
+    this.alerts = this.alerts.filter(alert => 
+      alert.timestamp > twentyFourHoursAgo
+    );
+    
+    this.updateAlertCounts();
+  }
+  
+  // UI Methods
+  focusSearch() {
+    if (this.searchInput && this.searchInput.nativeElement) {
+      this.searchInput.nativeElement.focus();
+    }
+  }
+  
+  toggleSidebar() {
     this.sidebarCollapsed = !this.sidebarCollapsed;
   }
   
-  toggleNotifications(): void {
+  toggleNotifications() {
     this.showNotifications = !this.showNotifications;
+    if (this.showNotifications) {
+      this.showAlerts = false;
+      this.showTimeline = false;
+    }
   }
   
-  getConnectionStatusText(): string {
-    if (this.isWebSocketConnected) return 'Connected';
-    if (this.isWebSocketDisconnected) return 'Disconnected';
-    return 'Connecting...';
+  toggleAlerts() {
+    this.showAlerts = !this.showAlerts;
+    if (this.showAlerts) {
+      this.showNotifications = false;
+      this.showTimeline = false;
+    }
   }
   
-  // Filter handlers
-  onTripStatusChange(status: TripStatus | 'all'): void {
+  toggleTimeline() {
+    this.showTimeline = !this.showTimeline;
+    if (this.showTimeline) {
+      this.showNotifications = false;
+      this.showAlerts = false;
+    }
+  }
+  
+  toggleAdvancedFilters() {
+    this.showAdvancedFilters = !this.showAdvancedFilters;
+  }
+  
+  // Selection Handlers
+  onTripSelect(trip: Trip) {
+    this.previousSelection = { ...this.selection };
+    this.selection = {
+      type: 'trip',
+      id: trip.id,
+      data: trip,
+      timestamp: new Date()
+    };
+    
+    // Find associated vehicle and driver
+    const vehicle = this.vehicles.find(v => v.id === trip.vehicleId);
+    const driver = this.drivers.find(d => d.id === trip.driverId);
+    
+    // Update map
+    if (this.mapViewer) {
+      this.mapViewer.selectedTrip = trip;
+      this.mapViewer.selectedVehicle = vehicle;
+      this.mapViewer.selectedDriver = driver;
+      this.mapViewer.showAllVehicles = false;
+      
+      // Auto-zoom to trip
+      if (this.mapSettings.autoZoom) {
+        this.mapViewer.fitToTrip(trip);
+      }
+    }
+    
+    // Subscribe to updates
+    if (vehicle) {
+      this.webSocketService.subscribeToVehicle(vehicle.id);
+    }
+    
+    // Log analytics
+    if (this.analyticsService) {
+      this.analyticsService.logSelection('trip', trip.id);
+    }
+  }
+  
+  onVehicleSelect(vehicle: Vehicle) {
+    this.previousSelection = { ...this.selection };
+    this.selection = {
+      type: 'vehicle',
+      id: vehicle.id,
+      data: vehicle,
+      timestamp: new Date()
+    };
+    
+    // Find associated trip and driver
+    const trip = this.trips.find(t => t.vehicleId === vehicle.id);
+    const driver = this.drivers.find(d => d.id === trip?.driverId || d.currentVehicleId === vehicle.id);
+    
+    // Update map
+    if (this.mapViewer) {
+      this.mapViewer.selectedVehicle = vehicle;
+      this.mapViewer.selectedTrip = trip;
+      this.mapViewer.selectedDriver = driver;
+      this.mapViewer.showAllVehicles = false;
+      
+      // Auto-center on vehicle
+      if (this.mapSettings.autoZoom && vehicle.currentLocation) {
+        this.mapViewer.centerOnLocation(
+          vehicle.currentLocation.lat,
+          vehicle.currentLocation.lng,
+          16
+        );
+      }
+    }
+    
+    // Subscribe to updates
+    this.webSocketService.subscribeToVehicle(vehicle.id);
+    
+    // Log analytics
+    if (this.analyticsService) {
+      this.analyticsService.logSelection('vehicle', vehicle.id);
+    }
+  }
+  
+  onDriverSelect(driver: Driver) {
+    this.previousSelection = { ...this.selection };
+    this.selection = {
+      type: 'driver',
+      id: driver.id,
+      data: driver,
+      timestamp: new Date()
+    };
+    
+    // Find associated trip and vehicle
+    const trip = this.trips.find(t => t.driverId === driver.id);
+    const vehicle = this.vehicles.find(v => v.id === trip?.vehicleId || v.currentDriverId === driver.id);
+    
+    // Update map
+    if (this.mapViewer) {
+      this.mapViewer.selectedDriver = driver;
+      this.mapViewer.selectedTrip = trip;
+      this.mapViewer.selectedVehicle = vehicle;
+      this.mapViewer.showAllVehicles = false;
+      
+      // Auto-center on driver
+      if (this.mapSettings.autoZoom && driver.currentLocation) {
+        this.mapViewer.centerOnLocation(
+          driver.currentLocation.lat,
+          driver.currentLocation.lng,
+          16
+        );
+      }
+    }
+    
+    // Subscribe to vehicle updates
+    if (vehicle) {
+      this.webSocketService.subscribeToVehicle(vehicle.id);
+    }
+    
+    // Log analytics
+    if (this.analyticsService) {
+      this.analyticsService.logSelection('driver', driver.id);
+    }
+  }
+  
+  onShowAll() {
+    this.previousSelection = { ...this.selection };
+    this.selection = { type: 'all', timestamp: new Date() };
+    
+    if (this.mapViewer) {
+      this.mapViewer.selectedTrip = undefined;
+      this.mapViewer.selectedVehicle = undefined;
+      this.mapViewer.selectedDriver = undefined;
+      this.mapViewer.showAllVehicles = true;
+      this.mapViewer.resetView();
+    }
+    
+    // Unsubscribe from all vehicle updates
+    this.vehicles.forEach(vehicle => {
+      this.webSocketService.unsubscribeFromVehicle(vehicle.id);
+    });
+    
+    // Log analytics
+    if (this.analyticsService) {
+      this.analyticsService.logSelection('all', null);
+    }
+  }
+  
+  onClearSelection() {
+    this.previousSelection = { ...this.selection };
+    this.selection = { type: 'none', timestamp: new Date() };
+    
+    if (this.mapViewer) {
+      this.mapViewer.selectedTrip = undefined;
+      this.mapViewer.selectedVehicle = undefined;
+      this.mapViewer.selectedDriver = undefined;
+      this.mapViewer.showAllVehicles = false;
+    }
+  }
+  
+  onPreviousSelection() {
+    if (this.previousSelection) {
+      const prev = this.previousSelection;
+      this.previousSelection = { ...this.selection };
+      this.selection = prev;
+      
+      // Restore map state based on previous selection
+      if (prev.type === 'trip' && prev.data) {
+        this.onTripSelect(prev.data);
+      } else if (prev.type === 'vehicle' && prev.data) {
+        this.onVehicleSelect(prev.data);
+      } else if (prev.type === 'driver' && prev.data) {
+        this.onDriverSelect(prev.data);
+      } else if (prev.type === 'all') {
+        this.onShowAll();
+      }
+    }
+  }
+  
+  // Search Handlers
+  onGlobalSearchChange(searchTerm: string) {
+    this.globalSearchSubject.next(searchTerm);
+  }
+  
+  clearSearch() {
+    this.globalSearchTerm = '';
+    this.onGlobalSearchChange('');
+  }
+  
+  // Filter Handlers
+  onTripStatusChange(status: TripStatus | 'all') {
     this.tripStatusFilter = status;
     this.applyFilters();
   }
   
-  onVehicleTypeChange(type: VehicleType | 'all'): void {
+  onVehicleTypeChange(type: VehicleType | 'all') {
     this.vehicleTypeFilter = type;
     this.applyFilters();
   }
   
-  onDriverStatusChange(status: DriverStatus | 'all'): void {
+  onDriverStatusChange(status: DriverStatus | 'all') {
     this.driverStatusFilter = status;
     this.applyFilters();
   }
   
-  // Getters for filter options
+  onDateRangeChange(range: string) {
+    this.dateRangeFilter = range;
+    // Implement date-based filtering logic
+  }
+  
+  // Map Control Handlers
+  onZoomIn() {
+    if (this.mapViewer) this.mapViewer.zoomIn();
+  }
+  
+  onZoomOut() {
+    if (this.mapViewer) this.mapViewer.zoomOut();
+  }
+  
+  onResetView() {
+    if (this.mapViewer) this.mapViewer.resetView();
+  }
+  
+  onToggleTraffic() {
+    this.mapSettings.trafficLayer = !this.mapSettings.trafficLayer;
+    if (this.mapViewer) this.mapViewer.toggleTrafficLayer();
+  }
+  
+  onToggleSatellite() {
+    this.mapSettings.satelliteView = !this.mapSettings.satelliteView;
+    if (this.mapViewer) this.mapViewer.toggleSatelliteView();
+  }
+  
+  onToggleHeatmap() {
+    this.mapSettings.heatmapMode = !this.mapSettings.heatmapMode;
+    if (this.mapViewer) this.mapViewer.toggleHeatmap();
+  }
+  
+  onToggleClustering() {
+    this.mapSettings.clustering = !this.mapSettings.clustering;
+    if (this.mapViewer) this.mapViewer.toggleClustering();
+  }
+  
+  onToggleDarkMode() {
+    this.mapSettings.darkMode = !this.mapSettings.darkMode;
+    if (this.mapViewer) this.mapViewer.toggleDarkMode();
+  }
+  
+  onToggleAutoZoom() {
+    this.mapSettings.autoZoom = !this.mapSettings.autoZoom;
+  }
+  
+  // Alert Handlers
+  acknowledgeAlert(alertId: string) {
+    const alert = this.alerts.find(a => a.id === alertId);
+    if (alert) {
+      alert.acknowledged = true;
+      this.updateAlertCounts();
+    }
+  }
+  
+  acknowledgeAllAlerts() {
+    this.alerts.forEach(alert => {
+      alert.acknowledged = true;
+    });
+    this.updateAlertCounts();
+  }
+  
+  clearAlerts() {
+    this.alerts = this.alerts.filter(alert => !alert.acknowledged);
+    this.updateAlertCounts();
+  }
+  
+  // Data Management
+  refreshData() {
+    this.isRefreshing = true;
+    
+    const refreshSub = this.gpsDataService.refreshAll().subscribe({
+      next: ([trips, vehicles, drivers]) => {
+        this.trips = this.sortTrips(trips);
+        this.vehicles = this.sortVehicles(vehicles);
+        this.drivers = this.sortDrivers(drivers);
+        
+        this.applyFilters();
+        this.updateStats();
+        this.updateAlerts();
+        this.lastUpdateTime = new Date();
+        
+        this.isRefreshing = false;
+        
+        // Show success notification
+        this.notificationService.addNotification({
+          type: 'system',
+          title: 'Data Refreshed',
+          message: 'All data has been refreshed successfully.',
+          priority: 'low'
+        });
+      },
+      error: (error) => {
+        console.error('Error refreshing data:', error);
+        this.isRefreshing = false;
+        
+        this.notificationService.addNotification({
+          type: 'system',
+          title: 'Refresh Failed',
+          message: 'Failed to refresh data. Please try again.',
+          priority: 'medium'
+        });
+      }
+    });
+    
+    this.subscriptions.add(refreshSub);
+  }
+  
+  // Export Methods
+  exportData(type: 'trips' | 'vehicles' | 'drivers' | 'all' | 'current') {
+    if (!this.exportService) return;
+    
+    let data: any[] = [];
+    let filename = '';
+    
+    switch (type) {
+      case 'trips':
+        data = this.filteredTrips;
+        filename = `trips_${this.getFormattedDate()}.json`;
+        break;
+      case 'vehicles':
+        data = this.filteredVehicles;
+        filename = `vehicles_${this.getFormattedDate()}.json`;
+        break;
+      case 'drivers':
+        data = this.filteredDrivers;
+        filename = `drivers_${this.getFormattedDate()}.json`;
+        break;
+      case 'all':
+        case 'all':
+  const exportData = {
+    trips: this.filteredTrips,
+    vehicles: this.filteredVehicles,
+    drivers: this.filteredDrivers,
+    metadata: {
+      timestamp: new Date().toISOString(),
+      totalTrips: this.filteredTrips.length,
+      totalVehicles: this.filteredVehicles.length,
+      totalDrivers: this.filteredDrivers.length
+    }
+  };
+  filename = `fleet_data_${this.getFormattedDate()}.json`;
+  this.exportService.exportAsJson(exportData, filename);
+  break;
+      case 'current':
+        if (this.selection.data) {
+          data = this.selection.data;
+          filename = `${this.selection.type}_${this.selection.id}_${this.getFormattedDate()}.json`;
+        }
+        break;
+    }
+    
+    this.exportService.exportAsJson(data, filename);
+    
+    this.notificationService.addNotification({
+      type: 'system',
+      title: 'Export Successful',
+      message: `${type.charAt(0).toUpperCase() + type.slice(1)} data exported successfully.`,
+      priority: 'low'
+    });
+  }
+  
+  exportAsCSV(type: 'trips' | 'vehicles' | 'drivers') {
+    if (!this.exportService) return;
+    
+    let data: any[] = [];
+    
+    switch (type) {
+      case 'trips':
+        data = this.filteredTrips;
+        break;
+      case 'vehicles':
+        data = this.filteredVehicles;
+        break;
+      case 'drivers':
+        data = this.filteredDrivers;
+        break;
+    }
+    
+    const filename = `${type}_${this.getFormattedDate()}.csv`;
+    this.exportService.exportAsCsv(data, filename);
+    
+    this.notificationService.addNotification({
+      type: 'system',
+      title: 'Export Successful',
+      message: `${type} data exported as CSV.`,
+      priority: 'low'
+    });
+  }
+  
+  // Helper Methods
+  private getFormattedDate(): string {
+    return this.datePipe.transform(new Date(), 'yyyy-MM-dd_HH-mm') || '';
+  }
+  
+  private updateStats() {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    
+    this.stats = {
+      totalTrips: this.trips.length,
+      activeTrips: this.trips.filter(t => t.status === TripStatus.IN_PROGRESS).length,
+      completedToday: this.trips.filter(t => 
+        t.status === TripStatus.COMPLETED && 
+        t.endTime && 
+        new Date(t.endTime) >= today
+      ).length,
+      totalVehicles: this.vehicles.length,
+      availableVehicles: this.vehicles.filter(v => v.status === VehicleStatus.AVAILABLE).length,
+      activeVehicles: this.vehicles.filter(v => v.status === VehicleStatus.ON_TRIP).length,
+      totalDrivers: this.drivers.length,
+      availableDrivers: this.drivers.filter(d => d.status === DriverStatus.AVAILABLE).length,
+      activeDrivers: this.drivers.filter(d => d.status === DriverStatus.ON_TRIP).length,
+      vehiclesMoving: this.vehicles.filter(v => v.speed && v.speed > 10).length,
+      vehiclesIdle: this.vehicles.filter(v => !v.speed || v.speed <= 5).length,
+      delayedTrips: this.trips.filter(t => {
+        if (t.estimatedEndTime && t.status === TripStatus.IN_PROGRESS) {
+          const estimatedEnd = new Date(t.estimatedEndTime).getTime();
+          const delay = now.getTime() - estimatedEnd;
+          return delay > 0;
+        }
+        return false;
+      }).length,
+      maintenanceVehicles: this.vehicles.filter(v => v.status === VehicleStatus.MAINTENANCE).length,
+      avgSpeed: this.calculateAverageSpeed(),
+      totalDistance: this.calculateTotalDistance(),
+      fuelEfficiency: this.calculateFuelEfficiency()
+    };
+  }
+  
+  private calculateAverageSpeed(): number {
+    const movingVehicles = this.vehicles.filter(v => v.speed && v.speed > 0);
+    if (movingVehicles.length === 0) return 0;
+    
+    const totalSpeed = movingVehicles.reduce((sum, v) => sum + (v.speed || 0), 0);
+    return Math.round(totalSpeed / movingVehicles.length);
+  }
+  
+  private calculateTotalDistance(): number {
+    return this.trips.reduce((sum, trip) => sum + (trip.distance || 0), 0);
+  }
+  
+  private calculateFuelEfficiency(): number {
+    // Since fuelConsumption might not exist in Vehicle model, calculate based on other factors
+    // This is a placeholder implementation
+    const movingVehicles = this.vehicles.filter(v => v.speed && v.speed > 0);
+    if (movingVehicles.length === 0) return 0;
+    
+    // Mock calculation - in real app, this would use actual fuel consumption data
+    return 12.5;
+  }
+  
+  // Selection Action Methods
+  centerOnSelection() {
+    if (this.selection.type === 'vehicle' && this.selection.data?.currentLocation) {
+      const vehicle = this.selection.data;
+      this.mapViewer.centerOnLocation(
+        vehicle.currentLocation.lat,
+        vehicle.currentLocation.lng,
+        16
+      );
+    } else if (this.selection.type === 'trip' && this.selection.data) {
+      this.mapViewer.fitToTrip(this.selection.data);
+    } else if (this.selection.type === 'driver' && this.selection.data?.currentLocation) {
+      const driver = this.selection.data;
+      this.mapViewer.centerOnLocation(
+        driver.currentLocation.lat,
+        driver.currentLocation.lng,
+        16
+      );
+    } else if (this.selection.type === 'all') {
+      this.mapViewer.resetView();
+    }
+  }
+  
+  showDetails() {
+    // Implementation for showing detailed modal/dialog
+    console.log('Show details for:', this.selection);
+  }
+  
+  // Data Getters
+  getVehicleName(vehicleId: string): string {
+    const vehicle = this.vehicles.find(v => v.id === vehicleId);
+    return vehicle ? `${vehicle.registrationNumber} (${vehicle.make} ${vehicle.model})` : 'Unknown Vehicle';
+  }
+  
+  getDriverName(driverId: string): string {
+    const driver = this.drivers.find(d => d.id === driverId);
+    return driver ? driver.name : 'Unknown Driver';
+  }
+  
+  getTripNumber(tripId: string): string {
+    const trip = this.trips.find(t => t.id === tripId);
+    return trip ? trip.tripNumber : 'Unknown Trip';
+  }
+  
+  // Status CSS Class Getters
+  tripStatusClass(status: TripStatus): string {
+    return `status-${status.toLowerCase().replace('_', '-')}`;
+  }
+  
+  vehicleStatusClass(status: VehicleStatus): string {
+    return `status-${status.toLowerCase().replace('_', '-')}`;
+  }
+  
+  driverStatusClass(status: DriverStatus): string {
+    return `status-${status.toLowerCase().replace('_', '-')}`;
+  }
+  
+  alertSeverityClass(severity: Alert['severity']): string {
+    return `alert-${severity}`;
+  }
+  
+  // Text Getters
+  getTripStatusText(status: TripStatus): string {
+    const statusMap: Record<TripStatus, string> = {
+      [TripStatus.PENDING]: 'Pending',
+      [TripStatus.ASSIGNED]: 'Assigned',
+      [TripStatus.IN_PROGRESS]: 'In Progress',
+      [TripStatus.COMPLETED]: 'Completed',
+      [TripStatus.CANCELLED]: 'Cancelled',
+      [TripStatus.DELAYED]: 'Delayed'
+    };
+    return statusMap[status] || status;
+  }
+  
+  getVehicleStatusText(status: VehicleStatus): string {
+    const statusMap: Record<VehicleStatus, string> = {
+      [VehicleStatus.ON_TRIP]: 'On Trip',
+      [VehicleStatus.AVAILABLE]: 'Available',
+      [VehicleStatus.MAINTENANCE]: 'Maintenance',
+      [VehicleStatus.OFFLINE]: 'Offline',
+      [VehicleStatus.RESERVED]: 'Reserved'
+    };
+    return statusMap[status] || status;
+  }
+  
+  getDriverStatusText(status: DriverStatus): string {
+    const statusMap: Record<DriverStatus, string> = {
+      [DriverStatus.ON_TRIP]: 'On Trip',
+      [DriverStatus.AVAILABLE]: 'Available',
+      [DriverStatus.OFF_DUTY]: 'Off Duty',
+      [DriverStatus.BREAK]: 'On Break',
+      [DriverStatus.LEAVE]: 'On Leave',
+      [DriverStatus.TRAINING]: 'Training',
+      [DriverStatus.SUSPENDED]: 'Suspended'
+    };
+    return statusMap[status] || status;
+  }
+  
+  getVehicleTypeText(type: VehicleType): string {
+    const typeMap: Record<VehicleType, string> = {
+      [VehicleType.MINI_TRUCK]: 'Mini Truck',
+      [VehicleType.TRUCK]: 'Truck',
+      [VehicleType.VAN]: 'Van',
+      [VehicleType.PICKUP]: 'Pickup',
+      [VehicleType.CAR]: 'Car',
+      [VehicleType.TRAILER]: 'Trailer',
+      [VehicleType.CONTAINER]: 'Container'
+    };
+    return typeMap[type] || type;
+  }
+  
+  getVehicleIcon(vehicle: Vehicle): string {
+    const iconMap: Record<VehicleType, string> = {
+      [VehicleType.MINI_TRUCK]: 'fas fa-truck-pickup',
+      [VehicleType.TRUCK]: 'fas fa-truck',
+      [VehicleType.VAN]: 'fas fa-shuttle-van',
+      [VehicleType.PICKUP]: 'fas fa-truck-pickup',
+      [VehicleType.CAR]: 'fas fa-car',
+      [VehicleType.TRAILER]: 'fas fa-trailer',
+      [VehicleType.CONTAINER]: 'fas fa-box'
+    };
+    return iconMap[vehicle.type] || 'fas fa-truck';
+  }
+  
+  getSelectionIcon(): string {
+    const iconMap = {
+      'trip': 'fas fa-route',
+      'vehicle': 'fas fa-truck',
+      'driver': 'fas fa-user',
+      'all': 'fas fa-globe',
+      'none': 'fas fa-map-marker-alt'
+    };
+    return iconMap[this.selection.type] || 'fas fa-map-marker-alt';
+  }
+  
+  getSelectionTitle(): string {
+    if (!this.selection.data) return 'No Selection';
+    
+    switch (this.selection.type) {
+      case 'trip': 
+        return `Trip: ${this.selection.data.tripNumber}`;
+      case 'vehicle':
+        return `Vehicle: ${this.selection.data.registrationNumber}`;
+      case 'driver':
+        return `Driver: ${this.selection.data.name}`;
+      case 'all':
+        return 'All Vehicles';
+      default:
+        return 'No Selection';
+    }
+  }
+  
+  
+  // Connection Status
+  getConnectionStatusText(): string {
+    if (this.isWebSocketConnected) return 'Live';
+    if (this.isWebSocketDisconnected) return 'Disconnected';
+    return 'Connecting...';
+  }
+  
+  getConnectionStatusClass(): string {
+    if (this.isWebSocketConnected) return 'status-connected';
+    if (this.isWebSocketDisconnected) return 'status-disconnected';
+    return 'status-connecting';
+  }
+  
+  // Filter Option Getters
   get tripStatusOptions(): TripStatus[] {
     return this.filterService.getTripStatuses(this.trips) as TripStatus[];
   }
@@ -544,522 +1563,104 @@ export class ControlCenterComponent implements OnInit, AfterViewInit, OnDestroy 
     return this.filterService.getDriverStatuses(this.drivers) as DriverStatus[];
   }
   
-  // Selection handlers
-  onTripSelect(trip: Trip) {
-    this.selection = {
-      type: 'trip',
-      id: trip.id,
-      data: trip
-    };
+  // Performance Metrics
+  getDataFreshness(): string {
+    const now = new Date();
+    const diffMs = now.getTime() - this.lastUpdateTime.getTime();
+    const diffSecs = Math.floor(diffMs / 1000);
     
-    // Find associated vehicle and driver
-    const vehicle = this.vehicles.find(v => v.id === trip.vehicleId);
-    const driver = this.drivers.find(d => d.id === trip.driverId);
+    if (diffSecs < 5) return 'Live';
+    if (diffSecs < 60) return `${diffSecs}s ago`;
+    if (diffSecs < 3600) return `${Math.floor(diffSecs / 60)}m ago`;
+    return `${Math.floor(diffSecs / 3600)}h ago`;
+  }
+  
+  getWsUptime(): string {
+    const now = new Date();
+    const diffMs = now.getTime() - this.wsConnectionTime.getTime();
+    const diffHours = Math.floor(diffMs / 3600000);
     
-    // Update map view
-    if (this.mapViewer) {
-      this.mapViewer.selectedTrip = trip;
-      this.mapViewer.selectedVehicle = vehicle;
-      this.mapViewer.selectedDriver = driver;
-      this.mapViewer.showAllVehicles = false;
-    }
-    
-    // Subscribe to WebSocket updates for this vehicle
-    if (vehicle) {
-      this.webSocketService.subscribeToVehicle(vehicle.id);
-    }
-    
-    console.log('Selected trip:', trip.tripNumber);
+    if (diffHours < 1) return '< 1h';
+    if (diffHours < 24) return `${diffHours}h`;
+    return `${Math.floor(diffHours / 24)}d`;
   }
   
-  onVehicleSelect(vehicle: Vehicle) {
-    this.selection = {
-      type: 'vehicle',
-      id: vehicle.id,
-      data: vehicle
-    };
-    
-    // Find associated trip and driver
-    const trip = this.trips.find(t => t.vehicleId === vehicle.id);
-    const driver = this.drivers.find(d => d.id === trip?.driverId || d.currentVehicleId === vehicle.id);
-    
-    // Update map view
-    if (this.mapViewer) {
-      this.mapViewer.selectedVehicle = vehicle;
-      this.mapViewer.selectedTrip = trip;
-      this.mapViewer.selectedDriver = driver;
-      this.mapViewer.showAllVehicles = false;
-    }
-    
-    // Subscribe to WebSocket updates
-    this.webSocketService.subscribeToVehicle(vehicle.id);
-    
-    console.log('Selected vehicle:', vehicle.registrationNumber);
+  // Location Formatting
+  getLocationString(location: any): string {
+    if (!location) return 'No location';
+    return `${location.lat.toFixed(4)}, ${location.lng.toFixed(4)}`;
   }
   
-  onDriverSelect(driver: Driver) {
-    this.selection = {
-      type: 'driver',
-      id: driver.id,
-      data: driver
-    };
-    
-    // Find associated trip and vehicle
-    const trip = this.trips.find(t => t.driverId === driver.id);
-    const vehicle = this.vehicles.find(v => v.id === trip?.vehicleId || v.currentDriverId === driver.id);
-    
-    // Update map view
-    if (this.mapViewer) {
-      this.mapViewer.selectedDriver = driver;
-      this.mapViewer.selectedTrip = trip;
-      this.mapViewer.selectedVehicle = vehicle;
-      this.mapViewer.showAllVehicles = false;
-    }
-    
-    // Subscribe to WebSocket updates for associated vehicle
-    if (vehicle) {
-      this.webSocketService.subscribeToVehicle(vehicle.id);
-    }
-    
-    console.log('Selected driver:', driver.name);
+  getShortLocation(location: any): string {
+    if (!location) return 'N/A';
+    return `${location.lat.toFixed(2)}, ${location.lng.toFixed(2)}`;
   }
   
-  onShowAll() {
-    this.selection = { type: 'all' };
-    
-    // Update map view
-    if (this.mapViewer) {
-      this.mapViewer.selectedTrip = undefined;
-      this.mapViewer.selectedVehicle = undefined;
-      this.mapViewer.selectedDriver = undefined;
-      this.mapViewer.showAllVehicles = true;
-    }
-    
-    // Unsubscribe from all vehicle updates
-    this.vehicles.forEach(vehicle => {
-      this.webSocketService.unsubscribeFromVehicle(vehicle.id);
-    });
-    
-    console.log('Showing all vehicles');
+  // Speed Formatting
+  formatSpeed(speed?: number): string {
+    if (!speed) return '0 km/h';
+    return `${speed.toFixed(0)} km/h`;
   }
   
-  onClearSelection() {
-    this.selection = { type: 'none' };
-    
-    if (this.mapViewer) {
-      this.mapViewer.selectedTrip = undefined;
-      this.mapViewer.selectedVehicle = undefined;
-      this.mapViewer.selectedDriver = undefined;
-      this.mapViewer.showAllVehicles = false;
-    }
-    
-    console.log('Cleared selection');
+  // Fuel Formatting
+  formatFuelLevel(level?: number): string {
+    if (level === undefined) return 'N/A';
+    return `${level}%`;
   }
   
-  // Search handlers
-  onTripSearchChange(searchTerm: string) {
-    this.tripSearchTerm = searchTerm;
-    this.tripSearchSubject.next(searchTerm);
+  getFuelStatusClass(level: number): string {
+    if (level < 10) return 'fuel-critical';
+    if (level < 25) return 'fuel-warning';
+    return 'fuel-normal';
   }
   
-  onVehicleSearchChange(searchTerm: string) {
-    this.vehicleSearchTerm = searchTerm;
-    this.vehicleSearchSubject.next(searchTerm);
-  }
+ 
   
-  onDriverSearchChange(searchTerm: string) {
-    this.driverSearchTerm = searchTerm;
-    this.driverSearchSubject.next(searchTerm);
-  }
+  // Time-based Formatting
+ // In the component, update the formatTime and formatDateTime methods to handle string inputs:
+
+
   
-  // Map control handlers
-  onZoomIn() {
-    if (this.mapViewer) {
-      this.mapViewer.zoomIn();
-    }
-  }
+// Update this method
+formatTime(date: Date | string | undefined): string {
+  if (!date) return 'N/A';
+  const dateObj = typeof date === 'string' ? new Date(date) : date;
+  return this.datePipe.transform(dateObj, 'HH:mm') || 'N/A';
+}
+
+// Update this method too
+getTimeAgo(date: Date | string | undefined): string {
+  if (!date) return 'Just now';
+  const dateObj = typeof date === 'string' ? new Date(date) : date;
+  const now = new Date();
+  const diffMs = now.getTime() - dateObj.getTime();
+  const diffMins = Math.floor(diffMs / 60000);
   
-  onZoomOut() {
-    if (this.mapViewer) {
-      this.mapViewer.zoomOut();
-    }
-  }
+  if (diffMins < 1) return 'Just now';
+  if (diffMins < 60) return `${diffMins}m ago`;
   
-  onResetView() {
-    if (this.mapViewer) {
-      this.mapViewer.resetView();
-    }
-  }
+  const diffHours = Math.floor(diffMins / 60);
+  if (diffHours < 24) return `${diffHours}h ago`;
   
-  onToggleTraffic() {
-    if (this.mapViewer) {
-      this.mapViewer.toggleTrafficLayer();
-    }
+  const diffDays = Math.floor(diffHours / 24);
+  return `${diffDays}d ago`;
+}
+
+// Add this method for the selection card
+getCurrentSelectionTimestamp(): string {
+  if (!this.selection.timestamp) {
+    return this.formatDateTime(new Date());
   }
-  
-  // Notification handlers
-  onMarkNotificationsRead() {
-    this.notificationService.markAllAsRead();
-  }
-  
-  onClearNotifications() {
-    this.notificationService.clearAll();
-  }
-  
-  // Helper methods
-  private updateStats() {
-    this.stats = {
-      totalTrips: this.trips.length,
-      activeTrips: this.trips.filter(t => t.status === TripStatus.IN_PROGRESS).length,
-      totalVehicles: this.vehicles.length,
-      availableVehicles: this.vehicles.filter(v => v.status === VehicleStatus.AVAILABLE).length,
-      totalDrivers: this.drivers.length,
-      availableDrivers: this.drivers.filter(d => d.status === DriverStatus.AVAILABLE).length,
-      vehiclesMoving: this.vehicles.filter(v => v.speed && v.speed > 5).length,
-      vehiclesIdle: this.vehicles.filter(v => !v.speed || v.speed <= 5).length,
-      delayedTrips: this.trips.filter(t => {
-        if (t.estimatedEndTime && t.status === TripStatus.IN_PROGRESS) {
-          const estimatedEnd = new Date(t.estimatedEndTime).getTime();
-          const now = new Date().getTime();
-          const delay = now - estimatedEnd;
-          return delay > 0;
-        }
-        return false;
-      }).length,
-      maintenanceVehicles: this.vehicles.filter(v => v.status === VehicleStatus.MAINTENANCE).length,
-      onTripDrivers: this.drivers.filter(d => d.status === DriverStatus.ON_TRIP).length
-    };
-  }
-  
-  getSelectionIcon(): string {
-    switch (this.selection.type) {
-      case 'trip': return 'fas fa-route';
-      case 'vehicle': return 'fas fa-truck';
-      case 'driver': return 'fas fa-user';
-      case 'all': return 'fas fa-globe';
-      default: return 'fas fa-map-marker-alt';
-    }
-  }
-  
-  getSelectionTitle(): string {
-    switch (this.selection.type) {
-      case 'trip': 
-        return this.selection.data?.tripNumber || 'Selected Trip';
-      case 'vehicle':
-        return this.selection.data?.registrationNumber || 'Selected Vehicle';
-      case 'driver':
-        return this.selection.data?.name || 'Selected Driver';
-      case 'all':
-        return 'All Vehicles';
-      default:
-        return 'No Selection';
-    }
-  }
-  
-  getVehicleName(vehicleId: string): string {
-    return this.gpsDataService.getVehicleName(vehicleId);
-  }
-  
-  getDriverName(driverId: string): string {
-    return this.gpsDataService.getDriverName(driverId);
-  }
-  
-  getTripNumber(tripId: string): string {
-    return this.gpsDataService.getTripNumber(tripId);
-  }
-  
-  tripStatusClass(status: TripStatus): string {
-    switch (status) {
-      case TripStatus.IN_PROGRESS: return 'status-in-progress';
-      case TripStatus.COMPLETED: return 'status-completed';
-      case TripStatus.CANCELLED: return 'status-cancelled';
-      case TripStatus.DELAYED: return 'status-delayed';
-      case TripStatus.PENDING: return 'status-pending';
-      case TripStatus.ASSIGNED: return 'status-assigned';
-      default: return 'status-pending';
-    }
-  }
-  
-  vehicleStatusClass(status: VehicleStatus): string {
-    switch (status) {
-      case VehicleStatus.ON_TRIP: return 'status-on-trip';
-      case VehicleStatus.AVAILABLE: return 'status-available';
-      case VehicleStatus.MAINTENANCE: return 'status-maintenance';
-      case VehicleStatus.OFFLINE: return 'status-offline';
-      case VehicleStatus.RESERVED: return 'status-reserved';
-      default: return 'status-default';
-    }
-  }
-  
-  driverStatusClass(status: DriverStatus): string {
-    switch (status) {
-      case DriverStatus.ON_TRIP: return 'status-on-trip';
-      case DriverStatus.AVAILABLE: return 'status-available';
-      case DriverStatus.OFF_DUTY: return 'status-off-duty';
-      case DriverStatus.BREAK: return 'status-break';
-      case DriverStatus.LEAVE: return 'status-leave';
-      case DriverStatus.TRAINING: return 'status-training';
-      case DriverStatus.SUSPENDED: return 'status-suspended';
-      default: return 'status-default';
-    }
-  }
-  
-  getMovingVehiclesCount(): number {
-    return this.vehicles.filter(v => v.speed && v.speed > 5).length;
-  }
-  
-  getIdleVehiclesCount(): number {
-    return this.vehicles.filter(v => !v.speed || v.speed <= 5).length;
-  }
-  
-  // Refresh data
-  refreshData() {
-    this.isRefreshing = true;
-    this.isLoading.trips = true;
-    this.isLoading.vehicles = true;
-    this.isLoading.drivers = true;
-    
-    this.gpsDataService.refreshAll().subscribe({
-      next: ([trips, vehicles, drivers]) => {
-        this.trips = trips;
-        this.vehicles = vehicles;
-        this.drivers = drivers;
-        
-        // Reapply filters
-        this.applyFilters();
-        
-        this.updateStats();
-        this.lastUpdateTime = new Date();
-        
-        if (this.mapViewer) {
-          this.mapViewer.vehicles = this.vehicles;
-          this.mapViewer.drivers = this.drivers;
-          this.mapViewer.trips = this.trips;
-        }
-        
-        this.isLoading.trips = false;
-        this.isLoading.vehicles = false;
-        this.isLoading.drivers = false;
-        this.isRefreshing = false;
-        
-        console.log('Data refreshed at', this.lastUpdateTime);
-        
-        this.notificationService.addNotification({
-          type: 'system',
-          title: 'Data Refreshed',
-          message: 'All data has been refreshed successfully.',
-          priority: 'low'
-        });
-      },
-      error: (error) => {
-        console.error('Error refreshing data:', error);
-        this.isLoading.trips = false;
-        this.isLoading.vehicles = false;
-        this.isLoading.drivers = false;
-        this.isRefreshing = false;
-        
-        this.notificationService.addNotification({
-          type: 'system',
-          title: 'Refresh Failed',
-          message: 'Failed to refresh data. Please try again.',
-          priority: 'medium'
-        });
-      }
-    });
-  }
-  
-  // Export data
-  exportData(type: 'trips' | 'vehicles' | 'drivers') {
-    let data: any[] = [];
-    let filename = '';
-    
-    switch (type) {
-      case 'trips':
-        data = this.filteredTrips;
-        filename = `trips_export_${new Date().toISOString().slice(0, 10)}.json`;
-        break;
-      case 'vehicles':
-        data = this.filteredVehicles;
-        filename = `vehicles_export_${new Date().toISOString().slice(0, 10)}.json`;
-        break;
-      case 'drivers':
-        data = this.filteredDrivers;
-        filename = `drivers_export_${new Date().toISOString().slice(0, 10)}.json`;
-        break;
-    }
-    
-    const dataStr = JSON.stringify(data, null, 2);
-    const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
-    
-    const exportFileDefaultName = filename;
-    const linkElement = document.createElement('a');
-    linkElement.setAttribute('href', dataUri);
-    linkElement.setAttribute('download', exportFileDefaultName);
-    linkElement.click();
-    
-    this.notificationService.addNotification({
-      type: 'system',
-      title: 'Export Successful',
-      message: `${type.charAt(0).toUpperCase() + type.slice(1)} data exported successfully.`,
-      priority: 'low'
-    });
-  }
-  
-  // Selection action methods
-  centerOnSelection(): void {
-    if (this.selection.type === 'vehicle' && this.selection.data?.currentLocation) {
-      const vehicle = this.selection.data;
-      this.mapViewer.centerOnLocation(
-        vehicle.currentLocation.lat,
-        vehicle.currentLocation.lng,
-        14
-      );
-    } else if (this.selection.type === 'trip') {
-      this.mapViewer.fitToTrip(this.selection.data);
-    } else if (this.selection.type === 'driver' && this.selection.data?.currentLocation) {
-      const driver = this.selection.data;
-      this.mapViewer.centerOnLocation(
-        driver.currentLocation.lat,
-        driver.currentLocation.lng,
-        14
-      );
-    }
-  }
-  
-  showDetails(): void {
-    // Implementation depends on your application's detail modal/component
-    console.log('Show details for:', this.selection);
-    
-    this.notificationService.addNotification({
-      type: 'system',
-      title: 'Details View',
-      message: `Opening details for ${this.getSelectionTitle()}`,
-      priority: 'low',
-      data: this.selection.data
-    });
-  }
-  
-  exportSelection(): void {
-    if (this.selection.data) {
-      const data = this.selection.data;
-      const dataStr = JSON.stringify(data, null, 2);
-      const dataUri = 'data:application/json;charset=utf-8,' + encodeURIComponent(dataStr);
-      const filename = `${this.selection.type}_${data.id || data.tripNumber || data.registrationNumber}.json`;
-      
-      const linkElement = document.createElement('a');
-      linkElement.setAttribute('href', dataUri);
-      linkElement.setAttribute('download', filename);
-      linkElement.click();
-      
-      this.notificationService.addNotification({
-        type: 'system',
-        title: 'Export Successful',
-        message: `${this.getSelectionTitle()} exported successfully.`,
-        priority: 'low'
-      });
-    }
-  }
-  
-  // Get vehicle status text
-  getVehicleStatusText(status: VehicleStatus): string {
-    switch (status) {
-      case VehicleStatus.ON_TRIP: return 'On Trip';
-      case VehicleStatus.AVAILABLE: return 'Available';
-      case VehicleStatus.MAINTENANCE: return 'Maintenance';
-      case VehicleStatus.OFFLINE: return 'Offline';
-      case VehicleStatus.RESERVED: return 'Reserved';
-      default: return status;
-    }
-  }
-  
-  // Get driver status text
-  getDriverStatusText(status: DriverStatus): string {
-    switch (status) {
-      case DriverStatus.ON_TRIP: return 'On Trip';
-      case DriverStatus.AVAILABLE: return 'Available';
-      case DriverStatus.OFF_DUTY: return 'Off Duty';
-      case DriverStatus.BREAK: return 'On Break';
-      case DriverStatus.LEAVE: return 'On Leave';
-      case DriverStatus.TRAINING: return 'Training';
-      case DriverStatus.SUSPENDED: return 'Suspended';
-      default: return status;
-    }
-  }
-  
-  // Get trip status text
-  getTripStatusText(status: TripStatus): string {
-    switch (status) {
-      case TripStatus.PENDING: return 'Pending';
-      case TripStatus.ASSIGNED: return 'Assigned';
-      case TripStatus.IN_PROGRESS: return 'In Progress';
-      case TripStatus.COMPLETED: return 'Completed';
-      case TripStatus.CANCELLED: return 'Cancelled';
-      case TripStatus.DELAYED: return 'Delayed';
-      default: return status;
-    }
-  }
-  
-  // Vehicle helper methods
-  getVehicleIcon(vehicle: Vehicle): string {
-    switch (vehicle.type) {
-      case VehicleType.MINI_TRUCK: return 'fas fa-truck-pickup';
-      case VehicleType.TRUCK: return 'fas fa-truck';
-      case VehicleType.VAN: return 'fas fa-shuttle-van';
-      case VehicleType.PICKUP: return 'fas fa-truck-pickup';
-      case VehicleType.CAR: return 'fas fa-car';
-      case VehicleType.TRAILER: return 'fas fa-trailer';
-      case VehicleType.CONTAINER: return 'fas fa-box';
-      default: return 'fas fa-truck';
-    }
-  }
-  
-  getVehicleIconColor(type: VehicleType): string {
-    switch (type) {
-      case VehicleType.MINI_TRUCK: return '#e74c3c';
-      case VehicleType.TRUCK: return '#3498db';
-      case VehicleType.VAN: return '#9b59b6';
-      case VehicleType.PICKUP: return '#2ecc71';
-      case VehicleType.CAR: return '#f39c12';
-      case VehicleType.TRAILER: return '#34495e';
-      case VehicleType.CONTAINER: return '#7f8c8d';
-      default: return '#95a5a6';
-    }
-  }
-  
-  getVehicleTypeText(type: VehicleType): string {
-    switch (type) {
-      case VehicleType.MINI_TRUCK: return 'Mini Truck';
-      case VehicleType.TRUCK: return 'Truck';
-      case VehicleType.VAN: return 'Van';
-      case VehicleType.PICKUP: return 'Pickup';
-      case VehicleType.CAR: return 'Car';
-      case VehicleType.TRAILER: return 'Trailer';
-      case VehicleType.CONTAINER: return 'Container';
-      default: return type;
-    }
-  }
-  
-  getLocationString(vehicle: Vehicle): string {
-    if (!vehicle.currentLocation) return 'No GPS signal';
-    return `${vehicle.currentLocation.lat.toFixed(4)}, ${vehicle.currentLocation.lng.toFixed(4)}`;
-  }
-  
-  getDriverLocationString(driver: Driver): string {
-    if (!driver.currentLocation) return 'Location unknown';
-    return `${driver.currentLocation.lat.toFixed(4)}, ${driver.currentLocation.lng.toFixed(4)}`;
-  }
-  
-  getCapacityInfo(vehicle: Vehicle): string {
-    if (vehicle.specifications?.capacity) {
-      return `${vehicle.specifications.capacity} kg`;
-    }
-    return 'N/A';
-  }
-  
-  getFuelLevelInfo(vehicle: Vehicle): string {
-    if (vehicle.fuelLevel !== undefined) {
-      return `${vehicle.fuelLevel}%`;
-    }
-    return 'N/A';
-  }
+  const dateObj = typeof this.selection.timestamp === 'string' 
+    ? new Date(this.selection.timestamp) 
+    : this.selection.timestamp;
+  return this.formatDateTime(dateObj);
+}
+
+// Also update formatDateTime
+formatDateTime(date: Date | string | undefined): string {
+  if (!date) return 'N/A';
+  const dateObj = typeof date === 'string' ? new Date(date) : date;
+  return this.datePipe.transform(dateObj, 'MMM d, HH:mm') || 'N/A';
+}
 }
