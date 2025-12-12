@@ -5011,58 +5011,83 @@ export class ReportsService {
   }
 
 
+  // async getTableDataForAllReports() {
+  //   const URL = this.router.url.split('-');
+  //   console.log("URL", URL);
+  //   // this.collection = URL.pop();
+  //   this.reportModuleName = URL.pop();
+  //   console.log("reportModuleName", this.reportModuleName);
+
+  //   // this.routeChangeSubscription = this.router.events.pipe(filter(event => event instanceof NavigationEnd))
+  //   //   .subscribe(async (list: any) => {
+  //   //     const url = list.url.split('-');
+  //   //     // this.collection = url.pop();  
+  //   // this.reportModuleName = url.pop();
+  //   await this.getForTableData();
+  //   // });
+
+  //   console.log("routeChangeSubscription", this.routeChangeSubscription);
+  // }
   async getTableDataForAllReports() {
     const URL = this.router.url.split('-');
-    console.log("URL", URL);
-    // this.collection = URL.pop();
     this.reportModuleName = URL.pop();
-    console.log("reportModuleName", this.reportModuleName);
-
-    // this.routeChangeSubscription = this.router.events.pipe(filter(event => event instanceof NavigationEnd))
-    //   .subscribe(async (list: any) => {
-    //     const url = list.url.split('-');
-    //     // this.collection = url.pop();  
-    // this.reportModuleName = url.pop();
-    await this.getForTableData();
-    // });
-
-    console.log("routeChangeSubscription", this.routeChangeSubscription);
+  
+    await this.getForTableData();    
+  
+    return this.data;                
   }
+  
 
   async getForTableData() {
     if (this.dataSub) this.dataSub?.unsubscribe();
 
-    // this.dataSub = this.getData().subscribe((data: any) => {
     const data: any = await firstValueFrom(this.getData());
+    console.log("Fetched Data:", data);
+
+    if (!data || data.length === 0) {
+      console.log("No data fetched.");
+      return;
+    }
+
     const reportNames = [...new Set(data.map((item: any) => item.selectedModuleName))];
+    console.log('Report Names:', reportNames);
+
     await Promise.all(reportNames.map((page: any) => this.getAccessRoles(page)));
-    this.data = data.filter(
-      (res: any) =>
-        //res.userId == this.authService.userSubject.getValue()?.uid 
-        // && res.selectedCollection == this.collection && res.type == 'system'
-        res.reportModuleName === this.reportModuleName
-        && res.type === 'system'
-        && this.accessRoles[res.selectedModuleName]?.some((rights: any) => rights.canView === true)
 
-    ).map((item: any) => {
-      const rights = this.accessRoles[item.selectedModuleName] || [];
+    this.data = data.filter((res: any) => {
+       // console.log('Filtering:', res);
+       // console.log('reportModuleName', this.reportModuleName);
+       // console.log('res.reportModuleName', res.reportModuleName);
+        //console.log('res.type', res.type);
+        //console.log('accessRoles', this.accessRoles);
+//console.log('check',res.selectedModuleName,res.reportModuleName === this.reportModuleName)
+//console.log('check',res.selectedModuleName,  res.type === 'system')
+//console.log( 'check',res.selectedModuleName,this.accessRoles[res.selectedModuleName]?.some((rights: any) => rights.canView === true || rights.all===true));
+        return (res.reportModuleName === this.reportModuleName || this.reportModuleName==='reports') ///check for module wise also for all reports
+            && res.type === 'system'
+            && this.accessRoles[res.selectedModuleName]?.some((rights: any) => rights.canView === true || rights.all===true);
+    })
+    .map((item: any) => {
+        console.log('Mapping Item:', item);
+        const rights = this.accessRoles[item.selectedModuleName] || [];
 
-      // If markAsFav is true, ensure it's only true if user is in specificLoggedingUser array
-      const isFav = item.markAsFav === true &&
-        Array.isArray(item.specificLoggedingUser) &&
-        item.specificLoggedingUser.includes(this.loggedingUserId);
-      return {
-        ...item,
-        rights,
-        markAsFav: isFav  // update markAsFav accordingly
-      };
+        const isFav = item.markAsFav === true &&
+            Array.isArray(item.specificLoggedingUser) &&
+            item.specificLoggedingUser.includes(this.loggedingUserId);
+        
+        return {
+            ...item,
+            rights,
+            markAsFav: isFav
+        };
     }).sort((a: any, b: any) => {
-      // Sort so items with markAsFav === true come first
-      if (a.markAsFav === b.markAsFav) return 0;
-      return a.markAsFav ? -1 : 1;
+        if (a.markAsFav === b.markAsFav) return 0;
+        return a.markAsFav ? -1 : 1;
     });
-    console.log('logggg', this.data);
-  }
+
+    console.log('Final Data:', this.data);
+}
+
 
   getData() {
     this.documents$ = this.backendService.getCollection('systemReport');

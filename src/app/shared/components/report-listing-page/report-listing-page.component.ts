@@ -263,7 +263,8 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
     }
 
     console.log("Updated specificLoggedingUser:", element.specificLoggedingUser);
-
+    obj.reportName = element.reportName;
+    obj.reportDes = element.reportDes ?? '';
     obj.selectedCollection = element.selectedCollection ?? '';
     obj.specificLoggedingUser = element.specificLoggedingUser ?? '';
     obj.selectedColumns = element.selectedColumns ?? '';
@@ -297,26 +298,26 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
       obj.reportModuleName = element.reportModuleName ?? '',
       obj.groupByListColumns = element.groupByListColumns ?? [];
     obj.isCommonView = element.isCommonView ?? true;
-    obj.path = element.ispath ?? '';
+    obj.path = element.path ?? '';
     obj.dateFilterField = this.reportService.dateFilterField ?? '';
-    obj.templateName = this.reportService.templateName ?? '';
-    obj.printReport = this.reportService.printReport ?? true;
-    obj.isShowSelectColumns = this.reportService.isShowSelectColumns ?? true;
-    obj.externalActiveFilters = this.reportService.externalActiveFilters ?? [];
-    obj.showUpComingDate=this.reportService.showUpComingDate??false;
+    obj.templateName = element.templateName ?? '';
+    obj.printReport = element.printReport ?? true;
+    obj.isShowSelectColumns = element.isShowSelectColumns ?? true;
+    obj.externalActiveFilters = element.externalActiveFilters ?? [];
+    obj.showUpComingDate=element.showUpComingDate??false;
     // obj.markAsFav = fav ? fav : [];
     obj.markAsFav = type;
     obj.id = element.id;
     console.log(obj);
 
-    this.reportService
+   this.reportService
       .updateReport(element.id, obj, 'favorite')
       .then(async (success) => {
         this.showLoader = false;
-        if (success) {
-          await this.reportService.getTableDataForAllReports();
+        if (success) {          
+      const   data=  await this.reportService.getTableDataForAllReports();
           this.tableData = [];
-          this.tableData = this.reportService.data;
+          this.tableData = data;
           await this.reportService.triggerOnInit();
           await this.getTableData();
         }
