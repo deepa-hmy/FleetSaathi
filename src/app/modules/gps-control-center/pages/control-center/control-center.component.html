@@ -8,28 +8,29 @@
 
   <!-- Top Toolbar -->
   <header class="top-toolbar">
-    <div class="toolbar-left">
-      <div class="logo">
-        <i class="fas fa-satellite-dish"></i>
-        <div class="logo-text">
-          <h1>FleetSaathi</h1>
-          <span class="subtitle">Control Center</span>
-        </div>
-      </div>
-
-      <div class="global-search">
-        <i class="fas fa-search"></i>
-        <input
-          [(ngModel)]="globalSearchTerm"
-          (ngModelChange)="onGlobalSearchChange($event)"
-          placeholder="Search trips, vehicles, drivers..."
-          class="search-input"
-        />
-        <button *ngIf="globalSearchTerm" class="clear-btn" (click)="clearSearch()">
-          <i class="fas fa-times"></i>
-        </button>
+   <div class="toolbar-left">
+    <div class="logo">
+      <i class="fas fa-satellite-dish"></i>
+      <div class="logo-text">
+        <h1>FleetSaathi</h1>
+        <span class="subtitle">Control Center</span>
       </div>
     </div>
+
+    <!-- Global Search next to logo in same row -->
+    <div class="global-search">
+      <i class="fas fa-search"></i>
+      <input
+        [(ngModel)]="globalSearchTerm"
+        (ngModelChange)="onGlobalSearchChange($event)"
+        placeholder="Search trips, vehicles, drivers..."
+        class="search-input"
+      />
+      <button *ngIf="globalSearchTerm" class="clear-btn" (click)="clearSearch()">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+  </div>
 
     <div class="toolbar-right">
       <div class="connection-status" [ngClass]="getConnectionStatusClass()">
@@ -52,17 +53,27 @@
     </div>
   </header>
 
+  <!-- Main Content Wrapper – Takes available height -->
+  <div class="main-content-wrapper">
   <!-- Main Grid -->
-  <div class="main-grid">
+  <div class="main-grid" 
+     [class.left-collapsed]="sidebarCollapsed"
+     [class.right-collapsed]="selection.type === 'none' || selection.type === 'all'">
 
     <!-- Left Rail -->
     <aside class="left-rail" [class.collapsed]="sidebarCollapsed">
-      <div class="rail-header">
-        <h3>Fleet Overview</h3>
-        <button class="collapse-btn" (click)="toggleSidebar()">
-          <i class="fas" [ngClass]="sidebarCollapsed ? 'fa-chevron-right' : 'fa-chevron-left'"></i>
-        </button>
-      </div>
+      <!-- Normal header when expanded -->
+  <div class="rail-header" *ngIf="!sidebarCollapsed">
+    <h3>Fleet Overview</h3>
+    <button class="collapse-btn" (click)="toggleSidebar()">
+      <i class="fas fa-chevron-left"></i>
+    </button>
+  </div>
+
+  <!-- Visible toggle button when collapsed -->
+  <button class="expand-btn" *ngIf="sidebarCollapsed" (click)="toggleSidebar()">
+    <i class="fas fa-chevron-right"></i>
+  </button>
 
       <div class="rail-body" *ngIf="!sidebarCollapsed">
         <!-- Quick Stats -->
@@ -193,31 +204,34 @@
     </aside>
   </div>
 
-  <!-- Bottom Stats Bar – Always Visible -->
-  <footer class="bottom-bar">
-    <div class="stat">
-      <span class="label">Total Trips</span>
-      <span class="value">{{ stats.totalTrips }}</span>
-    </div>
-    <div class="divider"></div>
-    <div class="stat">
-      <span class="label">Vehicles</span>
-      <span class="value">{{ stats.totalVehicles }}</span>
-    </div>
-    <div class="divider"></div>
-    <div class="stat">
-      <span class="label">Drivers</span>
-      <span class="value">{{ stats.totalDrivers }}</span>
-    </div>
-    <div class="divider"></div>
-    <div class="stat warn">
-      <span class="label">Delayed</span>
-      <span class="value">{{ stats.delayedTrips }}</span>
-    </div>
-    <div class="divider"></div>
-    <div class="stat">
-      <span class="label">Avg Speed</span>
-      <span class="value">{{ stats.avgSpeed }} km/h</span>
-    </div>
-  </footer>
+  
+<!-- Bottom Bar -->
+<footer class="bottom-bar">
+  <div class="stat">
+    <span class="label">Total Trips</span>
+    <span class="value">{{ stats.totalTrips }}</span>
+  </div>
+  <div class="divider"></div>
+  <div class="stat">
+    <span class="label">Vehicles</span>
+    <span class="value">{{ stats.totalVehicles }}</span>
+  </div>
+  <div class="divider"></div>
+  <div class="stat">
+    <span class="label">Drivers</span>
+    <span class="value">{{ stats.totalDrivers }}</span>
+  </div>
+  <div class="divider"></div>
+  <div class="stat warn">
+    <span class="label">Delayed</span>
+    <span class="value">{{ stats.delayedTrips }}</span>
+  </div>
+  <div class="divider"></div>
+  <div class="stat">
+    <span class="label">Avg Speed</span>
+    <span class="value">{{ stats.avgSpeed }} km/h</span>
+  </div>
+</footer>
+</div>
+  
 </div>

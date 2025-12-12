@@ -146,3 +146,200 @@
 @keyframes spin {
   to { transform: rotate(360deg); }
 }
+
+
+/* Toolbar Left – Logo + Search in one row */
+.toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: 24px; /* Space between logo and search */
+  flex: 1;
+}
+
+/* Global Search – Same height as logo */
+.global-search {
+  flex: 1;
+  max-width: 500px;
+}
+
+/* Main Grid – Dynamic column layout */
+.main-grid {
+  display: grid;
+  grid-template-columns: 360px 1fr 400px;
+  height: 100%;
+
+  /* When left rail collapsed → remove its column */
+  &.left-collapsed {
+    grid-template-columns: 1fr 400px;
+  }
+
+  /* When right drawer closed → remove its column */
+  &.right-collapsed {
+    grid-template-columns: 360px 1fr;
+  }
+
+  /* Both collapsed → map takes full width */
+  &.left-collapsed.right-collapsed {
+    grid-template-columns: 1fr;
+  }
+
+  /* Responsive fallbacks */
+  @media (max-width: 1400px) {
+    grid-template-columns: 320px 1fr 360px;
+    &.left-collapsed { grid-template-columns: 1fr 360px; }
+    &.right-collapsed { grid-template-columns: 320px 1fr; }
+    &.left-collapsed.right-collapsed { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 1200px) {
+    grid-template-columns: 1fr;
+    &.left-collapsed, &.right-collapsed, &.left-collapsed.right-collapsed {
+      grid-template-columns: 1fr;
+    }
+  }
+}
+
+/* Left Rail – Smooth collapse */
+.left-rail {
+  transition: width 0.3s ease;
+  &.collapsed {
+    width: 0;
+    overflow: hidden;
+    padding: 0;
+    border-right: none;
+  }
+}
+
+/* Right Drawer – Smooth open/close */
+.right-drawer {
+  transition: width 0.35s ease;
+  width: 400px;
+  &.open {
+    width: 400px;
+  }
+  &:not(.open) {
+    width: 0;
+    overflow: hidden;
+    border-left: none;
+  }
+}
+
+/* Map Section – Always fills available space */
+.map-section {
+  grid-column: span 1;
+  &.main-grid.left-collapsed .map-section {
+    grid-column: 1 / -1;
+  }
+}
+
+
+// /* Bottom Bar – Always visible, fixed at bottom */
+// .bottom-bar {
+//   position: fixed;
+//   bottom: 0;
+//   left: 0;
+//   right: 0;
+//   background: white;
+//   border-top: 1px solid #e2e8f0;
+//   padding: 16px 40px;
+//   display: flex;
+//   justify-content: center;
+//   align-items: center;
+//   gap: 48px;
+//   z-index: 900; /* Above map */
+//   box-shadow: 0 -4px 20px rgba(0,0,0,0.06);
+// }
+
+/* Add padding to main content so it doesn't go under bottom bar */
+.main-grid {
+  padding-bottom: 90px; /* Height of bottom bar */
+  box-sizing: border-box;
+}
+
+/* Left Rail – Visible expand button when collapsed */
+.left-rail {
+  position: relative;
+  transition: width 0.3s ease;
+  width: 360px;
+
+  &.collapsed {
+    width: 48px; /* Small visible strip */
+  }
+
+  .expand-btn {
+    position: absolute;
+    top: 50%;
+    left: 8px;
+    transform: translateY(-50%);
+    width: 32px;
+    height: 64px;
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-left: none;
+    border-radius: 0 8px 8px 0;
+    box-shadow: 4px 0 12px rgba(0,0,0,0.1);
+    cursor: pointer;
+    z-index: 100;
+    font-size: 18px;
+    color: #475569;
+  }
+}
+
+/* Root container – Full height */
+.control-center {
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Main content takes available space */
+.main-content-wrapper {
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Main grid inside wrapper */
+.main-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 360px 1fr 400px;
+  overflow: hidden;
+
+  &.left-collapsed {
+    grid-template-columns: 1fr 400px;
+  }
+  &.right-collapsed {
+    grid-template-columns: 360px 1fr;
+  }
+  &.left-collapsed.right-collapsed {
+    grid-template-columns: 1fr;
+  }
+
+  @media (max-width: 1200px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+// /* Bottom Bar – Absolutely always visible */
+// .bottom-bar {
+//   flex-shrink: 0;                    /* Never shrink */
+//   background: white;
+//   border-top: 1px solid #e2e8f0;
+//   padding: 16px 40px;
+//   display: flex;
+//   justify-content: center;
+//   align-items: center;
+//   gap: 48px;
+//   z-index: 1000;
+//   box-shadow: 0 -4px 20px rgba(0,0,0,0.08);
+// }
+
+/* Ensure map doesn't overflow under bottom bar */
+.map-section {
+  height: 100%;
+  width: 100%;
+}
