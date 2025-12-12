@@ -304,6 +304,23 @@ $transition-slow: 300ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 /* Top Toolbar */
+// .top-toolbar {
+//   padding: $space-3 $space-4;
+//   background: $color-bg-surface;
+//   margin: $space-2 $space-2 0 $space-2;
+//   border: 1.5px solid $color-border;
+//   border-radius: $radius-xl;
+//   box-shadow: $shadow-md;
+//   display: flex;
+//   justify-content: space-between;
+//   align-items: center;
+//   gap: $space-3;
+//   flex-shrink: 0;
+//   position: relative;
+//   z-index: 100;
+// }
+
+
 .top-toolbar {
   padding: $space-3 $space-4;
   background: $color-bg-surface;
@@ -318,6 +335,8 @@ $transition-slow: 300ms cubic-bezier(0.4, 0, 0.2, 1);
   flex-shrink: 0;
   position: relative;
   z-index: 100;
+
+  height: 64px; /* Same height as Google Maps header */
 }
 
 /* Toolbar Left */
@@ -1855,6 +1874,542 @@ $transition-slow: 300ms cubic-bezier(0.4, 0, 0.2, 1);
       background: $color-primary;
       transform: scaleX(1.5);
     }
+  }
+}
+
+
+/* ===== Redesigned Header Styles ===== */
+
+
+
+/* Logo Area - Cleaner */
+.logo {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  padding: $space-2;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  transition: none;
+  cursor: default; /* Not clickable */
+  
+  &:hover {
+    transform: none;
+    box-shadow: none;
+    border-color: transparent;
+    background: transparent;
+  }
+  
+  i {
+    font-size: $font-xl;
+    color: $color-primary;
+    background: transparent;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: $radius-md;
+    box-shadow: none;
+    transition: none;
+  }
+  
+  .logo-text {
+    h1 {
+      font-size: $font-lg;
+      font-weight: $font-semibold;
+      color: $color-text-primary;
+      margin: 0;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+    }
+    
+    .subtitle {
+      font-size: $font-xs;
+      color: $color-text-muted;
+      font-weight: $font-normal;
+      letter-spacing: 0;
+      text-transform: none;
+    }
+  }
+}
+
+/* Brand Logo - Optional brand area */
+.brand-logo {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  margin-right: $space-4;
+  
+  .brand-icon {
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, $color-primary 0%, $color-primary-hover 100%);
+    border-radius: $radius-md;
+    color: $color-white;
+    font-size: $font-base;
+  }
+  
+  .brand-text {
+    font-size: $font-lg;
+    font-weight: $font-medium;
+    color: $color-text-secondary;
+    white-space: nowrap;
+  }
+}
+
+/* Toolbar Left - Redesigned */
+.toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+  flex: 1;
+}
+
+/* Global Search - Slimmer */
+.global-search {
+  flex: 1;
+  max-width: 400px;
+  margin: 0 $space-4;
+  
+  i {
+    left: $space-3;
+    font-size: $font-sm;
+  }
+  
+  .search-input {
+    padding: $space-2 $space-4 $space-2 $space-6;
+    border-radius: $radius-lg;
+    border: 1px solid $color-border;
+    font-size: $font-sm;
+    background: $color-bg-surface;
+    
+    &:focus {
+      border-color: $color-primary;
+      box-shadow: 0 0 0 3px rgba($color-primary, 0.1);
+    }
+  }
+}
+
+/* Toolbar Right - Minimal Clean */
+.toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  
+  /* Connection Indicator - Minimal */
+  .connection-indicator {
+    display: flex;
+    align-items: center;
+    gap: $space-1;
+    padding: $space-1 $space-2;
+    border-radius: $radius-full;
+    background: transparent;
+    border: none;
+    cursor: default;
+    position: relative;
+    
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: $radius-full;
+      position: relative;
+      
+      &::after {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 16px;
+        height: 16px;
+        border-radius: $radius-full;
+        opacity: 0.1;
+      }
+    }
+    
+    .label {
+      font-size: $font-xs;
+      color: $color-text-muted;
+      font-weight: $font-medium;
+      white-space: nowrap;
+    }
+    
+    /* Tooltip */
+    &:hover::before {
+      content: attr(data-tooltip);
+      position: absolute;
+      bottom: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      background: $color-gray-800;
+      color: $color-white;
+      padding: $space-1 $space-2;
+      border-radius: $radius-sm;
+      font-size: $font-xs;
+      font-weight: $font-normal;
+      white-space: nowrap;
+      z-index: 1000;
+      margin-bottom: $space-1;
+      box-shadow: $shadow-lg;
+      
+      &::after {
+        content: '';
+        position: absolute;
+        top: 100%;
+        left: 50%;
+        transform: translateX(-50%);
+        border: 4px solid transparent;
+        border-top-color: $color-gray-800;
+      }
+    }
+    
+    &.status-connected {
+      .dot {
+        background: $status-success;
+        
+        &::after {
+          background: $status-success;
+          animation: pulse-ring 2s infinite;
+        }
+      }
+      
+      .label {
+        color: $status-success;
+      }
+    }
+    
+    &.status-disconnected {
+      .dot {
+        background: $status-error;
+        
+        &::after {
+          background: $status-error;
+        }
+      }
+      
+      .label {
+        color: $status-error;
+      }
+    }
+    
+    &.status-connecting {
+      .dot {
+        background: $status-pending;
+        animation: pulse 1.5s infinite;
+        
+        &::after {
+          background: $status-pending;
+        }
+      }
+      
+      .label {
+        color: $status-pending;
+      }
+    }
+  }
+  
+  /* Action Buttons - Clean */
+  .action-btn {
+    width: 40px;
+    height: 40px;
+    background: transparent;
+    border: 1px solid $color-border;
+    border-radius: $radius-lg;
+    position: relative;
+    cursor: pointer;
+    transition: all $transition-base;
+    color: $color-text-secondary;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: $font-base;
+    
+    &:hover {
+      background: $color-bg-surface-hover;
+      border-color: $color-border-hover;
+      color: $color-text-primary;
+    }
+    
+    &:active {
+      transform: scale(0.95);
+    }
+    
+    &.refresh-btn {
+      &.refreshing {
+        i {
+          animation: spin 1.5s linear infinite;
+        }
+      }
+    }
+    
+    &.notification-btn {
+      position: relative;
+      
+      .notification-badge {
+        position: absolute;
+        top: -4px;
+        right: -4px;
+        min-width: 18px;
+        height: 18px;
+        background: $status-error;
+        color: $color-white;
+        border-radius: $radius-full;
+        font-size: 10px;
+        font-weight: $font-bold;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 4px;
+        border: 2px solid $color-bg-surface;
+      }
+    }
+    
+    &.active {
+      background: $color-primary;
+      color: $color-white;
+      border-color: $color-primary;
+      
+      &:hover {
+        background: $color-primary-hover;
+      }
+    }
+  }
+  
+  /* Notification Dropdown */
+  .notification-wrapper {
+    position: relative;
+  }
+  
+  .notification-dropdown {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    width: 320px;
+    background: $color-bg-surface;
+    border: 1px solid $color-border;
+    border-radius: $radius-lg;
+    box-shadow: $shadow-lg;
+    z-index: 1000;
+    margin-top: $space-2;
+    overflow: hidden;
+    display: none;
+    
+    &.open {
+      display: block;
+    }
+    
+    .notification-header {
+      padding: $space-3;
+      border-bottom: 1px solid $color-border;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      
+      h4 {
+        margin: 0;
+        font-size: $font-sm;
+        font-weight: $font-semibold;
+        color: $color-text-primary;
+      }
+      
+      .clear-all {
+        font-size: $font-xs;
+        color: $color-primary;
+        background: none;
+        border: none;
+        cursor: pointer;
+        font-weight: $font-medium;
+        
+        &:hover {
+          color: $color-primary-hover;
+        }
+      }
+    }
+    
+    .notification-list {
+      max-height: 400px;
+      overflow-y: auto;
+      
+      .notification-item {
+        padding: $space-3;
+        border-bottom: 1px solid $color-border;
+        display: flex;
+        gap: $space-2;
+        transition: background $transition-fast;
+        cursor: pointer;
+        
+        &:hover {
+          background: $color-bg-secondary;
+        }
+        
+        &:last-child {
+          border-bottom: none;
+        }
+        
+        &.empty {
+          cursor: default;
+          opacity: 0.7;
+          
+          &:hover {
+            background: transparent;
+          }
+        }
+        
+        .notification-icon {
+          width: 32px;
+          height: 32px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: $radius-full;
+          flex-shrink: 0;
+          
+          &.critical {
+            background: rgba($status-error, 0.1);
+            color: $status-error;
+          }
+          
+          &.warning {
+            background: rgba($status-warning, 0.1);
+            color: $status-warning;
+          }
+          
+          &.info {
+            background: rgba($status-info, 0.1);
+            color: $status-info;
+          }
+        }
+        
+        .notification-content {
+          flex: 1;
+          
+          .notification-title {
+            font-size: $font-sm;
+            font-weight: $font-medium;
+            color: $color-text-primary;
+            margin-bottom: $space-1;
+            line-height: 1.4;
+          }
+          
+          .notification-time {
+            font-size: $font-xs;
+            color: $color-text-muted;
+          }
+        }
+      }
+    }
+    
+    .notification-footer {
+      padding: $space-2;
+      border-top: 1px solid $color-border;
+      text-align: center;
+      
+      a {
+        font-size: $font-xs;
+        color: $color-primary;
+        text-decoration: none;
+        font-weight: $font-medium;
+        
+        &:hover {
+          text-decoration: underline;
+        }
+      }
+    }
+  }
+}
+
+/* Adjust Main Content for New Header Height */
+.main-content-wrapper {
+  padding-top: 0; /* Remove top padding since header is flush */
+}
+
+/* Remove Old Connection Status */
+.connection-status {
+  display: none;
+}
+
+/* Remove Old Tool Buttons */
+.tool-btn {
+  display: none;
+}
+
+/* ===== Responsive Adjustments ===== */
+@media (max-width: 1200px) {
+  .top-toolbar {
+    padding: 0 $space-2;
+  }
+  
+  .global-search {
+    max-width: 300px;
+    margin: 0 $space-2;
+  }
+  
+  .toolbar-right {
+    gap: $space-1;
+  }
+}
+
+@media (max-width: 768px) {
+  .top-toolbar {
+    height: 56px;
+    padding: 0 $space-2;
+  }
+  
+  .logo {
+    padding: $space-1;
+    
+    .logo-text {
+      h1 {
+        font-size: $font-base;
+      }
+      
+      .subtitle {
+        display: none;
+      }
+    }
+  }
+  
+  .brand-logo {
+    margin-right: $space-2;
+    
+    .brand-text {
+      display: none;
+    }
+  }
+  
+  .global-search {
+    max-width: 200px;
+    margin: 0 $space-1;
+    
+    .search-input {
+      padding: $space-1 $space-3 $space-1 $space-5;
+      font-size: $font-xs;
+    }
+  }
+  
+  .toolbar-right {
+    .connection-indicator {
+      .label {
+        display: none;
+      }
+    }
+    
+    .action-btn {
+      width: 36px;
+      height: 36px;
+      font-size: $font-sm;
+    }
+  }
+  
+  .notification-dropdown {
+    width: 280px;
+    right: -10px;
   }
 }
 

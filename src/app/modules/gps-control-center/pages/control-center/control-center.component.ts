@@ -73,7 +73,7 @@ export class ControlCenterComponent implements OnInit, AfterViewInit, OnDestroy 
   @ViewChild('searchInput') searchInput!: ElementRef;
 
    @ViewChild('container') container!: ElementRef;  // ← NEW: for fullscreen
-
+@ViewChild('notificationWrapper') notificationWrapper!: ElementRef;
 
 
   // NEW: Fullscreen state
@@ -115,6 +115,8 @@ export class ControlCenterComponent implements OnInit, AfterViewInit, OnDestroy 
   // UI state
   sidebarCollapsed = false;
   showNotifications = false;
+showProfile = false; // Set to true when you implement profile
+recentAlerts: Alert[] = [];
   showAlerts = false;
   showTimeline = false;
   isRefreshing = false;
@@ -183,6 +185,8 @@ export class ControlCenterComponent implements OnInit, AfterViewInit, OnDestroy 
   // Time-based data
   timeFilter = 'realtime';
   historicalData: any[] = [];
+
+  
   
   // Search subjects
   private globalSearchSubject = new BehaviorSubject<string>('');
@@ -244,6 +248,17 @@ export class ControlCenterComponent implements OnInit, AfterViewInit, OnDestroy 
     this.isFullscreen = !!document.fullscreenElement;
 
   }
+
+
+  // For closing notifications
+@HostListener('document:click', ['$event'])
+onDocumentClick(event: MouseEvent) {
+  if (this.showNotifications && 
+      this.notificationWrapper && 
+      !this.notificationWrapper.nativeElement.contains(event.target)) {
+    this.showNotifications = false;
+  }
+}
   
   private checkScreenSize() {
     this.screenWidth = window.innerWidth;
@@ -969,21 +984,24 @@ export class ControlCenterComponent implements OnInit, AfterViewInit, OnDestroy 
     this.sidebarCollapsed = !this.sidebarCollapsed;
   }
   
-  toggleNotifications() {
-    this.showNotifications = !this.showNotifications;
-    if (this.showNotifications) {
-      this.showAlerts = false;
-      this.showTimeline = false;
-    }
+  // Toggle notifications
+toggleNotifications() {
+  this.showNotifications = !this.showNotifications;
+  if (this.showNotifications) {
+    // Load recent alerts
+    this.recentAlerts = this.alerts
+      .filter(alert => !alert.acknowledged)
+      .slice(0, 5); // Show last 5 unread alerts
   }
+}
   
-  toggleAlerts() {
-    this.showAlerts = !this.showAlerts;
-    if (this.showAlerts) {
-      this.showNotifications = false;
-      this.showTimeline = false;
-    }
+ toggleAlerts() {
+  this.showAlerts = !this.showAlerts;
+  if (this.showAlerts) {
+    this.showNotifications = false;
+    this.showTimeline = false;
   }
+}
   
   toggleTimeline() {
     this.showTimeline = !this.showTimeline;
@@ -1265,44 +1283,45 @@ export class ControlCenterComponent implements OnInit, AfterViewInit, OnDestroy 
   
   // Data Management
   refreshData() {
-    this.isRefreshing = true;
-    
-    const refreshSub = this.gpsDataService.refreshAll().subscribe({
-      next: ([trips, vehicles, drivers]) => {
-        this.trips = this.sortTrips(trips);
-        this.vehicles = this.sortVehicles(vehicles);
-        this.drivers = this.sortDrivers(drivers);
-        
-        this.applyFilters();
-        this.updateStats();
-        this.updateAlerts();
-        this.lastUpdateTime = new Date();
-        
-        this.isRefreshing = false;
-        
-        // Show success notification
-        this.notificationService.addNotification({
-          type: 'system',
-          title: 'Data Refreshed',
-          message: 'All data has been refreshed successfully.',
-          priority: 'low'
-        });
-      },
-      error: (error) => {
-        console.error('Error refreshing data:', error);
-        this.isRefreshing = false;
-        
-        this.notificationService.addNotification({
-          type: 'system',
-          title: 'Refresh Failed',
-          message: 'Failed to refresh data. Please try again.',
-          priority: 'medium'
-        });
-      }
-    });
-    
-    this.subscriptions.add(refreshSub);
-  }
+  this.isRefreshing = true;
+  
+  const refreshSub = this.gpsDataService.refreshAll().subscribe({
+    next: ([trips, vehicles, drivers]) => {
+      this.trips = this.sortTrips(trips);
+      this.vehicles = this.sortVehicles(vehicles);
+      this.drivers = this.sortDrivers(drivers);
+      
+      this.applyFilters();
+      this.updateStats();
+      this.updateAlerts();
+      this.lastUpdateTime = new Date();
+      
+      this.isRefreshing = false;
+      
+      // Show success notification
+      this.notificationService.addNotification({
+        type: 'system',
+        title: 'Data Refreshed',
+        message: 'All data has been refreshed successfully.',
+        priority: 'low'
+      });
+    },
+    error: (error) => {
+      console.error('Error refreshing data:', error);
+      this.isRefreshing = false;
+      
+      this.notificationService.addNotification({
+        type: 'system',
+        title: 'Refresh Failed',
+        message: 'Failed to refresh data. Please try again.',
+        priority: 'medium'
+      });
+    }
+  });
+  
+  this.subscriptions.add(refreshSub);
+}
+
   
   // Export Methods
   exportData(type: 'trips' | 'vehicles' | 'drivers' | 'all' | 'current') {
@@ -1612,10 +1631,10 @@ export class ControlCenterComponent implements OnInit, AfterViewInit, OnDestroy 
   
   // Connection Status
   getConnectionStatusText(): string {
-    if (this.isWebSocketConnected) return 'Live';
-    if (this.isWebSocketDisconnected) return 'Disconnected';
-    return 'Connecting...';
-  }
+  if (this.isWebSocketConnected) return 'Live';
+  if (this.isWebSocketDisconnected) return 'Offline';
+  return 'Connecting';
+}
   
   getConnectionStatusClass(): string {
     if (this.isWebSocketConnected) return 'status-connected';
@@ -1749,5 +1768,54 @@ getTripStatusTooltip(status: TripStatus): string {
   return tooltips[status] || 'Unknown status';
 }
 
+
+// New method for connection tooltip
+getConnectionTooltip(): string {
+  if (this.isWebSocketConnected) {
+    return 'Live connection active • Last update: ' + this.getDataFreshness();
+  } else if (this.isWebSocketDisconnected) {
+    return 'Disconnected • Last update: ' + this.getDataFreshness();
+  }
+  return 'Connecting to server...';
+}
+
+
+
+// Handle alert click
+handleAlertClick(alert: Alert) {
+  this.acknowledgeAlert(alert.id);
+  // Navigate to relevant item if needed
+  if (alert.data?.tripId) {
+    const trip = this.trips.find(t => t.id === alert.data.tripId);
+    if (trip) this.onTripSelect(trip);
+  } else if (alert.data?.vehicleId) {
+    const vehicle = this.vehicles.find(v => v.id === alert.data.vehicleId);
+    if (vehicle) this.onVehicleSelect(vehicle);
+  }
+  this.showNotifications = false;
+}
+
+// View all alerts
+viewAllAlerts(event: Event) {
+  event.preventDefault();
+  this.toggleAlerts(); // Use your existing method
+  this.showNotifications = false;
+}
+
+// Get alert icon
+getAlertIcon(type: Alert['type']): string {
+  const icons = {
+    'vehicle': 'fas fa-truck',
+    'driver': 'fas fa-user',
+    'trip': 'fas fa-route',
+    'system': 'fas fa-server'
+  };
+  return icons[type] || 'fas fa-exclamation-circle';
+}
+
+// Format time ago for notifications
+formatTimeAgo(date: Date): string {
+  return this.getTimeAgo(date); // Reuse your existing method
+}
 
 }

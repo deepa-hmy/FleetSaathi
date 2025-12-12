@@ -6,18 +6,27 @@
     <i class="fas" [ngClass]="isFullscreen ? 'fa-compress' : 'fa-expand'"></i>
   </button>
 
-  <!-- Top Toolbar -->
+  <!-- Top Toolbar - Redesigned Clean Version -->
   <header class="top-toolbar">
     <div class="toolbar-left">
+      <!-- Brand Logo -->
+      <div class="brand-logo">
+        <div class="brand-icon">
+          <i class="fas fa-satellite-dish"></i>
+        </div>
+        <span class="brand-text">FleetSaathi</span>
+      </div>
+
+      <!-- Main Title Area -->
       <div class="logo">
-        <i class="fas fa-satellite-dish"></i>
+        <i class="fas fa-map-marked-alt"></i>
         <div class="logo-text">
-          <h1>FleetSaathi</h1>
-          <span class="subtitle">Control Center</span>
+          <h1>Control Center</h1>
+          <span class="subtitle">Real-time Fleet Management</span>
         </div>
       </div>
 
-      <!-- Global Search next to logo in same row -->
+      <!-- Global Search -->
       <div class="global-search">
         <i class="fas fa-search"></i>
         <input
@@ -33,22 +42,78 @@
     </div>
 
     <div class="toolbar-right">
-      <!-- Updated Connection Status -->
-      <div class="connection-status status-indicator" [ngClass]="getConnectionStatusClass()">
+      <!-- Connection Indicator - Minimal -->
+      <div class="connection-indicator" 
+           [ngClass]="getConnectionStatusClass()"
+           [attr.data-tooltip]="getConnectionTooltip()">
         <span class="dot"></span>
-        {{ getConnectionStatusText() }} • {{ getDataFreshness() }}
+        <span class="label">{{ getConnectionStatusText() }}</span>
       </div>
 
-      <button class="tool-btn" (click)="refreshData()" [disabled]="isRefreshing" title="Refresh">
-        <i class="fas fa-sync-alt" [class.spin]="isRefreshing"></i>
+      <!-- Refresh Button -->
+      <button class="action-btn refresh-btn" 
+              (click)="refreshData()" 
+              [disabled]="isRefreshing" 
+              [class.refreshing]="isRefreshing"
+              title="Refresh Data">
+        <i class="fas fa-sync-alt"></i>
       </button>
 
-      <button class="tool-btn" (click)="toggleAlerts()" [class.alert]="unreadAlerts > 0" title="Alerts">
-        <i class="fas fa-exclamation-triangle"></i>
-        <span class="badge" *ngIf="unreadAlerts > 0">{{ unreadAlerts > 99 ? '99+' : unreadAlerts }}</span>
-      </button>
+      <!-- Notification Dropdown -->
+      <div class="notification-wrapper" #notificationWrapper>
+        <button class="action-btn notification-btn" 
+                (click)="toggleNotifications()"
+                title="Notifications">
+          <i class="fas fa-bell"></i>
+          <span class="notification-badge" *ngIf="unreadAlerts > 0">
+            {{ unreadAlerts > 99 ? '99+' : unreadAlerts }}
+          </span>
+        </button>
+        
+        <!-- Notification Dropdown Content -->
+        <div class="notification-dropdown" 
+             [class.open]="showNotifications"
+             *ngIf="showNotifications">
+          <div class="notification-header">
+            <h4>Notifications</h4>
+            <button class="clear-all" (click)="acknowledgeAllAlerts()">
+              Clear All
+            </button>
+          </div>
+          
+          <div class="notification-list">
+            <div class="notification-item" 
+                 *ngFor="let alert of recentAlerts"
+                 (click)="handleAlertClick(alert)">
+              <div class="notification-icon" 
+                   [ngClass]="alert.severity">
+                <i [ngClass]="getAlertIcon(alert.type)"></i>
+              </div>
+              <div class="notification-content">
+                <div class="notification-title">{{ alert.title }}</div>
+                <div class="notification-time">{{ formatTimeAgo(alert.timestamp) }}</div>
+              </div>
+            </div>
+            
+            <div class="notification-item empty" *ngIf="recentAlerts.length === 0">
+              <div class="notification-content">
+                <div class="notification-title">No new notifications</div>
+                <div class="notification-time">All caught up!</div>
+              </div>
+            </div>
+          </div>
+          
+          <div class="notification-footer">
+            <a href="#" (click)="viewAllAlerts($event)">View all alerts</a>
+          </div>
+        </div>
+      </div>
 
-      <button class="tool-btn" (click)="onShowAll()" [class.active]="selection.type === 'all'" title="Show All">
+      <!-- Show All Button -->
+      <button class="action-btn" 
+              (click)="onShowAll()" 
+              [class.active]="selection.type === 'all'" 
+              title="Show All Vehicles">
         <i class="fas fa-globe-asia"></i>
       </button>
     </div>
@@ -114,7 +179,8 @@
                   <strong>{{ trip.tripNumber }}</strong>
                   <!-- Updated Trip Status -->
                   <span class="status status-indicator trip-status pill" 
-                        [ngClass]="'status-' + trip.status.toLowerCase().replace('_', '-')">
+                        [ngClass]="'status-' + trip.status.toLowerCase().replace('_', '-')"
+                        [attr.data-tooltip]="getTripStatusTooltip(trip.status)">
                     {{ getTripStatusText(trip.status) }}
                   </span>
                 </div>
@@ -184,7 +250,8 @@
               <div class="detail">Status: 
                 <!-- Updated Trip Status -->
                 <span class="status status-indicator trip-status pill" 
-                      [ngClass]="'status-' + selection.data?.status.toLowerCase().replace('_', '-')">
+                      [ngClass]="'status-' + selection.data?.status.toLowerCase().replace('_', '-')"
+                      [attr.data-tooltip]="getTripStatusTooltip(selection.data?.status)">
                   {{ getTripStatusText(selection.data?.status) }}
                 </span>
               </div>
