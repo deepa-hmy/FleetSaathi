@@ -68,11 +68,11 @@ export class TyreDashboardComponent {
   }
 
 
-  async getAllStatus() {
-    console.log("this.startDate", this.startDate);
-    console.log("this.endDate", this.endDate);
-    console.log("new Date this.startDate", new Date(this.startDate));
-    console.log("new Date this.endDate", new Date(this.endDate));
+  // async getAllStatus() {
+  //   console.log("this.startDate", this.startDate);
+  //   console.log("this.endDate", this.endDate);
+  //   console.log("new Date this.startDate", new Date(this.startDate));
+  //   console.log("new Date this.endDate", new Date(this.endDate));
 
 
     // let filterdTyreData = this.tyreData.filter((x: any) => {
@@ -92,18 +92,58 @@ export class TyreDashboardComponent {
     // });
     // console.log("filterdTyreData", filterdTyreData);
 
-    this.categoriesYear = this.getMonthDifference(this.startDate, this.endDate);
-    this.yearCount = new Array(this.categoriesYear.length).fill(0);
+  //   this.categoriesYear = this.getMonthDifference(this.startDate, this.endDate);
+  //   this.yearCount = new Array(this.categoriesYear.length).fill(0);
 
-    this.tyreCatData= this.tyreSizeData.map((item: any) =>
-      item.sizeCode
-    );
-    console.log("tyreCatData", this.tyreCatData);
+  //   this.tyreCatData= this.tyreSizeData.map((item: any) =>
+  //     item.sizeCode
+  //   );
+  //   console.log("tyreCatData", this.tyreCatData);
 
-    await this.tyreBySizeBreakUp(this.tyreData)
-    await this.tyreCounts(this.tyreData)
+  //   await this.tyreBySizeBreakUp(this.tyreData)
+  //   await this.tyreCounts(this.tyreData)
 
-  }
+  // }
+async getAllStatus() {
+  console.log("this.startDate", this.startDate);
+  console.log("this.endDate", this.endDate);
+
+  // ✅ FIRST: filter data by date
+  const filteredData = this.filterByDate(this.tyreData);
+  console.log("Filtered Tyre Data:", filteredData);
+
+  // ✅ Prepare month labels
+  this.categoriesYear = this.getMonthDifference(this.startDate, this.endDate);
+  this.yearCount = new Array(this.categoriesYear.length).fill(0);
+
+  // ✅ Category for chart
+  this.tyreCatData = this.tyreSizeData.map((x: any) => x.sizeCode);
+
+  // ✅ Pass filtered data to next functions
+  await this.tyreBySizeBreakUp(filteredData);
+  await this.tyreCounts(filteredData);
+}
+
+
+filterByDate(data: any[]) {
+  const start = new Date(this.startDate);
+  start.setHours(0, 0, 0, 0);
+
+  const end = new Date(this.endDate);
+  end.setHours(23, 59, 59, 999);
+
+  return data.filter((x: any) => {
+    let d =
+      x.purchaseDate instanceof Timestamp
+        ? x.purchaseDate.toDate()
+        : x.purchaseDate;
+
+    d = new Date(d);
+    d.setHours(0, 0, 0, 0);
+
+    return d >= start && d <= end;
+  });
+}
 
   tyreCounts(data: any[]) {
     this.idleCount = 0;

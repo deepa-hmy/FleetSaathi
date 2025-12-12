@@ -359,9 +359,9 @@
                 </div>
                 <div class="class-12">
                   <div class="class-13"><span class="class-14">Start Date: </span><span class="class-15">{{
-                      convertDateToString(document.startDate) }}
-                      <br></span><span class="class-14">Est. End Date:</span><span class="class-15"> {{
-                      convertDateToString(document.endDate) }}</span></div>
+                      formatDateWithTime(document.startDate, document.startTime) }}
+                      <br></span><span class="class-14">Est. End Date:</span><span class="class-15">
+                      {{ formatDateWithTime(document.endDate, document.endTime) }}</span></div>
                   <div class="class-16">
                     <div class="class-17">
                       <!-- <div class="class-18 me-1"
@@ -445,6 +445,11 @@
                     <div class="cancel-badge" *ngIf="document.status === 4">
                       Cancelled Trip
                     </div>
+
+                    <!-- ⭐ TERMINATED BADGE ⭐ -->
+                    <div class="terminate-badge" *ngIf="document.status === 5">
+                      Trip Terminated
+                    </div>
                     <div class="class-8">{{ document.tripTitle }}</div>
                   </div>
                 </div>
@@ -455,9 +460,9 @@
                 </div>
                 <div class="class-12">
                   <div class="class-13"><span class="class-14">Start Date: </span><span class="class-15">{{
-                      convertDateToString(document.startDate) }}
-                      <br></span><span class="class-14">Est. End Date:</span><span class="class-15"> {{
-                      convertDateToString(document.endDate) }}</span></div>
+                      formatDateWithTime(document.startDate, document.startTime) }}
+                      <br></span><span class="class-14">Est. End Date:</span><span class="class-15"> 
+                       {{ formatDateWithTime(document.endDate, document.endTime) }}</span></div>
                   <div class="class-16">
                     <!-- <div class="class-17">
                       <div class="class-18 mx-1"

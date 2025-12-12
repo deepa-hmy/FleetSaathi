@@ -406,14 +406,14 @@ export class TripScheduleFormComponent implements OnInit {
 
     this.action = this.data.action;
     // Auto set current time for both Plan Trip & Actual Trip when creating
-if (this.action === 'create') {
-  const now = new Date();
-  const currentTime = now.toTimeString().slice(0, 5); // HH:mm
+    if (this.action === 'create') {
+      const now = new Date();
+      const currentTime = now.toTimeString().slice(0, 5); // HH:mm
 
-  this.tripScheduleForm.patchValue({
-    startTime: currentTime
-  });
-}
+      this.tripScheduleForm.patchValue({
+        startTime: currentTime
+      });
+    }
     console.log('this.action', this.action);
     this.pageTitle = this.data.pageTitle;
     //At the Edit Time tripAcheduleData check and trip type also
@@ -461,7 +461,7 @@ if (this.action === 'create') {
     this.odometerReadingControl = this.tripScheduleForm.controls['odometerReading'] as FormControl;
     //Add trip means Adding actual Trip End Date and Time must be empty
     if (this.pageTitle === 'Add Trip') {
-      this.tripScheduleForm.patchValue({ endDate: null, endTime: null });
+      this.tripScheduleForm.patchValue({ endDate: null });
       // this.tripScheduleForm.get('startDate')?.disable()
     }
 
@@ -581,6 +581,7 @@ if (this.action === 'create') {
             endDate: endDate != null ? new Date(endDate?.seconds * 1000 + (endDate?.nanoseconds / 1000000)) : null,
             // endDate: (tripScheduleData.endDate as any).toDate(),
             startTime: tripScheduleData.startTime ?? null,
+            // endTime: tripScheduleData.endTime ?? null,
             endTime: tripScheduleData.endTime ?? null,
             notes: tripScheduleData.notes,
             detailTypes: tripScheduleData.cargoDetails.length > 0 ? 'Cargo' : 'Passenger',
@@ -707,7 +708,7 @@ if (this.action === 'create') {
     //   });
     //   // this.tripScheduleForm.disable();
     // }
-   else if (this.data.action === 'create') {
+    else if (this.data.action === 'create') {
       this.generateTripId('tripPlanned');
       this.action = 'create';
       this.isDataLoaded = true;
@@ -1159,6 +1160,18 @@ if (this.action === 'create') {
 
         this.tripScheduleForm.get('startDate')?.patchValue(startDate.toDate());
         this.tripScheduleForm.get('endDate')?.patchValue(endDate.toDate());
+      }
+      //  ADD THIS NEW CODE 
+      if (this.tripType === "tripPlanned") {
+        this.tripScheduleForm.patchValue({
+          startTime: startTime,
+          endTime: endTime
+        });
+      } else {
+        // tripActual me endTime ko overwrite NAA karo
+        this.tripScheduleForm.patchValue({
+          startTime: startTime
+        });
       }
 
       const driverName = this.tripScheduleForm?.value?.driverId
