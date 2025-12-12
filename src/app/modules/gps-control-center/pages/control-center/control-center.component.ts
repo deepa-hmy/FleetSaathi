@@ -1493,9 +1493,18 @@ export class ControlCenterComponent implements OnInit, AfterViewInit, OnDestroy 
   }
   
   // Status CSS Class Getters
-  tripStatusClass(status: TripStatus): string {
-    return `status-${status.toLowerCase().replace('_', '-')}`;
-  }
+ tripStatusClass(status: TripStatus): string {
+  // Convert TripStatus enum to CSS class
+  const statusMap = {
+    [TripStatus.PENDING]: 'status-pending',
+    [TripStatus.ASSIGNED]: 'status-assigned', 
+    [TripStatus.IN_PROGRESS]: 'status-in-progress',
+    [TripStatus.COMPLETED]: 'status-completed',
+    [TripStatus.CANCELLED]: 'status-cancelled',
+    [TripStatus.DELAYED]: 'status-delayed'
+  };
+  return statusMap[status] || 'status-inactive';
+}
   
   vehicleStatusClass(status: VehicleStatus): string {
     return `status-${status.toLowerCase().replace('_', '-')}`;
@@ -1727,5 +1736,18 @@ formatDateTime(date: Date | string | undefined): string {
   const dateObj = typeof date === 'string' ? new Date(date) : date;
   return this.datePipe.transform(dateObj, 'MMM d, HH:mm') || 'N/A';
 }
+
+getTripStatusTooltip(status: TripStatus): string {
+  const tooltips = {
+    [TripStatus.PENDING]: 'Trip is pending assignment',
+    [TripStatus.ASSIGNED]: 'Trip has been assigned to a vehicle',
+    [TripStatus.IN_PROGRESS]: 'Trip is currently in progress',
+    [TripStatus.COMPLETED]: 'Trip has been completed',
+    [TripStatus.CANCELLED]: 'Trip has been cancelled',
+    [TripStatus.DELAYED]: 'Trip is delayed'
+  };
+  return tooltips[status] || 'Unknown status';
+}
+
 
 }
