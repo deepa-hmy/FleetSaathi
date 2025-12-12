@@ -1204,6 +1204,8 @@ export class MapViewerComponent implements OnInit, AfterViewInit, OnChanges, OnD
     ];
   }
   
+
+  
   // Traffic layer
   private trafficLayer: google.maps.TrafficLayer | null = null;
   
@@ -1241,4 +1243,6 @@ toggleDarkMode(): void {
   // Implementation for toggling dark mode
   console.log('Toggling dark mode');
 }
+
+
 }

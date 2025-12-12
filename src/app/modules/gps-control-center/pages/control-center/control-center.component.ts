@@ -91,6 +91,9 @@ export class ControlCenterComponent implements OnInit, AfterViewInit, OnDestroy 
   tripStatusFilter: TripStatus | 'all' = 'all';
   vehicleTypeFilter: VehicleType | 'all' = 'all';
   driverStatusFilter: DriverStatus | 'all' = 'all';
+
+
+  activeTab: 'trips' | 'vehicles' | 'drivers' = 'trips';
   
   // Advanced filters
   showAdvancedFilters = false;
@@ -390,6 +393,17 @@ export class ControlCenterComponent implements OnInit, AfterViewInit, OnDestroy 
       return a.name.localeCompare(b.name);
     });
   }
+
+  setActiveTab(tab: 'trips' | 'vehicles' | 'drivers') {
+  this.activeTab = tab;
+}
+
+clearSelection() {
+  this.selection = { type: 'none' };
+  // if (this.mapViewer) {
+  //   this.mapViewer.clearSelection();
+  // }
+}
   
   private setupSearchFilters() {
     // Global search with debouncing
