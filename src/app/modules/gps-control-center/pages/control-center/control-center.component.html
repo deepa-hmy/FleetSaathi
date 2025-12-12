@@ -1,5 +1,10 @@
 <!-- control-center.component.html -->
-<div class="control-center" [class.mobile]="isMobileView">
+<div class="control-center" #container [class.fullscreen]="isFullscreen">
+
+  <!-- Fullscreen Toggle Button -->
+  <button class="fullscreen-toggle" (click)="toggleFullscreen()" title="Toggle Fullscreen">
+    <i class="fas" [ngClass]="isFullscreen ? 'fa-compress' : 'fa-expand'"></i>
+  </button>
 
   <!-- Top Toolbar -->
   <header class="top-toolbar">
@@ -15,11 +20,9 @@
       <div class="global-search">
         <i class="fas fa-search"></i>
         <input
-          #searchInput
-          type="text"
           [(ngModel)]="globalSearchTerm"
           (ngModelChange)="onGlobalSearchChange($event)"
-          placeholder="Search trips, vehicles, drivers, locations..."
+          placeholder="Search trips, vehicles, drivers..."
           class="search-input"
         />
         <button *ngIf="globalSearchTerm" class="clear-btn" (click)="clearSearch()">
@@ -28,100 +31,74 @@
       </div>
     </div>
 
-    <div class="toolbar-center">
-      <div class="quick-filters">
-        <button
-          class="filter-chip"
-          [class.active]="tripStatusFilter === 'all'"
-          (click)="onTripStatusChange('all')"
-        >All Trips</button>
-        <button
-          class="filter-chip"
-          *ngFor="let status of tripStatusOptions"
-          [class.active]="tripStatusFilter === status"
-          (click)="onTripStatusChange(status)"
-        >{{ getTripStatusText(status) }}</button>
-      </div>
-    </div>
-
     <div class="toolbar-right">
-      <div class="connection-status" [class]="getConnectionStatusClass()">
+      <div class="connection-status" [ngClass]="getConnectionStatusClass()">
         <i class="fas fa-circle dot"></i>
-        <span>{{ getConnectionStatusText() }}</span>
-        <small>{{ getDataFreshness() }}</small>
+        {{ getConnectionStatusText() }} • {{ getDataFreshness() }}
       </div>
 
       <button class="tool-btn" (click)="refreshData()" [disabled]="isRefreshing" title="Refresh">
         <i class="fas fa-sync-alt" [class.spin]="isRefreshing"></i>
       </button>
 
-      <button class="tool-btn" (click)="toggleAlerts()" [class.alert]="unreadAlerts > 0">
+      <button class="tool-btn" (click)="toggleAlerts()" [class.alert]="unreadAlerts > 0" title="Alerts">
         <i class="fas fa-exclamation-triangle"></i>
         <span class="badge" *ngIf="unreadAlerts > 0">{{ unreadAlerts > 99 ? '99+' : unreadAlerts }}</span>
-        <span class="badge critical" *ngIf="criticalAlerts > 0">{{ criticalAlerts }}</span>
       </button>
 
-      <button class="tool-btn" (click)="toggleNotifications()" [class.alert]="unreadNotifications > 0">
-        <i class="fas fa-bell"></i>
-        <span class="badge" *ngIf="unreadNotifications > 0">{{ unreadNotifications > 99 ? '99+' : unreadNotifications }}</span>
-      </button>
-
-      <button class="tool-btn" (click)="onShowAll()" [class.active]="selection.type === 'all'">
+      <button class="tool-btn" (click)="onShowAll()" [class.active]="selection.type === 'all'" title="Show All">
         <i class="fas fa-globe-asia"></i>
       </button>
     </div>
   </header>
 
-  <!-- Main Layout -->
-  <div class="main-layout">
+  <!-- Main Grid -->
+  <div class="main-grid">
 
-    <!-- Left Rail: Filters + Lists -->
+    <!-- Left Rail -->
     <aside class="left-rail" [class.collapsed]="sidebarCollapsed">
       <div class="rail-header">
         <h3>Fleet Overview</h3>
         <button class="collapse-btn" (click)="toggleSidebar()">
-          <i class="fas" [class.fa-chevron-left]="!sidebarCollapsed" [class.fa-chevron-right]="sidebarCollapsed"></i>
+          <i class="fas" [ngClass]="sidebarCollapsed ? 'fa-chevron-right' : 'fa-chevron-left'"></i>
         </button>
       </div>
 
       <div class="rail-body" *ngIf="!sidebarCollapsed">
-        <div class="stats-grid">
-          <div class="stat-card">
-            <i class="fas fa-route"></i>
-            <div>
-              <div class="value">{{ stats.activeTrips }}</div>
-              <div class="label">Active Trips</div>
-              <small *ngIf="stats.delayedTrips > 0" class="warn">{{ stats.delayedTrips }} delayed</small>
-            </div>
+        <!-- Quick Stats -->
+        <div class="quick-stats">
+          <div class="stat">
+            <div class="value">{{ stats.activeTrips }}</div>
+            <div class="label">Active Trips</div>
           </div>
-          <div class="stat-card">
-            <i class="fas fa-truck"></i>
-            <div>
-              <div class="value">{{ stats.availableVehicles }}</div>
-              <div class="label">Available</div>
-            </div>
+          <div class="stat">
+            <div class="value">{{ stats.availableVehicles }}</div>
+            <div class="label">Available</div>
           </div>
-          <div class="stat-card">
-            <i class="fas fa-users"></i>
-            <div>
-              <div class="value">{{ stats.activeDrivers }}</div>
-              <div class="label">Active Drivers</div>
-            </div>
+          <div class="stat">
+            <div class="value">{{ stats.activeDrivers }}</div>
+            <div class="label">Drivers</div>
+          </div>
+          <div class="stat warn">
+            <div class="value">{{ stats.delayedTrips }}</div>
+            <div class="label">Delayed</div>
           </div>
         </div>
 
+        <!-- Tabs -->
         <div class="tabs">
           <button [class.active]="activeTab === 'trips'" (click)="activeTab = 'trips'">Trips</button>
           <button [class.active]="activeTab === 'vehicles'" (click)="activeTab = 'vehicles'">Vehicles</button>
           <button [class.active]="activeTab === 'drivers'" (click)="activeTab = 'drivers'">Drivers</button>
         </div>
 
-        <div class="list-view">
+        <!-- List -->
+        <div class="list">
+          <!-- Trips -->
           <ng-container *ngIf="activeTab === 'trips'">
             <div class="list-item"
                  *ngFor="let trip of filteredTrips"
                  [class.selected]="selection.type === 'trip' && selection.id === trip.id"
-                 [class.delayed]="trip.status === TripStatus.DELAYED"
                  (click)="onTripSelect(trip)">
               <div class="item-main">
                 <strong>{{ trip.tripNumber }}</strong>
@@ -133,123 +110,78 @@
             </div>
           </ng-container>
 
+          <!-- Vehicles -->
           <ng-container *ngIf="activeTab === 'vehicles'">
             <div class="list-item"
-                 *ngFor="let v of filteredVehicles"
-                 [class.selected]="selection.type === 'vehicle' && selection.id === v.id"
-                 (click)="onVehicleSelect(v)">
+                 *ngFor="let vehicle of filteredVehicles"
+                 [class.selected]="selection.type === 'vehicle' && selection.id === vehicle.id"
+                 (click)="onVehicleSelect(vehicle)">
               <div class="item-main">
-                <strong>{{ v.registrationNumber }}</strong>
-                <span class="status" [ngClass]="vehicleStatusClass(v.status)">
-                  {{ getVehicleStatusText(v.status) }}
+                <strong>{{ vehicle.registrationNumber }}</strong>
+                <span class="status" [ngClass]="vehicleStatusClass(vehicle.status)">
+                  {{ getVehicleStatusText(vehicle.status) }}
                 </span>
               </div>
-              <div class="item-sub">{{ v.make }} {{ v.model }}</div>
+              <div class="item-sub">{{ vehicle.make }} {{ vehicle.model }}</div>
             </div>
           </ng-container>
 
+          <!-- Drivers -->
           <ng-container *ngIf="activeTab === 'drivers'">
             <div class="list-item"
-                 *ngFor="let d of filteredDrivers"
-                 [class.selected]="selection.type === 'driver' && selection.id === d.id"
-                 (click)="onDriverSelect(d)">
+                 *ngFor="let driver of filteredDrivers"
+                 [class.selected]="selection.type === 'driver' && selection.id === driver.id"
+                 (click)="onDriverSelect(driver)">
               <div class="item-main">
-                <strong>{{ d.name }}</strong>
-                <span class="status" [ngClass]="driverStatusClass(d.status)">
-                  {{ getDriverStatusText(d.status) }}
+                <strong>{{ driver.name }}</strong>
+                <span class="status" [ngClass]="driverStatusClass(driver.status)">
+                  {{ getDriverStatusText(driver.status) }}
                 </span>
               </div>
-              <div class="item-sub">{{ d.employeeId }}</div>
+              <div class="item-sub">ID: {{ driver.employeeId }}</div>
             </div>
           </ng-container>
         </div>
       </div>
     </aside>
 
-    <!-- Center: Map -->
-    <section class="map-container">
+    <!-- Map -->
+    <section class="map-section">
       <app-map-viewer #mapViewer></app-map-viewer>
     </section>
 
-    <!-- Right Drawer: Selection Details -->
+    <!-- Right Drawer -->
     <aside class="right-drawer" [class.open]="selection.type !== 'none' && selection.type !== 'all'">
       <div class="drawer-header">
         <h3>
-          <i [class]="getSelectionIcon()"></i>
+          <i [ngClass]="getSelectionIcon()"></i>
           {{ getSelectionTitle() }}
         </h3>
-        <button class="close-btn" (click)="clearSelection()">
-          <i class="fas fa-times"></i>
-        </button>
+        <button class="close-btn" (click)="clearSelection()">×</button>
       </div>
 
       <div class="drawer-body">
-        <!-- Vehicle Details -->
-        <ng-container *ngIf="selection.type === 'vehicle' && selection.data">
-          <div class="detail-row">
-            <span>Registration</span>
-            <strong>{{ selection.data.registrationNumber }}</strong>
-          </div>
-          <div class="detail-row">
-            <span>Status</span>
-            <span class="status" [ngClass]="vehicleStatusClass(selection.data.status)">
-              {{ getVehicleStatusText(selection.data.status) }}
-            </span>
-          </div>
-          <div class="detail-row">
-            <span>Location</span>
-            <span>{{ getLocationString(selection.data.currentLocation) }}</span>
-          </div>
-          <div class="detail-row">
-            <span>Speed</span>
-            <strong>{{ formatSpeed(selection.data.speed) }}</strong>
-          </div>
-          <div class="detail-row">
-            <span>Fuel</span>
-            <span [ngClass]="getFuelStatusClass(selection.data.fuelLevel)">
-              {{ formatFuelLevel(selection.data.fuelLevel) }}
-            </span>
-          </div>
-        </ng-container>
+        <ng-container [ngSwitch]="selection.type">
 
-        <!-- Trip Details -->
-        <ng-container *ngIf="selection.type === 'trip' && selection.data">
-          <div class="detail-row">
-            <span>Trip</span>
-            <strong>{{ selection.data.tripNumber }}</strong>
-          </div>
-          <div class="detail-row">
-            <span>Route</span>
-            <span>{{ selection.data.origin }} → {{ selection.data.destination }}</span>
-          </div>
-          <div class="detail-row">
-            <span>Status</span>
-            <span class="status" [ngClass]="tripStatusClass(selection.data.status)">
-              {{ getTripStatusText(selection.data.status) }}
-            </span>
-          </div>
-          <div class="detail-row">
-            <span>ETA</span>
-            <strong>{{ formatTime(selection.data.estimatedEndTime) }}</strong>
-          </div>
-        </ng-container>
+          <ng-container *ngSwitchCase="'trip'">
+            <div class="detail">Trip: <strong>{{ selection.data?.tripNumber }}</strong></div>
+            <div class="detail">Route: {{ selection.data?.origin }} → {{ selection.data?.destination }}</div>
+            <div class="detail">Status: <span class="status" [ngClass]="tripStatusClass(selection.data?.status)">{{ getTripStatusText(selection.data?.status) }}</span></div>
+          </ng-container>
 
-        <!-- Driver Details -->
-        <ng-container *ngIf="selection.type === 'driver' && selection.data">
-          <div class="detail-row">
-            <span>Name</span>
-            <strong>{{ selection.data.name }}</strong>
-          </div>
-          <div class="detail-row">
-            <span>Status</span>
-            <span class="status" [ngClass]="driverStatusClass(selection.data.status)">
-              {{ getDriverStatusText(selection.data.status) }}
-            </span>
-          </div>
-          <div class="detail-row">
-            <span>Contact</span>
-            <span>{{ selection.data.contactNumber || '—' }}</span>
-          </div>
+          <ng-container *ngSwitchCase="'vehicle'">
+            <div class="detail">Reg: <strong>{{ selection.data?.registrationNumber }}</strong></div>
+            <div class="detail">Model: {{ selection.data?.make }} {{ selection.data?.model }}</div>
+            <div class="detail">Status: <span class="status" [ngClass]="vehicleStatusClass(selection.data?.status)">{{ getVehicleStatusText(selection.data?.status) }}</span></div>
+            <div class="detail">Speed: {{ formatSpeed(selection.data?.speed) }}</div>
+            <div class="detail">Fuel: <span [ngClass]="getFuelStatusClass(selection.data?.fuelLevel)">{{ formatFuelLevel(selection.data?.fuelLevel) }}</span></div>
+          </ng-container>
+
+          <ng-container *ngSwitchCase="'driver'">
+            <div class="detail">Name: <strong>{{ selection.data?.name }}</strong></div>
+            <div class="detail">ID: {{ selection.data?.employeeId }}</div>
+            <div class="detail">Status: <span class="status" [ngClass]="driverStatusClass(selection.data?.status)">{{ getDriverStatusText(selection.data?.status) }}</span></div>
+          </ng-container>
         </ng-container>
       </div>
 
@@ -261,36 +193,31 @@
     </aside>
   </div>
 
-  <!-- Bottom Stats Bar -->
-  <footer class="bottom-stats">
+  <!-- Bottom Stats Bar – Always Visible -->
+  <footer class="bottom-bar">
     <div class="stat">
-      <div class="value">{{ stats.totalTrips }}</div>
-      <div class="label">Total Trips</div>
+      <span class="label">Total Trips</span>
+      <span class="value">{{ stats.totalTrips }}</span>
     </div>
+    <div class="divider"></div>
     <div class="stat">
-      <div class="value">{{ stats.totalVehicles }}</div>
-      <div class="label">Vehicles</div>
+      <span class="label">Vehicles</span>
+      <span class="value">{{ stats.totalVehicles }}</span>
     </div>
+    <div class="divider"></div>
     <div class="stat">
-      <div class="value">{{ stats.totalDrivers }}</div>
-      <div class="label">Drivers</div>
+      <span class="label">Drivers</span>
+      <span class="value">{{ stats.totalDrivers }}</span>
     </div>
+    <div class="divider"></div>
     <div class="stat warn">
-      <div class="value">{{ stats.delayedTrips }}</div>
-      <div class="label">Delayed Trips</div>
+      <span class="label">Delayed</span>
+      <span class="value">{{ stats.delayedTrips }}</span>
     </div>
+    <div class="divider"></div>
     <div class="stat">
-      <div class="value">{{ stats.avgSpeed }} km/h</div>
-      <div class="label">Avg Speed</div>
+      <span class="label">Avg Speed</span>
+      <span class="value">{{ stats.avgSpeed }} km/h</span>
     </div>
   </footer>
-
-  <!-- Loading Overlay -->
-  <div class="loading-overlay" *ngIf="isLoading.initial">
-    <div class="loading-card">
-      <i class="fas fa-satellite-dish fa-spin"></i>
-      <h3>Connecting to Fleet...</h3>
-      <p>Loading real-time data</p>
-    </div>
-  </div>
 </div>

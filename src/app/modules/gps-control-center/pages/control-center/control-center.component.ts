@@ -71,6 +71,20 @@ interface Alert {
 export class ControlCenterComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild(MapViewerComponent) mapViewer!: MapViewerComponent;
   @ViewChild('searchInput') searchInput!: ElementRef;
+
+   @ViewChild('container') container!: ElementRef;  // ← NEW: for fullscreen
+
+
+
+  // NEW: Fullscreen state
+
+  isFullscreen = false;
+
+
+
+  // NEW: Active tab for left rail
+
+  activeTab: 'trips' | 'vehicles' | 'drivers' = 'trips';
   
   // Data stores
   trips: Trip[] = [];
@@ -92,9 +106,6 @@ export class ControlCenterComponent implements OnInit, AfterViewInit, OnDestroy 
   vehicleTypeFilter: VehicleType | 'all' = 'all';
   driverStatusFilter: DriverStatus | 'all' = 'all';
 
-
-  activeTab: 'trips' | 'vehicles' | 'drivers' = 'trips';
-  
   // Advanced filters
   showAdvancedFilters = false;
   dateRangeFilter = 'today';
@@ -225,6 +236,14 @@ export class ControlCenterComponent implements OnInit, AfterViewInit, OnDestroy 
   onResize() {
     this.checkScreenSize();
   }
+
+  // Fullscreen change listener
+  @HostListener('document:fullscreenchange')
+  onFullscreenChange() {
+
+    this.isFullscreen = !!document.fullscreenElement;
+
+  }
   
   private checkScreenSize() {
     this.screenWidth = window.innerWidth;
@@ -258,6 +277,48 @@ export class ControlCenterComponent implements OnInit, AfterViewInit, OnDestroy 
     this.webSocketService.disconnect();
   }
   
+   // Fullscreen toggle method
+
+  toggleFullscreen() {
+
+    if (!document.fullscreenElement) {
+
+      this.container.nativeElement.requestFullscreen?.() ||
+
+      (this.container.nativeElement as any).webkitRequestFullscreen?.();
+
+    } else {
+
+      document.exitFullscreen();
+
+    }
+
+  }
+
+
+
+  //Tab switcher
+
+  setActiveTab(tab: 'trips' | 'vehicles' | 'drivers') {
+
+    this.activeTab = tab;
+
+  }
+
+
+
+  // UPDATED: Safe clearSelection
+
+  clearSelection() {
+
+    this.selection = { type: 'none' };
+
+    // Safe call — only executes if method exists
+
+    (this.mapViewer as any)?.clearSelection?.();
+
+  }
+
   private loadInitialData() {
     this.isLoading.initial = true;
     
@@ -393,17 +454,6 @@ export class ControlCenterComponent implements OnInit, AfterViewInit, OnDestroy 
       return a.name.localeCompare(b.name);
     });
   }
-
-  setActiveTab(tab: 'trips' | 'vehicles' | 'drivers') {
-  this.activeTab = tab;
-}
-
-clearSelection() {
-  this.selection = { type: 'none' };
-  // if (this.mapViewer) {
-  //   this.mapViewer.clearSelection();
-  // }
-}
   
   private setupSearchFilters() {
     // Global search with debouncing
@@ -1677,4 +1727,5 @@ formatDateTime(date: Date | string | undefined): string {
   const dateObj = typeof date === 'string' ? new Date(date) : date;
   return this.datePipe.transform(dateObj, 'MMM d, HH:mm') || 'N/A';
 }
+
 }
