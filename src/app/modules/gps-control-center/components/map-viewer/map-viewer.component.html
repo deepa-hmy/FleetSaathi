@@ -1,1 +1,113 @@
-<p>map-viewer works!</p>
+<!-- map-viewer.component.html -->
+<div class="map-viewer" #mapContainer>
+  <!-- Google Map Container -->
+  <div #mapElement class="google-map"></div>
+  
+  <!-- Debug overlay - remove after fixing -->
+  <!-- map-viewer.component.html - Updated debug section -->
+<div *ngIf="!isMapReady && !isLoading" class="debug-overlay">
+  <h3>Map Debug Info</h3>
+  <p>Google Maps: {{ hasGoogleMaps ? 'Loaded' : 'Not Loaded' }}</p>
+  <p>Map Element: {{ mapElement ? 'Found' : 'Not Found' }}</p>
+  <p>Map Dimensions: {{ mapWidth }}px × {{ mapHeight }}px</p>
+  <p>Load Attempts: {{ loadAttempts }}/{{ maxLoadAttempts }}</p>
+  <div class="debug-actions">
+    <button (click)="forceLoadMap()" class="debug-btn">Force Reload Map</button>
+    <button (click)="checkElementDimensions()" class="debug-btn">Check Dimensions</button>
+  </div>
+</div>
+
+  <!-- Floating Map Toolbar -->
+  <div class="map-toolbar">
+    <div class="toolbar-group">
+      <!-- Zoom Controls -->
+      <button class="toolbar-btn" (click)="zoomIn()" title="Zoom In">
+        <i class="fas fa-plus"></i>
+      </button>
+      <button class="toolbar-btn" (click)="zoomOut()" title="Zoom Out">
+        <i class="fas fa-minus"></i>
+      </button>
+      <button class="toolbar-btn" (click)="resetView()" title="Reset View">
+        <i class="fas fa-crosshairs"></i>
+      </button>
+    </div>
+    
+    <div class="toolbar-group">
+      <!-- Map Layer Controls -->
+      <button class="toolbar-btn" [class.active]="showTraffic" (click)="toggleTraffic()" title="Toggle Traffic">
+        <i class="fas fa-traffic-light"></i>
+      </button>
+      <button class="toolbar-btn" [class.active]="showSatellite" (click)="toggleSatellite()" title="Toggle Satellite">
+        <i class="fas fa-satellite"></i>
+      </button>
+    </div>
+    
+    <div class="toolbar-group">
+      <!-- Data Visibility Controls -->
+      <button class="toolbar-btn" [class.active]="showVehicles" (click)="toggleVehicles()" title="Toggle Vehicles">
+        <i class="fas fa-truck"></i>
+      </button>
+      <button class="toolbar-btn" [class.active]="showTrips" (click)="toggleTrips()" title="Toggle Trips">
+        <i class="fas fa-route"></i>
+      </button>
+      <button class="toolbar-btn" [class.active]="showDashcams" (click)="toggleDashcams()" title="Toggle Dashcams">
+        <i class="fas fa-video"></i>
+      </button>
+    </div>
+    
+    <div class="toolbar-group">
+      <!-- Selection Controls -->
+      <button class="toolbar-btn" (click)="clearSelection()" title="Clear Selection" [disabled]="!selectedItem">
+        <i class="fas fa-times"></i>
+      </button>
+      <button class="toolbar-btn" (click)="refreshMap()" title="Refresh Map">
+        <i class="fas fa-sync-alt"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- Custom Vehicle/Driver Markers will be added dynamically -->
+  
+  <!-- Dashcam Preview Tooltip -->
+  <div class="dashcam-preview" *ngIf="hoveredDashcam" 
+       [style.left.px]="dashcamPreviewX"
+       [style.top.px]="dashcamPreviewY">
+    <div class="preview-header">
+      <i class="fas fa-video"></i>
+      <span>Dashcam Live Preview</span>
+    </div>
+    <div class="preview-image" *ngIf="hoveredDashcam.snapshotUrl">
+      <img [src]="hoveredDashcam.snapshotUrl" alt="Live snapshot">
+      <div class="preview-overlay">
+        <button class="preview-btn" (click)="openDashcamStream(hoveredDashcam)">
+          <i class="fas fa-play"></i> View Live
+        </button>
+      </div>
+    </div>
+    <div class="preview-info">
+      <strong>{{ hoveredDashcam.vehicleName }}</strong>
+      <small>{{ formatTime(hoveredDashcam.lastUpdate) }}</small>
+    </div>
+  </div>
+
+  <!-- Map Loading Overlay -->
+  <div class="map-loading" *ngIf="isLoading">
+    <div class="loading-spinner"></div>
+    <div class="loading-text">Loading map...</div>
+  </div>
+
+  <!-- No Data Overlay -->
+  <div class="no-data-overlay" *ngIf="!isLoading && isMapReady && (!vehicles || vehicles.length === 0)">
+    <i class="fas fa-map-marker-alt"></i>
+    <h3>No Vehicles Available</h3>
+    <p>Add vehicles to see them on the map</p>
+  </div>
+
+  <!-- Map Error Overlay -->
+  <div class="map-error-overlay" *ngIf="!isLoading && !isMapReady && hasGoogleMaps">
+    <i class="fas fa-exclamation-triangle"></i>
+    <h3>Map Failed to Load</h3>
+    <p>Check your API key and internet connection</p>
+    <button (click)="retryLoadMap()" class="retry-btn">Retry</button>
+  </div>
+</div>

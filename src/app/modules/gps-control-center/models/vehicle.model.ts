@@ -64,6 +64,8 @@ export interface Vehicle {
   model: string;
   make: string;
   type: VehicleType;
+
+  hasDashcam?: boolean;
   
   // Specifications
   specifications: VehicleSpecifications;

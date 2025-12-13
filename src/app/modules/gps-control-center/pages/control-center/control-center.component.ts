@@ -17,7 +17,7 @@ import { DatePipe } from '@angular/common';
 import { Trip, TripStatus } from '../../models/trip.model';
 import { Vehicle, VehicleStatus, VehicleType } from '../../models/vehicle.model';
 import { Driver, DriverStatus } from '../../models/driver.model';
-import { MapViewerComponent } from '../../components/map-viewer/map-viewer.component';
+import { MapViewerComponent, Dashcam } from '../../components/map-viewer/map-viewer.component';
 import { GpsDataService } from '../../services/gps-data.service';
 import { SocketService } from '../../services/websocket.service';
 import { FilterService } from '../../services/filter.service';
@@ -335,54 +335,51 @@ onDocumentClick(event: MouseEvent) {
   }
 
   private loadInitialData() {
-    this.isLoading.initial = true;
-    
-    const loadSub = this.gpsDataService.refreshAll().subscribe({
-      next: ([trips, vehicles, drivers]) => {
-        this.trips = this.sortTrips(trips);
-        this.vehicles = this.sortVehicles(vehicles);
-        this.drivers = this.sortDrivers(drivers);
-        
-        this.applyFilters();
-        this.updateStats();
-        this.updateAlerts();
-        this.lastUpdateTime = new Date();
-        
-        // Initialize map data
-        if (this.mapViewer) {
-          setTimeout(() => {
-            this.mapViewer.vehicles = this.vehicles;
-            this.mapViewer.drivers = this.drivers;
-            this.mapViewer.trips = this.trips;
-            this.mapViewer.showAllVehicles = true;
-          }, 100);
-        }
-        
-        this.isLoading.initial = false;
-        this.cdr.detectChanges();
-      },
-      error: (error) => {
-        console.error('Error loading initial data:', error);
-        this.isLoading.initial = false;
-        
-        // Fallback to demo data
-        this.setupDemoData();
-        
-        this.addAlert({
-  id: `data-error-${Date.now()}`,
-  type: 'system',
-  severity: 'critical',
-  title: 'Data Load Error',
-  message: 'Failed to load live data. Using demo data.',
-  timestamp: new Date(),
-  acknowledged: false,
-  data: { error: error.message }
-});
+  this.isLoading.initial = true;
+
+  const loadSub = this.gpsDataService.refreshAll().subscribe({
+    next: ([trips, vehicles, drivers]) => {
+      this.trips = this.sortTrips(trips);
+      this.vehicles = this.sortVehicles(vehicles);
+      this.drivers = this.sortDrivers(drivers);
+
+      this.applyFilters();
+      this.updateStats();
+      this.updateAlerts();
+      this.lastUpdateTime = new Date();
+
+      // Direct assignment - NO conversion
+      if (this.mapViewer) {
+        setTimeout(() => {
+          this.mapViewer.vehicles = this.vehicles;
+          this.mapViewer.drivers = this.drivers;
+          this.mapViewer.trips = this.trips;
+          this.mapViewer.showAllVehicles = true;
+        }, 100);
       }
-    });
-    
-    this.subscriptions.add(loadSub);
-  }
+
+      this.isLoading.initial = false;
+      this.cdr.detectChanges();
+    },
+    error: (error) => {
+      console.error('Error loading data:', error);
+      this.isLoading.initial = false;
+      this.setupDemoData();
+
+      this.addAlert({
+        id: `data-error-${Date.now()}`,
+        type: 'system',
+        severity: 'critical',
+        title: 'Data Load Error',
+        message: 'Using demo data',
+        timestamp: new Date(),
+        acknowledged: false
+      });
+    }
+  });
+
+  this.subscriptions.add(loadSub);
+}
   
   private setupDemoData() {
     // Use service demo data as fallback
@@ -402,7 +399,7 @@ onDocumentClick(event: MouseEvent) {
       this.updateStats();
       
       if (this.mapViewer) {
-        this.mapViewer.vehicles = vehicles;
+        this.mapViewer.vehicles = this.vehicles;
       }
     });
     
@@ -1017,30 +1014,43 @@ toggleNotifications() {
   
   // Selection Handlers
   onTripSelect(trip: Trip) {
-    this.previousSelection = { ...this.selection };
-    this.selection = {
-      type: 'trip',
-      id: trip.id,
-      data: trip,
-      timestamp: new Date()
-    };
+  this.previousSelection = { ...this.selection };
+  this.selection = {
+    type: 'trip',
+    id: trip.id,
+    data: trip,
+    timestamp: new Date()
+  };
+  
+  // Find associated vehicle and driver
+  const vehicle = this.vehicles.find(v => v.id === trip.vehicleId);
+  const driver = this.drivers.find(d => d.id === trip.driverId);
+  
+  // Convert for map
+  const mapTrip = { ...trip, status: trip.status.toString() };
+  const mapVehicle = vehicle ? { 
+    ...vehicle, 
+    type: vehicle.type.toString(), 
+    status: vehicle.status.toString() 
+  } : undefined;
+  const mapDriver = driver ? { 
+    ...driver, 
+    status: driver.status.toString() 
+  } : undefined;
+  
+  // Update map
+  if (this.mapViewer) {
+    this.mapViewer.selectedTrip = trip; // Pass original trip
+    this.mapViewer.selectedVehicle = vehicle; // Pass original vehicle
+    this.mapViewer.selectedDriver = driver; // Pass original driver
+    this.mapViewer.showAllVehicles = false;
     
-    // Find associated vehicle and driver
-    const vehicle = this.vehicles.find(v => v.id === trip.vehicleId);
-    const driver = this.drivers.find(d => d.id === trip.driverId);
-    
-    // Update map
-    if (this.mapViewer) {
-      this.mapViewer.selectedTrip = trip;
-      this.mapViewer.selectedVehicle = vehicle;
-      this.mapViewer.selectedDriver = driver;
-      this.mapViewer.showAllVehicles = false;
-      
-      // Auto-zoom to trip
-      if (this.mapSettings.autoZoom) {
-        this.mapViewer.fitToTrip(trip);
-      }
+    // Auto-zoom to trip
+    if (this.mapSettings.autoZoom) {
+      this.mapViewer.fitToTrip(trip);
     }
+  }
+  
     
     // Subscribe to updates
     if (vehicle) {
@@ -1233,33 +1243,71 @@ toggleNotifications() {
   
   onToggleTraffic() {
     this.mapSettings.trafficLayer = !this.mapSettings.trafficLayer;
-    if (this.mapViewer) this.mapViewer.toggleTrafficLayer();
+    if (this.mapViewer) this.mapViewer.toggleTraffic();
   }
   
   onToggleSatellite() {
     this.mapSettings.satelliteView = !this.mapSettings.satelliteView;
-    if (this.mapViewer) this.mapViewer.toggleSatelliteView();
+    if (this.mapViewer) this.mapViewer.toggleSatellite();
   }
   
+ 
   onToggleHeatmap() {
-    this.mapSettings.heatmapMode = !this.mapSettings.heatmapMode;
-    if (this.mapViewer) this.mapViewer.toggleHeatmap();
+  this.mapSettings.heatmapMode = !this.mapSettings.heatmapMode;
+  if (this.mapViewer && (this.mapViewer as any).toggleHeatmap) {
+    (this.mapViewer as any).toggleHeatmap();
   }
+}
+
+onToggleClustering() {
+  this.mapSettings.clustering = !this.mapSettings.clustering;
+  if (this.mapViewer && (this.mapViewer as any).toggleClustering) {
+    (this.mapViewer as any).toggleClustering();
+  }
+}
+
+onToggleDarkMode() {
+  this.mapSettings.darkMode = !this.mapSettings.darkMode;
+  if (this.mapViewer && (this.mapViewer as any).toggleDarkMode) {
+    (this.mapViewer as any).toggleDarkMode();
+  }
+}
   
-  onToggleClustering() {
-    this.mapSettings.clustering = !this.mapSettings.clustering;
-    if (this.mapViewer) this.mapViewer.toggleClustering();
-  }
   
-  onToggleDarkMode() {
-    this.mapSettings.darkMode = !this.mapSettings.darkMode;
-    if (this.mapViewer) this.mapViewer.toggleDarkMode();
-  }
   
   onToggleAutoZoom() {
     this.mapSettings.autoZoom = !this.mapSettings.autoZoom;
   }
   
+
+// private convertDataForMap() {
+//   // Convert vehicles for map
+//   const mapVehicles = this.vehicles.map(vehicle => ({
+//     ...vehicle,
+//     type: vehicle.type.toString(),
+//     status: vehicle.status.toString()
+//   }));
+  
+//   // Convert drivers for map
+//   const mapDrivers = this.drivers.map(driver => ({
+//     ...driver,
+//     status: driver.status.toString()
+//   }));
+  
+//   // Convert trips for map
+//   const mapTrips = this.trips.map(trip => ({
+//     ...trip,
+//     status: trip.status.toString()
+//   }));
+  
+//   // Update map viewer
+//   if (this.mapViewer) {
+//     this.mapViewer.vehicles = mapVehicles;
+//     this.mapViewer.drivers = mapDrivers;
+//     this.mapViewer.trips = mapTrips;
+//   }
+// }
+
   // Alert Handlers
   acknowledgeAlert(alertId: string) {
     const alert = this.alerts.find(a => a.id === alertId);
