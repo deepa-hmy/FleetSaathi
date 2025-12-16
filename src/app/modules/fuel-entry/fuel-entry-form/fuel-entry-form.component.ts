@@ -159,7 +159,6 @@ export class FuelEntryFormComponent {
 
     console.log("this.data", this.data);
 
-
     // this.getDriverList();
     // this.getPetroCards();
     // this.getFuelStation();
@@ -176,7 +175,8 @@ export class FuelEntryFormComponent {
       fuelType: [null, Validators.compose([])],
       itemList: [[], Validators.compose([])],
       receipts: [[], Validators.compose([])],
-      fuelTypeValue: [[], Validators.compose([])],
+      // fuelTypeValue: [[], Validators.compose([])],
+      fuelTypeValue: [null, Validators.compose([])],
       vehicleNo: [null, Validators.compose([])],
       status: ['Active', Validators.compose([Validators.required])],
     });
@@ -234,7 +234,6 @@ export class FuelEntryFormComponent {
         });
       }
     }
-
 
 
     this.columnConfigs = [
@@ -434,8 +433,27 @@ export class FuelEntryFormComponent {
         width: '100px',
       },
     ];
-  }
+  
+   const vehicleControl = this.fuelEntryForm.get('vehicleNo');
 
+  if (vehicleControl) {
+    vehicleControl.valueChanges.subscribe(value => {
+
+      // ignore empty or object values
+      if (!value || typeof value !== 'string') return;
+
+      // find full vehicle object from list
+      const vehicle = this.vehicleList?.find(
+        v => v.numberPlate === value
+      );
+
+      if (!vehicle) return;
+
+      // trigger selection logic manually
+      this.selectVehicle(vehicle);
+    });
+  }
+  }
 
   initializeData() {
     forkJoin({
@@ -464,6 +482,13 @@ export class FuelEntryFormComponent {
         console.log("filterData", filterData)
         return filterData
       })
+      // ✅ IMPORTANT: re-trigger vehicle selection AFTER master data is ready
+      if (
+        this.selectedVehicle &&
+        this.fuelEntryForm.value.formType === 'vehicle'
+      ) {
+        this.selectVehicle(this.selectedVehicle);
+      }
 
       if (this.data.action === 'edit') {
         setTimeout(() => {
@@ -523,7 +548,6 @@ export class FuelEntryFormComponent {
 
 
 
-
     const isVehicleForm = this.fuelEntryForm.value.formType === 'vehicle';
     await Promise.all(
       this.fuelEntryForm.value.itemList.map(async (e: any) => {
@@ -548,7 +572,6 @@ export class FuelEntryFormComponent {
       });
 
 
-
       this.vehicleItemList = this.fuelEntryForm.value.itemList;
       console.log("vehicleList852", this.vehicleList);
 
@@ -558,9 +581,14 @@ export class FuelEntryFormComponent {
             data2.find(
               (x: any) => x.id === this.fuelEntryForm.value.vehicleValue
             ) || undefined;
+          if (this.selectedVehicle) {
+            this.fuelEntryForm.patchValue({
+              vehicleNo: this.selectedVehicle.numberPlate
+            });
+          }
+
         });
       // });
-
 
 
       this.vehicleItemList.map((item: any) => {
@@ -590,7 +618,6 @@ export class FuelEntryFormComponent {
       //   (x: any) => x.id === this.fuelEntryForm.value.driverValue
       // );
       // console.log("driverVal", driverVal, this.driverList, this.fuelEntryForm.value.driverValue);
-
 
 
       const pCards = this.petroCards.filter((e: any) =>
@@ -720,7 +747,6 @@ export class FuelEntryFormComponent {
   //   });
   // }
 
-
   getNameById(data: any) {
     let vehData = this?.data?.fuelType?.find((value: any) => value?.id === data)
     console.log("getNameById", data, vehData?.value)
@@ -786,22 +812,21 @@ export class FuelEntryFormComponent {
       itemList: this.fuelItemList,
       fuelData: this.data?.fuelType,
       fuelList: this.fuelList,
+      fuelTypeValue: this.fuelEntryForm.value.fuelTypeValue,
       driver: this.data?.driverInfo ?? null,
       vehicle: this.data?.vehicleInfo ?? null,
-       // ⭐⭐ ADD THIS LINE ⭐⭐
-    selectedVehicle: this.selectedVehicle
-  };
+    };
     const dialogRef = this.dialog.open(AddEditEntryComponent, dialogConfig);
     dialogRef.afterClosed().subscribe(result => {
       console.log(`AddEditEntryComponent Dialog result:`, result);
       if (!result) return;
       if (this.fuelEntryForm.value.formType === 'vehicle') {
         this.vehicleItemList = [...this.vehicleItemList, result];
-        console.log("this.vehicleItemList",this.vehicleItemList)
+        console.log("this.vehicleItemList", this.vehicleItemList)
       } else {
         this.fuelEntryForm.patchValue({ fuelType: result?.fuelTypeId });
         this.fuelItemList = [...this.fuelItemList, result];
-        console.log("this.fuelItemList",this.fuelItemList)
+        console.log("this.fuelItemList", this.fuelItemList)
       }
     });
   }
@@ -993,25 +1018,45 @@ export class FuelEntryFormComponent {
   }
 
   selectVehicle(vehicle: any) {
+    console.log(
+      'FuelTypeValue:',
+      this.fuelEntryForm.get('fuelTypeValue')?.value
+    );
+
     this.selectedVehicle = vehicle;
     this.paymentModeList = this.statusList;
-    this.fuelEntryForm.patchValue({ vehicleValue: this.selectedVehicle.id });
-    this.fuelEntryForm.patchValue({ vehicleNo: this.selectedVehicle.id });
-    const vtm = this.vehicleTypeMasterData.find(
-      e => e.id === this.selectedVehicle.vehicleTypeMaster
+
+    this.fuelEntryForm.patchValue(
+      {
+        vehicleValue: vehicle.id,
+        referenceDate: new Date()
+      },
+      { emitEvent: true }
     );
-    if (vtm) {
-      this.fuelEntryForm.patchValue({
-        fuelType: vtm != undefined ? vtm.fuelTypeId : null
-      });
-      //get data  for fuelType from id
 
-      const fuelTypeInfo = this.data.fuelType.find((fuelData: any) => fuelData.id === vtm.fuelTypeId);
-
-      this.fuelEntryForm.patchValue({
-        fuelTypeValue: fuelTypeInfo != undefined ? fuelTypeInfo.value : null
-      });
+    // 🚨 SAFE GUARD
+    if (!this.vehicleTypeMasterData || this.vehicleTypeMasterData.length === 0) {
+      return;
     }
+
+    const vtm = this.vehicleTypeMasterData.find(
+      v => v.id === vehicle.vehicleTypeMaster
+    );
+
+    if (!vtm) return;
+
+    const fuelTypeInfo = this.data?.fuelType?.find(
+      (f: any) => f.id === vtm.fuelTypeId
+    );
+
+    this.fuelEntryForm.patchValue(
+      {
+        fuelType: vtm.fuelTypeId,                  // ID
+        fuelTypeValue: fuelTypeInfo?.value || ''   // LABEL
+      },
+      { emitEvent: true }
+    );
+
 
     const pCards = this.petroCards.filter((e: any) =>
       e.assignVehicle.some(
@@ -1265,7 +1310,7 @@ export class FuelEntryFormComponent {
     if (this.fuelEntryForm.value.formType === 'vehicle') {
       this.fuelEntryForm.removeControl('vehicleNo');
     }
-    this.fuelEntryForm.removeControl('fuelTypeValue');
+    // this.fuelEntryForm.removeControl('fuelTypeValue');
     if (this.action === 'create') {
       this.create();
     } else if (this.action === 'edit') {
@@ -1470,5 +1515,5 @@ export class FuelEntryFormComponent {
     }
   }
 
-
 }
+

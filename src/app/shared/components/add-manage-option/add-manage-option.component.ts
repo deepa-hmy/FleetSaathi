@@ -30,6 +30,7 @@ export class AddManageOptionComponent implements OnInit, AfterViewInit {
   @Output() blur = new EventEmitter<string>();
   @Output() optionValue = new EventEmitter<string>();
   @Output() inputValue = new EventEmitter<string>();
+  @Output() optionCreated = new EventEmitter<any>();
   @Input() vehicleCategoryId: string = ''
   @Input() optionFaultId: string = ''
   @Input() categoryId: string = ''
@@ -71,22 +72,24 @@ export class AddManageOptionComponent implements OnInit, AfterViewInit {
   // }
 
   onBlur(event: any): void {
-  const inputValue = event?.target?.value;
-  console.log('Blurred input value:', inputValue);
+    const inputValue = event?.target?.value;
+    console.log('Blurred input value:', inputValue);
 
-  const selectedOption = this.departmentOptions!.find(
-    item => item.faultType?.toLowerCase() === inputValue?.toLowerCase()
-  );
+    if (!inputValue) {
+      return;
+    }
 
-  // ⭐ IMPORTANT: Never emit null — keep previous valid selection
-  if (selectedOption) {
-    this.blur.emit(selectedOption.id);
-  } else {
-    // If user types something else → keep same text, do NOT clear
-    this.control?.setValue(inputValue);
-    this.blur.emit(this.control?.value);  
+    const selectedOption = this.departmentOptions?.find(
+      item =>
+        item.faultType?.toLowerCase() === inputValue.toLowerCase() ||
+        item.value?.toLowerCase() === inputValue.toLowerCase()
+    );
+
+    if (selectedOption) {
+      this.blur.emit(selectedOption.id);
+      this.optionSelected.emit(selectedOption); // 🔥 ADD
+    }
   }
-}
 
 
   onInputChange(event: any) {
@@ -285,8 +288,14 @@ export class AddManageOptionComponent implements OnInit, AfterViewInit {
     if (this.vehicleCategoryId) {
       dialogConfig.data['vehicleCategoryId'] = this.vehicleCategoryId;
     }
+    // if (this.optionFaultId) {
+    //   dialogConfig.data['optionFaultId'] = this.optionFaultId;
+    // }
     if (this.optionFaultId) {
+      console.log('[AddManageOption] optionFaultId BEFORE dialog =', this.optionFaultId);
       dialogConfig.data['optionFaultId'] = this.optionFaultId;
+    } else {
+      console.log('[AddManageOption] optionFaultId is EMPTY');
     }
     if (this.makeId) {
       dialogConfig.data['makeId'] = this.makeId;
@@ -312,29 +321,54 @@ export class AddManageOptionComponent implements OnInit, AfterViewInit {
     if (this?.changeControl) {
       dialogConfig.data['changeControl'] = this.changeControl;
     }
-
+    console.log(' [AddManageOption] dialogConfig.data =', dialogConfig.data);
     const dialogRef = this.dialog.open(
       AddOptionComponent,
       dialogConfig
     );
 
+    // dialogRef.afterClosed().subscribe(result => {
+    //   console.log(`Dialog result: value=${result?.value} - collectionName=${result?.collectionName} -result.id=${result?.id}`);
+    //   if (result != null || result != undefined) {
+    //     if (result?.id) {
+    //       this.control?.setValue(result?.value);
+    //     }
+    //     else {
+    //       // this.addOptionService.getDataByValue(result?.collectionName, result?.value).subscribe((data) => {
+    //       //   this.control?.setValue(data[0]['value']);   
+    //       // })
+    //       this.control?.setValue(result?.value);
+    //     }
+    //     this.cdr.markForCheck();
+    //     this.control?.updateValueAndValidity();
+    //     // let findValue =  data.find((itme: { value: any; })=> itme.value == result?.value)
+    //     // console.log("findValue",findValue);
+    //   }
+    // });
     dialogRef.afterClosed().subscribe(result => {
-      console.log(`Dialog result: value=${result?.value} - collectionName=${result?.collectionName} -result.id=${result?.id}`);
-      if (result != null || result != undefined) {
-        if (result?.id) {
-          this.control?.setValue(result?.value);
-        }
-        else {
-          // this.addOptionService.getDataByValue(result?.collectionName, result?.value).subscribe((data) => {
-          //   this.control?.setValue(data[0]['value']);   
-          // })
-          this.control?.setValue(result?.value);
-        }
-        this.cdr.markForCheck();
-        this.control?.updateValueAndValidity();
-        // let findValue =  data.find((itme: { value: any; })=> itme.value == result?.value)
-        // console.log("findValue",findValue);
-      }
+      if (!result?.value) return;
+      const displayValue = result.value;
+      this.addOptionService
+        .getDataByValue(result.collectionName, displayValue)
+        .subscribe((data: any[]) => {
+          if (!data || data.length === 0) return;
+          const newOption = data[0];
+          const exists = this.departmentOptions.some(
+            opt => opt.id === newOption.id
+          );
+          if (!exists) {
+            this.departmentOptions = [
+              ...this.departmentOptions,
+              newOption
+            ];
+          }
+
+          //  DO NOT AUTO PATCH
+          // this.control?.setValue(newOption.value ?? newOption.faultType);
+          this.optionCreated.emit(newOption);
+          this.control?.updateValueAndValidity();
+          this.cdr.markForCheck();
+        });
     });
   }
 

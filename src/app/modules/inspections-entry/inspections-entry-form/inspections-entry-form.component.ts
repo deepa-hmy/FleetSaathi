@@ -136,7 +136,7 @@ export class InspectionsEntryFormComponent {
   faultItemLists: any;
   loggedInUserId: string | undefined = '';
   faultTypeControl: FormControl;
-onInspectorInput: any;
+  onInspectorInput: any;
   constructor(
     public inspectionsEntryService: InspectionsEntryService,
     public toasterService: ToasterService,
@@ -1107,7 +1107,7 @@ onInspectorInput: any;
               ? { ...x, id: foundTemplate.id, templateName: foundTemplate.templateName }  // ✅ Merge existing x properties with id & templateName
               : null;
           })
-          .filter(Boolean); // ✅ Remove null values
+          .filter(Boolean); 
 
         console.log("filteredTemplates", filteredTemplates);
         this.templatesList = filteredTemplates;
@@ -1409,6 +1409,26 @@ onInspectorInput: any;
       console.log("getInputValue else", element)
     }
   }
+  onNewFaultAdded(newFault: any) {
+    if (!newFault?.id) return;
+
+    const exists = this.faultItems.some(
+      (item: any) => item.id === newFault.id
+    );
+
+    if (!exists) {
+      this.faultItems = [...this.faultItems, newFault];
+    }
+
+    // refresh dropdown options
+    this.faultItemList = this.faultItemList.map((el: any) => ({
+      ...el,
+      faultOptions: this.getFaultData(el.category),
+      filteredFaultOptions: this.getFaultData(el.category)
+    }));
+
+    this.cdRef.detectChanges();
+  }
 
 
   checkForFaultEntry() {
@@ -1473,7 +1493,7 @@ onInspectorInput: any;
           };
         });
 
-        console.log("checkForFaulty Call",this.faultItemList)
+        console.log("checkForFaulty Call", this.faultItemList)
       }
       this.cdRef.detectChanges();
     }
@@ -2262,19 +2282,19 @@ onInspectorInput: any;
     });
   }
 
-  getFaultDetails(item: any) {   
+  getFaultDetails(item: any) {
 
     this.faultItemLists = this.faultItemList.map((item: any) => ({
-      issueDescription: item?.item ? this.getItems(item?.item) : '(no item)' +item?.comment ? ' - ' + item?.comment : '',
+      issueDescription: item?.item ? this.getItems(item?.item) : '(no item)' + item?.comment ? ' - ' + item?.comment : '',
       issueType: item?.faultItem?.issueType
         ? this.categoryData.find(
           (category: any) => category.id === item?.faultItem?.issueType
         )?.categoryName || ''
         : '',
-        //get fault item       
-      item:item?.faultItem?.faultType
-      ? this.faultItems.find( (res: any) => res.id === item?.faultItem?.faultType)?.faultType || ''
-      : '',     
+      //get fault item       
+      item: item?.faultItem?.faultType
+        ? this.faultItems.find((res: any) => res.id === item?.faultItem?.faultType)?.faultType || ''
+        : '',
       priorityLevel: item?.faultItem?.priorityLevel,
     }));
   }

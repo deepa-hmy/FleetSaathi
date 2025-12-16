@@ -54,6 +54,10 @@ export class IssueStatusComponent {
   inprogressForm: FormGroup;
   reslovedForm: FormGroup;
   closedForm: FormGroup;
+  // Getter for Vendor Name field (used for validation)
+  get vendorName() {
+    return this.awaitingPartForm.get('vendorName');
+  }
   tempEmpList: any = [];
   empEmpList: any = [];
   // empData: any = [];
@@ -146,7 +150,7 @@ export class IssueStatusComponent {
       vendorName: [
         (this.data && this.data?.content && this.data?.content.vendorName) ??
         null,
-        Validators.compose(null),
+        Validators.compose([Validators.required]),
       ],
       expectedDate: [
         (this.data && this.data?.content && this.data?.content?.expectedDate) ??
@@ -229,31 +233,31 @@ export class IssueStatusComponent {
     }
 
     // ⭐ CLOSED BY — DEFAULT TO LOGGED-IN USER BUT ALLOW DROPDOWN + SEARCH
-const loggedUser = this.data.empData.find((e: any) =>
-  e.uid === this.data.loggedInUserId || e.id === this.data.loggedInUserId
-);
-
-// Set default value (Amit Patel)
-this.closedForm.patchValue({
-  closedBy: loggedUser?.id ?? ''
-});
-
-// Full employee list (used for dropdown)
-this.filteredClosedByList = [...this.data.empData];
-
-// Detect typing → show filtered results
-this.closedForm.get("closedBy")?.valueChanges.subscribe((value: any) => {
-  if (!value || value.trim() === "") {
-    this.filteredClosedByList = [...this.data.empData];
-  } else {
-    const search = value.toLowerCase();
-    // this.filteredClosedByList = this.data.empData.filter(emp =>
-    //   emp.name.toLowerCase().includes(search)
-    this.filteredClosedByList = this.data.empData.filter((emp: any) =>
-  emp.name.toLowerCase().includes(search)
+    const loggedUser = this.data.empData.find((e: any) =>
+      e.uid === this.data.loggedInUserId || e.id === this.data.loggedInUserId
     );
-  }
-});
+
+    // Set default value (Amit Patel)
+    this.closedForm.patchValue({
+      closedBy: loggedUser?.id ?? ''
+    });
+
+    // Full employee list (used for dropdown)
+    this.filteredClosedByList = [...this.data.empData];
+
+    // Detect typing → show filtered results
+    this.closedForm.get("closedBy")?.valueChanges.subscribe((value: any) => {
+      if (!value || value.trim() === "") {
+        this.filteredClosedByList = [...this.data.empData];
+      } else {
+        const search = value.toLowerCase();
+        // this.filteredClosedByList = this.data.empData.filter(emp =>
+        //   emp.name.toLowerCase().includes(search)
+        this.filteredClosedByList = this.data.empData.filter((emp: any) =>
+          emp.name.toLowerCase().includes(search)
+        );
+      }
+    });
 
     // 
     this.maintenanceData = this.data && this.data?.maintenanceData;
@@ -413,49 +417,49 @@ this.closedForm.get("closedBy")?.valueChanges.subscribe((value: any) => {
     }
   }
   filteredClosedByList: any[] = [];
-// Display Name from ID
-displayEmp = (id: any) => {
-  if (!id) return '';   // prevent crash when null or empty
-  const emp = this.data.empData.find((x: any) => x.id === id);
-  return emp ? emp.name : '';
-};
+  // Display Name from ID
+  displayEmp = (id: any) => {
+    if (!id) return '';   // prevent crash when null or empty
+    const emp = this.data.empData.find((x: any) => x.id === id);
+    return emp ? emp.name : '';
+  };
 
-// When typing in the input
-filterClosedBy(event: any) {
-  const value = (event?.target?.value || '').toLowerCase();
+  // When typing in the input
+  filterClosedBy(event: any) {
+    const value = (event?.target?.value || '').toLowerCase();
 
-  if (!value) {
-    this.filteredClosedByList = [...this.data.empData];
-    return;
+    if (!value) {
+      this.filteredClosedByList = [...this.data.empData];
+      return;
+    }
+
+    this.filteredClosedByList = this.data.empData.filter((emp: any) =>
+      emp.name.toLowerCase().includes(value)
+    );
   }
-
-  this.filteredClosedByList = this.data.empData.filter((emp: any) =>
-    emp.name.toLowerCase().includes(value)
-  );
-}
 
 
   // If empty → full list
-//   if (!value) {
-//     this.filteredClosedByList = [...this.data.empData];
-//     return;
-//   }
+  //   if (!value) {
+  //     this.filteredClosedByList = [...this.data.empData];
+  //     return;
+  //   }
 
-//   // Filter by starting letters
-//   this.filteredClosedByList = this.data.empData.filter((emp: any) =>
-//     emp.name.toLowerCase().startsWith(value)
-//   );
-// }
+  //   // Filter by starting letters
+  //   this.filteredClosedByList = this.data.empData.filter((emp: any) =>
+  //     emp.name.toLowerCase().startsWith(value)
+  //   );
+  // }
 
-// When a user selects an employee
-onClosedBySelected(event: MatAutocompleteSelectedEvent) {
-  this.closedForm.patchValue({ closedBy: event.option.value });
-}
+  // When a user selects an employee
+  onClosedBySelected(event: MatAutocompleteSelectedEvent) {
+    this.closedForm.patchValue({ closedBy: event.option.value });
+  }
 
-// If field is focused and empty → refresh list
-onClosedByFocus() {
-  this.filteredClosedByList = [...this.data.empData];
-}
+  // If field is focused and empty → refresh list
+  onClosedByFocus() {
+    this.filteredClosedByList = [...this.data.empData];
+  }
 
 
   ngAfterViewInit() {
@@ -549,11 +553,11 @@ onClosedByFocus() {
     console.log("tempValue", tempValue);
     this.assignStatusForm.patchValue({ assignedBy: tempValue });
   }
-// Clear auto-filled logged-in user
-clearClosedBy() {
-  this.closedForm.patchValue({ closedBy: null });
-  this.filteredClosedByList = [...this.data.empData];
-}
+  // Clear auto-filled logged-in user
+  clearClosedBy() {
+    this.closedForm.patchValue({ closedBy: null });
+    this.filteredClosedByList = [...this.data.empData];
+  }
   //   console.log("his.currentUser",userId);
   //   // const user = id ?? this.currentUser;
   //   // let matchEmp: any | undefined;
@@ -712,32 +716,32 @@ clearClosedBy() {
       form.notes = form.notes ? form.notes : null;
     }
 
-  // 🟢 FIX CLOSED BY PROPERLY
-if (this.data.value === 'Closed') {
+    // 🟢 FIX CLOSED BY PROPERLY
+    if (this.data.value === 'Closed') {
 
-  console.log("Closed Form Submitted:", form);
+      console.log("Closed Form Submitted:", form);
 
-  // If closedBy is ID or Name → find the employee
-  const emp = this.data.empData.find((x: any) =>
-    x.id === form.closedBy || x.name === form.closedBy
-  );
+      // If closedBy is ID or Name → find the employee
+      const emp = this.data.empData.find((x: any) =>
+        x.id === form.closedBy || x.name === form.closedBy
+      );
 
-  if (emp) {
-    this.dialogRef.close({
-      ...form,
-      closedBy: emp.id,        // send ID
-      closedByName: emp.name   // send Name
-    });
-    return;
-  }
+      if (emp) {
+        this.dialogRef.close({
+          ...form,
+          closedBy: emp.id,        // send ID
+          closedByName: emp.name   // send Name
+        });
+        return;
+      }
 
-  // If no employee found → still close but return empty
-  this.dialogRef.close({
-    ...form,
-    closedByName: ''
-  });
-  return;
-}
+      // If no employee found → still close but return empty
+      this.dialogRef.close({
+        ...form,
+        closedByName: ''
+      });
+      return;
+    }
 
 
 

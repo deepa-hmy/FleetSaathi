@@ -108,18 +108,18 @@ async getAllStatus() {
   console.log("this.startDate", this.startDate);
   console.log("this.endDate", this.endDate);
 
-  // ✅ FIRST: filter data by date
+  // FIRST: filter data by date
   const filteredData = this.filterByDate(this.tyreData);
   console.log("Filtered Tyre Data:", filteredData);
 
-  // ✅ Prepare month labels
+  // Prepare month labels
   this.categoriesYear = this.getMonthDifference(this.startDate, this.endDate);
   this.yearCount = new Array(this.categoriesYear.length).fill(0);
 
-  // ✅ Category for chart
+  //  Category for chart
   this.tyreCatData = this.tyreSizeData.map((x: any) => x.sizeCode);
 
-  // ✅ Pass filtered data to next functions
+  //  Pass filtered data to next functions
   await this.tyreBySizeBreakUp(filteredData);
   await this.tyreCounts(filteredData);
 }

@@ -34,7 +34,10 @@ export class AddOptionComponent implements AfterViewInit, OnInit {
   columnFilteringEnabled = false;
 
   constructor(@Inject(MAT_DIALOG_DATA) public data: any, public dialogRef: MatDialogRef<AddOptionComponent>, private fb: FormBuilder, public dialog: MatDialog, public addOptionService: AddOptionService, private vtmService: VehicleTypeMasterService, private cdr: ChangeDetectorRef, public backendService: BackendService) {
-    console.log("data", data);
+    // console.log("data", data);
+    console.log('[AddOptionComponent] dialog data RECEIVED =', data);
+    console.log('[AddOptionComponent] optionFaultId RECEIVED =', data?.optionFaultId);
+
     this.hasChange = false;
     //Create form based on VehicleTypeMaster interface  
 
@@ -186,7 +189,7 @@ export class AddOptionComponent implements AfterViewInit, OnInit {
       value: this.name,
       collectionName: this.data.collection
     }
-    console.log("object data",data);
+    console.log("object data", data);
 
     this.dialogRef.close(data);
     // this.dialogRef.close(this.dailogResult);
@@ -222,20 +225,39 @@ export class AddOptionComponent implements AfterViewInit, OnInit {
     console.log("params", params);
 
 
+    // this.addOptionService
+    //   .createNewOption(params)
+    //   .then((success: any) => {
+    //     this.showLoader = false;
+    //     if (success) {
+    //       this.cdr.detectChanges()
+    //       let data = {
+    //         value: this.addOptionForm.controls['value'].value,
+    //         collectionName: this.data.collection
+    //       }
+    //       // this.dialogRef.close(data); //here after the add we close the data and set into dropdown
+    //       this.name = this.addOptionForm.controls['value'].value;
+    //       this.addOptionForm.controls['value'].reset();
+    //       // this.resetauthRoleForm();
+    //     }
+    //   })
+    //   .catch(() => {
+    //     this.showLoader = false;
+    //   });
     this.addOptionService
       .createNewOption(params)
-      .then((success: any) => {
+      .then((success: boolean) => {
         this.showLoader = false;
         if (success) {
-          this.cdr.detectChanges()
-          let data = {
-            value: this.addOptionForm.controls['value'].value,
+          const displayValue =
+            this.addOptionForm.controls['value']?.value ??
+            this.addOptionForm.controls['faultType']?.value ??
+            null;
+
+          this.dialogRef.close({
+            value: displayValue,
             collectionName: this.data.collection
-          }
-          // this.dialogRef.close(data); //here after the add we close the data and set into dropdown
-          this.name = this.addOptionForm.controls['value'].value;
-          this.addOptionForm.controls['value'].reset();
-          // this.resetauthRoleForm();
+          });
         }
       })
       .catch(() => {

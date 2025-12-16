@@ -355,55 +355,160 @@ export class TyreMountUnmountFormComponent {
       this.action = 'view';
       this.pageName = "TyreMountUnmount";
       this.tyreMountUnmountForm.disable();
-
+      this.handlePatchData()
+      this.tyreMountUnmountForm.disable();
     }
     //console.log("this data", this.data);
-    this.handlePatchData()
+    // this.handlePatchData()
 
   }
-  handlePatchData() {
-    this.tyreMountUnmountservice
-      .getTyreMountUnmount(this.data.id)
-      .then(async (tyreMountUnmount: DocumentData | null) => {
-        if (!tyreMountUnmount) {
-          this.toasterService.error('Tyre Mount/Unmount not found');
+  // handlePatchData() {
+  //   this.tyreMountUnmountservice
+  //     .getTyreMountUnmount(this.data.id)
+  //     .then(async (tyreMountUnmount: DocumentData | null) => {
+  //       if (!tyreMountUnmount) {
+  //         this.toasterService.error('Tyre Mount/Unmount not found');
+  //       }
+  //       await this.selectedModel(tyreMountUnmount!['vehicleId']);
+  //       this.isOdometerMatch = await firstValueFrom(this.validationService.checkLastOdometerMatch(tyreMountUnmount?.['odometerReading'], tyreMountUnmount?.['vehicleId']));
+  //       console.log("isOdometerMatch", this.isOdometerMatch);
+  //       this.setAxleConfig(tyreMountUnmount!['axleConfiguration']);
+  //       this.formatDates(tyreMountUnmount);
+  //       this.tyreMountUnmountForm.patchValue(tyreMountUnmount as any);
+  //       const vehicle = this.vehicleMaster.find(
+  //         (x: any) => x.id == tyreMountUnmount!['vehicleId']
+  //       )?.numberPlate as string;
+  //       const selectedVehicle = this.vehicleMaster.find(
+  //         (x: any) => x.id == tyreMountUnmount!['vehicleId']
+  //       );
+  //       this.selectedVehicle = selectedVehicle
+  //       this.tyreMountUnmountForm.patchValue({ vehicleId: this.selectedVehicle.id });
+  //       // this.locationMaster=this.data.locationMaster;          //add vehicle  
+  //       // const newLocationData=[{ id:selectedVehicle?.id,
+  //       //   locationName:selectedVehicle?.numberPlate}]
+  //       // this.locationMaster=[...newLocationData,... this.locationMaster];
+  //       // this.tyreMountUnmountForm.patchValue({ tyreLocationId: selectedVehicle?.id});
+  //       // this.tyreMountUnmountForm.patchValue({ vehicle: vehicle });
+  //       const tyre = this.tyreEntry.find(
+  //         (x: any) => x.id == tyreMountUnmount!['tyreId']
+  //       )?.tyreId as string;
+  //       this.tyreMountUnmountForm.patchValue({ tyre: tyre });
+  //       this.tyreMountUnmountForm.patchValue({ tyreId: tyreMountUnmount!['tyreId'] });
+  //       // this.axleConfig = this.tyreMountUnmountForm.value.axleConfiguration;
+  //       // this.draggedItem = this.axleConfig;
+  //       tyreMountUnmount!['axleConfiguration'].forEach((el: any) => {
+  //         this.filterTyres(el.tyreId);
+  //       });
+
+  //       this.hasChange = false;
+  //       this.mountingType = tyreMountUnmount?.['tyreStatus'];
+  //       this.checkLatestStatusForTyre();
+  //     });
+  // }
+ async handlePatchData() {
+  this.tyreMountUnmountservice
+    .getTyreMountUnmount(this.data.id)
+    .then(async (doc: DocumentData | null) => {
+
+      if (!doc) {
+        this.toasterService.error("Tyre Mount/Unmount not found");
+        return;
+      }
+
+      console.log("RAW DB DATA:", doc);
+
+      // ---------------------------------------------------
+      // 1. FIX VEHICLE DROPDOWN → PATCH VEHICLE FIRST
+      // ---------------------------------------------------
+      const selectedVehicle = this.vehicleMaster.find(v => v.id === doc["vehicleId"]);
+      if (!selectedVehicle) {
+        console.warn("Vehicle not found in master list");
+      }
+
+      this.tyreMountUnmountForm.patchValue({ vehicleId: doc["vehicleId"] });
+      this.selectedVehicle = selectedVehicle;
+
+      // ---------------------------------------------------
+      // 2. LOAD VEHICLE MODEL AFTER PATCHED VEHICLE
+      // ---------------------------------------------------
+      await this.selectedModel(doc["vehicleId"]);
+
+      // ---------------------------------------------------
+      // 3. APPLY AXLE CONFIGURATION
+      // ---------------------------------------------------
+      this.setAxleConfig(doc["axleConfiguration"]);
+
+      // ---------------------------------------------------
+      // 4. FORMAT DATE FIELDS
+      // ---------------------------------------------------
+      this.formatDates(doc);
+
+      // ---------------------------------------------------
+      // 5. RESOLVE ODOMETER BEFORE PATCHING FULL FORM
+      // ---------------------------------------------------
+      let odo = doc["odometerReading"];
+
+      // Fallback: some old records stored odometer inside axleConfiguration
+      if (!odo && Array.isArray(doc["axleConfiguration"])) {
+        const mountRow = doc["axleConfiguration"][0];
+        if (mountRow?.odometerReading) {
+          odo = mountRow.odometerReading;
         }
-        await this.selectedModel(tyreMountUnmount!['vehicleId']);
-        this.isOdometerMatch = await firstValueFrom(this.validationService.checkLastOdometerMatch(tyreMountUnmount?.['odometerReading'], tyreMountUnmount?.['vehicleId']));
-        console.log("isOdometerMatch", this.isOdometerMatch);
-        this.setAxleConfig(tyreMountUnmount!['axleConfiguration']);
-        this.formatDates(tyreMountUnmount);
-        this.tyreMountUnmountForm.patchValue(tyreMountUnmount as any);
-        const vehicle = this.vehicleMaster.find(
-          (x: any) => x.id == tyreMountUnmount!['vehicleId']
-        )?.numberPlate as string;
-        const selectedVehicle = this.vehicleMaster.find(
-          (x: any) => x.id == tyreMountUnmount!['vehicleId']
-        );
-        this.selectedVehicle = selectedVehicle
-        this.tyreMountUnmountForm.patchValue({ vehicleId: this.selectedVehicle.id });
-        // this.locationMaster=this.data.locationMaster;          //add vehicle  
-        // const newLocationData=[{ id:selectedVehicle?.id,
-        //   locationName:selectedVehicle?.numberPlate}]
-        // this.locationMaster=[...newLocationData,... this.locationMaster];
-        // this.tyreMountUnmountForm.patchValue({ tyreLocationId: selectedVehicle?.id});
-        // this.tyreMountUnmountForm.patchValue({ vehicle: vehicle });
-        const tyre = this.tyreEntry.find(
-          (x: any) => x.id == tyreMountUnmount!['tyreId']
-        )?.tyreId as string;
-        this.tyreMountUnmountForm.patchValue({ tyre: tyre });
-        this.tyreMountUnmountForm.patchValue({ tyreId: tyreMountUnmount!['tyreId'] });
-        // this.axleConfig = this.tyreMountUnmountForm.value.axleConfiguration;
-        // this.draggedItem = this.axleConfig;
-        tyreMountUnmount!['axleConfiguration'].forEach((el: any) => {
-          this.filterTyres(el.tyreId);
-        });
+      }
 
-        this.hasChange = false;
-        this.mountingType = tyreMountUnmount?.['tyreStatus'];
-        this.checkLatestStatusForTyre();
+      console.log("RESOLVED ODOMETER:", odo);
+
+      // ---------------------------------------------------
+      // 6. WAIT FOR FORM TO RENDER DROPDOWNS
+      // ---------------------------------------------------
+      await new Promise(res => setTimeout(res, 150));
+
+      // ---------------------------------------------------
+      // 7. PATCH MAIN FORM VALUES
+      // ---------------------------------------------------
+      console.log("Patching full form:", doc);
+      this.tyreMountUnmountForm.patchValue(doc);
+      this.cdRef.detectChanges();
+
+      // ---------------------------------------------------
+      // 8. RE-PATCH ODOMETER (Angular overwrites this)
+      // ---------------------------------------------------
+      this.tyreMountUnmountForm.patchValue({ odometerReading: odo });
+
+      // ---------------------------------------------------
+      // 9. PATCH TYRE SN + ID
+      // ---------------------------------------------------
+      const tyreSN = this.tyreEntry.find(t => t.id === doc["tyreId"])?.tyreId;
+      this.tyreMountUnmountForm.patchValue({
+        tyre: tyreSN,
+        tyreId: doc["tyreId"],
       });
-  }
+
+      // ---------------------------------------------------
+      // 10. PATCH UNMOUNT REASON
+      // ---------------------------------------------------
+      let savedReason = doc["unmountReason"];
+
+      if (!savedReason) {
+        const unmountRow = doc["axleConfiguration"]?.find((x:any) => x.status === "unmount");
+        savedReason = unmountRow?.unmountReason;
+      }
+
+      if (savedReason) {
+        this.tyreMountUnmountForm.patchValue({ unmountReason: savedReason });
+      }
+
+      // ---------------------------------------------------
+      // 11. DEBUG FINAL
+      // ---------------------------------------------------
+      setTimeout(() => {
+        console.log("FINAL PATCHED FORM:", this.tyreMountUnmountForm.value);
+      }, 300);
+
+    });
+}
+
+
   // make sure to destory the editor
   ngOnDestroy(): void {
     this.editor.destroy();

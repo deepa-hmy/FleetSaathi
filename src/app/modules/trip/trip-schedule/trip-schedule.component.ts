@@ -1148,7 +1148,15 @@ export class TripScheduleComponent implements OnInit, OnDestroy {
         })
         //  VERY IMPORTANT – Keeps full object intact
         // .map(x => ({ ...x }))
-        .sort((a: any, b: any) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
+        // .sort((a: any, b: any) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
+        // DESCENDING ORDER (LATEST FIRST)
+        .sort((a: any, b: any) => {
+          const aEnd = this.combineDateTime(a.endDate, a.endTime);
+          const bEnd = this.combineDateTime(b.endDate, b.endTime);
+
+          return bEnd.getTime() - aEnd.getTime();  // LATEST FIRST
+        });
+
 
       console.log("filteredCancelledTrips", this.filteredCancelledTrips);
     }
@@ -1426,7 +1434,12 @@ export class TripScheduleComponent implements OnInit, OnDestroy {
               .then((success) => {
                 console.log('SUCCESS', success);
 
-                this.getFilteredTripData()
+                // this.getFilteredTripData()
+                this.tripScheduleService.getTripInformation().subscribe(data => {
+                  this.tripInformation = data;
+                  this.processTripData(data);   // Forces UI to use updated endDate
+                });
+
               });
 
           }
@@ -1674,6 +1687,18 @@ export class TripScheduleComponent implements OnInit, OnDestroy {
     return moment(date).format("DD/MM/YYYY");
   }
 
+// ADD HERE (anywhere inside class, but before filterTripsByPeriod)
+  combineDateTime(date: any, time: string): Date {
+    if (!date) return new Date(0);
+
+    const d = new Date(date);
+    if (time) {
+      const [h, m] = time.split(':').map(Number);
+      d.setHours(h);
+      d.setMinutes(m);
+    }
+    return d;
+  }
 }
 
 

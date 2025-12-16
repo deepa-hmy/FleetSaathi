@@ -733,7 +733,13 @@
       <div class="row">
         <div class="col-lg-6 col-md-6 col-sm-1">
           <div class="form-field-wrap">
-            <label class="employe-label" for="">Vendor name</label>
+            <label class="employe-label" for="">Vendor name
+              <span class="text-red">*</span>
+            </label>
+            <div *ngIf="vendorName?.hasError('required') && vendorName?.touched">
+              <span class="text-red">Vendor name is required</span>
+            </div>
+
             <!-- <div class="input-control">
               <i><span class="material-symbols-outlined">contact_emergency</span></i>
               <mat-select formControlName="vendorName" placeholder="Select vendor name
@@ -1104,11 +1110,11 @@
         </div>
         <div class="col-lg-6 col-md-6 col-sm-1">
           <div class="form-field-wrap">
-  <label class="employe-label" for="">Closed By</label>
-  <div class="input-control">
-    <i><span class="material-symbols-outlined">person_check</span></i>
+            <label class="employe-label" for="">Closed By</label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">person_check</span></i>
 
-    <!-- <input matInput type="text"
+              <!-- <input matInput type="text"
            placeholder="Closed by"
              [value]="displayEmp(closedForm.get('closedBy')?.value)" 
            (focus)="onClosedByFocus()"
@@ -1117,26 +1123,21 @@
            [matAutocomplete]="closedByAuto" /> -->
 
 
-           <input matInput type="text"
-       placeholder="Closed by"
-       formControlName="closedBy"
-       (focus)="onClosedByFocus()"
-       (input)="filterClosedBy($event)"
-       [matAutocomplete]="closedByAuto" />
+              <input matInput type="text" placeholder="Closed by" formControlName="closedBy" (focus)="onClosedByFocus()"
+                (input)="filterClosedBy($event)" [matAutocomplete]="closedByAuto" />
 
 
-    <mat-icon matSuffix style="cursor:pointer" (click)="clearClosedBy()">close</mat-icon>
+              <mat-icon matSuffix style="cursor:pointer" (click)="clearClosedBy()">close</mat-icon>
 
-    <mat-autocomplete #closedByAuto="matAutocomplete"
-                      [displayWith]="displayEmp"
-                      (optionSelected)="onClosedBySelected($event)">
+              <mat-autocomplete #closedByAuto="matAutocomplete" [displayWith]="displayEmp"
+                (optionSelected)="onClosedBySelected($event)">
 
-      <mat-option *ngFor="let emp of filteredClosedByList" [value]="emp.id">
-        {{ emp.name }}
-      </mat-option>
+                <mat-option *ngFor="let emp of filteredClosedByList" [value]="emp.id">
+                  {{ emp.name }}
+                </mat-option>
 
-    </mat-autocomplete>
-  </div>
+              </mat-autocomplete>
+            </div>
 
 
           </div>

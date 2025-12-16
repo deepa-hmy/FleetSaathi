@@ -17,11 +17,18 @@ export class AddOptionService {
     return this.backendService.getDocument(collection, id);
   }
 
+  // getDataByValue(collection: string, value: string): Observable<DocumentData[]> {
+  //   const queries = [where("value", "==", value)];
+  //   return this.backendService.getCollection(collection, queries);
+  // }
   getDataByValue(collection: string, value: string): Observable<DocumentData[]> {
-    const queries = [where("value", "==", value)];
+    const queries =
+      collection === 'faultItems'
+        ? [where('faultType', '==', value)]
+        : [where('value', '==', value)];
+
     return this.backendService.getCollection(collection, queries);
   }
-
 
 
   async getAllOptionData(params: any) {
@@ -88,7 +95,7 @@ export class AddOptionService {
     if (params?.value) {
       queries = [where("value", "==", params.value)];
     }
-    else{
+    else {
       queries = [where("faultType", "==", params.faultType)];
     }
 

@@ -981,6 +981,11 @@ export class IssueTrackerFormComponent {
     this.dialogRef.close(status);
     this.selectedIssueType = this.activeStage
   }
+clean(data: any) {
+  return JSON.parse(
+    JSON.stringify(data, (key, value) => (value === undefined ? null : value))
+  );
+}
 
   save(faultStatus: string) {
     // console.log('this.issueProgressId', this.issueProgressId);
@@ -992,7 +997,8 @@ export class IssueTrackerFormComponent {
       this.issueTrackerService
         .createIssueProgessUpdates(<any>{
           issueId: this.data.id,
-          progress: this.steps,
+          // progress: this.steps,
+          progress: this.clean(this.steps),
         })
         .then(success => {
           if (success) {
@@ -1022,7 +1028,8 @@ export class IssueTrackerFormComponent {
       this.issueTrackerService
         .updateIssueProgressUpdates(this.issueProgressId, {
           issueId: this.data.id,
-          progress: updatedSteps
+          // progress: updatedSteps
+          progress: this.clean(updatedSteps)
         })
         .then((success: any) => {
           if (success) {

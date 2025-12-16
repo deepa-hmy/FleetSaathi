@@ -267,29 +267,26 @@ export class AddEditEntryComponent {
       // }
       if (vehicleControl) {
         vehicleControl.valueChanges.subscribe(x => {
-          // keep existing filtering behaviour
+          // filtering
           this.vehicleList = this.filterOptions(this.allVehicle, x, 'vehicle');
 
-          // If user typed/selected exact numberPlate, find full vehicle object
-          // (x could be string numberPlate or the full vehicle object depending on UI)
-          let selectedVehicle: any = null;
+          // selection handling
+          let selectedVehicle = null;
 
           if (typeof x === 'string') {
-            selectedVehicle = this.allVehicle?.find(v => v.numberPlate === x);
+            selectedVehicle = this.allVehicle.find(
+              v => v.numberPlate === x
+            );
           } else if (x && typeof x === 'object') {
-            // if UI provides object directly
             selectedVehicle = x;
           }
 
           if (selectedVehicle) {
-            // set selectedVehicleId so other logic can use it
             this.selectedVehicleId = selectedVehicle.id;
+            this.lastOdometerreading =
+              selectedVehicle.odometerReading ?? this.lastOdometerreading;
 
-            // store last odometer reading for validation/display
-            this.lastOdometerreading = selectedVehicle.odometerReading ?? this.lastOdometerreading;
-
-            // call existing method to set fuel type, payment cards, recent rate etc.
-            // this method expects a vehicle object (you already use it elsewhere)
+            // IMPORTANT: existing logic trigger
             this.getFuelTypeByVehicle(selectedVehicle);
           }
         });
@@ -530,7 +527,6 @@ export class AddEditEntryComponent {
       console.log("petroCardAmount", this.petroCardAmount)
     }
 
-
     this.validatePaymentMode()
   }
 
@@ -581,18 +577,16 @@ export class AddEditEntryComponent {
 
         .subscribe(async (data2: any) => {
 
-
-          const vehicle = data2.find((x: any) => x.id === this.val?.vehicleNo)
+          // const vehicle = data2.find((x: any) => x.id === this.val?.vehicleNo)
           // this.fuelEntryForm.controls['vehicleNo']?.setValue(vehicle?.numberPlate)
-          if (vehicle) {
-            // set displayed value AND emit the valueChanges event so selection logic runs
-            this.fuelEntryForm.controls['vehicleNo']?.setValue(vehicle.numberPlate, { emitEvent: true });
+          const vehicle = data2.find((x: any) => x.id === this.val?.vehicleNo);
 
-            // also call selection handler directly to be safe (no logic broken)
-            this.selectedVehicleId = vehicle.id;
-            this.lastOdometerreading = vehicle.odometerReading ?? this.lastOdometerreading;
-            this.getFuelTypeByVehicle(vehicle);
+          if (vehicle) {
+            // ONLY patch value, let valueChanges handle the rest
+            this.fuelEntryForm.controls['vehicleNo']
+              ?.setValue(vehicle.numberPlate, { emitEvent: true });
           }
+
 
           const driver = this.allDrivers.find((x) => x.id === this.val?.driverName)
           this.fuelEntryForm.controls['driverName']?.setValue(driver?.name)
@@ -622,42 +616,15 @@ export class AddEditEntryComponent {
             });
           });
 
-          // this.allVehicle = this.vehicleList
-          // console.log(" this.vehicleList 506", this.vehicleList)
-          // if (this.data?.action == 'create' && this.data?.vehicle) {
-          //   this.fuelEntryForm.controls['vehicleNo'].setValue(this.data?.vehicle.numberPlate)
-          // }
-
-          // if (this.data?.action == 'create' && this.data?.driver) {
-          //   this.fuelEntryForm.controls['driverName'].setValue(this.data?.driver.name)
-          // }
-          this.allVehicle = this.vehicleList;
-          console.log(" this.vehicleList 506", this.vehicleList);
-
-          if (this.data?.action === 'create' && this.data?.vehicle) {
-
-            // Set value + trigger valueChanges
-            this.fuelEntryForm.controls['vehicleNo']
-              .setValue(this.data.vehicle.numberPlate, { emitEvent: true });
-
-            // Find full vehicle object
-            const vehicleObj = this.allVehicle?.find(
-              v => v.numberPlate === this.data.vehicle.numberPlate
-            );
-
-            // Apply selection logic once
-            if (vehicleObj) {
-              this.selectedVehicleId = vehicleObj.id;
-              this.lastOdometerreading = vehicleObj.odometerReading ?? this.lastOdometerreading;
-              this.getFuelTypeByVehicle(vehicleObj);  // <-- Required by your logic
-            }
+          this.allVehicle = this.vehicleList
+          console.log(" this.vehicleList 506", this.vehicleList)
+          if (this.data?.action == 'create' && this.data?.vehicle) {
+            this.fuelEntryForm.controls['vehicleNo'].setValue(this.data?.vehicle.numberPlate)
           }
 
-          if (this.data?.action === 'create' && this.data?.driver) {
-            this.fuelEntryForm.controls['driverName']
-              .setValue(this.data.driver.name, { emitEvent: true });
+          if (this.data?.action == 'create' && this.data?.driver) {
+            this.fuelEntryForm.controls['driverName'].setValue(this.data?.driver.name)
           }
-
         });
     });
     console.log(" this.vehicleList 509", this.vehicleList)
@@ -741,7 +708,6 @@ export class AddEditEntryComponent {
 
     this.selectedVehicleId = vehicle.id
 
-
     // this.fuelType.nativeElement.value = vtm.fuelType;
     // this.fuelEntryForm.patchValue({
     //   fuelType: vtm.fuelType,
@@ -759,7 +725,6 @@ export class AddEditEntryComponent {
       const fuelStation = this.fuelStationList.find(
         (x: any) => x.vendorName == this.form?.fuelValue
       );
-
 
       // this.fuelStationForRate = fuelStation?.id ?? null;
       // this.getRecentRate();
@@ -903,7 +868,6 @@ export class AddEditEntryComponent {
 
     const vehicleNo = this.fuelEntryForm?.value?.vehicleNo
     const driverName = this.fuelEntryForm?.value?.driverName
-
 
     if (vehicleNo && driverName) {
       const driver = this.allDrivers.find((x) => x.name === driverName)

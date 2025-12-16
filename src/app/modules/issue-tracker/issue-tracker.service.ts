@@ -10,10 +10,11 @@ export class IssueTrackerService {
   constructor(
     public toasterService: ToasterService,
     public backendService: BackendService
-  ) {}
+  ) { }
 
   async createIssueProgessUpdates(formData: any) {
     this.toasterService.showLoader('Creating...');
+    console.log('%c[DEBUG] SENDING DATA TO FIRESTORE:', 'color:blue;font-weight:bold;', formData);
     const activityObj = {
       module: 'maintenance',
       page: 'issueProgressUpdates',
@@ -24,18 +25,39 @@ export class IssueTrackerService {
       .addDocumentNew('issueProgressUpdates', formData, activityObj)
       .then((documentReference: DocumentReference) => {
         console.log('vendorMaster success', documentReference);
+         console.log('%c[DEBUG] FIRESTORE CREATE SUCCESS:', 'color:green;font-weight:bold;', documentReference);
         this.toasterService.closeLoader();
         this.toasterService.success('Fault Progress Updates Created');
         return true;
       })
+      // .catch(error => {
+      //   console.error('creatVendorMaster error', error);
+      //   this.toasterService.showToasterWithAction(
+      //     'Fault Progress Update Master Creation Failed',
+      //     'Ok'
+      //   );
+      //   return false;
+      // });
       .catch(error => {
-        console.error('creatVendorMaster error', error);
+        console.error('%c[DEBUG] ISSUE CREATE ERROR CAUGHT IN SERVICE:', 'color:red;font-weight:bold;', error);
+
+        // Log everything available in the error
+        try {
+          console.log('%c[DEBUG] error.code:', 'color:orange;', error?.code);
+          console.log('%c[DEBUG] error.message:', 'color:orange;', error?.message);
+          console.log('%c[DEBUG] error.name:', 'color:orange;', error?.name);
+          console.log('%c[DEBUG] error.stack:', 'color:orange;', error?.stack);
+        } catch (e) {
+          console.log("Error logging failed:", e);
+        }
+
         this.toasterService.showToasterWithAction(
           'Fault Progress Update Master Creation Failed',
           'Ok'
         );
         return false;
       });
+
   }
 
   // Get Issue Progress Updates
@@ -102,7 +124,7 @@ export class IssueTrackerService {
    * @param faultStatus - The data to be updated in Collection
    * @returns boolean - true if successful, false if failed
    */
-  
+
   // const activityObj = {
   //   module: 'master',
   //   page: 'vehicleIssueEntry',
@@ -111,10 +133,10 @@ export class IssueTrackerService {
   //   documentId: id,
   // };
   async updateStatusOfFaults(id: string, data: any) {
-    console.log('update Vehicle Issue Entry faultStatus',data, id);
+    console.log('update Vehicle Issue Entry faultStatus', data, id);
     this.toasterService.showLoader('Updating...');
     return this.backendService
-      .updateDoc('vehicleIssueEntry', id,data)
+      .updateDoc('vehicleIssueEntry', id, data)
       .then(() => {
         console.log('vehicleIssueEntry success');
         this.toasterService.closeLoader();
@@ -129,7 +151,7 @@ export class IssueTrackerService {
         );
         return false;
       });
-  }  
+  }
 
   getAllfaultMaster() {
     return this.backendService.getCollection(

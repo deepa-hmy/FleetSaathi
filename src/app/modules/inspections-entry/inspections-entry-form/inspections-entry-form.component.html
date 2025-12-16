@@ -423,7 +423,11 @@
                   [addOptionButtonText2]="'Manage fault type'" [collectionNameOption]="'faultItems'"
                   [categoryId]="element?.category" [canDelete]="true" [changeControl]="'faultType'"
                   (optionId)="onFaultSelected($event,element)" (inputValue)="getInputValue($event, element)"
-                  [control]="element?.faultTypeControl"></app-add-manage-option>
+                  (optionCreated)="onNewFaultAdded($event)"
+                  (optionSelected)="onNewFaultAdded($event)"
+                  [control]="element?.faultTypeControl">
+                </app-add-manage-option>
+
                 <!-- </ng-container> -->
               </div>
 
