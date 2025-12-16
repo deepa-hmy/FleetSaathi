@@ -45,6 +45,15 @@ interface MapMarker {
   advancedMarker?: any; // Store reference to AdvancedMarkerElement
 }
 
+
+interface TripRoute {
+  trip: Trip;
+  polyline?: google.maps.Polyline;
+  originMarker?: google.maps.marker.AdvancedMarkerElement;
+  destinationMarker?: google.maps.marker.AdvancedMarkerElement;
+  waypointMarkers?: google.maps.marker.AdvancedMarkerElement[];
+}
+
 @Component({
   selector: 'app-map-viewer',
   templateUrl: './map-viewer.component.html',
@@ -88,6 +97,9 @@ export class MapViewerComponent implements OnInit, AfterViewInit, OnDestroy, OnC
   private trafficLayer?: google.maps.TrafficLayer;
   private mapClickListener?: google.maps.MapsEventListener;
   private boundsListener?: google.maps.MapsEventListener;
+
+  private currentTripRoute?: TripRoute;
+private activeTripRoutes: TripRoute[] = [];
   
   // UI State
   showTraffic = false;
@@ -214,7 +226,65 @@ export class MapViewerComponent implements OnInit, AfterViewInit, OnDestroy, OnC
     // Clean up routes
     this.routes.forEach(route => route.setMap(null));
     this.routes = [];
+
+    // Clear trip route animations
+  if (this.currentTripRoute?.polyline && (this.currentTripRoute.polyline as any)._animationInterval) {
+    clearInterval((this.currentTripRoute.polyline as any)._animationInterval);
   }
+  
+  this.activeTripRoutes.forEach(route => {
+    if (route.polyline && (route.polyline as any)._animationInterval) {
+      clearInterval((route.polyline as any)._animationInterval);
+    }
+  });
+  }
+
+
+  //  method to handle selection from parent component
+// Add this method to handle selection from parent component
+public handleSelection(selection: any): void {
+  if (selection.type === 'trip' && selection.data) {
+    this.plotTripRoute(selection.data);
+  } else if (selection.type === 'vehicle' && selection.data) {
+    const vehicle = selection.data;
+    if (vehicle.status === VehicleStatus.ON_TRIP) {
+      this.plotActiveTripRoute(vehicle);
+    } else {
+      this.clearTripRoutes();
+      // Center on vehicle location if not on trip
+      if (vehicle.currentLocation) {
+        this.centerOnLocation(
+          vehicle.currentLocation.lat,
+          vehicle.currentLocation.lng,
+          16
+        );
+      }
+    }
+  } else if (selection.type === 'driver' && selection.data) {
+    const driver = selection.data;
+    if (driver.status === DriverStatus.ON_TRIP) {
+      this.plotActiveTripRoute(undefined, driver);
+    } else {
+      this.clearTripRoutes();
+      // Center on driver location if not on trip
+      if (driver.currentLocation) {
+        this.centerOnLocation(
+          driver.currentLocation.lat,
+          driver.currentLocation.lng,
+          16
+        );
+      }
+    }
+  } else if (selection.type === 'all') {
+    this.clearTripRoutes();
+    this.showAllVehicles = true;
+    this.updateVehicleMarkers();
+    this.updateDriverMarkers();
+    setTimeout(() => this.fitToBounds(), 100);
+  } else if (selection.type === 'none') {
+    this.clearTripRoutes();
+  }
+}
 
   // ========== DEBUG HELPER METHODS ==========
   private checkGoogleMaps(): void {
@@ -986,7 +1056,7 @@ export class MapViewerComponent implements OnInit, AfterViewInit, OnDestroy, OnC
     });
   }
 
-  private fitToBounds() {
+  public fitToBounds() {
     if (!this.map || !this.isMapReady || this.markers.length === 0) return;
 
     const bounds = new google.maps.LatLngBounds();
@@ -1184,6 +1254,271 @@ export class MapViewerComponent implements OnInit, AfterViewInit, OnDestroy, OnC
     this.map.panTo({ lat, lng });
     this.map.setZoom(zoom);
   }
+
+
+  private createTripRoute(trip: Trip): TripRoute {
+  if (!trip.originCoords || !trip.destinationCoords) {
+    console.warn('Trip missing coordinates:', trip.id);
+    return { trip };
+  }
+
+  const route: TripRoute = { trip };
+
+  // Create origin marker
+  const originPosition = new google.maps.LatLng(
+    trip.originCoords.lat,
+    trip.originCoords.lng
+  );
+  
+  route.originMarker = new google.maps.marker.AdvancedMarkerElement({
+    position: originPosition,
+    map: this.map,
+    content: this.createWaypointMarkerElement('origin', 'A', '#10b981'),
+    title: `Origin: ${trip.origin}`,
+    zIndex: 1000
+  });
+
+  // Create destination marker
+  const destinationPosition = new google.maps.LatLng(
+    trip.destinationCoords.lat,
+    trip.destinationCoords.lng
+  );
+  
+  route.destinationMarker = new google.maps.marker.AdvancedMarkerElement({
+    position: destinationPosition,
+    map: this.map,
+    content: this.createWaypointMarkerElement('destination', 'B', '#ef4444'),
+    title: `Destination: ${trip.destination}`,
+    zIndex: 1000
+  });
+
+  // Create polyline options
+  const polylineOptions: any = {
+    path: [],
+    geodesic: true,
+    strokeColor: this.getTripColor(trip.status),
+    strokeOpacity: 0.8,
+    strokeWeight: 4,
+    map: this.map,
+    zIndex: 100
+  };
+
+  // If there's a route polyline, use it
+  if (trip.routePolyline) {
+    try {
+      polylineOptions.path = this.decodePolyline(trip.routePolyline);
+    } catch (error) {
+      console.error('Error decoding polyline:', error);
+      // Fallback to straight line
+      polylineOptions.path = [originPosition, destinationPosition];
+    }
+  } else {
+    // If no polyline, draw a straight line
+    polylineOptions.path = [originPosition, destinationPosition];
+  }
+
+  // Create the polyline
+  route.polyline = new google.maps.Polyline(polylineOptions);
+
+  // Add dash effect for in-progress trips
+  if (trip.status === TripStatus.IN_PROGRESS) {
+    // Use type assertion to bypass TypeScript checking
+    (route.polyline as any).setOptions({ strokeDasharray: [10, 10] });
+    this.animateTripRoute(route.polyline);
+  }
+
+  return route;
+}
+
+private animateTripRoute(polyline: google.maps.Polyline) {
+  let count = 0;
+  const interval = setInterval(() => {
+    count = (count + 1) % 20;
+    const dashArray = [count, 20 - count];
+    // Use type assertion
+    (polyline as any).setOptions({ strokeDasharray: dashArray });
+  }, 100);
+  
+  // Store interval ID for cleanup
+  (polyline as any)._animationInterval = interval;
+}
+
+// Add method to create waypoint marker element
+private createWaypointMarkerElement(type: 'origin' | 'destination' | 'waypoint', label: string, color: string): HTMLElement {
+  const container = document.createElement('div');
+  container.className = `waypoint-marker ${type}-marker`;
+  
+  const marker = document.createElement('div');
+  marker.className = 'waypoint-circle';
+  marker.style.cssText = `
+    width: 36px;
+    height: 36px;
+    background: ${color};
+    border-radius: 50%;
+    border: 3px solid white;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: bold;
+    font-size: 14px;
+  `;
+  marker.textContent = label;
+  
+  container.appendChild(marker);
+  
+  // Add pulsing animation for active trips
+  if (type === 'origin') {
+    const pulse = document.createElement('div');
+    pulse.className = 'pulse-ring';
+    pulse.style.cssText = `
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: ${color};
+      animation: pulse 2s infinite;
+      opacity: 0.4;
+    `;
+    container.appendChild(pulse);
+  }
+  
+  return container;
+}
+
+// Add method to clear active trip routes
+public clearTripRoutes(): void {
+  // Clear current trip route
+  if (this.currentTripRoute) {
+    this.clearSingleTripRoute(this.currentTripRoute);
+    this.currentTripRoute = undefined;
+  }
+  
+  // Clear all active trip routes
+  this.activeTripRoutes.forEach(route => this.clearSingleTripRoute(route));
+  this.activeTripRoutes = [];
+}
+
+// Add method to clear single trip route
+private clearSingleTripRoute(route: TripRoute): void {
+  if (route.polyline) {
+    route.polyline.setMap(null);
+    // Clear animation interval if exists
+    if ((route.polyline as any)._animationInterval) {
+      clearInterval((route.polyline as any)._animationInterval);
+    }
+  }
+  if (route.originMarker) {
+    route.originMarker.map = null;
+  }
+  if (route.destinationMarker) {
+    route.destinationMarker.map = null;
+  }
+  if (route.waypointMarkers) {
+    route.waypointMarkers.forEach(marker => marker.map = null);
+  }
+}
+
+// Add method to plot a trip route
+public plotTripRoute(trip: Trip): void {
+  // Clear any existing trip route first
+  this.clearTripRoutes();
+  
+  // Create and store the new route
+  this.currentTripRoute = this.createTripRoute(trip);
+  
+  // Fit map to show the entire route
+  if (trip.originCoords && trip.destinationCoords) {
+    const bounds = new google.maps.LatLngBounds();
+    bounds.extend(new google.maps.LatLng(trip.originCoords.lat, trip.originCoords.lng));
+    bounds.extend(new google.maps.LatLng(trip.destinationCoords.lat, trip.destinationCoords.lng));
+    
+    // Add padding and fit bounds
+    this.map?.fitBounds(bounds, {
+      top: 100,
+      bottom: 100,
+      left: 100,
+      right: 100
+    });
+  }
+}
+
+// Add method to plot active vehicle/driver trip route
+// Update the plotActiveTripRoute method
+public plotActiveTripRoute(vehicle?: Vehicle, driver?: Driver, trip?: Trip): void {
+  // Only proceed if we have a valid item (vehicle or driver)
+  if (!vehicle && !driver) return;
+  
+  let activeTrip = trip;
+  
+  if (!activeTrip && vehicle) {
+    // Find trip for this vehicle
+    activeTrip = this.trips.find(t => 
+      t.vehicleId === vehicle.id && 
+      t.status === TripStatus.IN_PROGRESS
+    );
+  }
+  
+  if (!activeTrip && driver) {
+    // Find trip for this driver
+    activeTrip = this.trips.find(t => 
+      t.driverId === driver.id && 
+      t.status === TripStatus.IN_PROGRESS
+    );
+  }
+  
+  if (activeTrip) {
+    const route = this.createTripRoute(activeTrip);
+    this.activeTripRoutes.push(route);
+    
+    // Zoom to show both the vehicle/driver and the route
+    this.centerOnActiveTrip(vehicle || driver, activeTrip);
+  }
+}
+
+// Add method to center on active trip with vehicle/driver
+private centerOnActiveTrip(item: Vehicle | Driver | undefined, trip: Trip): void {
+  if (!this.map || !trip.originCoords || !trip.destinationCoords) return;
+  
+  const bounds = new google.maps.LatLngBounds();
+  
+  // Add item current location if available
+  if (item && item.currentLocation) {
+    bounds.extend(new google.maps.LatLng(
+      item.currentLocation.lat,
+      item.currentLocation.lng
+    ));
+  }
+  
+  // Add trip origin and destination
+  bounds.extend(new google.maps.LatLng(
+    trip.originCoords.lat,
+    trip.originCoords.lng
+  ));
+  bounds.extend(new google.maps.LatLng(
+    trip.destinationCoords.lat,
+    trip.destinationCoords.lng
+  ));
+  
+  // Fit bounds with padding
+  this.map.fitBounds(bounds, {
+    top: 100,
+    bottom: 100,
+    left: 100,
+    right: 100
+  });
+  
+  // Zoom out a bit for better view
+  setTimeout(() => {
+    const currentZoom = this.map.getZoom();
+    if (currentZoom && currentZoom > 10) {
+      this.map.setZoom(currentZoom - 1);
+    }
+  }, 500);
+}
 
   // Handle window resize
   @HostListener('window:resize')

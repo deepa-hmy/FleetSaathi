@@ -1026,157 +1026,151 @@ toggleNotifications() {
   const vehicle = this.vehicles.find(v => v.id === trip.vehicleId);
   const driver = this.drivers.find(d => d.id === trip.driverId);
   
-  // Convert for map
-  const mapTrip = { ...trip, status: trip.status.toString() };
-  const mapVehicle = vehicle ? { 
-    ...vehicle, 
-    type: vehicle.type.toString(), 
-    status: vehicle.status.toString() 
-  } : undefined;
-  const mapDriver = driver ? { 
-    ...driver, 
-    status: driver.status.toString() 
-  } : undefined;
+  // Update map
+  if (this.mapViewer) {
+    this.mapViewer.selectedTrip = trip;
+    this.mapViewer.selectedVehicle = vehicle;
+    this.mapViewer.selectedDriver = driver;
+    this.mapViewer.showAllVehicles = false;
+    
+    // Plot the trip route with origin/destination markers
+    this.mapViewer.plotTripRoute(trip);
+  }
+  
+  // Subscribe to updates
+  if (vehicle) {
+    this.webSocketService.subscribeToVehicle(vehicle.id);
+  }
+  
+  // Log analytics
+  if (this.analyticsService) {
+    this.analyticsService.logSelection('trip', trip.id);
+  }
+}
+
+// Update the onVehicleSelect method
+onVehicleSelect(vehicle: Vehicle) {
+  this.previousSelection = { ...this.selection };
+  this.selection = {
+    type: 'vehicle',
+    id: vehicle.id,
+    data: vehicle,
+    timestamp: new Date()
+  };
+  
+  // Find associated trip and driver
+  const trip = this.trips.find(t => t.vehicleId === vehicle.id);
+  const driver = this.drivers.find(d => d.id === trip?.driverId || d.currentVehicleId === vehicle.id);
   
   // Update map
   if (this.mapViewer) {
-    this.mapViewer.selectedTrip = trip; // Pass original trip
-    this.mapViewer.selectedVehicle = vehicle; // Pass original vehicle
-    this.mapViewer.selectedDriver = driver; // Pass original driver
+    this.mapViewer.selectedVehicle = vehicle;
+    this.mapViewer.selectedTrip = trip;
+    this.mapViewer.selectedDriver = driver;
     this.mapViewer.showAllVehicles = false;
     
-    // Auto-zoom to trip
-    if (this.mapSettings.autoZoom) {
-      this.mapViewer.fitToTrip(trip);
+    // If vehicle is on trip, plot the route
+    if (vehicle.status === VehicleStatus.ON_TRIP && trip) {
+      this.mapViewer.plotActiveTripRoute(vehicle, undefined, trip);
+    } else {
+      this.mapViewer.clearTripRoutes();
     }
   }
   
+  // Subscribe to updates
+  this.webSocketService.subscribeToVehicle(vehicle.id);
+  
+  // Log analytics
+  if (this.analyticsService) {
+    this.analyticsService.logSelection('vehicle', vehicle.id);
+  }
+}
+
+// Update the onDriverSelect method
+onDriverSelect(driver: Driver) {
+  this.previousSelection = { ...this.selection };
+  this.selection = {
+    type: 'driver',
+    id: driver.id,
+    data: driver,
+    timestamp: new Date()
+  };
+  
+  // Find associated trip and vehicle
+  const trip = this.trips.find(t => t.driverId === driver.id);
+  const vehicle = this.vehicles.find(v => v.id === trip?.vehicleId || v.currentDriverId === driver.id);
+  
+  // Update map
+  if (this.mapViewer) {
+    this.mapViewer.selectedDriver = driver;
+    this.mapViewer.selectedTrip = trip;
+    this.mapViewer.selectedVehicle = vehicle;
+    this.mapViewer.showAllVehicles = false;
     
-    // Subscribe to updates
-    if (vehicle) {
-      this.webSocketService.subscribeToVehicle(vehicle.id);
-    }
-    
-    // Log analytics
-    if (this.analyticsService) {
-      this.analyticsService.logSelection('trip', trip.id);
+    // If driver is on trip, plot the route
+    if (driver.status === DriverStatus.ON_TRIP && trip) {
+      this.mapViewer.plotActiveTripRoute(undefined, driver, trip);
+    } else {
+      this.mapViewer.clearTripRoutes();
     }
   }
   
-  onVehicleSelect(vehicle: Vehicle) {
-    this.previousSelection = { ...this.selection };
-    this.selection = {
-      type: 'vehicle',
-      id: vehicle.id,
-      data: vehicle,
-      timestamp: new Date()
-    };
-    
-    // Find associated trip and driver
-    const trip = this.trips.find(t => t.vehicleId === vehicle.id);
-    const driver = this.drivers.find(d => d.id === trip?.driverId || d.currentVehicleId === vehicle.id);
-    
-    // Update map
-    if (this.mapViewer) {
-      this.mapViewer.selectedVehicle = vehicle;
-      this.mapViewer.selectedTrip = trip;
-      this.mapViewer.selectedDriver = driver;
-      this.mapViewer.showAllVehicles = false;
-      
-      // Auto-center on vehicle
-      if (this.mapSettings.autoZoom && vehicle.currentLocation) {
-        this.mapViewer.centerOnLocation(
-          vehicle.currentLocation.lat,
-          vehicle.currentLocation.lng,
-          16
-        );
-      }
-    }
-    
-    // Subscribe to updates
+  // Subscribe to vehicle updates
+  if (vehicle) {
     this.webSocketService.subscribeToVehicle(vehicle.id);
-    
-    // Log analytics
-    if (this.analyticsService) {
-      this.analyticsService.logSelection('vehicle', vehicle.id);
-    }
   }
   
-  onDriverSelect(driver: Driver) {
-    this.previousSelection = { ...this.selection };
-    this.selection = {
-      type: 'driver',
-      id: driver.id,
-      data: driver,
-      timestamp: new Date()
-    };
+  // Log analytics
+  if (this.analyticsService) {
+    this.analyticsService.logSelection('driver', driver.id);
+  }
+}
+
+// Update the onShowAll method
+onShowAll() {
+  this.previousSelection = { ...this.selection };
+  this.selection = { type: 'all', timestamp: new Date() };
+  
+  if (this.mapViewer) {
+    this.mapViewer.selectedTrip = undefined;
+    this.mapViewer.selectedVehicle = undefined;
+    this.mapViewer.selectedDriver = undefined;
+    this.mapViewer.showAllVehicles = true;
+    this.mapViewer.resetView();
     
-    // Find associated trip and vehicle
-    const trip = this.trips.find(t => t.driverId === driver.id);
-    const vehicle = this.vehicles.find(v => v.id === trip?.vehicleId || v.currentDriverId === driver.id);
+    // Clear all trip routes
+    this.mapViewer.clearTripRoutes();
     
-    // Update map
-    if (this.mapViewer) {
-      this.mapViewer.selectedDriver = driver;
-      this.mapViewer.selectedTrip = trip;
-      this.mapViewer.selectedVehicle = vehicle;
-      this.mapViewer.showAllVehicles = false;
-      
-      // Auto-center on driver
-      if (this.mapSettings.autoZoom && driver.currentLocation) {
-        this.mapViewer.centerOnLocation(
-          driver.currentLocation.lat,
-          driver.currentLocation.lng,
-          16
-        );
-      }
-    }
-    
-    // Subscribe to vehicle updates
-    if (vehicle) {
-      this.webSocketService.subscribeToVehicle(vehicle.id);
-    }
-    
-    // Log analytics
-    if (this.analyticsService) {
-      this.analyticsService.logSelection('driver', driver.id);
-    }
+    // Reset view to show all vehicles
+    this.mapViewer.fitToBounds();
   }
   
-  onShowAll() {
-    this.previousSelection = { ...this.selection };
-    this.selection = { type: 'all', timestamp: new Date() };
-    
-    if (this.mapViewer) {
-      this.mapViewer.selectedTrip = undefined;
-      this.mapViewer.selectedVehicle = undefined;
-      this.mapViewer.selectedDriver = undefined;
-      this.mapViewer.showAllVehicles = true;
-      this.mapViewer.resetView();
-    }
-    
-    // Unsubscribe from all vehicle updates
-    this.vehicles.forEach(vehicle => {
-      this.webSocketService.unsubscribeFromVehicle(vehicle.id);
-    });
-    
-    // Log analytics
-    if (this.analyticsService) {
-      this.analyticsService.logSelection('all', null);
-    }
-  }
+  // Unsubscribe from all vehicle updates
+  this.vehicles.forEach(vehicle => {
+    this.webSocketService.unsubscribeFromVehicle(vehicle.id);
+  });
   
-  onClearSelection() {
-    this.previousSelection = { ...this.selection };
-    this.selection = { type: 'none', timestamp: new Date() };
-    
-    if (this.mapViewer) {
-      this.mapViewer.selectedTrip = undefined;
-      this.mapViewer.selectedVehicle = undefined;
-      this.mapViewer.selectedDriver = undefined;
-      this.mapViewer.showAllVehicles = false;
-    }
+  // Log analytics
+  if (this.analyticsService) {
+    this.analyticsService.logSelection('all', null);
   }
+}
+
+// Update the onClearSelection method
+onClearSelection() {
+  this.previousSelection = { ...this.selection };
+  this.selection = { type: 'none', timestamp: new Date() };
+  
+  if (this.mapViewer) {
+    this.mapViewer.selectedTrip = undefined;
+    this.mapViewer.selectedVehicle = undefined;
+    this.mapViewer.selectedDriver = undefined;
+    this.mapViewer.showAllVehicles = false;
+    
+    // Clear trip routes
+    this.mapViewer.clearTripRoutes();
+  }
+}
   
   onPreviousSelection() {
     if (this.previousSelection) {

@@ -748,3 +748,90 @@ $shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1);
     display: none !important;
   }
 }
+
+// Add these styles at the bottom of the file
+
+/* Trip Route Styles */
+.waypoint-marker {
+  position: relative;
+  
+  &.origin-marker .waypoint-circle {
+    background: #10b981 !important;
+  }
+  
+  &.destination-marker .waypoint-circle {
+    background: #ef4444 !important;
+  }
+  
+  &.waypoint-marker .waypoint-circle {
+    background: #f59e0b !important;
+    width: 28px !important;
+    height: 28px !important;
+    font-size: 12px !important;
+  }
+}
+
+/* Pulsing animation for origin */
+@keyframes pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.4;
+  }
+  70% {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+
+.pulse-ring {
+  animation: pulse 2s infinite;
+}
+
+/* Trip progress indicator */
+.trip-progress {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #3b82f6;
+  color: white;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 10px;
+  font-weight: bold;
+  white-space: nowrap;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+  z-index: 1001;
+}
+
+/* Vehicle on trip animation */
+.vehicle-on-trip {
+  .marker-avatar {
+    animation: bounce 1s infinite;
+  }
+}
+
+@keyframes bounce {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+/* Route line animation */
+.route-line-animated {
+  stroke-dasharray: 10;
+  animation: dash 1s linear infinite;
+}
+
+@keyframes dash {
+  to {
+    stroke-dashoffset: 20;
+  }
+}
