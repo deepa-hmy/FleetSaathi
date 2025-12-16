@@ -1026,15 +1026,13 @@ toggleNotifications() {
   const vehicle = this.vehicles.find(v => v.id === trip.vehicleId);
   const driver = this.drivers.find(d => d.id === trip.driverId);
   
-  // Update map
-  if (this.mapViewer) {
+  // Update map with navigation route
+  if (this.mapViewer && (this.mapViewer as any).plotNavigation) {
+    (this.mapViewer as any).plotNavigation(trip, vehicle, driver);
     this.mapViewer.selectedTrip = trip;
     this.mapViewer.selectedVehicle = vehicle;
     this.mapViewer.selectedDriver = driver;
     this.mapViewer.showAllVehicles = false;
-    
-    // Plot the trip route with origin/destination markers
-    this.mapViewer.plotTripRoute(trip);
   }
   
   // Subscribe to updates
@@ -1048,7 +1046,7 @@ toggleNotifications() {
   }
 }
 
-// Update the onVehicleSelect method
+// Update onVehicleSelect method
 onVehicleSelect(vehicle: Vehicle) {
   this.previousSelection = { ...this.selection };
   this.selection = {
@@ -1069,11 +1067,24 @@ onVehicleSelect(vehicle: Vehicle) {
     this.mapViewer.selectedDriver = driver;
     this.mapViewer.showAllVehicles = false;
     
-    // If vehicle is on trip, plot the route
+    // If vehicle is on trip, plot navigation route
     if (vehicle.status === VehicleStatus.ON_TRIP && trip) {
-      this.mapViewer.plotActiveTripRoute(vehicle, undefined, trip);
+      if ((this.mapViewer as any).plotNavigation) {
+        (this.mapViewer as any).plotNavigation(trip, vehicle, driver);
+      }
     } else {
-      this.mapViewer.clearTripRoutes();
+      // Clear navigation routes
+      if ((this.mapViewer as any).clearAllNavigationRoutes) {
+        (this.mapViewer as any).clearAllNavigationRoutes();
+      }
+      // Center on vehicle
+      if (vehicle.currentLocation) {
+        this.mapViewer.centerOnLocation(
+          vehicle.currentLocation.lat,
+          vehicle.currentLocation.lng,
+          16
+        );
+      }
     }
   }
   
@@ -1086,7 +1097,7 @@ onVehicleSelect(vehicle: Vehicle) {
   }
 }
 
-// Update the onDriverSelect method
+// Update onDriverSelect method
 onDriverSelect(driver: Driver) {
   this.previousSelection = { ...this.selection };
   this.selection = {
@@ -1107,11 +1118,24 @@ onDriverSelect(driver: Driver) {
     this.mapViewer.selectedVehicle = vehicle;
     this.mapViewer.showAllVehicles = false;
     
-    // If driver is on trip, plot the route
+    // If driver is on trip, plot navigation route
     if (driver.status === DriverStatus.ON_TRIP && trip) {
-      this.mapViewer.plotActiveTripRoute(undefined, driver, trip);
+      if ((this.mapViewer as any).plotNavigation) {
+        (this.mapViewer as any).plotNavigation(trip, vehicle, driver);
+      }
     } else {
-      this.mapViewer.clearTripRoutes();
+      // Clear navigation routes
+      if ((this.mapViewer as any).clearAllNavigationRoutes) {
+        (this.mapViewer as any).clearAllNavigationRoutes();
+      }
+      // Center on driver
+      if (driver.currentLocation) {
+        this.mapViewer.centerOnLocation(
+          driver.currentLocation.lat,
+          driver.currentLocation.lng,
+          16
+        );
+      }
     }
   }
   
@@ -1126,7 +1150,7 @@ onDriverSelect(driver: Driver) {
   }
 }
 
-// Update the onShowAll method
+// Update onShowAll method
 onShowAll() {
   this.previousSelection = { ...this.selection };
   this.selection = { type: 'all', timestamp: new Date() };
@@ -1136,13 +1160,15 @@ onShowAll() {
     this.mapViewer.selectedVehicle = undefined;
     this.mapViewer.selectedDriver = undefined;
     this.mapViewer.showAllVehicles = true;
-    this.mapViewer.resetView();
     
-    // Clear all trip routes
-    this.mapViewer.clearTripRoutes();
+    // Clear all navigation routes
+    if ((this.mapViewer as any).clearAllNavigationRoutes) {
+      (this.mapViewer as any).clearAllNavigationRoutes();
+    }
     
     // Reset view to show all vehicles
-    this.mapViewer.fitToBounds();
+    (this.mapViewer as any).resetView?.();
+    (this.mapViewer as any).fitToBounds?.();
   }
   
   // Unsubscribe from all vehicle updates
@@ -1156,7 +1182,7 @@ onShowAll() {
   }
 }
 
-// Update the onClearSelection method
+// Update onClearSelection method
 onClearSelection() {
   this.previousSelection = { ...this.selection };
   this.selection = { type: 'none', timestamp: new Date() };
@@ -1167,8 +1193,10 @@ onClearSelection() {
     this.mapViewer.selectedDriver = undefined;
     this.mapViewer.showAllVehicles = false;
     
-    // Clear trip routes
-    this.mapViewer.clearTripRoutes();
+    // Clear navigation routes
+    if ((this.mapViewer as any).clearAllNavigationRoutes) {
+      (this.mapViewer as any).clearAllNavigationRoutes();
+    }
   }
 }
   

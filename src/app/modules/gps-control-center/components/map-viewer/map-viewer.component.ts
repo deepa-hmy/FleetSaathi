@@ -54,6 +54,33 @@ interface TripRoute {
   waypointMarkers?: google.maps.marker.AdvancedMarkerElement[];
 }
 
+
+// Add these new interfaces at the top
+interface NavigationRoute {
+  trip: Trip;
+  route: google.maps.DirectionsRoute;
+  polyline: google.maps.Polyline;
+  originMarker: google.maps.marker.AdvancedMarkerElement;
+  destinationMarker: google.maps.marker.AdvancedMarkerElement;
+  waypointMarkers: google.maps.marker.AdvancedMarkerElement[];
+  vehicleMarker?: google.maps.marker.AdvancedMarkerElement;
+  driverMarker?: google.maps.marker.AdvancedMarkerElement;
+  distanceCovered: number;
+  remainingDistance: number;
+  eta?: Date;
+  progressPercentage: number;
+  directionsRenderer?: google.maps.DirectionsRenderer;
+}
+
+interface NavigationInfo {
+  totalDistance: number;
+  distanceCovered: number;
+  remainingDistance: number;
+  eta?: Date;
+  progress: number;
+  currentSpeed?: number;
+}
+
 @Component({
   selector: 'app-map-viewer',
   templateUrl: './map-viewer.component.html',
@@ -100,6 +127,12 @@ export class MapViewerComponent implements OnInit, AfterViewInit, OnDestroy, OnC
 
   private currentTripRoute?: TripRoute;
 private activeTripRoutes: TripRoute[] = [];
+
+private navigationRoutes: Map<string, NavigationRoute> = new Map();
+private directionsService?: google.maps.DirectionsService;
+private activeNavigationRoute?: NavigationRoute;
+private navigationUpdateInterval?: any;
+private routeUpdateSubscription?: Subscription;
   
   // UI State
   showTraffic = false;
@@ -237,6 +270,12 @@ private activeTripRoutes: TripRoute[] = [];
       clearInterval((route.polyline as any)._animationInterval);
     }
   });
+
+  this.clearAllNavigationRoutes();
+  
+  if (this.routeUpdateSubscription) {
+    this.routeUpdateSubscription.unsubscribe();
+  }
   }
 
 
@@ -1534,4 +1573,693 @@ private centerOnActiveTrip(item: Vehicle | Driver | undefined, trip: Trip): void
       }, 100);
     }
   }
+
+
+  // Add these methods for navigation routing
+private async plotNavigationRoute(trip: Trip, vehicle?: Vehicle, driver?: Driver): Promise<void> {
+  if (!this.map || !this.isMapReady || !trip.originCoords || !trip.destinationCoords) {
+    return;
+  }
+
+  // Clear existing navigation for this trip
+  if (this.navigationRoutes.has(trip.id)) {
+    this.clearNavigationRoute(trip.id);
+  }
+
+  // Create directions service if not exists
+  if (!this.directionsService) {
+    this.directionsService = new google.maps.DirectionsService();
+  }
+
+  // Prepare waypoints if trip has stops
+  const waypoints: google.maps.DirectionsWaypoint[] = [];
+  if (trip.stops && trip.stops.length > 0) {
+    trip.stops.forEach(stop => {
+      if (stop.coordinates) {
+        waypoints.push({
+          location: new google.maps.LatLng(stop.coordinates.lat, stop.coordinates.lng),
+          stopover: true
+        });
+      }
+    });
+  }
+
+  // Request directions
+  try {
+    const result = await this.directionsService.route({
+      origin: new google.maps.LatLng(trip.originCoords.lat, trip.originCoords.lng),
+      destination: new google.maps.LatLng(trip.destinationCoords.lat, trip.destinationCoords.lng),
+      waypoints: waypoints,
+      travelMode: google.maps.TravelMode.DRIVING,
+      optimizeWaypoints: true,
+      provideRouteAlternatives: false
+    });
+
+    if (result.routes.length > 0) {
+      const route = result.routes[0];
+      const navigationRoute = this.createNavigationRoute(trip, route, vehicle, driver);
+      this.navigationRoutes.set(trip.id, navigationRoute);
+      this.activeNavigationRoute = navigationRoute;
+      
+      // Start updating navigation info
+      this.startNavigationUpdates(trip.id);
+      
+      // Fit bounds to show entire route
+      this.fitToNavigationRoute(navigationRoute);
+      
+      // Add info window with ETA
+      this.showNavigationInfo(navigationRoute);
+    }
+  } catch (error) {
+    console.error('Error getting directions:', error);
+    // Fallback to straight line polyline
+    this.plotFallbackRoute(trip, vehicle, driver);
+  }
+}
+
+private createNavigationRoute(
+  trip: Trip, 
+  route: google.maps.DirectionsRoute, 
+  vehicle?: Vehicle, 
+  driver?: Driver
+): NavigationRoute {
+  // Create polyline from route
+  const polyline = new google.maps.Polyline({
+    path: route.overview_path,
+    geodesic: true,
+    strokeColor: '#3b82f6',
+    strokeOpacity: 0.8,
+    strokeWeight: 5,
+    map: this.map,
+    zIndex: 100
+  });
+
+  // Add animation for active routes
+  if (trip.status === TripStatus.IN_PROGRESS) {
+    this.animateNavigationRoute(polyline);
+  }
+
+  // Create origin marker
+  const originMarker = new google.maps.marker.AdvancedMarkerElement({
+    position: route.legs[0].start_location,
+    map: this.map,
+    content: this.createWaypointMarkerElement('origin', 'A', '#10b981'),
+    title: `Origin: ${trip.origin}`,
+    zIndex: 1000
+  });
+
+  // Create destination marker
+  const destinationMarker = new google.maps.marker.AdvancedMarkerElement({
+    position: route.legs[route.legs.length - 1].end_location,
+    map: this.map,
+    content: this.createWaypointMarkerElement('destination', 'B', '#ef4444'),
+    title: `Destination: ${trip.destination}`,
+    zIndex: 1000
+  });
+
+  // Create waypoint markers
+  const waypointMarkers: google.maps.marker.AdvancedMarkerElement[] = [];
+  route.legs.forEach((leg, index) => {
+    if (index < route.legs.length - 1) {
+      const waypointMarker = new google.maps.marker.AdvancedMarkerElement({
+        position: leg.end_location,
+        map: this.map,
+        content: this.createWaypointMarkerElement('waypoint', `${index + 1}`, '#f59e0b'),
+        title: `Stop ${index + 1}`,
+        zIndex: 900
+      });
+      waypointMarkers.push(waypointMarker);
+    }
+  });
+
+  // Calculate initial distances
+  const totalDistance = route.legs.reduce((sum, leg) => sum + (leg.distance?.value || 0), 0);
+  
+  // Create vehicle marker if vehicle is on this trip
+  let vehicleMarker: google.maps.marker.AdvancedMarkerElement | undefined;
+  if (vehicle && vehicle.currentLocation) {
+    vehicleMarker = this.createVehicleNavigationMarker(vehicle, route);
+  }
+
+  // Create driver marker if driver is on this trip
+  let driverMarker: google.maps.marker.AdvancedMarkerElement | undefined;
+  if (driver && driver.currentLocation) {
+    driverMarker = this.createDriverNavigationMarker(driver, route);
+  }
+
+  // Calculate ETA
+  const eta = this.calculateETA(trip, totalDistance, vehicle?.speed);
+
+  return {
+    trip,
+    route,
+    polyline,
+    originMarker,
+    destinationMarker,
+    waypointMarkers,
+    vehicleMarker,
+    driverMarker,
+    distanceCovered: 0,
+    remainingDistance: totalDistance,
+    eta,
+    progressPercentage: 0
+  };
+}
+
+private createVehicleNavigationMarker(vehicle: Vehicle, route: google.maps.DirectionsRoute): google.maps.marker.AdvancedMarkerElement {
+  const markerElement = this.createNavigationVehicleElement(vehicle);
+  
+  const marker = new google.maps.marker.AdvancedMarkerElement({
+    position: new google.maps.LatLng(vehicle.currentLocation!.lat, vehicle.currentLocation!.lng),
+    map: this.map,
+    content: markerElement,
+    title: `${vehicle.registrationNumber} - On Route`,
+    zIndex: 2000
+  });
+
+  // Add route progress indicator
+  this.updateVehiclePositionOnRoute(marker, vehicle, route);
+
+  return marker;
+}
+
+private createDriverNavigationMarker(driver: Driver, route: google.maps.DirectionsRoute): google.maps.marker.AdvancedMarkerElement {
+  const markerElement = this.createNavigationDriverElement(driver);
+  
+  const marker = new google.maps.marker.AdvancedMarkerElement({
+    position: new google.maps.LatLng(driver.currentLocation!.lat, driver.currentLocation!.lng),
+    map: this.map,
+    content: markerElement,
+    title: `${driver.name} - On Route`,
+    zIndex: 2000
+  });
+
+  return marker;
+}
+
+private createNavigationVehicleElement(vehicle: Vehicle): HTMLElement {
+  const container = document.createElement('div');
+  container.className = 'navigation-vehicle-marker';
+  
+  const avatar = document.createElement('div');
+  avatar.className = 'vehicle-navigation-avatar';
+  avatar.style.cssText = `
+    width: 50px;
+    height: 50px;
+    background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+    border-radius: 50%;
+    border: 3px solid white;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  `;
+  
+  const icon = document.createElement('i');
+  icon.className = this.getVehicleIcon(vehicle.type);
+  icon.style.cssText = 'color: white; font-size: 20px;';
+  avatar.appendChild(icon);
+  
+  // Add direction arrow
+  if (vehicle.heading !== undefined) {
+    const arrow = document.createElement('div');
+    arrow.className = 'navigation-arrow';
+    arrow.style.cssText = `
+      position: absolute;
+      top: -10px;
+      font-size: 16px;
+      color: #3b82f6;
+      transform: rotate(${vehicle.heading}deg);
+    `;
+    arrow.innerHTML = '↑';
+    avatar.appendChild(arrow);
+  }
+  
+  // Add progress ring
+  const progressRing = document.createElement('div');
+  progressRing.className = 'progress-ring';
+  progressRing.style.cssText = `
+    position: absolute;
+    top: -5px;
+    left: -5px;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    border: 3px solid #10b981;
+    border-top-color: transparent;
+    transform: rotate(-90deg);
+  `;
+  avatar.appendChild(progressRing);
+  
+  container.appendChild(avatar);
+  
+  // Add info badge
+  const infoBadge = document.createElement('div');
+  infoBadge.className = 'navigation-info-badge';
+  infoBadge.style.cssText = `
+    position: absolute;
+    bottom: -10px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: white;
+    color: #1f2937;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 10px;
+    font-weight: bold;
+    white-space: nowrap;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    border: 1px solid #e5e7eb;
+  `;
+  
+  if (vehicle.speed) {
+    infoBadge.textContent = `${vehicle.speed} km/h`;
+  }
+  
+  container.appendChild(infoBadge);
+  
+  return container;
+}
+
+private createNavigationDriverElement(driver: Driver): HTMLElement {
+  const container = document.createElement('div');
+  container.className = 'navigation-driver-marker';
+  
+  const avatar = document.createElement('div');
+  avatar.className = 'driver-navigation-avatar';
+  avatar.style.cssText = `
+    width: 45px;
+    height: 45px;
+    background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+    border-radius: 50%;
+    border: 3px solid white;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  `;
+  
+  const icon = document.createElement('i');
+  icon.className = 'fas fa-user';
+  icon.style.cssText = 'color: white; font-size: 18px;';
+  avatar.appendChild(icon);
+  
+  // Add live indicator
+  const liveIndicator = document.createElement('div');
+  liveIndicator.className = 'live-indicator';
+  liveIndicator.style.cssText = `
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    width: 12px;
+    height: 12px;
+    background: #ef4444;
+    border-radius: 50%;
+    border: 2px solid white;
+    animation: pulse 1.5s infinite;
+  `;
+  avatar.appendChild(liveIndicator);
+  
+  container.appendChild(avatar);
+  
+  return container;
+}
+
+private calculateETA(trip: Trip, totalDistance: number, currentSpeed?: number): Date {
+  const now = new Date();
+  
+  // Use current speed if available, otherwise use average speed (e.g., 40 km/h)
+  const speed = currentSpeed || 40; // km/h
+  const speedMetersPerSecond = (speed * 1000) / 3600;
+  
+  // Calculate time in seconds
+  const timeSeconds = totalDistance / speedMetersPerSecond;
+  
+  // Add to current time
+  const eta = new Date(now.getTime() + (timeSeconds * 1000));
+  
+  return eta;
+}
+
+private updateVehiclePositionOnRoute(
+  marker: google.maps.marker.AdvancedMarkerElement, 
+  vehicle: Vehicle, 
+  route: google.maps.DirectionsRoute
+): void {
+  if (!vehicle.currentLocation) return;
+  
+  const vehiclePos = new google.maps.LatLng(
+    vehicle.currentLocation.lat,
+    vehicle.currentLocation.lng
+  );
+  
+  // Find nearest point on route
+  let nearestPoint = route.overview_path[0];
+  let minDistance = Infinity;
+  
+  route.overview_path.forEach(point => {
+    const distance = google.maps.geometry.spherical.computeDistanceBetween(
+      vehiclePos,
+      point
+    );
+    
+    if (distance < minDistance) {
+      minDistance = distance;
+      nearestPoint = point;
+    }
+  });
+  
+  // Update marker position
+  marker.position = nearestPoint;
+  
+  // Update distance covered
+  const navRoute = this.activeNavigationRoute;
+  if (navRoute) {
+    const distanceCovered = this.calculateDistanceCovered(vehiclePos, navRoute.route);
+    navRoute.distanceCovered = distanceCovered;
+    navRoute.remainingDistance = Math.max(0, navRoute.route.legs.reduce((sum, leg) => 
+      sum + (leg.distance?.value || 0), 0) - distanceCovered);
+    navRoute.progressPercentage = (distanceCovered / 
+      navRoute.route.legs.reduce((sum, leg) => sum + (leg.distance?.value || 0), 0)) * 100;
+    
+    // Update ETA based on current speed
+    if (vehicle.speed) {
+      navRoute.eta = this.calculateETA(navRoute.trip, navRoute.remainingDistance, vehicle.speed);
+    }
+    
+    this.updateNavigationInfoWindow(navRoute);
+  }
+}
+
+private calculateDistanceCovered(position: google.maps.LatLng, route: google.maps.DirectionsRoute): number {
+  let totalCovered = 0;
+  let foundPosition = false;
+  
+  for (const leg of route.legs) {
+    const path = leg.steps.reduce((points: google.maps.LatLng[], step) => {
+      return points.concat(step.path);
+    }, []);
+    
+    for (let i = 0; i < path.length - 1; i++) {
+      const segmentStart = path[i];
+      const segmentEnd = path[i + 1];
+      
+      // Check if vehicle has passed this segment
+      const distanceToSegmentStart = google.maps.geometry.spherical.computeDistanceBetween(
+        position,
+        segmentStart
+      );
+      
+      const distanceToSegmentEnd = google.maps.geometry.spherical.computeDistanceBetween(
+        position,
+        segmentEnd
+      );
+      
+      const segmentLength = google.maps.geometry.spherical.computeDistanceBetween(
+        segmentStart,
+        segmentEnd
+      );
+      
+      // If vehicle is closer to the end of the segment than to the start,
+      // consider this segment as covered
+      if (distanceToSegmentEnd < distanceToSegmentStart && distanceToSegmentEnd < 100) {
+        totalCovered += segmentLength;
+        foundPosition = true;
+      } else if (foundPosition) {
+        // Vehicle has passed this point
+        totalCovered += segmentLength;
+      }
+    }
+    
+    if (foundPosition) break;
+  }
+  
+  return totalCovered;
+}
+
+private animateNavigationRoute(polyline: google.maps.Polyline): void {
+  let count = 0;
+  const interval = setInterval(() => {
+    count = (count + 1) % 20;
+    const dashArray = [count, 20 - count];
+    (polyline as any).setOptions({ strokeDasharray: dashArray });
+  }, 100);
+  
+  (polyline as any)._animationInterval = interval;
+}
+
+private showNavigationInfo(route: NavigationRoute): void {
+  // Create info window content
+  const content = this.createNavigationInfoContent(route);
+  
+  // Position info window near origin
+  const infoWindow = new google.maps.InfoWindow({
+    content,
+    position: route.route.legs[0].start_location,
+    pixelOffset: new google.maps.Size(0, -40)
+  });
+  
+  infoWindow.open(this.map);
+  
+  // Store reference
+  (route as any).infoWindow = infoWindow;
+}
+
+private createNavigationInfoContent(route: NavigationRoute): string {
+  const totalDistance = (route.route.legs.reduce((sum, leg) => 
+    sum + (leg.distance?.value || 0), 0) / 1000).toFixed(1);
+  
+  const distanceCovered = (route.distanceCovered / 1000).toFixed(1);
+  const remainingDistance = (route.remainingDistance / 1000).toFixed(1);
+  
+  const etaTime = route.eta ? route.eta.toLocaleTimeString([], { 
+    hour: '2-digit', 
+    minute: '2-digit' 
+  }) : 'Calculating...';
+  
+  const duration = route.route.legs.reduce((sum, leg) => 
+    sum + (leg.duration?.value || 0), 0);
+  const durationHours = Math.floor(duration / 3600);
+  const durationMinutes = Math.floor((duration % 3600) / 60);
+  
+  return `
+    <div class="navigation-info-window">
+      <div class="nav-info-header">
+        <h4>${route.trip.tripNumber} - ${route.trip.origin} to ${route.trip.destination}</h4>
+      </div>
+      <div class="nav-info-body">
+        <div class="nav-info-row">
+          <span class="nav-label">Total Distance:</span>
+          <span class="nav-value">${totalDistance} km</span>
+        </div>
+        <div class="nav-info-row">
+          <span class="nav-label">Covered:</span>
+          <span class="nav-value">${distanceCovered} km (${route.progressPercentage.toFixed(1)}%)</span>
+        </div>
+        <div class="nav-info-row">
+          <span class="nav-label">Remaining:</span>
+          <span class="nav-value">${remainingDistance} km</span>
+        </div>
+        <div class="nav-info-row">
+          <span class="nav-label">ETA:</span>
+          <span class="nav-value eta">${etaTime}</span>
+        </div>
+        <div class="nav-info-row">
+          <span class="nav-label">Est. Duration:</span>
+          <span class="nav-value">${durationHours}h ${durationMinutes}m</span>
+        </div>
+        ${route.waypointMarkers.length > 0 ? `
+          <div class="nav-info-row">
+            <span class="nav-label">Stops:</span>
+            <span class="nav-value">${route.waypointMarkers.length}</span>
+          </div>
+        ` : ''}
+      </div>
+      <div class="nav-progress-bar">
+        <div class="progress-track"></div>
+        <div class="progress-fill" style="width: ${route.progressPercentage}%"></div>
+      </div>
+    </div>
+  `;
+}
+
+private updateNavigationInfoWindow(route: NavigationRoute): void {
+  const infoWindow = (route as any).infoWindow;
+  if (infoWindow) {
+    infoWindow.setContent(this.createNavigationInfoContent(route));
+  }
+}
+
+private fitToNavigationRoute(route: NavigationRoute): void {
+  if (!this.map) return;
+  
+  const bounds = new google.maps.LatLngBounds();
+  
+  // Add route bounds
+  route.route.overview_path.forEach(point => {
+    bounds.extend(point);
+  });
+  
+  // Add markers
+  bounds.extend(route.originMarker.position!);
+  bounds.extend(route.destinationMarker.position!);
+  
+  route.waypointMarkers.forEach(marker => {
+    bounds.extend(marker.position!);
+  });
+  
+  if (route.vehicleMarker) {
+    bounds.extend(route.vehicleMarker.position!);
+  }
+  
+  if (route.driverMarker) {
+    bounds.extend(route.driverMarker.position!);
+  }
+  
+  this.map.fitBounds(bounds, {
+    top: 100,
+    bottom: 100,
+    left: 100,
+    right: 100
+  });
+}
+
+private plotFallbackRoute(trip: Trip, vehicle?: Vehicle, driver?: Driver): void {
+  // Fallback to simple polyline if directions service fails
+  if (!trip.originCoords || !trip.destinationCoords) return;
+  
+  const polyline = new google.maps.Polyline({
+    path: [
+      new google.maps.LatLng(trip.originCoords.lat, trip.originCoords.lng),
+      new google.maps.LatLng(trip.destinationCoords.lat, trip.destinationCoords.lng)
+    ],
+    geodesic: true,
+    strokeColor: '#3b82f6',
+    strokeOpacity: 0.6,
+    strokeWeight: 3,
+    map: this.map,
+    zIndex: 100
+  });
+  
+  // Create simple markers
+  const originMarker = new google.maps.marker.AdvancedMarkerElement({
+    position: new google.maps.LatLng(trip.originCoords.lat, trip.originCoords.lng),
+    map: this.map,
+    content: this.createWaypointMarkerElement('origin', 'A', '#10b981'),
+    title: `Origin: ${trip.origin}`,
+    zIndex: 1000
+  });
+  
+  const destinationMarker = new google.maps.marker.AdvancedMarkerElement({
+    position: new google.maps.LatLng(trip.destinationCoords.lat, trip.destinationCoords.lng),
+    map: this.map,
+    content: this.createWaypointMarkerElement('destination', 'B', '#ef4444'),
+    title: `Destination: ${trip.destination}`,
+    zIndex: 1000
+  });
+  
+  const route: NavigationRoute = {
+    trip,
+    route: {} as google.maps.DirectionsRoute,
+    polyline,
+    originMarker,
+    destinationMarker,
+    waypointMarkers: [],
+    distanceCovered: 0,
+    remainingDistance: google.maps.geometry.spherical.computeDistanceBetween(
+      new google.maps.LatLng(trip.originCoords.lat, trip.originCoords.lng),
+      new google.maps.LatLng(trip.destinationCoords.lat, trip.destinationCoords.lng)
+    ),
+    progressPercentage: 0
+  };
+  
+  this.navigationRoutes.set(trip.id, route);
+}
+
+private startNavigationUpdates(tripId: string): void {
+  // Clear existing interval
+  if (this.navigationUpdateInterval) {
+    clearInterval(this.navigationUpdateInterval);
+  }
+  
+  // Update navigation info every 5 seconds
+  this.navigationUpdateInterval = setInterval(() => {
+    const route = this.navigationRoutes.get(tripId);
+    if (route && route.trip.status === TripStatus.IN_PROGRESS) {
+      this.updateNavigationProgress(route);
+    }
+  }, 5000);
+}
+
+private updateNavigationProgress(route: NavigationRoute): void {
+  // Find associated vehicle or driver
+  const vehicle = this.vehicles.find(v => v.id === route.trip.vehicleId);
+  const driver = this.drivers.find(d => d.id === route.trip.driverId);
+  
+  if (vehicle && vehicle.currentLocation && route.vehicleMarker) {
+    this.updateVehiclePositionOnRoute(route.vehicleMarker, vehicle, route.route);
+  }
+  
+  if (driver && driver.currentLocation && route.driverMarker) {
+    route.driverMarker.position = new google.maps.LatLng(
+      driver.currentLocation.lat,
+      driver.currentLocation.lng
+    );
+  }
+}
+
+private clearNavigationRoute(tripId: string): void {
+  const route = this.navigationRoutes.get(tripId);
+  if (route) {
+    // Clear polyline
+    route.polyline.setMap(null);
+    
+    // Clear markers
+    route.originMarker.map = null;
+    route.destinationMarker.map = null;
+    route.waypointMarkers.forEach(marker => marker.map = null);
+    
+    if (route.vehicleMarker) {
+      route.vehicleMarker.map = null;
+    }
+    
+    if (route.driverMarker) {
+      route.driverMarker.map = null;
+    }
+    
+    // Clear info window
+    if ((route as any).infoWindow) {
+      (route as any).infoWindow.close();
+    }
+    
+    // Clear animation interval
+    if ((route.polyline as any)._animationInterval) {
+      clearInterval((route.polyline as any)._animationInterval);
+    }
+    
+    this.navigationRoutes.delete(tripId);
+    
+    if (this.activeNavigationRoute?.trip.id === tripId) {
+      this.activeNavigationRoute = undefined;
+    }
+  }
+}
+
+public clearAllNavigationRoutes(): void {
+  this.navigationRoutes.forEach((route, tripId) => {
+    this.clearNavigationRoute(tripId);
+  });
+  
+  if (this.navigationUpdateInterval) {
+    clearInterval(this.navigationUpdateInterval);
+    this.navigationUpdateInterval = undefined;
+  }
+}
+
+// Public method to plot navigation
+public plotNavigation(trip: Trip, vehicle?: Vehicle, driver?: Driver): void {
+  this.plotNavigationRoute(trip, vehicle, driver);
+}
 }

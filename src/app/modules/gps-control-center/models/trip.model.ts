@@ -25,7 +25,7 @@ export interface TripStop {
   id?: string;
   name: string;
   address?: string;
-  location: {
+  coordinates: {
     lat: number;
     lng: number;
   };
@@ -91,6 +91,8 @@ export interface Trip {
   
   // Route geometry
   routePolyline?: string; // Encoded polyline for efficiency
+
+
   waypoints?: Array<{
     lat: number;
     lng: number;
