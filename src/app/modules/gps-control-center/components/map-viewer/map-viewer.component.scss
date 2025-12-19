@@ -1011,3 +1011,90 @@ $shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1);
     overflow: hidden !important;
   }
 }
+
+
+/* Speed indicator styles */
+.speed-indicator {
+  animation: pulse 1.5s infinite;
+}
+
+/* Speed value colors in info window */
+.speed-value {
+  font-weight: 700;
+  
+  &.speed-high {
+    color: #ef4444;
+  }
+  
+  &.speed-medium {
+    color: #f97316;
+  }
+  
+  &.speed-normal {
+    color: #10b981;
+  }
+}
+
+/* Driver ID badge animation */
+.driver-id-badge {
+  animation: slideUp 0.3s ease;
+}
+
+/* Enhanced marker animations */
+.navigation-vehicle-marker,
+.navigation-driver-marker {
+  .vehicle-navigation-avatar,
+  .driver-navigation-avatar {
+    transition: all 0.3s ease;
+    
+    &:hover {
+      transform: scale(1.1);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+    }
+  }
+}
+
+/* Modern vehicle marker with shadow and depth */
+.vehicle-navigation-avatar {
+  position: relative;
+  
+  &::before {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    right: 2px;
+    bottom: 2px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 50%;
+    z-index: 1;
+  }
+  
+  i {
+    position: relative;
+    z-index: 2;
+  }
+}
+
+/* Modern driver marker */
+.driver-navigation-avatar {
+  position: relative;
+  
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.2), transparent 70%);
+    z-index: 1;
+  }
+  
+  i {
+    position: relative;
+    z-index: 2;
+    filter: drop-shadow(0 1px 2px rgba(0,0,0,0.3));
+  }
+}

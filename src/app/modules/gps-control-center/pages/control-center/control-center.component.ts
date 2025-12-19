@@ -321,18 +321,18 @@ onDocumentClick(event: MouseEvent) {
   }
 
 
-
   // UPDATED: Safe clearSelection
-
-  clearSelection() {
-
-    this.selection = { type: 'none' };
-
-    // Safe call — only executes if method exists
-
-    (this.mapViewer as any)?.clearSelection?.();
-
+clearSelection() {
+  this.selection = { type: 'none' };
+  
+  // Clear navigation routes
+  if (this.mapViewer && (this.mapViewer as any).clearAllNavigationRoutes) {
+    (this.mapViewer as any).clearAllNavigationRoutes();
   }
+  
+  // Safe call — only executes if method exists
+  (this.mapViewer as any)?.clearSelection?.();
+}
 
   private loadInitialData() {
   this.isLoading.initial = true;
@@ -1026,9 +1026,22 @@ toggleNotifications() {
   const vehicle = this.vehicles.find(v => v.id === trip.vehicleId);
   const driver = this.drivers.find(d => d.id === trip.driverId);
   
-  // Update map with navigation route
+  // Update map with navigation route - FIRST clear any existing navigation
+  if (this.mapViewer && (this.mapViewer as any).clearAllNavigationRoutes) {
+    (this.mapViewer as any).clearAllNavigationRoutes();
+  }
+  
+  // Then plot the new navigation route with waypoints and vehicle speed
   if (this.mapViewer && (this.mapViewer as any).plotNavigation) {
+    // Pass vehicle speed to the navigation plotter
+    const navigationData = {
+      trip: trip,
+      vehicle: vehicle,
+      driver: driver,
+      showSpeed: true // Flag to indicate we want speed displayed
+    };
     (this.mapViewer as any).plotNavigation(trip, vehicle, driver);
+    
     this.mapViewer.selectedTrip = trip;
     this.mapViewer.selectedVehicle = vehicle;
     this.mapViewer.selectedDriver = driver;
@@ -1055,6 +1068,11 @@ onVehicleSelect(vehicle: Vehicle) {
     data: vehicle,
     timestamp: new Date()
   };
+  
+  // CLEAR any existing navigation routes first
+  if (this.mapViewer && (this.mapViewer as any).clearAllNavigationRoutes) {
+    (this.mapViewer as any).clearAllNavigationRoutes();
+  }
   
   // Find associated trip and driver
   const trip = this.trips.find(t => t.vehicleId === vehicle.id);
@@ -1107,6 +1125,11 @@ onDriverSelect(driver: Driver) {
     timestamp: new Date()
   };
   
+  // CLEAR any existing navigation routes first
+  if (this.mapViewer && (this.mapViewer as any).clearAllNavigationRoutes) {
+    (this.mapViewer as any).clearAllNavigationRoutes();
+  }
+  
   // Find associated trip and vehicle
   const trip = this.trips.find(t => t.driverId === driver.id);
   const vehicle = this.vehicles.find(v => v.id === trip?.vehicleId || v.currentDriverId === driver.id);
@@ -1155,13 +1178,18 @@ onShowAll() {
   this.previousSelection = { ...this.selection };
   this.selection = { type: 'all', timestamp: new Date() };
   
+  // CLEAR all navigation routes when showing all
+  if (this.mapViewer && (this.mapViewer as any).clearAllNavigationRoutes) {
+    (this.mapViewer as any).clearAllNavigationRoutes();
+  }
+  
   if (this.mapViewer) {
     this.mapViewer.selectedTrip = undefined;
     this.mapViewer.selectedVehicle = undefined;
     this.mapViewer.selectedDriver = undefined;
     this.mapViewer.showAllVehicles = true;
     
-    // Clear all navigation routes
+    // Clear all navigation routes (redundant but safe)
     if ((this.mapViewer as any).clearAllNavigationRoutes) {
       (this.mapViewer as any).clearAllNavigationRoutes();
     }
@@ -1187,13 +1215,18 @@ onClearSelection() {
   this.previousSelection = { ...this.selection };
   this.selection = { type: 'none', timestamp: new Date() };
   
+  // CLEAR all navigation routes when clearing selection
+  if (this.mapViewer && (this.mapViewer as any).clearAllNavigationRoutes) {
+    (this.mapViewer as any).clearAllNavigationRoutes();
+  }
+  
   if (this.mapViewer) {
     this.mapViewer.selectedTrip = undefined;
     this.mapViewer.selectedVehicle = undefined;
     this.mapViewer.selectedDriver = undefined;
     this.mapViewer.showAllVehicles = false;
     
-    // Clear navigation routes
+    // Clear navigation routes (redundant but safe)
     if ((this.mapViewer as any).clearAllNavigationRoutes) {
       (this.mapViewer as any).clearAllNavigationRoutes();
     }
