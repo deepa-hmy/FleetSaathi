@@ -1,10 +1,11 @@
 <mat-card class="mb-25 tagus-card h-400px">
   <mat-card-header>
     <h5 class="mb-0">{{ title }}</h5>
-    <button type="button" mat-button class="position-relative btn bg-transparent border-none"
-      [matMenuTriggerFor]="monthMenu">
+    <button type="button" mat-button class="yearDropdown" [matMenuTriggerFor]="monthMenu">
       This Year
+      <span class="dropdown-arrow">▼</span>
     </button>
+
     <mat-menu #monthMenu="matMenu" class="monthMenu" xPosition="before">
       <button mat-menu-item type="button" class="bg-transparent border-none">
         This Month
@@ -19,8 +20,12 @@
   </mat-card-header>
   <mat-card-content>
     <div class="teamMembersListTable tagus-mat-table mat-elevation-z8">
-      <div class="table">
+
+      <div class="table table-scroll-x">
         <table mat-table [dataSource]="dataSource">
+          <!-- <table mat-table [dataSource]="dataSource" *ngIf="displayedColumns?.length"> -->
+
+
           <!-- Trip Title Column -->
           <ng-container matColumnDef="title">
             <th mat-header-cell *matHeaderCellDef class="text-start">
@@ -176,8 +181,11 @@
         </table>
       </div>
 
-      <mat-paginator [pageSizeOptions]="[4, 8, 12]" showFirstLastButtons>
-      </mat-paginator>
+      <!-- <mat-paginator [pageSizeOptions]="[4, 8, 12]" showFirstLastButtons> -->
+      <div class="paginator-wrapper">
+        <mat-paginator [pageSize]="4" [pageSizeOptions]="[4, 8, 12]" showFirstLastButtons>
+        </mat-paginator>
+      </div>
     </div>
   </mat-card-content>
 </mat-card>
