@@ -59,19 +59,20 @@ export class TripCalendarViewComponent
     1: 'blue',
     2: 'green',
     3: 'orange',
-    4: 'Yellow',
-    5: 'Red',
+    4: 'Red',
+    5: 'Purple',
   };
 
   legends = {
     Planned: 'grey',
     Ongoing: 'blue',
     Completed: 'green',
-    Cancelled: 'Yellow',
-    Terminated: 'red',
+    Cancelled: 'red',
+    Terminated: 'purple',
   };
 
   // Variables
+  allTripsForCalendar: TripSchedule[] = [];
   trips: TripSchedule[] = [];
   dateRange = {
     start: new Date(),
@@ -114,6 +115,8 @@ export class TripCalendarViewComponent
   tripCardInfo: TripCardInfo[] = [];
   // Date Range
   selectedDateTrips: TripSchedule[] = [];
+  filteredTripsForView: TripSchedule[] = [];
+  groupedTripsForTable: GroupTripData[] = [];
   selectedDate: string = '';
   showVehicleList: boolean = false;
   // Table Configs
@@ -231,19 +234,77 @@ export class TripCalendarViewComponent
     },
     dayCellDidMount: (...d) => {
     },
+    // datesSet: (dates) => {
+    //   this.dateRange.start = dates.start;
+    //   this.dateRange.end = dates.end;
+    // },
     datesSet: (dates) => {
       this.dateRange.start = dates.start;
       this.dateRange.end = dates.end;
+
+      // SYNC calendar month with date filter
+      this.selectedDateRange = {
+        startDate: moment(dates.start).format('DD/MM/YYYY'),
+        endDate: moment(dates.end).format('DD/MM/YYYY'),
+      };
+
+      // Re-apply filters for that month
+      this.filterCalendar();
     },
+
+    // dateClick: event => {
+    //   this.selectedDate = event.dateStr;
+    //   this.selectedDateTrips = this.getTripsOnDay(this.selectedDate);
+    //   // this.dataSource.data = this.selectedDateTrips;
+    //   this.dataSource.data = this.getTripsOnDay(this.selectedDate);
+
+    //   this.dataSource._updatePaginator(this.selectedDateTrips.length);
+    //   console.log('TRIPS', this.selectedDateTrips);
+    // },
     dateClick: event => {
       this.selectedDate = event.dateStr;
-      this.selectedDateTrips = this.getTripsOnDay(this.selectedDate);
-      // this.dataSource.data = this.selectedDateTrips;
-      this.dataSource.data = this.getTripsOnDay(this.selectedDate);
+      this.searchValue = '';
+      this.selectedVehicle = [];
+      this.selectedDrivers = [];
+      this.selectedStatuses = [];
 
-      this.dataSource._updatePaginator(this.selectedDateTrips.length);
+      // this.selectedDateTrips = this.getTripsOnDayFromFiltered(
+      //   this.selectedDate,
+      //   this.filteredTripsForView
+      //   // this.allTripsForCalendar
+      // );
+      this.selectedDateTrips = this.groupedTripsForTable
+        .filter(x => x.start === this.selectedDate)
+        .map(x =>
+          this.trips.find(t => t.id === x.tripId)
+        )
+        .filter(Boolean) as TripSchedule[];
+
+      // this.selectedDateTrips = this.getTripsOnDay(
+      //   this.selectedDate
+      // );
+
+
+      // this.dataSource.data = this.selectedDateTrips;
+      // this.paginator.length = this.selectedDateTrips.length;
+      this.dataSource.data = this.selectedDateTrips;
+
+      setTimeout(() => {
+        this.paginator.pageIndex = 0;
+        this.paginator.length = this.selectedDateTrips.length;
+        this.paginator.firstPage();
+      }, 0);
+      //  FORCE SYNC
+
+      console.log(
+        'DEBUG PAGINATION →',
+        'rows:', this.selectedDateTrips.length,
+        'pageSize:', this.paginator.pageSize,
+        'length:', this.paginator.length
+      );
       console.log('TRIPS', this.selectedDateTrips);
     },
+
     events: (info, success, failure) => this.fetchEventFromTrips(success),
     plugins: [dayGridPlugin, interactionPlugin],
     eventDidMount: event => {
@@ -267,7 +328,7 @@ export class TripCalendarViewComponent
     public vehicleMasterService: VehicleRegisterService,
     public tripScheduleService: TripScheduleService,
     public empMasterService: EmployeeMasterService,
-  ) { 
+  ) {
     this.vehicleMasterService.vehicleMakes().subscribe((data: any) => {
       this.vehicleMake = data;
     })
@@ -424,6 +485,7 @@ export class TripCalendarViewComponent
         return moment(x.startDate.toDate(), "DD/MM/YYYY").isSameOrAfter(startDateFilter) && (x.endDate === null || moment(x.endDate.toDate(), "DD/MM/YYYY").isSameOrBefore(endDateFilter));
       });
     }
+    this.filteredTripsForView = [...filteredTrips]; // ADD HERE
 
     this.selectedDate = '';
     if (!(this.calendarAPI instanceof Calendar)) return;
@@ -477,6 +539,7 @@ export class TripCalendarViewComponent
                 )?.numberPlate ??
                 trip.vehicleId,
             }));
+            this.allTripsForCalendar = [...this.trips]; // ADD
             let filteredTrips: any[] = [];
             filteredTrips = this.trips;
             if (this.selectedDateRange) {
@@ -545,6 +608,7 @@ export class TripCalendarViewComponent
     });
     // return tripEvents;
     console.log(groupedTrips, 'groupedTrips')
+    this.groupedTripsForTable = groupedTrips;
     const groupTroupInfo = this.groupTripsByStatusAndDate(groupedTrips);
     for (const date in groupTroupInfo) {
       const statusGroups = groupTroupInfo[date];
@@ -596,19 +660,19 @@ export class TripCalendarViewComponent
     console.log(groupTroupInfo, 'groupTroupInfo', tripEvents, 'tripEvents')
     return tripEvents;
   }
-getValue(listId: string, field: string) {
-  if (field === 'make') {
-    const makeData = this.vehicleMake?.find((m: any) => m.id === listId);
-    return makeData ? makeData.value : '';
-  }
+  getValue(listId: string, field: string) {
+    if (field === 'make') {
+      const makeData = this.vehicleMake?.find((m: any) => m.id === listId);
+      return makeData ? makeData.value : '';
+    }
 
-  if (field === 'model') {
-    const modelData = this.vehicleModel?.find((m: any) => m.id === listId);
-    return modelData ? modelData.value : '';
-  }
+    if (field === 'model') {
+      const modelData = this.vehicleModel?.find((m: any) => m.id === listId);
+      return modelData ? modelData.value : '';
+    }
 
-  return '';
-}
+    return '';
+  }
 
   // Function to get enum by value
   getEnumByValue<T>(enumObj: any, value: number): T | undefined {
@@ -680,6 +744,16 @@ getValue(listId: string, field: string) {
     }
 
     return filteredTrips.filter(trip =>
+      moment(date).isBetween(
+        moment.unix((trip.startDate as any).seconds),
+        moment.unix((trip.endDate as any).seconds),
+        'day',
+        '[]'
+      )
+    );
+  }
+  getTripsOnDayFromFiltered(date: string, trips: TripSchedule[]) {
+    return trips.filter(trip =>
       moment(date).isBetween(
         moment.unix((trip.startDate as any).seconds),
         moment.unix((trip.endDate as any).seconds),

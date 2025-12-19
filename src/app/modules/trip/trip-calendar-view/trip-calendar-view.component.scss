@@ -499,3 +499,43 @@ span.emp-color {
     margin-bottom: 20px;
     margin-left: 18px;
   }
+  
+.status-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 14px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+
+/* Planned */
+.status-badge.planned {
+  background-color: #e0e0e0;
+  color: #424242;
+}
+
+/* Ongoing */
+.status-badge.ongoing {
+  background-color: #e3f2fd;
+  color: #1565c0;
+}
+
+/* Completed */
+.status-badge.completed {
+  background-color: #e8f5e9;
+  color: #2e7d32;
+}
+
+/* Cancelled */
+.status-badge.cancelled {
+  background-color: #fdecea;
+  color: #c62828;
+}
+
+/* Terminated */
+.status-badge.terminated {
+  background-color: #f3e5f5;
+  color: #6a1b9a;
+}

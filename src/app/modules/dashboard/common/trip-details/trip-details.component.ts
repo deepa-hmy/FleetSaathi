@@ -21,6 +21,7 @@ export class TripDetailsComponent implements OnChanges {
   @Input() header: any;
   @Input() totalOngoingTripData: any;
   @Input() totalScheduledTripData: any;
+  @Input() totalCompletedTripData: any;
   // displayedColumns: string[] = ['user', 'email', 'role', 'status'];
   displayedColumns: string[] = [];
   vehicleData: any = [];
@@ -47,30 +48,77 @@ export class TripDetailsComponent implements OnChanges {
    * Called when any data-bound property of the component changes.
    * @param changes The map of changed input properties.
    */
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes && changes['title'] && changes['title'].currentValue) {
-      this.title = changes['title'].currentValue;
-    }
+ ngOnChanges(changes: SimpleChanges): void {
 
-    if (changes && changes['header'] && changes['header'].currentValue) {
-      this.header = changes['header'].currentValue;
-      this.displayedColumns = this.header.map((el: any) => el.key);
-      console.log('this.displayedColumns', this.displayedColumns);
-      // this.dataSource = new MatTableDataSource<PeriodicElement>(ELEMENT_DATA);
-    }
-
-    if (changes && changes['totalOngoingTripData'] && changes['totalOngoingTripData'].currentValue) {
-      this.totalOngoingTripData = changes['totalOngoingTripData'].currentValue;
-      console.log("totalOngoingTripData", this.totalOngoingTripData)
-      this.dataSource = new MatTableDataSource<PeriodicElement>(this.totalOngoingTripData);
-    }
-
-    if (changes && changes['totalScheduledTripData'] && changes['totalScheduledTripData'].currentValue) {
-      this.totalScheduledTripData = changes['totalScheduledTripData'].currentValue;
-      console.log("totalScheduledTripData", this.totalScheduledTripData)
-      this.dataSource = new MatTableDataSource<PeriodicElement>(this.totalScheduledTripData);
-    }
+  // title
+  if (changes['title']?.currentValue) {
+    this.title = changes['title'].currentValue;
   }
+
+  // header
+  if (changes['header']?.currentValue) {
+    this.header = changes['header'].currentValue;
+    this.displayedColumns = this.header.map((el: any) => el.key);
+    console.log('Displayed Columns:', this.displayedColumns);
+  }
+
+  // ✅ COMPLETED TRIPS
+  if (
+    changes['totalCompletedTripData'] &&
+    this.title === 'Complete Trip Details'
+  ) {
+    console.log(
+      'Completed Trip Data received:',
+      changes['totalCompletedTripData'].currentValue
+    );
+
+    this.dataSource.data =
+      changes['totalCompletedTripData'].currentValue || [];
+
+    this.dataSource.paginator = this.paginator;
+    this.paginator.length = this.dataSource.data.length;
+  }
+
+  // ✅ ONGOING TRIPS
+  if (
+    changes['totalOngoingTripData'] &&
+    this.title === 'Ongoing Trip Details'
+  ) {
+    console.log(
+      'Ongoing Trip Data received:',
+      changes['totalOngoingTripData'].currentValue
+    );
+
+    this.dataSource.data =
+      changes['totalOngoingTripData'].currentValue || [];
+
+    this.dataSource.paginator = this.paginator;
+    this.paginator.length = this.dataSource.data.length;
+  }
+
+  // ✅ SCHEDULED / UPCOMING TRIPS (if needed later)
+  if (
+    changes['totalScheduledTripData'] &&
+    this.title === 'Upcoming Trip Details'
+  ) {
+    console.log(
+      'Scheduled Trip Data received:',
+      changes['totalScheduledTripData'].currentValue
+    );
+
+    this.dataSource.data =
+      changes['totalScheduledTripData'].currentValue || [];
+
+    this.dataSource.paginator = this.paginator;
+    this.paginator.length = this.dataSource.data.length;
+
+     // ✅ ADD THIS EXACTLY HERE
+  setTimeout(() => {
+    this.paginator.firstPage();
+   });
+  }
+}
+
 
   // eslint-disable-next-line @angular-eslint/use-lifecycle-interface
   ngAfterViewInit() {
@@ -83,15 +131,15 @@ export class TripDetailsComponent implements OnChanges {
 
   truncateTitle(title: string, maxLength: number = 25): string {
     if (!title) return '';
-  
+
     const commaIndex = title.indexOf(',');
     if (commaIndex !== -1 && commaIndex < maxLength) {
       return title.substring(0, commaIndex) + '...';
     }
-  
+
     return title.length > maxLength ? title.substring(0, maxLength) + '...' : title;
   }
-  
+
 
 
   getNameById(type: string, id: string) {
