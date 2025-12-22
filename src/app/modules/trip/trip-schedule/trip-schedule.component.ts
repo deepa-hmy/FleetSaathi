@@ -1034,7 +1034,6 @@ export class TripScheduleComponent implements OnInit, OnDestroy {
     //       return tripStartDate && currentDate <= tripStartDate && tripStartDate <= endDate && x?.tripType == tripTypeStatus && x?.isTripStart == false;
     //     })
     //     .sort((a: any, b: any) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
-<<<<<<< Updated upstream
 
     //   console.log("filteredPlannedTrips", this.filteredPlannedTrips);
     // }
@@ -1072,45 +1071,6 @@ export class TripScheduleComponent implements OnInit, OnDestroy {
     //   this.filteredPlannedTrips = this.tripCardInfo
     //     .filter((x: any) => {
 
-=======
-
-    //   console.log("filteredPlannedTrips", this.filteredPlannedTrips);
-    // }
-
- if (listType === "planned") {
-  this.filteredPlannedTrips = this.tripCardInfo
-    .filter((x: any) => {
-      let tripStartDate =
-        x?.startDate instanceof Timestamp
-          ? x.startDate.toDate()
-          : new Date(x.startDate);
-
-      return (
-        x.status !== TripStatus.Cancelled &&        // 🟢 EXCLUDE CANCELLED TRIPS
-        tripStartDate &&
-        currentDate <= tripStartDate &&
-        tripStartDate <= endDate &&
-        x?.tripType == tripTypeStatus &&
-        x?.isTripStart == false
-      );
-    })
-    .sort((a: any, b: any) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
-}
-
-
-
-    //  if (listType === "planned") {
-
-    //   const startOfPeriod = new Date(currentDate);
-    //   startOfPeriod.setHours(0,0,0,0);
-
-    //   const endOfPeriodFinal = new Date(endDate);
-    //   endOfPeriodFinal.setHours(23,59,59,999);
-
-    //   this.filteredPlannedTrips = this.tripCardInfo
-    //     .filter((x: any) => {
-
->>>>>>> Stashed changes
     //       const startDate = x.startDate instanceof Timestamp
     //             ? x.startDate.toDate()
     //             : new Date(x.startDate);
@@ -1163,7 +1123,6 @@ export class TripScheduleComponent implements OnInit, OnDestroy {
     //       return tripEndDate && currentDate <= tripEndDate && tripEndDate <= endDate && x?.tripType == tripTypeStatus;
     //     })
     //     .sort((a: any, b: any) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
-<<<<<<< Updated upstream
     if (listType === "completed") {
       this.filteredCompletedTrips = this.tripCardInfo
         .filter((x: any) => {
@@ -1198,34 +1157,6 @@ export class TripScheduleComponent implements OnInit, OnDestroy {
           return bEnd.getTime() - aEnd.getTime();  // LATEST FIRST
         });
 
-=======
- if (listType === "completed") {
-  this.filteredCompletedTrips = this.tripCardInfo
-    .filter((x: any) => {
-      let tripEndDate =
-        x?.endDate instanceof Timestamp
-          ? x.endDate.toDate()
-          : new Date(x.endDate);
-
-      // Cancelled planned trip does NOT have endDate → use startDate
-      if (x.status === TripStatus.Cancelled && !x.endDate) {
-        tripEndDate =
-          x.startDate instanceof Timestamp
-            ? x.startDate.toDate()
-            : new Date(x.startDate);
-      }
-
-      return (
-        (x.status === TripStatus.Completed || x.status === TripStatus.Cancelled) &&
-        tripEndDate &&
-        currentDate <= tripEndDate &&
-        tripEndDate <= endDate
-      );
-    })
-      // ⭐ VERY IMPORTANT – Keeps full object intact
-    // .map(x => ({ ...x }))
-    .sort((a: any, b: any) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
->>>>>>> Stashed changes
 
       console.log("filteredCancelledTrips", this.filteredCancelledTrips);
     }

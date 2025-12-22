@@ -482,7 +482,6 @@ safeText(val: any): string {
           //     console.log("fastag Opening Balance Updated");
           //   })
           // }
-<<<<<<< Updated upstream
         let fastTag = this.fastTagMasterData.find(
   (item: any) => item.vehicleId == this.fastTagTransactionForm.value?.vehicleId
 );
@@ -513,25 +512,6 @@ let tollAmount = Number(this.fastTagTransactionForm.value?.tollAmount ?? 0);
   });
 }
 
-=======
-          let fastTag = this.fastTagMasterData.find((item: any) => item.vehicleId == this.fastTagTransactionForm.value?.vehicleId);
-
-          if (fastTag) {
-            let currentBalance = fastTag?.closingBalance ?? fastTag?.openingBalance ?? 0;
-            let tollAmount = this.fastTagTransactionForm.value?.tollAmount ?? 0;
-            let closingBalance = currentBalance - tollAmount;
-
-            let updateData = { closingBalance: closingBalance };
-
-            this.validationService.updateSpecificKeyDocumentOfVehicle(
-              'fastTag',
-              fastTag?.id,
-              updateData
-            ).then(() => {
-              console.log("Closing balance updated");
-            });
-          }
->>>>>>> Stashed changes
 
           this.dialogRef.close();
         }

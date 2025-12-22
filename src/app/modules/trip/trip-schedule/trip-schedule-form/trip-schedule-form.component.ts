@@ -708,11 +708,7 @@ export class TripScheduleFormComponent implements OnInit {
     //   });
     //   // this.tripScheduleForm.disable();
     // }
-<<<<<<< Updated upstream
     else if (this.data.action === 'create') {
-=======
-   else if (this.data.action === 'create') {
->>>>>>> Stashed changes
       this.generateTripId('tripPlanned');
       this.action = 'create';
       this.isDataLoaded = true;

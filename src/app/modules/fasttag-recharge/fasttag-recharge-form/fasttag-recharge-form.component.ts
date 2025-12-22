@@ -184,22 +184,10 @@ export class FasttagRechargeFormComponent {
         console.log("vehicleData", vehicleData);
         this.fastTagMasterData = fastTagMasterData
 
-        // banks.forEach((item: any) => {
-        //   const bank = bankName.find((x: any) => x.id === item.bankName);
-        //   item['bank'] = bank ? bank?.['value'] : null
-        // })
         banks.forEach((item: any) => {
-          const bankItem = bankName.find(
-            (x: any) =>
-              x.id == item.bankNameId ||
-              x.id == item.bankName ||
-              x.id == item.bank
-          );
-
-          item.bank = bankItem ? bankItem['value'] : '';   // NEVER null
-        });
-
-
+          const bank = bankName.find((x: any) => x.id === item.bankName);
+          item['bank'] = bank ? bank?.['value'] : null
+        })
 
         const filteredVehicles = vehicleData.filter((vehicle: any) => {
           return fastTagMasterData.some((item: any) =>
@@ -231,63 +219,11 @@ export class FasttagRechargeFormComponent {
     });
   }
 
-<<<<<<< Updated upstream
  handlePatchForm(vehicleData: any) {
-=======
-  // handlePatchForm(vehicleData: any) {
-  //   this.action = this.data.action;
-  //   this.fasttagRechargeService.getFastTagRechargeById(this.data.id)
-  //     .then(async (scm: DocumentData | null) => {
-  //       if (!scm) {
-  //         this.toasterService.error('Petro card not found');
-  //         return;
-  //       }
-  //       this.formatDates(scm);
-  //       console.log("scm 196", scm);
-  //       let fastTagData = this.fastTagMasterData.find((x: any) => x.vehicleId == scm?.['vehicleId']);
-  //       console.log("fastTagData", fastTagData);
-  //       this.fastTagId = fastTagData?.fastTagId;
-  //       this.currentAmount = this.allBankData.find((data: any) => data.id = scm?.['linkedBank'])?.closingBalance;
-  //       // this.currentAmount = fastTagData?.closingBalance;
-  //       this.fastTagRechargeForm.patchValue(scm as any);
-  //       let linkedBankId = this.fastTagRechargeForm.controls['linkedBank'].value.toUpperCase().trim();
-  //       if (linkedBankId) {
-  //         console.log("linkedBankId", linkedBankId)
-  //         const item = this.allBankData.find(
-  //           (x: any) => x.id == scm?.['linkedBank']
-  //         );
-  //         // this.fastTagRechargeForm.controls['linkedBank'].setValue(
-  //         //   item ? `${item.bank} - ${item.accountNo}` : ''
-  //         // ); // Use setValue to update
-  //         if (item) {
-  //           const displayValue = `${item.bank || ''} - ${item.accountNo || ''}`.trim();
-  //           this.fastTagRechargeForm.controls['linkedBank'].setValue(displayValue);
-  //           const item = this.allBankData.find(
-  //             (x: any) => x.id == scm['linkedBank']
-  //           );
-
-  //           if (item) {
-  //             const bankName = item.bank || '';     // protect against null
-  //             const accNo = item.accountNo || '';
-  //             this.fastTagRechargeForm.controls['linkedBank'].setValue(
-  //               `${bankName} - ${accNo}`
-  //             );
-  //           }
-
-  //         }
-
-  //       }
-  //       // this.selectedVehicle = vehicleData.find((x: any) => x.id === scm?.['vehicleId']);
-  //       this.hasChange = false;
-  //     });
-  // }
-  handlePatchForm(vehicleData: any) {
->>>>>>> Stashed changes
   this.action = this.data.action;
 
   this.fasttagRechargeService.getFastTagRechargeById(this.data.id)
     .then(async (scm: DocumentData | null) => {
-<<<<<<< Updated upstream
 
       if (!scm) {
         this.toasterService.error('Petro card not found');
@@ -365,39 +301,6 @@ export class FasttagRechargeFormComponent {
         this.fastTagRechargeForm.controls['linkedBank'].setErrors(null);
         this.fastTagRechargeForm.controls['linkedBank']
           .updateValueAndValidity({ emitEvent: false });
-=======
-      if (!scm) {
-        this.toasterService.error('FastTag recharge not found');
-        return;
-      }
-
-      // Convert Firestore timestamps
-      this.formatDates(scm);
-
-      // Find fasttag info
-      const fastTagData = this.fastTagMasterData.find(
-        (x: any) => x.vehicleId == scm['vehicleId']
-      );
-
-      this.fastTagId = fastTagData?.fastTagId;
-
-      // ❌ FIX THIS: you used = instead of ===
-      this.currentAmount = this.allBankData.find(
-        (b: any) => b.id === scm['linkedBank']
-      )?.closingBalance;
-
-      // Patch all data
-      this.fastTagRechargeForm.patchValue(scm);
-
-      // ---- FIXED LINKED BANK DISPLAY ----
-      const bankItem = this.allBankData.find(
-        (x: any) => x.id === scm['linkedBank']
-      );
-
-      if (bankItem) {
-        const displayValue = `${bankItem.bank || ''} - ${bankItem.accountNo || ''}`;
-        this.fastTagRechargeForm.controls['linkedBank'].setValue(displayValue);
->>>>>>> Stashed changes
       }
 
       this.hasChange = false;
@@ -445,7 +348,6 @@ export class FasttagRechargeFormComponent {
   }
 
   onOptionSelected(event: any, type: string): void {
-<<<<<<< Updated upstream
     const selectedId = event.option.value;
 
     if (type === 'bank') {
@@ -460,26 +362,6 @@ export class FasttagRechargeFormComponent {
     }
 
     this.currentAmount = this.allBankData.find((b: any) => b.id === selectedId)?.closingBalance;
-=======
-    const tempValue = event.option.value;
-    console.log("tempValue", tempValue);
-    if (type == 'bank') {
-      const item = this.allBankData.find(
-        (x: any) => x.id === tempValue
-      );
-      this.fastTagRechargeForm.controls['linkedBank'].setValue(
-        item ? `${item.bank} - ${item.accountNo}` : ''
-      ); // Use setValue to update
-    }
-    this.currentAmount = this.allBankData.find((data: any) => data.id === tempValue)?.closingBalance;
-    // const item = this.allVehicleData.find(
-    //   (x: any) => x.id === tempValue
-    // );
-    // this.fastTagRechargeForm.controls['vehicleId'].setValue(
-    //   item?.numberPlate
-    // ); // Use setValue to update
-    // this.fastTagId = this.fastTagMasterData.find((x: any) => x.vehicleId == tempValue)?.fastTagId;
->>>>>>> Stashed changes
   }
 
 
@@ -550,7 +432,6 @@ export class FasttagRechargeFormComponent {
   displayBank = (id: any) => {
     if (!id) return '';
 
-<<<<<<< Updated upstream
     const item = this.allBankData.find((x: any) => x.id === id);
 
     if (item) return `${item.bank} - ${item.accountNo}`;
@@ -603,63 +484,7 @@ export class FasttagRechargeFormComponent {
     if (item) {
       this.fastTagRechargeForm.controls['linkedBank'].setValue(item.id);
     }
-=======
-  // setIdToValue() {
-  //   console.log("confirm", this.fastTagRechargeForm.value, this.data, this.action);
-
-  // let vehicleId = this.fastTagRechargeForm.value?.vehicleId;
-  // if (vehicleId) {
-  //   let vechId = this.allVehicleData.find((item: any) => item.numberPlate == vehicleId)?.id
-  //   this.fastTagRechargeForm.controls['vehicleId'].setValue(vechId)
-  // }
-
-  //   let linkedBankId = this.fastTagRechargeForm.controls['linkedBank'].value.toUpperCase().trim();
-  //   if (linkedBankId) {
-  //     console.log("linkedBankId", linkedBankId)
-  //     const item = this.allBankData.find(
-  //       (x: any) => x.bank === linkedBankId
-  //     );
-  //     this.fastTagRechargeForm.controls['linkedBank'].setValue(
-  //       item?.id
-  //     ); // Use setValue to update
-  //   }
-  // }
-
- setIdToValue() {
-  const linkedBankDisplay = this.fastTagRechargeForm.controls['linkedBank'].value;
-  if (!linkedBankDisplay || typeof linkedBankDisplay !== 'string') return;
-
-  // If already an ID (no "-"), do nothing
-  if (!linkedBankDisplay.includes('-')) return;
-
-  const parts = linkedBankDisplay.split('-').map(p => p.trim());
-  const bankNameOnly = parts[0]?.toUpperCase();
-  const accNo = parts[1]?.toLowerCase();
-
-  if (!bankNameOnly) return;
-
-  // Prefer exact match on bank + accountNo, fallback to bank only
-  let item = this.allBankData.find((x: any) =>
-    x.bank?.toUpperCase() === bankNameOnly &&
-    (accNo ? (x.accountNo?.toLowerCase() === accNo) : true)
-  );
-
-  if (!item) {
-    item = this.allBankData.find((x: any) =>
-      x.bank?.toUpperCase() === bankNameOnly
-    );
->>>>>>> Stashed changes
   }
-}
-
-
-  if (item) {
-    this.fastTagRechargeForm.controls['linkedBank'].setValue(item.id);
-  }
-}
-
-getBankDisplayList() {
-  return this.bankData.map((b: any) => `${b.bank} - ${b.accountNo}`);
 }
 
 
