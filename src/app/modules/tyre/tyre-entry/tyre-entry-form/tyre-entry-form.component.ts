@@ -1434,24 +1434,22 @@ export class TyreEntryFormComponent {
     }
   }
 
-  onOptionSelectedData(event: any, controlName: string) {
-    const tempValue = event;
-    console.log("tempValue", tempValue);
-    if (controlName === 'brandId') {
-      this.tyreBrandId = tempValue;
-      this.fetchModels(tempValue);
-      let filterData = this.tyreBrands.filter((item: any) => item.id === tempValue);
-      this.tyreEntryForm.controls['brandId'].patchValue(filterData[0]?.value);
-      this.tyreEntryForm.controls['modelId'].setValue(null);
-    }
-    else if (controlName === 'model') {
-      let filterData = this.tyreModals.filter((item: any) => item.id === tempValue)
-      this.tyreEntryForm.controls['modelId'].patchValue(filterData[0]?.value)
-      // const size = this.model.find((x: any) => x.id == tempValue);
-      // this.tyreEntryForm.patchValue({ size: size });
-      // this.filteredModel =  this.model.filter(option => option.model.toLowerCase().includes(tempValue));
-    }
+onOptionSelectedData(event: any, controlName: string) {
+  if (controlName === 'brandId') {
+
+    const brandId = typeof event === 'string' ? event : event?.id;
+
+    this.tyreBrandId = brandId;          // ✅ ALWAYS ID
+    this.fetchModels(brandId);           // ✅ ALWAYS ID
+
+    const selectedBrand = this.tyreBrands.find(
+      (item: any) => item.id === brandId
+    );
+
+    this.tyreEntryForm.controls['brandId'].setValue(selectedBrand?.value);
+    this.tyreEntryForm.controls['modelId'].reset();   // clear model safely
   }
+}
 
   changePurchaseTyre(selectedItem: MatSelectChange) {
     if (selectedItem.value == "used") {
@@ -1551,14 +1549,21 @@ export class TyreEntryFormComponent {
     });
   }
 
-  fetchModels(tyreBrandId: string) {
-    console.log("tyreBrandId", tyreBrandId);
-    this.tyreEntryService.getModelsFromTyreEntry(tyreBrandId).subscribe(async data => {
-      console.log("fetchModels", data);
-      this.tyreModals = await data as TyreEntry[];
+fetchModels(tyreBrandId: string) {
+
+  if (!tyreBrandId || typeof tyreBrandId !== 'string') {
+    console.warn('Invalid tyreBrandId:', tyreBrandId);
+    return;
+  }
+
+  this.tyreEntryService
+    .getModelsFromTyreEntry(tyreBrandId)
+    .subscribe(data => {
+      this.tyreModals = data as TyreEntry[];
       this.copyTyreModals = this.tyreModals;
     });
-  }
+}
+
 
   onlyNumericInput(event: any): void {
     const inputElement = event.target;
