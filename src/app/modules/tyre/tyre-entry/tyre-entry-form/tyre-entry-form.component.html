@@ -260,7 +260,8 @@
         </div>
       </div> -->
         <div class="col-lg-6 col-md-6 col-sm-4">
-          <div class="form-field-wrap" [ngClass]="{'read-only': tyreBrandId == '' }">
+          <!-- <div class="form-field-wrap" [ngClass]="{'read-only': tyreBrandId == '' }"> -->
+            <div class="form-field-wrap" [ngClass]="{'read-only': !tyreBrandId }">
             <label>Model <span class="text-red">*</span></label>
             <!-- <div class="input-control">
               <i><span class="material-symbols-outlined">electric_rickshaw</span></i>
