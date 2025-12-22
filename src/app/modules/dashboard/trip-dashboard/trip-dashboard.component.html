@@ -18,11 +18,10 @@
   <div class="row">
     <!-- row 1 -->
     <app-counts [dashboard]="'trip'" [totalTripData]="totalTripData" [totalOngoingTrips]="totalOngoingTrips"
-      [totalScheduledTrips]="totalScheduledTripData.length" [totalPlannedTrips]="totalScheduledTripData.length"
-      [totalCompletedTrips]="totalCompletedTrips" [totalCancellledTrips]="totalCancellledTrips"
-      [totalTerminatedTrips]="totalTerminatedTrips"></app-counts>
+      [totalPlannedTrips]="totalPlannedTrips" [totalCompletedTrips]="totalCompletedTrips"
+      [totalCancellledTrips]="totalCancellledTrips" [totalTerminatedTrips]="totalTerminatedTrips"></app-counts>
 
-
+  
     <ng-container *ngIf="totalCompletedTripByCategory.length > 0">
       <div class="col-lg-4 col-md-4 col-sm-1">
         <app-severity [dashboard]="'trip'" [height]='300' [categories]="totalCompletedTripByCategory"></app-severity>
@@ -30,22 +29,16 @@
     </ng-container>
     <ng-container *ngIf="yearCount && monthCount && weekCount && totalCompletedTripByCategory.length > 0">
       <div class="col-lg-8 col-md-8 col-sm-1">
-        <app-trip-trend [yearCount]="yearCount" [monthCount]="monthCount" [weekCount]="weekCount"
-          [categories]="categoriesYear"></app-trip-trend>
+        <app-trip-trend [yearCount]="yearCount" [monthCount]="monthCount" [weekCount]="weekCount" [categories]="categoriesYear"></app-trip-trend>
       </div>
     </ng-container>
-    <!-- upcoming change to complete -->
-    <div class="col-lg-12 col-md-12 col-sm-1 ">
+  <!-- upcoming change to complete -->
+    <div class="col-lg-12 col-md-12 col-sm-1">
       <app-trip-details [title]="upComingTitle" [header]="upComingTableTitle"
-        [totalCompletedTripData]="totalCompletedTripData">
-      </app-trip-details>
-
+        [totalScheduledTripData]="totalScheduledTripData"></app-trip-details>
     </div>
-
     <div class="col-lg-6 col-md-4 col-sm-1">
-      <app-location [title]="'Trip Heat Map'" [locationArray]="locationArray" [totalVehicles]="totalVehiclesForMap">
-      </app-location>
-
+      <app-location [title]="'Trip Heat Map'"></app-location>
     </div>
 
     <ng-container *ngIf="totalEarningCost && totalPayingCost && tripData.length > 0">

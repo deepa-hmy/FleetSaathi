@@ -6,7 +6,7 @@ import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
 })
 export class IssueCountsComponent implements OnChanges {
 [x: string]: any;
-@Input() dashboard: string = 'trip';
+  @Input() dashboard: any;
   @Input() openCount: any;
   @Input() inprogressCount: any;
   @Input() closedCount: any;

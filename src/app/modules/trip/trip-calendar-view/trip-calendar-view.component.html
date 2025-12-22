@@ -156,30 +156,9 @@
             </div>
           </th>
           <td mat-cell *matCellDef="let element">
-            <!-- <ng-container *ngIf="column.columnDef!=='destination'">
+            <ng-container *ngIf="column.columnDef!=='destination'">
               {{ column.cell(element) }}
-            </ng-container> -->
-            <ng-container *ngIf="column.columnDef !== 'destination'">
-
-              <!-- STATUS BADGE -->
-              <span *ngIf="column.columnDef === 'status'" class="status-badge" [ngClass]="{
-      'planned': element.status === 0,
-      'ongoing': element.status === 1,
-      'completed': element.status === 2,
-      'cancelled': element.status === 4,
-      'terminated': element.status === 5
-    }">
-                {{ column.cell(element) }}
-              </span>
-
-              <!-- NORMAL TEXT (OTHER COLUMNS) -->
-              <span *ngIf="column.columnDef !== 'status'">
-                {{ column.cell(element) }}
-              </span>
-
             </ng-container>
-
-
             <ng-container *ngIf="column.columnDef==='destination'">
               <span matTooltip="{{column.cell(element)}}">
                 {{ truncateTitle(column.cell(element)) }}
@@ -219,7 +198,7 @@
                 *matRowDef="let row; columns: displayedColumns"
                 (click)="openViewFormDialog(row.id)"></tr> -->
       </table>
-      <mat-paginator [pageSize]="20" [pageSizeOptions]="getPageSizeOptions()" showFirstLastButtons>
+      <mat-paginator [pageSizeOptions]="getPageSizeOptions()" showFirstLastButtons>
       </mat-paginator>
     </div>
   </mat-card-content>

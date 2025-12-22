@@ -1,188 +1,46 @@
-/* =====================================
-   Paginator – remove extra scrollbars
-===================================== */
-
-:host ::ng-deep .mat-paginator-container {
-  overflow: hidden !important;
+.title {
+    background: none !important;
 }
-
-/* =====================================
-   Layout structure
-===================================== */
 
 .teamMembersListTable {
-  display: flex;
-  flex-direction: column;
-  height: 310px;
-   overflow-y: hidden;   /* ⛔ stop outer vertical scroll */
-  overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+    height: 310px;
 }
 
-/* ONLY table body scrolls */
+/* Make only table content scrollable */
 .table {
-  flex: 1;
-  overflow-y: auto;
-  overflow-x: auto;
+    flex-grow: 1;
+    max-height: 240px; /* Adjust based on available space */
+    overflow-y: auto;
+    overflow-x: hidden;
 }
 
-/* Force horizontal scroll */
+/* Ensure mat-table remains block to allow scrolling inside */
 .table table {
-  min-width: 1100px;
-  width: max-content;
+    display: block;
+    width: 100%;
 }
 
-/* =====================================
-   Scrollbar styling (thin + color)
-===================================== */
-
-.table::-webkit-scrollbar {
-  height: 6px;
-  width: 6px;
-}
-
-.table::-webkit-scrollbar-track {
-  background: #f1f1f1;
-  border-radius: 10px;
-}
-
-.table::-webkit-scrollbar-thumb {
-  background: #9ca3af;
-  border-radius: 10px;
-}
-
-.table::-webkit-scrollbar-thumb:hover {
-  background: #6b7280;
-}
-
-/* Firefox */
-.table {
-  scrollbar-width: thin;
-  scrollbar-color: #9ca3af #f1f1f1;
-}
-
-/* =====================================
-   Sticky header & paginator
-===================================== */
-
+/* Fix header at the top */
 .mat-table thead {
-  position: sticky;
-  top: 0;
-  background: #ffffff;
-  z-index: 2;
+    position: sticky;
+    top: 0;
+    background: white;
+    z-index: 3;
 }
 
+/* Ensure headers stay visible */
+.mat-table thead th {
+    border-bottom: 2px solid #ddd;
+    padding: 8px;
+    background: white; /* Needed to avoid transparency issues */
+}
+
+/* Keep paginator fixed at the bottom */
 mat-paginator {
-  position: sticky;
-  bottom: 0;
-  background: #ffffff;
-  z-index: 2;
-}
-/* =====================================
-   REMOVE OUTER HORIZONTAL SCROLLBAR
-===================================== */
-
-:host ::ng-deep mat-card,
-:host ::ng-deep mat-card-content,
-:host ::ng-deep .mat-mdc-card-content {
-  overflow-x: hidden !important;
-}
-
-/* =====================================================
-   MAT CARD HEADER
-===================================================== */
-
-:host ::ng-deep mat-card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 12px 16px;
-  background-color: #f8fafc;
-  border-bottom: 1px solid #e5e7eb;
-  overflow: visible;
-}
-
-:host ::ng-deep mat-card-header h5 {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-  color: #111827;
-}
-
-/* =====================================================
-   YEAR DROPDOWN BUTTON (ALWAYS VISIBLE BORDER + ARROW)
-===================================================== */
-
-:host ::ng-deep .yearDropdown.mat-mdc-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-
-  background: transparent;
-  border: 1px solid #2563eb;        /* always visible */
-  border-radius: 6px;
-  padding: 6px 12px;
-  min-height: auto;
-}
-
-/* Button text */
-:host ::ng-deep .yearDropdown .mdc-button__label {
-  color: #2563eb;
-  font-size: 14px;
-  font-weight: 500;
-}
-
-/* Dropdown arrow */
-:host ::ng-deep .yearDropdown .dropdown-arrow {
-  font-size: 10px;
-  color: #2563eb;
-  line-height: 1;
-}
-
-/* Hover */
-:host ::ng-deep .yearDropdown:hover {
-  background-color: rgba(37, 99, 235, 0.1);
-}
-
-/* Remove MDC focus / click outline */
-:host ::ng-deep .yearDropdown:focus,
-:host ::ng-deep .yearDropdown:focus-visible,
-:host ::ng-deep .yearDropdown:active {
-  outline: none !important;
-  box-shadow: none !important;
-}
-
-/* =====================================================
-   MAT MENU PANEL
-===================================================== */
-
-:host ::ng-deep .monthMenu.mat-mdc-menu-panel {
-  background-color: #ffffff;
-  border-radius: 8px;
-  min-width: 160px;
-  padding: 6px 0;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.18);
-}
-
-:host ::ng-deep .monthMenu .mat-mdc-menu-item {
-  font-size: 14px;
-  color: #1f2937;
-  padding: 10px 18px;
-}
-
-:host ::ng-deep .monthMenu .mat-mdc-menu-item:hover {
-  background-color: #f1f5f9;
-}
-/* =====================================
-   REMOVE RIGHT-SIDE PAGE SCROLLBAR
-===================================== */
-
-:host ::ng-deep mat-card,
-:host ::ng-deep mat-card-content,
-:host ::ng-deep .mat-mdc-card-content {
-  overflow-y: hidden !important;
-}
-
-/* Only table body should scroll vertically */
-:host ::ng-deep .table {
-  overflow-y: auto !important;
+    position: sticky;
+    bottom: 0;
+    background: white;
+    z-index: 3;
 }
