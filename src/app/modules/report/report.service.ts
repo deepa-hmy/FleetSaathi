@@ -130,7 +130,7 @@ export class ReportsService {
   data: any;
   loggedingUserId: any;
   accessRoles: any = [];
-  showUpComingDate:boolean=false;
+  showUpComingDate: boolean = false;
 
   // constructor(,public reportService: ReportsService) {
   //   this.reportService.getTableData();
@@ -411,6 +411,15 @@ export class ReportsService {
               .map(doc => this.getStockInwardRegister(selectedModuleName, collectionName, doc)).flat()
               .filter(report => report !== undefined);
           }
+          else if (selectedModuleName === 'Trip Details') {
+            // IMPORTANT: date field for trip schedule
+            this.dateFilterField = 'startDate';
+
+            return filteredDocuments
+              .map((doc: any) => doc)  // or create a mapper if needed
+              .flat()
+              .filter((r: any) => r !== undefined);
+          }
           else if (selectedModuleName === 'Stock Inward Register (Detailed)') {
             console.log("inside the Stock Inward Register (Detailed)");
             return filteredDocuments
@@ -419,10 +428,14 @@ export class ReportsService {
           }
           else if (selectedModuleName === 'Stock Outward Register') {
             console.log("inside the Stock Inward Register (Detailed)");
+            // this.dateFilterField = 'outwardDate';
             return filteredDocuments
-              .map(doc => this.getStockOutwardRegister(selectedModuleName, collectionName, doc)).flat()
+              .map(doc => this.getStockOutwardRegister(selectedModuleName, collectionName, doc))
+              .flat()
               .filter(report => report !== undefined);
           }
+          
+         
           else if (selectedModuleName === "Warehouse-wise Stock Movement Report") {
             console.log("Warehouse-wise Stock Movement Report");
             const report = await this.getWarehousewiseStockMovementReport(
@@ -447,11 +460,15 @@ export class ReportsService {
             return report;
           }
           else if (selectedModuleName === "Renewal Register") {
-            const report = await this.getDocumentRenewalRegisteReport(
-              selectedModuleName, collectionName, filteredDocuments
-            );
-            // console.log("Report received:", report);
+            console.log('🔍 BEFORE getDocumentRenewalRegisteReport:', filteredDocuments.length);
+            this.dateFilterField = 'receiptDate';
+            // const report = await this.getDocumentRenewalRegisteReport(
+            //   selectedModuleName, collectionName, filteredDocuments
+            // );
+            const report = filteredDocuments;
+            console.log("Report received:", report);
             return report;
+            // return filteredDocuments;
           }
           else if (selectedModuleName === "Missing / Expired Document") {
             let today = new Date();
@@ -733,9 +750,11 @@ export class ReportsService {
             if (this.activeFilters && this.activeFilters.length > 0) {
               docreportData.documentRenewaData = this.applyActiveFilters(docreportData?.documentRenewaData);
             }
-            obs.next(docreportData);
+            
+            obs.next(docreportData.documentRenewaData);
             obs.complete();
             return;
+            
           }
           // if(this.showDateFilter && startDate && endDate){
           //   reportData=this.getDataAsPerDateRange( data, this.selectedModuleName, this.selectModule, startDate,endDate)
@@ -2321,6 +2340,7 @@ export class ReportsService {
     {
       name: 'Renewal Register',
       collectionName: 'documentRenewal',
+      
       selectedColumns: [
         'Vehicle Number',
         'Document Name',
@@ -3837,6 +3857,55 @@ export class ReportsService {
       });
   }
 
+  getTripDetailsReport(selectedModuleName: any, collectionName: any, trip: any) {
+    if (!trip) return;
+
+    const matchingVehicle = this.allVehicles?.find((x: any) => x.id === trip.vehicleId);
+    const driverInfo = this.employeeDetails?.find((x: any) => x.id === trip.driverId);
+
+    const startDate = trip?.startDate instanceof Timestamp ? trip.startDate.toDate() : trip?.startDate;
+    const endDate = trip?.endDate instanceof Timestamp ? trip.endDate.toDate() : trip?.endDate;
+
+    const originPlace = trip?.routeDetails?.origin?.placeName
+      ? trip.routeDetails.origin.placeName.split(',')[0]
+      : (trip?.routeDetails?.origin?.placeName ?? '');
+
+    const destinationPlace = trip?.routeDetails?.destination?.placeName
+      ? trip.routeDetails.destination.placeName.split(',')[0]
+      : (trip?.routeDetails?.destination?.placeName ?? '');
+
+    const odometerKm = this.getTripTotalDistanceTravelled(
+      trip?.tripStartOdometerReading,
+      trip?.tripEndOdometerReading
+    );
+
+    return {
+      Title: trip?.title ?? '',
+      TripID: trip?.tripId ?? '',
+
+      Vehicle: matchingVehicle ? matchingVehicle.numberPlate : '',
+      Driver: driverInfo ? driverInfo.name : '',
+
+      'Start Date': startDate ? this.formatDate(startDate) : '',
+      'End Date': endDate ? this.formatDate(endDate) : '',
+
+      Origin: originPlace,
+      Destination: destinationPlace,
+
+      'Stops Made': this.getStopsCountForTrip(trip),
+
+      // IMPORTANT: key quotes (space in key) + odometer priority
+      'Distance travelledkms': this.convertToKMs(trip?.routeDetails?.distance),
+
+      'Fuel usedL': this.convertToLtrs(trip?.fixedExpense?.fuelCost),
+
+      'Trip Purpose': trip?.reportDes ?? '',
+
+      'Total Earnings': this.getFormatedAmount(trip?.expectedEarning ?? 0),
+      'Total Expenses': this.getFormatedAmount(trip?.totalTripExpense ?? 0),
+    };
+  }
+
 
   getdocumentScheduleDataAsPerDateRange(startDate: any, endDate: any) {
 
@@ -4224,7 +4293,7 @@ export class ReportsService {
   getStockOutwardRegister(selectedModuleName: any, collectionName: any, stockOutwardData: any) {
     const data = stockOutwardData;
     const dataArray: any = [];
-
+    
     console.log("this.availableStockData", this.availableStockData);
     console.log("this.stockInwardData", this.stockInwardData);
     console.log("this.employeeDetails", this.employeeDetails);
@@ -4384,8 +4453,102 @@ export class ReportsService {
     }
 
     console.log(dataArray);
+    // DEDUPE HERE (by Inward Entry ID / refId) with the help of this the duplicate data will not shoow
+    // const uniqueByRefIdMap = new Map<string, any>();
+
+    // dataArray.forEach((row: any) => {
+    //   const key = String(row?.refId ?? '');
+    //   if (!key) return;
+
+    //   if (!uniqueByRefIdMap.has(key)) uniqueByRefIdMap.set(key, row);
+    // });
+
+    // return Array.from(uniqueByRefIdMap.values());
     return dataArray;
   }
+
+  // getStockInwardRegisterDeatiled(selectedModuleName: any, collectionName: any, stockInwardData: any) {
+  //   const data = stockInwardData;
+
+  //   // helper: safe text (no empty)
+  //   const safe = (v: any, fallback = "-") => {
+  //     if (v === null || v === undefined) return fallback;
+  //     if (typeof v === "string" && v.trim() === "") return fallback;
+  //     return v;
+  //   };
+
+  //   // resolve names: keep your current values if lookup fails (prevents blanks)
+  //   const supplierName =
+  //     safe(
+  //       this.vendorMastereData?.find((vendor: any) => vendor.id === data?.supplierId)?.vendorName
+  //       ?? data?.supplierName?.vendorName
+  //       ?? data?.supplierName
+  //     );
+
+  //   const sourceWarehouse =
+  //     safe(
+  //       this.locationMastereData?.find((w: any) => w.id === data?.sourceWarehouseId)?.locationName
+  //       ?? data?.sourceWarehouse?.locationName
+  //       ?? data?.sourceWarehouse
+  //     );
+
+  //   const receivingWarehouse =
+  //     safe(
+  //       this.locationMastereData?.find((w: any) => w.id === data?.warehouseId)?.locationName
+  //       ?? data?.warehouse?.locationName
+  //       ?? data?.warehouse
+  //     );
+
+  //   const receivedBy =
+  //     safe(
+  //       this.employeeDetails?.find((e: any) => e.id === data?.receivedById)?.name
+  //       ?? data?.receivedBy?.name
+  //       ?? data?.receivedBy
+  //     );
+
+  //   // totals from parts (so Qty/Total Value never empty)
+  //   const parts = Array.isArray(data?.parts) ? data.parts : [];
+  //   const qtyReceived = parts.reduce((sum: number, p: any) => sum + Number(p?.qtyReceived ?? 0), 0);
+  //   const totalValue = parts.reduce((sum: number, p: any) => sum + Number(p?.totalValue ?? 0), 0);
+
+  //   // IMPORTANT: unique id = document id (1 row per inward entry)
+  //   return [{
+  //     id: data.id,                 // unique key
+  //     stockInwardId: data.id,      // if you still need it
+  //     refId: safe(data?.refId),
+  //     inwardDate: data?.inwardDate ?? null,
+  //     inwardType: safe(data?.inwardType),
+
+  //     supplierName: supplierName,
+  //     partyRefNumber: safe(data?.partyRefNumber),
+  //     partyRefDate: data?.partyRefDate ?? null,
+  //     linkStockOEI: safe(data?.linkStockOEI),
+
+  //     sourceWarehouse: sourceWarehouse,
+  //     warehouse: receivingWarehouse,
+  //     receivedBy: receivedBy,
+
+  //     qtyReceived: qtyReceived,
+  //     totalValue: totalValue,
+
+  //     // These columns exist in Detailed config, but header-level row doesn’t have them.
+  //     // Put "-" so they are not empty:
+  //     part: "-",
+  //     make: "-",
+  //     model: "-",
+  //     conditionOfStock: "-",
+  //     partNumber: "-",
+  //     inWarranty: "-",
+  //     warrantyPeriod: "-",
+  //     warrantyStartDate: "-",
+  //     warrantyExpiryDate: "-",
+  //     partSerialNumber: "-",
+  //     faultyPartReplace: "-",
+  //     remarks: safe(data?.remarks)
+  //   }];
+  // }
+  //=====
+
 
   async getWarehousewiseStockMovementReport(selectedModuleName: any, collectionName: any, stockOutwardData: any, startDate: any, endDate: any) {
     const data = this.availableStockData;
@@ -4564,15 +4727,9 @@ export class ReportsService {
     return sortedData ?? [];
   }
 
-
-
-
-
   getFormatedAmount(amount: any) {
     return amount % 1 === 0 ? parseFloat(amount) : parseFloat(amount.toFixed(2));
   }
-
-
 
   printPdf(data: any, startDate: any, endDate: any) {
     let filteredData: any;
@@ -4635,66 +4792,116 @@ export class ReportsService {
         return newObj;
       });
     }
+    // else if (this.selectedModuleName === 'Renewal Register') {
+      
+    //   showTotal = false;
+    //   filteredData = data;
+    //   const columns = this.moduleList.find(
+    //     (res: any) => res.name == this.selectedModuleName
+    //   );
+    //   console.log('columns 3310', columns);
+    //   if (columns) {
+    //     columnConfig = columns?.allColumns.filter((res: any) =>
+    //       this.selectedColumns?.includes(res?.columnDef)
+    //     );
+    //     console.log("columnConfig", columnConfig);
+    //   }
+    //   const i = this.moduleList?.findIndex(
+    //     (res: any) => res.name == this.selectedModuleName
+    //   );
+    //   console.log("i 3320", i);
+    //   let columnDefinitions = this.moduleList[
+    //     i
+    //   ]?.allColumns.reduce<ColumnDefinitions>(
+    //     (acc, col) => {
+    //       acc[col.columnDef] = col;
+    //       return acc;
+    //     },
+    //     {} as ColumnDefinitions // Ensure the initial value is of type ColumnDefinitions
+    //   );
+    //   console.log("columnDefinitions", columnDefinitions);
+    //   console.log("filteredData data", data);
+
+    //   // const convertedData = data?.documentRenewaData.flatMap((obj: any) => Object.values(obj));
+    //   const convertedData = data.documentRenewaData.flatMap((obj: any) => {
+    //     // if obj is a plain object with numeric keys {0:{},1:{}...}
+    //     return Array.isArray(obj) || Object.keys(obj).every(k => !isNaN(Number(k)))
+    //       ? Object.values(obj)
+    //       : [obj]; // already a single object
+    //   });
+
+    //   console.log("convertedData", convertedData);
+
+    //   let documentRenewaData = convertedData?.map((obj: any) => {
+    //     const newObj: any = {};
+    //     this.selectedColumns?.forEach((column: string) => {
+    //       console.log("columnDefinitions[column]", columnDefinitions[column]);
+    //       if (columnDefinitions[column]) {
+    //         newObj[column] = columnDefinitions[column]?.cell(obj);
+    //         console.log("columnDefinitions[column]?.cell(obj)", columnDefinitions[column]?.cell(obj));
+    //       }
+    //     });
+    //     return newObj;
+    //   });
+    //   const formatted = documentRenewaData.map((item: any) => ({
+    //     ...item,
+    //     "Expiry Date": this.formatToDDMMYYYY(item["Expiry Date"]),
+    //     "From Period": this.formatToDDMMYYYY(item["From Period"]),
+    //     "Receipt Date": this.formatToDDMMYYYY(item["Receipt Date"]),
+    //     "To Period": this.formatToDDMMYYYY(item["To Period"]),
+    //   }));
+
+    //   data.documentRenewaData = formatted;
+    // }
     else if (this.selectedModuleName === 'Renewal Register') {
+
       showTotal = false;
-      filteredData = data;
+    
       const columns = this.moduleList.find(
-        (res: any) => res.name == this.selectedModuleName
+        (res: any) => res.name === this.selectedModuleName
       );
-      console.log('columns 3310', columns);
+    
       if (columns) {
-        columnConfig = columns?.allColumns.filter((res: any) =>
-          this.selectedColumns?.includes(res?.columnDef)
+        columnConfig = columns.allColumns.filter((res: any) =>
+          this.selectedColumns?.includes(res.columnDef)
         );
-        console.log("columnConfig", columnConfig);
       }
-      const i = this.moduleList?.findIndex(
-        (res: any) => res.name == this.selectedModuleName
+    
+      const i = this.moduleList.findIndex(
+        (res: any) => res.name === this.selectedModuleName
       );
-      console.log("i 3320", i);
-      let columnDefinitions = this.moduleList[
-        i
-      ]?.allColumns.reduce<ColumnDefinitions>(
-        (acc, col) => {
+    
+      const columnDefinitions = this.moduleList[i]?.allColumns.reduce(
+        (acc: any, col: any) => {
           acc[col.columnDef] = col;
           return acc;
         },
-        {} as ColumnDefinitions // Ensure the initial value is of type ColumnDefinitions
+        {}
       );
-      console.log("columnDefinitions", columnDefinitions);
-      console.log("filteredData data", data);
-
-      // const convertedData = data?.documentRenewaData.flatMap((obj: any) => Object.values(obj));
-      const convertedData = data.documentRenewaData.flatMap((obj: any) => {
-        // if obj is a plain object with numeric keys {0:{},1:{}...}
-        return Array.isArray(obj) || Object.keys(obj).every(k => !isNaN(Number(k)))
+    
+      const convertedData = data.documentRenewaData.flatMap((obj: any) =>
+        Array.isArray(obj) || Object.keys(obj).every(k => !isNaN(Number(k)))
           ? Object.values(obj)
-          : [obj]; // already a single object
-      });
-
-      console.log("convertedData", convertedData);
-
-      let documentRenewaData = convertedData?.map((obj: any) => {
+          : [obj]
+      );
+    
+      filteredData = convertedData.map((obj: any) => {
         const newObj: any = {};
-        this.selectedColumns?.forEach((column: string) => {
-          console.log("columnDefinitions[column]", columnDefinitions[column]);
+        this.selectedColumns.forEach((column: string) => {
           if (columnDefinitions[column]) {
-            newObj[column] = columnDefinitions[column]?.cell(obj);
-            console.log("columnDefinitions[column]?.cell(obj)", columnDefinitions[column]?.cell(obj));
+            newObj[column] = columnDefinitions[column].cell(obj);
           }
         });
-        return newObj;
+        return {
+          ...newObj,
+          "Expiry Date": this.formatToDDMMYYYY(newObj["Expiry Date"]),
+          "From Period": this.formatToDDMMYYYY(newObj["From Period"]),
+          "Receipt Date": this.formatToDDMMYYYY(newObj["Receipt Date"]),
+          "To Period": this.formatToDDMMYYYY(newObj["To Period"]),
+        };
       });
-      const formatted = documentRenewaData.map((item: any) => ({
-        ...item,
-        "Expiry Date": this.formatToDDMMYYYY(item["Expiry Date"]),
-        "From Period": this.formatToDDMMYYYY(item["From Period"]),
-        "Receipt Date": this.formatToDDMMYYYY(item["Receipt Date"]),
-        "To Period": this.formatToDDMMYYYY(item["To Period"]),
-      }));
-
-      data.documentRenewaData = formatted;
     }
+    
     else {
       // this.selectedModuleName === 'Stock Inward Register' ||
       filteredData = data
@@ -5031,12 +5238,12 @@ export class ReportsService {
   async getTableDataForAllReports() {
     const URL = this.router.url.split('-');
     this.reportModuleName = URL.pop();
-  
-    await this.getForTableData();    
-  
-    return this.data;                
+
+    await this.getForTableData();
+
+    return this.data;
   }
-  
+
 
   async getForTableData() {
     if (this.dataSub) this.dataSub?.unsubscribe();
@@ -5055,38 +5262,38 @@ export class ReportsService {
     await Promise.all(reportNames.map((page: any) => this.getAccessRoles(page)));
 
     this.data = data.filter((res: any) => {
-       // console.log('Filtering:', res);
-       // console.log('reportModuleName', this.reportModuleName);
-       // console.log('res.reportModuleName', res.reportModuleName);
-        //console.log('res.type', res.type);
-        //console.log('accessRoles', this.accessRoles);
-//console.log('check',res.selectedModuleName,res.reportModuleName === this.reportModuleName)
-//console.log('check',res.selectedModuleName,  res.type === 'system')
-//console.log( 'check',res.selectedModuleName,this.accessRoles[res.selectedModuleName]?.some((rights: any) => rights.canView === true || rights.all===true));
-        return (res.reportModuleName === this.reportModuleName || this.reportModuleName==='reports') ///check for module wise also for all reports
-            && res.type === 'system'
-            && this.accessRoles[res.selectedModuleName]?.some((rights: any) => rights.canView === true || rights.all===true);
+      // console.log('Filtering:', res);
+      // console.log('reportModuleName', this.reportModuleName);
+      // console.log('res.reportModuleName', res.reportModuleName);
+      //console.log('res.type', res.type);
+      //console.log('accessRoles', this.accessRoles);
+      //console.log('check',res.selectedModuleName,res.reportModuleName === this.reportModuleName)
+      //console.log('check',res.selectedModuleName,  res.type === 'system')
+      //console.log( 'check',res.selectedModuleName,this.accessRoles[res.selectedModuleName]?.some((rights: any) => rights.canView === true || rights.all===true));
+      return (res.reportModuleName === this.reportModuleName || this.reportModuleName === 'reports') ///check for module wise also for all reports
+        && res.type === 'system'
+        && this.accessRoles[res.selectedModuleName]?.some((rights: any) => rights.canView === true || rights.all === true);
     })
-    .map((item: any) => {
+      .map((item: any) => {
         console.log('Mapping Item:', item);
         const rights = this.accessRoles[item.selectedModuleName] || [];
 
         const isFav = item.markAsFav === true &&
-            Array.isArray(item.specificLoggedingUser) &&
-            item.specificLoggedingUser.includes(this.loggedingUserId);
-        
+          Array.isArray(item.specificLoggedingUser) &&
+          item.specificLoggedingUser.includes(this.loggedingUserId);
+
         return {
-            ...item,
-            rights,
-            markAsFav: isFav
+          ...item,
+          rights,
+          markAsFav: isFav
         };
-    }).sort((a: any, b: any) => {
+      }).sort((a: any, b: any) => {
         if (a.markAsFav === b.markAsFav) return 0;
         return a.markAsFav ? -1 : 1;
-    });
+      });
 
     console.log('Final Data:', this.data);
-}
+  }
 
 
   getData() {

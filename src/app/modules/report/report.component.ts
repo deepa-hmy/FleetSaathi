@@ -270,6 +270,7 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
     
       if (
         this.reportService.selectedModuleName === 'Upcoming Document Expiry' ||
+        this.reportService.selectedModuleName === 'Renewal Register'||
         this.reportService.showUpComingDate === true
       ) {
         // Start = today
@@ -363,6 +364,7 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
  
   const isUpcoming =
     this.reportService.selectedModuleName === 'Upcoming Document Expiry' ||
+    this.reportService.selectedModuleName === 'Renewal Register' ||
     this.reportService.showUpComingDate === true;
 
   if (isUpcoming) {
