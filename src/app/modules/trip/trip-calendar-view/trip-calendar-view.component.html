@@ -198,7 +198,7 @@
                 *matRowDef="let row; columns: displayedColumns"
                 (click)="openViewFormDialog(row.id)"></tr> -->
       </table>
-      <mat-paginator [pageSizeOptions]="getPageSizeOptions()" showFirstLastButtons>
+      <mat-paginator #paginator [pageSizeOptions]="getPageSizeOptions()" showFirstLastButtons>
       </mat-paginator>
     </div>
   </mat-card-content>

@@ -611,7 +611,7 @@
       </div> -->
       <div class="col-lg-4 col-md-4 col-sm-4" *ngIf="this.tyreEntryForm.get('purchaseType')?.value == 'used'">
         <div class="form-field-wrap">
-          <label>Purchase Mileage(KMs)</label>
+          <label>Purchase Mileage(KMs) <span class="text-red">*</span></label>
           <div class="input-control">
             <i><span class="material-symbols-outlined">electric_rickshaw</span></i>
             <input required matNativeControl type="number" min="0" placeholder="Enter Purchase Mileage"

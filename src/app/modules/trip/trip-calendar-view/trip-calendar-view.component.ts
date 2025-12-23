@@ -212,6 +212,7 @@ export class TripCalendarViewComponent
       width: '100px',
     },
   ];
+
   @ViewChild(MatPaginator) paginator: MatPaginator;
   @ViewChild(MatSort) sort: MatSort;
 
@@ -243,6 +244,7 @@ export class TripCalendarViewComponent
 
       this.dataSource._updatePaginator(this.selectedDateTrips.length);
       console.log('TRIPS', this.selectedDateTrips);
+
     },
     events: (info, success, failure) => this.fetchEventFromTrips(success),
     plugins: [dayGridPlugin, interactionPlugin],
@@ -267,7 +269,7 @@ export class TripCalendarViewComponent
     public vehicleMasterService: VehicleRegisterService,
     public tripScheduleService: TripScheduleService,
     public empMasterService: EmployeeMasterService,
-  ) { 
+  ) {
     this.vehicleMasterService.vehicleMakes().subscribe((data: any) => {
       this.vehicleMake = data;
     })
@@ -310,7 +312,7 @@ export class TripCalendarViewComponent
 
   ngAfterViewInit(): void {
     this.calendarAPI = this.calendar.getApi();
-    this.dataSource.paginator = this.paginator;
+    // this.dataSource.paginator = this.paginator;
     this.dataSource.sort = this.sort;
   }
 
@@ -596,19 +598,19 @@ export class TripCalendarViewComponent
     console.log(groupTroupInfo, 'groupTroupInfo', tripEvents, 'tripEvents')
     return tripEvents;
   }
-getValue(listId: string, field: string) {
-  if (field === 'make') {
-    const makeData = this.vehicleMake?.find((m: any) => m.id === listId);
-    return makeData ? makeData.value : '';
-  }
+  getValue(listId: string, field: string) {
+    if (field === 'make') {
+      const makeData = this.vehicleMake?.find((m: any) => m.id === listId);
+      return makeData ? makeData.value : '';
+    }
 
-  if (field === 'model') {
-    const modelData = this.vehicleModel?.find((m: any) => m.id === listId);
-    return modelData ? modelData.value : '';
-  }
+    if (field === 'model') {
+      const modelData = this.vehicleModel?.find((m: any) => m.id === listId);
+      return modelData ? modelData.value : '';
+    }
 
-  return '';
-}
+    return '';
+  }
 
   // Function to get enum by value
   getEnumByValue<T>(enumObj: any, value: number): T | undefined {
@@ -675,6 +677,7 @@ getValue(listId: string, field: string) {
       filteredTrips = filteredTrips.filter(x => {
         return moment(x.startDate.toDate(), "DD/MM/YYYY").isSameOrAfter(startDateFilter) && moment(x.endDate?.toDate(), "DD/MM/YYYY").isSameOrBefore(endDateFilter);
       });
+
 
       // console.log("filteredTrips", filteredTrips);
     }
