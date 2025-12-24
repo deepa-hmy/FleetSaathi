@@ -160,7 +160,7 @@ export class NewFileManagerComponent {
         console.log("result", result)
         if (result) {
           await this.removeFile(this.files?.[0]);
-          await this.addFiles(event, key);
+          this.addFiles(event, key);
         }
       });
       return;
@@ -171,14 +171,14 @@ export class NewFileManagerComponent {
   addFiles(event: any, key: string) {
     this.mainArray[key].push(...event.addedFiles);
     let count = this.files.length;
-    console.log("count",count)
+    console.log("count", count)
     let fileName = this.data.data?.fileName;
     if (count >= 1 && fileName) {
       fileName = this.data.data.fileName + '(' + count + ')';
     }
     event.addedFiles.forEach((file: any) => {
       let uploadFileName = fileName ? fileName : file.name;
-      console.log("uploadFileName",uploadFileName);
+      console.log("uploadFileName", uploadFileName);
       const storageRef = ref(this.storage, 'file-upload/' + uploadFileName);
       const uploadTask = uploadBytesResumable(storageRef, file);
       uploadTask.on(
@@ -209,7 +209,37 @@ export class NewFileManagerComponent {
                 console.log('allFiles', this.allFiles);
                 this.saveObjData['name'] = uploadFileName;
                 this.uploadService.addFileRecord(this.saveObjData, metadata, fileName)
+                  // .then((success: any) => {
+                  //   this.allFiles.map((x: any) => {
+                  //     if (x.url === metadata.url) {
+                  //       x['id'] = success.id;
+                  //       this.files.unshift(x);
+                  //     }
+                  //     return x;
+                  //   });
+
+                  // Comment this because after upload new its store same name in every files
+                  // this.allFiles = this.allFiles.map(file => ({
+                  //   ...file,
+                  //   displayName: uploadFileName
+                  // }));
+                  // this.files = this.files.map(file => ({
+                  //   ...file,
+                  //   displayName: uploadFileName
+                  // }));
+
+                  //   console.log(
+                  //     'file upload record created',
+                  //     success.id,
+                  //     this.allFiles
+                  //   );
+                  // })
                   .then((success: any) => {
+                    if (!success || !success.id) {
+                      console.warn('File uploaded but document reference missing');
+                      return;
+                    }
+
                     this.allFiles.map((x: any) => {
                       if (x.url === metadata.url) {
                         x['id'] = success.id;
@@ -218,22 +248,13 @@ export class NewFileManagerComponent {
                       return x;
                     });
 
-                    // Comment this because after upload new its store same name in every files
-                    // this.allFiles = this.allFiles.map(file => ({
-                    //   ...file,
-                    //   displayName: uploadFileName
-                    // }));
-                    // this.files = this.files.map(file => ({
-                    //   ...file,
-                    //   displayName: uploadFileName
-                    // }));
-
                     console.log(
                       'file upload record created',
                       success.id,
                       this.allFiles
                     );
                   })
+
                   .catch(error => {
                     console.log('error', error);
                   });
@@ -283,32 +304,32 @@ export class NewFileManagerComponent {
   // }
 
   removeFile(file: any) {
-  const storage = getStorage();
-  const desertRef = ref(storage, 'file-upload/' + file.name);
+    const storage = getStorage();
+    const desertRef = ref(storage, 'file-upload/' + file.name);
 
-  // Find the index of the file in the array using its unique 'name'
-  const fileIndex = this.allFiles.findIndex(f => f.name === file.name);
+    // Find the index of the file in the array using its unique 'name'
+    const fileIndex = this.allFiles.findIndex(f => f.name === file.name);
 
-  deleteObject(desertRef)
-    .then(() => {
-      console.log('file deleted success');
-      // Ensure the file was found before trying to access it
-      if (fileIndex > -1) {
-        // Get the correct file object from the array
-        const fileToRemove = this.allFiles[fileIndex];
+    deleteObject(desertRef)
+      .then(() => {
+        console.log('file deleted success');
+        // Ensure the file was found before trying to access it
+        if (fileIndex > -1) {
+          // Get the correct file object from the array
+          const fileToRemove = this.allFiles[fileIndex];
 
-        // Use the file object's ID for your service call
-        this.uploadService.deleteFileRecord(fileToRemove.id, fileToRemove.name);
+          // Use the file object's ID for your service call
+          this.uploadService.deleteFileRecord(fileToRemove.id, fileToRemove.name);
 
-        // Remove the file from both arrays using the correct index/reference
-        this.allFiles.splice(fileIndex, 1);
-        this.files.splice(this.files.indexOf(fileToRemove), 1);
-      }
-    })
-    .catch(error => {
-      console.log('file deleted failed', error);
-    });
-}
+          // Remove the file from both arrays using the correct index/reference
+          this.allFiles.splice(fileIndex, 1);
+          this.files.splice(this.files.indexOf(fileToRemove), 1);
+        }
+      })
+      .catch(error => {
+        console.log('file deleted failed', error);
+      });
+  }
 
   getFilterFile() {
     return Object.keys(this.dynamicArrays).length > 1

@@ -13,7 +13,7 @@ export class UploadService {
     private toasterService: ToasterService
   ) { }
 
-  async addFileRecord(objData: any, fileData: any,fileName : any = null) {
+  async addFileRecord(objData: any, fileData: any, fileName: any = null) {
     console.log('formData', objData, fileData);
     // const finalObj: FileUpload = {
     const finalObj: any = {
@@ -29,10 +29,10 @@ export class UploadService {
       url: fileData.url,
       tags: fileData.tags,
       uploadedDate: fileData.timeCreated,
-      uploadedBy: objData.uploadedBy
+     uploadedBy: objData.uploadedBy ?? null
     };
 
-    if(objData?.numberPlate){
+    if (objData?.numberPlate) {
       finalObj.numberPlate = objData.numberPlate
     }
     this.toasterService.showLoader('Uploading...');
@@ -56,7 +56,7 @@ export class UploadService {
           'file upload Creation Failed',
           'Ok'
         );
-        return false;
+        throw error; // 🔥 IMPORTANT
       });
   }
 
@@ -75,19 +75,20 @@ export class UploadService {
     const finalObj: any = {
       module: objData.module,
       page: objData.page,
-      documentId: objData.documentId  ?? null,
-      vehicleId: objData.vehicleId  ?? null,
+      documentId: objData.documentId ?? null,
+      vehicleId: objData.vehicleId ?? null,
       name: fileData.name,
-      displayName: fileData.displayName,
+      // displayName: fileData.displayName,
+      displayName: fileData.displayName ?? fileData.name,
       type: fileData.type,
       label: fileData.label,
       size: fileData.size,
       url: fileData.url,
       tags: fileData.tags,
-      uploadedDate: fileData.uploadedDate  ?? new Date().toISOString(),
+      uploadedDate: fileData.uploadedDate ?? new Date().toISOString(),
       uploadedBy: objData.uploadedBy ?? null
     };
-    if(objData?.numberPlate){
+    if (objData?.numberPlate) {
       finalObj.numberPlate = objData.numberPlate
     }
     console.log('updateFileUpload', finalObj);
