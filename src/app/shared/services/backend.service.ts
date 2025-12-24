@@ -327,7 +327,7 @@ export class BackendService {
         const AID = localStorage.getItem('AID');
         this.collectionPath = `accounts/${AID}/${collectionName}`;
       }
-      
+
       let aid = localStorage.getItem('AID');
       if (!aid) {
         console.error(`❌ Missing AID for collection: ${collectionName}`);
@@ -371,6 +371,14 @@ export class BackendService {
         if (checkUserType) {
           // Log query before executing it
           console.log('Executing query for user account...');
+          // ✅ SAFETY: Remove invalid Firestore constraints
+          if (queries && Array.isArray(queries)) {
+            queries = queries.filter(q =>
+              q !== null &&
+              q !== undefined
+            );
+          }
+
           const q = query(
             dbCollection,
             ...(queries && Array.isArray(queries)
@@ -603,6 +611,13 @@ export class BackendService {
       const dbCollection = collection(this.db, this.collectionPath);
 
       // get the document from the collection
+      if (!queries || !Array.isArray(queries)) {
+        console.warn('Invalid queries passed:', queries);
+        return null;
+      }
+
+      queries = queries.filter(q => q !== null && q !== undefined);
+
       const q = query(dbCollection, ...queries);
       const querySnapshot = await getDocs(q);
       if (querySnapshot.empty) return null;
@@ -637,12 +652,13 @@ export class BackendService {
       // const dbCollection = collection(this.db, collectionName);
       // get the document from the collection
       let q;
-      if (queries) {
+      if (queries && Array.isArray(queries)) {
+        queries = queries.filter(q => q !== null && q !== undefined);
         q = query(dbCollection, ...queries);
-      }
-      else {
+      } else {
         q = query(dbCollection);
       }
+
       const querySnapshot = await getDocs(q);
       if (querySnapshot.empty) return [];
       const documents = querySnapshot.docs.map(doc => ({
@@ -1174,7 +1190,10 @@ export class BackendService {
       const AID = localStorage.getItem('AID');
       const dbCollection = collection(this.db, 'accounts/' + AID + '/' + collectionName);
       console.log("queries", queries, type)
-      if (queries && Array.isArray(queries) && type == 'data') { // Check if queries is not null and is an array
+      if (Array.isArray(queries)) {
+        queries = queries.filter(q => q !== null && q !== undefined);
+      }
+      if (queries && Array.isArray(queries) && type === 'data') { // Check if queries is not null and is an array
         console.log("inside if")
         // const q = query(dbCollection, where(key, '==', value));
         // const querySnapshot = await getDocs(q);
@@ -1679,6 +1698,9 @@ export class BackendService {
    * @returns activityLog object
    * */
   updateActivityLogObj(oldData: any, newData: any, data: any) {
+    // ✅ FIRESTORE SAFE SANITIZATION (NO LOGIC CHANGE)
+    oldData = JSON.parse(JSON.stringify(oldData));
+    newData = JSON.parse(JSON.stringify(newData));
     console.log("old Data", oldData);
     console.log("new Data", newData);
 
@@ -2512,7 +2534,8 @@ export class BackendService {
     // get a reference to the required collection
     const dbCollection = collection(this.db, collectionName);
 
-    if (queries) {
+    if (queries && Array.isArray(queries)) {
+      queries = queries.filter(q => q !== null && q !== undefined);
       const q = query(dbCollection, ...queries);
       return collectionData(q, { idField: 'id' });
     } else {
@@ -2600,6 +2623,13 @@ export class BackendService {
       const dbCollection = collection(this.db, this.collectionPath);
 
       // get the document from the collection
+      if (!queries || !Array.isArray(queries)) {
+        console.warn('Invalid image query:', queries);
+        return null;
+      }
+
+      queries = queries.filter(q => q !== null && q !== undefined);
+
       const q = query(dbCollection, ...queries);
       const querySnapshot = await getDocs(q);
       if (querySnapshot.empty) return null;
