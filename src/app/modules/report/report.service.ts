@@ -411,14 +411,21 @@ export class ReportsService {
               .map(doc => this.getStockInwardRegister(selectedModuleName, collectionName, doc)).flat()
               .filter(report => report !== undefined);
           }
+          // else if (selectedModuleName === 'Trip Details') {
+          //   // IMPORTANT: date field for trip schedule
+          //   this.dateFilterField = 'startDate';
+
+          //   return filteredDocuments
+          //     .map((doc: any) => doc)  // or create a mapper if needed
+          //     .flat()
+          //     .filter((r: any) => r !== undefined);
+          // }
           else if (selectedModuleName === 'Trip Details') {
-            // IMPORTANT: date field for trip schedule
-            this.dateFilterField = 'startDate';
+            this.dateFilterField = 'startDate';  // ← Keeps getDataAsPerDateRange working
 
             return filteredDocuments
-              .map((doc: any) => doc)  // or create a mapper if needed
               .flat()
-              .filter((r: any) => r !== undefined);
+              .filter(r => r !== undefined && (r.status === 2 || r.status === 4 || r.status === 5));
           }
           else if (selectedModuleName === 'Stock Inward Register (Detailed)') {
             console.log("inside the Stock Inward Register (Detailed)");
@@ -434,8 +441,8 @@ export class ReportsService {
               .flat()
               .filter(report => report !== undefined);
           }
-          
-         
+
+
           else if (selectedModuleName === "Warehouse-wise Stock Movement Report") {
             console.log("Warehouse-wise Stock Movement Report");
             const report = await this.getWarehousewiseStockMovementReport(
@@ -750,11 +757,11 @@ export class ReportsService {
             if (this.activeFilters && this.activeFilters.length > 0) {
               docreportData.documentRenewaData = this.applyActiveFilters(docreportData?.documentRenewaData);
             }
-            
+
             obs.next(docreportData.documentRenewaData);
             obs.complete();
             return;
-            
+
           }
           // if(this.showDateFilter && startDate && endDate){
           //   reportData=this.getDataAsPerDateRange( data, this.selectedModuleName, this.selectModule, startDate,endDate)
@@ -2340,7 +2347,7 @@ export class ReportsService {
     {
       name: 'Renewal Register',
       collectionName: 'documentRenewal',
-      
+
       selectedColumns: [
         'Vehicle Number',
         'Document Name',
@@ -4293,7 +4300,7 @@ export class ReportsService {
   getStockOutwardRegister(selectedModuleName: any, collectionName: any, stockOutwardData: any) {
     const data = stockOutwardData;
     const dataArray: any = [];
-    
+
     console.log("this.availableStockData", this.availableStockData);
     console.log("this.stockInwardData", this.stockInwardData);
     console.log("this.employeeDetails", this.employeeDetails);
@@ -4793,7 +4800,7 @@ export class ReportsService {
       });
     }
     // else if (this.selectedModuleName === 'Renewal Register') {
-      
+
     //   showTotal = false;
     //   filteredData = data;
     //   const columns = this.moduleList.find(
@@ -4856,21 +4863,21 @@ export class ReportsService {
     else if (this.selectedModuleName === 'Renewal Register') {
 
       showTotal = false;
-    
+
       const columns = this.moduleList.find(
         (res: any) => res.name === this.selectedModuleName
       );
-    
+
       if (columns) {
         columnConfig = columns.allColumns.filter((res: any) =>
           this.selectedColumns?.includes(res.columnDef)
         );
       }
-    
+
       const i = this.moduleList.findIndex(
         (res: any) => res.name === this.selectedModuleName
       );
-    
+
       const columnDefinitions = this.moduleList[i]?.allColumns.reduce(
         (acc: any, col: any) => {
           acc[col.columnDef] = col;
@@ -4878,13 +4885,13 @@ export class ReportsService {
         },
         {}
       );
-    
+
       const convertedData = data.documentRenewaData.flatMap((obj: any) =>
         Array.isArray(obj) || Object.keys(obj).every(k => !isNaN(Number(k)))
           ? Object.values(obj)
           : [obj]
       );
-    
+
       filteredData = convertedData.map((obj: any) => {
         const newObj: any = {};
         this.selectedColumns.forEach((column: string) => {
@@ -4901,7 +4908,7 @@ export class ReportsService {
         };
       });
     }
-    
+
     else {
       // this.selectedModuleName === 'Stock Inward Register' ||
       filteredData = data
