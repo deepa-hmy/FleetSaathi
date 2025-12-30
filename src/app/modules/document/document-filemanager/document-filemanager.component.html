@@ -92,7 +92,7 @@
                                     <input
                                         (click)="$event.preventDefault(); $event.stopPropagation(); toggleDateSelector()"
                                         placeholder="select Date" type="text" ngxDaterangepickerMd id="dateSelector"
-                                        formControlName="selectedDateRange" [customRangeDirection]="true"
+                                        [value]="selectedDateRange.startDate + ' - ' + selectedDateRange.endDate" [customRangeDirection]="true"
                                         [showWeekNumbers]="true" [showCustomRangeLabel]="true" [linkedCalendars]="true"
                                         [ranges]="ranges" applyLabel="Apply" [alwaysShowCalendars]="true"
                                         [locale]="{ applyLabel: 'ok', format: 'DD/MM/YYYY' }"
@@ -471,7 +471,7 @@
                                             <input
                                                 (click)="$event.preventDefault(); $event.stopPropagation(); toggleDateSelector()"
                                                 placeholder="select Date" type="text" ngxDaterangepickerMd
-                                                id="dateSelector" formControlName="selectedDateRange"
+                                                id="dateSelector" [value]="selectedDateRange.startDate + ' - ' + selectedDateRange.endDate"
                                                 [customRangeDirection]="true" [showWeekNumbers]="true"
                                                 [showCustomRangeLabel]="true" [linkedCalendars]="true" [ranges]="ranges"
                                                 applyLabel="Apply" [alwaysShowCalendars]="true"

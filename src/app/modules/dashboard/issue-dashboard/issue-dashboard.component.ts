@@ -72,12 +72,12 @@ export class IssueDashboardComponent {
     this.startDate = endDate.toISOString().split('T')[0];
   }
 
-   ngOnInit() {
+  ngOnInit() {
     Promise.all([
       this.getServiceProvider(),
-      this.getVehicleIssueEntryData(),
+      this.getVehicleIssueEntryDataPromise(),
       this.getIssueProgressUpdates(),
-      this.getCategoryData(),
+      this.getCategoryDataPromise(),
       // getVehicleIssueEntryData
     ])
       .then(() => {
@@ -89,7 +89,34 @@ export class IssueDashboardComponent {
         console.error('Error fetching data:', error);
         this.isLoading = false; // Optionally set loading to false on error as well
       });
+
+
   }
+  getVehicleIssueEntryDataPromise() {
+    return new Promise<void>((resolve) => {
+      this.reportIssueEntryService
+        .getAllReportIssueEntry()
+        .subscribe((data: any) => {
+          this.vehicleIssueEntryTotal = data || [];
+          this.categoriesYear = this.getMonthDifference(this.startDate, this.endDate);
+          resolve();
+        });
+    });
+  }
+
+  getCategoryDataPromise() {
+    return new Promise<void>((resolve) => {
+      this.categoryMasterService.getAllCategoryMaster()
+        .subscribe(data => {
+          this.categoryData = data || [];
+          this.categories = this.categoryData.map(
+            (item: any) => item.categoryName
+          );
+          resolve();
+        });
+    });
+  }
+
 
   // ngAfterViewInit() {
   //   Promise.all([
@@ -132,6 +159,12 @@ export class IssueDashboardComponent {
       console.log("categoryData", this.categoryData);
 
       this.categories = this.categoryData.map((item: any) => item.categoryName);
+      console.log(
+        'SOURCE → categories',
+        this.categories?.length,
+        this.categories
+      );
+
     });
   }
 
@@ -176,6 +209,12 @@ export class IssueDashboardComponent {
         // console.log("Filtered Data:", filtereData);
 
         this.vehicleIssueEntryTotal = data;
+        console.log(
+          'SOURCE → vehicleIssueEntryTotal',
+          this.vehicleIssueEntryTotal?.length,
+          this.vehicleIssueEntryTotal
+        );
+
       });
   }
 
@@ -188,16 +227,37 @@ export class IssueDashboardComponent {
     //     // this.getAllStatus();
     //   });
     this.issueProgressData = await (this.issueDashboardService.getAllIssueProgressUpdates());
+    console.log(
+      'SOURCE → issueProgressData',
+      this.issueProgressData?.length,
+      this.issueProgressData
+    );
+
     console.log('getAllIssueProgressUpdates', this.issueProgressData);
   }
 
   getAllStatus() {
+    // fallback so logic na tute
+    if (!Array.isArray(this.issueProgressData) || !this.issueProgressData.length) {
+      this.issueProgressData = this.vehicleIssueEntryTotal.map((x: any) => ({
+        issueId: x.id,
+        lastItem: null
+      }));
+    }
+
     console.log("this.categories ABC", this.categories);
     console.log("this.vehicleIssueEntryTotal ABC", this.vehicleIssueEntryTotal);
     console.log("this.issueProgressData ABC", this.issueProgressData);
 
     this.isLoading = true;
-    this.yearCloseCount = new Array(12).fill(0);
+    console.log('DASHBOARD INPUT CHECK', {
+      vehicleIssueEntryTotal: this.vehicleIssueEntryTotal?.length,
+      issueProgressData: this.issueProgressData?.length,
+      categories: this.categories?.length,
+      categoriesYear: this.categoriesYear?.length
+    });
+
+   this.yearCloseCount = new Array(this.categoriesYear.length).fill(0);
     this.monthCloseCount = new Array(5).fill(0);
     this.weekCloseCount = new Array(7).fill(0);
     this.openCount = 0;
@@ -212,6 +272,27 @@ export class IssueDashboardComponent {
     this.resolutionCount = 0;
     this.isDateSelected = false;
     this.categoryCounts = [];
+    // ✅ SAFETY GUARDS (ADD HERE)
+    this.vehicleIssueEntryTotal = Array.isArray(this.vehicleIssueEntryTotal)
+      ? this.vehicleIssueEntryTotal
+      : [];
+
+    this.issueProgressData = Array.isArray(this.issueProgressData)
+      ? this.issueProgressData
+      : [];
+
+    this.categoryData = Array.isArray(this.categoryData)
+      ? this.categoryData
+      : [];
+
+    this.categories = Array.isArray(this.categories)
+      ? this.categories
+      : [];
+
+    this.categoriesYear = Array.isArray(this.categoriesYear)
+      ? this.categoriesYear
+      : [];
+
     if (
       !(this.startDate instanceof moment) &&
       !(this.endDate instanceof moment)
@@ -371,13 +452,12 @@ export class IssueDashboardComponent {
             if (data) {
               // tempLabel = data.lastItem.label;
 
-              if (data?.priorityLevel === 'Low') {
-                this.lowSeverity++;
-              } else if (data?.priorityLevel === 'Medium') {
-                this.mediumSeverity++;
-              } else if (data?.priorityLevel === 'High') {
-                this.highSeverity++;
-              }
+              const severity = (data?.priorityLevel || '').trim().toLowerCase();
+
+              if (severity === 'low') this.lowSeverity++;
+              else if (severity === 'medium') this.mediumSeverity++;
+              else if (severity === 'high') this.highSeverity++;
+
 
               const matchedCategory = this.categoryData.find(
                 (category: any) =>
@@ -438,6 +518,9 @@ export class IssueDashboardComponent {
           } else if (data?.faultStatus == 'Closed' || data?.faultStatus == 'Resolved') {
             this.closedCount++;
             console.log('closedCount', this.closedCount,);
+            if (!this.issueProgressData || !Array.isArray(this.issueProgressData)) {
+              return;
+            }
             let dateOfIssueProgressData = this.issueProgressData.find((x: any) => x?.issueId == data?.id);
             // console.log("dateOfIssueProgressData",dateOfIssueProgressData);
             this.getClosedCountEvent(dateOfIssueProgressData?.lastItem?.label.split(' - ')[1]);
@@ -637,7 +720,13 @@ export class IssueDashboardComponent {
 
   getChangeCountEvent() {
     this.categoriesYear = this.getMonthDifference(this.startDate, this.endDate);
-    this.yearCount = new Array(this.categoriesYear.length).fill(0); // Match yearCount with categoriesYear length
+
+    if (!Array.isArray(this.categoriesYear)) {
+      this.categoriesYear = [];
+    }
+
+    this.yearCount = new Array(this.categoriesYear.length).fill(0);
+
 
     if (this.vehicleIssueEntryTotal && this.vehicleIssueEntryTotal?.length) {
       Promise.all(
@@ -671,43 +760,30 @@ export class IssueDashboardComponent {
 
 
 
-  getClosedCountEvent(date: any) {
-    this.categoriesYear = this.getMonthDifference(this.startDate, this.endDate);
-    this.yearCloseCount = new Array(this.categoriesYear?.length).fill(0); // Match yearCloseCount with categoriesYear length
+getClosedCountEvent(date: any) {
+  if (!date || typeof date !== 'string') return;
 
-    console.log("getClosedCountEvent", date);
+  const parts = date.split('/');
+  if (parts.length !== 3) return;
 
-    // Format date to 'YYYY-MM-DD'
-    const dateStr = `${date?.split('/')[2]}-${`0${date?.split('/')[1]}`?.slice(-2)}-${`0${date?.split('/')[0]}`?.slice(-2)}`;
-    console.log("dateStr", dateStr);
+  const dateStr = `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+  const closedDate = new Date(`${dateStr}T00:00:00`);
+  closedDate.setHours(0, 0, 0, 0);
 
-    date = new Date(`${dateStr}T00:00:00`);
-    date.setHours(0, 0, 0, 0);
+  if (closedDate >= this.startDate && closedDate <= this.endDate) {
+    const startMonth = new Date(this.startDate).getMonth();
+    const reportMonth = closedDate.getMonth();
 
-    console.log('date', date);
-
-    if (date >= this.startDate && date <= this.endDate) {
-      const startMonth = new Date(this.startDate).getMonth();
-      const reportMonth = date.getMonth();
-
-      const monthIndex = (reportMonth >= startMonth)
+    const monthIndex =
+      reportMonth >= startMonth
         ? reportMonth - startMonth
         : 12 - startMonth + reportMonth;
 
-      if (monthIndex >= 0 && monthIndex < this.yearCloseCount?.length) {
-        this.yearCloseCount[monthIndex]--; // Decrease count at correct index
-      }
+    if (monthIndex >= 0 && monthIndex < this.yearCloseCount.length) {
+      this.yearCloseCount[monthIndex]++;
     }
-
-    console.log('Closed Counts', this.yearCloseCount);
   }
-
-
-
-
-
-
-
+}
 
   // getClosedCountEvent(date: any) {
   //   console.log("getClosedCountEvent", date);
@@ -785,17 +861,31 @@ export class IssueDashboardComponent {
   // }
 
   getAvgResolutionTime(data: any) {
-    console.log("getAvgResolutionTime", data);
+    let reportDate: any = data?.dateReported?.toDate?.();
+    if (!reportDate) return;
 
-    let reportDate: any = data?.dateReported.toDate();
     reportDate = new Date(reportDate);
     reportDate.setHours(0, 0, 0, 0);
-    let dateOfIssueProgressData = this.issueProgressData.find((x: any) => x?.issueId == data?.id);
-    let closeDate: any = dateOfIssueProgressData?.lastItem?.label.split(' - ')[1];
-    const dateStr = `${closeDate.split('/')[2]}-${`0${closeDate.split('/')[1]
-      }`?.slice(-2)}-${`0${closeDate.split('/')[0]}`?.slice(-2)}`;
-    closeDate = new Date(`${dateStr}T00:00:00`);
+
+    if (!Array.isArray(this.issueProgressData)) return;
+
+    const dateOfIssueProgressData = this.issueProgressData.find(
+      (x: any) => x?.issueId === data?.id
+    );
+
+    const label = dateOfIssueProgressData?.lastItem?.label;
+    if (!label || !label.includes(' - ')) return;
+
+    const closeDateStr = label.split(' - ')[1];
+    if (!closeDateStr) return;
+
+    const parts = closeDateStr.split('/');
+    if (parts.length !== 3) return;
+
+    const dateStr = `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+    const closeDate = new Date(`${dateStr}T00:00:00`);
     closeDate.setHours(0, 0, 0, 0);
+
     if (
       reportDate >= this.startDate &&
       reportDate <= this.endDate &&
@@ -804,10 +894,12 @@ export class IssueDashboardComponent {
     ) {
       this.resolutionCount++;
       this.resolutionAvgCount += Math.ceil(
-        (closeDate.getTime() - reportDate.getTime()) / (1000 * 60 * 60 * 24)
+        (closeDate.getTime() - reportDate.getTime()) /
+        (1000 * 60 * 60 * 24)
       );
     }
   }
+
 
 
 
