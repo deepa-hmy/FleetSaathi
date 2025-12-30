@@ -99,6 +99,7 @@ export class TyreInspectionFormComponent {
   filteredLocations: Observable<any[]>;
   filteredSize: Observable<TyreSize[]>;
   filteredModel: TyreEntry[];
+  selectedServiceProviderId: any;
 
   constructor(
     private fb: FormBuilder,
@@ -344,7 +345,7 @@ export class TyreInspectionFormComponent {
     else if (control === 'autoInput2') this.autoInput2.nativeElement.select();
     else if (control === 'autoInput4') this.autoInput4.nativeElement.select();
     else if (control === 'autoInput5') this.autoInput5.nativeElement.select();
-    else if (control === 'autoInput6') this.autoInput5.nativeElement.select();
+    else if (control === 'autoInput6') this.autoInput6.nativeElement.select();
   }
 
   filtereBrands(event: any) {
@@ -359,6 +360,7 @@ export class TyreInspectionFormComponent {
   filtereSuppliers(event: any) {
     const filterValue = event.target.value.toLowerCase();
     this.filteredSuppliers = event ? this.vendorMaster.filter(option => option.vendorName.toLowerCase().includes(filterValue)) : this.vendorMaster;
+
   }
 
   private filterLocationWarehouse(value: string): any[] {
@@ -401,6 +403,16 @@ export class TyreInspectionFormComponent {
         obj = this.vehicleMaster.find((x: any) => x.id == tempValue)?.numberPlate;
       }
       this.tyreInspectionForm.patchValue({ tyreLocation: obj });
+    } else if (controlName === 'serviceProvider') {
+      // console.log('Full option value:', tempValue);
+      // console.log('Vendor ID:', tempValue?.id);
+      // console.log('Vendor Name:', tempValue?.vendorName);
+      this.tyreInspectionForm.patchValue({
+        serviceProvider: tempValue.vendorName
+      });
+      this.selectedServiceProviderId = tempValue.id;
+      // console.log('Form value AFTER patch:', this.tyreInspectionForm.value);
+      // console.log('Stored selectedServiceProviderId:', this.selectedServiceProviderId);
     } else if (controlName === 'size') {
       const size = this.tyreSizeData.find((x: any) => x.id == tempValue)?.sizeCode;
       this.tyreInspectionForm.patchValue({ size: size });
@@ -433,52 +445,53 @@ export class TyreInspectionFormComponent {
     this.openUploadFileDialog('200ms', '100ms');
   }
 
+
   openUploadFileDialog(
-    enterAnimationDuration: string,
-    exitAnimationDuration: string
-  ): void {
-    let tyreSize = this.tyreSizeData.find(
-      (item: any) => item.id === this.tyreInspectionForm.value.size
-    )?.sizeCode;
-    const dialogConfig = new MatDialogConfig();
-    dialogConfig.maxWidth = '60dvw';
-    dialogConfig.maxHeight = '90dvh';
-    dialogConfig.minWidth = '60dvw';
-    dialogConfig.enterAnimationDuration = enterAnimationDuration;
-    dialogConfig.exitAnimationDuration = exitAnimationDuration;
-    dialogConfig.disableClose = true;
-    dialogConfig.data = {
-      object: {
-        purchaseReceipt: this.tyreInspectionForm.value.receipt,
-        warrantyPhoto: this.tyreInspectionForm.value.warrantyPhoto,
-        other: this.tyreInspectionForm.value.otherPhoto,
-      },
+    enterAnimationDuration: string, 
+    exitAnimationDuration: string): void {
+    const tyreSize = this.tyreSizeData?.find(
+      item => item.sizeCode === this.tyreInspectionForm.value.size
+    )?.sizeCode ?? null;
+
+    const dialogRef = this.dialog.open(NewFileManagerComponent, {
+      maxWidth: '60dvw',
+      maxHeight: '90dvh',
+      minWidth: '60dvw',
+      enterAnimationDuration: enterAnimationDuration,
+      exitAnimationDuration: exitAnimationDuration,
+      disableClose: true,
       data: {
-        module: 'tyre',
-        page: 'TyreInspection',
-        documentId: this.data && this.data.id ? this.data.id : null,
-        action: this.action,
-      },
-      tags: [
-        this.tyreInspectionForm.value.tyreId,
-        new Date(),
-        this.tyreInspectionForm.value.brandId,
-        tyreSize
-      ]
-    };
-    const dialogRef = this.dialog.open(NewFileManagerComponent, dialogConfig);
+        object: {
+          purchaseReceipt: this.tyreInspectionForm.value.receipt ?? [],
+          warrantyPhoto: this.tyreInspectionForm.value.warrantyPhoto ?? [],
+          other: this.tyreInspectionForm.value.otherPhoto ?? [],
+        },
+        data: {
+          module: 'tyre',
+          page: 'TyreInspection',
+          documentId: this.data?.id ?? null,
+          action: this.action,
+        },
+        tags: [
+          this.tyreInspectionForm.value.tyreId,
+          new Date(),
+          this.tyreInspectionForm.value.brandId,
+          tyreSize
+        ]
+      }
+    });
+
     dialogRef.afterClosed().subscribe(result => {
+      if (!result) return;
+
       this.tyreInspectionForm.patchValue({
-        receipt: result.purchaseReceipt ? result.purchaseReceipt : [],
-      });
-      this.tyreInspectionForm.patchValue({
-        warrantyPhoto: result.warrantyPhoto ? result.warrantyPhoto : [],
-      });
-      this.tyreInspectionForm.patchValue({
-        otherPhoto: result.other ? result.other : [],
+        receipt: result.purchaseReceipt ?? [],
+        warrantyPhoto: result.warrantyPhoto ?? [],
+        otherPhoto: result.other ?? [],
       });
     });
   }
+
 
   OpenActivityLog(
     enterAnimationDuration: string,

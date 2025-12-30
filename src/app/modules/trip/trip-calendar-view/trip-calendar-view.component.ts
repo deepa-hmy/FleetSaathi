@@ -215,6 +215,7 @@ export class TripCalendarViewComponent
       width: '100px',
     },
   ];
+
   @ViewChild(MatPaginator) paginator: MatPaginator;
   @ViewChild(MatSort) sort: MatSort;
 
@@ -303,6 +304,7 @@ export class TripCalendarViewComponent
         'length:', this.paginator.length
       );
       console.log('TRIPS', this.selectedDateTrips);
+
     },
 
     events: (info, success, failure) => this.fetchEventFromTrips(success),
@@ -371,7 +373,7 @@ export class TripCalendarViewComponent
 
   ngAfterViewInit(): void {
     this.calendarAPI = this.calendar.getApi();
-    this.dataSource.paginator = this.paginator;
+    // this.dataSource.paginator = this.paginator;
     this.dataSource.sort = this.sort;
   }
 
@@ -739,6 +741,7 @@ export class TripCalendarViewComponent
       filteredTrips = filteredTrips.filter(x => {
         return moment(x.startDate.toDate(), "DD/MM/YYYY").isSameOrAfter(startDateFilter) && moment(x.endDate?.toDate(), "DD/MM/YYYY").isSameOrBefore(endDateFilter);
       });
+
 
       // console.log("filteredTrips", filteredTrips);
     }

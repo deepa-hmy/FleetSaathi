@@ -157,6 +157,7 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
     public toasterServices: ToasterService,
     public backendService: BackendService,
 
+
   ) {
   }
   ngOnInit(): void {
@@ -460,6 +461,7 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
         this.exportAsPDF(obj)
         return;
       }
+      
       else if (this.reportService.selectedModuleName === 'Renewal Cost Analysis') {
         data = await this.documentReportService.getDocumentRenewalCostAnalysisDataReport();
         const company = this.sharedReportService?.companyDetails[0];
@@ -529,6 +531,10 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
         startDate = startDateFormat.toISOString().split('T')[0];
         data = await this.maintenanceReport.getMaintenaceSummaryReport(startDate, endDate);
 
+      }
+      else if (this.reportService.selectedModuleName === 'Stock Balance Report') {
+        data = this.reportService.availableStockData || [];
+        console.log('Stock Balance Report data:', data);
       }
       else if (this.reportService.selectedModuleName === 'Trip Cost Analysis Report') {
         const reportEndDate = new Date(currentDate);

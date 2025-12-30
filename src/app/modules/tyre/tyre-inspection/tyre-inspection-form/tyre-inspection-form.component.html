@@ -99,7 +99,7 @@
           <label for="">Inspection date <span class="text-red">*</span></label>
           <div class="input-control">
             <i><span class="material-symbols-outlined">date_range</span></i>
-            <input [matDatepicker]="dp1" placeholder="dd/mm/yyyy"
+            <input formControlName="inspectionDate" [matDatepicker]="dp1" placeholder="dd/mm/yyyy"
               (click)="dp1.open()">
             <mat-datepicker #dp1></mat-datepicker>
           </div>
@@ -116,10 +116,10 @@
           <div class="input-control">
             <i><span class="material-symbols-outlined">electric_rickshaw</span></i>
             <input matInput required placeholder="Select Service provider" formControlName="serviceProvider"
-              (input)="filtereSuppliers($event)" [matAutocomplete]="auto6" (focus)="selectAllText('autoInput6')"
+              (focus)="filtereSuppliers($event)" [matAutocomplete]="auto6" (click)="selectAllText('autoInput6')"
               #autoInput6 />
             <mat-autocomplete #auto6="matAutocomplete" (optionSelected)="onOptionSelected($event, 'serviceProvider')">
-              <mat-option *ngFor="let item of filteredSuppliers" [value]="item.id">
+              <mat-option *ngFor="let item of filteredSuppliers" [value]="item">
                 {{ item.vendorName }}
               </mat-option>
             </mat-autocomplete>

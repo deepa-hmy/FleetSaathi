@@ -1,5 +1,5 @@
 //Common Imports
-import { ChangeDetectorRef, Component, ElementRef, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, ElementRef, ViewChild,AfterViewInit  } from '@angular/core';
 import {
   MatDialog,
   MatDialogConfig,
@@ -37,7 +37,7 @@ import { CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
   templateUrl: './document.component.html',
   styleUrls: ['./document.component.scss']
 })
-export class DocumentComponent {
+export class DocumentComponent implements AfterViewInit {
   scrollStrategy: ScrollStrategy;
   accessRoles: RolesBasedAuthorization;
   destroy$: Subject<boolean> = new Subject<boolean>();
@@ -270,6 +270,9 @@ export class DocumentComponent {
       this.dataSource.data = sortedData;
       this.originalData = sortedData;
 
+      //=====
+      this.paginator.length = this.dataSource.data.length;
+      this.paginator.firstPage();
       // this.allDocumentRenewalData = DocumentRenewalInfo;
       if (this.DocumentRenewalData) {
         this.processDataRenewal()
@@ -331,7 +334,11 @@ export class DocumentComponent {
     //   }
     // });
   }
-
+  //=====
+  ngAfterViewInit(): void {
+    this.dataSource.paginator = this.paginator;
+    this.dataSource.sort = this.sort;
+  }
 
   async getTableData() {
 
@@ -466,6 +473,8 @@ export class DocumentComponent {
         })
       );
       this.dataSource.data = filteredAndSearchedData;
+      this.paginator.length = this.dataSource.data.length;
+      this.paginator.firstPage();
     } else {
       this.dataSource.data = this.originalData;
     }

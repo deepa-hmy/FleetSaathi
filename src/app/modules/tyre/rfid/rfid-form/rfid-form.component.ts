@@ -1,7 +1,7 @@
 import { ChangeDetectorRef, Component, ElementRef, Inject, ViewChild } from '@angular/core';
 import { FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms';
 import { MAT_MOMENT_DATE_ADAPTER_OPTIONS, MomentDateAdapter } from '@angular/material-moment-adapter';
-import {DateAdapter, MAT_DATE_FORMATS, MAT_DATE_LOCALE } from '@angular/material/core';
+import { DateAdapter, MAT_DATE_FORMATS, MAT_DATE_LOCALE } from '@angular/material/core';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogConfig, MatDialogRef } from '@angular/material/dialog';
 import { ConfirmationDialogComponent } from 'src/app/shared/components/confirmation-dialog/confirmation-dialog.component';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
@@ -15,11 +15,11 @@ import { ActivityLogDetailComponent } from 'src/app/shared/components/activitylo
 
 export const MY_FORMATS = {
   parse: {
-      dateInput: 'DD/MM/YYYY',
+    dateInput: 'DD/MM/YYYY',
   },
   display: {
-      dateInput: 'DD/MM/YYYY',
-      monthYearLabel: 'MMM YYYY',
+    dateInput: 'DD/MM/YYYY',
+    monthYearLabel: 'MMM YYYY',
   },
 };
 @Component({
@@ -45,12 +45,12 @@ export class RFIDFormComponent {
   rfIdForm: FormGroup;
   hasChange: boolean;
   today = new Date();
-  tyreData:any=[];
-  tempTyreData:any=[];
-  updatedFormData: any=[];
-  currentData: any=[];
-  RFIDData:any=[];
- 
+  tyreData: any = [];
+  tempTyreData: any = [];
+  updatedFormData: any = [];
+  currentData: any = [];
+  RFIDData: any = [];
+
 
   constructor(
     private fb: FormBuilder,
@@ -58,53 +58,62 @@ export class RFIDFormComponent {
     public toasterService: ToasterService,
     public dialogRef: MatDialogRef<RFIDFormComponent>,
     public dialog: MatDialog,
-    private validationService: ValidationService, 
-    private rfIdService:RFIDService,
-    private tyreEntryService:TyreEntryService,
+    private validationService: ValidationService,
+    private rfIdService: RFIDService,
+    private tyreEntryService: TyreEntryService,
     @Inject(MAT_DIALOG_DATA) public data: any
   ) {
 
     console.log("data", this.data);
     this.action = this.data.action;
     this.hasChange = false;
-    
+
   }
 
- async ngOnInit() {
-    this.initializeForm(); 
+  async ngOnInit() {
+    this.initializeForm();
     await this.initializeData();
-   
-    const RFIDData:any= await firstValueFrom(this.rfIdService.getRFIDbyId(this.data.id))??[];
-    if(RFIDData.length>0){    
+
+    const RFIDData: any = await firstValueFrom(this.rfIdService.getRFIDbyId(this.data.id)) ?? [];
+
+    if (RFIDData.length > 0) {
       this.rfIdForm.patchValue(RFIDData[0] as any);
-      const tyreId = this.tyreData.find((res:any) => res.id === RFIDData[0]?.tyreId)?.tyreId ?? ''
-      this.rfIdForm.patchValue({ tyreId: tyreId });  
-    
-      this.currentData = this.rfIdForm.value;   
-      console.log(this.rfIdForm.value);
+      const tyreId = this.tyreData.find((res: any) => res.id === RFIDData[0]?.tyreId)?.tyreId ?? ''
+      this.rfIdForm.patchValue({ tyreId: tyreId });
+      // //====== 
+      // this.rfIdForm.patchValue({
+      //   ...RFIDData[0],
+      //   tyreId: this.tyreData.find(
+      //     (t: any) => t.id === RFIDData[0]?.tyreId
+      //   )?.tyreId || ''
+      // });
+      //=====
+      this.currentData = this.rfIdForm.value;
+      console.log("rfidValueCHECKING=====>", this.rfIdForm.value);
     }
-   
+
     if (this.rfIdForm) {
-      const supplierControl = this.rfIdForm.get('tyreId');  
+      const supplierControl = this.rfIdForm.get('tyreId');
+
       if (supplierControl) {
-        supplierControl.valueChanges.subscribe(value => { 
-          this.tempTyreData = this.filterOptions(this.tyreData || [], value, 'tyre');           
+        supplierControl.valueChanges.subscribe(value => {
+          this.tempTyreData = this.filterOptions(this.tempTyreData || [], value, 'tyre');
         });
       }
     }
-    if (this.data.action === 'view') {     
+    if (this.data.action === 'view') {
       this.rfIdForm.disable();
-    }  
+    }
   }
   private initializeForm(): void {
     this.rfIdForm = this.fb.group({
-        rfIdNo: [null, Validators.compose([Validators.required,this.customValidator.bind(this)])],
-        tyreId:[''],      
-        createdDate: [new Date()],
-        lastUpdatedDate:[new Date()],
-        status:['Active',Validators.compose([Validators.required])]
+      rfIdNo: [null, Validators.compose([Validators.required, this.customValidator.bind(this)])],
+      tyreId: [''],
+      createdDate: [new Date()],
+      lastUpdatedDate: [new Date()],
+      status: ['Active', Validators.compose([Validators.required])]
     });
-}
+  }
 
   initializeData() {
     forkJoin({
@@ -112,11 +121,21 @@ export class RFIDFormComponent {
       RFIDData: firstValueFrom(this.rfIdService.getAllRFIDs()),
     }).subscribe({
       next: ({ tyreData, RFIDData }) => {
-        this.tyreData =tyreData;
-        this.tempTyreData = tyreData.filter((res: any) => res.status === 'Active' && res?.isRFIDAssign!==true ).sort((a: any, b: any) =>
-          a.tyreId.localeCompare(b.tyreId)
-        );
+        this.tyreData = tyreData;
+        console.log("TYREDATA=====>", tyreData)
+        // this.tempTyreData = tyreData.filter((res: any) => res.status === 'Active' && res?.isRFIDAssign!==true ).sort((a: any, b: any) =>
+        //   a.tyreId.localeCompare(b.tyreId) 
+        // );
+        //res.status==='Active||
+        this.tempTyreData = tyreData
+          .filter((res: any) =>
+            ( res.tyreStatus === 'Active') && //res.status==='Active'
+            res?.isRFIDAssign !== true
+          )
+          .sort((a: any, b: any) => a.tyreId?.localeCompare(b.tyreId));
+
         this.RFIDData = RFIDData;
+        console.log("tyre DATA other======>", tyreData, "tempTyreData===<", this.tempTyreData)
 
       },
       error: (err) => console.error("Error in forkJoin", err),
@@ -139,7 +158,7 @@ export class RFIDFormComponent {
 
   filterOptions(options: any[], value: string, control: string): any[] {
     const filterValue = value ? value?.toLowerCase() : null;
-  
+
     if (value === null || value === '') {
       return options;
     }
@@ -159,7 +178,7 @@ export class RFIDFormComponent {
 
   onOptionSelected(event: any, type: string) {
     const tempValue = event.option.value;
-    
+
   }
 
   onKeyPress(event: any) {
@@ -199,25 +218,25 @@ export class RFIDFormComponent {
     }
   }
 
-  submitForm() {   
+  submitForm() {
     this.createUpdateRFID();
- 
-  
+
+
   }
 
   async createUpdateRFID() {
     try {
       this.showLoader = true;
-     const formData=this.rfIdForm.value; 
-     const tyreId=this.rfIdForm.get('tyreId')?.value 
-     const Id = this.tyreData.find((res:any) => res.tyreId.toString().trim().toLowerCase() === tyreId.toString().trim().toLowerCase() )?.id ?? null
-     formData['tyreId']=Id;
-     formData['lastUpdatedDate']=new Date();
-     this.updatedFormData= this.createActivityLog(this.rfIdForm.value); 
-     let activityCompareData = {
-      newactivityObjData: this.updatedFormData,
-      currentactivityObjData: this.currentData
-    }
+      const formData = this.rfIdForm.value;
+      const tyreId = this.rfIdForm.get('tyreId')?.value
+      const Id = this.tyreData.find((res: any) => res.tyreId.toString().trim().toLowerCase() === tyreId.toString().trim().toLowerCase())?.id ?? null
+      formData['tyreId'] = Id;
+      formData['lastUpdatedDate'] = new Date();
+      this.updatedFormData = this.createActivityLog(this.rfIdForm.value);
+      let activityCompareData = {
+        newactivityObjData: this.updatedFormData,
+        currentactivityObjData: this.currentData
+      }
       const success = await this.rfIdService.createUpdateRFID(
         this.action,
         formData,
@@ -238,15 +257,15 @@ export class RFIDFormComponent {
 
   createActivityLog(data: any) {
     return [data].map((activityData: any) => {
-      const activity = { ...activityData };     
+      const activity = { ...activityData };
 
       if (activity.tyreId) {
-        activity.tyreId = this.tyreData.find((tyre:any) => tyre.id === activity.tyreId)?.tyreId ?? "";
+        activity.tyreId = this.tyreData.find((tyre: any) => tyre.id === activity.tyreId)?.tyreId ?? "";
       }
       else {
         activity.tyreId = "";
-      }  
-  
+      }
+
       return activity;
     });
   };
@@ -267,97 +286,97 @@ export class RFIDFormComponent {
   }
 
   async validateRFID() {
-      const rfIdNo = this.rfIdForm.controls['rfIdNo']?.value?.toUpperCase()?.trim();
-      if (rfIdNo) {
-  
-        let query = [where('rfIdNo', '==', rfIdNo), where('status', '==', 'Delete')]
-        await this.validationService.validateAndRecover(
+    const rfIdNo = this.rfIdForm.controls['rfIdNo']?.value?.toUpperCase()?.trim();
+    if (rfIdNo) {
+
+      let query = [where('rfIdNo', '==', rfIdNo), where('status', '==', 'Delete')]
+      await this.validationService.validateAndRecover(
+        'RFIDMaster',
+        query,
+        'status',
+        this.rfIdForm.controls['rfIdNo'],
+        RFIDFormComponent,
+        this.data,
+        this.dialogRef
+      );
+      if (this.data.action === 'create') {
+        const queries = [where('rfIdNo', '==', rfIdNo)]
+        const Isvalid = await this.validationService.checkDuplicationOnCreate(
           'RFIDMaster',
-          query,
-          'status',
+          'rfIdNo',
           this.rfIdForm.controls['rfIdNo'],
-          RFIDFormComponent,
-          this.data,
-          this.dialogRef
+          queries
         );
-        if (this.data.action === 'create') {
-          const queries = [where('rfIdNo', '==', rfIdNo)]
-        const Isvalid=  await this.validationService.checkDuplicationOnCreate(
-            'RFIDMaster',
-            'rfIdNo',
-            this.rfIdForm.controls['rfIdNo'],
-            queries
-          );
-          
-        }
-        if (this.data.action === 'edit') {
-          const queries = [where('rfIdNo', '==', rfIdNo), where(documentId(), '!=', this.data?.id)]
-          await this.validationService.checkDuplicationWhileUpdate(
-            'RFIDMaster',
-            'rfIdNo',
-            this.rfIdForm.controls['rfIdNo'],
-            queries
-          );
+
+      }
+      if (this.data.action === 'edit') {
+        const queries = [where('rfIdNo', '==', rfIdNo), where(documentId(), '!=', this.data?.id)]
+        await this.validationService.checkDuplicationWhileUpdate(
+          'RFIDMaster',
+          'rfIdNo',
+          this.rfIdForm.controls['rfIdNo'],
+          queries
+        );
+      }
+    }
+
+
+  }
+
+  openActivityLog(
+    enterAnimationDuration: string,
+    exitAnimationDuration: string,
+    DocId: string,
+    Page: string
+  ): void {
+
+    const dialogConfig = new MatDialogConfig();
+    dialogConfig.width = '80vw';
+    dialogConfig.maxWidth = '90vw';
+    dialogConfig.height = '90vh';
+    dialogConfig.maxHeight = '90vh';
+    dialogConfig.enterAnimationDuration = enterAnimationDuration;
+    dialogConfig.exitAnimationDuration = exitAnimationDuration;
+    dialogConfig.disableClose = true;
+    dialogConfig.data = {
+      action: 'EntryPage',
+      DocId: DocId,
+      Page: Page,
+    };
+    const dialogRef = this.dialog.open(
+      ActivityLogDetailComponent,
+      dialogConfig
+    );
+    dialogRef.afterClosed().subscribe(result => {
+      console.log(`ActivitylogDetail Dialog result: ${result}`);
+    });
+  }
+
+  customValidator(control: FormGroup): { [key: string]: boolean } | null {
+    if (control.value?.trim() != undefined) {
+      if (this.action === 'create') {
+        // console.log(control.value);
+        const rfIdNo = control.value?.trim();
+        let isExist = this.RFIDData?.find((res: any) => res.rfIdNo === rfIdNo.toUpperCase());
+        isExist = isExist ? [isExist] : []
+        if (isExist.length > 0) {
+          return { invalidRFID: true };
         }
       }
-    
- 
-    }
-
-    openActivityLog(
-      enterAnimationDuration: string,
-      exitAnimationDuration: string,
-      DocId:string,
-      Page: string
-    ): void {     
-    
-      const dialogConfig = new MatDialogConfig();
-      dialogConfig.width = '80vw';
-      dialogConfig.maxWidth = '90vw';
-      dialogConfig.height = '90vh';
-      dialogConfig.maxHeight = '90vh';
-      dialogConfig.enterAnimationDuration = enterAnimationDuration;
-      dialogConfig.exitAnimationDuration = exitAnimationDuration;
-      dialogConfig.disableClose = true;
-      dialogConfig.data = {
-          action: 'EntryPage',
-          DocId: DocId,
-          Page: Page,
-      };
-      const dialogRef = this.dialog.open(
-        ActivityLogDetailComponent,
-        dialogConfig
-      );
-      dialogRef.afterClosed().subscribe(result => {
-        console.log(`ActivitylogDetail Dialog result: ${result}`);
-      });
-    }
-
-    customValidator(control: FormGroup): { [key: string]: boolean } | null {
-      if (control.value?.trim() != undefined) {
-        if (this.action === 'create') {
-          // console.log(control.value);
-          const rfIdNo = control.value?.trim();
-          let isExist = this.RFIDData?.find((res:any) => res.rfIdNo === rfIdNo.toUpperCase());
+      else if (this.action === 'edit') {
+        const rfIdNo = control.value?.trim();
+        let currentrfIdNo = this.RFIDData?.find((res: any) => res.id === this.data.id)?.rfIdNo ?? '';
+        if (currentrfIdNo != rfIdNo) {
+          let isExist = this.RFIDData?.find((res: any) => res.rfIdNo === rfIdNo.toUpperCase());
           isExist = isExist ? [isExist] : []
           if (isExist.length > 0) {
             return { invalidRFID: true };
           }
         }
-        else if (this.action === 'edit') {  
-          const rfIdNo = control.value?.trim();
-          let currentrfIdNo = this.RFIDData?.find((res:any) => res.id === this.data.id)?.rfIdNo ?? '';
-          if (currentrfIdNo != rfIdNo) {
-            let isExist = this.RFIDData?.find((res:any) => res.rfIdNo === rfIdNo.toUpperCase());
-            isExist = isExist ? [isExist] : []
-            if (isExist.length > 0) {
-              return { invalidRFID: true };
-            }
-          }
-        }
       }
-      return null; // No errors
     }
+    return null; // No errors
+  }
 
 }
 
