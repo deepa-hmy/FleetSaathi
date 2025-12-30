@@ -148,15 +148,36 @@ export class TyreRotationSchedulerComponent {
     private authService: AuthService
   ) { }
 
-  formatDate(date: any) {
+  // formatDate(date: any) {
+  //   const d = new Date(date);
+  //   let month = '' + (d.getMonth() + 1);
+  //   let day = '' + d.getDate();
+  //   const year = d.getFullYear();
+  //   if (month?.length < 2) month = '0' + month;
+  //   if (day?.length < 2) day = '0' + day;
+  //   return [day, month, year].join('/');
+  // }
+  //=======
+  //=============
+  formatDate(date: any): string {
+    if (!date) return '';
+
+    // Firestore Timestamp
+    if (date instanceof Timestamp) {
+      date = date.toDate();
+    }
+
     const d = new Date(date);
-    let month = '' + (d.getMonth() + 1);
-    let day = '' + d.getDate();
+    if (isNaN(d.getTime())) return '';
+
+    const day = String(d.getDate()).padStart(2, '0');
+    const month = String(d.getMonth() + 1).padStart(2, '0');
     const year = d.getFullYear();
-    if (month?.length < 2) month = '0' + month;
-    if (day?.length < 2) day = '0' + day;
-    return [day, month, year].join('/');
+
+    return `${day}/${month}/${year}`;
   }
+
+
 
   ngOnInit() {
     this.displayedColumns = this.defaultColumns.slice();
@@ -228,19 +249,38 @@ export class TyreRotationSchedulerComponent {
     }
   }
 
-  ngAfterViewInit() {
-    this.dataSource.paginator = this.paginator;
-    this.dataSource.sort = this.sort;
-    this.rotationSchedulerService.getAllTyreRotationScheduler().subscribe(data => {
-      this.originalData = data as TyreRotationScheduler[];
-      console.log("dataSource", data);
+  // ngAfterViewInit() {
+  //   this.dataSource.paginator = this.paginator;
+  //   this.dataSource.sort = this.sort;
+  //   this.rotationSchedulerService.getAllTyreRotationScheduler().subscribe(data => {
+  //     this.originalData = data as TyreRotationScheduler[];
+  //     console.log("dataSource", data);
 
-      this.dataSource.data = data as TyreRotationScheduler[];
+  //     this.dataSource.data = data as TyreRotationScheduler[];
+  //     this.filterVehicle();
+  //     // this.convertTimestamp(this.dataSource.data);
+  //     this.applyFilters();
+  //   });
+  // }
+  //==========
+  ngAfterViewInit() {
+  this.dataSource.paginator = this.paginator;
+  this.dataSource.sort = this.sort;
+
+  this.rotationSchedulerService
+    .getAllTyreRotationScheduler()
+    .subscribe((data: TyreRotationScheduler[]) => {
+
+      // ✅ Direct assign (now type-safe)
+      this.originalData = [...data];
+      this.dataSource.data = [...data];
+
       this.filterVehicle();
-      this.convertTimestamp(this.dataSource.data);
       this.applyFilters();
     });
-  }
+}
+
+
 
   filterVehicle() {
     this.dataSource.data.forEach((el: any) => {
@@ -249,17 +289,44 @@ export class TyreRotationSchedulerComponent {
     })
   }
 
-  convertTimestamp(tyreRotationScheduler: any): any {
-    tyreRotationScheduler.forEach((element: any) => {
-      if (element!['lastRotationDate']) {
-        element!['lastRotationDate'] = element!['lastRotationDate'].toDate();
-        element!['lastRotationDate'] = this.datePipe.transform(
-          element!['lastRotationDate'],
-          'yyyy-MM-dd'
-        );
-      }
-    });
-  }
+  // convertTimestamp(tyreRotationScheduler: any): any {
+  //   tyreRotationScheduler.forEach((element: any) => {
+  //     if (element!['lastRotationDate']) {
+  //       element!['lastRotationDate'] = element!['lastRotationDate'].toDate();
+  //       element!['lastRotationDate'] = this.datePipe.transform(
+  //         element!['lastRotationDate'],
+  //         'yyyy-MM-dd'
+  //       );
+  //     }
+  //   });
+  // }
+
+  //======
+
+  //=====
+  //  convertTimestamp(data: any[]): void {
+  //   data.forEach((element: any) => {
+
+  //     const value = element['lastRotationDate'];
+
+  //     // Firestore Timestamp
+  //     if (value && typeof value.toDate === 'function') {
+  //       element['lastRotationDate'] = value.toDate();
+  //     }
+  //     // Plain object { seconds, nanoseconds }
+  //     else if (value?.seconds) {
+  //       element['lastRotationDate'] = new Date(value.seconds * 1000);
+  //     }
+  //     // Already JS Date
+  //     else if (value instanceof Date) {
+  //       element['lastRotationDate'] = value;
+  //     }
+  //     // Invalid / empty
+  //     else {
+  //       element['lastRotationDate'] = null;
+  //     }
+  //   });
+  // }
 
   getVehicleMaster() {
     this.backendService?.getAllVehicleMasterOfLoggedInUser("Active").subscribe(data => {
@@ -326,9 +393,9 @@ export class TyreRotationSchedulerComponent {
     const dialogConfig = new MatDialogConfig();
     // dialogConfig.scrollStrategy = this.scrollStrategy;
     dialogConfig.width = '40vw';
-    dialogConfig.height = '50vh';
+    dialogConfig.height = '60vh';
     dialogConfig.maxWidth = '40vw';
-    dialogConfig.maxHeight = '50vh';
+    dialogConfig.maxHeight = '60vh';
     dialogConfig.enterAnimationDuration = enterAnimationDuration;
     dialogConfig.exitAnimationDuration = exitAnimationDuration;
     dialogConfig.disableClose = true;
