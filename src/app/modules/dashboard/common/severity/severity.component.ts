@@ -178,7 +178,10 @@ export class IssueSeverityComponent implements OnChanges {
       this.dashboard === 'documentCategory' ||
       this.dashboard === 'vehicleConsumption'
     ) {
-      const categoriesData = [...this?.categories];
+      const categoriesData = Array.isArray(this.categories)
+        ? [...this.categories]
+        : [];
+
       const totalCategoryCount = categoriesData?.reduce(
         (total: number, category: { [key: string]: number }) =>
           total + Object.values(category)[0],
@@ -261,9 +264,20 @@ export class IssueSeverityComponent implements OnChanges {
 
     else if (this.dashboard === 'fuel') {
       const totalFuelAmount = this.categories.reduce(
-        (total: any, category: any) => total + category.fuelAmount,
+        (total: number, category: any) => total + (Number(category.fuelAmount) || 0),
         0
       );
+
+      if (totalFuelAmount === 0) {
+        this.chartOptions = {
+          ...this.chartOptions,
+          series: this.categories.map(() => 0),
+          labels: this.categories.map((c: any) => c.label),
+        };
+        this.cdRef.detectChanges();
+        return;
+      }
+
 
       const categorySeries = this.categories.map((category: any) =>
 
@@ -307,19 +321,17 @@ export class IssueSeverityComponent implements OnChanges {
       this.cdRef.detectChanges();
     }
     else if (this.dashboard === 'issue') {
-      const totalSeverity =
-        this.lowSeverity + this.highSeverity + this.mediumSeverity;
+
+      const lowVal = Number(this.lowSeverity) || 0;
+      const mediumVal = Number(this.mediumSeverity) || 0;
+      const highVal = Number(this.highSeverity) || 0;
+
+      const totalSeverity = lowVal + mediumVal + highVal;
 
       if (totalSeverity > 0) {
-        const low = Number(
-          ((this.lowSeverity / totalSeverity) * 100).toFixed(2)
-        );
-        const medium = Number(
-          ((this.mediumSeverity / totalSeverity) * 100).toFixed(2)
-        );
-        const high = Number(
-          ((this.highSeverity / totalSeverity) * 100).toFixed(2)
-        );
+        const low = Number(((lowVal / totalSeverity) * 100).toFixed(2));
+        const medium = Number(((mediumVal / totalSeverity) * 100).toFixed(2));
+        const high = Number(((highVal / totalSeverity) * 100).toFixed(2));
 
         this.chartOptions = {
           ...this.chartOptions,
@@ -333,8 +345,13 @@ export class IssueSeverityComponent implements OnChanges {
           labels: ['Low', 'Medium', 'High'],
         };
       }
-    } else {
-      const totalCount = this.scheduleCount + this.unscheduleCount;
+
+      this.cdRef.detectChanges();
+    }
+    else {
+      const totalCount =
+        (Number(this.scheduleCount) || 0) +
+        (Number(this.unscheduleCount) || 0);
 
       if (totalCount > 0) {
         const schedule = Number(
@@ -356,9 +373,10 @@ export class IssueSeverityComponent implements OnChanges {
           labels: ['Schedule', 'Unschedule'],
         };
       }
+
+      this.cdRef.detectChanges();
     }
   }
-
   truncateTitle(titleValue: string, maxLength: number = 16) {
     return titleValue?.length > maxLength ? titleValue?.substring(0, maxLength)?.toUpperCase() + '...' : titleValue?.toUpperCase();
   }

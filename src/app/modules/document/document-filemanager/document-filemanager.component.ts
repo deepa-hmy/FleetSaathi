@@ -266,17 +266,22 @@ export class DocumentFilemanagerComponent {
   }
 
   // Tags timestamp to date
-  convertTimestamps(list: any[]): any[] {
-    return list?.map(item => {
-      if (this.isTimestampObject(item)) {
-        const date = moment.unix(item.seconds);
-        if (date.isValid()) {
-          return date.format('DD-MM-YYYY');
-        }
-      }
-      return item;
-    });
+convertTimestamps(list: any): any[] {
+  if (!Array.isArray(list)) {
+    return [];
   }
+
+  return list.map(item => {
+    if (this.isTimestampObject(item)) {
+      const date = moment.unix(item.seconds);
+      if (date.isValid()) {
+        return date.format('DD-MM-YYYY');
+      }
+    }
+    return item;
+  });
+}
+
 
   isTimestampObject(obj: any): obj is { seconds: number, nanoseconds: number } {
     return obj && typeof obj === 'object' && 'seconds' in obj && 'nanoseconds' in obj;
@@ -472,7 +477,7 @@ export class DocumentFilemanagerComponent {
       const endDateFilter = moment(this.selectedDateRange.endDate, "DD/MM/YYYY").endOf('day');
       this.tempFileUpload = this.tempFileUpload.filter(x => {
         const documentStartDate = moment(x.uploadedDate);
-        const documentEndDate = moment(new Date());
+        const documentEndDate = moment(x.uploadedDate);
         return documentStartDate.isSameOrAfter(startDateFilter) && documentEndDate.isSameOrBefore(endDateFilter);
       });
     }

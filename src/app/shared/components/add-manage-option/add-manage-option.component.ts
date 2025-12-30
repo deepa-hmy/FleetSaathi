@@ -47,6 +47,7 @@ export class AddManageOptionComponent implements OnInit, AfterViewInit {
   // private controlSubscription: Subscription;
   @ViewChild('mySelect') mySelect: ElementRef<HTMLSelectElement> | undefined;
   @ViewChild('inputRef') inputRef: ElementRef;
+isOptionClicked: boolean = false;
   constructor(public dialogRef: MatDialogRef<EmployeeMasterFormComponent>, public dialog: MatDialog, public addOptionService: AddOptionService, private cdr: ChangeDetectorRef) {
 
   }
@@ -72,6 +73,10 @@ export class AddManageOptionComponent implements OnInit, AfterViewInit {
   // }
 
   onBlur(event: any): void {
+     if (this.isOptionClicked) {     
+    this.isOptionClicked = false; 
+    return;                       
+  }
     const inputValue = event?.target?.value;
     console.log('Blurred input value:', inputValue);
 
@@ -87,7 +92,7 @@ export class AddManageOptionComponent implements OnInit, AfterViewInit {
 
     if (selectedOption) {
       this.blur.emit(selectedOption.id);
-      this.optionSelected.emit(selectedOption); // 🔥 ADD
+      this.optionSelected.emit(selectedOption.id); 
     }
   }
 
@@ -230,6 +235,7 @@ export class AddManageOptionComponent implements OnInit, AfterViewInit {
 
 
   onOptionSelectedOption(event: any) {
+      this.isOptionClicked = true;
     const target = event.option as HTMLSelectElement;
     const selectedValue = target.value;
     console.log("selectedValue", selectedValue);
