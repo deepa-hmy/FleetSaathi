@@ -211,7 +211,7 @@
             </div>
           </mat-card-content>
         </mat-card> -->
-        <app-vehicle-card [action]="action" [selectedVehicle]="selectedVehicle" [vehicleList]="vehicleList"
+        <app-vehicle-card [action]="action==='create'?action:'view'" [selectedVehicle]="selectedVehicle" [vehicleList]="vehicleList"
           (vehicleSelected)="selectVehicle($event)" (vehicleDeselected)="deSelectVehicle($event)"
           (filterApplied)="onFilterApplied($event)" (inputFocus)="onInputFocus($event)"
           (inputBlur)="onInputBlur($event)">

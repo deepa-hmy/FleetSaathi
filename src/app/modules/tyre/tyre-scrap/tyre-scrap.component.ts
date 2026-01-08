@@ -225,10 +225,24 @@ export class TyreScrapComponent {
         item['tyreId'] = tyre ? tyre.tyreId : null
       })
 
+      // this.originalData = data as TyreScrap[];
+      // this.dataSource.data = data as TyreScrap[];
+      // this.convertTimestamp(this.dataSource.data);
+      // this.applyFilters();
+
+      //========
+      // convert timestamp first
+      this.convertTimestamp(data);
+
+      // sort by scrapDate DESC (latest on top)
+      data.sort((a: any, b: any) => {
+        return new Date(b.scrapDate).getTime() - new Date(a.scrapDate).getTime();
+      });
+
       this.originalData = data as TyreScrap[];
       this.dataSource.data = data as TyreScrap[];
-      this.convertTimestamp(this.dataSource.data);
       this.applyFilters();
+
     });
   }
 
@@ -251,18 +265,25 @@ export class TyreScrapComponent {
   //     }
   //   });
   // }
-  convertTimestamp(TyreScrap: any): any {
-    TyreScrap.forEach((element: any) => {
-      if (element!['scrapDate']) {
-        element!['scrapDate'] && element!['scrapDate'] instanceof Timestamp
-          ? element!['scrapDate'].toDate()
-          : element!['scrapDate'],
-          'dd/MM/yyyy',
-          'en-US';
+  // convertTimestamp(TyreScrap: any): any {
+  //   TyreScrap.forEach((element: any) => {
+  //     if (element!['scrapDate']) {
+  //       element!['scrapDate'] && element!['scrapDate'] instanceof Timestamp
+  //         ? element!['scrapDate'].toDate()
+  //         : element!['scrapDate'],
+  //         'dd/MM/yyyy',
+  //         'en-US';
+  //     }
+  //   });
+  // }
+  //===========
+  convertTimestamp(data: any[]): void {
+    data.forEach((element: any) => {
+      if (element.scrapDate instanceof Timestamp) {
+        element.scrapDate = element.scrapDate.toDate();
       }
     });
   }
-
   applySearch() {
     const searchValue = this.searchValue.trim().toLowerCase();
     if (searchValue !== '') {

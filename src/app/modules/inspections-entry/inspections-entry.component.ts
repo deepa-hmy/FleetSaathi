@@ -47,9 +47,10 @@ export class InspectionsEntryComponent {
   filterInspectionTemplateData: any;
   InspectiontemplateData: any;
   InspectionTemplateData: any;
-checkfirstDocumentOfVehicleByListing(arg0: any,arg1: any,arg2: any): any {
-throw new Error('Method not implemented.');
-}
+  faultItems: any[] = [];
+  checkfirstDocumentOfVehicleByListing(arg0: any, arg1: any, arg2: any): any {
+    throw new Error('Method not implemented.');
+  }
   displayedColumns: string[] = [];
   activeFilters: { column: string; values: string[] }[] = [];
   columnFilteringEnabled = false;
@@ -146,7 +147,7 @@ throw new Error('Method not implemented.');
   }
 
 
-//logic 2
+  //logic 2
   checkFirstInspectionOfVehicleByListing(vehicleId: string, inspectionDate: any, title: any = null): boolean {
 
     if (!this.InspectiontemplateData || this.InspectionTemplateData.length === 0) {
@@ -166,6 +167,11 @@ throw new Error('Method not implemented.');
 
   // eslint-disable-next-line @angular-eslint/use-lifecycle-interface
   async ngOnInit() {
+    //===
+    this.inspectionsEntryService.getFaultAllFaults().subscribe(data => {
+      this.faultItems = data || [];
+    });
+    //===
     this.vehicleList = await firstValueFrom(this.vehicleRegisterService.getAllVehicleMaster());
     let data = await firstValueFrom(this.employeeMasterService.getAllEmployeeMaster())
     this.vehicleMake = await firstValueFrom(this.vehicleRegisterService.vehicleMakes())
@@ -907,53 +913,94 @@ throw new Error('Method not implemented.');
     });
   }
 
-  getFaultDetails(item: any) {
-    console.log('item to be', item);
-    this.faultItemList = item?.itemList?.filter(
-      (item: any) => item.status === 'fail'
-    );
-    this.checkForFaultEntry(item);
-    this.faultItemList = this.faultItemList.map((item: any) => ({
-      issueDescription: item?.faultItem?.issueDescription,
-      issueType: item?.faultItem?.issueType
-        ? this.categoryData?.find(
-          (category: any) => category.id === item?.faultItem?.issueType
-        )?.categoryName || ''
-        : '',
-      item: item?.faultItem?.item,
-      priorityLevel: item?.faultItem?.priorityLevel,
-    }));
-  }
+  // getFaultDetails(item: any) {
+  //   console.log('item to be', item);
+  //   this.faultItemList = item?.itemList?.filter(
+  //     (item: any) => item.status === 'fail'
+  //   );
+  //   this.checkForFaultEntry(item);
+  //   this.faultItemList = this.faultItemList.map((item: any) => ({
+  //     issueDescription: item?.faultItem?.issueDescription,
+  //     issueType: item?.faultItem?.issueType
+  //       ? this.categoryData?.find(
+  //         (category: any) => category.id === item?.faultItem?.issueType
+  //       )?.categoryName || ''
+  //       : '',
+  //     item: item?.faultItem?.item,
+  //     priorityLevel: item?.faultItem?.priorityLevel,
+  //   }));
+  // }
 
-  checkForFaultEntry(item: any) {
-    if (item.result === 'repairNeeded' && item.totalFault > 0) {
-      if (this.faultItemList.length > 0) {
-        this.faultItemList.map((element: any) => {
-          element.faultItem = {
-            refDate: element?.faultItem?.refDate ?? item?.inspectionDate,
-            dateReported:
-              element?.faultItem?.dateReported ?? item?.inspectionDate,
-            issueDescription: element?.faultItem?.comment
-              ? element?.faultItem?.comment
-              : element?.comment
-                ? element?.comment
-                : '',
-            issueType: element?.faultItem?.category ?? element?.category,
-            selectedVehicle: item?.vehicle,
-            priorityLevel: element?.faultItem?.priorityLevel ?? 'Low',
-            reportedBy: item?.inspector,
-            beforeFix: element?.faultItem?.beforeFix
-              ? element?.faultItem?.beforeFix
-              : element?.file
-                ? element?.file
-                : null,
-            item: element?.faultItem?.item ?? 'fault1',
-            faultItemId: element?.faultItem?.faultItemId ?? null,
-          };
-        });
-      }
-    }
-  }
+  //===
+ 
+  getFaultDetails(item: any) {
+
+  const failedItems =
+    item?.itemList?.filter((x: any) => x.status === 'fail') ?? [];
+
+  this.faultItemList = failedItems.map((el: any) => {
+
+    const inspectionItemObj = this.inspectionItemsList.find(
+      (i: any) => i.id === el.item
+    );
+    const itemName = inspectionItemObj?.itemName || '';
+    const comment = el.comment?.trim() || '';
+
+    const faultItem = el.faultItem ?? {};
+    const faultTypeObj =
+      faultItem?.faultType && this.faultItems?.length
+        ? this.faultItems.find((f: any) => f.id === faultItem.faultType)
+        : null;
+
+    return {
+      issueDescription: itemName,
+      issueType:
+        faultItem?.issueType
+          ? this.categoryData?.find(
+              (c: any) => c.id === faultItem.issueType
+            )?.categoryName || ''
+          : '',
+      item: faultTypeObj?.faultType || '-',
+
+      priorityLevel:
+        faultItem?.priorityLevel || 'Low',
+    };
+  });
+
+  console.log('FINAL faultItemList:', this.faultItemList);
+}
+
+  //===
+
+  // checkForFaultEntry(item: any) {
+  //   if (item.result === 'repairNeeded' && item.totalFault > 0) {
+  //     if (this.faultItemList.length > 0) {
+  //       this.faultItemList.map((element: any) => {
+  //         element.faultItem = {
+  //           refDate: element?.faultItem?.refDate ?? item?.inspectionDate,
+  //           dateReported:
+  //             element?.faultItem?.dateReported ?? item?.inspectionDate,
+  //           issueDescription: element?.faultItem?.comment
+  //             ? element?.faultItem?.comment
+  //             : element?.comment
+  //               ? element?.comment
+  //               : '',
+  //           issueType: element?.faultItem?.category ?? element?.category,
+  //           selectedVehicle: item?.vehicle,
+  //           priorityLevel: element?.faultItem?.priorityLevel ?? 'Low',
+  //           reportedBy: item?.inspector,
+  //           beforeFix: element?.faultItem?.beforeFix
+  //             ? element?.faultItem?.beforeFix
+  //             : element?.file
+  //               ? element?.file
+  //               : null,
+  //           item: element?.faultItem?.item ?? 'fault1',
+  //           faultItemId: element?.faultItem?.faultItemId ?? null,
+  //         };
+  //       });
+  //     }
+  //   }
+  // }
 
   async generatePDF() {
     const company = this.reportService?.companyDetails[0];

@@ -1,9 +1,12 @@
 import { Injectable } from '@angular/core';
 import { DocumentData, DocumentReference, orderBy, where } from '@angular/fire/firestore';
-import { Observable } from 'rxjs';
+import { Observable, take } from 'rxjs';
 import { AuthorizarionRole } from 'src/app/shared/interfaces/authorization-role';
 import { BackendService } from 'src/app/shared/services/backend.service';
 import { ToasterService } from '../../shared/services/toaster.service';
+import { UserRolesAssociation } from 'src/app/shared/interfaces/user-roles-association';
+
+
 
 @Injectable({
   providedIn: 'root'
@@ -79,6 +82,39 @@ export class AutorazationService {
       });
   }
 
+  //===
+  updateEmployeeDesignation(userUid: string, designation: string) {
+
+    this.backendService
+      .getCollection(
+        'employeeMaster',
+        [where('uid', '==', userUid)]
+      )
+      .pipe(take(1)) 
+      .subscribe((employees: any[]) => {
+
+        if (!employees || employees.length === 0) return;
+
+        const emp = employees[0];
+
+        const activityObj = {
+          module: 'employeeMaster',
+          page: 'Employee',
+          action: 'update',
+          title: designation,
+          documentId: emp.id
+        };
+
+        this.backendService.updateDocumentNew(
+          'employeeMaster',
+          emp.id,
+          { designationId: designation },
+          activityObj
+        );
+      });
+  }
+
+  //===
   async updateAuthRole(id: string, formData: AuthorizarionRole) {
     console.log('Authoraization Role', formData);
     this.toasterService.showLoader('Updating...');
@@ -209,19 +245,54 @@ export class AutorazationService {
    * @returns boolean - true if successful, false if failed
    *
    */
-  async createVehicleUserAssociation(formData: AuthorizarionRole, roleName: string, userName: string) {
+  // async createVehicleUserAssociation(formData: AuthorizarionRole, roleName: string, userName: string) {
+  //   this.toasterService.showLoader('Creating...');
+  //   const activityObj = {
+  //     module: 'userauthorization',
+  //     page: 'roleUserAssociation',
+  //     action: 'create',
+  //     title: roleName + '-' + userName + ' ' + 'roleUserAssociation',
+
+  //   };
+  //   return this.backendService
+  //     .addDocumentNew('roleUserAssociation', formData, activityObj)
+  //     .then((documentReference: DocumentReference) => {
+  //       // the documentReference provides access to the newly created document
+  //       console.log('Role User Association success', documentReference);
+  //       this.toasterService.closeLoader();
+  //       this.toasterService.success('Role User Association Created');
+  //       return true;
+  //     })
+  //     .catch(error => {
+  //       console.error('Role User Association error', error);
+  //       this.toasterService.showToasterWithAction(
+  //         'Role User Association Creation Failed',
+  //         'Ok'
+  //       );
+  //       return false;
+  //     });
+  // }
+
+  //===
+  
+  async createVehicleUserAssociation(
+    formData: UserRolesAssociation,
+    roleName: string,
+    userName: string
+  ): Promise<boolean> {
+
     this.toasterService.showLoader('Creating...');
+
     const activityObj = {
       module: 'userauthorization',
       page: 'roleUserAssociation',
       action: 'create',
-      title: roleName + '-' + userName + ' ' + 'roleUserAssociation',
-
+      title: `${roleName}-${userName} roleUserAssociation`,
     };
+
     return this.backendService
       .addDocumentNew('roleUserAssociation', formData, activityObj)
       .then((documentReference: DocumentReference) => {
-        // the documentReference provides access to the newly created document
         console.log('Role User Association success', documentReference);
         this.toasterService.closeLoader();
         this.toasterService.success('Role User Association Created');
@@ -229,6 +300,7 @@ export class AutorazationService {
       })
       .catch(error => {
         console.error('Role User Association error', error);
+        this.toasterService.closeLoader();
         this.toasterService.showToasterWithAction(
           'Role User Association Creation Failed',
           'Ok'
@@ -236,6 +308,8 @@ export class AutorazationService {
         return false;
       });
   }
+
+  //===
 
 
   // get vehicleuserassociation
@@ -248,37 +322,67 @@ export class AutorazationService {
     return this.backendService.getDocument('roleUserAssociation', id);
   }
 
-  getRoleByUser(id: string) {
-    const queries = [where('UserID', '==', id)];
-    // ,                   
-    //                  orderBy('VehicleNo','desc')
+  // getRoleByUser(id: string) {
+  //   const queries = [where('UserID', '==', id)];
+  //   // ,                   
+  //   //                  orderBy('VehicleNo','desc')
+  //   return this.backendService.getCollection(
+  //     'roleUserAssociation',
+  //     queries);
+  // }
+
+  //===
+  getRoleByUser(userId: string) {
+    const queries = [where('userId', '==', userId)];
     return this.backendService.getCollection(
       'roleUserAssociation',
-      queries);
+      queries
+    );
   }
 
-  getUserByRole(id: string) {
-    const queries = [where('RoleID', '==', id)];
-    // ,                                       
-    //                  orderBy('UserName','desc')
+  //===
+
+  // getUserByRole(id: string) {
+  //   const queries = [where('RoleID', '==', id)];
+  //   // ,                                       
+  //   //                  orderBy('UserName','desc')
+  //   return this.backendService.getCollection(
+  //     'roleUserAssociation',
+  //     queries);
+  // }
+
+  //===
+  getUserByRole(roleId: string) {
+    const queries = [where('roleId', '==', roleId)];
     return this.backendService.getCollection(
       'roleUserAssociation',
-      queries);
+      queries
+    );
   }
 
-  getRoleUserForUserIDAndRoleID(RoleID: string, UserID: string) {
-    const queries = [where('RoleID', '==', RoleID), where('UserID', '==', UserID)];
-    // ,                                       
-    //                  orderBy('UserName','desc')
+  //===
+
+  // getRoleUserForUserIDAndRoleID(RoleID: string, UserID: string) {
+  //   const queries = [where('RoleID', '==', RoleID), where('UserID', '==', UserID)];
+  //   // ,                                       
+  //   //                  orderBy('UserName','desc')
+  //   return this.backendService.getCollection(
+  //     'roleUserAssociation',
+  //     queries);
+  // }
+
+  //===
+  getRoleUserForUserIDAndRoleID(roleId: string, userId: string) {
     return this.backendService.getCollection(
       'roleUserAssociation',
-      queries);
+      [
+        where('roleId', '==', roleId),
+        where('userId', '==', userId)
+      ]
+    );
   }
 
-
-
-
-
+  //===
 
   //delete vehicleUserAssociation
   /**
