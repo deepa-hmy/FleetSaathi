@@ -58,7 +58,7 @@
     <div class="row mt-2">
       <div class="col-lg-4 col-md-4 col-sm-4">
         <div class="form-field-wrap">
-          <label>Tyre</label>
+          <label>Tyre <span class="text-red">*</span></label>
           <div class="input-control">
             <i><span class="material-symbols-outlined">electric_rickshaw</span></i>
             <input matInput required placeholder="Select Tyre" formControlName="tyre" (input)="filterTyre($event)"
@@ -112,7 +112,7 @@
 
       <div class="col-lg-4 col-md-6 col-sm-6">
         <div class="form-field-wrap">
-          <label>Service Provider</label>
+          <label>Service Provider <span class="text-red">*</span></label>
           <div class="input-control">
             <i><span class="material-symbols-outlined">electric_rickshaw</span></i>
             <input matInput required placeholder="Select Service provider" formControlName="serviceProvider"
@@ -188,7 +188,7 @@
 
       <div class="col-lg-4 col-md-4 col-sm-4">
         <div class="form-field-wrap">
-          <label>Inflation Pressure (PSI):</label>
+          <label>Inflation Pressure (PSI): <span class="text-red">*</span></label>
           <div class="input-control">
             <i><span class="material-symbols-outlined">electric_rickshaw</span></i>
             <input matNativeControl type="number" min="0" placeholder="Enter Inflation Pressure"

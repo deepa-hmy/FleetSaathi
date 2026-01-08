@@ -47,6 +47,7 @@ export class BackendService {
   loggedInVehicleMaster$: Observable<DocumentData[]>;
   hideHeader: boolean = true;
   showHeaderDate: boolean = true;
+  refreshTrigger: any;
   async checkUniqueVehicle(vehicle: string, collectionName: string) {
     try {
       const AID = localStorage.getItem('AID');
@@ -1179,68 +1180,142 @@ export class BackendService {
    * @param value - value which check with db
    * @returns Promise<boolean>
    * */
-  async checkUniqueKeyWhileCreate(
-    collectionName: string,
-    key: string,
-    value: any,
-    queries: any = null,
-    type: any = null,
-  ): Promise<boolean | DocumentData[]> {
-    try {
-      const AID = localStorage.getItem('AID');
-      const dbCollection = collection(this.db, 'accounts/' + AID + '/' + collectionName);
-      console.log("queries", queries, type)
-      if (Array.isArray(queries)) {
-        queries = queries.filter(q => q !== null && q !== undefined);
-      }
-      if (queries && Array.isArray(queries) && type === 'data') { // Check if queries is not null and is an array
-        console.log("inside if")
-        // const q = query(dbCollection, where(key, '==', value));
-        // const querySnapshot = await getDocs(q);
-        // if (querySnapshot.empty) return false;
-        // return true;
-        // const q = query(dbCollection, ...queries);
-        const q = query(
-          dbCollection,
-          ...(queries && Array.isArray(queries)
-            ? queries
-            : [where("isSampleMode", "in", [this.isSampleMode.value.isSampleMode, 'both'])]
-          )
-        );
-        const querySnapshot = await getDocs(q);
-        // if (querySnapshot.empty) return false;
-        return firstValueFrom(collectionData(q, { idField: 'id' }))
-      }
-      else if (queries && Array.isArray(queries)) { // Check if queries is not null and is an array
-        // const q = query(dbCollection, where(key, '==', value));
-        // const querySnapshot = await getDocs(q);
-        // if (querySnapshot.empty) return false;
-        // return true;
-        // const q = query(dbCollection, ...queries);
-        const q = query(
-          dbCollection,
-          ...(queries && Array.isArray(queries)
-            ? queries
-            : [where("isSampleMode", "in", [this.isSampleMode.value.isSampleMode, 'both'])]
-          )
-        );
-        const querySnapshot = await getDocs(q);
-        if (querySnapshot.empty) return false;
-        return true;
-        // return collectionData(q, { idField: 'id' })
+  // async checkUniqueKeyWhileCreate(
+  //   collectionName: string,
+  //   key: string,
+  //   value: any,
+  //   queries: any = null,
+  //   type: any = null,
+  // ): Promise<boolean | DocumentData[]> {
+  //   try {
+  //     const AID = localStorage.getItem('AID');
+  //     const dbCollection = collection(this.db, 'accounts/' + AID + '/' + collectionName);
+  //     console.log("queries", queries, type)
+  //     if (queries && Array.isArray(queries) && type == 'data') { // Check if queries is not null and is an array
+  //       console.log("inside if")
+  //       // const q = query(dbCollection, where(key, '==', value));
+  //       // const querySnapshot = await getDocs(q);
+  //       // if (querySnapshot.empty) return false;
+  //       // return true;
+  //       // const q = query(dbCollection, ...queries);
+  //       const q = query(
+  //         dbCollection,
+  //         ...(queries && Array.isArray(queries)
+  //           ? queries
+  //           : [where("isSampleMode", "in", [this.isSampleMode.value.isSampleMode, 'both'])]
+  //         )
+  //       );
+  //       const querySnapshot = await getDocs(q);
+  //       // if (querySnapshot.empty) return false;
+  //       return firstValueFrom(collectionData(q, { idField: 'id' }))
+  //     }
+  //     else if (queries && Array.isArray(queries)) { // Check if queries is not null and is an array
+  //       // const q = query(dbCollection, where(key, '==', value));
+  //       // const querySnapshot = await getDocs(q);
+  //       // if (querySnapshot.empty) return false;
+  //       // return true;
+  //       // const q = query(dbCollection, ...queries);
+  //       const q = query(
+  //         dbCollection,
+  //         ...(queries && Array.isArray(queries)
+  //           ? queries
+  //           : [where("isSampleMode", "in", [this.isSampleMode.value.isSampleMode, 'both'])]
+  //         )
+  //       );
+  //       const querySnapshot = await getDocs(q);
+  //       if (querySnapshot.empty) return false;
+  //       return true;
+  //       // return collectionData(q, { idField: 'id' })
 
-      } else {
-        const q = query(dbCollection, where(key, '==', value), where("isSampleMode", "in", [this.isSampleMode.value.isSampleMode, 'both']));
-        const querySnapshot = await getDocs(q);
-        if (querySnapshot.empty) return false;
-        return true;
-      }
+  //     } else {
+  //       const q = query(dbCollection, where(key, '==', value), where("isSampleMode", "in", [this.isSampleMode.value.isSampleMode, 'both']));
+  //       const querySnapshot = await getDocs(q);
+  //       if (querySnapshot.empty) return false;
+  //       return true;
+  //     }
 
-    } catch (error: any) {
-      console.log('Error getting document:', error);
-      return true;
+  //   } catch (error: any) {
+  //     console.log('Error getting document:', error);
+  //     return true;
+  //   }
+  // }
+//================
+async checkUniqueKeyWhileCreate(
+  collectionName: string,
+  key: string,
+  value: any,
+  queries: any = null,
+  type: any = null,
+): Promise<boolean | DocumentData[]> {
+  try {
+    const AID = localStorage.getItem('AID');
+    const dbCollection = collection(
+      this.db,
+      `accounts/${AID}/${collectionName}`
+    );
+
+    // 🔹 CASE 1: Data fetch use-case (NO duplicate validation)
+    if (queries && Array.isArray(queries) && type === 'data') {
+      const q = query(
+        dbCollection,
+        ...(queries
+          ? queries
+          : [where('isSampleMode', 'in', [this.isSampleMode.value.isSampleMode, 'both'])])
+      );
+      return firstValueFrom(collectionData(q, { idField: 'id' }));
     }
+
+    // 🔹 CASE 2: Query based duplicate check
+    if (queries && Array.isArray(queries)) {
+      const q = query(
+        dbCollection,
+        ...(queries
+          ? queries
+          : [where('isSampleMode', 'in', [this.isSampleMode.value.isSampleMode, 'both'])])
+      );
+
+      const querySnapshot = await getDocs(q);
+
+      let exists = false;
+
+      querySnapshot.forEach(doc => {
+        const data = doc.data();
+        // ✅ IGNORE SOFT DELETED RECORDS
+        if (data?.['status'] !== 'Delete') {
+          exists = true;
+        }
+      });
+
+      return exists;
+    }
+
+    // 🔹 CASE 3: Normal create-time unique check
+    const q = query(
+      dbCollection,
+      where(key, '==', value),
+      where('isSampleMode', 'in', [this.isSampleMode.value.isSampleMode, 'both'])
+    );
+
+    const querySnapshot = await getDocs(q);
+
+    let exists = false;
+
+    querySnapshot.forEach(doc => {
+      const data = doc.data();
+      // ✅ IGNORE SOFT DELETED RECORDS
+      if (data?.['status'] !== 'Delete') {
+        exists = true;
+      }
+    });
+
+    return exists;
+
+  } catch (error) {
+    console.error('Error in checkUniqueKeyWhileCreate:', error);
+    // safer default → treat as exists
+    return true;
   }
+}
 
   // check if valuue is exists in db or not
   /**
@@ -1251,34 +1326,75 @@ export class BackendService {
    * @param id - id of current document
    * @returns Promise<boolean>
    * */
-  async checkUniqueKeyWhileEdit(
-    collectionName: string,
-    key: string,
-    value: string,
-    docId: string
-  ) {
-    try {
-      const AID = localStorage.getItem('AID');
+  // async checkUniqueKeyWhileEdit(
+  //   collectionName: string,
+  //   key: string,
+  //   value: string,
+  //   docId: string
+  // ) {
+  //   try {
+  //     const AID = localStorage.getItem('AID');
 
-      const dbCollection = collection(this.db, 'accounts/' + AID + '/' + collectionName);
-      const q = query(dbCollection, where(key, '==', value));
-      const querySnapshot = await getDocs(q);
-      if (querySnapshot.empty) return false;
-      else {
-        console.log('querySnapshot', querySnapshot);
-        for (const doc of querySnapshot.docs) {
-          if (doc.id === docId) {
-            // A different document has the same key and value, which is valid.
-            return false;
-          }
-        }
+  //     const dbCollection = collection(this.db, 'accounts/' + AID + '/' + collectionName);
+  //     const q = query(dbCollection, where(key, '==', value));
+  //     const querySnapshot = await getDocs(q);
+  //     if (querySnapshot.empty) return false;
+  //     else {
+  //       console.log('querySnapshot', querySnapshot);
+  //       for (const doc of querySnapshot.docs) {
+  //         if (doc.id === docId) {
+  //           // A different document has the same key and value, which is valid.
+  //           return false;
+  //         }
+  //       }
+  //     }
+  //     return true;
+  //   } catch (error: any) {
+  //     console.log('Error getting document:', error);
+  //     return true;
+  //   }
+  // }
+  //==========
+  async checkUniqueKeyWhileEdit(
+  collectionName: string,
+  key: string,
+  value: string,
+  docId: string
+): Promise<boolean> {
+  try {
+    const AID = localStorage.getItem('AID');
+    const dbCollection = collection(
+      this.db,
+      `accounts/${AID}/${collectionName}`
+    );
+
+    const q = query(dbCollection, where(key, '==', value));
+    const querySnapshot = await getDocs(q);
+
+    let exists = false;
+
+    querySnapshot.forEach(doc => {
+      const data = doc.data();
+
+      // ✅ Ignore soft-deleted records
+      if (data?.['status'] === 'Delete') {
+        return;
       }
-      return true;
-    } catch (error: any) {
-      console.log('Error getting document:', error);
-      return true;
-    }
+
+      // ✅ Ignore same document (edit case)
+      if (doc.id !== docId) {
+        exists = true;
+      }
+    });
+
+    return exists;
+
+  } catch (error) {
+    console.error('Error in checkUniqueKeyWhileEdit:', error);
+    // safer default → treat as exists
+    return true;
   }
+}
 
 
   //check if foregin key exists

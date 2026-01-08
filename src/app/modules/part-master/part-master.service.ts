@@ -142,8 +142,13 @@ export class PartMasterService {
   getAllPartMaterialMaster(type?: string) {
     try {
       const whereClauses = [
-        where("isSampleMode", "in", [this.backendService.isSampleMode.value.isSampleMode, "both"])
+        where(
+          "isSampleMode",
+          "==",
+          this.backendService.isSampleMode.value.isSampleMode
+        )
       ];
+
 
       if (type === "Active") {
         whereClauses.push(where('status', '==', 'Active'));
@@ -179,9 +184,9 @@ export class PartMasterService {
    * @param id - The id of the part/material
    * @returns Observable of part/material
    * */
-  getStockIssueByVehicle(vehicleId:string) {
-    let queries = [where('isSampleMode', 'in', [this.backendService.isSampleMode.value.isSampleMode,'both']),where('vehicle', '==', vehicleId),where('outwardType','==','stockIssue')];
-    return this.backendService.getCollection('stockOutwardEntry',queries);
+  getStockIssueByVehicle(vehicleId: string) {
+    let queries = [where('isSampleMode', 'in', [this.backendService.isSampleMode.value.isSampleMode, 'both']), where('vehicle', '==', vehicleId), where('outwardType', '==', 'stockIssue')];
+    return this.backendService.getCollection('stockOutwardEntry', queries);
   }
 
   // update partMaterialMaster

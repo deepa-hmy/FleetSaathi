@@ -56,7 +56,9 @@ export class ImportExportComponent {
   { title: "Driver", page: "driverMaster", template: "EmployeeMasterDriver" },
   { title: "Document Schedule", page: "documentSchedule", template: "DocumentSchedule" },
   { title: "Vendor", page: "vendorMaster", template: "VendorMaster" },
-  { title: "Stock-Inward", page: "stockInwardEntry", template: "StockInward" }]
+  { title: "Stock-Inward", page: "stockInwardEntry", template: "StockInward" },
+  { title: "Part Material", page: "partMaterial", template: "PartMaterial" },
+  { title: "Maintenance Category", page: "maintenanceCategory", template: "MaintenanceCategory" }]
 
   defaultColumns: string[] = [
     'pages',
@@ -87,7 +89,7 @@ export class ImportExportComponent {
   originalData: VehicleMaster[] | EmployeeMaster[] | VehicleTypeMaster[] | TyreSize[] | TyreEntry[] | VendorMaster[] = [];
   tyreEntry: TyreEntry[] = [];
   tyreRetreadOutData: TyreRetreadingOut[] = []
-  stockInwardData:any=[];
+  stockInwardData: any = [];
 
   @ViewChild(MatPaginator) paginator: MatPaginator;
   @ViewChild(MatSort) sort: MatSort;
@@ -126,14 +128,22 @@ export class ImportExportComponent {
     private tyreEntryService: TyreEntryService,
     private bulkimportService: BulkImportService,
     private authService: AuthService,
-    public stockInwardEntryService :StockInwardEntryService
+    public stockInwardEntryService: StockInwardEntryService
   ) { }
 
   ngOnInit() {
     this.displayedColumns = this.defaultColumns.slice();
-    this.getVehicleMasterData();   
-    
-   
+    this.getVehicleMasterData();
+
+    // ✅ ADD THIS BLOCK
+    this.bulkimportService
+      .updateValidation('partMaterialValidations')
+      .then(res => {
+        console.log('🔥 partMaterialValidations updated in Firebase', res);
+      })
+      .catch(err => {
+        console.error('❌ Validation update failed', err);
+      });
   }
 
   getVehicleMasterData() {
@@ -158,7 +168,7 @@ export class ImportExportComponent {
       vehicleMaster: firstValueFrom(this.backendService.getAllVehicleMasterOfLoggedInUser()),
       documentSchedule: firstValueFrom(this.documentService.getDocumentSchedules()),
       desigs: firstValueFrom(this.employeeMasterService.employeeDesignation$),
-     
+
     }).subscribe(
       (results) => {
         this.vehicleCategorieData = results.vehicleCategories;
@@ -329,8 +339,8 @@ export class ImportExportComponent {
 
           // this.originalData = tyre as TyreEntry[];
           this.tyreEntry = itemArray as TyreEntry[];
-        });     
-        
+        });
+
       },
       (error) => {
         console.error('Error initializing data:', error);
@@ -1967,14 +1977,13 @@ export class ImportExportComponent {
     {
       columnDef: 'Inward Date',
       header: 'Inward Date',
-      cell: (element: any) => `${
-        element?.InwardDate? formatDate(
-          element?.InwardDate instanceof Timestamp
-            ? element?.InwardDate.toDate()
-            : element?.InwardDate,
-          'dd/MM/yyyy',
-          'en-US'
-        ):''}`,
+      cell: (element: any) => `${element?.InwardDate ? formatDate(
+        element?.InwardDate instanceof Timestamp
+          ? element?.InwardDate.toDate()
+          : element?.InwardDate,
+        'dd/MM/yyyy',
+        'en-US'
+      ) : ''}`,
       sortable: true,
       filterable: true,
       width: '100px',
@@ -1986,7 +1995,7 @@ export class ImportExportComponent {
       sortable: true,
       filterable: true,
       width: '100px',
-    },            
+    },
     {
       columnDef: 'ReceivingWarehouse',
       header: 'Receiving Warehouse',
@@ -2014,14 +2023,14 @@ export class ImportExportComponent {
     {
       columnDef: 'Remarks',
       header: 'Remarks',
-      cell: (element: any) => `${element.Remarks}`,    
+      cell: (element: any) => `${element.Remarks}`,
       sortable: true,
       filterable: true,
       width: '100px',
     },
     {
       columnDef: 'Part',
-      header: 'Part',     
+      header: 'Part',
       cell: (element: any) => `${element.Part}`,
       sortable: true,
       filterable: true,
@@ -2058,7 +2067,7 @@ export class ImportExportComponent {
       sortable: true,
       filterable: true,
       width: '100px',
-    },    
+    },
 
     {
       columnDef: 'QuantityTransfer',
@@ -2115,18 +2124,17 @@ export class ImportExportComponent {
       sortable: true,
       filterable: true,
       width: '100px',
-    },      
+    },
     {
       columnDef: 'StartDate',
       header: 'Start Date',
-      cell: (element: any) => `${
-        element?.StartDate? formatDate(
-          element?.StartDate instanceof Timestamp
-            ? element?.StartDate.toDate()
-            : element?.StartDate,
-          'dd/MM/yyyy',
-          'en-US'
-        ):''}`,
+      cell: (element: any) => `${element?.StartDate ? formatDate(
+        element?.StartDate instanceof Timestamp
+          ? element?.StartDate.toDate()
+          : element?.StartDate,
+        'dd/MM/yyyy',
+        'en-US'
+      ) : ''}`,
       sortable: true,
       filterable: true,
       width: '100px',
@@ -2134,14 +2142,13 @@ export class ImportExportComponent {
     {
       columnDef: 'EndDate',
       header: 'End Date',
-      cell: (element: any) => `${
-        element?.EndDate? formatDate(
-       element?.EndDate instanceof Timestamp
-         ? element?.EndDate.toDate()
-         : element?.EndDate,
-       'dd/MM/yyyy',
-       'en-US'
-     ):''}`,
+      cell: (element: any) => `${element?.EndDate ? formatDate(
+        element?.EndDate instanceof Timestamp
+          ? element?.EndDate.toDate()
+          : element?.EndDate,
+        'dd/MM/yyyy',
+        'en-US'
+      ) : ''}`,
       sortable: true,
       filterable: true,
       width: '100px',
@@ -2214,11 +2221,11 @@ export class ImportExportComponent {
     if (template === 'DocumentSchedule') {
       this.exportAsExcel(this.DocumentScheduleConfigs, this.documentSchedule, template)
     }
-    if(template==="StockInward"){
+    if (template === "StockInward") {
       await this.bulkimportService.loadCollectionData();
       await this.getStockInwardEntryCollectionData();
       console.log(this.stockInwardData)
-      this.exportAsExcel(this.stockInwardColumnConfigs,this.stockInwardData,template)
+      this.exportAsExcel(this.stockInwardColumnConfigs, this.stockInwardData, template)
     }
   }
 
@@ -2275,56 +2282,56 @@ export class ImportExportComponent {
     });
 
   }
-  async getStockInwardEntryCollectionData(){
-  const res= await firstValueFrom(this.stockInwardEntryService.getAllStockInward());
- this.stockInwardData=  res.map(doc => this.getStockInwardEntryData(doc)).flat()
-  .filter(data => data !== undefined);
-  return this.stockInwardData?.sort((a: any, b: any) => {
-    const dateA = a.InwardDate instanceof Timestamp ? a?.InwardDate?.toDate() : a?.InwardDate;
-    const dateB = b.InwardDate instanceof Timestamp ? b?.InwardDate?.toDate() : b?.InwardDate;
-    if (dateA < dateB) return -1;
-    if (dateA > dateB) return 1;
-    return 0;
-  })??[];
+  async getStockInwardEntryCollectionData() {
+    const res = await firstValueFrom(this.stockInwardEntryService.getAllStockInward());
+    this.stockInwardData = res.map(doc => this.getStockInwardEntryData(doc)).flat()
+      .filter(data => data !== undefined);
+    return this.stockInwardData?.sort((a: any, b: any) => {
+      const dateA = a.InwardDate instanceof Timestamp ? a?.InwardDate?.toDate() : a?.InwardDate;
+      const dateB = b.InwardDate instanceof Timestamp ? b?.InwardDate?.toDate() : b?.InwardDate;
+      if (dateA < dateB) return -1;
+      if (dateA > dateB) return 1;
+      return 0;
+    }) ?? [];
   }
 
-  getStockInwardEntryData(data:any){   
-     const dataArray: any = [];                        
-     if (data && data.parts && data.parts.length > 0) {
-       data.parts.forEach((item: any, index: number) => {
-         dataArray.push({
-           'id': data.id, 
-           'InwardDate':data.inwardDate?? '',
-           'InwardType':data.inwardType??'',
-           'ReferenceNo':data.refId??'',
-           'ReceivingWarehouse': this.bulkimportService.getValueById(data.warehouse,'location') ?? '' ,
-           'ReceiviedByBranch': data.receivingByBranch ?? '',
-           'ReceivedBy':  this.bulkimportService.getValueById(data.receivedBy,'empolyeeMaster') ?? '',
-           'Remarks': data.remarks ?? '',
-           'Part': this.bulkimportService.getValueById(item.partId,'partMaterialMaster'),
-           'Make': this.bulkimportService.getValueById(item.makeId,'partMake') ,
-           'Model': this.bulkimportService.getValueById(item.modelId ,'partModel'),
-           'Cost': item.cost ?? 0,
-           'TaxPercentage':item.taxPer ?? 0,         
-           'QuantityTransfer': item.qtyTransferred ?? 0,
-           'QuantityReceived': item.qtyReceived ?? 0,
-           'ConditionofStock': item.conditionOfStock  ?? 'Good',
-           'InWarranty': item.inWarranty  ?? 'false',
-           'WarrantyPeriod': item.warrantyPeriod ?? '',       
-           'Duration': item.warrantyPeriodType ??'',
-           'SerialNumbers': item.partSerialNumber ?? '',
-           'StartDate':  item.warrantyStartDate ?? null,
-           'EndDate': item.warrantyExpiryDate ??null,
-           'PartsRemarks': item.remarks ?? '',            
-         });
-       });
+  getStockInwardEntryData(data: any) {
+    const dataArray: any = [];
+    if (data && data.parts && data.parts.length > 0) {
+      data.parts.forEach((item: any, index: number) => {
+        dataArray.push({
+          'id': data.id,
+          'InwardDate': data.inwardDate ?? '',
+          'InwardType': data.inwardType ?? '',
+          'ReferenceNo': data.refId ?? '',
+          'ReceivingWarehouse': this.bulkimportService.getValueById(data.warehouse, 'location') ?? '',
+          'ReceiviedByBranch': data.receivingByBranch ?? '',
+          'ReceivedBy': this.bulkimportService.getValueById(data.receivedBy, 'empolyeeMaster') ?? '',
+          'Remarks': data.remarks ?? '',
+          'Part': this.bulkimportService.getValueById(item.partId, 'partMaterialMaster'),
+          'Make': this.bulkimportService.getValueById(item.makeId, 'partMake'),
+          'Model': this.bulkimportService.getValueById(item.modelId, 'partModel'),
+          'Cost': item.cost ?? 0,
+          'TaxPercentage': item.taxPer ?? 0,
+          'QuantityTransfer': item.qtyTransferred ?? 0,
+          'QuantityReceived': item.qtyReceived ?? 0,
+          'ConditionofStock': item.conditionOfStock ?? 'Good',
+          'InWarranty': item.inWarranty ?? 'false',
+          'WarrantyPeriod': item.warrantyPeriod ?? '',
+          'Duration': item.warrantyPeriodType ?? '',
+          'SerialNumbers': item.partSerialNumber ?? '',
+          'StartDate': item.warrantyStartDate ?? null,
+          'EndDate': item.warrantyExpiryDate ?? null,
+          'PartsRemarks': item.remarks ?? '',
+        });
+      });
 
-     
+
     }
     return dataArray;
 
 
- 
+
 
   }
 

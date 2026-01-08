@@ -192,11 +192,24 @@ export class TyreMaintenanceComponent {
         return item;
       });
 
-      this.originalData = itemArray as TyreMaintenance[];
-      this.dataSource.data = itemArray as TyreMaintenance[];
-      this.convertTimestamp(this.dataSource.data);
-      console.log("dataSource", itemArray)
+      // this.originalData = itemArray as TyreMaintenance[];
+      // this.dataSource.data = itemArray as TyreMaintenance[];
+      // this.convertTimestamp(this.dataSource.data);
+      // console.log("dataSource", itemArray)
+      // this.applyFilters();
+      //=====
+      // convert timestamp first
+      this.convertTimestamp(data);
+
+      // sort by maintenanceDate DESC (latest on top)
+      data.sort((a: any, b: any) => {
+        return new Date(b.maintenanceDate).getTime() - new Date(a.maintenanceDate).getTime();
+      });
+
+      this.originalData = data as TyreMaintenance[];
+      this.dataSource.data = data as TyreMaintenance[];
       this.applyFilters();
+
     });
   }
   async getAccessRoles() {

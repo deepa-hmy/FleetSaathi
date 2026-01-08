@@ -475,6 +475,34 @@ export class TyreRetreadingAllComponent {
       console.log("CombData", CombData);
       console.log("Combined TyreRetreading Data", combinedData);
 
+      //===
+      combinedData.sort((a, b) => {
+
+        const dateA =
+          a.retreadingInDate instanceof Timestamp
+            ? a.retreadingInDate.toDate()
+            : a.retreadingInDate
+              ? new Date(a.retreadingInDate)
+              : a.retreadingOutDate instanceof Timestamp
+                ? a.retreadingOutDate.toDate()
+                : a.retreadingOutDate
+                  ? new Date(a.retreadingOutDate)
+                  : new Date(0);
+
+        const dateB =
+          b.retreadingInDate instanceof Timestamp
+            ? b.retreadingInDate.toDate()
+            : b.retreadingInDate
+              ? new Date(b.retreadingInDate)
+              : b.retreadingOutDate instanceof Timestamp
+                ? b.retreadingOutDate.toDate()
+                : b.retreadingOutDate
+                  ? new Date(b.retreadingOutDate)
+                  : new Date(0);
+
+        return dateB.getTime() - dateA.getTime(); // 🔥 DESC
+      });
+      //===
       this.originalData = combinedData;
       this.dataSource.data = combinedData;
       this.convertTimestamp(this.dataSource.data);
@@ -817,36 +845,139 @@ export class TyreRetreadingAllComponent {
     });
   }
 
-  exportAsExcel() {
-    const ws: XLSX.WorkSheet = XLSX.utils.table_to_sheet(
-      this.table.nativeElement
-    ); //converts a DOM TABLE element to a worksheet
-    const wb: XLSX.WorkBook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+  // exportAsExcel() {
+  //   const ws: XLSX.WorkSheet = XLSX.utils.table_to_sheet(
+  //     this.table.nativeElement
+  //   ); //converts a DOM TABLE element to a worksheet
+  //   const wb: XLSX.WorkBook = XLSX.utils.book_new();
+  //   XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
 
-    /* save to file */
-    XLSX.writeFile(wb, 'Tyre Size.xlsx');
+  //   /* save to file */
+  //   XLSX.writeFile(wb, 'All Retread Tyres.xlsx');
+  // }
+  //===
+  exportAsExcel() {
+    const originalPageSize = this.paginator.pageSize;
+    const originalPageIndex = this.paginator.pageIndex;
+
+    this.paginator.pageSize = this.dataSource.data.length;
+    this.paginator.pageIndex = 0;
+    this.dataSource._updateChangeSubscription();
+
+    setTimeout(() => {
+      const ws: XLSX.WorkSheet = XLSX.utils.table_to_sheet(
+        this.table.nativeElement,
+        { raw: true }
+      );
+
+      Object.keys(ws).forEach(key => {
+        if (key.startsWith('E')) {
+          if (ws[key]?.v) {
+            ws[key].v = `${ws[key].v}`;
+            ws[key].t = 's';
+          }
+        }
+      });
+
+      const wb: XLSX.WorkBook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+
+      XLSX.writeFile(wb, 'All Retread Tyres.xlsx');
+
+      this.paginator.pageSize = originalPageSize;
+      this.paginator.pageIndex = originalPageIndex;
+      this.dataSource._updateChangeSubscription();
+    });
   }
 
   exportAsPDF() {
-    const ws: XLSX.WorkSheet = XLSX.utils.table_to_sheet(
-      this.table.nativeElement
-    ); //converts a DOM TABLE element to a worksheet
-    const wb: XLSX.WorkBook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+    const oldPageSize = this.paginator.pageSize;
+    this.paginator.pageSize = this.originalData.length;
+    this.dataSource._updateChangeSubscription();
 
-    /* save to file */
-    const json = XLSX.utils.sheet_to_json(ws);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const docDefinition: any = {
-      pageSize: 'A4',
-      content: [
-        { text: 'Tyre Size', style: 'header' },
-        this._table(json, Object.getOwnPropertyNames(json[0])),
-      ],
-    };
-    pdfMake.createPdf(docDefinition).download('Tyre Size' + '.pdf');
+    setTimeout(() => {
+
+      const ws: XLSX.WorkSheet = XLSX.utils.table_to_sheet(
+        this.table.nativeElement
+      );
+
+      let json: any[] = XLSX.utils.sheet_to_json(ws, { defval: '' });
+      if (!Array.isArray(json)) json = [];
+
+      json.forEach(row => {
+
+        // ===== Retread Out Date =====
+        if (row['Retread Out Date']) {
+          if (typeof row['Retread Out Date'] === 'number') {
+            const d = XLSX.SSF.parse_date_code(row['Retread Out Date']);
+            if (d) {
+              row['Retread Out Date'] =
+                String(d.d).padStart(2, '0') + '/' +
+                String(d.m).padStart(2, '0') + '/' +
+                d.y;
+            }
+          } else {
+            row['Retread Out Date'] = String(row['Retread Out Date']);
+          }
+        }
+
+        // ===== Retread In Date =====
+        if (row['Retread In Date']) {
+          if (typeof row['Retread In Date'] === 'number') {
+            const d = XLSX.SSF.parse_date_code(row['Retread In Date']);
+            if (d) {
+              row['Retread In Date'] =
+                String(d.d).padStart(2, '0') + '/' +
+                String(d.m).padStart(2, '0') + '/' +
+                d.y;
+            }
+          } else {
+            row['Retread In Date'] = String(row['Retread In Date']);
+          }
+        }
+
+      });
+
+      const docDefinition: any = {
+        pageSize: 'A4',
+        pageOrientation: 'landscape',
+        content: [
+          { text: 'All Retread Tyres', style: 'header' },
+          this._table(json, Object.getOwnPropertyNames(json[0] || {})),
+        ],
+      };
+
+      pdfMake.createPdf(docDefinition)
+        .download('All Retread Tyres.pdf');
+
+      this.paginator.pageSize = oldPageSize;
+      this.dataSource._updateChangeSubscription();
+
+    }, 0);
   }
+
+  //===
+
+
+  // exportAsPDF() {
+  //   const ws: XLSX.WorkSheet = XLSX.utils.table_to_sheet(
+  //     this.table.nativeElement
+  //   ); //converts a DOM TABLE element to a worksheet
+  //   const wb: XLSX.WorkBook = XLSX.utils.book_new();
+  //   XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+
+  //   /* save to file */
+  //   const json = XLSX.utils.sheet_to_json(ws);
+  //   // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  //   const docDefinition: any = {
+  //     pageSize: 'A4',
+  //     content: [
+  //       { text: 'Tyre Size', style: 'header' },
+  //       this._table(json, Object.getOwnPropertyNames(json[0])),
+  //     ],
+  //   };
+  //   pdfMake.createPdf(docDefinition).download('All Retread Tyres' + '.pdf');
+  // }
 
   _buildTableBody(data: any[], cols: any[]) {
     const body = [];

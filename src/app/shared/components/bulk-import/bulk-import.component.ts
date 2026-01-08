@@ -95,9 +95,9 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
   private customFieldCache: Map<string, any> = new Map();
   private processingCustomFields: Map<string, Promise<any>> = new Map();
   showLoader: boolean = false;
-  stockInwardColoums=["Warranty Period","Duration","Serial Numbers","Start Date","End Date","UOM"];
+  stockInwardColoums = ["Warranty Period", "Duration", "Serial Numbers", "Start Date", "End Date", "UOM"];
 
-  dateColumns=['start date','end date','birth date','join date'];
+  dateColumns = ['start date', 'end date', 'birth date', 'join date'];
   constructor(
     private fb: FormBuilder,
     public toasterService: ToasterService,
@@ -145,16 +145,16 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
   }
   async ngOnInit() {
 
-  ////   to update any field in validation collection---this required only when the any changes in field 
-  // // also in bulk import service add pages and values as per requirement
-    // this.bulkimportService.updateValidation(this.data.pageName + "Validations").then((success: any) => {
-    //   if (success) {
-    //     console.log("validation Update")
-    //   }
-    // })
-    //   .catch(() => {
-    //     console.log("Error while updating")
-    //   });
+    ////   to update any field in validation collection---this required only when the any changes in field 
+    // // also in bulk import service add pages and values as per requirement
+    this.bulkimportService.updateValidation(this.data.pageName + "Validations").then((success: any) => {
+      if (success) {
+        console.log("validation Update")
+      }
+    })
+      .catch(() => {
+        console.log("Error while updating")
+      });
     await this.bulkimportService.Initialize();
     this.dataSource.sort = this.sort;
     this.dataSource.paginator = this.paginator;
@@ -234,24 +234,15 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
 
   }
 
-  downloadTemplate() {
-    //console.log(this.data.template);
+  downloadTemplate(event: Event) {
+    event.preventDefault();
+    event.stopPropagation();
 
     if (this.data.template != "") {
-      //     this.httpClient.get("/"+this.data.pageName+".xlsx",{responseType:'text'}).subscribe(res=>{
-      // console.log(res);
-      //     })
       window.open("../assets/" + this.data.template + ".xlsx");
-
-      if (this.data.template != "") {
-        //     this.httpClient.get("/"+this.data.pageName+".xlsx",{responseType:'text'}).subscribe(res=>{
-        // console.log(res);
-        //     })
-        window.open("../assets/" + this.data.template + ".xlsx");
-
-      }
     }
   }
+
   async applyValidation() {
     this.showErrorRows = true;
     if (!this.valrules) {
@@ -271,11 +262,13 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
         if (key != "id") {
           // console.log('val' ,value)
           // const validationRule = rule as ValidationRule;
-          const { isError, errorMessage } = this.validateAndGetError(value, key, row)
+          const { isError, errorMessage } =
+            this.validateAndGetError(value, key, row, index);
+
           // console.log("isError", isError, errorMessage)
           if (isError) {
             isValid = false;
-            break;
+            // break;
           }
 
         }
@@ -311,28 +304,28 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
 
     // Iterate over the original headers and filter based on validation rules
     for (const col of columns) {
-      let column=col.toString().trim();
-      const validationRule = valrules[column]; // Fetch the validation rule for this column
+      let column = col.toString().trim();
+      const validationRule = valrules?.[column]; // Fetch the validation rule for this column
 
       // If the column exists in valrules and is required, add it to displaycolumns
       //for stock inward entry inWarrnty columns as per flag
-      if(this.data.pageName==="stockInwardEntry"){
+      if (this.data.pageName === "stockInwardEntry") {
         if (validationRule && validationRule.required) {
           displaycolumns.push(column);
-         
+
         }
         else if (this.stockInwardColoums.includes(column)) {
           displaycolumns.push(column);
         }
-       
-      }else{
-      if (validationRule && validationRule.required) {
-        displaycolumns.push(column);
+
+      } else {
+        if (validationRule && validationRule.required) {
+          displaycolumns.push(column);
+        }
       }
     }
-    }
 
-  
+
     // console.log(displaycolumns, 'displaycolumns');
     return displaycolumns;
   }
@@ -505,11 +498,11 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
             }
           }
           else if (this.valrules?.id === "vehicleMasterValidations") {
-              locationMasterData = this.bulkimportService.loactionMaster.filter((res:any)=>res?.locationType.includes('Office'));
+            locationMasterData = this.bulkimportService.loactionMaster.filter((res: any) => res?.locationType.includes('Office'));
           }
           else if (this.valrules?.id === "stockInwardEntryValidations") {
-            locationMasterData = this.bulkimportService.filteredLoactionMaster.filter((res:any)=>res?.locationType.includes('Warehouse'));
-         }
+            locationMasterData = this.bulkimportService.filteredLoactionMaster.filter((res: any) => res?.locationType.includes('Warehouse'));
+          }
           else {
             locationMasterData = this.bulkimportService.loactionMaster;
           }
@@ -569,19 +562,20 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
             }
           }
           if (this.valrules?.id === "documentScheduleValidations") {
-           return checkValidity(value.trim(), this.bulkimportService.vehicleMasterData, "numberPlate");
+            return checkValidity(value.trim(), this.bulkimportService.vehicleMasterData, "numberPlate");
           }
           return checkValidity(value.trim(), vehicleMasterData, "numberPlate");
           break;
         case 'vendorMaster':
           return checkValidity(value.trim(), this.bulkimportService.vendorMasterData, "vendorName");
         case 'employeeMaster':
-         return checkValidity(value.trim(), this.bulkimportService.empData, "name");
+          return checkValidity(value.trim(), this.bulkimportService.empData, "name");
         // case 'partMaterialMaster':
         //   return checkValidity(value.trim(), this.bulkimportService.partMasterData, "partName");
         default:
           return true; // If the foreign key reference collection is not recognized, return true (invalid)
       }
+
     }
     else if (validationRuleCondition?.type === 'Unique Key' && validationRuleCondition?.collectionRef) {
       // Handle specific unique key reference collections
@@ -778,7 +772,7 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
           return true; // If the foreign key reference collection is not recognized, return true (valid)
       }
     }
-    else if (validationRuleCondition?.type === 'static' ) {
+    else if (validationRuleCondition?.type === 'static') {
       return this.isValidStaticDropdown(value, disCol, row);
     }
 
@@ -788,7 +782,7 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
 
 
   private isValidStaticDropdown(value: any, disCol: any, row: any) {
-    let isValid: boolean = true; let ownerShipData: any = []; let tyreLocationTypeData: any = []; let tyreConstruction: any = [];let durationData:any=[];
+    let isValid: boolean = true; let ownerShipData: any = []; let tyreLocationTypeData: any = []; let tyreConstruction: any = []; let durationData: any = [];
     if (disCol === 'Ownership Type') {
       ownerShipData = this.bulkimportService.ownershipTypes.find(res => res.viewValue.toLowerCase() === value.toLowerCase()) ?? [];
       if (ownerShipData.length === 0) {
@@ -813,7 +807,7 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
         isValid = false;
       }
     }
-    
+
     return isValid
   }
 
@@ -857,11 +851,11 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
     });
   }
 
-  
+
 
 
   // validation method with error msg
-  validateAndGetError(value: any, disCol: any, element: any): { isError: boolean, errorMessage: any } {
+  validateAndGetError(value: any, disCol: any, element: any, rowIndex?: number): { isError: boolean, errorMessage: any } {
     // console.log(this.valrules?.id)
     // console.log("value: any, disCol: any, element: any", value, disCol, element)
     let hasError = false; // Custom validation logic
@@ -870,15 +864,15 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
     let dataType: 'string' | 'email' | 'date' | 'number' | 'Array';
 
     const isInWarranty = element['In Warranty'] === true || element['In Warranty']?.toString().toLowerCase() === 'true';
-  
-   
+
+
     for (const [key, rule] of Object.entries(this.valrules)) {
       const validationRule = rule as ValidationRule;
       // console.log("key", key, "rule", rule);
 
       if (disCol === key) {
-        dataType = validationRule.dataType; 
-        const isStockInwardField = this.stockInwardColoums.includes(key) && key!="UOM" ;
+        dataType = validationRule.dataType;
+        const isStockInwardField = this.stockInwardColoums.includes(key) && key != "UOM";
         const isRequired = (
           (this.valrules?.id === 'stockInwardEntryValidations' && isInWarranty && isStockInwardField)
           || validationRule.required
@@ -886,7 +880,7 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
         if (isRequired && (value === null || value === undefined || value === '')) {
           errorMessage.push(key + ' is required');
         }
-      
+
 
         if (this.valrules?.id === "vehicleTypeMasterValidations" || key === "Category" || key === "Make" || key === "Model") {
           const category = element['Category'] ? element['Category']?.toString() : '';
@@ -1007,41 +1001,41 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
             errorMessage.push(`Invalid Tyre Size(s): ${invalidValues.join(', ')}`);
           }
         }
-        if (this.valrules?.id === "stockInwardEntryValidations" && isInWarranty && key==="Serial Numbers" && element['Quantity Received'] !== undefined) {
+        if (this.valrules?.id === "stockInwardEntryValidations" && isInWarranty && key === "Serial Numbers" && element['Quantity Received'] !== undefined) {
           const serials = String(value).split(',').map(s => s.trim()).filter(Boolean);
           const qty = Number(element['Quantity Received']);
-        
+
           if (serials.length !== qty) {
             errorMessage.push(`Serial Numbers count (${serials.length}) must match Quantity Received (${qty})`);
           }
-        
-          const duplicates = serials.filter((s:any, i:any) => serials.indexOf(s) !== i);
+
+          const duplicates = serials.filter((s: any, i: any) => serials.indexOf(s) !== i);
           if (duplicates.length) {
             errorMessage.push(`Duplicate Serial Numbers found: ${[...new Set(duplicates)].join(', ')}`);
           }
         }
-        if (this.valrules?.id === "stockInwardEntryValidations"  && key==="In Warranty" && element['In Warranty'] !== undefined) {
-         const data =this.isValidBooleanValue(element['In Warranty']);
-         if(!data){
-          errorMessage.push(`In warranty must be true or false`);
-         
-         }
-         
+        if (this.valrules?.id === "stockInwardEntryValidations" && key === "In Warranty" && element['In Warranty'] !== undefined) {
+          const data = this.isValidBooleanValue(element['In Warranty']);
+          if (!data) {
+            errorMessage.push(`In warranty must be true or false`);
+
+          }
+
         }
-      
-       // part material add unit of measurement required 
-    if (this.valrules?.id === "stockInwardEntryValidations"  && key==="UOM" ) {
-      if(element['Part']){
-      const isValid= this.bulkimportService.checkInvalidData(element['Part'],
-       this.bulkimportService.partMasterData, 'partName');
-   
-        if(isValid && (value==="" ||  value===null || value===undefined )){
-         errorMessage.push(`Unit of Measurement required to create part `);            
+
+        // part material add unit of measurement required 
+        if (this.valrules?.id === "stockInwardEntryValidations" && key === "UOM") {
+          if (element['Part']) {
+            const isValid = this.bulkimportService.checkInvalidData(element['Part'],
+              this.bulkimportService.partMasterData, 'partName');
+
+            if (isValid && (value === "" || value === null || value === undefined)) {
+              errorMessage.push(`Unit of Measurement required to create part `);
+            }
+          }
+
+
         }
-      }
-    
-      
-     }
 
 
 
@@ -1060,10 +1054,19 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
 
             errorMessage.push('This is not valid format');
           }
-          if (validationRule.dataType === 'number' && !this.isValidNumber(value)) {
-
+          if (
+            validationRule.dataType === 'number' &&
+            value !== null &&
+            value !== undefined &&
+            value !== '' &&
+            isNaN(Number(value))
+          ) {
             errorMessage.push('Please enter valid number format');
           }
+
+
+          //   errorMessage.push('Please enter valid number format');
+          // }
 
           if (validationRule.minLength && value?.length < parseInt(validationRule.minLength)) {
             errorMessage.push('Minimum length is ' + validationRule.minLength);
@@ -1080,11 +1083,11 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
           }
           //dont check for vehicleTypeMaster tyreSize
           // for stockInwardEntryValidation Page check as per InWarranty value
-          if ((this.valrules?.id !== 'stockInwardEntryValidations' || 
-          (this.valrules?.id === "stockInwardEntryValidations")) &&
-          validationRule.fieldType && dataType !== "Array" 
-          && !this.isValidFieldType(validationRule.fieldType, value?.toString().trim(), disCol, element, dataType)) {
-          
+          if ((this.valrules?.id !== 'stockInwardEntryValidations' ||
+            (this.valrules?.id === "stockInwardEntryValidations")) &&
+            validationRule.fieldType && dataType !== "Array"
+            && !this.isValidFieldType(validationRule.fieldType, value?.toString().trim(), disCol, element, dataType)) {
+
             if (validationRule.fieldType.type === 'Foreign Key') {
               errorMessage.push('Invalid ' + value + "." + disCol + " not found");
             }
@@ -1100,13 +1103,94 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
 
 
         }
+        //maintenance category
+      // ✅ Maintenance Category – STRICT UNIQUE
+if (
+  this.valrules?.id === "maintenanceCategoryValidations" &&
+  key === "Category name"
+) {
+  const categoryName = value?.toString().trim().toUpperCase();
+
+  if (categoryName) {
+
+    // 1️⃣ DB duplicate (Active only)
+    const dbDuplicate = this.bulkimportService.serviceCategoryMaster
+      ?.some((x: any) =>
+        x?.status === 'Active' &&
+        x?.categoryName?.toString().trim().toUpperCase() === categoryName
+      );
+
+    // 2️⃣ File duplicate (ONLY previous rows)
+    let fileDuplicate = false;
+    if (typeof rowIndex === 'number') {
+      fileDuplicate = this.filelist
+        ?.slice(0, rowIndex)
+        ?.some((row: any) =>
+          row['Category name']
+            ?.toString().trim().toUpperCase() === categoryName
+        );
+    }
+
+    if (dbDuplicate || fileDuplicate) {
+      hasError = true;
+      errorMessage.push('Duplicate Category Name');
+    }
+  }
+}
+
+
+
+
+        // PART MATERIAL – Duplicate (Part Name + UOM)
+        if (
+          this.valrules?.id === "partMaterialValidations" &&
+          (disCol === "Part Material Name" || disCol === "Unit of measurement")
+        ) {
+          const partName = element['Part Material Name']
+            ?.toString().trim().toUpperCase();
+
+          const uom = element['Unit of measurement']
+            ?.toString().trim().toUpperCase();
+
+          if (!partName || !uom) {
+            return { isError: false, errorMessage: [] };
+          }
+
+          /* ===============================
+             1️⃣ CHECK DUPLICATE IN DB
+          ================================ */
+          const dbDuplicate = this.bulkimportService.partMaterialMaster?.some(
+            (x: any) =>
+              x?.partName?.toString().trim().toUpperCase() === partName &&
+              x?.uom?.toString().trim().toUpperCase() === uom
+          );
+
+          /* ===============================
+             2️⃣ CHECK DUPLICATE IN FILE
+             (ONLY PREVIOUS ROWS)
+          ================================ */
+          const excelDuplicate = this.filelist
+            ?.slice(0, rowIndex)
+            ?.some((row: any) =>
+              row['Part Material Name']
+                ?.toString().trim().toUpperCase() === partName &&
+              row['Unit of measurement']
+                ?.toString().trim().toUpperCase() === uom
+            );
+
+          if (dbDuplicate || excelDuplicate) {
+            return {
+              isError: true,
+              errorMessage: [
+                "Duplicate Part Material with same Unit of Measurement"
+              ],
+            };
+          }
+        }
 
       }
     }
-    if (errorMessage.length > 0) {
-      return { isError: !hasError, errorMessage };
 
-    }
 
     // console.log("errorMessage", errorMessage);
 
@@ -1116,11 +1200,11 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
 
 
 
-   isValidBooleanValue(value: unknown): boolean | null {
+  isValidBooleanValue(value: unknown): boolean | null {
     if (typeof value === "boolean") return true;
     if (typeof value === "string") {
-      if (value.toString().trim().toLowerCase() === "true" ||value.toString().trim().toLowerCase() === "false") return true;    
-    }   
+      if (value.toString().trim().toLowerCase() === "true" || value.toString().trim().toLowerCase() === "false") return true;
+    }
     return false; // invalid boolean
   }
 
@@ -1149,31 +1233,33 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
   //   });
   // }
   transformData(data: any[]): any[] {
-   
     return data.reduce((acc: any[], item: any) => {
-      // Check if any of the values in the item are not undefined
       const rowEmpty = Object.values(item).every((res: any) => res === undefined);
-  
+
       if (!rowEmpty) {
-        // Clone the item so we don't mutate the original
         let transformedItem: any = { ...item };
-  
-        // Update Start Date if conditions match
-        if (
-          (transformedItem['Start Date'] === undefined || transformedItem['Start Date'] === null) &&
-          transformedItem['In Warranty']?.toString().trim().toLowerCase() === "true" &&
-          this.data.pageName === "stockInwardEntry"
-        ) {
-          transformedItem['Start Date'] = new Date();
-        }  
-  
-        // Push transformed item to result
+
+        // ✅ NORMALIZE BOOLEAN FIELDS (IMPORTANT)
+        if (transformedItem['In Warranty'] !== undefined) {
+          transformedItem['In Warranty'] =
+            transformedItem['In Warranty'] === true ||
+            transformedItem['In Warranty']?.toString().trim().toLowerCase() === 'true' ||
+            transformedItem['In Warranty']?.toString().trim().toLowerCase() === 'yes';
+        }
+
+        if (transformedItem['Maintain stock'] !== undefined) {
+          transformedItem['Maintain stock'] =
+            transformedItem['Maintain stock'] === true ||
+            transformedItem['Maintain stock']?.toString().trim().toLowerCase() === 'true' ||
+            transformedItem['Maintain stock']?.toString().trim().toLowerCase() === 'yes';
+        }
+
         acc.push(transformedItem);
       }
-  
       return acc;
     }, []);
   }
+
 
 
   // Function to convert date to ddmmyy format
@@ -1187,11 +1273,12 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
 
 
   isSaveDisabled(): boolean {
-    // Check if any row has an error
-    let data: any = [];
-    data = this.dataSource.data;
-    return data.every((row: any) => row.isValid === false) || data.length === 0;
+    const data: any[] = this.dataSource.data || [];
+
+    // ❌ Disable if ANY row has error
+    return data.some(row => row.isValid === false) || data.length === 0;
   }
+
 
   toggleErrorRows() {
     this.showErrorRows = !this.showErrorRows
@@ -1259,13 +1346,13 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
       if (column === "Size code") {
         return this.isEditKey.hasOwnProperty(key) ? false : false;
       }
-    }  
+    }
     if (this.data.pageName === "stockInwardEntry") {
       if (column === "End Date") {
         return this.isEditKey.hasOwnProperty(key) ? false : false;
       }
-    
-    }  
+
+    }
     return this.isEditKey.hasOwnProperty(key) ? this.isEditKey[key] : false;
 
   }
@@ -1283,21 +1370,21 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
         const sizecode = this.setTyreSizeCode(element, index);
         this.filelist[actualIndex]['Size code'] = sizecode;
       }
-      
-      if (this.data.pageName === "stockInwardEntry" && column==="Start Date"  && (element['In Warranty'].toString().trim()?.toLowerCase()==="true" )) {  
+
+      if (this.data.pageName === "stockInwardEntry" && column === "Start Date" && (element['In Warranty'].toString().trim()?.toLowerCase() === "true")) {
         // this.filelist[actualIndex]['Start Date'] = element['Start Date']?? new Date();       
         let start = element['Start Date'];
         if (!start) {
-          this.filelist[actualIndex]['Start Date']  = new Date();
+          this.filelist[actualIndex]['Start Date'] = new Date();
         } else {
           this.filelist[actualIndex]['Start Date'] = this.parseDate(start);
         }
       }
-      if (this.data.pageName === "stockInwardEntry" && (element['In Warranty'].toString().trim()?.toLowerCase()==="true" ) ) {      
-        const endDate=  this.getWarrantyEndDate(element);
-          this.filelist[actualIndex]['End Date'] = endDate;  
-          this.filelist[actualIndex]['Start Date'] = element['Start Date']?? new Date();      
-       
+      if (this.data.pageName === "stockInwardEntry" && (element['In Warranty'].toString().trim()?.toLowerCase() === "true")) {
+        const endDate = this.getWarrantyEndDate(element);
+        this.filelist[actualIndex]['End Date'] = endDate;
+        this.filelist[actualIndex]['Start Date'] = element['Start Date'] ?? new Date();
+
       }
       this.applyValidation();//apply validation
       this.exceldata = this.exceldata?.filter((row: any) => !row.delete);
@@ -1310,33 +1397,33 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
 
   parseDate(val: any): Date {
     if (!val) return new Date();
-  
+
     // Already a Date
     if (val instanceof Date) return val;
-  
+
     let str = val.toString().trim().toLowerCase();
-  
+
     // Convert things like "10oct2025" → "10 oct 2025"
     str = str.replace(/(\d+)([a-zA-Z]{3,})/, '$1 $2 ');
-  
+
     const date = new Date(str);
     return isNaN(date.getTime()) ? new Date() : date;
   }
 
-  getWarrantyEndDate(element:any){
-    let newDate:any =null;
-    let period =element['Warranty Period'] as string;
-    let time = element['Duration'] ;
-    let warrantyStartDate = element['Start Date']?? new Date();
-    let inWarranty=element['In Warranty']??false;
-    if(period!=undefined && time!=undefined && warrantyStartDate !=undefined && inWarranty.toString().trim().toLowerCase()==="true"){
-     newDate = moment(warrantyStartDate).add(time, period)
-    // console.log("period", period);
-    // console.log("time", time);
-    // console.log("warrantyStartDate", warrantyStartDate);
-    // console.log("newDate", newDate);
+  getWarrantyEndDate(element: any) {
+    let newDate: any = null;
+    let period = element['Warranty Period'] as string;
+    let time = element['Duration'];
+    let warrantyStartDate = element['Start Date'] ?? new Date();
+    let inWarranty = element['In Warranty'] ?? false;
+    if (period != undefined && time != undefined && warrantyStartDate != undefined && inWarranty.toString().trim().toLowerCase() === "true") {
+      newDate = moment(warrantyStartDate).add(time, period)
+      // console.log("period", period);
+      // console.log("time", time);
+      // console.log("warrantyStartDate", warrantyStartDate);
+      // console.log("newDate", newDate);
     }
-   return newDate?.toDate()??'';
+    return newDate?.toDate() ?? '';
   }
 
 
@@ -1405,7 +1492,7 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
       // console.log("transformedData", transformedData);
 
       const saveSuccess = await this.bulkimportService.saveDataAsPerPageName(pageName, transformedData);
-      
+
 
       this.toasterService.closeLoader();
       this.showLoader = false;
@@ -1444,7 +1531,7 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
       let validationFieldType: any = [];
 
       // Get foreign key collection if applicable
-      if (typeof validationRule?.fieldType?.foreignKeyRefCollection === 'object') {       
+      if (typeof validationRule?.fieldType?.foreignKeyRefCollection === 'object') {
         const controllingValue = this.data.pageName === "tyreEntry" ? row['Location Type']?.toLowerCase() : '';
         validationFieldType = {
           fieldName: validationRule.fieldName,
@@ -1476,7 +1563,7 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
       }
 
       // Handle custom fields
-      else if ((validationRule?.fieldType?.type === 'custom'  || (key==="Part" && this.data.pageName ==="stockInwardEntry") ) && value ) {
+      else if ((validationRule?.fieldType?.type === 'custom' || (key === "Part" && this.data.pageName === "stockInwardEntry")) && value) {
         const collection = validationRule.fieldType.collectionRef;
         const valueKey = value?.toString().trim().toUpperCase();
         let cacheKey = '';
@@ -1528,8 +1615,16 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
 
       // Regular fields
       else {
-        rowMappedData[fieldName] = value ?? null;
+        if (validationRule?.dataType === 'boolean') {
+          rowMappedData[fieldName] =
+            value === true ||
+            value?.toString().trim().toLowerCase() === 'true' ||
+            value?.toString().trim().toLowerCase() === 'yes';
+        } else {
+          rowMappedData[fieldName] = value ?? null;
+        }
       }
+
     }
 
     return rowMappedData;

@@ -1,12 +1,18 @@
 <!-- && selectedRole == 'warehouse' -->
 <ng-container *ngIf="this.reportService.selectedModuleName == 'Stock Balance Report'">
     <div class="d-flex radio-btn justify-content-end">
-        <label for="warehouse">Stock Balance Report </label>
-        <input type="radio" id="warehouse" name="service" value="warehouse" class="mx-2" [(ngModel)]="selectedRole" />
+        <label>
+            <input type="radio" name="service" value="warehouse" [(ngModel)]="selectedRole"
+                (change)="onReportTypeChange()" />
+            Stock Balance Report
+        </label>
 
-        <label for="consolidated"> Consolidated Stock Balance Report </label>
-        <input type="radio" id="consolidated " name="service" value="consolidated " class="mx-2"
-            [(ngModel)]="selectedRole" />
+        <label class="ms-3">
+            <input type="radio" name="service" value="consolidated" [(ngModel)]="selectedRole"
+                (change)="onReportTypeChange()" />
+            Consolidated Stock Balance Report
+        </label>
+
     </div>
 
     <div class="create-dialog-box scrollable-dialog">
@@ -21,8 +27,8 @@
                         <!-- <label>Location Wise Report <span class="text-red">*</span></label> -->
                         <div class="input-control">
                             <i><span class="material-symbols-outlined">category</span></i>
-                            <input type="text" placeholder="Location Wise Report" matInput 
-                                [matAutocomplete]="auto4" [(ngModel)]="locationName" (input)="onLocationFilter()"/>
+                            <input type="text" placeholder="Location Wise Report" matInput [matAutocomplete]="auto4"
+                                [(ngModel)]="locationName" (input)="onLocationFilter()" />
                             <mat-autocomplete #auto4="matAutocomplete" (optionSelected)="onLocationChange($event)">
                                 <mat-option value='All' selected>All</mat-option>
                                 <mat-option *ngFor="let item of filteredLocationData" [value]="item['id']">
@@ -67,31 +73,33 @@
         </div>
         <div class="row">
 
-                <div class="col-lg-6 col-md-6 col-sm-1">
-                    <div class="form-field-wrap">
-                        <!-- <label>Location Wise Report <span class="text-red">*</span></label> -->
-                        <div class="input-control">
-                            <i><span class="material-symbols-outlined">category</span></i>
-                            <input type="text" placeholder="Location Wise Report" matInput 
-                                [matAutocomplete]="auto4" [(ngModel)]="locationName" (input)="onLocationFilter()"/>
-                            <mat-autocomplete #auto4="matAutocomplete" (optionSelected)="onLocationChange($event)">
-                                <mat-option value='All' selected>All</mat-option>
-                                <mat-option *ngFor="let item of filteredLocationData" [value]="item['id']">
-                                    {{ item['locationName'] }}
-                                </mat-option>
-                            </mat-autocomplete>
-                        </div>
-
+            <div class="col-lg-6 col-md-6 col-sm-1">
+                <div class="form-field-wrap">
+                    <!-- <label>Location Wise Report <span class="text-red">*</span></label> -->
+                    <div class="input-control">
+                        <i><span class="material-symbols-outlined">category</span></i>
+                        <input type="text" placeholder="Location Wise Report" matInput [matAutocomplete]="auto4"
+                            [(ngModel)]="locationName" (input)="onLocationFilter()" />
+                        <mat-autocomplete #auto4="matAutocomplete" (optionSelected)="onLocationChange($event)">
+                            <mat-option value='All' selected>All</mat-option>
+                            <mat-option *ngFor="let item of filteredLocationData" [value]="item['id']">
+                                {{ item['locationName'] }}
+                            </mat-option>
+                        </mat-autocomplete>
                     </div>
+
                 </div>
+            </div>
 
             <div class="col-lg-2 col-md-2 col-sm-1">
                 <div class="d-flex align-items-center employe-create-btn">
-                    <a mat-flat-button class="default-btn tagus small text-nowrap" (click)="exportAsLowStockPDF()">
-                        Generate Report
+                    <a mat-flat-button class="default-btn tagus small text-nowrap" [disabled]="isGeneratingReport"
+                        (click)="exportAsPDF()">
+                        {{ isGeneratingReport ? 'Generating...' : 'Generate Report' }}
                     </a>
                 </div>
             </div>
+
         </div>
         <div class="row mt-5">
             <div class="pdf-viewer" *ngIf="pdfBlobUrl">

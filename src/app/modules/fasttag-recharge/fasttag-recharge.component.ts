@@ -197,7 +197,7 @@ export class FasttagRechargeComponent {
       fastTagData: firstValueFrom(this.fastTagService.getAllBanksData()),
       bankName: firstValueFrom(this.fastTagService.getAllBankName()),
     }).subscribe({
-      next: ({ fastTagData,bankName }) => {
+      next: ({ fastTagData, bankName }) => {
         // console.log("vehicleData", vehicleData);
         this.fasttagRechargeService.getAllFastTagRecharge('both').subscribe(async (data: any) => {
           console.log("bankName", bankName);
@@ -210,15 +210,31 @@ export class FasttagRechargeComponent {
           // })
 
           itemArray.forEach((item: any) => {
-          const fasttag = fastTagData.find((x: any) => x.id === item.linkedBank);
-          const bank = bankName.find((x: any) => x.id === fasttag?.['bankName']);
-          let name = bank?.['value'] + '-' + fasttag?.['accountNo'];
-          item['bank'] = bank ? name : null
-        })
+            const fasttag = fastTagData.find((x: any) => x.id === item.linkedBank);
+            const bank = bankName.find((x: any) => x.id === fasttag?.['bankName']);
+            let name = bank?.['value'] + '-' + fasttag?.['accountNo'];
+            item['bank'] = bank ? name : null
+          })
 
 
-          this.originalData = itemArray;
-          this.dataSource.data = itemArray;
+          // this.originalData = itemArray;
+          // this.dataSource.data = itemArray;
+          //======
+
+          const sortedData = [...itemArray].sort((a: any, b: any) => {
+            const d1 =
+              a.rechargeDate instanceof Timestamp
+                ? a.rechargeDate.toDate().getTime()
+                : new Date(a.rechargeDate).getTime();
+            const d2 =
+              b.rechargeDate instanceof Timestamp
+                ? b.rechargeDate.toDate().getTime()
+                : new Date(b.rechargeDate).getTime();
+            return d2 - d1;
+          });
+          this.originalData = sortedData;
+          this.dataSource.data = sortedData;
+
         })
       },
       error: (err) => console.error("Error in forkJoin", err),

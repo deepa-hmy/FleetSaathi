@@ -112,6 +112,10 @@ export class ReportsService {
   firestore: Firestore = inject(Firestore); // inject Cloud Firestore
   locationData: any;
   stockInwardData: any = [];
+  // report.service.ts
+  lastGeneratedReportType: 'warehouse' | 'consolidated' | null = null;
+  lastGeneratedReportData: any[] = [];
+
   availableStockData: any;
   fuelDate: any;
   paymentModeList: string[] = ['Cash', 'Card', 'UPI', 'Net Banking', 'Credit Card']
@@ -131,7 +135,7 @@ export class ReportsService {
   loggedingUserId: any;
   accessRoles: any = [];
   showUpComingDate: boolean = false;
-
+  isGeneratingPdf: boolean = false;
   // constructor(,public reportService: ReportsService) {
   //   this.reportService.getTableData();
   // }
@@ -3031,7 +3035,8 @@ export class ReportsService {
         {
           columnDef: 'Part Name',
           header: 'Part Name',
-          cell: (element: any) => ` ${element?.part}`,
+          cell: (element: any) =>
+            this.partData?.find((p: any) => p.id === element?.part)?.partName ?? '',
           sortable: true,
           filterable: true,
           width: '250px',
@@ -3040,7 +3045,8 @@ export class ReportsService {
         {
           columnDef: 'Make',
           header: 'Make',
-          cell: (element: any) => ` ${element?.make}`,
+          cell: (element: any) =>
+            this.partMake?.find((m: any) => m.id === element?.make)?.value ?? '',
           sortable: true,
           filterable: true,
           width: '250px',
@@ -3049,7 +3055,8 @@ export class ReportsService {
         {
           columnDef: 'Model',
           header: 'Model',
-          cell: (element: any) => ` ${element?.model}`,
+          cell: (element: any) =>
+            this.partModel?.find((m: any) => m.id === element?.model)?.value ?? '',
           sortable: true,
           filterable: true,
           width: '250px',
@@ -3357,7 +3364,8 @@ export class ReportsService {
         {
           columnDef: 'Part Name',
           header: 'Part Name',
-          cell: (element: any) => `${element?.part}`,
+          cell: (element: any) =>
+            this.partData?.find((p: any) => p.id === element?.part)?.partName ?? '',
           sortable: true,
           filterable: true,
           width: '150px',
@@ -3366,7 +3374,8 @@ export class ReportsService {
         {
           columnDef: 'Make',
           header: 'Make',
-          cell: (element: any) => `${element?.make}`,
+          cell: (element: any) =>
+            this.partMake?.find((m: any) => m.id === element?.make)?.value ?? '',
           sortable: true,
           filterable: true,
           width: '120px',
@@ -3375,7 +3384,8 @@ export class ReportsService {
         {
           columnDef: 'Model',
           header: 'Model',
-          cell: (element: any) => `${element?.model}`,
+          cell: (element: any) =>
+            this.partModel?.find((m: any) => m.id === element?.model)?.value ?? '',
           sortable: true,
           filterable: true,
           width: '120px',
@@ -3411,7 +3421,7 @@ export class ReportsService {
         {
           columnDef: 'Total Value',
           header: 'Total Value',
-          cell: (element: any) => `${element?.totalCost}`,
+          cell: (element: any) => `${element?.['Total Value'] ?? ''}`,
           sortable: true,
           filterable: true,
           width: '120px',
@@ -3461,7 +3471,8 @@ export class ReportsService {
         {
           columnDef: 'Part Name',
           header: 'Part Name',
-          cell: (element: any) => `${element?.part}`,
+          cell: (element: any) =>
+            this.partData?.find((p: any) => p.id === element?.part)?.partName ?? '',
           sortable: true,
           filterable: true,
           width: '150px',
@@ -3515,7 +3526,8 @@ export class ReportsService {
         {
           columnDef: 'Part Name',
           header: 'Part Name',
-          cell: (element: any) => `${element?.part}`,
+          cell: (element: any) =>
+            this.partData?.find((p: any) => p.id === element?.part)?.partName ?? '',
           sortable: true,
           filterable: true,
           width: '150px',
@@ -3524,7 +3536,8 @@ export class ReportsService {
         {
           columnDef: 'Make',
           header: 'Make',
-          cell: (element: any) => `${element?.make}`,
+          cell: (element: any) =>
+            this.partMake?.find((m: any) => m.id === element?.make)?.value ?? '',
           sortable: true,
           filterable: true,
           width: '120px',
@@ -3533,7 +3546,8 @@ export class ReportsService {
         {
           columnDef: 'Model',
           header: 'Model',
-          cell: (element: any) => `${element?.model}`,
+          cell: (element: any) =>
+            this.partModel?.find((m: any) => m.id === element?.model)?.value ?? '',
           sortable: true,
           filterable: true,
           width: '120px',
@@ -4381,6 +4395,100 @@ export class ReportsService {
     console.log(dataArray);
     return dataArray;
   }
+  getStockBalanceReport(data: any[], isConsolidated: boolean) {
+
+    console.log('RAW DATA', data);
+
+    // 🛡️ SAFETY GUARDS
+    const inwardList = Array.isArray(this.stockInwardData)
+      ? this.stockInwardData
+      : [];
+
+    const outwardList = Array.isArray(this['stockOutwardData'])
+      ? this['stockOutwardData']
+      : [];
+
+    const transformed = data.map(item => {
+
+      const part = this.partData?.find((p: any) => p.id === item.part);
+      const make = this.partMake?.find((m: any) => m.id === item.make);
+      const model = this.partModel?.find((m: any) => m.id === item.model);
+      const warehouse = this.locationMastereData?.find(
+        (w: any) => w.id === item.warehouseId
+      );
+
+      let latestUnitPrice = 0;
+      let lastInwardDate = '';
+      let lastOutwardDate = '';
+
+      // ✅ latest inward
+      for (let i = inwardList.length - 1; i >= 0; i--) {
+        const inward = inwardList[i];
+        const matchedPart = inward?.parts?.find((p: any) => p.sid === item.id);
+        if (matchedPart) {
+          latestUnitPrice = matchedPart.unitPrice ?? 0;
+          lastInwardDate =
+            inward.inwardDate instanceof Timestamp
+              ? this.formatDate(inward.inwardDate.toDate())
+              : '';
+          break;
+        }
+      }
+
+      // ✅ latest outward
+      for (let i = outwardList.length - 1; i >= 0; i--) {
+        const outward = outwardList[i];
+        const matchedPart = outward?.parts?.find((p: any) => p.sid === item.id);
+        if (matchedPart) {
+          lastOutwardDate =
+            outward.outwardDate instanceof Timestamp
+              ? this.formatDate(outward.outwardDate.toDate())
+              : '';
+          break;
+        }
+      }
+
+      return {
+        'Part Name': part?.partName ?? '',
+        'Make': make?.value ?? '',
+        'Model': model?.value ?? '',
+        'Warehouse': warehouse?.locationName ?? '',
+        'Available Quantity': item.availableQty ?? 0,
+        'Unit Price': latestUnitPrice,
+        'Total Value': (item.availableQty ?? 0) * latestUnitPrice,
+        'Last Inward Date': lastInwardDate,
+        'Last Outward Date': lastOutwardDate,
+        'Min Stock Level': part?.minStockLevel ?? 0
+      };
+    });
+
+    // 🟢 WAREHOUSE REPORT
+    if (!isConsolidated) {
+      return transformed;
+    }
+
+    // 🔥 CONSOLIDATED REPORT
+    const map = new Map<string, any>();
+
+    transformed.forEach(row => {
+      const key = `${row['Part Name']}|${row['Make']}|${row['Model']}`;
+
+      if (!map.has(key)) {
+        map.set(key, { ...row, Warehouse: 'ALL' });
+      } else {
+        const existing = map.get(key);
+        existing['Available Quantity'] += row['Available Quantity'];
+        existing['Total Value'] += row['Total Value'];
+
+      }
+    });
+
+    return Array.from(map.values());
+  }
+
+
+
+
 
   getStockInwardRegisterDeatiled(selectedModuleName: any, collectionName: any, stockInwardData: any) {
     const data = stockInwardData;
@@ -4738,7 +4846,14 @@ export class ReportsService {
     return amount % 1 === 0 ? parseFloat(amount) : parseFloat(amount.toFixed(2));
   }
 
-  printPdf(data: any, startDate: any, endDate: any) {
+  printPdf(data: any, startDate: any, endDate: any, isConsolidated: boolean = false) {
+
+    if (this.isGeneratingPdf) {
+      console.warn('⛔ Report generation already in progress');
+      return;
+    }
+
+    this.isGeneratingPdf = true;
     let filteredData: any;
     let columnConfig: any = [];
     let templateName = '';
@@ -4760,45 +4875,47 @@ export class ReportsService {
       this.selectedModuleName === 'Trip Cost Analysis Report') {
       filteredData = data
     }
-    else if (this.selectedModuleName === 'Stock Inward Register' || this.selectedModuleName === 'Stock Outward Register' || this.selectedModuleName === 'Stock Inward Register (Detailed)' || this.selectedModuleName === 'Stock Balance Report' || this.selectedModuleName === 'Warehouse-wise Stock Movement Report') {
+    // else if (this.selectedModuleName === 'Stock Inward Register' || this.selectedModuleName === 'Stock Outward Register' || this.selectedModuleName === 'Stock Inward Register (Detailed)' || this.selectedModuleName === 'Stock Balance Report' || this.selectedModuleName === 'Warehouse-wise Stock Movement Report') {
+
+    else if (this.selectedModuleName === 'Stock Balance Report') {
+
+      console.log('🟡 USING availableStockData FOR PRINT');
+
       showTotal = true;
-      filteredData = data
-      const columns = this.moduleList.find(
-        (res: any) => res.name == this.selectedModuleName
-      );
-      console.log('columns 3310', columns);
-      if (columns) {
-        columnConfig = columns?.allColumns.filter((res: any) =>
-          this.selectedColumns?.includes(res?.columnDef)
-        );
-        console.log("columnConfig", columnConfig);
+
+      // 🔥 IMPORTANT FIX
+      const stockData = this.availableStockData ?? [];
+
+      if (!stockData.length) {
+        console.error('⛔ No stock data available for printing');
+        this.isGeneratingPdf = false;
+        return;
       }
-      const i = this.moduleList?.findIndex(
-        (res: any) => res.name == this.selectedModuleName
-      );
-      console.log("i 3320", i);
-      let columnDefinitions = this.moduleList[
-        i
-      ]?.allColumns.reduce<ColumnDefinitions>(
-        (acc, col) => {
-          acc[col.columnDef] = col;
-          return acc;
-        },
-        {} as ColumnDefinitions // Ensure the initial value is of type ColumnDefinitions
-      );
-      console.log("columnDefinitions", columnDefinitions);
 
+      const isConsolidated = this['selectedRole'] === 'consolidated';
 
-      filteredData = data?.map((obj: any) => {
-        const newObj: any = {};
-        this.selectedColumns?.forEach((column: string) => {
-          if (columnDefinitions[column]) {
-            newObj[column] = columnDefinitions[column]?.cell(obj);
-          }
-        });
-        return newObj;
-      });
+      filteredData = this.getStockBalanceReport(stockData, isConsolidated);
+
+      console.log(
+        isConsolidated
+          ? '🟢 CONSOLIDATED PDF DATA'
+          : '🟢 WAREHOUSE PDF DATA',
+        filteredData
+      );
+
+      // Column config (ONLY headers)
+      const columns = this.moduleList.find(
+        (res: any) => res.name === this.selectedModuleName
+      );
+
+      if (columns) {
+        columnConfig = columns.allColumns.filter((res: any) =>
+          this.selectedColumns.includes(res.columnDef)
+        );
+      }
     }
+
+
     // else if (this.selectedModuleName === 'Renewal Register') {
 
     //   showTotal = false;
@@ -4942,7 +5059,18 @@ export class ReportsService {
         const newObj: any = {};
         this.selectedColumns?.forEach((column: string) => {
           if (columnDefinitions[column]) {
-            newObj[column] = columnDefinitions[column]?.cell(obj);
+            // newObj[column] = columnDefinitions[column]?.cell(obj);
+            const rawValue = columnDefinitions[column]?.cell(obj);
+
+            newObj[column] =
+              rawValue === undefined ||
+                rawValue === null ||
+                rawValue === 'undefined' ||
+                rawValue === 'null' ||
+                rawValue === ''
+                ? ''
+                : rawValue;
+
           }
         });
         return newObj;
@@ -4975,6 +5103,16 @@ export class ReportsService {
       Timeframe: this.getFinancialYear()
     };
 
+    Object.keys(obj).forEach(key => {
+      if (
+        obj[key] === undefined ||
+        obj[key] === null ||
+        obj[key] === 'undefined' ||
+        obj[key] === 'null'
+      ) {
+        obj[key] = '';
+      }
+    });
     if (this.groupbyColumn) {
       const groupByDynamicKey = (filteredData: any[], key: string) => {
         return filteredData.reduce((acc, item) => {
@@ -5041,6 +5179,10 @@ export class ReportsService {
       error: error => {
         console.log('this error form server message', error);
         this.toasterServices.showToaster("Error generating PDF From Server");
+        this.isGeneratingPdf = false;
+      },
+      complete: () => {
+        this.isGeneratingPdf = false;
       },
     });
   }

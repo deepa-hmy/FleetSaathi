@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { DocumentData, DocumentReference } from '@angular/fire/firestore';
-import { Observable } from 'rxjs';
+import { map, Observable } from 'rxjs';
 import { TyreRotationScheduler } from 'src/app/shared/interfaces/tyre/tyre-rotation-scheduler';
 import { BackendService } from 'src/app/shared/services/backend.service';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
@@ -42,7 +42,8 @@ export class RotationSchedulerService {
     const nameExists = await this.backendService.checkUniqueKeyWhileCreate(
       'tyreRotationScheduler',
       'vehicle',
-      formData.vehicle.toString()
+      formData.vehicle.toString(),
+      { ignoreDeleted: true }
     );
     if (nameExists) {
       this.toasterService.showToasterWithAction(
@@ -81,10 +82,36 @@ export class RotationSchedulerService {
    * });
    *
    * */
-  getAllTyreRotationScheduler() {
-    this.tyreRotationScheduler$ = this.backendService.getCollection('tyreRotationScheduler');
-    return this.tyreRotationScheduler$;
-  }
+  // getAllTyreRotationScheduler() {
+  //   this.tyreRotationScheduler$ = this.backendService.getCollection('tyreRotationScheduler');
+  //   return this.tyreRotationScheduler$;
+  // }
+  
+
+  getAllTyreRotationScheduler(): Observable<TyreRotationScheduler[]> {
+  return this.backendService
+    .getCollection<TyreRotationScheduler>('tyreRotationScheduler')
+    .pipe(
+      map((data: any[]) =>
+        data
+          // delete flag filter
+          .filter(item => item?.['status'] !== 'Delete')
+
+          // 🔥 DESCENDING ORDER (latest first)
+          .sort((a, b) => {
+            const aTime = a?.['createdAt']
+              ? new Date(a['createdAt']).getTime()
+              : 0;
+            const bTime = b?.['createdAt']
+              ? new Date(b['createdAt']).getTime()
+              : 0;
+            return bTime - aTime;
+          })
+      )
+    );
+}
+
+
 
   // get single tyreRotationScheduler
   /**
@@ -221,20 +248,42 @@ export class RotationSchedulerService {
   }
 
 
+  // saveDocIdInFileUpload(doc: any) {
+  //   this.getTyreRotationScheduler(doc.id)
+  //     .then((scm: DocumentData | any) => {
+  //       const tempArray: any = [];
+  //       scm.afterFix.map(async (x: any) => {
+  //         await tempArray.push(x);
+  //       });
+  //       scm.beforeFix.map(async (x: any) => {
+  //         await tempArray.push(x);
+  //       });
+  //       this.backendService.updateMultiple('fileUpload', doc.id, tempArray);
+  //     })
+  //     .catch(error => {
+  //       return error;
+  //     });
+  // }
+
+  //=========
   saveDocIdInFileUpload(doc: any) {
     this.getTyreRotationScheduler(doc.id)
       .then((scm: DocumentData | any) => {
-        const tempArray: any = [];
-        scm.afterFix.map(async (x: any) => {
-          await tempArray.push(x);
-        });
-        scm.beforeFix.map(async (x: any) => {
-          await tempArray.push(x);
-        });
-        this.backendService.updateMultiple('fileUpload', doc.id, tempArray);
+        const tempArray: any[] = [];
+
+        if (Array.isArray(scm?.afterFix)) {
+          scm.afterFix.forEach((x: any) => tempArray.push(x));
+        }
+
+        if (Array.isArray(scm?.beforeFix)) {
+          scm.beforeFix.forEach((x: any) => tempArray.push(x));
+        }
+
+        if (tempArray.length > 0) {
+          this.backendService.updateMultiple('fileUpload', doc.id, tempArray);
+        }
       })
-      .catch(error => {
-        return error;
-      });
+      .catch(() => { });
   }
+
 }

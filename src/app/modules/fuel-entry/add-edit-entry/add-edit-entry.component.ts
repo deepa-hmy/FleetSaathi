@@ -255,6 +255,21 @@ export class AddEditEntryComponent {
       this.validatePaymentMode();
     });
 
+    //===
+    if (this.action === 'edit') {
+      if (this.type === 'fuelStation') {
+        // vehicle-based entry → lock vehicle & driver
+        this.fuelEntryForm.get('vehicleNo')?.disable({ emitEvent: false });
+        this.fuelEntryForm.get('fuelStation')?.disable({ emitEvent: false });
+      
+      }
+
+      if (this.type === 'vehicle') {
+        // station-based entry → lock fuel station
+        this.fuelEntryForm.get('fuelStation')?.disable({ emitEvent: false });
+      }
+    }
+    //===
     if (this.fuelEntryForm) {
       const vehicleControl = this.fuelEntryForm.get('vehicleNo');
       const driverControl = this.fuelEntryForm.get('driverName');

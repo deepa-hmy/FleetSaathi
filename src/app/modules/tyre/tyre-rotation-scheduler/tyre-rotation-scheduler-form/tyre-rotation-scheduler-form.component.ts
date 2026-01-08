@@ -60,48 +60,112 @@ export class TyreRotationSchedulerFormComponent {
     //Create form based on VehicleTypeMaster interface
     this.tyreRotationSchedulerForm = this.fb.group({
       vehicle: ['', Validators.compose([Validators.required])],
-      rotationInterval: [0, Validators.compose([Validators.required])],
-      rotationIntervalPeriod: [0, [Validators.required]],
-      rotationIntervalPeriodType: ['days', [Validators.required]],
+      rotationInterval: [0, Validators.compose([Validators.required, Validators.min(1)])],
+      rotationIntervalPeriod: [0, [Validators.required,]],
+      // rotationIntervalPeriodType: ['days', [Validators.required]],
+      rotationIntervalPeriodType: [''],
       status: ['Active', Validators.compose([])],
       lastRotationDate: [new Date(), Validators.compose([Validators.required])]
     });
   }
 
+  // ngOnInit(): void {
+  //   this.editor = new Editor();
+  //   if (this.data.action === 'edit') {
+  //     this.action = 'edit';
+  //     this.rotationSchedulerService
+  //       .getTyreRotationScheduler(this.data.id)
+  //       .then((tyreRotationScheduler: DocumentData | null) => {
+  //         if (!tyreRotationScheduler) {
+  //           this.toasterService.error('Tyre Rotation Scheduler not found');
+  //         }
+  //         // this.formatDates(tyreRotationScheduler);
+  //         this.tyreRotationSchedulerForm.patchValue(tyreRotationScheduler as any);
+  //         // this.tyreRotationSchedulerForm.patchValue({
+  //         //   ...tyreRotationScheduler,
+  //         //   lastRotationDate: this.normalizeDate(
+  //         //     tyreRotationScheduler.lastRotationDate
+  //         //   )
+  //         // });
+
+  //         this.hasChange = false;
+  //       });
+  //   } else if (this.data.action === 'view') {
+  //     this.action = 'view';
+  //     this.rotationSchedulerService
+  //       .getTyreRotationScheduler(this.data.id)
+  //       .then((tyreRotationScheduler: DocumentData | null) => {
+  //         if (!tyreRotationScheduler) {
+  //           this.toasterService.error('Tyre Rotation Scheduler not found');
+  //         }
+  //         // this.formatDates(tyreRotationScheduler);
+  //         this.tyreRotationSchedulerForm.patchValue(tyreRotationScheduler as any);
+  //         // this.tyreRotationSchedulerForm.patchValue(
+  //         //   this.formatDates(tyreRotationScheduler)
+  //         // );
+  //         this.tyreRotationSchedulerForm.disable();
+  //         this.hasChange = false;
+  //       });
+  //   }
+
+  //   this.vehicleMaster = this.data.vehicleMaster;
+  //   this.filteredVehicle = this.vehicleMaster;
+  // }
+  //======
   ngOnInit(): void {
     this.editor = new Editor();
-    if (this.data.action === 'edit') {
-      this.action = 'edit';
-      this.rotationSchedulerService
-        .getTyreRotationScheduler(this.data.id)
-        .then((tyreRotationScheduler: DocumentData | null) => {
-          if (!tyreRotationScheduler) {
-            this.toasterService.error('Tyre Rotation Scheduler not found');
-          }
-          // this.formatDates(tyreRotationScheduler);
-          this.tyreRotationSchedulerForm.patchValue(tyreRotationScheduler as any);
-          this.hasChange = false;
-        });
-    } else if (this.data.action === 'view') {
-      this.action = 'view';
-      this.rotationSchedulerService
-        .getTyreRotationScheduler(this.data.id)
-        .then((tyreRotationScheduler: DocumentData | null) => {
-          if (!tyreRotationScheduler) {
-            this.toasterService.error('Tyre Rotation Scheduler not found');
-          }
-          // this.formatDates(tyreRotationScheduler);
-          this.tyreRotationSchedulerForm.patchValue(tyreRotationScheduler as any);
-          this.tyreRotationSchedulerForm.disable();
-          this.hasChange = false;
-        });
-    }
 
     this.vehicleMaster = this.data.vehicleMaster;
     this.filteredVehicle = this.vehicleMaster;
+
+    if (this.data.action === 'edit' || this.data.action === 'view') {
+      this.action = this.data.action;
+
+      this.rotationSchedulerService
+        .getTyreRotationScheduler(this.data.id)
+        .then((tyreRotationScheduler: DocumentData | null) => {
+          if (!tyreRotationScheduler) {
+            this.toasterService.error('Tyre Rotation Scheduler not found');
+            return;
+          }
+
+          // 🔴 IMPORTANT: Normalize date before patchValue
+          const formData = {
+            ...tyreRotationScheduler,
+            lastRotationDate: this.normalizeDate(
+              tyreRotationScheduler['lastRotationDate']
+            ),
+          };
+
+          this.tyreRotationSchedulerForm.patchValue(formData);
+
+          // View mode → disable form AFTER patching
+          if (this.action === 'view') {
+            this.tyreRotationSchedulerForm.disable();
+          }
+
+          this.hasChange = false;
+        })
+        .catch((error) => {
+          console.error(error);
+          this.toasterService.error('Failed to load Tyre Rotation Scheduler');
+        });
+    }
   }
 
-  // make sure to destory the editor
+  normalizeDate(date: any): Date | null {
+    if (!date) return null;
+
+    // Firestore Timestamp
+    if (date.seconds) {
+      return new Date(date.seconds * 1000);
+    }
+
+    // ISO string / normal date
+    return new Date(date);
+  }
+
+
   ngOnDestroy(): void {
     this.editor.destroy();
   }
@@ -115,7 +179,7 @@ export class TyreRotationSchedulerFormComponent {
   }
 
   submitTyreRotationScheduler() {
- 
+
 
 
     // if (moment(lastRotationDate)) {
@@ -133,15 +197,16 @@ export class TyreRotationSchedulerFormComponent {
       // }
       const date = new Date(lastRotationDate)
       this.tyreRotationSchedulerForm.controls['lastRotationDate'].setValue(date)
-  
+
       // console.log("moment(lastRotationDate)",(Timestamp.fromDate(date)));
-      console.log("date",date);
-      console.log("lastRotationDate",(Timestamp.fromDate(date)));
+      console.log("date", date);
+      console.log("lastRotationDate", (Timestamp.fromDate(date)));
       this.createTyreRotationScheduler();
     } else if (this.action === 'edit') {
       this.updateTyreRotationScheduler();
     }
   }
+
 
   formatDates(dataString: any) {
 
@@ -176,14 +241,82 @@ export class TyreRotationSchedulerFormComponent {
     // }
     // return;
   }
+  // formatDates(dataString: any) {
+  //   if (!dataString) return dataString;
+
+  //   const data = dataString.lastRotationDate;
+
+  //   let normalizedDate: Date;
+
+  //   // Firestore Timestamp
+  //   if (data instanceof Timestamp) {
+  //     normalizedDate = data.toDate();
+  //   }
+  //   // Plain object {seconds, nanoseconds}
+  //   else if (data?.seconds) {
+  //     normalizedDate = new Date(data.seconds * 1000);
+  //   }
+  //   // JS Date
+  //   else if (data instanceof Date) {
+  //     normalizedDate = data;
+  //   }
+  //   // String or fallback
+  //   else {
+  //     normalizedDate = new Date(data);
+  //   }
+
+  //   if (isNaN(normalizedDate.getTime())) {
+  //     console.warn('Invalid date found, using today instead');
+  //     normalizedDate = new Date();
+  //   }
+
+  //   return {
+  //     ...dataString,
+  //     lastRotationDate: normalizedDate
+  //   };
+  // }
 
   jsonToTimestamp(data: { seconds: number, nanoseconds: number }): Timestamp {
     return new Timestamp(data.seconds, data.nanoseconds);
   }
 
+  // createTyreRotationScheduler() {
+  //   this.showLoader = true;
+  //   this.showLoader = true;
+
+  //   
+  //   const payload: TyreRotationScheduler = {
+  //     ...this.tyreRotationSchedulerForm.value,
+  //     rotationInterval: Number(this.tyreRotationSchedulerForm.value.rotationInterval),
+  //   };
+  //   this.rotationSchedulerService
+  //     .createTyreRotationScheduler(<TyreRotationScheduler>this.tyreRotationSchedulerForm.value)
+  //     .then(success => {
+  //       this.showLoader = false;
+  //       if (success) {
+  //         this.resettyreRotationSchedulerForm();
+  //         this.dialogRef.close();
+  //       }
+  //     })
+  //     .catch(() => {
+  //       this.showLoader = false;
+  //     });
+  // }
+  //=======
+
   createTyreRotationScheduler() {
+    this.showLoader = true;
+
+    const payload: TyreRotationScheduler = {
+      ...this.tyreRotationSchedulerForm.value,
+      rotationInterval: Number(
+        this.tyreRotationSchedulerForm.value.rotationInterval
+      ),
+      createdAt: new Date()
+    };
+
     this.rotationSchedulerService
-      .createTyreRotationScheduler(<TyreRotationScheduler>this.tyreRotationSchedulerForm.value)
+      .createTyreRotationScheduler(payload)
       .then(success => {
         this.showLoader = false;
         if (success) {
@@ -195,6 +328,7 @@ export class TyreRotationSchedulerFormComponent {
         this.showLoader = false;
       });
   }
+
 
   updateTyreRotationScheduler() {
     // this.showLoader = true;

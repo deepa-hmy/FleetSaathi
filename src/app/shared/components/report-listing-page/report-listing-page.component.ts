@@ -305,18 +305,18 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
     obj.printReport = element.printReport ?? true;
     obj.isShowSelectColumns = element.isShowSelectColumns ?? true;
     obj.externalActiveFilters = element.externalActiveFilters ?? [];
-    obj.showUpComingDate=element.showUpComingDate??false;
+    obj.showUpComingDate = element.showUpComingDate ?? false;
     // obj.markAsFav = fav ? fav : [];
     obj.markAsFav = type;
     obj.id = element.id;
     console.log(obj);
 
-   this.reportService
+    this.reportService
       .updateReport(element.id, obj, 'favorite')
       .then(async (success) => {
         this.showLoader = false;
-        if (success) {          
-      const   data=  await this.reportService.getTableDataForAllReports();
+        if (success) {
+          const data = await this.reportService.getTableDataForAllReports();
           this.tableData = [];
           this.tableData = data;
           await this.reportService.triggerOnInit();
@@ -428,7 +428,7 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
       endDate = elements?.selectedDate?.endDate;
     }
 
-    if (this.reportService.selectedModuleName === 'Upcoming Document Expiry' ||this.reportService.selectedModuleName === 'Renewal Register') {
+    if (this.reportService.selectedModuleName === 'Upcoming Document Expiry' || this.reportService.selectedModuleName === 'Renewal Register') {
       startDate = formatDate(this.startDate, 'dd/MM/yyyy', "en-US");
       endDate = formatDate(this.endDate, 'dd/MM/yyyy', "en-US");
       startDate = new Date();
@@ -461,7 +461,7 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
         this.exportAsPDF(obj)
         return;
       }
-      
+
       else if (this.reportService.selectedModuleName === 'Renewal Cost Analysis') {
         data = await this.documentReportService.getDocumentRenewalCostAnalysisDataReport();
         const company = this.sharedReportService?.companyDetails[0];
@@ -533,8 +533,9 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
 
       }
       else if (this.reportService.selectedModuleName === 'Stock Balance Report') {
-        data = this.reportService.availableStockData || [];
-        console.log('Stock Balance Report data:', data);
+        // ✅ Use calculated data instead of raw stock
+        data = this.reportService.lastGeneratedReportData || [];
+        console.log('Stock Balance Report PRINT data:', data);
       }
       else if (this.reportService.selectedModuleName === 'Trip Cost Analysis Report') {
         const reportEndDate = new Date(currentDate);
@@ -853,6 +854,6 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
     this.reportService.selectedDate = data.selectedDate ?? [];//for start date ,end date
     this.reportService.isShowSelectColumns = data.isShowSelectColumns ?? true;
     this.reportService.externalActiveFilters = data.externalActiveFilters ?? [];
-    this.reportService.showUpComingDate=data.showUpComingDate??false;
+    this.reportService.showUpComingDate = data.showUpComingDate ?? false;
   }
 }
