@@ -433,26 +433,26 @@ export class FuelEntryFormComponent {
         width: '100px',
       },
     ];
-  
-   const vehicleControl = this.fuelEntryForm.get('vehicleNo');
 
-  if (vehicleControl) {
-    vehicleControl.valueChanges.subscribe(value => {
+    const vehicleControl = this.fuelEntryForm.get('vehicleNo');
 
-      // ignore empty or object values
-      if (!value || typeof value !== 'string') return;
+    if (vehicleControl) {
+      vehicleControl.valueChanges.subscribe(value => {
 
-      // find full vehicle object from list
-      const vehicle = this.vehicleList?.find(
-        v => v.numberPlate === value
-      );
+        // ignore empty or object values
+        if (!value || typeof value !== 'string') return;
 
-      if (!vehicle) return;
+        // find full vehicle object from list
+        const vehicle = this.vehicleList?.find(
+          v => v.numberPlate === value
+        );
 
-      // trigger selection logic manually
-      this.selectVehicle(vehicle);
-    });
-  }
+        if (!vehicle) return;
+
+        // trigger selection logic manually
+        this.selectVehicle(vehicle);
+      });
+    }
   }
 
   initializeData() {
@@ -500,6 +500,13 @@ export class FuelEntryFormComponent {
           .getFuelEntry(this.data.id)
           .then(async (scm: DocumentData | null) => {
             await this.handleFuelEntry(scm);
+            //===
+            const formType = this.fuelEntryForm.get('formType')?.value;
+
+            if (formType === 'fuelStation') {
+              this.fuelEntryForm.get('fuelValue')?.disable({ emitEvent: false });
+            }
+            //===
             if (this.data?.selectedVehicle) {
               console.log("this.data?.selectedVehicle", this.data?.selectedVehicle)
               this.selectedVehicle = this.data?.selectedVehicle;
@@ -523,6 +530,22 @@ export class FuelEntryFormComponent {
       }
     })
   }
+  //===
+  hasAtLeastOneEntry(): boolean {
+    const formType = this.fuelEntryForm?.get('formType')?.value;
+
+    if (formType === 'fuelStation') {
+      return Array.isArray(this.fuelItemList) && this.fuelItemList.length > 0;
+    }
+
+    if (formType === 'vehicle') {
+      return Array.isArray(this.vehicleItemList) && this.vehicleItemList.length > 0;
+    }
+
+    return false;
+  }
+
+  //===
 
   // eslint-disable-next-line @angular-eslint/use-lifecycle-interface
   ngAfterViewInit() {
@@ -1306,6 +1329,12 @@ export class FuelEntryFormComponent {
   }
 
   submitForm() {
+    //===
+    if (!this.hasAtLeastOneEntry()) {
+      this.toasterService.error('Please add at least one fuel entry');
+      return;
+    }
+    //===
     let newactivityObjData = this.fuelEntryForm.value
     if (this.fuelEntryForm.value.formType === 'vehicle') {
       this.fuelEntryForm.removeControl('vehicleNo');

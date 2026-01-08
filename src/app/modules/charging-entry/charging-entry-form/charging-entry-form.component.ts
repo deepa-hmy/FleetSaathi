@@ -185,6 +185,9 @@ export class ChargingEntryFormComponent {
 
 
   ngOnInit() {
+    //===
+    this.paymentModeList = [...this.statusList];
+    //===
     this.initializeData()
     if (this.fuelEntryForm) {
       const issuingCompany = this.fuelEntryForm.get('chargingStationValue');
@@ -507,6 +510,17 @@ export class ChargingEntryFormComponent {
           .getChargingEntry(this.data.id)
           .then(async (scm: DocumentData | null) => {
             await this.handleFuelEntry(scm);
+             //===
+            const formType = this.fuelEntryForm.get('formType')?.value;
+
+            if (formType === 'chargingStation') {
+              this.fuelEntryForm.get('chargingStationValue')?.disable({ emitEvent: false });
+            }
+            if (formType === 'vehicle') {
+              this.fuelEntryForm.get('vehicleValue')?.disable({ emitEvent: false });
+            }
+            
+            //===
           });
       } else if (this.data.action === 'view') {
         this.action = 'view';
@@ -627,7 +641,11 @@ export class ChargingEntryFormComponent {
           const cardName = pCards
             .filter(
               (item: any) =>
-                !this.paymentModeList.some(
+                // !this.paymentModeList.some(
+                //   (option: any) => option.value === item.id
+                // )
+                //===
+                !(this.paymentModeList ?? []).some(
                   (option: any) => option.value === item.id
                 )
             )
@@ -1257,7 +1275,23 @@ export class ChargingEntryFormComponent {
     });
   }
 
+  //===
+  hasAtLeastOneEntry(): boolean {
+    if (this.fuelEntryForm.get('formType')?.value === 'vehicle') {
+      return this.vehicleItemList && this.vehicleItemList.length > 0;
+    } else {
+      return this.fuelItemList && this.fuelItemList.length > 0;
+    }
+  }
+  //===
+
   submitForm() {
+    //===
+    if (!this.hasAtLeastOneEntry()) {
+      this.toasterService.error('Please add at least one charging entry');
+      return;
+    }
+    //===
     let newactivityObjData = this.fuelEntryForm.value
     console.log("formData", this.fuelEntryForm.value)
     if (this.action === 'create') {

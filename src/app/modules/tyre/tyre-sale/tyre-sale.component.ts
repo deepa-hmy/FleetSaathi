@@ -233,10 +233,23 @@ export class TyreSaleComponent {
       })
 
 
+      // this.originalData = data as TyreSell[];
+      // this.dataSource.data = data as TyreSell[];
+      // this.convertTimestamp(this.dataSource.data);
+      // this.applyFilters();
+      //=====
+      // convert timestamp first
+      this.convertTimestamp(data);
+
+      // sort by saleDate DESC (latest on top)
+      data.sort((a: any, b: any) => {
+        return new Date(b.saleDate).getTime() - new Date(a.saleDate).getTime();
+      });
+
       this.originalData = data as TyreSell[];
       this.dataSource.data = data as TyreSell[];
-      this.convertTimestamp(this.dataSource.data);
       this.applyFilters();
+
     });
   }
 
@@ -247,25 +260,33 @@ export class TyreSaleComponent {
     // });
   }
 
-  convertTimestamp(TyreSale: any): any {
-    TyreSale.forEach((element: any) => {
-      if (element!['saleDate']) {
-        element!['saleDate'] && element!['saleDate'] instanceof Timestamp
-          ? element!['saleDate'].toDate()
-          : element!['saleDate'],
-          'dd/MM/yyyy',
-          'en-US';
+  // convertTimestamp(TyreSale: any): any {
+  //   TyreSale.forEach((element: any) => {
+  //     if (element!['saleDate']) {
+  //       element!['saleDate'] && element!['saleDate'] instanceof Timestamp
+  //         ? element!['saleDate'].toDate()
+  //         : element!['saleDate'],
+  //         'dd/MM/yyyy',
+  //         'en-US';
+  //     }
+  //     // if (element!['saleDate']) {
+  //     //   element!['saleDate'] = element!['saleDate'].toDate();
+  //     //   element!['saleDate'] = this.datePipe.transform(
+  //     //     element!['saleDate'],
+  //     //     'yyyy-MM-dd'
+  //     //   );
+  //     // }
+  //   });
+  // }
+
+  //===
+   convertTimestamp(data: any[]): void {
+    data.forEach((element: any) => {
+      if (element.saleDate instanceof Timestamp) {
+        element.saleDate = element.saleDate.toDate();
       }
-      // if (element!['saleDate']) {
-      //   element!['saleDate'] = element!['saleDate'].toDate();
-      //   element!['saleDate'] = this.datePipe.transform(
-      //     element!['saleDate'],
-      //     'yyyy-MM-dd'
-      //   );
-      // }
     });
   }
-
   applySearch() {
     const searchValue = this.searchValue.trim().toLowerCase();
     if (searchValue !== '') {

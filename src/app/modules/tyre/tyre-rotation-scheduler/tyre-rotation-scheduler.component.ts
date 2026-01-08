@@ -264,21 +264,39 @@ export class TyreRotationSchedulerComponent {
   // }
   //==========
   ngAfterViewInit() {
-  this.dataSource.paginator = this.paginator;
-  this.dataSource.sort = this.sort;
+    this.dataSource.paginator = this.paginator;
+    this.dataSource.sort = this.sort;
 
-  this.rotationSchedulerService
-    .getAllTyreRotationScheduler()
-    .subscribe((data: TyreRotationScheduler[]) => {
+    this.rotationSchedulerService
+      .getAllTyreRotationScheduler()
+      .subscribe((data: TyreRotationScheduler[]) => {
+        // this.originalData = [...data];
+        // this.dataSource.data = [...data];
 
-      // ✅ Direct assign (now type-safe)
-      this.originalData = [...data];
-      this.dataSource.data = [...data];
+        //===
+        const sortedData = [...data].sort((a, b) => {
+          const dateA =
+            a.lastRotationDate instanceof Timestamp
+              ? a.lastRotationDate.toDate().getTime()
+              : new Date(a.lastRotationDate).getTime();
 
-      this.filterVehicle();
-      this.applyFilters();
-    });
-}
+          const dateB =
+            b.lastRotationDate instanceof Timestamp
+              ? b.lastRotationDate.toDate().getTime()
+              : new Date(b.lastRotationDate).getTime();
+
+          return dateB - dateA;
+        });
+
+        this.originalData = sortedData;
+        this.dataSource.data = sortedData;
+
+        //===
+
+        this.filterVehicle();
+        this.applyFilters();
+      });
+  }
 
 
 
@@ -392,10 +410,10 @@ export class TyreRotationSchedulerComponent {
     this.filterVehicle();
     const dialogConfig = new MatDialogConfig();
     // dialogConfig.scrollStrategy = this.scrollStrategy;
-    dialogConfig.width = '40vw';
-    dialogConfig.height = '60vh';
-    dialogConfig.maxWidth = '40vw';
-    dialogConfig.maxHeight = '60vh';
+    dialogConfig.width = '80vw';
+    dialogConfig.height = '75vh';
+    dialogConfig.maxWidth = '80vw';
+    dialogConfig.maxHeight = '75vh';
     dialogConfig.enterAnimationDuration = enterAnimationDuration;
     dialogConfig.exitAnimationDuration = exitAnimationDuration;
     dialogConfig.disableClose = true;
@@ -595,36 +613,124 @@ export class TyreRotationSchedulerComponent {
     });
   }
 
-  exportAsExcel() {
-    const ws: XLSX.WorkSheet = XLSX.utils.table_to_sheet(
-      this.table.nativeElement
-    ); //converts a DOM TABLE element to a worksheet
-    const wb: XLSX.WorkBook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+  // exportAsExcel() {
+  //   const ws: XLSX.WorkSheet = XLSX.utils.table_to_sheet(
+  //     this.table.nativeElement
+  //   ); //converts a DOM TABLE element to a worksheet
+  //   const wb: XLSX.WorkBook = XLSX.utils.book_new();
+  //   XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
 
-    /* save to file */
-    XLSX.writeFile(wb, 'Tyre Size.xlsx');
+  //   /* save to file */
+  //   XLSX.writeFile(wb, 'Tyre Rotation Schedule.xlsx');
+  // }
+
+  // exportAsPDF() {
+  //   const ws: XLSX.WorkSheet = XLSX.utils.table_to_sheet(
+  //     this.table.nativeElement
+  //   ); //converts a DOM TABLE element to a worksheet
+  //   const wb: XLSX.WorkBook = XLSX.utils.book_new();
+  //   XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+
+  //   /* save to file */
+  //   const json = XLSX.utils.sheet_to_json(ws);
+  //   // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  //   const docDefinition: any = {
+  //     pageSize: 'A4',
+  //     content: [
+  //       { text: 'Tyre Rotation Schedule', style: 'header' },
+  //       this._table(json, Object.getOwnPropertyNames(json[0])),
+  //     ],
+  //   };
+  //   pdfMake.createPdf(docDefinition).download('Tyre Rotation Schedule' + '.pdf');
+  // }
+
+  //===
+
+  //===
+  
+  exportAsExcel() {
+    const originalPageSize = this.paginator.pageSize;
+    const originalPageIndex = this.paginator.pageIndex;
+
+    this.paginator.pageSize = this.dataSource.data.length;
+    this.paginator.pageIndex = 0;
+    this.dataSource._updateChangeSubscription();
+
+    setTimeout(() => {
+      const ws: XLSX.WorkSheet = XLSX.utils.table_to_sheet(
+        this.table.nativeElement,
+        { raw: true }
+      );
+
+      Object.keys(ws).forEach(key => {
+        if (key.startsWith('E')) {
+          if (ws[key]?.v) {
+            ws[key].v = `${ws[key].v}`;
+            ws[key].t = 's';
+          }
+        }
+      });
+
+      const wb: XLSX.WorkBook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+
+      XLSX.writeFile(wb, 'Tyre Rotation Schedule.xlsx');
+
+      this.paginator.pageSize = originalPageSize;
+      this.paginator.pageIndex = originalPageIndex;
+      this.dataSource._updateChangeSubscription();
+    });
   }
 
   exportAsPDF() {
-    const ws: XLSX.WorkSheet = XLSX.utils.table_to_sheet(
-      this.table.nativeElement
-    ); //converts a DOM TABLE element to a worksheet
-    const wb: XLSX.WorkBook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+    const oldPageSize = this.paginator.pageSize;
+    this.paginator.pageSize = this.originalData.length;
+    this.dataSource._updateChangeSubscription();
 
-    /* save to file */
-    const json = XLSX.utils.sheet_to_json(ws);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const docDefinition: any = {
-      pageSize: 'A4',
-      content: [
-        { text: 'Tyre Size', style: 'header' },
-        this._table(json, Object.getOwnPropertyNames(json[0])),
-      ],
-    };
-    pdfMake.createPdf(docDefinition).download('Tyre Size' + '.pdf');
+    setTimeout(() => {
+
+      const ws: XLSX.WorkSheet = XLSX.utils.table_to_sheet(
+        this.table.nativeElement
+      );
+
+      let json: any[] = XLSX.utils.sheet_to_json(ws, { defval: '' });
+      if (!Array.isArray(json)) json = [];
+
+      json.forEach(row => {
+        if (row['Last Rotation Date']) {
+          const value = row['Last Rotation Date'];
+          if (typeof value === 'number') {
+            const date = XLSX.SSF.parse_date_code(value);
+            if (date) {
+              row['Last Rotation Date'] =
+                String(date.d).padStart(2, '0') + '/' +
+                String(date.m).padStart(2, '0') + '/' +
+                date.y;
+            }
+          } else {
+            row['Last Rotation Date'] = String(value);
+          }
+        }
+      });
+
+      const docDefinition: any = {
+        pageSize: 'A4',
+        content: [
+          { text: 'Tyre Rotation Schedule', style: 'header' },
+          this._table(json, Object.getOwnPropertyNames(json[0] || {})),
+        ],
+      };
+
+      pdfMake.createPdf(docDefinition)
+        .download('Tyre Rotation Schedule.pdf');
+
+      this.paginator.pageSize = oldPageSize;
+      this.dataSource._updateChangeSubscription();
+
+    }, 0);
   }
+
+  //===
 
   _buildTableBody(data: any[], cols: any[]) {
     const body = [];
@@ -634,7 +740,12 @@ export class TyreRotationSchedulerComponent {
       // reg obj doesn't have forEach
       const dataRow: any[] = [];
       cols.forEach(function (column: string | number) {
-        dataRow.push(row[column].toString());
+        // dataRow.push(row[column].toString());
+        //===
+        const cellValue = row[column];
+        dataRow.push(cellValue !== undefined && cellValue !== null ? cellValue.toString() : '');
+
+        //===
       });
       body.push(dataRow);
     });

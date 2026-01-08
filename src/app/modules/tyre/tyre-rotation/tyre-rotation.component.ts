@@ -259,10 +259,23 @@ export class TyreRotationComponent {
         item['vehicleName'] = vehicle ? vehicle.numberPlate : null
       })
 
+      // this.originalData = data as TyreRotation[];
+      // this.dataSource.data = data as TyreRotation[];
+      // this.convertTimestamp(this.dataSource.data);
+      // this.applyFilters();
+      //=====
+      // convert timestamp first
+      this.convertTimestamp(data);
+
+      // sort by rotationDate DESC (latest on top)
+      data.sort((a: any, b: any) => {
+        return new Date(b.rotationDate).getTime() - new Date(a.rotationDate).getTime();
+      });
+
       this.originalData = data as TyreRotation[];
       this.dataSource.data = data as TyreRotation[];
-      this.convertTimestamp(this.dataSource.data);
       this.applyFilters();
+
     });
   }
 

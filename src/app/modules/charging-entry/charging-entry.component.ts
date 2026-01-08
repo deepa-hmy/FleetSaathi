@@ -425,8 +425,29 @@ export class ChargingEntryComponent {
           };
         });
       });
-      this.originalData = transformedArray.sort((a: any, b: any) => a.chargingStartDate.seconds - b.chargingStartDate.seconds);
-      this.dataSource.data = transformedArray.sort((a: any, b: any) => a.chargingStartDate.seconds - b.chargingStartDate.seconds);;
+      // this.originalData = transformedArray.sort((a: any, b: any) => b.chargingStartDate.seconds - a.chargingStartDate.seconds);
+      // this.dataSource.data = transformedArray.sort((a: any, b: any) => b.chargingStartDate.seconds - a.chargingStartDate.seconds);
+      //===
+      this.originalData = transformedArray.sort(
+        (a: any, b: any) =>
+          new Date(
+            `${this.formatDateForSort(b.chargingStartDate)} ${b.chargingStartTime || '00:00'}`
+          ).getTime() -
+          new Date(
+            `${this.formatDateForSort(a.chargingStartDate)} ${a.chargingStartTime || '00:00'}`
+          ).getTime()
+      );
+
+      this.dataSource.data = transformedArray.sort(
+        (a: any, b: any) =>
+          new Date(
+            `${this.formatDateForSort(b.chargingStartDate)} ${b.chargingStartTime || '00:00'}`
+          ).getTime() -
+          new Date(
+            `${this.formatDateForSort(a.chargingStartDate)} ${a.chargingStartTime || '00:00'}`
+          ).getTime()
+      );
+      //=== 
       console.log(
         'this.dataSource.data',
         this.dataSource.data,
@@ -437,6 +458,12 @@ export class ChargingEntryComponent {
     });
   }
 
+  //===
+  formatDateForSort(ts: any): string {
+    const d = ts instanceof Timestamp ? ts.toDate() : new Date(ts);
+    return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+  }
+  //===
   async getAccessRoles() {
     try {
       console.log("this.authService.userSubject.getValue()?.uid", this.authService.userSubject.getValue()?.uid);

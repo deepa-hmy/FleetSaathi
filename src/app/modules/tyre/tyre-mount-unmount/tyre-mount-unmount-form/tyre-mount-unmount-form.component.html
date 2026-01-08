@@ -562,11 +562,16 @@
 
       <div class="col-lg-4 col-md-4 col-sm-4">
         <div class="form-field-wrap">
-          <label>Technician </label>
+          <label>Technician <span class="text-red">*</span></label>
           <div class="input-control">
             <i><span class="material-symbols-outlined">edit</span></i>
             <input matInput required placeholder="Enter Technician" formControlName="technician" />
           </div>
+          <mat-error *ngIf="
+          tyreMountUnmountForm.get('technician')?.hasError('required') &&
+          tyreMountUnmountForm.get('technician')?.touched
+        ">
+            {{ 'Technician is required' }}</mat-error>
         </div>
       </div>
       <div class="col-lg-3 col-md-3 col-sm-1">

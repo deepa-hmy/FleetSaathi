@@ -27,7 +27,7 @@
           <div class="input-control">
             <i><span class="material-symbols-outlined">tire_repair</span></i>
             <input #firstInput type="text" placeholder="Select fuel station" matInput formControlName="fuelValue"
-              #autoInput1 (focus)="selectAllText('autoInput1')" [matAutocomplete]="auto1" />
+              #autoInput1 (focus)="selectAllText('autoInput1')" [matAutocomplete]="auto1"  [disabled]="action !== 'create'"  />
             <mat-autocomplete #auto1="matAutocomplete" (optionSelected)="onOptionSelected($event)">
               <mat-option *ngFor="let option of vendorData" [value]="option?.vendorName">
                 {{ option?.vendorName }}

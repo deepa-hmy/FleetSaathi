@@ -486,12 +486,39 @@ export class FuelEntryComponent {
         }
       });
       console.log("transformedArray", transformedArray);
-      this.originalData = transformedArray.sort((a: any, b: any) => b?.fuelDate - a?.fuelDate);
-      this.dataSource.data = transformedArray.sort((a: any, b: any) => b?.fuelDate - a?.fuelDate);
+      //this.originalData = transformedArray.sort((a: any, b: any) => b?.fuelDate - a?.fuelDate);
+      //this.dataSource.data = transformedArray.sort((a: any, b: any) => b?.fuelDate - a?.fuelDate);
+      //===
+      this.originalData = transformedArray.sort(
+        (a: any, b: any) =>
+          new Date(
+            `${this.formatDateForSort(b.fuelDate)} ${b.fuelTime || '00:00'}`
+          ).getTime() -
+          new Date(
+            `${this.formatDateForSort(a.fuelDate)} ${a.fuelTime || '00:00'}`
+          ).getTime()
+      );
 
+      this.dataSource.data = transformedArray.sort(
+        (a: any, b: any) =>
+          new Date(
+            `${this.formatDateForSort(b.fuelDate)} ${b.fuelTime || '00:00'}`
+          ).getTime() -
+          new Date(
+            `${this.formatDateForSort(a.fuelDate)} ${a.fuelTime || '00:00'}`
+          ).getTime()
+      );
+      //===
       this.applyFilters();
     });
   }
+
+  //===
+  formatDateForSort(ts: any): string {
+    const d = ts instanceof Timestamp ? ts.toDate() : new Date(ts);
+    return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+  }
+  //===
   // eslint-disable-next-line @angular-eslint/use-lifecycle-interface
   ngAfterViewInit() {
     this.dataSource.paginator = this.paginator;
