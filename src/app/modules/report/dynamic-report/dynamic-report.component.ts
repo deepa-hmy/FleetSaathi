@@ -54,7 +54,7 @@ export class DynamicReportComponent {
   // this.reportService.selectedDate = data.selectedDate ?? [];//for start date ,end date
   // this.reportService.isShowSelectColumns = data.isShowSelectColumns ?? true;
   // this.reportService.externalActiveFilters = data.externalActiveFilters ?? [];
-  selectedRole: string = 'warehouse';
+  selectedRole: 'warehouse' | 'consolidated' = 'warehouse';
   locationName: string = 'All';
   allStockBalanceReport: any = [];
   finalData: any = [];
@@ -67,6 +67,17 @@ export class DynamicReportComponent {
     console.log('this.reportService.selectedModuleName', this.reportService.selectedModuleName);
     console.log("reportService.locationData", reportService.locationData);
     console.log("reportService.availableStockData", reportService.availableStockData);
+  }
+  onReportTypeChange() {
+    console.log('Selected Report Type:', this.selectedRole);
+
+    // Reset location when switching to consolidated
+    if (this.selectedRole === 'consolidated') {
+      this.locationName = 'All';
+      this.finalData = [...this.allStockBalanceReport];
+    } else {
+      this.generateReportById(this.locationName);
+    }
   }
 
   async ngOnInit() {
@@ -184,60 +195,61 @@ export class DynamicReportComponent {
 
     return [day, month, year].join('/');
   }
+  isGeneratingReport = false;
 
   exportAsPDF() {
-    if (this.selectedRole == 'warehouse') {
-      this.exportPDF()
-    } else {
+  if (this.isGeneratingReport) return;
 
-      let groupedMap = new Map();
+  this.isGeneratingReport = true;
 
-      this.finalData.forEach((item: any) => {
-        const part = item.part ?? '';
-        const make = item.make ?? '';
-        const model = item.model ?? '';
+  // ✅ WAREHOUSE
+  if (this.selectedRole === 'warehouse') {
 
-        // Build key based on presence of fields
-        let groupKey = part;
-        if (make) groupKey += `|${make}`;
-        if (model) groupKey += `|${model}`;
+    this.reportService.lastGeneratedReportData = [...this.finalData];
+    this.reportService.lastGeneratedReportType = 'warehouse';
 
-        if (!groupedMap.has(groupKey)) {
-          groupedMap.set(groupKey, {
-            part,
-            make: make || '',
-            model: model || '',
-            availableQty: 0,
-            unitPrice: item.unitPrice ?? 0,
-            totalCost: 0,
-            // lastInwardDate: null,
-            // lastOutwardDate: null,
-            minStock: item.minStock ?? 0,
-            // warehouse: item.warehouse ?? ''
-          });
-        }
-
-        const group = groupedMap.get(groupKey);
-        group.totalCost += item.totalCost ?? 0;
-        group.availableQty += item.availableQty ?? 0;
-
-        // Optional: pick latest dates if needed
-        if (!group.lastInwardDate || new Date(item.lastInwardDate) > new Date(group.lastInwardDate)) {
-          group.lastInwardDate = item.lastInwardDate;
-        }
-
-        if (!group.lastOutwardDate || new Date(item.lastOutwardDate) > new Date(group.lastOutwardDate)) {
-          group.lastOutwardDate = item.lastOutwardDate;
-        }
-      });
-
-      const consolidatedData = Array.from(groupedMap.values());
-      console.log("consolidatedData", consolidatedData);
-
-
-      this.exportConsolidatedPDF(consolidatedData)
-    }
+    this.exportPDF();
+    return;
   }
+
+  // ✅ CONSOLIDATED
+  if (this.selectedRole === 'consolidated') {
+
+    let groupedMap = new Map<string, any>();
+
+    this.finalData.forEach((item: any) => {
+      const key = `${item.part}|${item.make}|${item.model}`;
+
+      if (!groupedMap.has(key)) {
+        groupedMap.set(key, {
+          part: item.part,
+          make: item.make,
+          model: item.model,
+          availableQty: 0,
+          unitPrice: item.unitPrice ?? 0,
+          totalCost: 0,
+          minStock: item.minStock ?? 0,
+          lastInwardDate: item.lastInwardDate,
+          lastOutwardDate: item.lastOutwardDate,
+        });
+      }
+
+      const g = groupedMap.get(key);
+      g.availableQty += item.availableQty ?? 0;
+      g.totalCost += item.totalCost ?? 0;
+    });
+
+    const consolidatedData = Array.from(groupedMap.values());
+
+    this.reportService.lastGeneratedReportData = [...consolidatedData];
+    this.reportService.lastGeneratedReportType = 'consolidated';
+
+    this.exportConsolidatedPDF(consolidatedData);
+  }
+}
+
+
+
 
 
   async exportPDF() {
@@ -315,12 +327,14 @@ export class DynamicReportComponent {
           this.pdfBlobUrl =
             this.sanitizer.bypassSecurityTrustResourceUrl(pdfUrlWithScale);
           this.cdRef.detectChanges();
+          this.isGeneratingReport = false;
         } catch (error) {
           console.error('Error generating PDF:', error);
         }
       },
       error: (error: any) => {
         console.log('this error form server message', error);
+        this.isGeneratingReport = false;
       },
     });
   }
@@ -387,12 +401,14 @@ export class DynamicReportComponent {
           this.pdfBlobUrl =
             this.sanitizer.bypassSecurityTrustResourceUrl(pdfUrlWithScale);
           this.cdRef.detectChanges();
+          this.isGeneratingReport = false;
         } catch (error) {
           console.error('Error generating PDF:', error);
         }
       },
       error: (error: any) => {
         console.log('this error form server message', error);
+        this.isGeneratingReport = false;
       },
     });
 

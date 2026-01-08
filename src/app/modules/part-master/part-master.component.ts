@@ -21,6 +21,8 @@ import { ActivityLogDetailComponent } from 'src/app/shared/components/activitylo
 import { RolesBasedAuthService } from 'src/app/shared/components/roles-based-auth/roles-based-auth.service';
 import { AuthService } from 'src/app/shared/services/auth.service';
 (pdfMake as any).vfs = pdfFonts.pdfMake.vfs;
+import { BulkImportComponent } from 'src/app/shared/components/bulk-import/bulk-import.component';
+import { take } from 'rxjs/operators';
 
 @Component({
   selector: 'app-part-master',
@@ -307,6 +309,35 @@ export class PartMasterComponent {
   @ViewChild(MatSort) sort: MatSort;
   @ViewChild('dataTable', { read: ElementRef }) table: ElementRef;
 
+  openImportModel(
+    pageName: string,
+    enterAnimationDuration: string,
+    exitAnimationDuration: string
+  ): void {
+
+    const dialogConfig = new MatDialogConfig();
+    dialogConfig.width = '90vw';
+    dialogConfig.maxWidth = '90vw';
+    dialogConfig.height = '95vh';
+    dialogConfig.maxHeight = '100vh';
+    dialogConfig.enterAnimationDuration = enterAnimationDuration;
+    dialogConfig.exitAnimationDuration = exitAnimationDuration;
+    dialogConfig.disableClose = true;
+
+    dialogConfig.data = {
+      pageName,
+      template: "PartMaterial"
+    };
+    const dialogRef = this.dialog.open(BulkImportComponent, dialogConfig);
+
+    dialogRef.afterClosed().subscribe(result => {
+      console.log('Bulk import closed', result);
+
+      // ✅ RELOAD PART MATERIAL LIST
+      this.initializeData();
+    });
+  }
+
   // eslint-disable-next-line @angular-eslint/use-lifecycle-interface
   ngOnInit() {
     this.displayedColumns = this.defaultColumns.slice();
@@ -314,28 +345,35 @@ export class PartMasterComponent {
     this.initializeData()
   }
 
-  initializeData() {
-    this.partMasterService.unitsOfMeasurement$.subscribe(data => {
-      this.unitsOfMeasurement = data;
-      // })
+ initializeData() {
 
+  this.partMasterService.unitsOfMeasurement$
+    .pipe(take(1)) // ✅ avoid multiple subscriptions
+    .subscribe(uoms => {
 
-      this.partMasterService.getAllPartMaterialMaster("both").subscribe(async data => {
-        let itemArray = await data;
-        console.log("data", data);
-        itemArray.forEach((item: any) => {
-          const uom = this.unitsOfMeasurement.find((type: any) => type.id === item.uomId
-          );
-          item['uom'] = uom ? uom['value'] : null;
+      this.unitsOfMeasurement = uoms;
 
+      this.partMasterService
+        .getAllPartMaterialMaster("both")
+        .subscribe(data => {
+
+          console.log("data", data);
+
+          data.forEach((item: any) => {
+            const uom = this.unitsOfMeasurement.find(
+              (type: any) => type.id === item.uomId
+            );
+            item['uom'] = uom ? uom['value'] : null;
+          });
+
+          this.originalData = data as PartMaterialMaster[];
+          this.dataSource.data = data as PartMaterialMaster[];
+          this.applyFilters();
         });
 
-        this.originalData = data as PartMaterialMaster[];
-        this.dataSource.data = data as PartMaterialMaster[];
-        this.applyFilters();
-      });
-    })
-  }
+    });
+}
+
 
 
 

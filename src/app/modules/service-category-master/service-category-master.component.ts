@@ -20,6 +20,7 @@ import { ServiceCategoryMasterService } from './service-category-master.service'
 import { ActivityLogDetailComponent } from 'src/app/shared/components/activitylog/activitylog-detail/activitylog-detail.component';
 import { RolesBasedAuthService } from 'src/app/shared/components/roles-based-auth/roles-based-auth.service';
 import { AuthService } from 'src/app/shared/services/auth.service';
+import { BulkImportComponent } from 'src/app/shared/components/bulk-import/bulk-import.component';
 
 @Component({
   selector: 'app-service-category-master',
@@ -169,6 +170,31 @@ export class ServiceCategoryMasterComponent {
   @ViewChild(MatPaginator) paginator: MatPaginator;
   @ViewChild(MatSort) sort: MatSort;
   @ViewChild('dataTable', { read: ElementRef }) table: ElementRef;
+
+
+  openImportModel(
+    pageName: string,
+    enterAnimationDuration: string,
+    exitAnimationDuration: string
+  ): void {
+
+    const dialogConfig = new MatDialogConfig();
+    dialogConfig.width = '90vw';
+    dialogConfig.maxWidth = '90vw';
+    dialogConfig.height = '95vh';
+    dialogConfig.maxHeight = '100vh';
+    dialogConfig.enterAnimationDuration = enterAnimationDuration;
+    dialogConfig.exitAnimationDuration = exitAnimationDuration;
+    dialogConfig.disableClose = true;
+
+    dialogConfig.data = {
+      pageName,
+      template: "maintenanceCategory"
+    };
+
+    this.dialog.open(BulkImportComponent, dialogConfig);
+  }
+
 
   // eslint-disable-next-line @angular-eslint/use-lifecycle-interface
   ngOnInit() {

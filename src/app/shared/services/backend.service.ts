@@ -47,6 +47,7 @@ export class BackendService {
   loggedInVehicleMaster$: Observable<DocumentData[]>;
   hideHeader: boolean = true;
   showHeaderDate: boolean = true;
+  refreshTrigger: any;
   async checkUniqueVehicle(vehicle: string, collectionName: string) {
     try {
       const AID = localStorage.getItem('AID');
