@@ -9,7 +9,7 @@ import { BulkImportComponent } from './bulk-import.component';
 import { BulkImportRoutingModule } from './bulk-import-routing.module';
 
 @NgModule({
-  declarations: [BulkImportComponent],
+  declarations: [],
   imports: [CommonModule,SharedModule,BulkImportRoutingModule], 
  
 })
