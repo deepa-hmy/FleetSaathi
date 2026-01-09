@@ -21,6 +21,7 @@ import { TripsListComponent } from './components/trips-list/trips-list.component
 import { VehiclesListComponent } from './components/vehicles-list/vehicles-list.component';
 import { DriversListComponent } from './components/drivers-list/drivers-list.component';
 import { MapControlsComponent } from './components/map-controls/map-controls.component';
+import { VideoDialogComponent } from './components/video-dialog/video-dialog.component';
 
 // Create the routes
 const routes: Routes = [
@@ -37,7 +38,7 @@ const routes: Routes = [
     TripsListComponent,
     VehiclesListComponent,
     DriversListComponent,
-    MapControlsComponent
+    MapControlsComponent,VideoDialogComponent
   ],
   imports: [
     CommonModule,

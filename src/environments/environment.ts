@@ -1,5 +1,5 @@
 // Copy values of environment.ts here for when you want to run the app locally.
-export const environment = {
+export const environment: any = {
   firebase: {
     apiKey: "AIzaSyCDvxf1UZbSYHMTNf4hd8Id11QoqU1lmtQ",
   authDomain: "fs-test-14f54.firebaseapp.com",
@@ -14,7 +14,8 @@ export const environment = {
    googleMapsApiKey: 'AIzaSyBG4wBO4sL7x00N7vZtZ7scj5d48NFzPA0',
 
    // API URLs for GPS Control Center
-  apiUrl: 'http://localhost:5004/api',
+ // apiUrl: 'http://localhost:5004/api',
+  apiUrl: 'https://fs-gps.fleetsaathi.com/api',
   wsUrl: 'ws://localhost:5004',
 
   // WebSocket configuration
@@ -31,7 +32,7 @@ export const environment = {
     minZoom: 3,
     maxZoom: 18
   },
-
+ 
 
   // firebase: {
   //   apiKey: "AIzaSyD2DbNgnincHf_XX1tPFDTbBEFBITDonuM",
@@ -42,5 +43,6 @@ export const environment = {
   //   messagingSenderId: "401036926997",
   //   appId: "1:401036926997:web:eac7dc9a5ded8650c7ae1c"
   // },
+  hlsServer: '/jt1078',
   production: false,
 };

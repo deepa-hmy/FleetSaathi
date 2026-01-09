@@ -1661,7 +1661,7 @@ onToggleDarkMode() {
       [VehicleStatus.OFFLINE]: 'Offline',
       [VehicleStatus.RESERVED]: 'Reserved'
     };
-    return statusMap[status] || status;
+    return statusMap[status] || status||'';
   }
   
   getDriverStatusText(status: DriverStatus): string {

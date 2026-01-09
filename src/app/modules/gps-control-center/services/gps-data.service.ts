@@ -7,6 +7,7 @@ import { environment } from '../../../../environments/environment';
 import { Trip, TripStatus } from '../models/trip.model';
 import { Vehicle, VehicleType, VehicleStatus, VehicleLocation, FuelType } from '../models/vehicle.model';
 import { Driver, DriverStatus, DriverLocation, LicenseType } from '../models/driver.model';
+import { object } from '@angular/fire/database';
 
 export interface ApiResponse<T> {
   success: boolean;
@@ -109,22 +110,27 @@ export class GpsDataService {
   /**
    * Get all vehicles
    */
+
+ 
+
+ 
   getAllVehicles(refresh: boolean = false): Observable<Vehicle[]> {
     if (!refresh && this.allVehicles$) {
       return this.allVehicles$;
     }
-    
-    this.allVehicles$ = this.http.get<ApiResponse<Vehicle[]>>(`${this.apiUrl}/gps/vehicles`).pipe(
+    const AID= localStorage.getItem('AID');
+    this.allVehicles$ = this.http.get<ApiResponse<Vehicle[]>>(`${this.apiUrl}/gps/vehicles?AID=${AID}`).pipe(
       map(response => {
-        if (response.success) {
+        if (response.success) {       
+        
           // Update cache
           response.data.forEach(vehicle => {
             this.vehiclesCache.set(vehicle.id, vehicle);
           });
           
           // Update subject
-          this.vehiclesSubject.next(response.data);
-          return response.data;
+          this.vehiclesSubject.next( response.data);
+          return  response.data;
         } else {
           throw new Error(response.error || 'Failed to fetch vehicles');
         }
@@ -132,13 +138,14 @@ export class GpsDataService {
       catchError(error => {
         console.error('Error fetching vehicles:', error);
         // Return demo data if API fails
-        return this.getDemoVehicles();
+        return of([] as Vehicle[]);
+        //this.getDemoVehicles();
       }),
       shareReplay(1)
     );
     
     return this.allVehicles$;
-  }
+  } 
   
   /**
    * Get vehicles by IDs
@@ -433,153 +440,153 @@ export class GpsDataService {
   
   private getDemoVehicles(): Observable<Vehicle[]> {
     const demoVehicles: Vehicle[] = [
-      {
-        id: 'VH001',
-        registrationNumber: 'MH12AB1234',
-        vin: '1HGCM82633A123456',
-        model: 'Tata Ace',
-        make: 'Tata Motors',
-        type: VehicleType.MINI_TRUCK,
-        specifications: {
-          capacity: 750,
-          dimensions: {
-            length: 3.5,
-            width: 1.6,
-            height: 1.8
-          }
-        },
-        fuelType: FuelType.DIESEL,
-        status: VehicleStatus.AVAILABLE,
-        odometer: 45000,
-        currentLocation: {
-          lat: 19.0760,
-          lng: 72.8777,
-          timestamp: new Date(),
-          accuracy: 15
-        },
-        lastUpdated: new Date(),
-        createdAt: new Date(),
-        updatedAt: new Date(),
-        maintenanceRecords: []
-      },
-      {
-        id: 'VH002',
-        registrationNumber: 'MH12CD5678',
-        vin: '2FMDK48C98BA98765',
-        model: 'Bolero',
-        make: 'Mahindra',
-        type: VehicleType.PICKUP,
-        specifications: {
-          capacity: 1200,
-          dimensions: {
-            length: 4.2,
-            width: 1.8,
-            height: 1.9
-          }
-        },
-        fuelType: FuelType.DIESEL,
-        status: VehicleStatus.ON_TRIP,
-        odometer: 75000,
-        currentLocation: {
-          lat: 18.7543,
-          lng: 73.4065,
-          timestamp: new Date(),
-          accuracy: 10,
-          speed: 65,
-          heading: 120
-        },
-        speed: 65,
-        heading: 120,
-        lastUpdated: new Date(),
-        createdAt: new Date(),
-        updatedAt: new Date(),
-        maintenanceRecords: []
-      },
-      {
-        id: 'VH003',
-        registrationNumber: 'MH12EF9012',
-        vin: '3GSCL53798S123789',
-        model: 'Dost',
-        make: 'Ashok Leyland',
-        type: VehicleType.TRUCK,
-        specifications: {
-          capacity: 2500,
-          dimensions: {
-            length: 5.8,
-            width: 2.1,
-            height: 2.3
-          }
-        },
-        fuelType: FuelType.DIESEL,
-        status: VehicleStatus.MAINTENANCE,
-        odometer: 120000,
-        lastUpdated: new Date(),
-        createdAt: new Date(),
-        updatedAt: new Date(),
-        maintenanceRecords: []
-      },
-      {
-        id: 'VH004',
-        registrationNumber: 'MH12GH3456',
-        vin: '4T1BE46K68U567890',
-        model: 'Eeco',
-        make: 'Maruti Suzuki',
-        type: VehicleType.VAN,
-        specifications: {
-          capacity: 600,
-          dimensions: {
-            length: 3.6,
-            width: 1.5,
-            height: 1.8
-          }
-        },
-        fuelType: FuelType.PETROL,
-        status: VehicleStatus.AVAILABLE,
-        odometer: 35000,
-        currentLocation: {
-          lat: 19.0760,
-          lng: 72.8777,
-          timestamp: new Date(),
-          accuracy: 20
-        },
-        lastUpdated: new Date(),
-        createdAt: new Date(),
-        updatedAt: new Date(),
-        maintenanceRecords: []
-      },
-      {
-        id: 'VH005',
-        registrationNumber: 'MH12IJ7890',
-        vin: '5FNRL386X7B456123',
-        model: 'Innova',
-        make: 'Toyota',
-        type: VehicleType.CAR,
-        specifications: {
-          capacity: 300,
-          dimensions: {
-            length: 4.6,
-            width: 1.8,
-            height: 1.8
-          }
-        },
-        fuelType: FuelType.PETROL,
-        status: VehicleStatus.ON_TRIP,
-        odometer: 55000,
-        currentLocation: {
-          lat: 15.3647,
-          lng: 75.1240,
-          timestamp: new Date(),
-          accuracy: 12,
-          speed: 75,
-          heading: 45
-        },
-        speed: 75,
-        heading: 45,
-        lastUpdated: new Date(),
-        createdAt: new Date(),
-        updatedAt: new Date(),
-        maintenanceRecords: []
-      }
+      // {
+      //   id: 'VH001',
+      //   registrationNumber: 'MH12AB1234',
+      //   vin: '1HGCM82633A123456',
+      //   model: 'Tata Ace',
+      //   make: 'Tata Motors',
+      //   type: VehicleType.MINI_TRUCK,
+      //   specifications: {
+      //     capacity: 750,
+      //     dimensions: {
+      //       length: 3.5,
+      //       width: 1.6,
+      //       height: 1.8
+      //     }
+      //   },
+      //   fuelType: FuelType.DIESEL,
+      //   status: VehicleStatus.AVAILABLE,
+      //   odometer: 45000,
+      //   currentLocation: {
+      //     lat: 19.0760,
+      //     lng: 72.8777,
+      //     timestamp: new Date(),
+      //     accuracy: 15
+      //   },
+      //   lastUpdated: new Date(),
+      //   createdAt: new Date(),
+      //   updatedAt: new Date(),
+      //   maintenanceRecords: []
+      // },
+      // {
+      //   id: 'VH002',
+      //   registrationNumber: 'MH12CD5678',
+      //   vin: '2FMDK48C98BA98765',
+      //   model: 'Bolero',
+      //   make: 'Mahindra',
+      //   type: VehicleType.PICKUP,
+      //   specifications: {
+      //     capacity: 1200,
+      //     dimensions: {
+      //       length: 4.2,
+      //       width: 1.8,
+      //       height: 1.9
+      //     }
+      //   },
+      //   fuelType: FuelType.DIESEL,
+      //   status: VehicleStatus.ON_TRIP,
+      //   odometer: 75000,
+      //   currentLocation: {
+      //     lat: 18.7543,
+      //     lng: 73.4065,
+      //     timestamp: new Date(),
+      //     accuracy: 10,
+      //     speed: 65,
+      //     heading: 120
+      //   },
+      //   speed: 65,
+      //   heading: 120,
+      //   lastUpdated: new Date(),
+      //   createdAt: new Date(),
+      //   updatedAt: new Date(),
+      //   maintenanceRecords: []
+      // },
+      // {
+      //   id: 'VH003',
+      //   registrationNumber: 'MH12EF9012',
+      //   vin: '3GSCL53798S123789',
+      //   model: 'Dost',
+      //   make: 'Ashok Leyland',
+      //   type: VehicleType.TRUCK,
+      //   specifications: {
+      //     capacity: 2500,
+      //     dimensions: {
+      //       length: 5.8,
+      //       width: 2.1,
+      //       height: 2.3
+      //     }
+      //   },
+      //   fuelType: FuelType.DIESEL,
+      //   status: VehicleStatus.MAINTENANCE,
+      //   odometer: 120000,
+      //   lastUpdated: new Date(),
+      //   createdAt: new Date(),
+      //   updatedAt: new Date(),
+      //   maintenanceRecords: []
+      // },
+      // {
+      //   id: 'VH004',
+      //   registrationNumber: 'MH12GH3456',
+      //   vin: '4T1BE46K68U567890',
+      //   model: 'Eeco',
+      //   make: 'Maruti Suzuki',
+      //   type: VehicleType.VAN,
+      //   specifications: {
+      //     capacity: 600,
+      //     dimensions: {
+      //       length: 3.6,
+      //       width: 1.5,
+      //       height: 1.8
+      //     }
+      //   },
+      //   fuelType: FuelType.PETROL,
+      //   status: VehicleStatus.AVAILABLE,
+      //   odometer: 35000,
+      //   currentLocation: {
+      //     lat: 19.0760,
+      //     lng: 72.8777,
+      //     timestamp: new Date(),
+      //     accuracy: 20
+      //   },
+      //   lastUpdated: new Date(),
+      //   createdAt: new Date(),
+      //   updatedAt: new Date(),
+      //   maintenanceRecords: []
+      // },
+      // {
+      //   id: 'VH005',
+      //   registrationNumber: 'MH12IJ7890',
+      //   vin: '5FNRL386X7B456123',
+      //   model: 'Innova',
+      //   make: 'Toyota',
+      //   type: VehicleType.CAR,
+      //   specifications: {
+      //     capacity: 300,
+      //     dimensions: {
+      //       length: 4.6,
+      //       width: 1.8,
+      //       height: 1.8
+      //     }
+      //   },
+      //   fuelType: FuelType.PETROL,
+      //   status: VehicleStatus.ON_TRIP,
+      //   odometer: 55000,
+      //   currentLocation: {
+      //     lat: 15.3647,
+      //     lng: 75.1240,
+      //     timestamp: new Date(),
+      //     accuracy: 12,
+      //     speed: 75,
+      //     heading: 45
+      //   },
+      //   speed: 75,
+      //   heading: 45,
+      //   lastUpdated: new Date(),
+      //   createdAt: new Date(),
+      //   updatedAt: new Date(),
+      //   maintenanceRecords: []
+      // }
     ];
     
     // Update cache

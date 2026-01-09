@@ -14,7 +14,9 @@ export const environment = {
    googleMapsApiKey: 'AIzaSyBG4wBO4sL7x00N7vZtZ7scj5d48NFzPA0',
 
    // API URLs for GPS Control Center
-  apiUrl: 'http://localhost:5004/api',
+ // apiUrl: 'http://localhost:5004/api',
+ 
+ apiUrl: 'https://fs-gps.fleetsaathi.com/api',
   wsUrl: 'ws://localhost:5004',
 
   // WebSocket configuration
@@ -42,5 +44,6 @@ export const environment = {
   //   messagingSenderId: "401036926997",
   //   appId: "1:401036926997:web:eac7dc9a5ded8650c7ae1c"
   // },
+  hlsServer: '/jt1078',
   production: false,
 };
