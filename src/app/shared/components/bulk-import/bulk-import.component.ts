@@ -816,6 +816,16 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
         isValid = false;
       }
     }
+    else if (disCol === "Periods In Time") {
+      const durationData =
+        this.bulkimportService.duration.find(
+          res => res.value.toLowerCase() === value?.toString().toLowerCase()
+        ) ?? null;
+
+      if (!durationData) {
+        isValid = false;
+      }
+    }
 
     return isValid
   }
@@ -947,6 +957,32 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
             }
           }
         }
+
+        if (
+          this.valrules?.id === "serviceScheduleValidations" &&
+          (key === "Vehicle Name" || key === "Item Name")
+        ) {
+          const vehicleName = element['Vehicle Name']?.toString().trim().toUpperCase();
+          const itemName = element['Item Name']?.toString().trim().toUpperCase();
+
+          const vehicleId = this.bulkimportService.vehicleMasterData
+            ?.find((v: any) => v.numberPlate?.toUpperCase() === vehicleName)?.id;
+
+          const itemId = this.bulkimportService.serviceItemMaster
+            ?.find((s: any) => s.itemName?.toUpperCase() === itemName)?.id;
+
+          const dbDuplicate = this.bulkimportService.maintenanceSchedule
+            ?.some((x: any) =>
+              x.vehicleId === vehicleId &&
+              x.itemName === itemId
+            );
+
+
+          if (dbDuplicate) {
+            errorMessage.push("Duplicate Service Schedule for this Vehicle & Item");
+          }
+        }
+
 
         if (this.valrules?.id === "tyreEntryValidations" && key === "Location Type") {
           let type = element[key];
@@ -1669,22 +1705,45 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
 
       // Regular fields
       else {
+        /* ------------------------
+           BOOLEAN FIELDS
+        ------------------------ */
         if (validationRule?.dataType === 'boolean') {
           rowMappedData[fieldName] =
             value === true ||
             value?.toString().trim().toLowerCase() === 'true' ||
             value?.toString().trim().toLowerCase() === 'yes';
-        } else {
-          rowMappedData[fieldName] = value ?? null;
-        }
-      }
 
-      console.log('Mapped Row:', rowMappedData);
+          continue;
+        }
+
+      
+        if (fieldName === 'status' && value) {
+          const s = value.toString().trim().toLowerCase();
+          rowMappedData[fieldName] = s === 'inactive' ? 'Inactive' : 'Active';
+          continue;
+        }
+        if (validationRule.fieldName === 'periodsInTime' && value) {
+          const v = value.toString().trim().toLowerCase();
+
+          rowMappedData[fieldName] =
+            v === 'days'
+              ? 'Days'
+              : v === 'months'
+                ? 'Months'
+                : v === 'years'
+                  ? 'Years'
+                  : null;
+
+          continue;
+        }
+
+    
+        rowMappedData[fieldName] = value ?? null;
+      }
     }
     return rowMappedData;
-
   }
-
 
   async getCachedId(value: string, type: any, pageName: string) {
     const key = `${type?.collectionRef}:${value}`;
@@ -1704,7 +1763,6 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
       );
     }
 
-    // ❌ DO NOT cache null IDs
     if (id) {
       this.idCache.set(key, id);
     }

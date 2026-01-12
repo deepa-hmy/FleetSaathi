@@ -110,6 +110,8 @@ export class BulkImportService {
   receivedByEmp: any = [];
   partMaterialMaster: any;
   serviceCategoryMaster: any;
+  serviceItemMaster: any;
+  maintenanceSchedule: any;
 
 
   constructor(
@@ -171,6 +173,8 @@ export class BulkImportService {
         partMakeData,
         partModelData,
         serviceCategoryMaster,
+        serviceItemMaster,
+        maintenanceSchedule,
       ] =
         await Promise.all([
           firstValueFrom(this.vtmService.vehicleMakes$),
@@ -204,10 +208,13 @@ export class BulkImportService {
           firstValueFrom(this.inventoryService.getAllMake()),
           firstValueFrom(this.inventoryService.getAllModels()),
           firstValueFrom(this.partService.unitsOfMeasurement$),
-          firstValueFrom(this.backendService.getCollection('serviceCategoryMaster'),
-          )
+          firstValueFrom(this.backendService.getCollection('serviceCategoryMaster')),
+          firstValueFrom(this.backendService.getCollection('serviceItemMaster')),
+          firstValueFrom(this.backendService.getCollection('maintenanceSchedule')),
         ]);
       this.serviceCategoryMaster = serviceCategoryMaster;
+      this.serviceItemMaster = serviceItemMaster;
+      this.maintenanceSchedule = maintenanceSchedule;
       this.vehicleMake = vehicleMakes;
       this.vehicleModel = vehicleModels;
       this.bodyTypes = bodyTypes;
@@ -521,6 +528,80 @@ export class BulkImportService {
               title: vehicleName,
             };
             break;
+
+
+          case 'serviceSchedule':
+            collectionName = 'maintenanceSchedule';
+
+            // clone row safely
+            importData = { ...row };
+
+            delete importData['itemName'];
+            delete importData['selectedItems'];
+            delete importData['selectedVehicle'];
+
+
+            if (importData['status']) {
+              const s = importData['status'].toString().trim().toLowerCase();
+              importData['status'] = s === 'inactive' ? 'Inactive' : 'Active';
+            } else {
+              importData['status'] = 'Active';
+            }
+
+            /* -----------------------------
+               VEHICLE NAME → vehicleId
+            ----------------------------- */
+            if (!importData['vehicleId'] && importData['Vehicle Name']) {
+              importData['vehicleId'] =
+                this.vehicleMasterData.find(
+                  (v: any) =>
+                    v.numberPlate?.toString().trim().toUpperCase() ===
+                    importData['Vehicle Name']?.toString().trim().toUpperCase()
+                )?.id ?? null;
+            }
+
+            importData['lastPerformedDate'] =
+              importData['lastPerformedDate']
+                ? this.convertToTimestamp(importData['lastPerformedDate'])
+                : null;
+
+            const lastDate =
+              importData['lastPerformedDate'] instanceof Timestamp
+                ? importData['lastPerformedDate'].toDate()
+                : importData['lastPerformedDate'];
+
+            let nextDueDate = null;
+
+            if (
+              lastDate &&
+              importData['frequencyInTime'] &&
+              importData['periodsInTime']
+            ) {
+              nextDueDate = moment(lastDate).add(
+                Number(importData['frequencyInTime']),
+                importData['periodsInTime'].toString().toLowerCase() // days | months | years
+              );
+            }
+
+            importData['nextDueDate'] = nextDueDate
+              ? this.convertToTimestamp(nextDueDate.toDate())
+              : null;
+
+            const vehicleNo =
+              this.vehicleMasterData.find(
+                (v: any) => v.id === importData['vehicleId']
+              )?.numberPlate ?? 'Maintenance';
+
+            activityObj = {
+              module: 'maintenance',
+              page: 'serviceSchedule',
+              action: 'create',
+              title: vehicleNo,
+            };
+
+            break;
+
+
 
           case 'driverMaster':
             collectionName = 'employeeMaster';
@@ -960,6 +1041,16 @@ export class BulkImportService {
             res?.categoryName?.toString().trim().toUpperCase() === categoryName
         )?.id ?? null;
     }
+    else if (fieldType.collectionRef === 'serviceItemMaster' && value) {
+      const itemName = value.toString().trim().toUpperCase();
+
+      documentId =
+        this.serviceItemMaster
+          ?.find(
+            (res: any) =>
+              res?.itemName?.toString().trim().toUpperCase() === itemName
+          )?.id ?? null;
+    }
 
 
     return documentId;
@@ -1137,7 +1228,6 @@ export class BulkImportService {
         // console.log("formData.parts", formData.parts);
       }
     }
-    // 🔥 EXACT FIX — ADD ONLY THIS
     Object.keys(formData).forEach(
       key => formData[key] === undefined && delete formData[key]
     );
@@ -1216,7 +1306,7 @@ export class BulkImportService {
   async updateValidation(pageName: any) {
     try {
       let data: any = [];
-      data = this.dataObjs["serviceItemValidations"];
+      data = this.dataObjs["serviceScheduleValidations"];
       //data= this.dataObjs["employeeMasterValidations"];
       //       driverMasterValidations
       // employeeMasterValidations
@@ -1227,7 +1317,7 @@ export class BulkImportService {
       // vendorMasterValidations
 
       await this.backendService
-        .updateImportValidationCollection("validations", "serviceItemValidations", data);
+        .updateImportValidationCollection("validations", "serviceScheduleValidations", data);
 
       return true;
     } catch (error) {
@@ -2559,6 +2649,81 @@ export class BulkImportService {
         fieldName: "status"
       }
 
+    },
+
+    serviceScheduleValidations: {
+
+      "Vehicle Name": {
+        fieldName: "vehicleId",
+        required: true,
+        saveAsId: true,
+        fieldType: {
+          collectionRef: "vehicleMaster",
+          foreignKeyRefCollection: "vehicleMaster",
+          type: "Foreign Key"
+        }
+      },
+
+      "Item Name": {
+        fieldName: "serviceItemId",
+        required: true,
+        saveAsId: true,
+        fieldType: {
+          collectionRef: "serviceItemMaster",
+          foreignKeyRefCollection: "serviceItemMaster",
+          type: "Foreign Key"
+        }
+      },
+
+      "Last Performed Date": {
+        fieldName: "lastPerformedDate",
+        required: true,
+        dataType: "date"
+      },
+
+      "Last Performed Kms": {
+        fieldName: "lastPerformedKms",
+        dataType: "number"
+      },
+
+      "Frequency (in Time)": {
+        fieldName: "frequencyInTime",
+        required: true,
+        dataType: "number"
+      },
+
+      "Periods In Time": {
+        fieldName: "periodsInTime",
+        required: true,
+        fieldType: {
+          type: "static"
+        }
+      },
+
+      "Frequency (in Km)": {
+        fieldName: "frequencyInKm",
+        dataType: "number"
+      },
+
+      "Next Due Date": {
+        fieldName: "nextDueDate"
+      },
+
+      "Next Due Kms": {
+        fieldName: "nextDueKms",
+        dataType: "number"
+      },
+
+      "Priority Level": {
+        fieldName: "priority",
+        fieldType: {
+          type: "static"
+        }
+      },
+
+      "Status": {
+        fieldName: "status"
+      }
     }
 
 
