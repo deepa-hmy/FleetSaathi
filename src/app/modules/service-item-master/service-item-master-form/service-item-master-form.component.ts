@@ -79,11 +79,21 @@ export class ServiceItemMasterFormComponent {
     if (this.itemMasterForm) {
       const categoryControl = this.itemMasterForm.get('categoryId');
       if (categoryControl) {
+        // categoryControl.valueChanges.subscribe(value => {
+        //   // this.categoryMasterService.serviceCategoryMaster$.subscribe(data => {
+        //   this.categoryData = this.filterOptions(this.AllCategoryData, value, 'category');
+        //   // });
+        // });
         categoryControl.valueChanges.subscribe(value => {
-          // this.categoryMasterService.serviceCategoryMaster$.subscribe(data => {
+          // 🔐 If value is ID (after selection), do NOT filter
+          if (typeof value !== 'string') {
+            this.categoryData = this.AllCategoryData;
+            return;
+          }
+
           this.categoryData = this.filterOptions(this.AllCategoryData, value, 'category');
-          // });
         });
+
       }
     }
 
@@ -147,16 +157,16 @@ export class ServiceItemMasterFormComponent {
         this.itemMasterForm.patchValue(scm as any);
         this.itemMasterForm.controls['itemName'].setValue(this.itemMasterForm.controls['itemName']?.value.toUpperCase())
         this.hasChange = false;
-        let categoryValue = this.itemMasterForm.controls['categoryId'].value;
+        // let categoryValue = this.itemMasterForm.controls['categoryId'].value;
 
-        if (categoryValue) {
-          // this.categoryMasterService.serviceCategoryMaster$.subscribe(data => {
-          let categoryData = this.AllCategoryData.filter((item: any) => item['id'] === categoryValue);
-          const categoryId = categoryData[0]?.['categoryName'];
-          console.log("categoryId", categoryId);
-          this.itemMasterForm.controls['categoryId'].setValue(categoryId); // Use setValue to update
-          // });
-        }
+        // if (categoryValue) {
+        //   // this.categoryMasterService.serviceCategoryMaster$.subscribe(data => {
+        //   let categoryData = this.AllCategoryData.filter((item: any) => item['id'] === categoryValue);
+        //   const categoryId = categoryData[0]?.['categoryName'];
+        //   console.log("categoryId", categoryId);
+        //   this.itemMasterForm.controls['categoryId'].setValue(categoryId); // Use setValue to update
+        // });
+        // }
         setTimeout(() => {
           this.currentactivityObjData = this.itemMasterForm.value
         }, 500);
@@ -175,15 +185,19 @@ export class ServiceItemMasterFormComponent {
     });
   }
 
-  filterOptions(options: any[], value: string, control: string): any[] {
-    if (value === null) return options;
-    const filterValue = value?.toLowerCase();
-    if (control === 'category')
-      return options?.filter(option =>
-        option['categoryName']?.toLowerCase()?.includes(filterValue)
+  filterOptions(options: any[], value: any, control: string): any[] {
+    if (!value || typeof value !== 'string') return options;
+
+    const filterValue = value.toLowerCase();
+
+    if (control === 'category') {
+      return options.filter(option =>
+        option.categoryName?.toLowerCase().includes(filterValue)
       );
-    else return [];
+    }
+    return options;
   }
+
 
   resetForm() {
     this.itemMasterForm.reset();
@@ -271,18 +285,20 @@ export class ServiceItemMasterFormComponent {
 
     if (this.action === 'create') {
       try {
-        const categoryValue = this.itemMasterForm.controls['categoryId'].value;
-        if (categoryValue) {
-          const categoryData = this.categoryData.filter((item: any) => item['categoryName'] === categoryValue);
-          const categoryId = categoryData[0]?.['id'];
+        // const categoryValue = this.itemMasterForm.controls['categoryId'].value;
+        // if (categoryValue) {
+        //   const categoryData = this.categoryData.filter((item: any) => item['categoryName'] === categoryValue);
+        //   const categoryId = categoryData[0]?.['id'];
 
-          if (categoryId) {
-            console.log('categoryId', categoryId);
-            this.itemMasterForm.controls['categoryId'].setValue(categoryId); // Update categoryId field
-          }
-          await this.create();
-          return true;
-        }
+        //   if (categoryId) {
+        //     console.log('categoryId', categoryId);
+        //     this.itemMasterForm.controls['categoryId'].setValue(categoryId); // Update categoryId field
+        //   }
+        //   await this.create();
+        //   return true;
+        // }
+        // categoryId already ID hai
+        await this.create();
 
       } catch (error) {
         console.error('Error during item creation:', error);
@@ -334,16 +350,16 @@ export class ServiceItemMasterFormComponent {
     console.log("newactivityObjectData", newactivityObjectData);
     console.log("currentactivityObjData", this.currentactivityObjData);
 
-    const categoryValue = this.itemMasterForm.controls['categoryId'].value;
-    if (categoryValue) {
-      const categoryData = this.categoryData.filter((item: any) => item['categoryName'] === categoryValue);
-      const categoryId = categoryData[0]?.['id'];
+    // const categoryValue = this.itemMasterForm.controls['categoryId'].value;
+    // if (categoryValue) {
+    //   const categoryData = this.categoryData.filter((item: any) => item['categoryName'] === categoryValue);
+    //   const categoryId = categoryData[0]?.['id'];
 
-      if (categoryId) {
-        console.log('categoryId', categoryId);
-        this.itemMasterForm.controls['categoryId'].setValue(categoryId); // Update categoryId field
-      }
-    }
+    //   if (categoryId) {
+    //     console.log('categoryId', categoryId);
+    //     this.itemMasterForm.controls['categoryId'].setValue(categoryId); // Update categoryId field
+    //   }
+    // }
 
     this.itemMasterService
       .updateItemMaster(
@@ -393,26 +409,30 @@ export class ServiceItemMasterFormComponent {
 
   onOptionSelectedLocation(event: any): void {
     // this.employeeForm.get(controlName)!.setValue(event);
-    const tempValue = event.option.value;
-    console.log("tempValue", tempValue);
-    let filterData = this.categoryData.filter((item: { id: any; }) => item.id == tempValue)
-    this.itemMasterForm.controls['categoryId'].setValue(filterData[0]?.categoryName)
-  }
+    // const tempValue = event.option.value;
+    // console.log("tempValue", tempValue);
+    // let filterData = this.categoryData.filter((item: { id: any; }) => item.id == tempValue)
+    // this.itemMasterForm.controls['categoryId'].setValue(filterData[0]?.categoryName)
+    const categoryId = event.option.value;
+    this.itemMasterForm.controls['categoryId'].setValue(categoryId);
 
+  }
+  displayCategory = (categoryId: string): string => {
+    if (!categoryId || !this.AllCategoryData) return '';
+    return (
+      this.AllCategoryData.find((c: any) => c.id === categoryId)
+        ?.categoryName ?? ''
+    );
+  };
 
   checkInvalidDepartment(value: any, data: any) {
-    // let value = this.employeeForm.controls['department'].value
-    if (value) {
-      const isInvalid = this.validationService.checkInvalidData(value, data);
-      if (isInvalid) {
-        return true;
-      } else {
-        return false;
-      }
-    } else {
-      return false;
-    }
+    if (!value || !data) return false;
+
+    // value is categoryId now
+    const exists = data.some((item: any) => item.id === value);
+    return !exists;
   }
+
 
   async validateItemMaster() {
     const itemName = this.itemMasterForm.controls['itemName']?.value?.toUpperCase()?.trim();

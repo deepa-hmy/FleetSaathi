@@ -37,7 +37,6 @@ import { object } from '@angular/fire/database';
 import { FlexibleDashboardService } from './flexibledashboard.service';
 import { SampleModeData } from '../interfaces/sample-mode';
 import { User } from '@angular/fire/auth';
-
 @Injectable({
   providedIn: 'root',
 })

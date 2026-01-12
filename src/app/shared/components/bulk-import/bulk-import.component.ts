@@ -98,6 +98,7 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
   stockInwardColoums = ["Warranty Period", "Duration", "Serial Numbers", "Start Date", "End Date", "UOM"];
 
   dateColumns = ['start date', 'end date', 'birth date', 'join date'];
+  serviceCategoryMaster: any;
   constructor(
     private fb: FormBuilder,
     public toasterService: ToasterService,
@@ -144,6 +145,7 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
 
   }
   async ngOnInit() {
+    this.serviceCategoryMaster = [];
 
     ////   to update any field in validation collection---this required only when the any changes in field 
     // // also in bulk import service add pages and values as per requirement
@@ -208,9 +210,16 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
       let displaycolumns = [];
       // console.log("headers", this.headers);
 
-      displaycolumns = this.checkRequiredColumns(this.headers, this.valrules);
-      this.displayedColumns = ["isValid", ...displaycolumns, "delete"];
-      this.finalDisplayColumns = [...displaycolumns];
+      // ✅ SHOW ALL EXCEL HEADERS
+      const excelColumns = this.headers.map((h: any) => h.toString().trim());
+
+      // (Optional) keep required columns info separately if needed
+      const requiredColumns = this.checkRequiredColumns(this.headers, this.valrules);
+
+      // 🔥 DISPLAY = ALL EXCEL COLUMNS
+      this.displayedColumns = ["isValid", ...excelColumns, "delete"];
+      this.finalDisplayColumns = [...excelColumns];
+
       this.filelist = this.transformData(this.filelist);
       //  this.filelist =this.filelist?.some((res:any)=>res!=null && res!=undefined && res!="")??[];
       //  console.log(this.filelist,"filelist") 
@@ -807,6 +816,16 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
         isValid = false;
       }
     }
+    else if (disCol === "Periods In Time") {
+      const durationData =
+        this.bulkimportService.duration.find(
+          res => res.value.toLowerCase() === value?.toString().toLowerCase()
+        ) ?? null;
+
+      if (!durationData) {
+        isValid = false;
+      }
+    }
 
     return isValid
   }
@@ -939,6 +958,32 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
           }
         }
 
+        if (
+          this.valrules?.id === "serviceScheduleValidations" &&
+          (key === "Vehicle Name" || key === "Item Name")
+        ) {
+          const vehicleName = element['Vehicle Name']?.toString().trim().toUpperCase();
+          const itemName = element['Item Name']?.toString().trim().toUpperCase();
+
+          const vehicleId = this.bulkimportService.vehicleMasterData
+            ?.find((v: any) => v.numberPlate?.toUpperCase() === vehicleName)?.id;
+
+          const itemId = this.bulkimportService.serviceItemMaster
+            ?.find((s: any) => s.itemName?.toUpperCase() === itemName)?.id;
+
+          const dbDuplicate = this.bulkimportService.maintenanceSchedule
+            ?.some((x: any) =>
+              x.vehicleId === vehicleId &&
+              x.itemName === itemId
+            );
+
+
+          if (dbDuplicate) {
+            errorMessage.push("Duplicate Service Schedule for this Vehicle & Item");
+          }
+        }
+
+
         if (this.valrules?.id === "tyreEntryValidations" && key === "Location Type") {
           let type = element[key];
           let make = element['Make'];
@@ -1036,40 +1081,110 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
 
 
         }
-               //maintenance category
-      // ✅ Maintenance Category – STRICT UNIQUE
-if (
-  this.valrules?.id === "maintenanceCategoryValidations" &&
-  key === "Category name"
-) {
-  const categoryName = value?.toString().trim().toUpperCase();
 
-  if (categoryName) {
 
-    // 1️⃣ DB duplicate (Active only)
-    const dbDuplicate = this.bulkimportService.serviceCategoryMaster
-      ?.some((x: any) =>
-        x?.status === 'Active' &&
-        x?.categoryName?.toString().trim().toUpperCase() === categoryName
-      );
 
-    // 2️⃣ File duplicate (ONLY previous rows)
-    let fileDuplicate = false;
-    if (typeof rowIndex === 'number') {
-      fileDuplicate = this.filelist
-        ?.slice(0, rowIndex)
-        ?.some((row: any) =>
-          row['Category name']
-            ?.toString().trim().toUpperCase() === categoryName
-        );
-    }
+        if (value === null || value === undefined || value === '') {
 
-    if (dbDuplicate || fileDuplicate) {
-      hasError = true;
-      errorMessage.push('Duplicate Category Name');
-    }
-  }
-}
+        }
+        else {
+          if (validationRule.dataType === 'email' && !this.isValidEmail(value)) {
+            errorMessage.push('Email must be in the format xxx@xxx.xxx');
+          }
+          if (validationRule.dataType && validationRule.dataType === 'date' && !this.isValidDate(value)) {
+
+            errorMessage.push('This is not valid date format');
+          }
+          if (validationRule.pattern && !this.isValidPattern(value, validationRule.pattern)) {
+
+            errorMessage.push('This is not valid format');
+          }
+          if (
+            validationRule.dataType === 'number' &&
+            value !== null &&
+            value !== undefined &&
+            value !== '' &&
+            isNaN(Number(value))
+          ) {
+            errorMessage.push('Please enter valid number format');
+          }
+
+
+          //   errorMessage.push('Please enter valid number format');
+          // }
+
+          if (validationRule.minLength && value?.length < parseInt(validationRule.minLength)) {
+            errorMessage.push('Minimum length is ' + validationRule.minLength);
+
+          }
+          if (validationRule.maxLength && value?.length > parseInt(validationRule.maxLength)) {
+            errorMessage.push('Maximum character limit (' + validationRule.maxLength + ') exceeded ');
+
+          }
+          if (validationRule.condition && !this.isValidCondition(validationRule.condition, value, disCol, element, dataType)) {
+            if (this.valrules?.id === "employeeMasterValidations" && disCol === "Join Date") {
+              errorMessage.push('Join Date must be greater than Birth Date');
+            }
+          }
+          //dont check for vehicleTypeMaster tyreSize
+          // for stockInwardEntryValidation Page check as per InWarranty value
+          if ((this.valrules?.id !== 'stockInwardEntryValidations' ||
+            (this.valrules?.id === "stockInwardEntryValidations")) &&
+            validationRule.fieldType && dataType !== "Array"
+            && !this.isValidFieldType(validationRule.fieldType, value?.toString().trim(), disCol, element, dataType)) {
+
+            if (validationRule.fieldType.type === 'Foreign Key') {
+              errorMessage.push('Invalid ' + value + "." + disCol + " not found");
+            }
+            else if (validationRule?.fieldType?.type === 'Unique Key') {
+              errorMessage.push(value + " already exists in " + validationRule?.fieldType?.collectionRef + ' or some other row also contains the same value');
+            }
+            else if (validationRule?.fieldType?.type === 'static') {
+              errorMessage.push('Invalid ' + value + "." + disCol + " not found");
+            }
+
+
+          }
+
+
+        }
+        //maintenance category
+        // ✅ Maintenance Category – STRICT UNIQUE
+        if (
+          this.valrules?.id === "maintenanceCategoryValidations" &&
+          key === "Category name"
+        ) {
+          const categoryName = value?.toString().trim().toUpperCase();
+
+          if (categoryName) {
+
+            // 1️⃣ DB duplicate (Active only)
+            const dbDuplicate = this.bulkimportService.serviceCategoryMaster
+              ?.some((x: any) =>
+                x?.status === 'Active' &&
+                x?.categoryName?.toString().trim().toUpperCase() === categoryName
+              );
+
+            // 2️⃣ File duplicate (ONLY previous rows)
+            let fileDuplicate = false;
+            if (typeof rowIndex === 'number') {
+              fileDuplicate = this.filelist
+                ?.slice(0, rowIndex)
+                ?.some((row: any) =>
+                  row['Category name']
+                    ?.toString().trim().toUpperCase() === categoryName
+                );
+            }
+
+            if (dbDuplicate || fileDuplicate) {
+              hasError = true;
+              errorMessage.push('Duplicate Category Name');
+            }
+          }
+        }
+
+
+
 
         // PART MATERIAL – Duplicate (Part Name + UOM)
         if (
@@ -1118,79 +1233,12 @@ if (
           }
         }
 
-
-         //for all fields common validations 
-        if (value === null || value === undefined || value === '') {
-
-        }
-        else {
-          if (validationRule.dataType === 'email' && !this.isValidEmail(value)) {
-            errorMessage.push('Email must be in the format xxx@xxx.xxx');
-          }
-          if (validationRule.dataType && validationRule.dataType === 'date' && !this.isValidDate(value)) {
-
-            errorMessage.push('This is not valid date format');
-          }
-          if (validationRule.pattern && !this.isValidPattern(value, validationRule.pattern)) {
-
-            errorMessage.push('This is not valid format');
-          }
-          if (
-            validationRule.dataType === 'number' &&
-            value !== null &&
-            value !== undefined &&
-            value !== '' &&
-            isNaN(Number(value)) && !this.isValidNumber(value)
-          ) {
-            errorMessage.push('Please enter valid number format');
-          }
-         
-
-          if (validationRule.minLength && value?.length < parseInt(validationRule.minLength)) {
-            errorMessage.push('Minimum length is ' + validationRule.minLength);
-
-          }
-          if (validationRule.maxLength && value?.length > parseInt(validationRule.maxLength)) {
-            errorMessage.push('Maximum character limit (' + validationRule.maxLength + ') exceeded ');
-
-          }
-          if (validationRule.condition && !this.isValidCondition(validationRule.condition, value, disCol, element, dataType)) {
-            if (this.valrules?.id === "employeeMasterValidations" && disCol === "Join Date") {
-              errorMessage.push('Join Date must be greater than Birth Date');
-            }
-          }
-          //dont check for vehicleTypeMaster tyreSize
-          // for stockInwardEntryValidation Page check as per InWarranty value
-          if ((this.valrules?.id !== 'stockInwardEntryValidations' ||
-            (this.valrules?.id === "stockInwardEntryValidations")) &&
-            validationRule.fieldType && dataType !== "Array"
-            && !this.isValidFieldType(validationRule.fieldType, value?.toString().trim(), disCol, element, dataType)) {
-
-            if (validationRule.fieldType.type === 'Foreign Key') {
-              errorMessage.push('Invalid ' + value + "." + disCol + " not found");
-            }
-            else if (validationRule?.fieldType?.type === 'Unique Key') {
-              errorMessage.push(value + " already exists in " + validationRule?.fieldType?.collectionRef + ' or some other row also contains the same value');
-            }
-            else if (validationRule?.fieldType?.type === 'static') {
-              errorMessage.push('Invalid ' + value + "." + disCol + " not found");
-            }
-
-
-          }
-
-
-        }
-
       }
     }
 
 
     // console.log("errorMessage", errorMessage);
-    // IMP : check validation errors and if any row filed have error then return that error 
-    if (errorMessage.length > 0) {
-      return { isError: !hasError, errorMessage };
-    }
+
 
     return { isError: hasError, errorMessage };
   }
@@ -1250,14 +1298,6 @@ if (
             transformedItem['Maintain stock']?.toString().trim().toLowerCase() === 'true' ||
             transformedItem['Maintain stock']?.toString().trim().toLowerCase() === 'yes';
         }
-         // Update Start Date if conditions match :- only for stock inward entry import
-         if (
-          (transformedItem['Start Date'] === undefined || transformedItem['Start Date'] === null) &&
-          transformedItem['In Warranty']?.toString().trim().toLowerCase() === "true" &&
-          this.data.pageName === "stockInwardEntry"
-        ) {
-          transformedItem['Start Date'] = new Date();
-        }  
 
         acc.push(transformedItem);
       }
@@ -1278,8 +1318,10 @@ if (
 
 
   isSaveDisabled(): boolean {
-    const data: any[] = this.dataSource.data || [];    
-    return data.every(row => row.isValid === false) || data.length === 0;
+    const data: any[] = this.dataSource.data || [];
+
+    // ❌ Disable if ANY row has error
+    return data.some(row => row.isValid === false) || data.length === 0;
   }
 
 
@@ -1613,36 +1655,120 @@ if (
 
       // Handle normal FK lookup
       else if (validationRule?.saveAsId === true && value && validationRule?.dataType != 'Array') {
-        rowMappedData[fieldName] = await this.getCachedId(value?.toString().trim().toLowerCase(), validationFieldType, this.data.pageName);
+
+        let id = await this.getCachedId(
+          value?.toString().trim().toLowerCase(),
+          validationFieldType,
+          this.data.pageName
+        );
+
+        // 🔥 ADD THIS
+        if (!id && validationFieldType?.collectionRef === 'serviceCategoryMaster') {
+
+          const categoryName = value.toString().trim().toUpperCase();
+
+          // ✅ FIX 1: Ensure array is initialized
+          if (!Array.isArray(this.serviceCategoryMaster)) {
+            this.serviceCategoryMaster = [];
+          }
+
+          const newCategory = await this.backendService.addOption(
+            'serviceCategoryMaster',
+            {
+              categoryName,
+              description: null,
+              fault: false,
+              service: true,
+              inspection: false,
+              status: 'Active',
+              isSampleMode: this.backendService.isSampleMode.value.isSampleMode
+            }
+          );
+
+          if (newCategory?.id) {
+            this.serviceCategoryMaster.push({
+              id: newCategory.id,
+              categoryName
+            });
+
+            // ✅ FIX 2: cache it immediately
+            const cacheKey = `serviceCategoryMaster:${categoryName.toLowerCase()}`;
+            this.idCache.set(cacheKey, newCategory.id);
+
+            id = newCategory.id;
+          }
+        }
+
+        rowMappedData[fieldName] = id ?? null;
       }
+
 
       // Regular fields
       else {
+        /* ------------------------
+           BOOLEAN FIELDS
+        ------------------------ */
         if (validationRule?.dataType === 'boolean') {
           rowMappedData[fieldName] =
             value === true ||
             value?.toString().trim().toLowerCase() === 'true' ||
             value?.toString().trim().toLowerCase() === 'yes';
-        } else {
-          rowMappedData[fieldName] = value ?? null;
+
+          continue;
         }
+
+      
+        if (fieldName === 'status' && value) {
+          const s = value.toString().trim().toLowerCase();
+          rowMappedData[fieldName] = s === 'inactive' ? 'Inactive' : 'Active';
+          continue;
+        }
+        if (validationRule.fieldName === 'periodsInTime' && value) {
+          const v = value.toString().trim().toLowerCase();
+
+          rowMappedData[fieldName] =
+            v === 'days'
+              ? 'Days'
+              : v === 'months'
+                ? 'Months'
+                : v === 'years'
+                  ? 'Years'
+                  : null;
+
+          continue;
+        }
+
+    
+        rowMappedData[fieldName] = value ?? null;
       }
-
     }
-
     return rowMappedData;
   }
-
 
   async getCachedId(value: string, type: any, pageName: string) {
     const key = `${type?.collectionRef}:${value}`;
     if (this.idCache.has(key)) return this.idCache.get(key);
 
-    const id = await this.bulkimportService.getIdByValue(value?.toString().toLowerCase(), type, pageName);
-    this.idCache.set(key, id);
-    return id;
-  }
+    const id = await this.bulkimportService.getIdByValue(
+      value?.toString().toLowerCase(),
+      type,
+      pageName
+    );
 
+    if (!id) {
+      console.warn(
+        '[BulkImport] FK not found:',
+        type?.collectionRef,
+        value
+      );
+    }
+
+    if (id) {
+      this.idCache.set(key, id);
+    }
+
+    return id ?? null;
+  }
   formatDate(date: any) {
     const d = new Date(date);
     return isNaN(d.getTime()) ? null : d.toLocaleDateString('en-GB'); // dd/MM/yyyy

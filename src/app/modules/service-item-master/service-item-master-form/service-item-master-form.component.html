@@ -98,21 +98,25 @@
               </option>
             </select> -->
 
-            <input type="text" placeholder="Select Category" formControlName="categoryId" [matAutocomplete]="auto5"
-              class="example-input">
+            <input type="text" placeholder="Select Category" formControlName="categoryId" class="example-input"
+              [matAutocomplete]="auto" />
+
             <!-- (optionSelected)="onOptionSelectedLocation($event)" -->
-            <mat-autocomplete #auto5="matAutocomplete">
-              <ng-container *ngFor="let item of categoryData">
-                <mat-option [value]="item?.categoryName">{{ item?.categoryName }}</mat-option>
-              </ng-container>
+            <mat-autocomplete #auto="matAutocomplete" [displayWith]="displayCategory"
+              (optionSelected)="onOptionSelectedLocation($event)">
+
+              <mat-option *ngFor="let item of categoryData" [value]="item.id">
+                {{ item.categoryName }}
+              </mat-option>
             </mat-autocomplete>
+
           </div>
 
           <!-- <ng-container *ngIf="categoryMasterService.serviceCategoryMaster$">
             <app-add-manage-option [departmentOptions]="categoryData" [iconName]="'category'" [addOptionText]="'Category Name'" [addOptionButtonText1]="'Add Category Name'" [addOptionButtonText2]="'Manage Category Name'" [collectionNameOption]="'serviceCategoryMaster'" [control]="categorycontrol" [canDelete]="data.canDelete" ></app-add-manage-option>
           </ng-container>  -->
-          <div *ngIf="checkInvalidDepartment(itemMasterForm.controls['categoryId'].value,categoryData)">
-            <span class="text-red">'Invalid Categroy. Please choose from the options.</span>
+          <div *ngIf="checkInvalidDepartment(itemMasterForm.controls['categoryId'].value, AllCategoryData)">        
+          <span class="text-red">'Invalid Categroy. Please choose from the options.</span>
           </div>
           <div
             *ngIf="itemMasterForm.controls['categoryId'].hasError('required') && itemMasterForm.controls['categoryId'].touched">
