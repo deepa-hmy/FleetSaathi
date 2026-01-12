@@ -1036,74 +1036,7 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
 
 
         }
-
-
-
-        if (value === null || value === undefined || value === '') {
-
-        }
-        else {
-          if (validationRule.dataType === 'email' && !this.isValidEmail(value)) {
-            errorMessage.push('Email must be in the format xxx@xxx.xxx');
-          }
-          if (validationRule.dataType && validationRule.dataType === 'date' && !this.isValidDate(value)) {
-
-            errorMessage.push('This is not valid date format');
-          }
-          if (validationRule.pattern && !this.isValidPattern(value, validationRule.pattern)) {
-
-            errorMessage.push('This is not valid format');
-          }
-          if (
-            validationRule.dataType === 'number' &&
-            value !== null &&
-            value !== undefined &&
-            value !== '' &&
-            isNaN(Number(value))
-          ) {
-            errorMessage.push('Please enter valid number format');
-          }
-
-
-          //   errorMessage.push('Please enter valid number format');
-          // }
-
-          if (validationRule.minLength && value?.length < parseInt(validationRule.minLength)) {
-            errorMessage.push('Minimum length is ' + validationRule.minLength);
-
-          }
-          if (validationRule.maxLength && value?.length > parseInt(validationRule.maxLength)) {
-            errorMessage.push('Maximum character limit (' + validationRule.maxLength + ') exceeded ');
-
-          }
-          if (validationRule.condition && !this.isValidCondition(validationRule.condition, value, disCol, element, dataType)) {
-            if (this.valrules?.id === "employeeMasterValidations" && disCol === "Join Date") {
-              errorMessage.push('Join Date must be greater than Birth Date');
-            }
-          }
-          //dont check for vehicleTypeMaster tyreSize
-          // for stockInwardEntryValidation Page check as per InWarranty value
-          if ((this.valrules?.id !== 'stockInwardEntryValidations' ||
-            (this.valrules?.id === "stockInwardEntryValidations")) &&
-            validationRule.fieldType && dataType !== "Array"
-            && !this.isValidFieldType(validationRule.fieldType, value?.toString().trim(), disCol, element, dataType)) {
-
-            if (validationRule.fieldType.type === 'Foreign Key') {
-              errorMessage.push('Invalid ' + value + "." + disCol + " not found");
-            }
-            else if (validationRule?.fieldType?.type === 'Unique Key') {
-              errorMessage.push(value + " already exists in " + validationRule?.fieldType?.collectionRef + ' or some other row also contains the same value');
-            }
-            else if (validationRule?.fieldType?.type === 'static') {
-              errorMessage.push('Invalid ' + value + "." + disCol + " not found");
-            }
-
-
-          }
-
-
-        }
-        //maintenance category
+               //maintenance category
       // ✅ Maintenance Category – STRICT UNIQUE
 if (
   this.valrules?.id === "maintenanceCategoryValidations" &&
@@ -1137,9 +1070,6 @@ if (
     }
   }
 }
-
-
-
 
         // PART MATERIAL – Duplicate (Part Name + UOM)
         if (
@@ -1188,12 +1118,79 @@ if (
           }
         }
 
+
+         //for all fields common validations 
+        if (value === null || value === undefined || value === '') {
+
+        }
+        else {
+          if (validationRule.dataType === 'email' && !this.isValidEmail(value)) {
+            errorMessage.push('Email must be in the format xxx@xxx.xxx');
+          }
+          if (validationRule.dataType && validationRule.dataType === 'date' && !this.isValidDate(value)) {
+
+            errorMessage.push('This is not valid date format');
+          }
+          if (validationRule.pattern && !this.isValidPattern(value, validationRule.pattern)) {
+
+            errorMessage.push('This is not valid format');
+          }
+          if (
+            validationRule.dataType === 'number' &&
+            value !== null &&
+            value !== undefined &&
+            value !== '' &&
+            isNaN(Number(value)) && !this.isValidNumber(value)
+          ) {
+            errorMessage.push('Please enter valid number format');
+          }
+         
+
+          if (validationRule.minLength && value?.length < parseInt(validationRule.minLength)) {
+            errorMessage.push('Minimum length is ' + validationRule.minLength);
+
+          }
+          if (validationRule.maxLength && value?.length > parseInt(validationRule.maxLength)) {
+            errorMessage.push('Maximum character limit (' + validationRule.maxLength + ') exceeded ');
+
+          }
+          if (validationRule.condition && !this.isValidCondition(validationRule.condition, value, disCol, element, dataType)) {
+            if (this.valrules?.id === "employeeMasterValidations" && disCol === "Join Date") {
+              errorMessage.push('Join Date must be greater than Birth Date');
+            }
+          }
+          //dont check for vehicleTypeMaster tyreSize
+          // for stockInwardEntryValidation Page check as per InWarranty value
+          if ((this.valrules?.id !== 'stockInwardEntryValidations' ||
+            (this.valrules?.id === "stockInwardEntryValidations")) &&
+            validationRule.fieldType && dataType !== "Array"
+            && !this.isValidFieldType(validationRule.fieldType, value?.toString().trim(), disCol, element, dataType)) {
+
+            if (validationRule.fieldType.type === 'Foreign Key') {
+              errorMessage.push('Invalid ' + value + "." + disCol + " not found");
+            }
+            else if (validationRule?.fieldType?.type === 'Unique Key') {
+              errorMessage.push(value + " already exists in " + validationRule?.fieldType?.collectionRef + ' or some other row also contains the same value');
+            }
+            else if (validationRule?.fieldType?.type === 'static') {
+              errorMessage.push('Invalid ' + value + "." + disCol + " not found");
+            }
+
+
+          }
+
+
+        }
+
       }
     }
 
 
     // console.log("errorMessage", errorMessage);
-
+    // IMP : check validation errors and if any row filed have error then return that error 
+    if (errorMessage.length > 0) {
+      return { isError: !hasError, errorMessage };
+    }
 
     return { isError: hasError, errorMessage };
   }
@@ -1253,6 +1250,14 @@ if (
             transformedItem['Maintain stock']?.toString().trim().toLowerCase() === 'true' ||
             transformedItem['Maintain stock']?.toString().trim().toLowerCase() === 'yes';
         }
+         // Update Start Date if conditions match :- only for stock inward entry import
+         if (
+          (transformedItem['Start Date'] === undefined || transformedItem['Start Date'] === null) &&
+          transformedItem['In Warranty']?.toString().trim().toLowerCase() === "true" &&
+          this.data.pageName === "stockInwardEntry"
+        ) {
+          transformedItem['Start Date'] = new Date();
+        }  
 
         acc.push(transformedItem);
       }
@@ -1273,10 +1278,8 @@ if (
 
 
   isSaveDisabled(): boolean {
-    const data: any[] = this.dataSource.data || [];
-
-    // ❌ Disable if ANY row has error
-    return data.some(row => row.isValid === false) || data.length === 0;
+    const data: any[] = this.dataSource.data || [];    
+    return data.every(row => row.isValid === false) || data.length === 0;
   }
 
 

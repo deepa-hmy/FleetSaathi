@@ -110,7 +110,7 @@ export class BulkImportService {
   receivedByEmp: any = [];
   partMaterialMaster: any;
   serviceCategoryMaster: any;
-
+  unitOfMeasurementData:any=[];
 
   constructor(
     private backendService: BackendService,
@@ -170,6 +170,8 @@ export class BulkImportService {
         partMasterData,
         partMakeData,
         partModelData,
+        unitOfMeasurementData,
+        serviceCategoryMasterData
       ] =
         await Promise.all([
           firstValueFrom(this.vtmService.vehicleMakes$),
@@ -237,7 +239,8 @@ export class BulkImportService {
       this.partMasterData = partMasterData;
       this.partMakeData = partMakeData;
       this.partModelData = partModelData;
-
+      this.unitOfMeasurementData=unitOfMeasurementData;
+      this.serviceCategoryMaster=serviceCategoryMasterData;
 
 
 
@@ -1112,6 +1115,7 @@ export class BulkImportService {
     }
   }
 
+  /// validation collections data
   dataObjs: { [key: string]: { [key: string]: ValidationConfig } } = {
     // Vehicle Master Fields
     "vehicleMasterValidations": {
