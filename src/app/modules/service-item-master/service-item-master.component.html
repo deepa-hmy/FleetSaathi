@@ -47,6 +47,14 @@
             <button class="employe-list-btn" mat-fab (click)="OpenActivityLog('200ms','100ms','serviceItem')">
               <span class="material-symbols-outlined">manage_search</span>
             </button>
+            <!-- IMPORT BUTTON -->
+            <button mat-fab class="employe-list-btn" matTooltip="Import"
+              (click)="openImportModel('serviceItem', '100ms', '100ms')">
+              <img src="../assets/img/icon/import-fill.png" width="20px">
+            </button>
+
+
+
           </div>
           <div class="d-flex align-items-center employe-create-btn">
             <a [disabled]="!getAccessRole?.all && !getAccessRole?.canAdd" mat-flat-button
@@ -111,7 +119,7 @@
 
             <ng-container *ngIf="column.columnDef == 'description'">
               <!-- <div class="example-badges"> -->
-              <span matTooltip={{column.cell(element)}} >
+              <span matTooltip={{column.cell(element)}}>
                 {{ column.cell(element)? truncateTitle(column.cell(element)):'' }}
               </span>
               <!-- </div> -->

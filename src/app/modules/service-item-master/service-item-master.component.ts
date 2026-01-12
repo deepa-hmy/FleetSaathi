@@ -22,6 +22,8 @@ import { ServiceCategoryMaster } from 'src/app/shared/interfaces/service-categor
 import { ActivityLogDetailComponent } from 'src/app/shared/components/activitylog/activitylog-detail/activitylog-detail.component';
 import { RolesBasedAuthService } from 'src/app/shared/components/roles-based-auth/roles-based-auth.service';
 import { AuthService } from 'src/app/shared/services/auth.service';
+import { BulkImportComponent } from 'src/app/shared/components/bulk-import/bulk-import.component';
+
 @Component({
   selector: 'app-service-item-master',
   templateUrl: './service-item-master.component.html',
@@ -45,6 +47,44 @@ export class ServiceItemMasterComponent {
   }
   scrollStrategy: ScrollStrategy;
   categoryData: any;
+
+  openImportModel(
+    pageName: string,
+    enterAnimationDuration: string,
+    exitAnimationDuration: string
+  ): void {
+
+    const dialogConfig = new MatDialogConfig();
+    dialogConfig.width = '90vw';
+    dialogConfig.maxWidth = '90vw';
+    dialogConfig.height = '95vh';
+    dialogConfig.maxHeight = '100vh';
+    dialogConfig.enterAnimationDuration = enterAnimationDuration;
+    dialogConfig.exitAnimationDuration = exitAnimationDuration;
+    dialogConfig.disableClose = true;
+
+    dialogConfig.data = {
+      pageName,
+      template: "ServiceItem"
+    };
+    const dialogRef = this.dialog.open(BulkImportComponent, dialogConfig);
+
+    dialogRef.afterClosed().subscribe(result => {
+      console.log('Bulk import closed', result);
+
+      // ✅ RELOAD PART MATERIAL LIST
+      this.initializeData();
+    });
+  }
+  initializeData() {
+    this.itemMasterService.getAllItemMaster('both').subscribe(data => {
+      this.originalData = data as ServiceItemMaster[];
+      this.dataSource.data = data as ServiceItemMaster[];
+      this.applyFilters();
+    });
+  }
+
+
   openCreateFormDialog(
     enterAnimationDuration: string,
     exitAnimationDuration: string
@@ -162,10 +202,11 @@ export class ServiceItemMasterComponent {
       {
         columnDef: 'itemName',
         header: 'Item Name',
-        cell: (element: ServiceItemMaster) => `${element.itemName}`,
+        cell: (element: ServiceItemMaster) =>
+          `${element.itemName ?? '-'}`,
         sortable: true,
         filterable: true,
-        width: '100px',
+        width: '150px',
       },
       {
         columnDef: 'status',
@@ -223,12 +264,13 @@ export class ServiceItemMasterComponent {
   ngAfterViewInit() {
     this.dataSource.paginator = this.paginator;
     this.dataSource.sort = this.sort;
-    this.itemMasterService.getAllItemMaster("both").subscribe(data => {
-      console.log("getAllItemMaster", data);
-      this.originalData = data as ServiceItemMaster[];
-      this.dataSource.data = data as ServiceItemMaster[];
-      this.applyFilters();
-    });
+    this.initializeData();
+    // this.itemMasterService.getAllItemMaster("both").subscribe(data => {
+    //   console.log("getAllItemMaster", data);
+    //   this.originalData = data as ServiceItemMaster[];
+    //   this.dataSource.data = data as ServiceItemMaster[];
+    //   this.applyFilters();
+    // });
   }
 
   async getAccessRoles() {
@@ -332,8 +374,9 @@ export class ServiceItemMasterComponent {
       const filteredDataWithId = filteredData.map((data: any) => {
         const newData: any = { ...data };
         newData.categoryName = this.categoryData.find(
-          (x: any) => x.id === data.category
+          (x: any) => x.id === data.categoryId
         )?.categoryName;
+
         return newData;
       });
       const matchedIndices = filteredDataWithId.reduce(
@@ -462,6 +505,20 @@ export class ServiceItemMasterComponent {
           //   found = true;
           //   break;
           // }
+
+          let fieldValue = '';
+
+          if (column === 'categoryId') {
+            fieldValue =
+              this.categoryData?.find((x: any) => x.id === data.categoryId)
+                ?.categoryName
+                ?.toLowerCase() ?? '';
+          } else {
+            fieldValue = data[column]
+              ? data[column].toString().toLowerCase()
+              : '';
+          }
+
           if (fieldValue.includes(value.toLowerCase())) {
             found = true;
             break;
@@ -613,6 +670,7 @@ const ELEMENT_DATA: ServiceItemMaster[] = [
     intervalType: 'days',
     kmInterval: 6000,
     status: '',
-    categoryName: ''
+    categoryName: '',
+    serviceItemName: ''
   },
 ];

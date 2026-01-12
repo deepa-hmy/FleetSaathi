@@ -1,4 +1,5 @@
 export interface ServiceItemMaster {
+  serviceItemName: string;
   categoryName: any;
   itemName: string;
   categoryId: string;

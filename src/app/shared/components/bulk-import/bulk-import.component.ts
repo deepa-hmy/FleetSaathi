@@ -98,6 +98,7 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
   stockInwardColoums = ["Warranty Period", "Duration", "Serial Numbers", "Start Date", "End Date", "UOM"];
 
   dateColumns = ['start date', 'end date', 'birth date', 'join date'];
+  serviceCategoryMaster: any;
   constructor(
     private fb: FormBuilder,
     public toasterService: ToasterService,
@@ -144,6 +145,7 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
 
   }
   async ngOnInit() {
+    this.serviceCategoryMaster = [];
 
     ////   to update any field in validation collection---this required only when the any changes in field 
     // // also in bulk import service add pages and values as per requirement
@@ -208,9 +210,16 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
       let displaycolumns = [];
       // console.log("headers", this.headers);
 
-      displaycolumns = this.checkRequiredColumns(this.headers, this.valrules);
-      this.displayedColumns = ["isValid", ...displaycolumns, "delete"];
-      this.finalDisplayColumns = [...displaycolumns];
+      // ✅ SHOW ALL EXCEL HEADERS
+      const excelColumns = this.headers.map((h: any) => h.toString().trim());
+
+      // (Optional) keep required columns info separately if needed
+      const requiredColumns = this.checkRequiredColumns(this.headers, this.valrules);
+
+      // 🔥 DISPLAY = ALL EXCEL COLUMNS
+      this.displayedColumns = ["isValid", ...excelColumns, "delete"];
+      this.finalDisplayColumns = [...excelColumns];
+
       this.filelist = this.transformData(this.filelist);
       //  this.filelist =this.filelist?.some((res:any)=>res!=null && res!=undefined && res!="")??[];
       //  console.log(this.filelist,"filelist") 
@@ -1104,39 +1113,39 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
 
         }
         //maintenance category
-      // ✅ Maintenance Category – STRICT UNIQUE
-if (
-  this.valrules?.id === "maintenanceCategoryValidations" &&
-  key === "Category name"
-) {
-  const categoryName = value?.toString().trim().toUpperCase();
+        // ✅ Maintenance Category – STRICT UNIQUE
+        if (
+          this.valrules?.id === "maintenanceCategoryValidations" &&
+          key === "Category name"
+        ) {
+          const categoryName = value?.toString().trim().toUpperCase();
 
-  if (categoryName) {
+          if (categoryName) {
 
-    // 1️⃣ DB duplicate (Active only)
-    const dbDuplicate = this.bulkimportService.serviceCategoryMaster
-      ?.some((x: any) =>
-        x?.status === 'Active' &&
-        x?.categoryName?.toString().trim().toUpperCase() === categoryName
-      );
+            // 1️⃣ DB duplicate (Active only)
+            const dbDuplicate = this.bulkimportService.serviceCategoryMaster
+              ?.some((x: any) =>
+                x?.status === 'Active' &&
+                x?.categoryName?.toString().trim().toUpperCase() === categoryName
+              );
 
-    // 2️⃣ File duplicate (ONLY previous rows)
-    let fileDuplicate = false;
-    if (typeof rowIndex === 'number') {
-      fileDuplicate = this.filelist
-        ?.slice(0, rowIndex)
-        ?.some((row: any) =>
-          row['Category name']
-            ?.toString().trim().toUpperCase() === categoryName
-        );
-    }
+            // 2️⃣ File duplicate (ONLY previous rows)
+            let fileDuplicate = false;
+            if (typeof rowIndex === 'number') {
+              fileDuplicate = this.filelist
+                ?.slice(0, rowIndex)
+                ?.some((row: any) =>
+                  row['Category name']
+                    ?.toString().trim().toUpperCase() === categoryName
+                );
+            }
 
-    if (dbDuplicate || fileDuplicate) {
-      hasError = true;
-      errorMessage.push('Duplicate Category Name');
-    }
-  }
-}
+            if (dbDuplicate || fileDuplicate) {
+              hasError = true;
+              errorMessage.push('Duplicate Category Name');
+            }
+          }
+        }
 
 
 
@@ -1610,8 +1619,53 @@ if (
 
       // Handle normal FK lookup
       else if (validationRule?.saveAsId === true && value && validationRule?.dataType != 'Array') {
-        rowMappedData[fieldName] = await this.getCachedId(value?.toString().trim().toLowerCase(), validationFieldType, this.data.pageName);
+
+        let id = await this.getCachedId(
+          value?.toString().trim().toLowerCase(),
+          validationFieldType,
+          this.data.pageName
+        );
+
+        // 🔥 ADD THIS
+        if (!id && validationFieldType?.collectionRef === 'serviceCategoryMaster') {
+
+          const categoryName = value.toString().trim().toUpperCase();
+
+          // ✅ FIX 1: Ensure array is initialized
+          if (!Array.isArray(this.serviceCategoryMaster)) {
+            this.serviceCategoryMaster = [];
+          }
+
+          const newCategory = await this.backendService.addOption(
+            'serviceCategoryMaster',
+            {
+              categoryName,
+              description: null,
+              fault: false,
+              service: true,
+              inspection: false,
+              status: 'Active',
+              isSampleMode: this.backendService.isSampleMode.value.isSampleMode
+            }
+          );
+
+          if (newCategory?.id) {
+            this.serviceCategoryMaster.push({
+              id: newCategory.id,
+              categoryName
+            });
+
+            // ✅ FIX 2: cache it immediately
+            const cacheKey = `serviceCategoryMaster:${categoryName.toLowerCase()}`;
+            this.idCache.set(cacheKey, newCategory.id);
+
+            id = newCategory.id;
+          }
+        }
+
+        rowMappedData[fieldName] = id ?? null;
       }
+
 
       // Regular fields
       else {
@@ -1625,9 +1679,10 @@ if (
         }
       }
 
+      console.log('Mapped Row:', rowMappedData);
     }
-
     return rowMappedData;
+
   }
 
 
@@ -1635,11 +1690,27 @@ if (
     const key = `${type?.collectionRef}:${value}`;
     if (this.idCache.has(key)) return this.idCache.get(key);
 
-    const id = await this.bulkimportService.getIdByValue(value?.toString().toLowerCase(), type, pageName);
-    this.idCache.set(key, id);
-    return id;
-  }
+    const id = await this.bulkimportService.getIdByValue(
+      value?.toString().toLowerCase(),
+      type,
+      pageName
+    );
 
+    if (!id) {
+      console.warn(
+        '[BulkImport] FK not found:',
+        type?.collectionRef,
+        value
+      );
+    }
+
+    // ❌ DO NOT cache null IDs
+    if (id) {
+      this.idCache.set(key, id);
+    }
+
+    return id ?? null;
+  }
   formatDate(date: any) {
     const d = new Date(date);
     return isNaN(d.getTime()) ? null : d.toLocaleDateString('en-GB'); // dd/MM/yyyy

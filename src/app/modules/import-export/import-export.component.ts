@@ -58,7 +58,8 @@ export class ImportExportComponent {
   { title: "Vendor", page: "vendorMaster", template: "VendorMaster" },
   { title: "Stock-Inward", page: "stockInwardEntry", template: "StockInward" },
   { title: "Part Material", page: "partMaterial", template: "PartMaterial" },
-  { title: "Maintenance Category", page: "maintenanceCategory", template: "MaintenanceCategory" }]
+  { title: "Maintenance Category", page: "maintenanceCategory", template: "MaintenanceCategory" },
+ { title: "Service Item", page: "serviceItem", template: "ServiceItem" }]
 
   defaultColumns: string[] = [
     'pages',
