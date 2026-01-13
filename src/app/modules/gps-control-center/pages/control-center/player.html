@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JT1078 Video Stream Player</title>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    
+    .container {
+      width: 100%;
+      max-width: 900px;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      overflow: hidden;
+    }
+    
+    .header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 30px;
+      text-align: center;
+    }
+    
+    .header h1 {
+      font-size: 28px;
+      margin-bottom: 8px;
+    }
+    
+    .header p {
+      font-size: 14px;
+      opacity: 0.9;
+    }
+    
+    .content {
+      padding: 30px;
+    }
+    
+    .control-panel {
+      margin-bottom: 30px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    
+    .input-group {
+      display: flex;
+      flex-direction: column;
+    }
+    
+    label {
+      font-size: 14px;
+      font-weight: 600;
+      color: #333;
+      margin-bottom: 8px;
+    }
+    
+    input {
+      padding: 12px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      font-size: 14px;
+      transition: border-color 0.3s;
+    }
+    
+    input:focus {
+      outline: none;
+      border-color: #667eea;
+      box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+    
+    .button-group {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+    }
+    
+    button {
+      flex: 1;
+      padding: 12px 20px;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    
+    .btn-load {
+      background: #667eea;
+      color: white;
+    }
+    
+    .btn-load:hover {
+      background: #5568d3;
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+    }
+    
+    .btn-load:active {
+      transform: scale(0.98);
+    }
+    
+    .btn-stop {
+      background: #ef4444;
+      color: white;
+    }
+    
+    .btn-stop:hover {
+      background: #dc2626;
+      box-shadow: 0 4px 12px rgba(239, 68, 68, 0.4);
+    }
+    
+    .status-bar {
+      display: flex;
+      gap: 20px;
+      padding: 15px;
+      background: #f9fafb;
+      border-radius: 6px;
+      margin-bottom: 20px;
+      font-size: 13px;
+    }
+    
+    .status-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #ef4444;
+    }
+    
+    .status-dot.active {
+      background: #10b981;
+      box-shadow: 0 0 6px #10b981;
+    }
+    
+    .video-container {
+      width: 100%;
+      background: #000;
+      border-radius: 6px;
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+    
+    video {
+      width: 100%;
+      height: auto;
+      display: block;
+      max-height: 600px;
+    }
+    
+    .info-panel {
+      background: #f0f9ff;
+      border-left: 4px solid #667eea;
+      padding: 20px;
+      border-radius: 6px;
+      font-size: 13px;
+      line-height: 1.6;
+      color: #1f2937;
+    }
+    
+    .info-panel h3 {
+      font-size: 14px;
+      color: #667eea;
+      margin-bottom: 12px;
+      font-weight: 600;
+    }
+    
+    .info-panel code {
+      background: white;
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-family: 'Monaco', 'Courier New', monospace;
+      color: #667eea;
+    }
+    
+    .error {
+      background: #fee2e2;
+      border-left-color: #ef4444;
+      color: #7f1d1d;
+    }
+    
+    .success {
+      background: #dcfce7;
+      border-left-color: #10b981;
+      color: #166534;
+    }
+    
+    .devices-list {
+      margin-bottom: 20px;
+      padding: 15px;
+      background: #f9fafb;
+      border-radius: 6px;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+    
+    .device-item {
+      padding: 10px;
+      background: white;
+      border-radius: 4px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: all 0.3s;
+    }
+    
+    .device-item:hover {
+      border-color: #667eea;
+      background: #f0f9ff;
+    }
+    
+    .device-item.active {
+      border-color: #667eea;
+      background: #eff6ff;
+    }
+    
+    .device-id {
+      font-weight: 600;
+      color: #1f2937;
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+    
+    .device-meta {
+      font-size: 12px;
+      color: #6b7280;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🚗 JT1078 Video Stream Player</h1>
+      <p>Real-time vehicle video streaming over HLS</p>
+    </div>
+    
+    <div class="content">
+      <!-- Device List -->
+      <div>
+        <label style="display: block; margin-bottom: 10px;">📡 Available Devices</label>
+        <div class="devices-list" id="devicesList">
+          <div style="text-align: center; color: #999; padding: 20px;">
+            Loading devices...
+          </div>
+        </div>
+      </div>
+      
+      <!-- Control Panel -->
+      <div class="control-panel">
+        <div class="input-group">
+          <label for="deviceId">Device ID</label>
+          <input 
+            type="text" 
+            id="deviceId" 
+            placeholder="e.g., 846062404842"
+            value="846062404842"
+          >
+        </div>
+        
+        <div class="button-group">
+          <button class="btn-load" onclick="loadStream()">▶ Load Stream</button>
+          <button class="btn-stop" onclick="stopStream()">⏹ Stop</button>
+        </div>
+      </div>
+      
+      <!-- Status Bar -->
+      <div class="status-bar">
+        <div class="status-item">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="statusText">Not connected</span>
+        </div>
+        <div class="status-item" id="bitrateContainer" style="display: none;">
+          📊 Bitrate: <span id="bitrate">--</span>
+        </div>
+      </div>
+      
+      <!-- Video Player -->
+      <div class="video-container">
+        <video 
+          id="videoPlayer" 
+          controls 
+          autoplay
+          muted
+          style="display: none;"
+        ></video>
+        <div id="videoPlaceholder" style="width: 100%; height: 400px; background: #1f2937; display: flex; align-items: center; justify-content: center; color: #999;">
+          <div style="text-align: center;">
+            <div style="font-size: 48px; margin-bottom: 16px;">🎬</div>
+            <div>Load a stream to start watching</div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Info Panel -->
+      <div class="info-panel" id="infoPanel">
+        <h3>ℹ️ How to Use</h3>
+        <p><strong>Step 1:</strong> Select a device from the list or enter device ID manually</p>
+        <p><strong>Step 2:</strong> Click <strong>Load Stream</strong> button</p>
+        <p><strong>Step 3:</strong> Watch the live HLS video stream</p>
+        <p style="margin-top: 12px; color: #667eea;">
+          <strong>Stream URL:</strong> <code id="streamUrl">--</code>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = window.location.origin;
+    let hls = null;
+    let currentDeviceId = null;
+
+    // Load available devices
+    async function loadDevices() {
+      try {
+        const res = await fetch(`${API_BASE}/devices`);
+        const devices = await res.json();
+        const list = document.getElementById('devicesList');
+        
+        if (!devices || devices.length === 0) {
+          list.innerHTML = '<div style="text-align: center; color: #999; padding: 20px;">No devices registered</div>';
+          return;
+        }
+        
+        list.innerHTML = devices.map((device, idx) => `
+          <div class="device-item ${idx === 0 ? 'active' : ''}" onclick="selectDevice('${device.deviceId}')">
+            <div class="device-id">📱 ${device.deviceId}</div>
+            <div class="device-meta">
+              Status: ${device.registered ? '✅ Registered' : '❌ Offline'} | 
+              Stream: ${device.activeStream ? '🔴 Active' : '⚪ Idle'}
+            </div>
+          </div>
+        `).join('');
+      } catch (err) {
+        console.error('Failed to load devices:', err);
+        document.getElementById('devicesList').innerHTML = 
+          '<div style="color: #ef4444; padding: 20px;">Failed to load devices</div>';
+      }
+    }
+
+    // Select device from list
+    function selectDevice(deviceId) {
+      document.getElementById('deviceId').value = deviceId;
+      document.querySelectorAll('.device-item').forEach(el => el.classList.remove('active'));
+      event.target.closest('.device-item').classList.add('active');
+    }
+
+    // Load and play stream
+    function loadStream() {
+      const deviceId = document.getElementById('deviceId').value.trim();
+      
+      if (!deviceId) {
+        showError('Please enter a device ID');
+        return;
+      }
+      
+      const streamUrl = `${API_BASE}/streams/${deviceId}/stream.m3u8`;
+      
+      try {
+        const video = document.getElementById('videoPlayer');
+        
+        if (hls) {
+          hls.destroy();
+        }
+        
+        document.getElementById('videoPlaceholder').style.display = 'none';
+        video.style.display = 'block';
+        
+        if (Hls.isSupported()) {
+          hls = new Hls({
+            debug: false,
+            enableWorker: true,
+            lowLatencyMode: true,
+          });
+          
+          hls.loadSource(streamUrl);
+          hls.attachMedia(video);
+          
+          hls.on(Hls.Events.MANIFEST_PARSED, () => {
+            updateStatus('Connected', true);
+            showInfo(`✅ Successfully connected to ${deviceId}`);
+            document.getElementById('streamUrl').textContent = streamUrl;
+          });
+          
+          hls.on(Hls.Events.ERROR, (event, data) => {
+            if (data.fatal) {
+              updateStatus(`Error: ${data.type}`, false);
+              showError(`❌ Stream error: ${data.details}`);
+            }
+          });
+          
+          video.play().catch(err => {
+            console.log('Autoplay prevented:', err);
+          });
+          
+        } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+          // Safari native HLS support
+          video.src = streamUrl;
+          video.play();
+          updateStatus('Connected (Native)', true);
+        } else {
+          showError('❌ HLS not supported in this browser');
+        }
+        
+        currentDeviceId = deviceId;
+      } catch (err) {
+        showError(`❌ Failed to load stream: ${err.message}`);
+        updateStatus('Error', false);
+      }
+    }
+
+    // Stop stream
+    function stopStream() {
+      if (hls) {
+        hls.destroy();
+        hls = null;
+      }
+      
+      const video = document.getElementById('videoPlayer');
+      video.pause();
+      video.src = '';
+      video.style.display = 'none';
+      
+      document.getElementById('videoPlaceholder').style.display = 'flex';
+      updateStatus('Stopped', false);
+      currentDeviceId = null;
+    }
+
+    // Update status indicator
+    function updateStatus(text, isActive) {
+      const dot = document.getElementById('statusDot');
+      const statusText = document.getElementById('statusText');
+      
+      statusText.textContent = text;
+      if (isActive) {
+        dot.classList.add('active');
+      } else {
+        dot.classList.remove('active');
+      }
+    }
+
+    // Show error message
+    function showError(message) {
+      const panel = document.getElementById('infoPanel');
+      panel.className = 'info-panel error';
+      panel.innerHTML = `<h3>⚠️ Error</h3><p>${message}</p>`;
+    }
+
+    // Show info message
+    function showInfo(message) {
+      const panel = document.getElementById('infoPanel');
+      panel.className = 'info-panel success';
+      panel.innerHTML = `<h3>✅ Success</h3><p>${message}</p>`;
+    }
+
+    // Allow Enter key to load stream
+    document.getElementById('deviceId').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') loadStream();
+    });
+
+    // Load devices on page load
+    window.addEventListener('load', () => {
+      loadDevices();
+      // Refresh device list every 5 seconds
+      setInterval(loadDevices, 5000);
+    });
+  </script>
+</body>
+</html>

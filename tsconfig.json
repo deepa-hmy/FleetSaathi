@@ -21,6 +21,11 @@
     "useDefineForClassFields": false,
     "lib": ["ES2022", "dom"],
     "strictPropertyInitialization": false,
+
+    "paths": {
+      "@app/*": ["src/app/*"],
+      "@environments/*": ["src/environments/*"]
+    }
   },
   "angularCompilerOptions": {
     "enableI18nLegacyMessageIdFormat": false,

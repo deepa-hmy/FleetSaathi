@@ -1,0 +1,330 @@
+<!-- control-center.component.html -->
+<div class="control-center" #container [class.fullscreen]="isFullscreen">
+
+  <!-- Fullscreen Toggle Button -->
+  <button class="fullscreen-toggle" (click)="toggleFullscreen()" title="Toggle Fullscreen">
+    <i class="fas" [ngClass]="isFullscreen ? 'fa-compress' : 'fa-expand'"></i>
+  </button>
+
+  <!-- Top Toolbar - Redesigned Clean Version -->
+  <header class="top-toolbar">
+    <div class="toolbar-left">
+      <!-- Brand Logo -->
+      <div class="brand-logo">
+        <div class="brand-icon">
+          <i class="fas fa-satellite-dish"></i>
+        </div>
+        <span class="brand-text">FleetSaathi</span>
+      </div>
+
+      <!-- Main Title Area -->
+      <div class="logo">
+        <i class="fas fa-map-marked-alt"></i>
+        <div class="logo-text">
+          <h1>Control Center</h1>
+          <span class="subtitle">Real-time Fleet Management</span>
+        </div>
+      </div>
+
+      <!-- Global Search -->
+      <div class="global-search">
+        <i class="fas fa-search"></i>
+        <input
+          [(ngModel)]="globalSearchTerm"
+          (ngModelChange)="onGlobalSearchChange($event)"
+          placeholder="Search trips, vehicles, drivers..."
+          class="search-input"
+        />
+        <button *ngIf="globalSearchTerm" class="clear-btn" (click)="clearSearch()">
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="toolbar-right">
+      <!-- Connection Indicator - Minimal -->
+      <div class="connection-indicator" 
+           [ngClass]="getConnectionStatusClass()"
+           [attr.data-tooltip]="getConnectionTooltip()">
+        <span class="dot"></span>
+        <span class="label">{{ getConnectionStatusText() }}</span>
+      </div>
+
+      <!-- Refresh Button -->
+      <button class="action-btn refresh-btn" 
+              (click)="refreshData()" 
+              [disabled]="isRefreshing" 
+              [class.refreshing]="isRefreshing"
+              title="Refresh Data">
+        <i class="fas fa-sync-alt"></i>
+      </button>
+
+      <!-- Notification Dropdown -->
+      <div class="notification-wrapper" #notificationWrapper>
+        <button class="action-btn notification-btn" 
+                (click)="toggleNotifications()"
+                title="Notifications">
+          <i class="fas fa-bell"></i>
+          <span class="notification-badge" *ngIf="unreadAlerts > 0">
+            {{ unreadAlerts > 99 ? '99+' : unreadAlerts }}
+          </span>
+        </button>
+        
+        <!-- Notification Dropdown Content -->
+        <div class="notification-dropdown" 
+             [class.open]="showNotifications"
+             *ngIf="showNotifications">
+          <div class="notification-header">
+            <h4>Notifications</h4>
+            <button class="clear-all" (click)="acknowledgeAllAlerts()">
+              Clear All
+            </button>
+          </div>
+          
+          <div class="notification-list">
+            <div class="notification-item" 
+                 *ngFor="let alert of recentAlerts"
+                 (click)="handleAlertClick(alert)">
+              <div class="notification-icon" 
+                   [ngClass]="alert.severity">
+                <i [ngClass]="getAlertIcon(alert.type)"></i>
+              </div>
+              <div class="notification-content">
+                <div class="notification-title">{{ alert.title }}</div>
+                <div class="notification-time">{{ formatTimeAgo(alert.timestamp) }}</div>
+              </div>
+            </div>
+            
+            <div class="notification-item empty" *ngIf="recentAlerts.length === 0">
+              <div class="notification-content">
+                <div class="notification-title">No new notifications</div>
+                <div class="notification-time">All caught up!</div>
+              </div>
+            </div>
+          </div>
+          
+          <div class="notification-footer">
+            <a href="#" (click)="viewAllAlerts($event)">View all alerts</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Show All Button -->
+      <button class="action-btn" 
+              (click)="onShowAll()" 
+              [class.active]="selection.type === 'all'" 
+              title="Show All Vehicles">
+        <i class="fas fa-globe-asia"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content Wrapper -->
+  <div class="main-content-wrapper">
+    <!-- Main Grid -->
+    <div class="main-grid" 
+         [class.left-collapsed]="sidebarCollapsed"
+         [class.right-collapsed]="selection.type === 'none' || selection.type === 'all'">
+
+      <!-- Left Rail -->
+      <aside class="left-rail" [class.collapsed]="sidebarCollapsed">
+        <div class="rail-header" *ngIf="!sidebarCollapsed">
+          <h3>Fleet Overview</h3>
+          <button class="collapse-btn" (click)="toggleSidebar()">
+            <i class="fas fa-chevron-left"></i>
+          </button>
+        </div>
+
+        <button class="expand-btn" *ngIf="sidebarCollapsed" (click)="toggleSidebar()">
+          <i class="fas fa-chevron-right"></i>
+        </button>
+
+        <div class="rail-body" *ngIf="!sidebarCollapsed">
+          <!-- Quick Stats -->
+          <div class="quick-stats">
+            <div class="stat">
+              <div class="value">{{ stats.activeTrips }}</div>
+              <div class="label">Active Trips</div>
+            </div>
+            <div class="stat">
+              <div class="value">{{ stats.availableVehicles }}</div>
+              <div class="label">Available</div>
+            </div>
+            <div class="stat">
+              <div class="value">{{ stats.activeDrivers }}</div>
+              <div class="label">Drivers</div>
+            </div>
+            <div class="stat warn">
+              <div class="value">{{ stats.delayedTrips }}</div>
+              <div class="label">Delayed</div>
+            </div>
+          </div>
+
+          <!-- Tabs -->
+          <div class="tabs">
+            <button [class.active]="activeTab === 'trips'" (click)="activeTab = 'trips'">Trips</button>
+            <button [class.active]="activeTab === 'vehicles'" (click)="activeTab = 'vehicles'">Vehicles</button>
+            <button [class.active]="activeTab === 'drivers'" (click)="activeTab = 'drivers'">Drivers</button>
+          </div>
+
+          <!-- List -->
+          <div class="list">
+            <!-- Trips -->
+            <ng-container *ngIf="activeTab === 'trips'">
+              <div class="list-item"
+                   *ngFor="let trip of filteredTrips"
+                   [class.selected]="selection.type === 'trip' && selection.id === trip.id"
+                   (click)="onTripSelect(trip)">
+                <div class="item-main">
+                  <strong>{{ trip.tripNumber }}</strong>
+                  <!-- Updated Trip Status -->
+                  <span class="status status-indicator trip-status pill" 
+                        [ngClass]="'status-' + trip.status.toLowerCase().replace('_', '-')"
+                        [attr.data-tooltip]="getTripStatusTooltip(trip.status)">
+                    {{ getTripStatusText(trip.status) }}
+                  </span>
+                </div>
+                <div class="item-sub">{{ trip.origin }} → {{ trip.destination }}</div>
+              </div>
+            </ng-container>
+
+            <!-- Vehicles -->
+            <ng-container *ngIf="activeTab === 'vehicles'">
+              <div class="list-item"
+                   *ngFor="let vehicle of filteredVehicles"
+                   [class.selected]="selection.type === 'vehicle' && selection.id === vehicle.id"
+                   (click)="onVehicleSelect(vehicle)">
+                <div class="item-main">
+                  <strong>{{ vehicle.registrationNumber }}</strong>
+                  <!-- Updated Vehicle Status -->
+                  <span class="status status-indicator vehicle-status pill" 
+                        [ngClass]="'status-' + vehicle.status.toLowerCase().replace('_', '-')">
+                    {{ getVehicleStatusText(vehicle.status) }}
+                  </span>
+                </div>
+                <div class="item-sub">{{ vehicle.make }} {{ vehicle.model }}</div>
+              </div>
+            </ng-container>
+
+            <!-- Drivers -->
+            <ng-container *ngIf="activeTab === 'drivers'">
+              <div class="list-item"
+                   *ngFor="let driver of filteredDrivers"
+                   [class.selected]="selection.type === 'driver' && selection.id === driver.id"
+                   (click)="onDriverSelect(driver)">
+                <div class="item-main">
+                  <strong>{{ driver.name }}</strong>
+                  <!-- Updated Driver Status -->
+                  <span class="status status-indicator driver-status pill" 
+                        [ngClass]="'status-' + driver.status.toLowerCase().replace('_', '-')">
+                    {{ getDriverStatusText(driver.status) }}
+                  </span>
+                </div>
+                <div class="item-sub">ID: {{ driver.employeeId }}</div>
+              </div>
+            </ng-container>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Map -->
+      <section class="map-section" style="height: 600px; width: 100%;">
+        <app-map-viewer #mapViewer></app-map-viewer>
+      </section>
+
+      <!-- Right Drawer -->
+      <aside class="right-drawer" [class.open]="selection.type !== 'none' && selection.type !== 'all'">
+        <div class="drawer-header">
+          <h3>
+            <i [ngClass]="getSelectionIcon()"></i>
+            {{ getSelectionTitle() }}
+          </h3>
+          <button class="close-btn" (click)="clearSelection()">×</button>
+        </div>
+
+        <div class="drawer-body">
+          <ng-container [ngSwitch]="selection.type">
+            <ng-container *ngSwitchCase="'trip'">
+              <div class="detail">Trip: <strong>{{ selection.data?.tripNumber }}</strong></div>
+              <div class="detail">Route: {{ selection.data?.origin }} → {{ selection.data?.destination }}</div>
+              <div class="detail">Status: 
+                <!-- Updated Trip Status -->
+                <span class="status status-indicator trip-status pill" 
+                      [ngClass]="'status-' + selection.data?.status.toLowerCase().replace('_', '-')"
+                      [attr.data-tooltip]="getTripStatusTooltip(selection.data?.status)">
+                  {{ getTripStatusText(selection.data?.status) }}
+                </span>
+              </div>
+            </ng-container>
+
+            <ng-container *ngSwitchCase="'vehicle'">
+              <div class="detail">Reg: <strong>{{ selection.data?.registrationNumber }}</strong></div>
+              <div class="detail">Model: {{ selection.data?.make }} {{ selection.data?.model }}</div>
+              <div class="detail">Status: 
+                <!-- Updated Vehicle Status -->
+                <span class="status status-indicator vehicle-status pill" 
+                      [ngClass]="'status-' + selection.data?.status.toLowerCase().replace('_', '-')">
+                  {{ getVehicleStatusText(selection.data?.status) }}
+                </span>
+              </div>
+              <div class="detail">Speed: {{ formatSpeed(selection.data?.speed) }}</div>
+              <div class="detail">Fuel: 
+                <!-- Updated Fuel Indicator -->
+                <span class="fuel-indicator" 
+                      [ngClass]="getFuelStatusClass(selection.data?.fuelLevel)">
+                  {{ formatFuelLevel(selection.data?.fuelLevel) }}
+                </span>
+              </div>
+            </ng-container>
+
+            <ng-container *ngSwitchCase="'driver'">
+              <div class="detail">Name: <strong>{{ selection.data?.name }}</strong></div>
+              <div class="detail">ID: {{ selection.data?.employeeId }}</div>
+              <div class="detail">Status: 
+                <!-- Updated Driver Status -->
+                <span class="status status-indicator driver-status pill" 
+                      [ngClass]="'status-' + selection.data?.status.toLowerCase().replace('_', '-')">
+                  {{ getDriverStatusText(selection.data?.status) }}
+                </span>
+              </div>
+            </ng-container>
+          </ng-container>
+        </div>
+
+        <div class="drawer-footer">
+          <button class="btn-primary" (click)="centerOnSelection()">
+            <i class="fas fa-crosshairs"></i> Center on Map
+          </button>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Bottom Bar -->
+    <footer class="bottom-bar">
+      <div class="stat">
+        <span class="label">Total Trips</span>
+        <span class="value">{{ stats.totalTrips }}</span>
+      </div>
+      <div class="divider"></div>
+      <div class="stat">
+        <span class="label">Vehicles</span>
+        <span class="value">{{ stats.totalVehicles }}</span>
+      </div>
+      <div class="divider"></div>
+      <div class="stat">
+        <span class="label">Drivers</span>
+        <span class="value">{{ stats.totalDrivers }}</span>
+      </div>
+      <div class="divider"></div>
+      <div class="stat warn" title="Number of delayed trips">
+        <span class="label">Delayed</span>
+        <span class="value">{{ stats.delayedTrips }}</span>
+      </div>
+      <div class="divider"></div>
+      <div class="stat">
+        <span class="label">Avg Speed</span>
+        <span class="value">{{ stats.avgSpeed }} km/h</span>
+      </div>
+    </footer>
+  </div>
+</div>

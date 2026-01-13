@@ -5,7 +5,7 @@ import { ToggleService } from '../app/components/common/header/toggle.service';
 import { AuthService } from './shared/services/auth.service';
 import { skip } from 'rxjs/internal/operators/skip';
 import { LocationService } from './shared/services/location.service';
-import { VehicleTypeMasterService } from './modules/vehicle-type-master/vehicle-type-master.service';
+import { environment } from '../environments/environment';
 
 @Component({
   selector: 'app-root',
@@ -13,10 +13,12 @@ import { VehicleTypeMasterService } from './modules/vehicle-type-master/vehicle-
   styleUrls: ['./app.component.scss'],
 })
 export class AppComponent implements OnInit {
-  title = 'VMS -  Complete Fleet Management System';
-
+  title = 'VMS - Complete Fleet Management System';
+  
   isToggled = false;
   isUserLoggedIn = false;
+  isGoogleMapsLoading = false;
+  googleMapsLoadError = false;
 
   constructor(
     public router: Router,
@@ -30,30 +32,19 @@ export class AppComponent implements OnInit {
     });
   }
 
-  ngOnInit(): void {
+  async ngOnInit(): Promise<void> {
     console.log('App Component init');
+    
+    // Initialize Google Maps API in background
+    this.initializeGoogleMaps();
+    
     this.auth.user$.pipe(skip(1)).subscribe(user => {
-      //   console.log('app component init path:', this.location.path());
-      // console.log('app component init user:', user);
-
       if (!!user && !user.isAnonymous) {
-      //if (true) {
         this.isUserLoggedIn = true;
-        //fetch location every 5 minutes
+        // Fetch location every 5 minutes
         this.locationService.getLocationAtInterval(1000 * 60 * 5); 
-          
-        // const storedRoute = localStorage.getItem('currentRoute');
-        // if (storedRoute) {
-        //   this.router.navigateByUrl(storedRoute);
-        // } else {
         this.router.navigate(['/issue-dashboard']);  
-        // this.auth.getAccountId();   
-        
-        // }
       } else {
-        // else if (this.location.path().split('/')[2] !== 'login') {
-        // this.auth.anonymousLogin();
-        // console.log('eseif',this.location.path().split('/')[2]);
         this.isUserLoggedIn = false;
         this.locationService.stopLocationFetch();
         this.router.navigate(['/auth']);
@@ -61,9 +52,62 @@ export class AppComponent implements OnInit {
         localStorage.setItem('AccountuserID', '');   
         localStorage.setItem('ExpiryDate', '');
         localStorage.setItem('loginUserName', '');   
- 
       }
     });
+  }
+
+  private async initializeGoogleMaps(): Promise<void> {
+    // Only initialize if API key exists
+    if (!environment.googleMapsApiKey) {
+      console.warn('Google Maps API key not configured in environment');
+      return;
+    }
+
+    this.isGoogleMapsLoading = true;
+    
+    try {
+      // Dynamically import the Google Maps loader
+      const { setOptions, importLibrary } = await import('@googlemaps/js-api-loader');
+      
+      // Set global options (called only once)
+      setOptions({
+        key: environment.googleMapsApiKey,
+        v: 'weekly',
+        libraries: ['maps', 'marker', 'places', 'geometry']
+      });
+
+      // Pre-load essential libraries in background
+      // Don't await - let it load in background
+      importLibrary('maps').then(() => {
+        console.log('Google Maps core library loaded');
+      });
+      
+      importLibrary('marker').then(() => {
+        console.log('Google Maps marker library loaded');
+      });
+
+      console.log('Google Maps API initialization started');
+      this.isGoogleMapsLoading = false;
+      
+    } catch (error) {
+      console.error('Failed to initialize Google Maps:', error);
+      this.isGoogleMapsLoading = false;
+      this.googleMapsLoadError = true;
+      
+      // You might want to show a toast notification here
+      // this.notificationService.showError('Failed to load Google Maps');
+    }
+  }
+
+  // Optional: Method to manually retry Google Maps loading
+  retryGoogleMapsLoad() {
+    this.googleMapsLoadError = false;
+    this.initializeGoogleMaps();
+  }
+
+  // Check if Google Maps is available
+  isGoogleMapsAvailable(): boolean {
+    return !this.isGoogleMapsLoading && !this.googleMapsLoadError && !!window.google?.maps;
   }
 
   toggleRightSidebarTheme() {

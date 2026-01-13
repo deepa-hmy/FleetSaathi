@@ -1,0 +1,9 @@
+{
+  "/jt1078": {
+    "target": "http://173.212.240.245:9302",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "info",
+    "pathRewrite": { "^/jt1078": "" }
+  }
+}
