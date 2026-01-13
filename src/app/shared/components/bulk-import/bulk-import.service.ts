@@ -192,7 +192,7 @@ export class BulkImportService {
           firstValueFrom(this.vtmService.fuelTypes$),
           firstValueFrom(this.vtmService.axleConfigurations$),
           firstValueFrom(this.tyreSizeService.getAllTyreSize()),
-          firstValueFrom(this.vtmService.getAllVehicleTypeMaster()),
+          firstValueFrom(this.vtmService.getAllVehicleTypeMaster('both')),
           firstValueFrom(this.vehicleService.getVehicleCategories()),
           firstValueFrom(this.locationMasterService.getFilteredLocationMaster('Active')),
           firstValueFrom(this.backendService?.getAllVehicleMasterOfLoggedInUser()),
