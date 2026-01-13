@@ -98,7 +98,6 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
   stockInwardColoums = ["Warranty Period", "Duration", "Serial Numbers", "Start Date", "End Date", "UOM"];
 
   dateColumns = ['start date', 'end date', 'birth date', 'join date'];
-  serviceCategoryMaster: any;
   constructor(
     private fb: FormBuilder,
     public toasterService: ToasterService,
@@ -145,18 +144,16 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
 
   }
   async ngOnInit() {
-    this.serviceCategoryMaster = [];
-
     ////   to update any field in validation collection---this required only when the any changes in field 
     // // also in bulk import service add pages and values as per requirement
-    this.bulkimportService.updateValidation(this.data.pageName + "Validations").then((success: any) => {
-      if (success) {
-        console.log("validation Update")
-      }
-    })
-      .catch(() => {
-        console.log("Error while updating")
-      });
+    // this.bulkimportService.updateValidation(this.data.pageName + "Validations").then((success: any) => {
+    //   if (success) {
+    //     console.log("validation Update")
+    //   }
+    // })
+    //   .catch(() => {
+    //     console.log("Error while updating")
+    //   });
     await this.bulkimportService.Initialize();
     this.dataSource.sort = this.sort;
     this.dataSource.paginator = this.paginator;
@@ -207,23 +204,15 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
         });
       }
       //   console.log("excel Data",this.filelist); 
-      let displaycolumns = [];
+      let displaycolumns = [];   
       // console.log("headers", this.headers);
 
-      // ✅ SHOW ALL EXCEL HEADERS
-      const excelColumns = this.headers.map((h: any) => h.toString().trim());
-
-      // (Optional) keep required columns info separately if needed
-      const requiredColumns = this.checkRequiredColumns(this.headers, this.valrules);
-
-      // 🔥 DISPLAY = ALL EXCEL COLUMNS
-      this.displayedColumns = ["isValid", ...excelColumns, "delete"];
-      this.finalDisplayColumns = [...excelColumns];
+      displaycolumns = this.checkRequiredColumns(this.headers, this.valrules);
+      this.displayedColumns = ["isValid", ...displaycolumns, "delete"];
+      this.finalDisplayColumns = [...displaycolumns];
 
       this.filelist = this.transformData(this.filelist);
-      //  this.filelist =this.filelist?.some((res:any)=>res!=null && res!=undefined && res!="")??[];
-      //  console.log(this.filelist,"filelist") 
-      // this.applyValidation();    
+       
 
     }
 
@@ -573,12 +562,14 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
           if (this.valrules?.id === "documentScheduleValidations") {
             return checkValidity(value.trim(), this.bulkimportService.vehicleMasterData, "numberPlate");
           }
-          return checkValidity(value.trim(), vehicleMasterData, "numberPlate");
+          return checkValidity(value.trim(), this.bulkimportService.allVehicleMasterData, "numberPlate");
           break;
         case 'vendorMaster':
           return checkValidity(value.trim(), this.bulkimportService.vendorMasterData, "vendorName");
         case 'employeeMaster':
           return checkValidity(value.trim(), this.bulkimportService.empData, "name");
+          case 'serviceCategoryMaster':
+            return checkValidity(value.trim(), this.bulkimportService.serviceCategoryMaster, "categoryName");
         // case 'partMaterialMaster':
         //   return checkValidity(value.trim(), this.bulkimportService.partMasterData, "partName");
         default:
@@ -775,6 +766,44 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
         }
 
           break;
+          case 'Service item name'|| 'Service Item Name': {
+            const empData = this.bulkimportService.serviceItemMaster;
+            const isUniqueInData = !empData.some((item: any) => item['itemName']?.toString().trim().toLowerCase() === value.toString().trim().toLowerCase());
+            let NumberPlateInRow: any;
+            let isUniqueInFileList: boolean = true;
+  
+            const matchingRowsInFile = this.exceldata?.filter((file: any) => file['Service item name']?.toString().trim().toLowerCase()||file['Service Item Name']?.toString().trim().toLowerCase() === value.toString().trim().toLowerCase());
+  
+            if (matchingRowsInFile?.length > 1) {
+              isUniqueInFileList = false;
+            }
+  
+            const isUnique = isUniqueInData && isUniqueInFileList;
+  
+            return isUnique;
+          }
+  
+            break;
+            case 'Category name'|| 'Category Name': {
+              const Data = this.bulkimportService.serviceCategoryMaster;
+              const isUniqueInData = !Data.some((item: any) => item['categoryName']?.toString().trim().toLowerCase() === value.toString().trim().toLowerCase());
+              let NumberPlateInRow: any;
+              let isUniqueInFileList: boolean = true;
+    
+              const matchingRowsInFile = this.exceldata?.filter((file: any) => file['Category Name']?.toString().trim().toLowerCase()||file['Category name']?.toString().trim().toLowerCase() === value.toString().trim().toLowerCase());
+    
+              if (matchingRowsInFile?.length > 1) {
+                isUniqueInFileList = false;
+              }
+    
+              const isUnique = isUniqueInData && isUniqueInFileList;
+    
+              return isUnique;
+            }
+    
+              break;
+    
+ 
 
 
         default:
@@ -965,15 +994,15 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
           const vehicleName = element['Vehicle Name']?.toString().trim().toUpperCase();
           const itemName = element['Item Name']?.toString().trim().toUpperCase();
 
-          const vehicleId = this.bulkimportService.vehicleMasterData
-            ?.find((v: any) => v.numberPlate?.toUpperCase() === vehicleName)?.id;
+          const vehicleId = this.bulkimportService.allVehicleMasterData
+            ?.find((v: any) => v.numberPlate?.toUpperCase().trim() === vehicleName)?.id;
 
           const itemId = this.bulkimportService.serviceItemMaster
-            ?.find((s: any) => s.itemName?.toUpperCase() === itemName)?.id;
+            ?.find((s: any) => s.itemName?.toUpperCase().trim() === itemName)?.id;
 
           const dbDuplicate = this.bulkimportService.maintenanceSchedule
             ?.some((x: any) =>
-              x.vehicleId === vehicleId &&
+              x.selectedVehicle === vehicleId &&
               x.itemName === itemId
             );
 
@@ -1082,73 +1111,7 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
 
         }
 
-
-
-        if (value === null || value === undefined || value === '') {
-
-        }
-        else {
-          if (validationRule.dataType === 'email' && !this.isValidEmail(value)) {
-            errorMessage.push('Email must be in the format xxx@xxx.xxx');
-          }
-          if (validationRule.dataType && validationRule.dataType === 'date' && !this.isValidDate(value)) {
-
-            errorMessage.push('This is not valid date format');
-          }
-          if (validationRule.pattern && !this.isValidPattern(value, validationRule.pattern)) {
-
-            errorMessage.push('This is not valid format');
-          }
-          if (
-            validationRule.dataType === 'number' &&
-            value !== null &&
-            value !== undefined &&
-            value !== '' &&
-            isNaN(Number(value))
-          ) {
-            errorMessage.push('Please enter valid number format');
-          }
-
-
-          //   errorMessage.push('Please enter valid number format');
-          // }
-
-          if (validationRule.minLength && value?.length < parseInt(validationRule.minLength)) {
-            errorMessage.push('Minimum length is ' + validationRule.minLength);
-
-          }
-          if (validationRule.maxLength && value?.length > parseInt(validationRule.maxLength)) {
-            errorMessage.push('Maximum character limit (' + validationRule.maxLength + ') exceeded ');
-
-          }
-          if (validationRule.condition && !this.isValidCondition(validationRule.condition, value, disCol, element, dataType)) {
-            if (this.valrules?.id === "employeeMasterValidations" && disCol === "Join Date") {
-              errorMessage.push('Join Date must be greater than Birth Date');
-            }
-          }
-          //dont check for vehicleTypeMaster tyreSize
-          // for stockInwardEntryValidation Page check as per InWarranty value
-          if ((this.valrules?.id !== 'stockInwardEntryValidations' ||
-            (this.valrules?.id === "stockInwardEntryValidations")) &&
-            validationRule.fieldType && dataType !== "Array"
-            && !this.isValidFieldType(validationRule.fieldType, value?.toString().trim(), disCol, element, dataType)) {
-
-            if (validationRule.fieldType.type === 'Foreign Key') {
-              errorMessage.push('Invalid ' + value + "." + disCol + " not found");
-            }
-            else if (validationRule?.fieldType?.type === 'Unique Key') {
-              errorMessage.push(value + " already exists in " + validationRule?.fieldType?.collectionRef + ' or some other row also contains the same value');
-            }
-            else if (validationRule?.fieldType?.type === 'static') {
-              errorMessage.push('Invalid ' + value + "." + disCol + " not found");
-            }
-
-
-          }
-
-
-        }
-        //maintenance category
+         //maintenance category
         // ✅ Maintenance Category – STRICT UNIQUE
         if (
           this.valrules?.id === "maintenanceCategoryValidations" &&
@@ -1233,12 +1196,76 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
           }
         }
 
+
+
+        if (value === null || value === undefined || value === '') {
+
+        }
+        else {
+          if (validationRule.dataType === 'email' && !this.isValidEmail(value)) {
+            errorMessage.push('Email must be in the format xxx@xxx.xxx');
+          }
+          if (validationRule.dataType && validationRule.dataType === 'date' && !this.isValidDate(value)) {
+
+            errorMessage.push('This is not valid date format');
+          }
+          if (validationRule.pattern && !this.isValidPattern(value, validationRule.pattern)) {
+
+            errorMessage.push('This is not valid format');
+          }
+          if (
+            validationRule.dataType === 'number' &&
+            value !== null &&
+            value !== undefined &&
+            value !== '' &&
+            isNaN(Number(value))&&   !this.isValidNumber(value)
+          ) {
+            errorMessage.push('Please enter valid number format');
+          }       
+
+          if (validationRule.minLength && value?.length < parseInt(validationRule.minLength)) {
+            errorMessage.push('Minimum length is ' + validationRule.minLength);
+
+          }
+          if (validationRule.maxLength && value?.length > parseInt(validationRule.maxLength)) {
+            errorMessage.push('Maximum character limit (' + validationRule.maxLength + ') exceeded ');
+
+          }
+          if (validationRule.condition && !this.isValidCondition(validationRule.condition, value, disCol, element, dataType)) {
+            if (this.valrules?.id === "employeeMasterValidations" && disCol === "Join Date") {
+              errorMessage.push('Join Date must be greater than Birth Date');
+            }
+          }
+          //dont check for vehicleTypeMaster tyreSize
+          // for stockInwardEntryValidation Page check as per InWarranty value
+          if ((this.valrules?.id !== 'stockInwardEntryValidations' ||
+            (this.valrules?.id === "stockInwardEntryValidations")) &&
+            validationRule.fieldType && dataType !== "Array"
+            && !this.isValidFieldType(validationRule.fieldType, value?.toString().trim(), disCol, element, dataType)) {
+
+            if (validationRule.fieldType.type === 'Foreign Key') {
+              errorMessage.push('Invalid ' + value + "." + disCol + " not found");
+            }
+            else if (validationRule?.fieldType?.type === 'Unique Key') {
+              errorMessage.push(value + " already exists in " + validationRule?.fieldType?.collectionRef + ' or some other row also contains the same value');
+            }
+            else if (validationRule?.fieldType?.type === 'static') {
+              errorMessage.push('Invalid ' + value + "." + disCol + " not found");
+            }
+
+          }
+
+        }       
+
       }
     }
 
-
     // console.log("errorMessage", errorMessage);
+     // IMP : check validation errors and if any row filed have error then return that error 
+    if (errorMessage.length > 0) {
+      return { isError: !hasError, errorMessage };
 
+    }
 
     return { isError: hasError, errorMessage };
   }
@@ -1299,6 +1326,15 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
             transformedItem['Maintain stock']?.toString().trim().toLowerCase() === 'yes';
         }
 
+          // Update Start Date if conditions match :- only for stock inward entry import
+          if (
+            (transformedItem['Start Date'] === undefined || transformedItem['Start Date'] === null) &&
+            transformedItem['In Warranty']?.toString().trim().toLowerCase() === "true" &&
+            this.data.pageName === "stockInwardEntry"
+          ) {
+            transformedItem['Start Date'] = new Date();
+          } 
+
         acc.push(transformedItem);
       }
       return acc;
@@ -1319,9 +1355,8 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
 
   isSaveDisabled(): boolean {
     const data: any[] = this.dataSource.data || [];
-
-    // ❌ Disable if ANY row has error
-    return data.some(row => row.isValid === false) || data.length === 0;
+   
+    return data.every(row => row.isValid === false) || data.length === 0;
   }
 
 
@@ -1561,9 +1596,7 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
     return await Promise.all(data.map(row => this.mapSingleRow(row)));
   }
 
-
-
-
+///for only custom dropdown create option given but if not custom then check id exist or not if exist then only  save
   async mapSingleRow(row: any): Promise<any> {
     const rowMappedData: any = {};
 
@@ -1655,120 +1688,38 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
 
       // Handle normal FK lookup
       else if (validationRule?.saveAsId === true && value && validationRule?.dataType != 'Array') {
-
-        let id = await this.getCachedId(
-          value?.toString().trim().toLowerCase(),
-          validationFieldType,
-          this.data.pageName
-        );
-
-        // 🔥 ADD THIS
-        if (!id && validationFieldType?.collectionRef === 'serviceCategoryMaster') {
-
-          const categoryName = value.toString().trim().toUpperCase();
-
-          // ✅ FIX 1: Ensure array is initialized
-          if (!Array.isArray(this.serviceCategoryMaster)) {
-            this.serviceCategoryMaster = [];
-          }
-
-          const newCategory = await this.backendService.addOption(
-            'serviceCategoryMaster',
-            {
-              categoryName,
-              description: null,
-              fault: false,
-              service: true,
-              inspection: false,
-              status: 'Active',
-              isSampleMode: this.backendService.isSampleMode.value.isSampleMode
-            }
-          );
-
-          if (newCategory?.id) {
-            this.serviceCategoryMaster.push({
-              id: newCategory.id,
-              categoryName
-            });
-
-            // ✅ FIX 2: cache it immediately
-            const cacheKey = `serviceCategoryMaster:${categoryName.toLowerCase()}`;
-            this.idCache.set(cacheKey, newCategory.id);
-
-            id = newCategory.id;
-          }
-        }
-
-        rowMappedData[fieldName] = id ?? null;
+        rowMappedData[fieldName] = await this.getCachedId(value?.toString().trim().toLowerCase(), validationFieldType, this.data.pageName);
       }
-
 
       // Regular fields
       else {
-        /* ------------------------
-           BOOLEAN FIELDS
-        ------------------------ */
         if (validationRule?.dataType === 'boolean') {
           rowMappedData[fieldName] =
             value === true ||
             value?.toString().trim().toLowerCase() === 'true' ||
             value?.toString().trim().toLowerCase() === 'yes';
-
-          continue;
+        } else {
+          rowMappedData[fieldName] = value ?? null;
         }
-
-      
-        if (fieldName === 'status' && value) {
-          const s = value.toString().trim().toLowerCase();
-          rowMappedData[fieldName] = s === 'inactive' ? 'Inactive' : 'Active';
-          continue;
-        }
-        if (validationRule.fieldName === 'periodsInTime' && value) {
-          const v = value.toString().trim().toLowerCase();
-
-          rowMappedData[fieldName] =
-            v === 'days'
-              ? 'Days'
-              : v === 'months'
-                ? 'Months'
-                : v === 'years'
-                  ? 'Years'
-                  : null;
-
-          continue;
-        }
-
-    
-        rowMappedData[fieldName] = value ?? null;
       }
+
     }
+
     return rowMappedData;
   }
+
 
   async getCachedId(value: string, type: any, pageName: string) {
     const key = `${type?.collectionRef}:${value}`;
     if (this.idCache.has(key)) return this.idCache.get(key);
 
-    const id = await this.bulkimportService.getIdByValue(
-      value?.toString().toLowerCase(),
-      type,
-      pageName
-    );
-
-    if (!id) {
-      console.warn(
-        '[BulkImport] FK not found:',
-        type?.collectionRef,
-        value
-      );
-    }
-
-    if (id) {
-      this.idCache.set(key, id);
-    }
-
-    return id ?? null;
+    const id = await this.bulkimportService.getIdByValue(value?.toString().toLowerCase(), type, pageName);
+    this.idCache.set(key, id);
+    return id;
   }
+ 
+
+ 
   formatDate(date: any) {
     const d = new Date(date);
     return isNaN(d.getTime()) ? null : d.toLocaleDateString('en-GB'); // dd/MM/yyyy
