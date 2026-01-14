@@ -18,11 +18,23 @@ mat-card-content.mat-mdc-card-content {
 //     color: var(--paragraphColor);
 //     border-bottom-color: #eeeeee;
 // }
+.designation-text {
+  display: inline-block;
+  pointer-events: auto;
+  cursor: default;
+}
 
+.cdk-overlay-container {
+  pointer-events: none;
+}
+
+.cdk-overlay-pane {
+  pointer-events: auto;
+}
 .selected-row{
    // background: #757fef;
     background: #d3e3fd;
-    pointer-events: none;
+    pointer-events: auto;
   }
 
 /* Basic hover effect */
