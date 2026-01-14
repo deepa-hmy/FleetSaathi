@@ -210,7 +210,7 @@ export class BulkImportService {
           firstValueFrom(this.documentService.getAllDocumentMaster()),
           firstValueFrom(this.documentMasterService.getAllDocumentTypes()),
           firstValueFrom(this.documentService.getAllDocumentSchedules()),
-          firstValueFrom(this.partService.getAllPartMaterialMaster('Active')),
+          firstValueFrom(this.partService.getAllPartMaterialMaster('both')),
           firstValueFrom(this.inventoryService.getAllMake()),
           firstValueFrom(this.inventoryService.getAllModels()),
           firstValueFrom(this.partService.unitsOfMeasurement$),
@@ -1262,7 +1262,7 @@ export class BulkImportService {
   async updateValidation(pageName: any) {
     try {
       let data: any = [];
-      data = this.dataObjs["serviceScheduleValidations"];
+      data = this.dataObjs["labourJobMasterValidation"];
       //data= this.dataObjs["employeeMasterValidations"];
       //       driverMasterValidations
       // employeeMasterValidations
@@ -1273,7 +1273,7 @@ export class BulkImportService {
       // vendorMasterValidations
 
       await this.backendService
-        .updateImportValidationCollection("validations", "serviceScheduleValidations", data);
+        .updateImportValidationCollection("validations", "labourJobMasterValidation", data);
 
       return true;
     } catch (error) {
@@ -2676,6 +2676,35 @@ export class BulkImportService {
         }
       },
 
+      "Status": {
+        fieldName: "status"
+      }
+    },
+    labourJobMasterValidation:{
+      "Job Name": {
+        fieldName: "jobName",
+        required: true,       
+        fieldType: {
+          collectionRef: "labourJobMaster",        
+          type: "Unique Key"
+        }
+      },
+
+      "Labour cost": {
+        fieldName: "labourCost"
+      },
+
+      "Tax Percentage": {
+        fieldName: "taxPer"
+      },
+
+      "Estimated Time": {
+        fieldName: "estimationTime"
+      },
+
+      "Job description": {
+        fieldName: "frequencyInTime"
+      },
       "Status": {
         fieldName: "status"
       }

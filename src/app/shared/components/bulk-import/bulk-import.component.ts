@@ -1139,8 +1139,7 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
                 );
             }
 
-            if (dbDuplicate || fileDuplicate) {
-              hasError = true;
+            if (dbDuplicate || fileDuplicate) {            
               errorMessage.push('Duplicate Category Name');
             }
           }
@@ -1152,47 +1151,30 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
         // PART MATERIAL – Duplicate (Part Name + UOM)
         if (
           this.valrules?.id === "partMaterialValidations" &&
-          (disCol === "Part Material Name" || disCol === "Unit of measurement")
-        ) {
-          const partName = element['Part Material Name']
-            ?.toString().trim().toUpperCase();
+          (key === "Part Material Name" || key === "Unit of measurement")
+        ) {         
+          const partName = element['Part Material Name'] ? element['Part Material Name']?.toString().toLowerCase().trim() : '';
+          const uom = element['Unit of measurement'] ? element['Unit of measurement']?.toString().toLowerCase().trim() : '';
 
-          const uom = element['Unit of measurement']
-            ?.toString().trim().toUpperCase();
-
-          if (!partName || !uom) {
-            return { isError: false, errorMessage: [] };
-          }
-
-          /* ===============================
-             1️⃣ CHECK DUPLICATE IN DB
-          ================================ */
-          const dbDuplicate = this.bulkimportService.partMaterialMaster?.some(
-            (x: any) =>
-              x?.partName?.toString().trim().toUpperCase() === partName &&
-              x?.uom?.toString().trim().toUpperCase() === uom
-          );
-
-          /* ===============================
-             2️⃣ CHECK DUPLICATE IN FILE
-             (ONLY PREVIOUS ROWS)
-          ================================ */
-          const excelDuplicate = this.filelist
-            ?.slice(0, rowIndex)
-            ?.some((row: any) =>
-              row['Part Material Name']
-                ?.toString().trim().toUpperCase() === partName &&
-              row['Unit of measurement']
-                ?.toString().trim().toUpperCase() === uom
+          if (key === "Part Material Name" || key === "Unit of measurement") {
+              const UOMID= this.bulkimportService.unitOfMeasurementData.find((res:any)=>
+              res.value?.toString()?.trim().toLowerCase()===uom?.toString()?.trim().toLowerCase())?.id??null
+            const fieldExists = this.bulkimportService.partMasterData?.find((x: any) =>
+              x?.partName?.toString().toLowerCase().trim() === partName &&
+              x?.uomId === UOMID
             );
 
-          if (dbDuplicate || excelDuplicate) {
-            return {
-              isError: true,
-              errorMessage: [
-                "Duplicate Part Material with same Unit of Measurement"
-              ],
-            };
+            const matchingRowsInFile = this.exceldata?.filter((file: any) =>
+              file['Part Material Name']?.toString().toLowerCase().trim() === partName &&
+              file['Unit of measurement']?.toString().toLowerCase().trim() === uom
+
+            );
+
+            const isDuplicateInFile = matchingRowsInFile && matchingRowsInFile.length > 1;
+
+            if (fieldExists || isDuplicateInFile) {
+              errorMessage.push("Duplicate Part Material with same Unit of Measurement");
+            }
           }
         }
 
@@ -1334,6 +1316,13 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
           ) {
             transformedItem['Start Date'] = new Date();
           } 
+          if(
+            ((transformedItem['Unit of measurement'] === undefined || transformedItem['Unit of measurement'] === null) ||
+            transformedItem['Unit of measurement'] === '' )&&
+            this.data.pageName === "partMaterial")
+          { transformedItem['Unit of measurement'] = 'PCS';
+
+          }
 
         acc.push(transformedItem);
       }
