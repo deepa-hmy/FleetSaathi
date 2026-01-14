@@ -117,25 +117,43 @@
 
                                 <ng-container matColumnDef="name">
                                     <th mat-header-cell *matHeaderCellDef mat-sort-header>Employee Name</th>
-                                    <td mat-cell *matCellDef="let element"
+                                    <!-- <td mat-cell *matCellDef="let element"
                                         (click)="selectedRole === 'employee' ? EmpClick(element) : null"><a> {{
-                                            element.name }}</a></td>
+                                            element.name }}</a></td> -->
+                                    <td mat-cell *matCellDef="let element" class="clickable"
+                                        (click)="EmpClick(element)">
+                                        {{ element.name }}
+                                    </td>
                                 </ng-container>
 
                                 <ng-container matColumnDef="designation">
                                     <th mat-header-cell *matHeaderCellDef mat-sort-header>Designation</th>
-                                    <td mat-cell *matCellDef="let element"><span (mousedown)="$event.stopPropagation()"
-                                            (click)="check($event)">{{ element.uiDesignation || '' }}</span></td> 
-                                            <!-- {{ getNameById(element.designation) }} -->
+                                    <!-- <td mat-cell *matCellDef="let element"><span (mousedown)="$event.stopPropagation()"
+                                            (click)="check($event)">{{ element.uiDesignation || '' }}</span></td> -->
+                                    <!-- {{ getNameById(element.designation) }} -->
+                                    <td mat-cell *matCellDef="let element">
+                                        <span class="designation-text" matTooltip="{{ element.uiDesignation }}"
+                                            matTooltipPosition="above" (click)="$event.stopPropagation()">
+                                            {{ element.uiDesignation }}
+                                        </span>
+                                    </td>
+
                                 </ng-container>
 
 
 
 
                                 <tr mat-header-row *matHeaderRowDef="displayedColumns1"></tr>
-                                <tr class="select-data" mat-row *matRowDef="let row; columns: displayedColumns1"
+                                <!-- <tr class="select-data" mat-row *matRowDef="let row; columns: displayedColumns1"
                                     (click)="empselection.toggle(row)"
                                     [ngClass]="{ 'selected-row' :selectedrow === row.id  }"></tr>
+                                    
+                                    -->
+                                <tr class="select-data" mat-row *matRowDef="let row; columns: displayedColumns1"
+                                    [class.selected-row]="empselection.isSelected(row)">
+                                </tr>
+
+
                             </table>
 
                         </div>
@@ -147,6 +165,10 @@
             <div class="text-end d-flex justify-content-end gap-2">
                 <button type="button" *ngIf="showAddButton" mat-flat-button class="tagus" (click)="addRoleToEmployee()">
                     Add
+                </button>
+                <button type="button" *ngIf="showUpdateButton" mat-flat-button color="primary"
+                    (click)="updateRoleToEmployee()">
+                    Update
                 </button>
                 <button type="button" mat-flat-button class="tagus" (click)="Cancel()">
                     <i class="ri-close-fill"></i> Cancel

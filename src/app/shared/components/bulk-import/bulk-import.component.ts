@@ -204,7 +204,7 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
         });
       }
       //   console.log("excel Data",this.filelist); 
-      let displaycolumns = [];   
+      let displaycolumns = [];
       // console.log("headers", this.headers);
 
       displaycolumns = this.checkRequiredColumns(this.headers, this.valrules);
@@ -212,7 +212,7 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
       this.finalDisplayColumns = [...displaycolumns];
 
       this.filelist = this.transformData(this.filelist);
-       
+
 
     }
 
@@ -568,8 +568,8 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
           return checkValidity(value.trim(), this.bulkimportService.vendorMasterData, "vendorName");
         case 'employeeMaster':
           return checkValidity(value.trim(), this.bulkimportService.empData, "name");
-          case 'serviceCategoryMaster':
-            return checkValidity(value.trim(), this.bulkimportService.serviceCategoryMaster, "categoryName");
+        case 'serviceCategoryMaster':
+          return checkValidity(value.trim(), this.bulkimportService.serviceCategoryMaster, "categoryName");
         // case 'partMaterialMaster':
         //   return checkValidity(value.trim(), this.bulkimportService.partMasterData, "partName");
         default:
@@ -766,44 +766,61 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
         }
 
           break;
-          case 'Service item name'|| 'Service Item Name': {
-            const empData = this.bulkimportService.serviceItemMaster;
-            const isUniqueInData = !empData.some((item: any) => item['itemName']?.toString().trim().toLowerCase() === value.toString().trim().toLowerCase());
-            let NumberPlateInRow: any;
-            let isUniqueInFileList: boolean = true;
-  
-            const matchingRowsInFile = this.exceldata?.filter((file: any) => file['Service item name']?.toString().trim().toLowerCase()||file['Service Item Name']?.toString().trim().toLowerCase() === value.toString().trim().toLowerCase());
-  
-            if (matchingRowsInFile?.length > 1) {
-              isUniqueInFileList = false;
-            }
-  
-            const isUnique = isUniqueInData && isUniqueInFileList;
-  
-            return isUnique;
+        case 'Service item name':
+        case 'Service Item Name': {
+          const empData = this.bulkimportService.serviceItemMaster;
+          const isUniqueInData = !empData.some((item: any) => item['itemName']?.toString().trim().toLowerCase() === value.toString().trim().toLowerCase());
+          let NumberPlateInRow: any;
+          let isUniqueInFileList: boolean = true;
+
+          const matchingRowsInFile = this.exceldata?.filter(
+            (file: any) =>
+              file['Service item name']?.toString().trim().toLowerCase() ===
+              value.toString().trim().toLowerCase() ||
+              file['Service Item Name']?.toString().trim().toLowerCase() ===
+              value.toString().trim().toLowerCase()
+          );
+
+
+          if (matchingRowsInFile?.length > 1) {
+            isUniqueInFileList = false;
           }
-  
-            break;
-            case 'Category name'|| 'Category Name': {
-              const Data = this.bulkimportService.serviceCategoryMaster;
-              const isUniqueInData = !Data.some((item: any) => item['categoryName']?.toString().trim().toLowerCase() === value.toString().trim().toLowerCase());
-              let NumberPlateInRow: any;
-              let isUniqueInFileList: boolean = true;
-    
-              const matchingRowsInFile = this.exceldata?.filter((file: any) => file['Category Name']?.toString().trim().toLowerCase()||file['Category name']?.toString().trim().toLowerCase() === value.toString().trim().toLowerCase());
-    
-              if (matchingRowsInFile?.length > 1) {
-                isUniqueInFileList = false;
-              }
-    
-              const isUnique = isUniqueInData && isUniqueInFileList;
-    
-              return isUnique;
-            }
-    
-              break;
-    
- 
+
+          const isUnique = isUniqueInData && isUniqueInFileList;
+
+          return isUnique;
+        }
+
+          break;
+        case 'Category name':
+        case 'Category Name': {
+
+          const Data = this.bulkimportService.serviceCategoryMaster;
+          const isUniqueInData = !Data.some((item: any) => item['categoryName']?.toString().trim().toLowerCase() === value.toString().trim().toLowerCase());
+          let NumberPlateInRow: any;
+          let isUniqueInFileList: boolean = true;
+
+          const matchingRowsInFile = this.exceldata?.filter(
+            (file: any) =>
+              file['Category Name']?.toString().trim().toLowerCase() ===
+              value.toString().trim().toLowerCase() ||
+              file['Category name']?.toString().trim().toLowerCase() ===
+              value.toString().trim().toLowerCase()
+          );
+
+
+          if (matchingRowsInFile?.length > 1) {
+            isUniqueInFileList = false;
+          }
+
+          const isUnique = isUniqueInData && isUniqueInFileList;
+
+          return isUnique;
+        }
+
+          break;
+
+
 
 
         default:
@@ -1111,7 +1128,7 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
 
         }
 
-         //maintenance category
+        //maintenance category
         // ✅ Maintenance Category – STRICT UNIQUE
         if (
           this.valrules?.id === "maintenanceCategoryValidations" &&
@@ -1200,10 +1217,10 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
             value !== null &&
             value !== undefined &&
             value !== '' &&
-            isNaN(Number(value))&&   !this.isValidNumber(value)
+            isNaN(Number(value)) && !this.isValidNumber(value)
           ) {
             errorMessage.push('Please enter valid number format');
-          }       
+          }
 
           if (validationRule.minLength && value?.length < parseInt(validationRule.minLength)) {
             errorMessage.push('Minimum length is ' + validationRule.minLength);
@@ -1237,13 +1254,13 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
 
           }
 
-        }       
+        }
 
       }
     }
 
     // console.log("errorMessage", errorMessage);
-     // IMP : check validation errors and if any row filed have error then return that error 
+    // IMP : check validation errors and if any row filed have error then return that error 
     if (errorMessage.length > 0) {
       return { isError: !hasError, errorMessage };
 
@@ -1316,13 +1333,15 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
           ) {
             transformedItem['Start Date'] = new Date();
           } 
+
+          //only for part material master unit of measurement :'PCS' 
           if(
             ((transformedItem['Unit of measurement'] === undefined || transformedItem['Unit of measurement'] === null) ||
             transformedItem['Unit of measurement'] === '' )&&
             this.data.pageName === "partMaterial")
           { transformedItem['Unit of measurement'] = 'PCS';
 
-          }
+          }       
 
         acc.push(transformedItem);
       }
@@ -1344,7 +1363,7 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
 
   isSaveDisabled(): boolean {
     const data: any[] = this.dataSource.data || [];
-   
+
     return data.every(row => row.isValid === false) || data.length === 0;
   }
 
@@ -1585,7 +1604,7 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
     return await Promise.all(data.map(row => this.mapSingleRow(row)));
   }
 
-///for only custom dropdown create option given but if not custom then check id exist or not if exist then only  save
+  ///for only custom dropdown create option given but if not custom then check id exist or not if exist then only  save
   async mapSingleRow(row: any): Promise<any> {
     const rowMappedData: any = {};
 
@@ -1706,9 +1725,9 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
     this.idCache.set(key, id);
     return id;
   }
- 
 
- 
+
+
   formatDate(date: any) {
     const d = new Date(date);
     return isNaN(d.getTime()) ? null : d.toLocaleDateString('en-GB'); // dd/MM/yyyy
