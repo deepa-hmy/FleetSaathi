@@ -3824,63 +3824,39 @@ export class ReportsService {
   }
 
 
-  getDataAsPerDateRange(
-    data: any[],
-    reportName: any,
-    collectionName: any,
-    startDate: any,
-    endDate: any
-  ) {
+  getDataAsPerDateRange(data: any, reportName: any, collectionName: any, startDate: any, endDate: any) {
+    console.log("inside___________________")
     let dateField = this.dateFilterField;
-  
-    const start = startDate instanceof Date
-      ? startDate
-      : this.normalizeDate(this.parseDate(startDate));
-  
-    const end = endDate instanceof Date
-      ? endDate
-      : this.normalizeDate(this.parseDate(endDate));
-  
-    start.setHours(0, 0, 0, 0);
-    end.setHours(0, 0, 0, 0);
-  
-    const filteredData = data
-      .map((item: any) => {
-  
-        //  Fuel Summary → filter itemList itself
-        if (reportName === 'Fuel Summary') {
-          if (!Array.isArray(item.itemList)) return null;
-  
-          const filteredItemList = item.itemList.filter((i: any) => {
-            if (!i[dateField]) return false;
-  
-            const date = this.normalizeDate(
-              this.convertToDate(i[dateField])
-            );
-  
-            return date >= start && date <= end;
-          });
-  
-          // return parent with only filtered itemList
-          return filteredItemList.length
-            ? { ...item, itemList: filteredItemList }
-            : null;
-        }
-  
-        // other reports 
-        if (!item[dateField]) return null;
-  
-        const date = this.normalizeDate(
-          this.convertToDate(item[dateField])
-        );
-  
-        return date >= start && date <= end ? item : null;
-      })
-      .filter(Boolean); // remove nulls
-  
+    console.log("dateField:", dateField);
+    const start = startDate instanceof Date ? startDate : this.normalizeDate(this.parseDate(startDate));
+    const end = endDate instanceof Date ? endDate : this.normalizeDate(this.parseDate(endDate));
+    start.setHours(0, 0, 0, 0)
+    end.setHours(0, 0, 0, 0)
+    console.log("Start Date:", start, "End Date:", end);
+    console.log("reportName", reportName);
+    console.log("collectionName", collectionName);
+
+    const filteredData = data.filter((item: any) => {
+      // Select the date field based on reportName
+      if (!item[dateField]) {
+        // console.log(`No date found for field ${dateField} in item with refId ${item.refId}`);
+        return false;
+      }
+      // Convert the timestamp into a JavaScript Date object
+      const itemDate = this.convertToDate(item[dateField]);
+      const date = this.normalizeDate(itemDate);
+
+      console.log("Date:", date);
+
+      // Return true to include this item in the filtered array
+      return date >= start && date <= end;
+    });
+
+    console.log('Filtered Data:', filteredData);
+
+    // Return the filtered data     
     return filteredData;
   }
-  
 
 
 
