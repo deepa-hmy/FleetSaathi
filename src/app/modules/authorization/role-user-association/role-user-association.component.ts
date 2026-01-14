@@ -151,7 +151,11 @@ export class RoleUserAssociationComponent implements OnInit, AfterViewInit {
   //===
   selectedEmployeeId: string | null = null;
   showAddButton: boolean = false;
+  showUpdateButton = false;
   private suppressRoleCheckboxEvent: boolean = false;
+  hasEverHadRole = false;
+  pendingAddRoleIds: string[] = [];
+
   //===
   category: any;
   @ViewChild(MatPaginator) paginator: MatPaginator;
@@ -174,6 +178,7 @@ export class RoleUserAssociationComponent implements OnInit, AfterViewInit {
   categoryList: any;
   selectedEmp: any;
   selectedroleName: any;
+  originalRoleIds: string[] = [];
 
 
   constructor(
@@ -261,15 +266,15 @@ export class RoleUserAssociationComponent implements OnInit, AfterViewInit {
     // });
 
     //===
-    
+
     this.authService.getAllEmployeeMaster().subscribe((data: any) => {
 
-  const typedData = data.filter((x: any) => x.uid);
+      const typedData = data.filter((x: any) => x.uid);
 
-  this.empOriginalData = typedData as EmployeeMaster[];
-  this.empdataSource.data = typedData as EmployeeMaster[];
-  this.buildDesignationForAllEmployees();
-});
+      this.empOriginalData = typedData as EmployeeMaster[];
+      this.empdataSource.data = typedData as EmployeeMaster[];
+      this.buildDesignationForAllEmployees();
+    });
 
     //===
 
@@ -288,37 +293,37 @@ export class RoleUserAssociationComponent implements OnInit, AfterViewInit {
 
   buildDesignationForAllEmployees() {
 
-  this.empOriginalData.forEach(emp => {
-    if (!emp.uid) {
-      (emp as any).uiDesignation = '';
-      return;
-    }
+    this.empOriginalData.forEach(emp => {
+      if (!emp.uid) {
+        (emp as any).uiDesignation = '';
+        return;
+      }
 
-    this.authService
-      .getRoleByUser(emp.uid) 
-      .pipe(take(1))
-      .subscribe(associations => {
+      this.authService
+        .getRoleByUser(emp.uid)
+        .pipe(take(1))
+        .subscribe(associations => {
 
-        if (!associations || associations.length === 0) {
-          (emp as any).uiDesignation = '';
-        } else {
+          if (!associations || associations.length === 0) {
+            (emp as any).uiDesignation = '';
+          } else {
 
-          const roleIds = associations.map(a => a['roleId']);
+            const roleIds = associations.map(a => a['roleId']);
 
-          const roles = this.roleOriginalData.filter(role =>
-            roleIds.includes(role.id)
-          );
+            const roles = this.roleOriginalData.filter(role =>
+              roleIds.includes(role.id)
+            );
 
-          (emp as any).uiDesignation = roles
-            .map(r => r.roleName)
-            .join(', ');
-        }
+            (emp as any).uiDesignation = roles
+              .map(r => r.roleName)
+              .join(', ');
+          }
 
-        // refresh table
-        this.empdataSource.data = [...this.empOriginalData];
-      });
-  });
-}
+          // refresh table
+          this.empdataSource.data = [...this.empOriginalData];
+        });
+    });
+  }
 
 
   getCategory(id: string) {
@@ -334,11 +339,6 @@ export class RoleUserAssociationComponent implements OnInit, AfterViewInit {
     return this.category;
 
   }
-
-
-
-
-
 
   // oncheckChanged
   // onRoleCheckChanged(row: PeriodicElement, event: any) {
@@ -398,61 +398,156 @@ export class RoleUserAssociationComponent implements OnInit, AfterViewInit {
   //====
 
 
-  onRoleCheckChanged(row: any, event: MatCheckboxChange) {
+  // onRoleCheckChanged(row: any, event: MatCheckboxChange) {
 
-    if (this.suppressRoleCheckboxEvent) {
+  //   if (this.suppressRoleCheckboxEvent) {
+  //     return;
+  //   }
+
+  //   const roleId = row.id;
+  //   const userId = this.empSelected?.[0];
+
+  //   if (!userId) {
+  //     this.toasterService.showToaster('Please select employee first');
+  //     this.roleselection.clear();
+  //     return;
+  //   }
+
+  //   if (!event.checked) {
+
+  //     this.authService
+  //       .getRoleUserForUserIDAndRoleID(roleId, userId)
+  //       .pipe(take(1))
+  //       .subscribe((data: any[]) => {
+
+  //         if (!data || data.length === 0) return;
+
+  //         Promise.all(
+  //           data.map(doc =>
+  //             this.authService.RoleVehicleUserAssociation(doc.id, '', '')
+  //           )
+  //         ).then(() => {
+  //           this.loadRolesForEmployee(userId);
+  //         });
+  //       });
+
+  //     this.showAddButton = false;
+  //     return;
+  //   }
+
+  //   // this.roleSelected = [roleId];
+  //   // this.showAddButton = true;
+
+  //   if (event.checked) {
+  //     if (!this.roleSelected.includes(roleId)) {
+  //       this.roleSelected.push(roleId);
+  //     }
+  //   } else {
+  //     this.roleSelected = this.roleSelected.filter((id:any) => id !== roleId);
+  //   }
+
+  //   this.showAddButton = this.roleSelected.length > 0;
+  //   this.showUpdateButton = this.roleselection.selected.length > 0;
+  // }
+
+onRoleCheckChanged(row: any, event: MatCheckboxChange) {
+
+  const roleId = row.id;
+  const userId = this.empSelected?.[0];
+  if (!userId) return;
+
+  /* ========= CHECK ========= */
+  if (event.checked) {
+
+    this.roleselection.select(row);
+
+    // FIRST-TIME employee
+    if (!this.hasEverHadRole) {
+      this.showAddButton = true;
+      this.showUpdateButton = false;
       return;
     }
 
-    const roleId = row.id;
-    const userId = this.empSelected?.[0];
-
-    if (!userId) {
-      this.toasterService.showToaster('Please select employee first');
-      this.roleselection.clear();
-      return;
-    }
-
-    if (!event.checked) {
-
-  this.authService
-    .getRoleUserForUserIDAndRoleID(roleId, userId)
-    .pipe(take(1))
-    .subscribe((data: any[]) => {
-
-      if (!data || data.length === 0) return;
-
-      Promise.all(
-        data.map(doc =>
-          this.authService.RoleVehicleUserAssociation(doc.id, '', '')
-        )
-      ).then(() => {
-        this.loadRolesForEmployee(userId);
-      });
-    });
-
-  this.showAddButton = false;
-  return;
-}
-
-    this.roleSelected = [roleId];
-    this.showAddButton = true;
+    // EXISTING employee
+    this.showAddButton = false;
+    this.showUpdateButton = true;
+    return;
   }
 
+  /* ========= UNCHECK ========= */
+  this.roleselection.deselect(row);
+
+  if (this.originalRoleIds.includes(roleId)) {
+
+    this.authService
+      .getRoleUserForUserIDAndRoleID(roleId, userId)
+      .pipe(take(1))
+      .subscribe(data => {
+
+        data.forEach(d =>
+          this.authService.RoleVehicleUserAssociation(d['id'], '', '')
+        );
+
+        this.originalRoleIds =
+          this.originalRoleIds.filter(id => id !== roleId);
+
+        this.hasEverHadRole = true;
+
+        this.loadRolesForEmployee(userId);
+        this.toasterService.showToaster('Role removed');
+      });
+  }
+}
+
+
+
+
   //===addRoleEmployee
-addRoleToEmployee() {
+  // addRoleToEmployee() {
+
+  //   const userId = this.empSelected[0];
+  //   const roleId = this.roleSelected[0];
+
+  //   this.authService.createVehicleUserAssociation(
+  //     { userId, roleId },
+  //     '',
+  //     ''
+  //   ).then(() => {
+  //     this.loadRolesForEmployee(userId);
+
+  //     this.showAddButton = false;
+  //     this.toasterService.showToaster('Role added successfully');
+  //   });
+  // }
+
+  addRoleToEmployee() {
 
   const userId = this.empSelected[0];
-  const roleId = this.roleSelected[0];
 
-  this.authService.createVehicleUserAssociation(
-    { userId, roleId },
-    '',
-    ''
-  ).then(() => {
-    this.loadRolesForEmployee(userId);
+  // 🔥 source of truth = UI selection
+  const roleIds =
+    this.roleSelected.length > 0
+      ? this.roleSelected
+      : this.roleselection.selected.map(r => r.id);
 
+  if (roleIds.length === 0) {
+    this.toasterService.showToaster('Please select role');
+    return;
+  }
+
+  const requests = roleIds.map((roleId: any) =>
+    this.authService.createVehicleUserAssociation(
+      { userId, roleId },
+      '',
+      ''
+    )
+  );
+
+  Promise.all(requests).then(() => {
+    this.roleSelected = [];
     this.showAddButton = false;
+    this.hasEverHadRole = true;
+    this.loadRolesForEmployee(userId);
     this.toasterService.showToaster('Role added successfully');
   });
 }
@@ -460,24 +555,40 @@ addRoleToEmployee() {
 
 
 
+  updateRoleToEmployee() {
+
+    const userId = this.empSelected[0];
+
+    // 🔥 UI se currently selected roles
+    const selectedRoleIds = this.roleselection.selected.map(r => r.id);
+
+    // jo roles DB me nahi hain → sirf wahi add hon
+    const rolesToAdd = selectedRoleIds.filter(
+      id => !this.originalRoleIds.includes(id)
+    );
+
+    if (rolesToAdd.length === 0) {
+      this.toasterService.showToaster('No changes to update');
+      this.showUpdateButton = false;
+      return;
+    }
+
+    const requests = rolesToAdd.map(roleId =>
+      this.authService.createVehicleUserAssociation(
+        { userId, roleId },
+        '',
+        ''
+      )
+    );
+
+    Promise.all(requests).then(() => {
+      this.showUpdateButton = false;
+      this.loadRolesForEmployee(userId);
+      this.toasterService.showToaster('Roles updated successfully');
+    });
+  }
 
 
-
-
-
-  // updateRoleToEmployee() {
-  //   const payload: UserRolesAssociation = {
-  //     userId: this.empSelected[0],
-  //     roleId: this.roleSelected[0]
-  //   };
-
-  //   this.authService.createVehicleUserAssociation(payload, '', '')
-  //     .then(() => {
-  //       this.toasterService.showToaster('Role updated successfully');
-  //       this.showUpdateButton = false;
-  //       this.loadRolesForEmployee(this.empSelected[0]); // refresh
-  //     });
-  // }
 
 
   //===
@@ -803,26 +914,25 @@ addRoleToEmployee() {
   // }
 
   //===
-EmpClick(element: any) {
+ EmpClick(row: any) {
 
-  this.empSelected = [element.uid];
-  const emp = this.empOriginalData.find(e => e.uid === element.uid);
-  if (emp) {
-  (emp as any).uiDesignation = '';
-  this.empdataSource.data = [...this.empOriginalData];
-}
+  // select employee
+  this.empselection.clear();
+  this.empselection.select(row);
+  this.empSelected = [row.uid];
 
-  // reset role state
-  this.roleselection.clear();
-  this.roleSelected = [];
-  this.showAddButton = false;
-
-  // show checkbox column
+  // 🔥 IMPORTANT: role checkbox column ON
   this.displayedColumns = ['select', 'roleName', 'roleDescription'];
 
-  // load roles & rebuild designation from roles
-  this.loadRolesForEmployee(element.uid);
+  // reset role selection
+  this.roleselection.clear();
+  this.showAddButton = false;
+  this.showUpdateButton = false;
+
+  // load roles for employee
+  this.loadRolesForEmployee(row.uid);
 }
+
 
 
   // loadRolesForEmployee(userId: string) {
@@ -847,49 +957,62 @@ EmpClick(element: any) {
   //     this.roleselection.select(...matchedRoles);
   //   });
   // }
-loadRolesForEmployee(userId: string) {
+  loadRolesForEmployee(userId: string) {
 
-  this.authService.getRoleByUser(userId).subscribe(associations => {
+    this.authService.getRoleByUser(userId).subscribe(associations => {
 
-    this.roleselection.clear();
+      this.roleselection.clear();
+      this.pendingAddRoleIds = [];
+      this.roleSelected = [];
 
-    if (!associations || associations.length === 0) {
-      this.updateEmployeeDesignationUI(userId, []);
-      return;
-    }
+      this.originalRoleIds = associations?.map(a => a['roleId']) || [];
 
-    const roleIds = associations.map(a => a['roleId']);
+      // 🔥 IMPORTANT FLAG
+      this.hasEverHadRole = this.originalRoleIds.length > 0;
 
-    const matchedRoles = this.roleOriginalData.filter(role =>
-      roleIds.includes(role.id)
-    );
-    this.roleselection.select(...matchedRoles);
+      if (this.originalRoleIds.length === 0) {
+        this.showAddButton = false;
+        this.showUpdateButton = false;
+        this.updateEmployeeDesignationUI(userId, []);
+        return;
+      }
 
-    this.updateEmployeeDesignationUI(userId, matchedRoles);
-  });
-}
+      const matchedRoles = this.roleOriginalData.filter(role =>
+        this.originalRoleIds.includes(role.id)
+      );
+
+      this.roleselection.select(...matchedRoles);
+
+      this.showAddButton = false;
+      this.showUpdateButton = false;
+
+      this.updateEmployeeDesignationUI(userId, matchedRoles);
+    });
+  }
+
+
 
 
 
 
   refreshEmployeeDesignation(userUid: string, designationId: string) {
 
-  const emp = this.empOriginalData.find(e => e.uid === userUid);
-  if (!emp) return;
-  emp.designationId = designationId;
-  this.empdataSource.data = [...this.empOriginalData];
-}
+    const emp = this.empOriginalData.find(e => e.uid === userUid);
+    if (!emp) return;
+    emp.designationId = designationId;
+    this.empdataSource.data = [...this.empOriginalData];
+  }
 
-updateEmployeeDesignationUI(userId: string, roles: AuthorizarionRole[]) {
+  updateEmployeeDesignationUI(userId: string, roles: AuthorizarionRole[]) {
 
-  const emp = this.empOriginalData.find(e => e.uid === userId);
-  if (!emp) return;
+    const emp = this.empOriginalData.find(e => e.uid === userId);
+    if (!emp) return;
 
-  (emp as any).uiDesignation = roles.map(r => r.roleName).join(', ');
+    (emp as any).uiDesignation = roles.map(r => r.roleName).join(', ');
 
-  // force material refresh
-  this.empdataSource.data = [...this.empOriginalData];
-}
+    // force material refresh
+    this.empdataSource.data = [...this.empOriginalData];
+  }
 
 
   //===
@@ -1046,19 +1169,19 @@ updateEmployeeDesignationUI(userId: string, roles: AuthorizarionRole[]) {
   //   // console.log("vehData",vehData.value);
   //   return vehData?.['value'];
   // }
-//===
+  //===
 
-getNameById(designationIds: string) {
-  if (!designationIds) return '';
+  getNameById(designationIds: string) {
+    if (!designationIds) return '';
 
-  return designationIds
-    .split(',')
-    .map(id => this.desiOptions.find(d => d['id'] === id.trim())?.['value'])
-    .filter(Boolean)
-    .join(', ');
-}
+    return designationIds
+      .split(',')
+      .map(id => this.desiOptions.find(d => d['id'] === id.trim())?.['value'])
+      .filter(Boolean)
+      .join(', ');
+  }
 
-//===
+  //===
 
   applySearch() {
     const searchValue = this.searchValue.trim().toLowerCase();

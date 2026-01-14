@@ -959,12 +959,12 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
             });
           }
 
-          if (this.reportService.selectedModuleName == "Warehouse-wise Stock Movement Report") {
-            this.reportService.externalActiveFilters.push({
-              column: 'warehouse',
-              values: [this.locationName],
-            });
-          }
+          // if (this.reportService.selectedModuleName == "Warehouse-wise Stock Movement Report") {
+          //   this.reportService.externalActiveFilters.push({
+          //     column: 'warehouse',
+          //     values: [this.locationName],
+          //   });
+          // }
 
 
           if (this.reportService.externalActiveFilters && this.reportService.externalActiveFilters.length > 0) {

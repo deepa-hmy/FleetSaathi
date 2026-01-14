@@ -246,6 +246,20 @@ export class ReportsService {
     this.stockInwardData = await firstValueFrom(this.backendService.getCollection('stockInwardEntry'));
   }
 
+  //===
+  stockOutwardData: any[] = [];
+
+  getStockOutwardData() {
+    this.backendService
+      .getCollection('stockOutwardEntry')
+      .subscribe((data: any[]) => {
+        this.stockOutwardData = data || [];
+        console.log('✅ stockOutwardData loaded', this.stockOutwardData.length);
+      });
+  }
+
+  //===
+
   getAvailableStockDataFromId(warehouseId: string) {
     const AID = localStorage.getItem('AID');
     let collectionPath = 'accounts/' + AID + '/' + 'availableStock';
@@ -287,7 +301,19 @@ export class ReportsService {
       this.documentType = documentType;
       this.petroCards = petroCards;
 
+      await this.getStockInwardData();
 
+      // 2️⃣ Load outward WITH await (NOT subscribe)
+      this.stockOutwardData = await firstValueFrom(
+        this.backendService.getCollection('stockOutwardEntry')
+      ) || [];
+
+      console.log(
+        '✅ Initialize(): stockInward =',
+        this.stockInwardData.length,
+        'stockOutward =',
+        this.stockOutwardData.length
+      );
 
 
     } catch (error) {
@@ -409,12 +435,41 @@ export class ReportsService {
             // Return the summarized result as an array
             return Object.values(summarizedData);
           }
+          // else if (selectedModuleName === 'Stock Inward Register') {
+          //   console.log("inside the stock inward register");
+          //   return filteredDocuments
+          //     .map(doc => this.getStockInwardRegister(selectedModuleName, collectionName, doc)).flat()
+          //   .filter(report => report !== undefined);
+          // }
+
+          //===
           else if (selectedModuleName === 'Stock Inward Register') {
             console.log("inside the stock inward register");
-            return filteredDocuments
-              .map(doc => this.getStockInwardRegister(selectedModuleName, collectionName, doc)).flat()
+
+            const result = filteredDocuments
+              .map(doc =>
+                this.getStockInwardRegister(selectedModuleName, collectionName, doc)
+              )
+              .flat()
               .filter(report => report !== undefined);
+
+            // 🔥 SORT HERE (DESC by inwardDate)
+            result.sort((a: any, b: any) => {
+              const timeA = a?.inwardDate?.seconds
+                ? a.inwardDate.seconds * 1000
+                : new Date(a?.inwardDate).getTime() || 0;
+
+              const timeB = b?.inwardDate?.seconds
+                ? b.inwardDate.seconds * 1000
+                : new Date(b?.inwardDate).getTime() || 0;
+
+              return timeB - timeA; // ✅ latest entry on top
+            });
+
+            return result;
           }
+
+          //===
           // else if (selectedModuleName === 'Trip Details') {
           //   // IMPORTANT: date field for trip schedule
           //   this.dateFilterField = 'startDate';
@@ -437,15 +492,27 @@ export class ReportsService {
               .map(doc => this.getStockInwardRegisterDeatiled(selectedModuleName, collectionName, doc)).flat()
               .filter(report => report !== undefined);
           }
-          else if (selectedModuleName === 'Stock Outward Register') {
-            console.log("inside the Stock Inward Register (Detailed)");
-            // this.dateFilterField = 'outwardDate';
-            return filteredDocuments
-              .map(doc => this.getStockOutwardRegister(selectedModuleName, collectionName, doc))
-              .flat()
-              .filter(report => report !== undefined);
-          }
+          // else if (selectedModuleName === 'Stock Outward Register') {
+          //   console.log("inside the Stock Inward Register (Detailed)");
+          //   this.dateFilterField = 'outwardDate';
+          //   return filteredDocuments
+          //     .map(doc => this.getStockOutwardRegister(selectedModuleName, collectionName, doc))
+          //     .flat()
+          //     .filter(report => report !== undefined);
+          // }
 
+          else if (selectedModuleName === 'Stock Outward Register') {
+            this.dateFilterField = 'outwardDate';
+            return filteredDocuments
+              .map(doc =>
+                this.getStockOutwardRegister(
+                  selectedModuleName,
+                  collectionName,
+                  doc
+                )
+              )
+              .flat();
+          }
 
           else if (selectedModuleName === "Warehouse-wise Stock Movement Report") {
             console.log("Warehouse-wise Stock Movement Report");
@@ -455,6 +522,7 @@ export class ReportsService {
             console.log("Report received:", report);
             return report;
           }
+
           else if (selectedModuleName === "Upcoming Document Expiry") {
             const report = await this.getUpcomingDocumentExpiryReport(
               selectedModuleName, collectionName, filteredDocuments
@@ -490,6 +558,28 @@ export class ReportsService {
             console.log("Missing / Expired Document", report);
             return report;
           }
+
+          //===
+          else if (selectedModuleName === "Stock Balance Report") {
+            // ✅ ensure stock data exists
+            const stockData = this.availableStockData ?? [];
+
+            // If not loaded, return empty (or you can load it)
+            if (!stockData.length) return [];
+
+            // ✅ return calculated report rows (same as PDF)
+            const isConsolidated = this['selectedRole'] === 'consolidated';
+            return this.getStockBalanceReport(stockData, isConsolidated);
+          }
+
+
+          else if (selectedModuleName === 'Low Stock Report') {
+            const report = await this.getLowStockReport();
+            return report;
+          }
+
+
+          //===
           // Document Renewal Registe
           else {
             return filteredDocuments;
@@ -667,7 +757,7 @@ export class ReportsService {
   formatDate(date: Date) {
     const d = new Date(date);
     // const d = date instanceof Timestamp ? date.toDate() : moment.isMoment(date) ? new Date(date) : date;
-    console.log("in format DAte", d)
+    // console.log("in format DAte", d)
     let month = '' + (d.getMonth() + 1);
     let day = '' + d.getDate();
     const year = d.getFullYear();
@@ -691,6 +781,16 @@ export class ReportsService {
         // }
 
         this.preloadCellValues(reportData);
+        //===
+        if (this.selectedModuleName === "Low Stock Report") {
+          reportData = reportData.map((x: any) => ({
+            part: x.part ?? '',
+            warehouse: x.warehouse ?? '',
+            availableQty: Number(x.availableQty ?? 0),
+            minStock: Number(x.minStock ?? 0),
+          }));
+        }
+        //===
         // this.originalData = data;
         // this.dataSource.data = data;
         if (this.activeFilters.length > 0 && this.activeFilters) {
@@ -791,10 +891,6 @@ export class ReportsService {
   }
 
 
-
-
-
-
   getVehicleIssueEntryData(vehicle: any, startDate: any, endDate: any) {
     const queries = [
       where('selectedVehicle', '==', vehicle.id),
@@ -841,6 +937,18 @@ export class ReportsService {
 
   //#region export
   exportAsExcel(data: any) {
+    if (this.selectedModuleName === "Low Stock Report") {
+      data = data.map((x: any) => ({
+        "Part Name": x.part ?? "",
+        "Warehouse": x.warehouse ?? "",
+        "Available Quantity": x.availableQty ?? 0,
+        "Minimum Stock Level": x.minStock ?? 0,
+      }));
+
+      this.selectedColumns = ["Part Name", "Warehouse", "Available Quantity", "Minimum Stock Level"];
+    }
+
+
     let selectedRowData = data.map((item: any) => {
       return Object.fromEntries(Object.entries(item).filter(([key]) => this.selectedColumns.includes(key)));
     });
@@ -857,232 +965,6 @@ export class ReportsService {
     }
   }
 
-  // async exportAsPDF(data: any, orientation: 'portrait' | 'landscape' = 'landscape') {
-  //   try {
-  //     // Define the HTML template as a string
-  //     let htmlTemplate = `
-  //       <!DOCTYPE html>
-  //       <html lang="en">
-  //         <head>
-  //           <meta charset="UTF-8">
-  //           <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  //           <style>
-  //             body {
-  //               font-family: Arial, sans-serif;
-  //               padding: 20px;
-  //             }
-  //             header {
-  //               text-align: center;
-  //               padding: 10px;
-  //               margin-bottom: 20px;
-  //             }
-  //             .filters-info {
-  //               display: flex;
-  //               width: 100%;
-  //               padding: 10px 0;
-  //               border-top: 1px solid #000;
-  //               border-bottom: 1px solid #000;
-  //             }
-  //             .filters {
-  //               width: 60%;
-  //               padding: 20px;
-  //               box-sizing: border-box;
-  //             }
-  //             .filters h2 {
-  //               margin-top: 0;
-  //             }
-  //             .report-info {
-  //               width: 40%;
-  //               padding: 20px;
-  //               box-sizing: border-box;
-  //             }
-  //             table {
-  //               width: 100%;
-  //               border-collapse: collapse;
-  //               margin-top: 20px;
-  //             }
-  //             th, td {
-  //               border: 1px solid #ccc;
-  //               padding: 8px;
-  //             }
-  //             footer {
-  //               text-align: center;
-  //               padding: 10px;
-  //               border-top: 1px solid #000;
-  //               margin-top: 20px;
-  //             }
-  //           </style>
-  //         </head>
-  //         <body id="reportPage">
-  //           <header>{{ReportHeader}}</header>
-  //           <div class="filters-info">
-  //             <div class="filters">
-  //               <h2>Active Filters:</h2>
-  //               {{ActiveFilters}}
-  //             </div>
-  //             <div class="filters">
-  //               {{ExportedByInformation}}
-  //             </div>
-  //           </div>
-  //           {{ReportBody}}
-  //           <footer>{{ReportFooter}}</footer>
-  //         </body>
-  //       </html>
-  //     `;
-
-  //     // Replace placeholders with dynamic content
-  //     const reportInfo = { exportedBy: this.userInfo?.displayName ?? this.userInfo?.email ?? 'Unknown', exportTime: new Date().toLocaleString() };
-  //     htmlTemplate = htmlTemplate
-  //       .replace('{{ActiveFilters}}', this.generateFiltersHtmlString(this.activeFilters))
-  //       .replace('{{ExportedByInformation}}', this.generateReportInfoHtmlString(reportInfo))
-  //       .replace('{{ReportBody}}', this.generateDynamicTable(data))
-  //       .replace('{{ReportHeader}}', this.reportHeader ?? '')
-  //       .replace('{{ReportFooter}}', this.reportFooter ?? '');
-
-  //     // Create a temporary container and append the HTML content to it
-  //     const tempContainer = document.createElement('div');
-  //     tempContainer.style.position = 'absolute';
-  //     tempContainer.style.top = '-9999px';
-  //     tempContainer.innerHTML = htmlTemplate;
-  //     document.body.appendChild(tempContainer);
-
-  //     // Use html2canvas to render the HTML content as a canvas
-  //     const canvas = await html2canvas(tempContainer, { scale: 2 });
-
-  //     // Calculate dimensions and adjust for PDF rendering
-  //     const imgWidth = orientation === 'landscape' ? 297 : 210; // A4 width in mm
-  //     const imgHeightMM = canvas.height * (imgWidth / canvas.width);
-  //     const imgHeightPt = imgHeightMM * 2.83; // Convert mm to pt (1mm = 2.83pt)
-  //     const pdf = new jsPDF({
-  //       orientation: orientation,
-  //       unit: 'mm',
-  //       format: 'a4'
-  //     });
-
-  //     // Draw the canvas content on the PDF
-  //     const imgData = canvas.toDataURL('image/png');
-  //     pdf.addImage(imgData, 'PNG', 0, 0, imgWidth, imgHeightMM);
-
-  //     // Remove the temporary container from the body
-  //     document.body.removeChild(tempContainer);
-
-  //     // Save the PDF
-  //     pdf.save(`${this.reportName}.pdf`);
-  //     console.log('PDF saved successfully');
-  //   } catch (error) {
-  //     console.error('Error generating report PDF:', error);
-  //   }
-  // }
-
-
-
-
-  //   async exportAsPDF(
-  //     data: any[],
-  //     orientation: 'portrait' | 'landscape' = 'portrait'
-  //   ): Promise<void> {
-  //     try {
-  //       console.log(data);
-  //       let headerHTMLString =
-  //         this.reportHeader ||
-  //         '<div style="text-align: center; font-size: 14px;">Default Header</div>';
-  //       let footerHTMLString =
-  //         this.reportFooter ||
-  //         '<div style="text-align: center; font-size: 10px;">Page {pageNum}</div>';
-  //       let customHTMLString = this.generateFiltersHtmlString(this.activeFilters);
-
-  //       const pdf = new jsPDF({
-  //         orientation: orientation,
-  //         unit: 'pt',
-  //         format: 'a4',
-  //       });
-
-  //       // this.preloadCellValues(data);    
-  //       let selectedRowData = data
-  //         .map((item:any) => this.getValuesByPropertyNames(item, this.selectedColumns))
-  //         .filter((rowData:any) => rowData.length > 0 && rowData.some((value:any) => value !== "" && value !== null));
-  //         console.log('selectedRowData',selectedRowData);
-
-  //       const {
-  //         image: headerImg,
-  //         width: headerWidth,
-  //         height: headerHeight,
-  //       } = await this.getHtml2Canvas(headerHTMLString);
-  //       const {
-  //         image: footerImg,
-  //         width: footerWidth,
-  //         height: footerHeight,
-  //       } = await this.getHtml2Canvas(footerHTMLString);
-  //       let customImg: string | undefined;
-  //       let customWidth: number | undefined;
-  //       let customHeight: number | undefined;
-
-  //       if (customHTMLString) {
-  //         const customCanvas = await this.getHtml2Canvas(customHTMLString);
-  //         customImg = customCanvas.image;
-  //         customWidth = customCanvas.width;
-  //         customHeight = customCanvas.height;
-  //       }
-  //       let reportName = this.reportName;
-
-  //       this.selectedColumns.forEach(x => {
-  //         x = this.capitalize(x);
-  //       });
-
-
-  //       let costColumnIndex = this.selectedColumns.indexOf("Renewal Cost");
-  //       let costTotal: number = 0;
-
-  //       if (costColumnIndex > -1) {
-  //         selectedRowData.forEach((row: any) => {
-  //           let costValue = row[costColumnIndex];
-  //           // Parse the value as a number before adding to costTotal
-  //           costTotal += parseFloat(costValue) || 0; // This handles NaN if the value is not a valid number
-  //         });
-  //       }
-
-  //       // Prepare the table footer (this is where the totals will go)
-  //       let footer: any = [];
-  //       this.selectedColumns.forEach((col, index) => {
-  //         if (col === "Renewal Cost") {
-  //           // If it's the "Cost" column, add the total value
-  //           footer.push(costTotal);
-  //         } else {
-  //           // Otherwise, leave the cell empty
-  //           footer.push('');
-  //         }
-  //       });
-
-
-  //       autoTable(pdf, {
-  //         head: [this.selectedColumns],
-  //         body: selectedRowData,
-  //         // foot: [footer], 
-  //         didDrawPage: function (data) {
-  //           // Header
-  //           pdf.setFontSize(20);
-  //           pdf.setTextColor(40);
-  //           pdf.text(reportName, data.settings.margin.left, 22);
-  // //console.log(pdf.internal.pages.length);
-  //           // Footer
-  //           var str = 'Page ' + (pdf.internal.pages.length-1);
-
-  //           pdf.setFontSize(10);
-
-  //           // jsPDF 1.4+ uses getWidth, <1.4 uses .width
-  //           var pageSize = pdf.internal.pageSize;
-  //           var pageHeight = pageSize.height
-  //             ? pageSize.height
-  //             : pageSize.getHeight();
-  //           pdf.text(str, data.settings.margin.left, pageHeight - 10);
-  //         },
-  //       });
-
-  //       pdf.save(`${this.reportName}.pdf`);
-  //     } catch (error) {
-  //       console.error('Error generating report PDF:', error);
-  //     }
-  //   }
 
   async exportAsPDF(
     data: any[],
@@ -1231,6 +1113,7 @@ export class ReportsService {
       console.error('Error generating report PDF:', error);
     }
   }
+
 
   // async exportAsPDF(
   //   data: any[],
@@ -3461,54 +3344,85 @@ export class ReportsService {
     {
       name: 'Low Stock Report',
       collectionName: 'availableStock',
+      // selectedColumns: [
+      //   "Part Name",
+      //   "Warehouse",
+      //   "Available Quantity",
+      //   "Minimum Stock Level"
+      // ],
       selectedColumns: [
-        "Part Name",
-        "Warehouse",
-        "Available Quantity",
-        "Minimum Stock Level"
+        "part",
+        "warehouse",
+        "availableQty",
+        "minStock"
       ],
+      // allColumns: [
+      //   {
+      //     columnDef: 'Part Name',
+      //     header: 'Part Name',
+      //     cell: (element: any) =>
+      //       this.partData?.find((p: any) => p.id === element?.part)?.partName ?? '',
+      //     sortable: true,
+      //     filterable: true,
+      //     width: '150px',
+      //     total: false
+      //   },
+      //   {
+      //     columnDef: 'Warehouse',
+      //     header: 'Warehouse',
+      //     cell: (element: any) => `${element?.warehouse}`,
+      //     sortable: true,
+      //     filterable: true,
+      //     width: '160px',
+      //     total: false
+      //   },
+      //   {
+      //     columnDef: 'Available Quantity',
+      //     header: 'Available Quantity',
+      //     cell: (element: any) => `${element?.availableQty}`,
+      //     sortable: true,
+      //     filterable: true,
+      //     width: '130px',
+      //     total: false
+      //   },
+      //   {
+      //     columnDef: 'Minimum Stock Level',
+      //     header: 'Minimum Stock Level',
+      //     cell: (element: any) => `${element?.minStockLevel}`,
+      //     sortable: true,
+      //     filterable: true,
+      //     width: '140px',
+      //     total: false
+      //   }
+      // ],
+
       allColumns: [
         {
-          columnDef: 'Part Name',
+          columnDef: 'part',
           header: 'Part Name',
-          cell: (element: any) =>
-            this.partData?.find((p: any) => p.id === element?.part)?.partName ?? '',
-          sortable: true,
-          filterable: true,
-          width: '150px',
-          total: false
+          cell: (element: any) => `${element?.part ?? ''}`,
         },
         {
-          columnDef: 'Warehouse',
+          columnDef: 'warehouse',
           header: 'Warehouse',
-          cell: (element: any) => `${element?.warehouse}`,
-          sortable: true,
-          filterable: true,
-          width: '160px',
-          total: false
+          cell: (element: any) => `${element?.warehouse ?? ''}`,
         },
         {
-          columnDef: 'Available Quantity',
+          columnDef: 'availableQty',
           header: 'Available Quantity',
-          cell: (element: any) => `${element?.availableQty}`,
-          sortable: true,
-          filterable: true,
-          width: '130px',
-          total: false
+          cell: (element: any) => `${element?.availableQty ?? 0}`,
         },
         {
-          columnDef: 'Minimum Stock Level',
+          columnDef: 'minStock',
           header: 'Minimum Stock Level',
-          cell: (element: any) => `${element?.minStockLevel}`,
-          sortable: true,
-          filterable: true,
-          width: '140px',
-          total: false
+          cell: (element: any) => `${element?.minStock ?? 0}`,
         }
-      ],
-
+      ]
 
     },
+
+
+
     {
       name: 'Warehouse-wise Stock Movement Report',
       collectionName: 'availableStock',
@@ -4250,151 +4164,413 @@ export class ReportsService {
 
   }
 
+  // getStockInwardRegister(selectedModuleName: any, collectionName: any, stockInwardData: any) {
+  //   const data = stockInwardData;
+  //   const dataArray: any = [];
+
+  //   console.log("this.employeeDetails", this.employeeDetails);
+  //   console.log("this.vendorMastereData", this.vendorMastereData);
+  //   console.log("this.locationMastereData", this.locationMastereData);
+
+  //   if (data && data.parts && data.parts.length > 0) {
+  //     data.parts.forEach((item: any, index: number) => {
+  //       const supplierName = this.vendorMastereData.find((vendor: any) => vendor.id === data.supplierName)?.vendorName ?? '';
+  //       const receivingWarehouse = this.locationMastereData.find((warehouse: any) => warehouse.id === data.warehouse)?.locationName ?? '';
+  //       const receivedBy = this.employeeDetails.find((emp: any) => emp.id === data.receivedBy)?.name ?? '';
+  //       dataArray.push({
+  //         // 'id': data.id + '-' + index,//get itemlist fuelentry id with index to check unique records
+  //         // 'stockInwardId': data.id,
+  //         'refId': data.refId,
+  //         'id': data.id,
+  //         'inwardDate': data.inwardDate ?? '',
+  //         'inwardType': data.inwardType ?? '',
+  //         'supplierName': supplierName ?? '',
+  //         'warehouse': receivingWarehouse ?? '',
+  //         'receivedBy': receivedBy ?? '',
+  //         'qtyReceived': item.qtyReceived ?? '',
+  //         'totalValue': item.totalValue ?? '',
+  //       });
+  //     });
+
+  //     dataArray.sort((a: any, b: any) => {
+  //       const formatedDateA = new Date(a?.inwardDate?.seconds * 1000).toLocaleDateString('en-GB');
+  //       const formatedDateB = new Date(b?.inwardDate?.seconds * 1000).toLocaleDateString('en-GB');
+  //       const dateA = new Date(this.normalizeDate(this.parseDate(formatedDateA)));
+  //       const dateB = new Date(this.normalizeDate(this.parseDate(formatedDateB)));
+
+  //       if (isNaN(dateA.getTime())) {
+  //         // console.log(`Invalid date format for serviceDate: ${a.serviceDateField}`);
+  //         return 1;
+  //       }
+
+
+  //       if (isNaN(dateB.getTime())) {
+  //         //  console.log(`Invalid date format for serviceDate: ${b.serviceDateField}`);
+  //         return -1;
+  //       }
+
+
+
+  //       if (dateA > dateB) {
+  //         return -1;
+  //       }
+  //       if (dateA < dateB) {
+  //         return 1;
+  //       }
+  //       return 0;
+  //     });
+  //   }
+
+  //   console.log(dataArray);
+  //   return dataArray;
+  // }
+
+  //===
   getStockInwardRegister(selectedModuleName: any, collectionName: any, stockInwardData: any) {
     const data = stockInwardData;
     const dataArray: any = [];
+    const supplierName =
+      this.vendorMastereData.find((vendor: any) => vendor.id === data.supplierName)?.vendorName ?? '';
 
-    console.log("this.employeeDetails", this.employeeDetails);
-    console.log("this.vendorMastereData", this.vendorMastereData);
-    console.log("this.locationMastereData", this.locationMastereData);
+    const receivingWarehouse =
+      this.locationMastereData.find((warehouse: any) => warehouse.id === data.warehouse)?.locationName ?? '';
 
-    if (data && data.parts && data.parts.length > 0) {
-      data.parts.forEach((item: any, index: number) => {
-        const supplierName = this.vendorMastereData.find((vendor: any) => vendor.id === data.supplierName)?.vendorName ?? '';
-        const receivingWarehouse = this.locationMastereData.find((warehouse: any) => warehouse.id === data.warehouse)?.locationName ?? '';
-        const receivedBy = this.employeeDetails.find((emp: any) => emp.id === data.receivedBy)?.name ?? '';
-        dataArray.push({
-          // 'id': data.id + '-' + index,//get itemlist fuelentry id with index to check unique records
-          // 'stockInwardId': data.id,
-          'refId': data.refId,
-          'id': data.id,
-          'inwardDate': data.inwardDate ?? '',
-          'inwardType': data.inwardType ?? '',
-          'supplierName': supplierName ?? '',
-          'warehouse': receivingWarehouse ?? '',
-          'receivedBy': receivedBy ?? '',
-          'qtyReceived': item.qtyReceived ?? '',
-          'totalValue': item.totalValue ?? '',
-        });
-      });
+    const receivedBy =
+      this.employeeDetails.find((emp: any) => emp.id === data.receivedBy)?.name ?? '';
 
-      dataArray.sort((a: any, b: any) => {
-        const formatedDateA = new Date(a?.inwardDate?.seconds * 1000).toLocaleDateString('en-GB');
-        const formatedDateB = new Date(b?.inwardDate?.seconds * 1000).toLocaleDateString('en-GB');
-        const dateA = new Date(this.normalizeDate(this.parseDate(formatedDateA)));
-        const dateB = new Date(this.normalizeDate(this.parseDate(formatedDateB)));
+    let totalQty = 0;
+    let totalValue = 0;
 
-        if (isNaN(dateA.getTime())) {
-          // console.log(`Invalid date format for serviceDate: ${a.serviceDateField}`);
-          return 1;
-        }
+    if (Array.isArray(data.parts) && data.parts.length > 0) {
+      totalQty = data.parts.reduce(
+        (sum: number, p: any) => sum + (p.qtyReceived || 0), 0
+      );
 
-
-        if (isNaN(dateB.getTime())) {
-          //  console.log(`Invalid date format for serviceDate: ${b.serviceDateField}`);
-          return -1;
-        }
-
-
-
-        if (dateA > dateB) {
-          return -1;
-        }
-        if (dateA < dateB) {
-          return 1;
-        }
-        return 0;
-      });
+      totalValue = data.parts.reduce(
+        (sum: number, p: any) => sum + (p.totalValue || 0), 0
+      );
     }
 
-    console.log(dataArray);
+    dataArray.push({
+      id: data.id,
+      refId: data.refId,
+      inwardDate: data.inwardDate ?? '',
+      inwardType: data.inwardType ?? '',
+      supplierName,
+      warehouse: receivingWarehouse,
+      receivedBy,
+      qtyReceived: totalQty,
+      totalValue: totalValue
+    });
+
     return dataArray;
   }
+  //===
 
-  getStockOutwardRegister(selectedModuleName: any, collectionName: any, stockOutwardData: any) {
-    const data = stockOutwardData;
-    const dataArray: any = [];
+  // getStockOutwardRegister(selectedModuleName: any, collectionName: any, stockOutwardData: any) {
+  //   const data = stockOutwardData;
+  //   const dataArray: any = [];
 
-    console.log("this.availableStockData", this.availableStockData);
-    console.log("this.stockInwardData", this.stockInwardData);
-    console.log("this.employeeDetails", this.employeeDetails);
-    console.log("this.vendorMastereData", this.vendorMastereData);
-    console.log("this.locationMastereData", this.locationMastereData);
+  //   console.log("this.availableStockData", this.availableStockData);
+  //   console.log("this.stockInwardData", this.stockInwardData);
+  //   console.log("this.employeeDetails", this.employeeDetails);
+  //   console.log("this.vendorMastereData", this.vendorMastereData);
+  //   console.log("this.locationMastereData", this.locationMastereData);
 
-    if (data && data.parts && data.parts.length > 0) {
-      data.parts.forEach((item: any, index: number) => {
-        const destinationWarehouse = this.locationMastereData.find((warehouse: any) => warehouse.id === data?.destinationWarehouse)?.locationName ?? '';
-        const receivingWarehouse = this.locationMastereData.find((warehouse: any) => warehouse.id === data?.warehouse)?.locationName ?? '';
-        const issuedBy = this.employeeDetails.find((emp: any) => emp.id === data?.issuedBy)?.name ?? '';
-        const availableStock = this.availableStockData.find((data: any) => data?.id === item?.sid);
-        const partName = this.partData.find((part: any) => part.id === availableStock?.part)?.partName ?? '';
-        const makeName = this.partMake.find((make: any) => make.id === availableStock?.make)?.value ?? '';
-        const modelName = this.partModel.find((model: any) => model.id === availableStock?.model)?.value ?? '';
-        let latestUnitPrice = 0;
-        for (let i = this.stockInwardData?.length - 1; i >= 0; i--) {
-          const data = this.stockInwardData?.[i];
-          const matchedPart = data.parts?.find((p: any) => p.sid === item.sid);
-          if (matchedPart) {
-            latestUnitPrice = matchedPart.unitPrice;
-            break;
-          }
+  //   if (data && data.parts && data.parts.length > 0) {
+  //     data.parts.forEach((item: any, index: number) => {
+  //       const destinationWarehouse = this.locationMastereData.find((warehouse: any) => warehouse.id === data?.destinationWarehouse)?.locationName ?? '';
+  //       const receivingWarehouse = this.locationMastereData.find((warehouse: any) => warehouse.id === data?.warehouse)?.locationName ?? '';
+  //       const issuedBy = this.employeeDetails.find((emp: any) => emp.id === data?.issuedBy)?.name ?? '';
+  //       const availableStock = this.availableStockData.find((data: any) => data?.id === item?.sid);
+  //       const partName = this.partData.find((part: any) => part.id === availableStock?.part)?.partName ?? '';
+  //       const makeName = this.partMake.find((make: any) => make.id === availableStock?.make)?.value ?? '';
+  //       const modelName = this.partModel.find((model: any) => model.id === availableStock?.model)?.value ?? '';
+  //       let latestUnitPrice = 0;
+  //       for (let i = this.stockInwardData?.length - 1; i >= 0; i--) {
+  //         const data = this.stockInwardData?.[i];
+  //         const matchedPart = data.parts?.find((p: any) => p.sid === item.sid);
+  //         if (matchedPart) {
+  //           latestUnitPrice = matchedPart.unitPrice;
+  //           break;
+  //         }
+  //       }
+  //       const itemTotal = (item.issuedQty || 0) * (latestUnitPrice || 0);
+  //       console.log("itemTotal", itemTotal)
+  //       console.log("latestUnitPrice", latestUnitPrice)
+
+  //       dataArray.push({
+  //         refId: data.refId ?? '',
+  //         outwardDate: data.outwardDate ?? '',
+  //         outwardType: data.outwardType ?? '',
+  //         id: data.id ?? '',
+  //         destinationWarehouse: destinationWarehouse,
+  //         warehouse: receivingWarehouse,
+  //         part: partName,
+  //         make: makeName,
+  //         model: modelName,
+  //         issuedQty: item.issuedQty ?? 0,
+  //         unitPrice: latestUnitPrice ?? 0,
+  //         totalCost: itemTotal ?? 0,
+  //         conditionOfStock: item.conditionOfStock ?? '',
+  //         partSerialNumber: item.partSerialNumber ?? '',
+  //         issuedBy: issuedBy,
+  //         remarks: data.remarks ?? '',
+  //       });
+  //     });
+
+  //     // dataArray.sort((a: any, b: any) => {
+  //     //   const formatedDateA = new Date(a?.inwardDate?.seconds * 1000).toLocaleDateString('en-GB');
+  //     //   const formatedDateB = new Date(b?.inwardDate?.seconds * 1000).toLocaleDateString('en-GB');
+  //     //   const dateA = new Date(this.normalizeDate(this.parseDate(formatedDateA)));
+  //     //   const dateB = new Date(this.normalizeDate(this.parseDate(formatedDateB)));
+
+  //     //   if (isNaN(dateA.getTime())) {
+  //     //     // console.log(`Invalid date format for serviceDate: ${a.serviceDateField}`);
+  //     //     return 1;
+  //     //   }
+
+
+  //     //   if (isNaN(dateB.getTime())) {
+  //     //     //  console.log(`Invalid date format for serviceDate: ${b.serviceDateField}`);
+  //     //     return -1;
+  //     //   }
+
+
+
+  //     //   if (dateA > dateB) {
+  //     //     return -1;
+  //     //   }
+  //     //   if (dateA < dateB) {
+  //     //     return 1;
+  //     //   }
+  //     //   return 0;
+  //     // });
+
+  //     dataArray.sort((a: any, b: any) => {
+
+  //       const dateA =
+  //         a.outwardDate?.seconds
+  //           ? new Date(a.outwardDate.seconds * 1000)
+  //           : new Date(a.outwardDate);
+
+  //       const dateB =
+  //         b.outwardDate?.seconds
+  //           ? new Date(b.outwardDate.seconds * 1000)
+  //           : new Date(b.outwardDate);
+
+  //       if (isNaN(dateA.getTime())) return 1;
+  //       if (isNaN(dateB.getTime())) return -1;
+
+  //       return dateB.getTime() - dateA.getTime(); // latest first
+  //     });
+
+  //   }
+
+  //   console.log(dataArray);
+  //   return dataArray;
+  // }
+
+  //===
+  getStockOutwardRegister(
+    selectedModuleName: any,
+    collectionName: any,
+    data: any
+  ) {
+    if (!data) return [];
+
+    const partItem =
+      Array.isArray(data.parts) && data.parts.length
+        ? data.parts[0]
+        : null;
+
+    const warehouse =
+      this.locationMastereData
+        ?.find((w: any) => w.id === data.warehouse)
+        ?.locationName ?? '';
+
+
+    let destination = '-';
+
+    if (data.outwardType === 'stockIssue') {
+      destination =
+        this.vehicleMasterData
+          ?.find((v: any) => v.id === data.vehicle)
+          ?.numberPlate ?? '-';
+    } else if (data.outwardType === 'stockTransfer') {
+      destination =
+        this.locationMastereData
+          ?.find((w: any) => w.id === data.destinationWarehouse)
+          ?.locationName ?? '-';
+    }
+
+
+    const availableStock =
+      partItem
+        ? this.availableStockData?.find(
+          (s: any) => s.id === partItem.sid
+        )
+        : null;
+
+
+    const partName =
+      this.partData
+        ?.find((p: any) => p.id === availableStock?.part)
+        ?.partName ?? '';
+
+    const make =
+      this.partMake
+        ?.find((m: any) => m.id === availableStock?.make)
+        ?.value ?? '';
+
+    const model =
+      this.partModel
+        ?.find((m: any) => m.id === availableStock?.model)
+        ?.value ?? '';
+
+
+    let condition = '';
+
+    if (partItem) {
+      for (let i = this.stockInwardData.length - 1; i >= 0; i--) {
+        const inward = this.stockInwardData[i];
+        const matched = inward?.parts?.find(
+          (p: any) => p.sid === partItem.sid
+        );
+
+        if (matched) {
+          condition =
+            matched.stockCondition
+            ?? matched.conditionName
+            ?? matched.condition
+            ?? matched.conditionOfStock
+            ?? '';
+          break;
         }
-        const itemTotal = (item.issuedQty || 0) * (latestUnitPrice || 0);
-        console.log("itemTotal", itemTotal)
-        console.log("latestUnitPrice", latestUnitPrice)
+      }
+    }
 
-        dataArray.push({
-          refId: data.refId ?? '',
-          outwardDate: data.outwardDate ?? '',
-          outwardType: data.outwardType ?? '',
-          id: data.id ?? '',
-          destinationWarehouse: destinationWarehouse,
-          warehouse: receivingWarehouse,
+    const serialNumbers =
+      Array.isArray(partItem?.partSerialNumber)
+        ? partItem.partSerialNumber.join(', ')
+        : '';
+
+    const issuedBy =
+      this.employeeDetails
+        ?.find((e: any) => e.id === data.issuedBy)
+        ?.name ?? '';
+
+    let unitPrice = 0;
+
+    if (partItem) {
+      for (let i = this.stockInwardData.length - 1; i >= 0; i--) {
+        const inward = this.stockInwardData[i];
+        const matched = inward?.parts?.find(
+          (p: any) => p.sid === partItem.sid
+        );
+        if (matched) {
+          unitPrice = matched.unitPrice || 0;
+          break;
+        }
+      }
+    }
+
+    const qty = partItem?.issuedQty ?? 0;
+
+    return [{
+      refId: data.refId ?? '',
+      outwardDate: data.outwardDate ?? null,
+      outwardType: data.outwardType,
+      warehouse: warehouse,
+      destinationWarehouse: destination,
+
+      part: partName,
+      make: make,
+      model: model,
+      conditionOfStock: condition,
+      partSerialNumber: serialNumbers,
+      issuedBy: issuedBy,
+
+      issuedQty: qty,
+      unitPrice: unitPrice,
+      totalCost: qty * unitPrice,
+
+      remarks: data.remarks ?? '',
+    }];
+  }
+
+  // async getLowStockReport(selectedModuleName: string, collectionName: string, filteredDocuments: any[]): Promise<any[]> {
+  //   console.log('🔍 Low Stock Report START');
+
+  //   const lowStockItems: any[] = [];
+
+  //   for (const warehouse of filteredDocuments) {
+  //     const availableStockData = await firstValueFrom(
+  //       this.getAvailableStockDataFromId(warehouse.id)
+  //     ) || [];
+
+  //     availableStockData.forEach((item: any) => {
+  //       const availableQty = parseInt(item.availableQty || '0');
+  //       const reorderLevel = parseInt(item.reorderLevel || '10'); // Default 10
+
+  //       if (availableQty <= reorderLevel) {
+  //         lowStockItems.push({
+  //           warehouseId: warehouse.id,
+  //           warehouseName: warehouse.locationName,
+  //           itemId: item.id,
+  //           itemName: item.name || item.partName || 'Unknown',
+  //           availableQty: availableQty,
+  //           reorderLevel: reorderLevel,
+  //           status: availableQty === 0 ? 'OUT OF STOCK' : 'LOW STOCK'
+  //         });
+  //       }
+  //     });
+  //   }
+
+  //   console.log('✅ Low Stock Items:', lowStockItems.length);
+  //   return lowStockItems.sort((a, b) => a.warehouseName.localeCompare(b.warehouseName));
+  // }
+
+  async getLowStockReport(): Promise<any[]> {
+    console.log('🔍 Low Stock Report START');
+    console.log("availableStockData length:", this.availableStockData?.length);
+    console.log("partData length:", this.partData?.length);
+    console.log("locationData length:", this.locationData?.length);
+
+    const lowStockItems: any[] = [];
+
+    const stockData = this.availableStockData || [];
+    const locationData = this.locationData || [];
+    const partData = this.partData || [];
+
+    stockData.forEach((item: any) => {
+      const warehouseName =
+        locationData.find((w: any) => w.id === item.warehouseId)?.locationName ?? '';
+
+      const partName =
+        partData.find((p: any) => p.id === item.part)?.partName ?? '';
+
+      const minStock =
+        partData.find((p: any) => p.id === item.part)?.minStock ?? 0;
+
+      if ((item.availableQty ?? 0) < (minStock ?? 0)) {
+        lowStockItems.push({
           part: partName,
-          make: makeName,
-          model: modelName,
-          issuedQty: item.issuedQty ?? 0,
-          unitPrice: latestUnitPrice ?? 0,
-          totalCost: itemTotal ?? 0,
-          conditionOfStock: item.conditionOfStock ?? '',
-          partSerialNumber: item.partSerialNumber ?? '',
-          issuedBy: issuedBy,
-          remarks: data.remarks ?? '',
+          warehouse: warehouseName,
+          availableQty: item.availableQty ?? 0,
+          minStock: minStock ?? 0,
         });
-      });
+      }
+    });
 
-      dataArray.sort((a: any, b: any) => {
-        const formatedDateA = new Date(a?.inwardDate?.seconds * 1000).toLocaleDateString('en-GB');
-        const formatedDateB = new Date(b?.inwardDate?.seconds * 1000).toLocaleDateString('en-GB');
-        const dateA = new Date(this.normalizeDate(this.parseDate(formatedDateA)));
-        const dateB = new Date(this.normalizeDate(this.parseDate(formatedDateB)));
-
-        if (isNaN(dateA.getTime())) {
-          // console.log(`Invalid date format for serviceDate: ${a.serviceDateField}`);
-          return 1;
-        }
-
-
-        if (isNaN(dateB.getTime())) {
-          //  console.log(`Invalid date format for serviceDate: ${b.serviceDateField}`);
-          return -1;
-        }
-
-
-
-        if (dateA > dateB) {
-          return -1;
-        }
-        if (dateA < dateB) {
-          return 1;
-        }
-        return 0;
-      });
-    }
-
-    console.log(dataArray);
-    return dataArray;
+    console.log('✅ Low Stock Items:', lowStockItems.length);
+    return lowStockItems;
   }
+
+
+
+  //===
+
   getStockBalanceReport(data: any[], isConsolidated: boolean) {
 
     console.log('RAW DATA', data);
@@ -4665,73 +4841,219 @@ export class ReportsService {
   //=====
 
 
-  async getWarehousewiseStockMovementReport(selectedModuleName: any, collectionName: any, stockOutwardData: any, startDate: any, endDate: any) {
-    const data = this.availableStockData;
-    console.log("availableStockData", this.availableStockData);
-    const dataArray: any = [];
-    let unitOfMeasurementData = await firstValueFrom(this.backendService.getCollection('unitOfMeasurement'));
-    const start = this.normalizeDate(this.parseDate(startDate));
-    const end = this.normalizeDate(this.parseDate(endDate));
-    console.log("startDate", start);
-    console.log("endDate", end);
-    const stockInwardData = this.stockInwardData.filter((item: any) => {
-      if (!item['inwardDate']) {
-        return false;
-      }
-      const itemDate = this.convertToDate(item['inwardDate']);
-      const date = this.normalizeDate(itemDate);
-      console.log("Date:", date);
-      return date >= start && date <= end;
-    });
+  // async getWarehousewiseStockMovementReport(selectedModuleName: any, collectionName: any, stockOutwardData: any, startDate: any, endDate: any) {
+  //   const data = this.availableStockData;
+  //   console.log("availableStockData", this.availableStockData);
+  //   const dataArray: any = [];
+  //   let unitOfMeasurementData = await firstValueFrom(this.backendService.getCollection('unitOfMeasurement'));
+  //   const start = this.normalizeDate(this.parseDate(startDate));
+  //   const end = this.normalizeDate(this.parseDate(endDate));
+  //   console.log("startDate", start);
+  //   console.log("endDate", end);
+  //   const stockInwardData = this.stockInwardData.filter((item: any) => {
+  //     if (!item['inwardDate']) {
+  //       return false;
+  //     }
+  //     const itemDate = this.convertToDate(item['inwardDate']);
+  //     const date = this.normalizeDate(itemDate);
+  //     console.log("Date:", date);
+  //     return date >= start && date <= end;
+  //   });
 
-    if (data && data?.length > 0) {
-      data.forEach((item: any, index: number) => {
-        const part = this?.partData?.find((part: any) => part.id === item?.part) ?? '';
-        const makeName = this?.partMake?.find((make: any) => make.id === item?.make)?.value ?? '';
-        const modelName = this?.partModel?.find((model: any) => model.id === item?.model)?.value ?? '';
-        const uomName = unitOfMeasurementData?.find((uom: any) => uom.id === part?.uomId)?.['value'] ?? '';
-        let inwardQty = 0;
-        stockInwardData.forEach((inwardItem: any) => {
-          const matchedPart = inwardItem?.parts?.find((p: any) => p?.sid === item?.id);
-          if (matchedPart) {
-            inwardQty += matchedPart?.qtyReceived ?? 0;
+  //   if (data && data?.length > 0) {
+  //     data.forEach((item: any, index: number) => {
+  //       const part = this?.partData?.find((part: any) => part.id === item?.part) ?? '';
+  //       const makeName = this?.partMake?.find((make: any) => make.id === item?.make)?.value ?? '';
+  //       const modelName = this?.partModel?.find((model: any) => model.id === item?.model)?.value ?? '';
+  //       const uomName = unitOfMeasurementData?.find((uom: any) => uom.id === part?.uomId)?.['value'] ?? '';
+  //       let inwardQty = 0;
+  //       stockInwardData.forEach((inwardItem: any) => {
+  //         const matchedPart = inwardItem?.parts?.find((p: any) => p?.sid === item?.id);
+  //         if (matchedPart) {
+  //           inwardQty += matchedPart?.qtyReceived ?? 0;
+  //         }
+  //       })
+
+  //       let outwardQty = 0;
+  //       stockOutwardData.forEach((outwardItem: any) => {
+  //         const matchedPart = outwardItem?.parts?.find((p: any) => p?.sid === item?.id);
+  //         if (matchedPart) {
+  //           outwardQty += matchedPart?.issuedQty ?? 0;
+  //         }
+  //       })
+
+  //       let netMovement = inwardQty - outwardQty;
+  //       let closingStock = (item.receivedQty + inwardQty) - outwardQty;
+
+  //       dataArray.push({
+  //         id: item?.id,
+  //         part: part?.partName,
+  //         make: makeName,
+  //         model: modelName,
+  //         openingStock: item.receivedQty + " " + uomName,
+  //         inwardQty: inwardQty + " " + uomName,
+  //         outwardQty: outwardQty + " " + uomName,
+  //         netMovement: netMovement + " " + uomName,
+  //         closingStock: closingStock + " " + uomName,
+  //         warehouse: item.warehouseId
+  //         // openingStock: item.receivedQty,
+  //         // inwardQty: inwardQty,
+  //         // outwardQty: outwardQty,
+  //         // netMovement: netMovement,
+  //         // closingStock: closingStock
+  //       });
+  //     });
+  //   }
+
+  //   console.log("dataArray", dataArray);
+  //   return dataArray;
+  // }
+
+  //===
+  // async getWarehousewiseStockMovementReport(
+  //   selectedModuleName: any,
+  //   collectionName: any,
+  //   _ignoredParam: any,
+  //   startDate: any,
+  //   endDate: any
+  // ) {
+  //   const data = this.availableStockData || [];
+  //   const result: any[] = [];
+
+  //   const uomList = await firstValueFrom(
+  //     this.backendService.getCollection('unitOfMeasurement')
+  //   );
+
+  //   const inwardList = this.stockInwardData || [];
+  //   const outwardList = this.stockOutwardData || [];
+
+  //   console.log('✅ inward entries:', inwardList.length);
+  //   console.log('✅ outward entries:', outwardList.length);
+
+  //   data.forEach((item: any) => {
+  //     const partMaster = this.partData?.find((p: any) => p.id === item.part);
+  //     const uom =
+  //       uomList.find(u => u['id'] === partMaster?.uomId)?.['value'] ?? '';
+
+  //     // 🔹 INWARD
+  //     let inwardQty = 0;
+  //     inwardList.forEach((inward: any) => {
+  //       inward.parts?.forEach((p: any) => {
+  //         if (p.sid === item.id) {
+  //           inwardQty += Number(p.qtyReceived || 0);
+  //         }
+  //       });
+  //     });
+
+  //     // 🔹 OUTWARD (NOW IT WILL WORK)
+  //     let outwardQty = 0;
+  //     outwardList.forEach(outward => {
+  //       outward.parts?.forEach((p: any) => {
+  //         if (p.sid === item.id) {
+  //           outwardQty += Number(p.issuedQty || 0);
+  //         }
+  //       });
+  //     });
+
+  //     const netMovement = inwardQty - outwardQty;
+  //     const closingStock =
+  //       (item.receivedQty || 0) + inwardQty - outwardQty;
+
+  //     result.push({
+  //       id: item.id,
+  //       part: item.part,
+  //       make: item.make,
+  //       model: item.model,
+  //       warehouse: item.warehouseId,
+
+  //       openingStock: `${item.receivedQty || 0} ${uom}`,
+  //       inwardQty: `${inwardQty} ${uom}`,
+  //       outwardQty: `${outwardQty} ${uom}`,
+  //       netMovement: `${netMovement} ${uom}`,
+  //       closingStock: `${closingStock} ${uom}`,
+  //     });
+  //   });
+
+  //   console.log('✅ FINAL STOCK MOVEMENT RESULT', result);
+  //   return result;
+  // }
+
+  async getWarehousewiseStockMovementReport(
+    selectedModuleName: any,
+    collectionName: any,
+    _ignoredParam: any,
+    startDate: any,
+    endDate: any
+  ) {
+    const data = this.availableStockData || [];
+    const result: any[] = [];
+
+    const uomList = await firstValueFrom(
+      this.backendService.getCollection('unitOfMeasurement')
+    );
+
+    const inwardList = this.stockInwardData || [];
+    const outwardList = this.stockOutwardData || [];
+
+    console.log('✅ inward entries:', inwardList.length);
+    console.log('✅ outward entries:', outwardList.length);
+
+    data.forEach((item: any) => {
+      const partMaster = this.partData?.find((p: any) => p.id === item.part);
+      const uom =
+        uomList.find(u => u['id'] === partMaster?.uomId)?.['value'] ?? '';
+
+      // 🔹 INWARD (sid = availableStockId)
+      let inwardQty = 0;
+      inwardList.forEach((inward: any) => {
+        inward.parts?.forEach((p: any) => {
+          if (p.sid === item.id) {
+            inwardQty += Number(p.qtyReceived || 0);
           }
-        })
-
-        let outwardQty = 0;
-        stockOutwardData.forEach((outwardItem: any) => {
-          const matchedPart = outwardItem?.parts?.find((p: any) => p?.sid === item?.id);
-          if (matchedPart) {
-            outwardQty += matchedPart?.issuedQty ?? 0;
-          }
-        })
-
-        let netMovement = inwardQty - outwardQty;
-        let closingStock = (item.receivedQty + inwardQty) - outwardQty;
-
-        dataArray.push({
-          id: item?.id,
-          part: part?.partName,
-          make: makeName,
-          model: modelName,
-          openingStock: item.receivedQty + " " + uomName,
-          inwardQty: inwardQty + " " + uomName,
-          outwardQty: outwardQty + " " + uomName,
-          netMovement: netMovement + " " + uomName,
-          closingStock: closingStock + " " + uomName,
-          warehouse: item.warehouseId
-          // openingStock: item.receivedQty,
-          // inwardQty: inwardQty,
-          // outwardQty: outwardQty,
-          // netMovement: netMovement,
-          // closingStock: closingStock
         });
       });
-    }
 
-    console.log("dataArray", dataArray);
-    return dataArray;
+      // 🔹 OUTWARD (part = part master id) ✅ FIX
+      let outwardQty = 0;
+
+      outwardList.forEach(outward => {
+        outward.parts?.forEach((p: any) => {
+
+          const samePart =
+            p.part === partMaster?.partName &&     // 🔑 NAME MATCH
+            p.make === item.make &&
+            p.model === item.model;
+
+          if (samePart) {
+            outwardQty += Number(p.issuedQty || 0);
+          }
+        });
+      });
+
+      const netMovement = inwardQty - outwardQty;
+      const closingStock =
+        (item.receivedQty || 0) + inwardQty - outwardQty;
+
+      result.push({
+        id: item.id,
+        part: item.part,
+        make: item.make,
+        model: item.model,
+        warehouse: item.warehouseId,
+
+        openingStock: `${item.receivedQty || 0} ${uom}`,
+        inwardQty: `${inwardQty} ${uom}`,
+        outwardQty: `${outwardQty} ${uom}`,
+        netMovement: `${netMovement} ${uom}`,
+        closingStock: `${closingStock} ${uom}`,
+      });
+    });
+
+    console.log('✅ FINAL STOCK MOVEMENT RESULT', result);
+    return result;
   }
+
+  //===
 
   // Fuel Summary Report Function
   getFuelSummaryReport(selectedModuleName: any, collectionName: any, data: any) {
@@ -4846,7 +5168,7 @@ export class ReportsService {
     return amount % 1 === 0 ? parseFloat(amount) : parseFloat(amount.toFixed(2));
   }
 
-  printPdf(data: any, startDate: any, endDate: any, isConsolidated: boolean = false) {
+  async printPdf(data: any, startDate: any, endDate: any, isConsolidated: boolean = false) {
 
     if (this.isGeneratingPdf) {
       console.warn('⛔ Report generation already in progress');
@@ -4866,6 +5188,30 @@ export class ReportsService {
       filteredData = this.createServiceItemRegister(data);
       showTotal = true;
     }
+
+    else if (this.selectedModuleName === 'Low Stock Report') {
+
+      filteredData = data;
+
+      if (!filteredData || !Array.isArray(filteredData) || filteredData.length === 0) {
+        filteredData = await this.getLowStockReport();
+      }
+
+      columnConfig = [
+        { columnDef: 'part', header: 'Part Name' },
+        { columnDef: 'warehouse', header: 'Warehouse' },
+        { columnDef: 'availableQty', header: 'Available Quantity' },
+        { columnDef: 'minStock', header: 'Minimum Stock Level' },
+      ];
+
+      if (!filteredData || filteredData.length === 0) {
+        this.toasterServices.showToaster("No Low Stock data available");
+        this.loaderService.showLoader = false;
+        this.isGeneratingPdf = false;
+        return;
+      }
+    }
+
 
     else if (this.selectedModuleName === 'Document Expiration Analysis'
       || this.selectedModuleName === 'Renewal Cost Analysis' ||
@@ -5146,6 +5492,12 @@ export class ReportsService {
       obj['filter'] = this.activeFilters;
     }
     console.log('obj', obj);
+    if (!obj.data || !Array.isArray(obj.data) || obj.data.length === 0) {
+      this.toasterServices.showToaster("No data available");
+      this.loaderService.showLoader = false;
+      this.isGeneratingPdf = false;
+      return;
+    }
     this.reportNewService.exportAsPDF(obj).subscribe({
       next: data => {
         console.log('data----->', data);
@@ -5186,6 +5538,7 @@ export class ReportsService {
       },
     });
   }
+
 
 
 
