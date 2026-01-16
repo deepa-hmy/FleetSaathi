@@ -28,19 +28,19 @@ export class RFIDComponent {
   getAccessRole: any;
   activeFilters: { column: string; values: string[] }[] = [];
   columnFilteringEnabled = false;
-  scrollStrategy: ScrollStrategy; 
+  scrollStrategy: ScrollStrategy;
   dataSource = new MatTableDataSource<any>();
   filters: { [key: string]: string[] } = {};
   filteredData = [];
   originalData: any = [];
-  searchValue = '';  
+  searchValue = '';
   columnConfigs: ColumnConfig[] = [];
   @ViewChild(MatPaginator) paginator: MatPaginator;
   @ViewChild(MatSort) sort: MatSort;
   @ViewChild('dataTable', { read: ElementRef }) table: ElementRef;
-  tyreData: any=[];
-  tempTyreData: any=[];
-  RFIDData: any=[];
+  tyreData: any = [];
+  tempTyreData: any = [];
+  RFIDData: any = [];
   constructor(
     public dialog: MatDialog,
     private readonly scrollStrategyOptions: ScrollStrategyOptions,
@@ -48,22 +48,22 @@ export class RFIDComponent {
     public authService: AuthService,
     public createFormDialogRef: MatDialogRef<RFIDFormComponent>,
     private backendService: BackendService,
-    private rfIdService:RFIDService,
-    private tyreEntryService:TyreEntryService
-  ) {   
+    private rfIdService: RFIDService,
+    private tyreEntryService: TyreEntryService
+  ) {
     this.scrollStrategy = this.scrollStrategyOptions.noop();
   }
 
   //set table default columns
   defaultColumns: string[] = [
     'RFID',
-    'Tyre Id',           
+    'Tyre Id',
     'status',
     'action',
   ];
 
   async ngOnInit() {
-    this.getAccessRoles()
+    await this.getAccessRoles()
     await this.initializeData();
     this.displayedColumns = this.defaultColumns.slice();
     this.dataSource.paginator = this.paginator;
@@ -71,18 +71,20 @@ export class RFIDComponent {
 
     this.columnConfigs = [
       {
-        columnDef: 'RFID',   
+        columnDef: 'RFID',
         header: 'RFID',
         cell: (element: any) => `${element.rfIdNo}`,
         sortable: true,
         filterable: true,
         width: '100px',
-      },                                      
+      },
       {
         columnDef: 'Tyre Id',
         header: 'Tyre Id',
-        cell: (element: any) => `${
-          this.tyreData.find((res:any)=>res.id===element.tyreId).tyreId??''}`,
+        // cell: (element: any) => `${
+        //   this.tyreData.find((res:any)=>res.id===element.tyreId).tyreId??''}`,
+        cell: (element: any) => `${this.tyreData.find((res: any) => res.id === element?.tyreId)?.tyreId ?? ''
+          }`,
         sortable: true,
         filterable: true,
         width: '100px',
@@ -98,17 +100,17 @@ export class RFIDComponent {
     ];
   }
 
- 
+
   async initializeData() {
-   await forkJoin({
+    await forkJoin({
       tyreData: firstValueFrom(this.tyreEntryService.getAllTyreEntry()),
       RFIDData: firstValueFrom(this.rfIdService.getAllRFIDs()),
     }).subscribe({
       next: ({ tyreData, RFIDData }) => {
         this.tyreData = this.tempTyreData = tyreData;
-        this.RFIDData = RFIDData??[];
-        this.originalData=RFIDData??[];
-        this.dataSource.data=this.RFIDData??[];
+        this.RFIDData = RFIDData ?? [];
+        this.originalData = RFIDData ?? [];
+        this.dataSource.data = this.RFIDData ?? [];
 
       },
       error: (err) => console.error("Error in forkJoin", err),
@@ -125,7 +127,7 @@ export class RFIDComponent {
           'tyre',
           'RFID Master',
         );
-      this.getAccessRole = data[0];    
+      this.getAccessRole = data[0];
     } catch (error) {
       console.log('error while fetching data');
     }
@@ -136,141 +138,142 @@ export class RFIDComponent {
     this.dataSource.sort = this.sort;
   }
 
-  
+
   exportAsExcel() {
-           
+
     const filteredData = this.dataSource.data.map(row => {
-          const filteredRow: any = {};
-          this.displayedColumns.forEach(col => {
-              if(col!=='action'){
-              filteredRow[col] = row[col];}
-          });
-          return filteredRow;
+      const filteredRow: any = {};
+      this.displayedColumns.forEach(col => {
+        if (col !== 'action') {
+          filteredRow[col] = row[col];
+        }
       });
- 
-          const ws: XLSX.WorkSheet = XLSX.utils.json_to_sheet(
-              filteredData
-          ); //converts a DOM TABLE element to a worksheet
-          const wb: XLSX.WorkBook = XLSX.utils.book_new();
-          XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
- 
-          /* save to file */
-          XLSX.writeFile(wb, 'RFID Master.xlsx');
+      return filteredRow;
+    });
+
+    const ws: XLSX.WorkSheet = XLSX.utils.json_to_sheet(
+      filteredData
+    ); //converts a DOM TABLE element to a worksheet
+    const wb: XLSX.WorkBook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+
+    /* save to file */
+    XLSX.writeFile(wb, 'RFID Master.xlsx');
+  }
+  exportAsPDF() {
+    const filteredData = this.dataSource.data.map(row => {
+      const filteredRow: any = {};
+      this.displayedColumns.forEach(col => {
+        if (col !== 'action') {
+          filteredRow[col] = row[col];
+        }
+      });
+      return filteredRow;
+    });
+
+    if (!filteredData.length) return;
+
+    const columns = Object.keys(filteredData[0]);
+
+    const docDefinition: any = {
+      // pageOrientation: 'landscape',
+      pageMargins: [30, 30, 30, 30],
+      defaultStyle: {
+        fontSize: 10, // Shrink font for many columns
+        margin: [0, 0, 0, 0]
+      },
+      content: [
+        {
+          text: 'RFID Master',
+          style: 'header',
+          margin: [0, 0, 0, 10]
+        },
+        this._table(filteredData, columns)
+      ],
+      styles: {
+        header: {
+          fontSize: 14,
+          bold: true,
+          alignment: 'center'
+        }
       }
-    exportAsPDF() {
-        const filteredData = this.dataSource.data.map(row => {
-            const filteredRow: any = {};
-            this.displayedColumns.forEach(col => {
-                if (col !== 'action') {
-                    filteredRow[col] = row[col];
-                }
-            });
-            return filteredRow;
-        });
+    };
 
-        if (!filteredData.length) return;
+    pdfMake.createPdf(docDefinition).download('RFID Master.pdf');
+  }
+  _table(data: any[], cols: any[]) {
+    // Define specific widths for selected columns
+    const columnWidthMap: Record<string, string | number> = {
+      'RFID': 'auto',
+      'Tyre ID': 'auto',
+      'Status': 65,
 
-        const columns = Object.keys(filteredData[0]);
 
-        const docDefinition: any = {
-           // pageOrientation: 'landscape',
-            pageMargins: [30, 30, 30, 30],
-            defaultStyle: {
-                fontSize: 10, // Shrink font for many columns
-                margin: [0, 0, 0, 0]
-            },
-            content: [
-                {
-                    text: 'RFID Master',
-                    style: 'header',
-                    margin: [0, 0, 0, 10]
-                },
-                this._table(filteredData, columns)
-            ],
-            styles: {
-                header: {
-                    fontSize: 14,
-                    bold: true,
-                    alignment: 'center'
-                }
-            }
-        };
+    };
 
-        pdfMake.createPdf(docDefinition).download('RFID Master.pdf');
-    }
-    _table(data: any[], cols: any[]) {
-        // Define specific widths for selected columns
-        const columnWidthMap: Record<string, string | number> = {
-            'RFID':'auto',
-            'Tyre ID': 'auto',
-            'Status': 65,
-           
+    // Dynamically assign width based on column name
+    const colWidths = cols.map(col => {
+      const key = col; // Normalize for case-insensitive match
+      return columnWidthMap[key] ?? '*'; // Use mapped width or fallback to '*'
+    });
 
-        };
+    return {
+      table: {
+        headerRows: 1,
+        widths: colWidths,
+        body: this._buildTableBody(data, cols),
+      },
+      layout: {
+        fillColor: (rowIndex: number) => (rowIndex === 0 ? '#CCCCCC' : null),
+        paddingLeft: () => 2,
+        paddingRight: () => 2,
+        paddingTop: () => 2,
+        paddingBottom: () => 2,
+      }, width: '100%'
+    };
+  }
 
-        // Dynamically assign width based on column name
-        const colWidths = cols.map(col => {
-            const key = col; // Normalize for case-insensitive match
-            return columnWidthMap[key] ?? '*'; // Use mapped width or fallback to '*'
-        });
+  _buildTableBody(data: any[], cols: any[]) {
+    const body = [];
 
-        return {
-            table: {
-                headerRows: 1,
-                widths: colWidths,
-                body: this._buildTableBody(data, cols),
-            },
-            layout: {
-                fillColor: (rowIndex: number) => (rowIndex === 0 ? '#CCCCCC' : null),
-                paddingLeft: () => 2,
-                paddingRight: () => 2,
-                paddingTop: () => 2,
-                paddingBottom: () => 2,
-            }, width: '100%'
-        };
-    }
+    // Define which columns should be right-aligned
+    const rightAlignColumns = ['ID'];
 
-    _buildTableBody(data: any[], cols: any[]) {
-        const body = [];
+    // Header row
+    body.push(
+      cols.map(col => ({ text: col, bold: true }))
+    );
 
-        // Define which columns should be right-aligned
-        const rightAlignColumns = ['ID'];
+    // Data rows
+    data.forEach(row => {
+      const dataRow = cols.map(col => {
+        const value = row[col];
+        const formattedValue = value !== null && value !== undefined ? value.toString() : '';
 
-        // Header row
-        body.push(
-            cols.map(col => ({ text: col, bold: true }))
-        );
+        // Apply right alignment if the column is in the list
+        if (rightAlignColumns.includes(col)) {
+          return {
+            text: formattedValue,
+            alignment: 'right'
+          };
+        }
 
-        // Data rows
-        data.forEach(row => {
-            const dataRow = cols.map(col => {
-                const value = row[col];
-                const formattedValue = value !== null && value !== undefined ? value.toString() : '';
+        return { text: formattedValue, alignment: 'left' };
+      });
 
-                // Apply right alignment if the column is in the list
-                if (rightAlignColumns.includes(col)) {
-                    return {
-                        text: formattedValue,
-                        alignment: 'right'
-                    };
-                }
+      body.push(dataRow);
+    });
 
-                return { text: formattedValue, alignment: 'left' };
-            });
-
-            body.push(dataRow);
-        });
-
-        return body;
-    }
+    return body;
+  }
 
   openFormDialog(
     enterAnimationDuration: string,
     exitAnimationDuration: string,
-    action:string,
-    id:any
+    action: string,
+    id: any
   ): void {
-    const title='entry'
+    const title = 'entry'
     const dialogConfig = new MatDialogConfig();
     dialogConfig.maxWidth = '70vw';
     dialogConfig.maxHeight = '90vh';
@@ -279,9 +282,10 @@ export class RFIDComponent {
     dialogConfig.disableClose = true;
     dialogConfig.data = {
       action: action,
-      title:title,
-      canDelete: this.getAccessRole.canDelete,
-      id:id
+      title: title,
+      // canDelete: this.getAccessRole.canDelete,
+      canDelete: this.getAccessRole?.canDelete ?? false,
+      id: id
     };
     const dialogRef = this.dialog.open(RFIDFormComponent, dialogConfig);
     dialogRef.afterClosed().subscribe(result => {
@@ -365,7 +369,7 @@ export class RFIDComponent {
       },
     });
     consfirmDialogRef.afterClosed().subscribe(result => {
-      if (result) {  
+      if (result) {
         this.rfIdService.deleteRFIDMaster(id, element);
       }
     });
@@ -464,7 +468,7 @@ export class RFIDComponent {
     }
   }
 
- 
+
 
   getBadgeColor(cellValue: string) {
     // Define different colors for each option
