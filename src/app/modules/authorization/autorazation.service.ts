@@ -5,8 +5,7 @@ import { AuthorizarionRole } from 'src/app/shared/interfaces/authorization-role'
 import { BackendService } from 'src/app/shared/services/backend.service';
 import { ToasterService } from '../../shared/services/toaster.service';
 import { UserRolesAssociation } from 'src/app/shared/interfaces/user-roles-association';
-
-
+import { combineLatest, map } from 'rxjs';
 
 @Injectable({
   providedIn: 'root'
@@ -90,7 +89,7 @@ export class AutorazationService {
         'employeeMaster',
         [where('uid', '==', userUid)]
       )
-      .pipe(take(1)) 
+      .pipe(take(1))
       .subscribe((employees: any[]) => {
 
         if (!employees || employees.length === 0) return;
@@ -274,7 +273,7 @@ export class AutorazationService {
   // }
 
   //===
-  
+
   async createVehicleUserAssociation(
     formData: UserRolesAssociation,
     roleName: string,
@@ -372,15 +371,41 @@ export class AutorazationService {
   // }
 
   //===
+  // getRoleUserForUserIDAndRoleID(roleId: string, userId: string) {
+  //   return this.backendService.getCollection(
+  //     'roleUserAssociation',
+  //     [
+  //       where('roleId', '==', roleId),
+  //       where('userId', '==', userId)
+  //     ]
+  //   );
+  // }
+
+
+
   getRoleUserForUserIDAndRoleID(roleId: string, userId: string) {
-    return this.backendService.getCollection(
+
+    const lower$ = this.backendService.getCollection(
       'roleUserAssociation',
       [
         where('roleId', '==', roleId),
         where('userId', '==', userId)
       ]
     );
+
+    const caps$ = this.backendService.getCollection(
+      'roleUserAssociation',
+      [
+        where('RoleID', '==', roleId),
+        where('UserID', '==', userId)
+      ]
+    );
+
+    return combineLatest([lower$, caps$]).pipe(
+      map(([lowerDocs, capsDocs]) => [...(lowerDocs || []), ...(capsDocs || [])])
+    );
   }
+
 
   //===
 
