@@ -580,6 +580,28 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
     else if (validationRuleCondition?.type === 'Unique Key' && validationRuleCondition?.collectionRef) {
       // Handle specific unique key reference collections
       switch (disCol) {
+
+        //labour job master
+        case 'Job Name': {          
+
+             const labourMasterData = this.bulkimportService.labourJobMaster;
+        console.log(labourMasterData,"labourMasterData");
+          const isUniqueInLabourMasterData = !labourMasterData.some((item: any) => item['jobName']?.toString().trim() === value);
+          let NumberPlateInRow: any;
+          let isUniqueInFileList: boolean = true;
+
+          const matchingRowsInFile = this.exceldata?.filter((file: any) => file['Job Name']?.toString() === value);
+         
+          if (matchingRowsInFile?.length > 1) {
+            isUniqueInFileList = false;
+          }       
+
+
+          const isUnique = isUniqueInLabourMasterData && isUniqueInFileList;
+console.log(isUnique,"isUniqueLabourJobMaster")
+          return isUnique;
+        }
+        break;
         case 'Licence Plate Number': {
           const vehicleMasterData = this.bulkimportService.vehicleMasterData;
           // Filter out active vehicles and ensure 'numberPlate' is defined
@@ -1128,8 +1150,6 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
 
         }
 
-        //maintenance category
-        // ✅ Maintenance Category – STRICT UNIQUE
         if (
           this.valrules?.id === "maintenanceCategoryValidations" &&
           key === "Category name"
@@ -1156,7 +1176,8 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
                 );
             }
 
-            if (dbDuplicate || fileDuplicate) {            
+            if (dbDuplicate || fileDuplicate) {
+              hasError = true;
               errorMessage.push('Duplicate Category Name');
             }
           }
@@ -1173,25 +1194,39 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
           const partName = element['Part Material Name'] ? element['Part Material Name']?.toString().toLowerCase().trim() : '';
           const uom = element['Unit of measurement'] ? element['Unit of measurement']?.toString().toLowerCase().trim() : '';
 
-          if (key === "Part Material Name" || key === "Unit of measurement") {
-              const UOMID= this.bulkimportService.unitOfMeasurementData.find((res:any)=>
-              res.value?.toString()?.trim().toLowerCase()===uom?.toString()?.trim().toLowerCase())?.id??null
-            const fieldExists = this.bulkimportService.partMasterData?.find((x: any) =>
-              x?.partName?.toString().toLowerCase().trim() === partName &&
-              x?.uomId === UOMID
+          if (!partName || !uom) {
+            return { isError: false, errorMessage: [] };
+          }
+
+          /* ===============================
+             1️⃣ CHECK DUPLICATE IN DB
+          ================================ */
+          const dbDuplicate = this.bulkimportService.partMaterialMaster?.some(
+            (x: any) =>
+              x?.partName?.toString().trim().toUpperCase() === partName &&
+              x?.uom?.toString().trim().toUpperCase() === uom
+          );
+
+          /* ===============================
+             2️⃣ CHECK DUPLICATE IN FILE
+             (ONLY PREVIOUS ROWS)
+          ================================ */
+          const excelDuplicate = this.filelist
+            ?.slice(0, rowIndex)
+            ?.some((row: any) =>
+              row['Part Material Name']
+                ?.toString().trim().toUpperCase() === partName &&
+              row['Unit of measurement']
+                ?.toString().trim().toUpperCase() === uom
             );
 
-            const matchingRowsInFile = this.exceldata?.filter((file: any) =>
-              file['Part Material Name']?.toString().toLowerCase().trim() === partName &&
-              file['Unit of measurement']?.toString().toLowerCase().trim() === uom
-
-            );
-
-            const isDuplicateInFile = matchingRowsInFile && matchingRowsInFile.length > 1;
-
-            if (fieldExists || isDuplicateInFile) {
-              errorMessage.push("Duplicate Part Material with same Unit of Measurement");
-            }
+          if (dbDuplicate || excelDuplicate) {
+            return {
+              isError: true,
+              errorMessage: [
+                "Duplicate Part Material with same Unit of Measurement"
+              ],
+            };
           }
         }
 
@@ -1310,7 +1345,7 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
       if (!rowEmpty) {
         let transformedItem: any = { ...item };
 
-        // ✅ NORMALIZE BOOLEAN FIELDS (IMPORTANT)
+        // NORMALIZE BOOLEAN FIELDS (IMPORTANT)
         if (transformedItem['In Warranty'] !== undefined) {
           transformedItem['In Warranty'] =
             transformedItem['In Warranty'] === true ||
