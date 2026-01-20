@@ -59,8 +59,9 @@ export class ImportExportComponent {
   { title: "Stock-Inward", page: "stockInwardEntry", template: "StockInward" },
   { title: "Part Material", page: "partMaterial", template: "PartMaterial" },
   { title: "Maintenance Category", page: "maintenanceCategory", template: "MaintenanceCategory" },
- { title: "Service Item", page: "serviceItem", template: "ServiceItem" },
- { title: "Service Schedule", page: "serviceSchedule", template: "ServiceSchedule" }]
+  { title: "Service Item", page: "serviceItem", template: "ServiceItem" },
+  { title: "Service Schedule", page: "serviceSchedule", template: "ServiceSchedule" },
+  { title: "Labour Job Master", page: "labourJobMaster", template: "LabourJobMaster" }]
 
   defaultColumns: string[] = [
     'pages',
@@ -1966,7 +1967,7 @@ export class ImportExportComponent {
       width: '100px',
     },
   ];
-   //stock Inward columns
+  //stock Inward columns
   stockInwardColumnConfigs: ColumnConfig[] = [
     {
       columnDef: 'ReferenceNo',

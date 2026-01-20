@@ -172,28 +172,28 @@ export class ServiceCategoryMasterComponent {
   @ViewChild('dataTable', { read: ElementRef }) table: ElementRef;
 
 
-  openImportModel(
-    pageName: string,
-    enterAnimationDuration: string,
-    exitAnimationDuration: string
-  ): void {
+  // openImportModel(
+  //   pageName: string,
+  //   enterAnimationDuration: string,
+  //   exitAnimationDuration: string
+  // ): void {
 
-    const dialogConfig = new MatDialogConfig();
-    dialogConfig.width = '90vw';
-    dialogConfig.maxWidth = '90vw';
-    dialogConfig.height = '95vh';
-    dialogConfig.maxHeight = '100vh';
-    dialogConfig.enterAnimationDuration = enterAnimationDuration;
-    dialogConfig.exitAnimationDuration = exitAnimationDuration;
-    dialogConfig.disableClose = true;
+  //   const dialogConfig = new MatDialogConfig();
+  //   dialogConfig.width = '90vw';
+  //   dialogConfig.maxWidth = '90vw';
+  //   dialogConfig.height = '95vh';
+  //   dialogConfig.maxHeight = '100vh';
+  //   dialogConfig.enterAnimationDuration = enterAnimationDuration;
+  //   dialogConfig.exitAnimationDuration = exitAnimationDuration;
+  //   dialogConfig.disableClose = true;
 
-    dialogConfig.data = {
-      pageName,
-      template: "maintenanceCategory"
-    };
+  //   dialogConfig.data = {
+  //     pageName,
+  //     template: "maintenanceCategory"
+  //   };
 
-    this.dialog.open(BulkImportComponent, dialogConfig);
-  }
+  //   this.dialog.open(BulkImportComponent, dialogConfig);
+  // }
 
 
   // eslint-disable-next-line @angular-eslint/use-lifecycle-interface
