@@ -19,7 +19,15 @@
       <div class="col-lg-4 col-md-4 col-sm-4">
         <div class="tagus-form-group mb-5 gray-color">
           <label>Brand<span>*</span> : </label>
-          <input class="border-none" matInput required [min]="0" formControlName="brand" readonly />
+          <!-- <input class="border-none" matInput required [min]="0" formControlName="brand" readonly /> -->
+          <ng-container *ngIf="tyreBrands">
+            <app-add-manage-option [departmentOptions]="tyreBrands"
+              (optionSelected)="onOptionSelectedData($event, 'brand')" [iconName]="'home_work'"
+              [addOptionText]="'Tyre Brands'" [addOptionButtonText1]="'Add Tyre Brand'"
+              [addOptionButtonText2]="'Manage Tyre Brand'" [collectionNameOption]="'tyreBrands'"
+              [control]="brandIdControl">
+            </app-add-manage-option>
+          </ng-container>
           <!-- <mat-error *ngIf="
                     this.tyreInspectionForm.get('brand')?.hasError('required') &&
                     this.tyreInspectionForm.get('brand')?.touched
@@ -35,7 +43,22 @@
       <div class="col-lg-4 col-md-4 col-sm-4">
         <div class="tagus-form-group mb-5 gray-color">
           <label>Model<span>*</span> : </label>
-          <input class="border-none" matInput required [min]="0" formControlName="model" readonly />
+          <!-- <input class="border-none" matInput required [min]="0" formControlName="model" readonly /> -->
+          <ng-container *ngIf="tyreModals">
+            <div class="form-field-wrap" [ngClass]="{'read-only': !tyreBrandId}">
+              <app-add-manage-option [departmentOptions]="tyreModals"
+                (optionSelected)="onOptionSelectedData($event, 'model')" [iconName]="'home_work'"
+                [addOptionText]="'Tyre Modals'" [addOptionButtonText1]="'Add Tyre Modals'"
+                [addOptionButtonText2]="'Manage Tyre Modals'" [collectionNameOption]="'tyreModals'"
+                [control]="modelIdControl" [tyreBrandId]="tyreBrandId">
+              </app-add-manage-option>
+            </div>
+          </ng-container>
+          <!-- <mat-error *ngIf="
+                    this.tyreInspectionForm.get('model')?.hasError('required') &&
+                    this.tyreInspectionForm.get('model')?.touched
+                  ">
+            {{ 'Model is Required' }}</mat-error> -->
         </div>
         <div
           *ngIf="tyreInspectionForm.controls['model'].hasError('required') && tyreInspectionForm.controls['model'].touched">
@@ -99,8 +122,7 @@
           <label for="">Inspection date <span class="text-red">*</span></label>
           <div class="input-control">
             <i><span class="material-symbols-outlined">date_range</span></i>
-            <input formControlName="inspectionDate" [matDatepicker]="dp1" placeholder="dd/mm/yyyy"
-              (click)="dp1.open()">
+            <input formControlName="inspectionDate" [matDatepicker]="dp1" placeholder="dd/mm/yyyy" (click)="dp1.open()">
             <mat-datepicker #dp1></mat-datepicker>
           </div>
           <!-- <div
