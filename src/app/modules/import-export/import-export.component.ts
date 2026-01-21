@@ -136,17 +136,7 @@ export class ImportExportComponent {
 
   ngOnInit() {
     this.displayedColumns = this.defaultColumns.slice();
-    this.getVehicleMasterData();
-
-    // ✅ ADD THIS BLOCK
-    this.bulkimportService
-      .updateValidation('partMaterialValidations')
-      .then(res => {
-        console.log('🔥 partMaterialValidations updated in Firebase', res);
-      })
-      .catch(err => {
-        console.error('❌ Validation update failed', err);
-      });
+    this.getVehicleMasterData();   
   }
 
   getVehicleMasterData() {

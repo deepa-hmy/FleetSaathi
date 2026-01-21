@@ -557,12 +557,18 @@ export class BulkImportService {
             } else {
               excelData['status'] = 'Active';
             }
-            excelData['periodsInTime'] = excelData['periodsInTime'] === 'days' ? 'Days'
-              : excelData['periodsInTime'] === 'months'
+            excelData['periodsInTime'] = excelData['periodsInTime']?.toString().toLowerCase().trim() === 'days' ? 'Days'
+              : excelData['periodsInTime']?.toString().toLowerCase().trim()=== 'months'
                 ? 'Months'
-                : excelData['periodsInTime'] === 'years'
+                : excelData['periodsInTime']?.toString().toLowerCase().trim() === 'years'
                   ? 'Years'
                   : null;
+            excelData['priority'] =   excelData['priority']?.toString().toLowerCase().trim() === 'high' ? 'High'
+                  : excelData['priority']?.toString().toLowerCase().trim() === 'low'
+                    ? 'Low'
+                    : excelData['priority']?.toString().toLowerCase().trim()  === 'medium'
+                      ? 'Medium'
+                      : null ;
             excelData['lastPerformedDate'] = excelData['lastPerformedDate']
               ? this.convertToTimestamp(excelData['lastPerformedDate'])
               : null;
@@ -577,7 +583,7 @@ export class BulkImportService {
             if (
               lastDate &&
               excelData['frequencyInTime'] &&
-              excelData['periodsInTime']
+              excelData['periodsInTime'] 
             ) {
 
 
@@ -587,7 +593,7 @@ export class BulkImportService {
               );
             }
 
-            excelData['nextDueDate'] = nextDueDate
+            excelData['nextDueDate'] =  excelData['nextDueDate'] ?  this.convertToTimestamp(excelData['nextDueDate']) : nextDueDate
               ? this.convertToTimestamp(nextDueDate.toDate())
               : null;
             //console.log(excelData);
@@ -596,9 +602,8 @@ export class BulkImportService {
               selectedItems: [{
                 frequencyInKm: excelData['frequencyInKm'] ?? null,
                 frequencyInTime: excelData['frequencyInTime'] ?? null,
-                frequencyInTimeType:
-                  excelData['periodsInTime']? excelData['periodsInTime'].toString().toLowerCase(): null,
-                itemName: excelData['itemName'] || excelData['serviceItemId'],
+                frequencyInTimeType:excelData['periodsInTime']?? null,
+                itemName: excelData['itemName'] ,
                 lastPerformedDate: excelData['lastPerformedDate'] ?? null,
                 lastPerformedKms: excelData['lastPerformedKms'] ?? null,
                 nextDueDate: excelData['nextDueDate'] ?? null,
@@ -606,11 +611,11 @@ export class BulkImportService {
                 priorityLevel: excelData['priority'] ?? null,
 
               }],
-              selectedVehicle: excelData['selectedVehicle'] || excelData['vehicleId']
+              selectedVehicle: excelData['selectedVehicle'] 
             }
             const vehicleNo =
               this.allVehicleMasterData.find(
-                (v: any) => v.id === excelData['selectedVehicle'] || excelData['vehicleId']
+                (v: any) => v.id === excelData['selectedVehicle'] 
               )?.numberPlate ?? 'Maintenance';
 
 
@@ -1057,7 +1062,6 @@ export class BulkImportService {
     }
     else if (fieldType.collectionRef === 'serviceItemMaster' && value) {
       const itemName = value.toString().trim().toUpperCase();
-
       documentId =
         this.serviceItemMaster
           ?.find(
@@ -1247,7 +1251,7 @@ export class BulkImportService {
 
     return this.backendService.addDocumentNew(collectionName, formData, activityObj)
       .then(async (documentReference: DocumentReference) => {
-        console.log('Data Import Success', documentReference);
+       // console.log('Data Import Success', documentReference);
         if (collectionName === "stockInwardEntry") {
           try {
             const docSnapshot = await getDoc(documentReference);
@@ -2550,27 +2554,27 @@ export class BulkImportService {
 
       "GST": {
         fieldName: "gstPercentage",
-        dataType: "number"
+      
       },
 
       "Allow for warranty": {
         fieldName: "warranty",
-        dataType: "boolean"
+       
       },
 
       "Warranty Period": {
         fieldName: "warrantyPeriod",
-        dataType: "number"
+      
       },
 
       "Maintain stock": {
         fieldName: "stockMaintain",
-        dataType: "boolean"
+       
       },
 
       "Minimum Stock Quantity": {
         fieldName: "minStock",
-        dataType: "number"
+       
       },
 
       "Status": {
@@ -2595,17 +2599,17 @@ export class BulkImportService {
 
       "Fault": {
         fieldName: "fault",
-        dataType: "boolean"
+       
       },
 
       "Service": {
         fieldName: "service",
-        dataType: "boolean"
+       
       },
 
       "Inspection": {
         fieldName: "inspection",
-        dataType: "boolean"
+      
       },
 
       "Status": {
@@ -2695,7 +2699,7 @@ export class BulkImportService {
 
       "Last Performed Kms": {
         fieldName: "lastPerformedKms",
-        dataType: "number"
+       
       },
 
       "Frequency (in Time)": {
@@ -2714,7 +2718,7 @@ export class BulkImportService {
 
       "Frequency (in Km)": {
         fieldName: "frequencyInKm",
-        dataType: "number"
+       
       },
 
       "Next Due Date": {
@@ -2723,7 +2727,7 @@ export class BulkImportService {
 
       "Next Due Kms": {
         fieldName: "nextDueKms",
-        dataType: "number"
+      
       },
 
       "Priority Level": {

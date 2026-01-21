@@ -114,7 +114,7 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
     public vtmService: VehicleTypeMasterService,
     private validationService: ValidationService,
   ) {
-    console.log("data", this.data);
+    // console.log("data", this.data);
 
     //getValidation Rules
 
@@ -382,16 +382,29 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
   }
 
   private isValidDate(value: any): boolean {
+    if (value instanceof Date) {
+      return !isNaN(value.getTime());
+    }
+  
+    if (typeof value !== 'string') {
+      return false;
+    }
+  
     const dateregex = /^\d{2}-\d{2}-\d{4}$/;
     if (!dateregex.test(value)) {
       return false;
     }
-    ///console.log(value.split('-').map(Number))
+  
     const [day, month, year] = value.split('-').map(Number);
     const date = new Date(year, month - 1, day);
-    return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
-
+  
+    return (
+      date.getFullYear() === year &&
+      date.getMonth() === month - 1 &&
+      date.getDate() === day
+    );
   }
+  
   //check valid number field
   private isValidNumber(value: any): boolean {
     return !isNaN(Number(value));
@@ -570,6 +583,8 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
           return checkValidity(value.trim(), this.bulkimportService.empData, "name");
         case 'serviceCategoryMaster':
           return checkValidity(value.trim(), this.bulkimportService.serviceCategoryMaster, "categoryName");
+        case 'serviceItemMaster':
+          return checkValidity(value.trim(), this.bulkimportService.serviceItemMaster, "itemName");
         // case 'partMaterialMaster':
         //   return checkValidity(value.trim(), this.bulkimportService.partMasterData, "partName");
         default:
@@ -585,7 +600,7 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
         case 'Job Name': {          
 
              const labourMasterData = this.bulkimportService.labourJobMaster;
-        console.log(labourMasterData,"labourMasterData");
+       // console.log(labourMasterData,"labourMasterData");
           const isUniqueInLabourMasterData = !labourMasterData.some((item: any) => item['jobName']?.toString().trim() === value);
           let NumberPlateInRow: any;
           let isUniqueInFileList: boolean = true;
@@ -598,7 +613,7 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
 
 
           const isUnique = isUniqueInLabourMasterData && isUniqueInFileList;
-console.log(isUnique,"isUniqueLabourJobMaster")
+// console.log(isUnique,"isUniqueLabourJobMaster")
           return isUnique;
         }
         break;
@@ -1376,7 +1391,17 @@ console.log(isUnique,"isUniqueLabourJobMaster")
             this.data.pageName === "partMaterial")
           { transformedItem['Unit of measurement'] = 'PCS';
 
-          }       
+          }  
+          
+          //document schedule if last renewed date not given then take current date
+          if(
+            ((transformedItem['Last renewed Date'] === undefined || transformedItem['Last renewed Date'] === null || 
+            transformedItem['Last renewed Date']?.toString()?.toLowerCase().trim() === "null") ||
+            transformedItem['Last renewed Date'] === '' )&&
+            this.data.pageName === "documentSchedule")
+          { transformedItem['Last renewed Date'] = new Date();
+
+          }     
 
         acc.push(transformedItem);
       }
