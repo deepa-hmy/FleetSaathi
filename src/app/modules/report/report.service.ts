@@ -127,6 +127,7 @@ export class ReportsService {
     { key: 'UPI', value: 'upi' },
     { key: 'Net Banking', value: 'netBanking' },
   ];
+ 
 
   dataSub: Subscription;
   customDocuments$: Observable<any[]>;
@@ -405,10 +406,13 @@ export class ReportsService {
           if (selectedModuleName === 'Fuel Register') {
             return filteredDocuments
               .map(doc => this.getFuelRegisterReport(selectedModuleName, collectionName, doc)).flat()
-              .filter(report => report !== undefined);
+              .filter(report => report !== undefined)
+              .filter(report => report.status !== 'Delete');
           } else if (selectedModuleName === 'Fuel Summary') {
             // Combine data from all documents using getFuelSummaryReport function
-            const allFuelData = filteredDocuments
+            const deletedData = filteredDocuments.filter(report => report.status !== 'Delete')
+            
+            const allFuelData = deletedData
               .map(doc => this.getFuelSummaryReport(selectedModuleName, collectionName, doc)).flat();
             let summarizedData: any = [];
             // Summarize and combine all vehicle data
@@ -3711,8 +3715,6 @@ export class ReportsService {
           }
         }
 
-
-
       })
     }
     return parseFloat(total.toFixed(2));
@@ -3737,42 +3739,190 @@ export class ReportsService {
     return normalizedDate;
   }
 
-
-  getDataAsPerDateRange(data: any, reportName: any, collectionName: any, startDate: any, endDate: any) {
-    console.log("inside___________________")
+  getDataAsPerDateRange(
+    data: any[],
+    reportName: any,
+    collectionName: any,
+    startDate: any,
+    endDate: any
+  ) {
     let dateField = this.dateFilterField;
-    console.log("dateField:", dateField);
-    const start = startDate instanceof Date ? startDate : this.normalizeDate(this.parseDate(startDate));
-    const end = endDate instanceof Date ? endDate : this.normalizeDate(this.parseDate(endDate));
-    start.setHours(0, 0, 0, 0)
-    end.setHours(0, 0, 0, 0)
-    console.log("Start Date:", start, "End Date:", end);
-    console.log("reportName", reportName);
-    console.log("collectionName", collectionName);
+  
+    const start = startDate instanceof Date? startDate: this.normalizeDate(this.parseDate(startDate));
+    const end = endDate instanceof Date? endDate: this.normalizeDate(this.parseDate(endDate));
+  
+    start.setHours(0, 0, 0, 0);
+    end.setHours(23, 59, 59, 999);
 
-    const filteredData = data.filter((item: any) => {
-      // Select the date field based on reportName
-      if (!item[dateField]) {
-        // console.log(`No date found for field ${dateField} in item with refId ${item.refId}`);
-        return false;
-      }
-      // Convert the timestamp into a JavaScript Date object
-      const itemDate = this.convertToDate(item[dateField]);
-      const date = this.normalizeDate(itemDate);
-
-      console.log("Date:", date);
-
-      // Return true to include this item in the filtered array
-      return date >= start && date <= end;
-    });
-
-    console.log('Filtered Data:', filteredData);
-
-    // Return the filtered data     
+  
+    const filteredData = data.map((item: any) => {
+        //  Fuel Summary → filter itemList itself
+        if (reportName === 'Fuel Summary' || reportName ==='Fuel Register') {
+          if (!Array.isArray(item.itemList)) return null;
+  
+          const filteredItemList = item.itemList.filter((i: any) => {
+            if (!i[dateField]) return false;
+            
+            const date = this.normalizeDate(
+              this.convertToDate(i[dateField])
+            );
+  
+            return date >= start && date <= end;
+          });
+  
+          // return parent with only filtered itemList
+          return filteredItemList.length
+            ? { ...item, itemList: filteredItemList }
+            : null;
+        }
+  
+        // other reports 
+        if (!item[dateField]) return null;
+        
+        const date = this.normalizeDate(
+          this.convertToDate(item[dateField])
+        );
+  
+        return date >= start && date <= end ? item : null;
+      })
+      .filter(Boolean); // remove nulls
+  
     return filteredData;
-  }
+  };
+  // getDataAsPerDateRange(data: any, reportName: any, collectionName: any, startDate: any, endDate: any) {
+  //   console.log("inside___________________")
+  //   let dateField = this.dateFilterField;
+  //   console.log("dateField:", dateField);
+  //   const start = startDate instanceof Date ? startDate : this.normalizeDate(this.parseDate(startDate));
+  //   const end = endDate instanceof Date ? endDate : this.normalizeDate(this.parseDate(endDate));
+  //   start.setHours(0, 0, 0, 0)
+  //   end.setHours(0, 0, 0, 0)
+  //   console.log("Start Date:", start, "End Date:", end);
+  //   console.log("reportName", reportName);
+  //   console.log("collectionName", collectionName);
 
+  //   const filteredData = data.filter((item: any) => {
+  //     // Select the date field based on reportName
+  //     if (!item[dateField]) {
+  //       // console.log(`No date found for field ${dateField} in item with refId ${item.refId}`);
+  //       return false;
+  //     }
+  //     // Convert the timestamp into a JavaScript Date object
+  //     const itemDate = this.convertToDate(item[dateField]);
+  //     const date = this.normalizeDate(itemDate);
 
+  //     console.log("Date:", date);
+
+  //     // Return true to include this item in the filtered array
+  //     return date >= start && date <= end;
+  //   });
+
+  //   console.log('Filtered Data:', filteredData);
+
+  //   // Return the filtered data     
+  //   return filteredData;
+  // }
+ 
+  // getDataAsPerDateRange(data: any, reportName: any, collectionName: any, startDate: any, endDate: any) {
+  //   console.log("inside___________________")
+  //   let dateField = this.dateFilterField;
+  //   console.log("dateField:", dateField);
+  //   const start = startDate instanceof Date ? startDate : this.normalizeDate(this.parseDate(startDate));
+  //   const end = endDate instanceof Date ? endDate : this.normalizeDate(this.parseDate(endDate));
+  //   start.setHours(0, 0, 0, 0)
+  //   end.setHours(0, 0, 0, 0)
+  //   console.log("Start Date:", start, "End Date:", end);
+  //   console.log("reportName", reportName);
+  //   console.log("collectionName", collectionName);
+  //   const filteredData = data.filter((item: any) => {
+  //   if (reportName === 'Fuel Summary' ||reportName === 'Fuel Register' ){
+  //       // Select the date field based on reportName
+  //       if (!item.itemlist[dateField]) {
+  //         // console.log(`No date found for field ${dateField} in item with refId ${item.refId}`);
+  //         return false;
+  //       }
+  //       // Convert the timestamp into a JavaScript Date object
+  //       const itemDate = this.convertToDate(item.itemlist[dateField]);
+  //       const date = this.normalizeDate(itemDate);
+  
+  //       console.log("Date:", date);
+  //       console.log("itemDate", itemDate);
+  //       // Return true to include this item in the filtered array
+  //       return date >= start && date <= end;
+  //       }
+  //       else { 
+  //         // Select the date field based on reportName
+  //         if (!item[dateField]) {
+  //           // console.log(`No date found for field ${dateField} in item with refId ${item.refId}`);
+  //           return false;
+  //         }
+  //         // Convert the timestamp into a JavaScript Date object
+  //         const itemDate = this.convertToDate(item[dateField]);
+  //         const date = this.normalizeDate(itemDate);
+
+  //         console.log("Date:", date);
+
+  //         // Return true to include this item in the filtered array
+  //         return date >= start && date <= end;
+  //       }; 
+  //     });
+  //   console.log('Filtered Data:', filteredData);
+
+  //   // Return the filtered data     
+  //   return filteredData;
+  // };
+  // getDataAsPerDateRange(
+  //   data: any[],
+  //   reportName: any,
+  //   collectionName: any,
+  //   startDate: any,
+  //   endDate: any
+  // ) {
+  //   let dateField = this.dateFilterField;
+  
+  //   const start = startDate instanceof Date? startDate: this.normalizeDate(this.parseDate(startDate));
+  //   const end = endDate instanceof Date? endDate: this.normalizeDate(this.parseDate(endDate));
+  
+  //   start.setHours(0, 0, 0, 0);
+  //   end.setHours(23, 59, 59, 999);
+
+  
+  //   const filteredData = data.map((item: any) => {
+  //       //  Fuel Summary → filter itemList itself
+  //       if (reportName === 'Fuel Summary' || reportName ==='Fuel Register') {
+  //         if (!Array.isArray(item.itemList)) return null;
+  
+  //         const filteredItemList = item.itemList.filter((i: any) => {
+  //           if (!i[dateField]) return false;
+            
+  //           const date = this.normalizeDate(
+  //             this.convertToDate(i[dateField])
+  //           );
+  
+  //           return date >= start && date <= end;
+  //         });
+  
+  //         // return parent with only filtered itemList
+  //         return filteredItemList.length
+  //           ? { ...item, itemList: filteredItemList }
+  //           : null;
+  //       }
+  
+  //       // other reports 
+  //       if (!item[dateField]) return null;
+        
+  //       const date = this.normalizeDate(
+  //         this.convertToDate(item[dateField])
+  //       );
+  
+  //       return date >= start && date <= end ? item : null;
+  //     })
+  //     .filter(Boolean); // remove nulls
+  
+  //   return filteredData;
+  // };
+
+  
 
   getIssueEntryData(startDate: any, endDate: any) {
     const queries = [

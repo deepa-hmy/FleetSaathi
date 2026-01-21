@@ -94,9 +94,9 @@ export class AddEditEntryComponent {
   hasChange: boolean;
   lastOdometerreading: any;
   odometerReadingControl: FormControl;
-
-  petroCardAmount: any
-
+  today = new Date();
+  petroCardAmount: any;
+  
   constructor(
     public dialogRef: MatDialogRef<AddEditEntryComponent>,
     public toasterService: ToasterService,
