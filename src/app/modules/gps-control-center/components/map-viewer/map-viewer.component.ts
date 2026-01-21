@@ -1212,9 +1212,9 @@ public handleSelection(selection: any): void {
 
     // Open video dialog with correct stream URL
     const dialogConfig = new MatDialogConfig();
-    dialogConfig.width = '700px';
-    dialogConfig.maxWidth = '90vw';
-    dialogConfig.height = 'auto';
+    dialogConfig.width = '900px';
+    dialogConfig.maxWidth = '100vw';
+    dialogConfig.height = '550px';
     dialogConfig.data = {
       id: effectiveId,
       name: element?.name || element?.fullName || element?.userName || 'Live Video',
@@ -1632,6 +1632,7 @@ private centerOnActiveTrip(item: Vehicle | Driver | undefined, trip: Trip): void
 
   // Add these methods for navigation routing
 private async plotNavigationRoute(trip: Trip, vehicle?: Vehicle, driver?: Driver, showSpeed: boolean = true): Promise<void> {
+  console.log(trip.originCoords,trip.destinationCoords)
   if (!this.map || !this.isMapReady || !trip.originCoords || !trip.destinationCoords) {
     return;
   }
