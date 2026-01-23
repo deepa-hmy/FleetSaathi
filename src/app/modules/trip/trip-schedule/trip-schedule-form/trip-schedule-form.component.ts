@@ -1244,7 +1244,10 @@ export class TripScheduleFormComponent implements OnInit {
               // console.log("vehicle data new", vehicleData);
               // this.vehicleService
               //   .updateVehicleMaster(vehicleData.id, <VehicleMaster>vehicleData, vehicleData, oldVehicleData)
-              let updateData = { 'vehicleStatus': 'onTrip' };
+               //update vehicle current trip and driver id
+              let updateData = { 'vehicleStatus': 'onTrip',
+                                 'currentTripId':id ?? null,
+                                 'currentDriverId': this.tripScheduleForm.value.driverId ?? null};
               await this.backendService.updateSpecificKeyDocument('vehicleMaster', vehicleData.id, updateData)
                 .then(() => {
                   this.showLoader = false;
@@ -1257,6 +1260,21 @@ export class TripScheduleFormComponent implements OnInit {
                 })
                 .catch(() => {
                   this.showLoader = false;
+                });
+
+                //update driver cuurent trip and vehicle               
+                let updateDriverData = { 
+                'currentTripId': id ?? null,
+                'currentVehicleId': vehicleData.id ?? null
+              };
+              await this.backendService.updateSpecificKeyDocument('employeeMaster', driverData.id, updateDriverData)
+                .then(() => {
+                  this.showLoader = false;
+                  console.log("Driver status updated");
+                })
+                .catch(() => {
+                  this.showLoader = false;
+                  console.log("Error occured while update driver data ");
                 });
 
 

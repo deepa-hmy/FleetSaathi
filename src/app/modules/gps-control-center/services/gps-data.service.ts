@@ -73,7 +73,7 @@ export class GpsDataService {
       catchError(error => {
         console.error('Error fetching active trips:', error);
         // Return demo data if API fails
-        return this.getDemoTrips();
+        return [];
       }),
       shareReplay(1)
     );

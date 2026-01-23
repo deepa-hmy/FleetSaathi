@@ -271,7 +271,9 @@ export class EndTripDialogComponent implements OnInit, AfterViewInit {
 
         //  await   this.vehicleService
         //       .updateVehicleMaster(this.tripCardInfo.vehicleId, <VehicleMaster>this.vehicleData, this.vehicleData, oldVehicleData)
-        let updateData = { 'vehicleStatus': 'Idle' };
+       //update vehicle current trip and driver id
+        let updateData = this.data.title === 'Pause Trip' ? { 'vehicleStatus': 'Idle'}
+        : { 'vehicleStatus': 'Idle','currentTripId': null,'currentDriverId': null  };
         await this.backendService.updateSpecificKeyDocument('vehicleMaster', this.tripCardInfo.vehicleId, updateData)
           .then(() => {
             // this.showLoader = false;
@@ -285,6 +287,19 @@ export class EndTripDialogComponent implements OnInit, AfterViewInit {
           .catch(() => {
             // this.showLoader = false;
           });
+        if (this.data.title !== 'Pause Trip') {
+          let updateDriverData = {
+            'currentTripId': null,
+            'currentVehicleId': null
+          };
+          await this.backendService.updateSpecificKeyDocument('employeeMaster', this.tripCardInfo.driverId, updateDriverData)
+            .then(() => {
+              console.log("Driver status updated");
+            })
+            .catch(() => {
+              console.log("Error occured while update driver data ");
+            });
+        }
         // on close send the result data to update the end trip 
         this.dialogRef.close(result);
       };
