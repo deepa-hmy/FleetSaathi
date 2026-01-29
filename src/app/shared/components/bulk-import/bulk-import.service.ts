@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { collection, collectionChanges, doc, DocumentData, documentId, DocumentReference, Firestore, getDoc, getDocs, limit, orderBy, query, Timestamp, updateDoc, where } from '@angular/fire/firestore';
-import { Observable, firstValueFrom, map } from 'rxjs';
+import { Observable, firstValueFrom, map, tap } from 'rxjs';
 import { BackendService } from 'src/app/shared/services/backend.service';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
 import { UserRolesAssociation } from '../../interfaces/user-roles-association';
@@ -24,6 +24,8 @@ import { PartMaterialMaster } from '../../interfaces/part-master';
 import { ServiceItemMasterService } from 'src/app/modules/service-item-master/service-item-master.service';
 import { ServiceCategoryMasterService } from 'src/app/modules/service-category-master/service-category-master.service';
 import { LabourJobMasterService } from '@app/modules/labour-job-master/labour-job-master.service';
+import { TyreMountUnmountService } from '@app/modules/tyre/tyre-mount-unmount/tyre-mount-unmount.service';
+import { OdometerService } from '@app/shared/services/odometer.service';
 export interface ValidationConfig {
   label?: string;
   fieldName?: string;
@@ -118,7 +120,12 @@ export class BulkImportService {
   unitOfMeasurementData: any = [];
   allVehicleMasterData: any = [];
   labourJobMaster: any = [];
-
+  axleConfig: any=[];
+  selectedVehicleData: any;
+  UnmountTyreData: any[];
+  vehicleAxleCache : Map<string, any> = new Map();
+  vehicleAxelConfigData:any=[];
+  draggedItem: any[];
 
   constructor(
     private backendService: BackendService,
@@ -138,6 +145,8 @@ export class BulkImportService {
     public categoryMasterService: ServiceCategoryMasterService,
     public docService: DocAllocationService,
     public labourJobMasterService: LabourJobMasterService,
+    public tyreMountUnmountservice:TyreMountUnmountService,
+    public odometerService:OdometerService,
   ) {
 
   }
@@ -145,6 +154,22 @@ export class BulkImportService {
     this.validationRules$ = this.backendService.getRootCollection(pageName);
     return this.validationRules$;
 
+  }
+
+  async loadVehicleConfigData() {
+    try {
+      const [
+        vehicleAxelConfigData,
+      ] =
+        await Promise.all([
+          firstValueFrom(this.tyreMountUnmountservice.getAllVehicleAxleConfiguration())
+
+        ]);
+      this.vehicleAxelConfigData=vehicleAxelConfigData;
+
+    } catch (error) {
+      console.error('Error during initialization:', error);
+    }
   }
 
   async Initialize() {
@@ -186,7 +211,8 @@ export class BulkImportService {
         serviceItemMaster,
         maintenanceSchedule,
         allVehicleMaster,
-        labourJobMaster
+        labourJobMaster,
+       
       ] =
         await Promise.all([
           firstValueFrom(this.vtmService.vehicleMakes$),
@@ -225,7 +251,7 @@ export class BulkImportService {
           firstValueFrom(this.backendService.getCollection('maintenanceSchedule')),
           firstValueFrom(this.vehicleService.getAllVehicleMaster()),
           firstValueFrom(this.labourJobMasterService.getAllLabourJobMaster("both"))
-
+        
         ]);
 
       this.vehicleMake = vehicleMakes;
@@ -263,17 +289,64 @@ export class BulkImportService {
       this.serviceItemMaster = serviceItemMaster;
       this.maintenanceSchedule = maintenanceSchedule;
       this.allVehicleMasterData = allVehicleMaster;
-      this.labourJobMaster = labourJobMaster;
-
-
-
+      this.labourJobMaster = labourJobMaster;    
+      
 
     } catch (error) {
       console.error('Error during initialization:', error);
     }
   }
 
+  //get axel config data at initialize for all vehicles
 
+  prepareVehicleAxleData() {
+    this.vehicleAxleCache.clear();
+  
+    for (const vehicle of this.vehicleMasterData) {
+      const vehicleId = vehicle.id;
+  
+      const vehicleConfig =
+        this.vehicleAxelConfigData?.filter(
+          (x: any) => x.vehicleId === vehicleId
+        ) || [];
+  
+      const vtm = this.vehicleTypeMaster.find(
+        (res: any) => res.id === vehicle.vehicleTypeMaster
+      );
+  
+      //  MUST reset ALL service state
+      this.tyreMountUnmountservice.clearAllTyreState();
+  
+      // Set vehicle info
+      this.tyreMountUnmountservice.vehicleInfos = [vehicle, vtm]; //set vehicle and vehicle type
+      this.selectedVehicleData= this.tyreMountUnmountservice.vehicleInfos ;
+      this.tyreMountUnmountservice.configuredAxleConfig = this.axleConfigurations;//set all axel config 
+      //  Build base axle structure
+      if (this.selectedVehicleData?.length >= 2) {
+        this.tyreMountUnmountservice.changeConfig(
+          this.selectedVehicleData[1].axleConfiguration //set vehicle config default
+        );
+      }
+  
+      // Apply mount / unmount data
+      const draggedItems = [...vehicleConfig];
+      this.tyreMountUnmountservice.draggedItems= [...vehicleConfig];
+      this.tyreMountUnmountservice.setEditTimeConfig(this.tyreMountUnmountservice.draggedItems);
+  
+      //  Build axle-position output
+      const axleConfig =
+        this.tyreMountUnmountservice.getAxleTyreConfigForVehicle();
+       
+      //  CLONE & cache as per vehicle
+      this.vehicleAxleCache.set(vehicleId, [...axleConfig]);
+    }
+  }
+  
+  
+  
+  
+
+  
 
   async loadCollectionData() {
     try {
@@ -324,6 +397,7 @@ export class BulkImportService {
     let allSuccess = true;
     const savePromises: Promise<boolean>[] = [];
     const modelUpdates: { collection: string, id: string, data: any }[] = [];
+    const tyreResults: { row: any, savedId: string }[] = [];
     if (pageName === 'stockInwardEntry') {
       collectionName = 'stockInwardEntry';
 
@@ -702,8 +776,19 @@ export class BulkImportService {
             importData['purchaseDate'] = importData['purchaseDate'] ? this.convertToTimestamp(importData['purchaseDate']) : null;
             importData['tyreId'] = importData['tyreId'].toString();
             importData['isRFIDAssign'] = false;
+            if(importData['locationType']?.toString().toLowerCase().trim()==='vehicle'){
+             
+              const mountData: any = {
+                axle: importData['axel']??'',
+                position: importData['position']??'',
+                status: 'mount',
+                tyreId: ''
+              }
+              importData['axleTyresPosition']=[mountData];
+            }
+           
+            delete importData['axel'];  delete importData['position'];
             delete importData['entryType'];
-
             //  if (row['modelId_Exist'] === false) {
             modelUpdates.push({
               collection: 'tyreModals',
@@ -895,9 +980,16 @@ export class BulkImportService {
 
         savePromises.push(
           this.bulkImportSave(importData, activityObj, collectionName)
-            .then(success => {
-              if (!success) allSuccess = false;
-              return success;
+            .then(savedId => {
+              //save id for later use
+              if (savedId && pageName === 'tyreEntry') {
+                tyreResults.push({
+                  row: importData,
+                  savedId
+                });
+              }
+              if (!savedId) allSuccess = false;
+              return !!savedId;
             })
             .catch(err => {
               console.error("Save failed:", err);
@@ -905,10 +997,12 @@ export class BulkImportService {
               return false;
             })
         );
+        
       }
     }
 
     await Promise.all(savePromises);
+
 
     //  Perform batch update for all modelIds (vehicleModel / tyreModals)
     for (const update of modelUpdates) {
@@ -919,6 +1013,64 @@ export class BulkImportService {
         allSuccess = false;
       }
     }
+
+    const mountPromises = tyreResults
+    .filter(res => res.row.locationType.toString().toLowerCase().trim() === 'vehicle')
+    .map(res => {
+      const { row, savedId } = res;
+      let obj1 :any = {
+        vehicleId: row.tyreLocation ?? '',
+        tyreId: savedId,
+        axle: row.axleTyresPosition?.[0]?.axle  ?? '',
+        treadPosition: row.axleTyresPosition?.[0]?.position ?? '',
+        status: 'mount',
+        locationId: 'treadPosition',
+        unmountLocationType: '',
+        unmountReason: '',
+        currentTime: this.convertToUnixTimestamp(new Date())
+      };
+      const tyreMountUnmountEntryObj = {
+        axleConfiguration: [obj1],
+        tyreStatus: 'mount',
+        mountUnmountDate: new Date(),
+        notes: '',
+        technician: '',
+        mileage: 0,
+        labourCost: 0,
+        vehicleId: row.tyreLocation ?? '',
+        tyreId: savedId,          //  Firestore ID
+        vehicle: row.tyreLocation ?? '',
+        tyre: savedId,
+        treadPosition:  '',
+        id: ''
+      };
+  
+      return this.tyreMountUnmountservice.createTyreMountUnmount(tyreMountUnmountEntryObj)
+        .then(() => {
+          const tyreHistory = {
+            activity: {
+              moduleName: 'Tyre',
+              pageName: 'Tyre Mount UnMount',
+              action: 'create',
+              date: tyreMountUnmountEntryObj.mountUnmountDate,
+              AxlePosition: row.axleTyresPosition?.[0]?.axle  ?? '',             
+              treadPosition: row.treadPosition ?? null,
+              deadAxleKMs: 0,
+              driveAxleKMs: 0,
+              timestamp: new Date(),
+            },
+            vehicleId: row.tyreLocation ?? null,
+            tyreId: savedId,
+          };
+  
+          return this.odometerService.manageVehicleTyreRunning(
+            tyreHistory,
+            'MountRecord'
+          );
+        });
+    });
+  
+  await Promise.all(mountPromises);
 
     return allSuccess;
   }
@@ -1233,59 +1385,81 @@ export class BulkImportService {
   }
 
 
-  async bulkImportSave(formData: any, activityObj: any, collectionName: string) {
-    // console.log('ImportData', formData);
-
+  async bulkImportSave(
+    formData: any,
+    activityObj: any,
+    collectionName: string
+  ): Promise<string | null> {
+  
     if (collectionName === "stockInwardEntry") {
-      const data = await this.docService.docAllocation('stockInward', formData.refDate);
+      const data = await this.docService.docAllocation(
+        'stockInward',
+        formData.refDate
+      );
       formData.refId = data;
-
+  
       if (formData?.parts) {
         formData.parts = await this.inventoryService.checkAvailableStock(formData);
-        // console.log("formData.parts", formData.parts);
       }
     }
+  
     Object.keys(formData).forEach(
       key => formData[key] === undefined && delete formData[key]
     );
-
-    return this.backendService.addDocumentNew(collectionName, formData, activityObj)
-      .then(async (documentReference: DocumentReference) => {
-       // console.log('Data Import Success', documentReference);
-        if (collectionName === "stockInwardEntry") {
-          try {
-            const docSnapshot = await getDoc(documentReference);
-            if (docSnapshot.exists()) {
-              const dataWithId: any = {
-                id: docSnapshot.id,
-                ...docSnapshot.data(),
-              };
-
-              await this.inventoryService.addPartStockSerialNumberWithoutCondition(
-                dataWithId?.parts,
-                dataWithId?.warehouse,
-                'create'
-              );
-              await this.inventoryService.addPartLedger(dataWithId, 'create');
-              await this.inventoryService.updatePOPartsFlag(formData.parts, []);
-            }
-          } catch (error) {
-            console.error('Error in post-save processing:', error);
+  
+    try {
+      const documentReference: DocumentReference =
+        await this.backendService.addDocumentNew(
+          collectionName,
+          formData,
+          activityObj
+        );
+  
+      // ---------- POST SAVE (ONLY FOR STOCK INWARD) ----------
+      if (collectionName === "stockInwardEntry") {
+        try {
+          const docSnapshot = await getDoc(documentReference);
+          if (docSnapshot.exists()) {
+            const dataWithId: any = {
+              id: docSnapshot.id,
+              ...docSnapshot.data(),
+            };
+  
+            await this.inventoryService.addPartStockSerialNumberWithoutCondition(
+              dataWithId?.parts,
+              dataWithId?.warehouse,
+              'create'
+            );
+            await this.inventoryService.addPartLedger(dataWithId, 'create');
+            await this.inventoryService.updatePOPartsFlag(formData.parts, []);
           }
+        } catch (error) {
+          console.error('Error in post-save processing:', error);
         }
-        return true;
-      })
-      .catch(error => {
-        console.error('Error while importing data:', error);
-        this.toasterService.showToasterWithAction('Data Import Failed', 'Ok');
-        return false;
-      });
+      }
+  
+      //  IMPORTANT: RETURN SAVED DOCUMENT ID
+      return documentReference.id;
+  
+    } catch (error) {
+      console.error('Error while importing data:', error);
+      this.toasterService.showToasterWithAction(
+        'Data Import Failed',
+        'Ok'
+      );
+      return null;
+    }
   }
+  
 
 
 
 
-
+  convertToUnixTimestamp(date: Date): { seconds: number, nanoseconds: number } {
+    const seconds = Math.floor(date.getTime() / 1000);
+    const nanoseconds = date.getMilliseconds() * 1_000_000;
+    return { seconds, nanoseconds };
+  }
   update(pageName: any) {
 
 

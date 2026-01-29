@@ -21,6 +21,7 @@ import { VendorMasterRoutingModule } from 'src/app/modules/vendor-master/vendor-
 import { BackendService } from '../../services/backend.service';
 import { where } from '@angular/fire/firestore';
 import * as moment from 'moment';
+import { TyreMountUnmountService } from '@app/modules/tyre/tyre-mount-unmount/tyre-mount-unmount.service';
 
 
 interface ValidationRule {
@@ -95,9 +96,9 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
   private customFieldCache: Map<string, any> = new Map();
   private processingCustomFields: Map<string, Promise<any>> = new Map();
   showLoader: boolean = false;
-  stockInwardColoums = ["Warranty Period", "Duration", "Serial Numbers", "Start Date", "End Date", "UOM"];
-
+  stockInwardColumns = ["Warranty Period", "Duration", "Serial Numbers", "Start Date", "End Date", "UOM"];
   dateColumns = ['start date', 'end date', 'birth date', 'join date'];
+  tyreEntryColumns=['Axel','Position'];
   constructor(
     private fb: FormBuilder,
     public toasterService: ToasterService,
@@ -113,6 +114,7 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
     private httpClient: HttpClient,
     public vtmService: VehicleTypeMasterService,
     private validationService: ValidationService,
+    private tyreMountUnmountService:TyreMountUnmountService
   ) {
     // console.log("data", this.data);
 
@@ -155,6 +157,10 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
     //     console.log("Error while updating")
     //   });
     await this.bulkimportService.Initialize();
+    if(this.data.pageName === "tyreEntry"){
+    await this.bulkimportService.loadVehicleConfigData();
+    await  this.bulkimportService.prepareVehicleAxleData();
+    }
     this.dataSource.sort = this.sort;
     this.dataSource.paginator = this.paginator;
     // this.finalImportDataSource.paginator=this.paginator2;
@@ -307,14 +313,19 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
 
       // If the column exists in valrules and is required, add it to displaycolumns
       //for stock inward entry inWarrnty columns as per flag
-      if (this.data.pageName === "stockInwardEntry") {
+
+      //for tyreEntry axle , position columns required base on location type
+      if (this.data.pageName === "stockInwardEntry"  || this.data.pageName === "tyreEntry") {
         if (validationRule && validationRule.required) {
           displaycolumns.push(column);
 
         }
-        else if (this.stockInwardColoums.includes(column)) {
+        else if (this.stockInwardColumns.includes(column)) {
           displaycolumns.push(column);
-        }
+        }  
+        else if (this.tyreEntryColumns.includes(column)) {
+          displaycolumns.push(column);
+        }   
 
       } else {
         if (validationRule && validationRule.required) {
@@ -966,7 +977,7 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
     let dataType: 'string' | 'email' | 'date' | 'number' | 'Array';
 
     const isInWarranty = element['In Warranty'] === true || element['In Warranty']?.toString().toLowerCase() === 'true';
-
+    const isTyreLocationVehicle=element['Location Type']?.toString().toLowerCase()==='vehicle' ? true:false;
 
     for (const [key, rule] of Object.entries(this.valrules)) {
       const validationRule = rule as ValidationRule;
@@ -974,9 +985,11 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
 
       if (disCol === key) {
         dataType = validationRule.dataType;
-        const isStockInwardField = this.stockInwardColoums.includes(key) && key != "UOM";
+        const isStockInwardField = this.stockInwardColumns.includes(key) && key != "UOM";
+        const isTyreEntryField=this.tyreEntryColumns.includes(key) && key != 'Axel' ;
         const isRequired = (
           (this.valrules?.id === 'stockInwardEntryValidations' && isInWarranty && isStockInwardField)
+          ||(this.valrules?.id === 'tyreEntryValidations' && isTyreEntryField && isTyreLocationVehicle )
           || validationRule.required
         );
         if (isRequired && (value === null || value === undefined || value === '')) {
@@ -1067,14 +1080,66 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
         }
 
 
-        if (this.valrules?.id === "tyreEntryValidations" && key === "Location Type") {
-          let type = element[key];
-          let make = element['Make'];
-          let model = element['Model'];
-          if (type !== "vehicle" && type !== 'warehouse') {
+        if (this.valrules?.id === "tyreEntryValidations" && key ) {
+          let type = element['Location Type'];       
+          if (type !== "vehicle" && type !== 'warehouse' && key==="Location Type") {
             errorMessage.push("Invalid Location type");
 
           }
+       // validate axel position
+       let VehicleNo=element['Tyre Location']?.toString().toUpperCase().trim();
+       let axel=element['Axel']?.toString().toUpperCase().trim()??'';
+       let position=element['Position']?.toString().toUpperCase().trim()??'';
+       let tyre=element['Tyre Id'];
+       if ((key === 'Position' || key ==='Axel' )&& type.toString().toLowerCase().trim()==='vehicle' ) {
+        const vehicleId = this.bulkimportService.vehicleMasterData
+          .find((v:any) =>
+            v.numberPlate?.toUpperCase().trim() === VehicleNo
+          )?.id;
+      
+        const axleList = this.bulkimportService.vehicleAxleCache.get(vehicleId) || [];
+      console.log(axleList);
+        const normalize = (v: any) =>
+        (v ?? '').toString().toUpperCase().trim();
+      
+      const matchingAxles = axleList?.filter(
+        (x: any) =>
+          normalize(x.axle) === normalize(axel) &&
+          normalize(x.position) === normalize(position) 
+      );
+        // Case 1: Axle position exists AND status is "mount"      
+        const isMounted = matchingAxles?.some((x: any) => x.status === 'mount');
+
+if (isMounted) {
+  const axelPosition = axel ? `${axel} - ${position}` : position;
+  errorMessage.push(
+    `${tyre} cannot be mounted at Axel Position ${axelPosition} for vehicle no ${VehicleNo}`
+  );
+} else {
+  // Case 2: Only check if not already mounted
+  const hasUnmount = matchingAxles?.some((x: any) => x.status === 'unmount');
+
+  if (!hasUnmount) {
+    const axelPosition = axel ? `${axel} - ${position}` : position;
+    errorMessage.push(
+      `Not a valid axle position: ${axelPosition} for vehicle no ${VehicleNo}`
+    );
+  }
+}
+const matchingRowsInFile = this.exceldata?.filter((file: any) =>
+file['Axel']?.toString().toUpperCase().trim() === axel &&
+file['Position']?.toString().toUpperCase().trim() === position &&
+file['Tyre Location']?.toString().toUpperCase().trim() === VehicleNo
+
+);
+
+const isDuplicateInFile = matchingRowsInFile && matchingRowsInFile.length > 1;
+
+if (isDuplicateInFile) {
+errorMessage.push(`Duplicate Axel Position for same vehicle ${VehicleNo}`);
+}
+      }
+      
         }
         //for tyre size
         if (this.valrules?.id === "tyreSizeEntryValidation" && key) {
