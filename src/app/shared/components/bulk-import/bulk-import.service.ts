@@ -508,7 +508,7 @@ export class BulkImportService {
           case 'vehicleMaster':
             collectionName = 'vehicleMaster';
             importData['status'] = importData['status'] ?? 'Active';
-            importData['vehicleStatus'] = importData['vehicleStatus'] ?? 'Idle';
+            importData['vehicleStatus'] =  'Idle';
             importData['vehicleImg'] = "assets/img/vehicleImage.jpg";
             importData['ownershipType'] = importData['ownershipType']?.toString().toUpperCase();
             importData['numberPlate'] = importData['numberPlate']?.replace(/\s/g, '')?.toString().toUpperCase();
