@@ -30,7 +30,7 @@ export type ChartOptions = {
 export class IssueResolutionTimeComponent implements OnChanges {
   @ViewChild('chart') chart: ChartComponent;
   public chartOptions: Partial<ChartOptions>;
-  @Input() resolutionAvgCount: any;
+ @Input() resolutionAvgCount: number | string;
   @Input() resolutionCount: any;
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -47,7 +47,10 @@ export class IssueResolutionTimeComponent implements OnChanges {
       changes['resolutionAvgCount'].currentValue
     ) {
       this.resolutionAvgCount =
-        changes['resolutionAvgCount'].currentValue / this.resolutionCount;
+        (
+          changes['resolutionAvgCount'].currentValue / this.resolutionCount
+        ).toFixed(2);
+
     }
   }
 }

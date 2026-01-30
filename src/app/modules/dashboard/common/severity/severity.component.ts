@@ -38,9 +38,9 @@ export class IssueSeverityComponent implements OnChanges {
   @Input() dashboard: any;
   @Input() renewalCount: any;
   @Input() totalDocLength: any;
-  @Input() lowSeverity: any;
-  @Input() highSeverity: any;
-  @Input() mediumSeverity: any;
+ @Input() lowSeverity: any = 0;
+@Input() mediumSeverity: any = 0;
+@Input() highSeverity: any = 0;
   @Input() scheduleCount: any;
   @Input() unscheduleCount: any;
   @Input() height: any;
@@ -48,7 +48,7 @@ export class IssueSeverityComponent implements OnChanges {
   sum: any;
   constructor(private cdRef: ChangeDetectorRef) {
     this.chartOptions = {
-      series: [],
+      series: [0],
       chart: {
         height: 250,
         type: 'pie',
@@ -86,11 +86,16 @@ export class IssueSeverityComponent implements OnChanges {
           colors: '#5B5B98',
         },
       },
-      labels: [],
+      labels: [''],
     };
   }
 
   ngOnChanges(changes: SimpleChanges): void {
+    if (!this.dashboard) return;
+
+  if (!this.chartOptions) {
+    this.chartOptions = { series: [0], labels: [''] };
+  }
     console.log('changes', changes);
     if (
       changes &&
@@ -130,9 +135,9 @@ export class IssueSeverityComponent implements OnChanges {
     ) {
       this.highSeverity = Number(changes['highSeverity'].currentValue);
     }
-    if (changes && changes['dashboard'] && changes['dashboard'].currentValue) {
-      this.dashboard = changes['dashboard'].currentValue;
-    }
+    // if (changes && changes['dashboard'] && changes['dashboard'].currentValue) {
+    //   this.dashboard = changes['dashboard'].currentValue;
+    // }
     if (
       changes &&
       changes['scheduleCount'] &&
@@ -155,11 +160,14 @@ export class IssueSeverityComponent implements OnChanges {
       this.categories = changes['categories'].currentValue;
       console.log("categories Input", this.categories);
       //sort in desc 
-      this.categories?.sort((a: any, b: any) => {
-        const valueA = Object.values(a)[0] as number;
-        const valueB = Object.values(b)[0] as number;
-        return valueB - valueA; // descending
-      });
+      if (Array.isArray(this.categories)) {
+        this.categories.sort((a: any, b: any) => {
+          const valueA = Number(Object.values(a)[0]) || 0;
+          const valueB = Number(Object.values(b)[0]) || 0;
+          return valueB - valueA;
+        });
+      }
+
     }
     if (
       changes &&
@@ -170,6 +178,9 @@ export class IssueSeverityComponent implements OnChanges {
       console.log("dashboard Input", this.dashboard);
 
     }
+if (!this.dashboard) {
+  return;
+}
 
     if (
       this.dashboard === 'vehicleCategory' ||
@@ -178,9 +189,23 @@ export class IssueSeverityComponent implements OnChanges {
       this.dashboard === 'documentCategory' ||
       this.dashboard === 'vehicleConsumption'
     ) {
-      const categoriesData = Array.isArray(this.categories)
-        ? [...this.categories]
-        : [];
+      // const categoriesData = Array.isArray(this.categories)
+      //   ? [...this.categories]
+      //   : [];
+const categoriesData =
+  Array.isArray(this.categories) && this.categories.length
+    ? [...this.categories]
+    : [];
+
+if (!categoriesData.length) {
+  this.chartOptions = {
+    ...this.chartOptions,
+    series: [0],
+    labels: [''],
+  };
+  this.cdRef.detectChanges();
+  return;
+}
 
       const totalCategoryCount = categoriesData?.reduce(
         (total: number, category: { [key: string]: number }) =>
@@ -263,32 +288,49 @@ export class IssueSeverityComponent implements OnChanges {
     // }
 
     else if (this.dashboard === 'fuel') {
-      const totalFuelAmount = this.categories.reduce(
-        (total: number, category: any) => total + (Number(category.fuelAmount) || 0),
+      const fuelCategories = Array.isArray(this.categories) ? this.categories : [];
+
+      const totalFuelAmount = fuelCategories.reduce(
+        (total: number, category: any) =>
+          total + (Number(category?.fuelAmount) || 0),
         0
       );
+
 
       if (totalFuelAmount === 0) {
         this.chartOptions = {
           ...this.chartOptions,
-          series: this.categories.map(() => 0),
-          labels: this.categories.map((c: any) => c.label),
+          series: fuelCategories.map(() => 0),
+          labels: fuelCategories.map((c: any) => c.label),
+
         };
         this.cdRef.detectChanges();
         return;
       }
 
 
-      const categorySeries = this.categories.map((category: any) =>
+   const categorySeries = fuelCategories.map((category: any) =>
+  Number(((category.fuelAmount / totalFuelAmount) * 100).toFixed(2))
+);
 
-        Number(((category.fuelAmount / totalFuelAmount) * 100).toFixed(2))
-      );
+const categoryLabels = fuelCategories.map(
+  (category: any) => category.label || 'Unknown'
+);
 
-      const categoryLabels = this.categories.map((category: any) => category.label);
+if (!categorySeries.length || categorySeries.length !== categoryLabels.length) {
+  this.chartOptions = {
+    ...this.chartOptions,
+    series: [0],
+    labels: [''],
+  };
+  this.cdRef.detectChanges();
+  return;
+}
+
 
       this.chartOptions = {
         ...this.chartOptions,
-        series: categorySeries ?? [],
+       series: categorySeries && categorySeries.length ? categorySeries : [0],
         labels: categoryLabels,
         tooltip: {
           y: {
@@ -335,7 +377,7 @@ export class IssueSeverityComponent implements OnChanges {
 
         this.chartOptions = {
           ...this.chartOptions,
-          series: [low, medium, high],
+          series: [low || 0, medium || 0, high || 0],
           labels: ['Low', 'Medium', 'High'],
         };
       } else {
@@ -376,7 +418,23 @@ export class IssueSeverityComponent implements OnChanges {
 
       this.cdRef.detectChanges();
     }
-  }
+    // 🔒 ApexCharts final safety guard
+    if (!Array.isArray(this.chartOptions.series) || this.chartOptions.series.length === 0) {
+      this.chartOptions.series = [0];
+    }
+
+    if (!Array.isArray(this.chartOptions.labels) || this.chartOptions.labels.length === 0) {
+      this.chartOptions.labels = [''];
+    }
+ 
+ if (!Array.isArray(this.chartOptions.series) || this.chartOptions.series.length === 0) {
+  this.chartOptions.series = [0];
+}
+
+if (!Array.isArray(this.chartOptions.labels) || this.chartOptions.labels.length === 0) {
+  this.chartOptions.labels = [''];
+}
+ }
   truncateTitle(titleValue: string, maxLength: number = 16) {
     return titleValue?.length > maxLength ? titleValue?.substring(0, maxLength)?.toUpperCase() + '...' : titleValue?.toUpperCase();
   }
@@ -386,10 +444,14 @@ export class IssueSeverityComponent implements OnChanges {
 
   // }
 
-  ngOnDestroy() {
-    this.dashboard = null;
-    this.categories = [];
-  }
+  // ngOnDestroy() {
+  //   this.dashboard = null;
+  //   this.categories = [];
+  //   this.chartOptions = {
+  //     series: [0],
+  //     labels: [''],
+  //   };
+  // }
 
 
 

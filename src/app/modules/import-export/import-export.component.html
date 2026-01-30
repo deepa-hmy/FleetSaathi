@@ -94,7 +94,7 @@
                         <!-- <table #dataTable mat-table [dataSource]="dataSource" matSort cdkDropList -->
                         <mat-card-content>
                             <div class="mat-elevation-z8 tagus-mat-table">
-                                <table #dataTable mat-table [dataSource]="listOfPages" matSort cdkDropList
+                                <table #dataTable mat-table [dataSource]="dataSource" matSort cdkDropList
                                     cdkDropListOrientation="horizontal">
                                     <ng-container *ngFor="let column of columnConfigs"
                                         [matColumnDef]="column.columnDef">
@@ -249,7 +249,7 @@
                         <!-- <table #dataTable mat-table [dataSource]="dataSource" matSort cdkDropList -->
                         <mat-card-content>
                             <div class="mat-elevation-z8 tagus-mat-table">
-                                <table #dataTable mat-table [dataSource]="listOfPages" matSort cdkDropList
+                                <table #dataTable mat-table [dataSource]="dataSource" matSort cdkDropList
                                     cdkDropListOrientation="horizontal">
                                     <ng-container *ngFor="let column of columnConfigs"
                                         [matColumnDef]="column.columnDef">

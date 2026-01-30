@@ -26,18 +26,34 @@
     <ng-container *ngIf="dashboard === 'vehicleCategory'">
       <div class="row">
         <div class="col-12 col-sm-12 col-md-6 col-lg-6">
-          <apx-chart [series]="chartOptions.series!" [chart]="chartOptions.chart!" [colors]="chartOptions.colors!"
-            [tooltip]="chartOptions.tooltip!" [stroke]="chartOptions.stroke!" [dataLabels]="chartOptions.dataLabels!"
-            [legend]="chartOptions.legend!" [labels]="chartOptions.labels!"></apx-chart>
+          <apx-chart *ngIf="dashboard && chartOptions.series?.length && chartOptions.labels?.length" [series]="chartOptions.series!"
+            [chart]="chartOptions.chart!" [colors]="chartOptions.colors!" [tooltip]="chartOptions.tooltip!"
+            [stroke]="chartOptions.stroke!" [dataLabels]="chartOptions.dataLabels!" [legend]="chartOptions.legend!"
+            [labels]="chartOptions.labels!">
+          </apx-chart>
+
+
         </div>
         <div class="col-12 col-sm-12 col-md-6 col-lg-6">
           <!-- list d-flex align-items-center justify-content-space-between text-center mb-0 -->
           <div class="row d-flex flex-wrap align-items-center justify-content-space-between">
-            <div class="col-6" *ngFor="let item of chartOptions.labels; let i = index">
-              <span class="mx-2 mb-2 fw-bold" [matTooltip]="item">{{ truncateTitle(item) }} : <span class="text-primary fw-normal">{{ categories[i]?.[item] || 0 }}</span></span>
-            </div>
-          </div>
-          <!-- <ul class="d-flex flex-wrap">
+            <ng-container *ngFor="let item of chartOptions.labels; let i = index">
+              <div class="col-6" *ngIf="categories && categories.length > i">
+                <span class="mx-2 mb-2 fw-bold" [matTooltip]="item">
+                  {{ truncateTitle(item) }} :
+                  <span class="text-primary fw-normal">
+                    {{ categories[i]?.[item] ?? 0 }}
+                  </span>
+                </span>
+              </div>
+            </ng-container>
+
+
+            <!-- <span class="mx-2 mb-2 fw-bold" [matTooltip]="item">{{ truncateTitle(item) }} : <span
+                class="text-primary fw-normal">{{ categories[i]?.[item] || 0 }}</span></span>
+          </div> -->
+        </div>
+        <!-- <ul class="d-flex flex-wrap">
             <li class="mx-2 muted-color fw-medium down" *ngFor="let item of chartOptions.labels; let i = index">
               <span class="d-block">{{ item }}</span>
               <span class="gray-color d-inline-block position-relative mx-2">
@@ -45,15 +61,19 @@
               </span>
             </li>
           </ul> -->
-        </div>
+      </div>
       </div>
     </ng-container>
 
     <ng-container *ngIf="dashboard !== 'vehicleCategory'">
       <div class="chart">
-        <apx-chart [series]="chartOptions.series!" [chart]="chartOptions.chart!" [colors]="chartOptions.colors!"
-          [tooltip]="chartOptions.tooltip!" [stroke]="chartOptions.stroke!" [dataLabels]="chartOptions.dataLabels!"
-          [legend]="chartOptions.legend!" [labels]="chartOptions.labels!"></apx-chart>
+        <apx-chart *ngIf="dashboard && chartOptions.series?.length && chartOptions.labels?.length" [series]="chartOptions.series!"
+          [chart]="chartOptions.chart!" [colors]="chartOptions.colors!" [tooltip]="chartOptions.tooltip!"
+          [stroke]="chartOptions.stroke!" [dataLabels]="chartOptions.dataLabels!" [legend]="chartOptions.legend!"
+          [labels]="chartOptions.labels!">
+        </apx-chart>
+
+
       </div>
       <ul class="list d-flex align-items-center justify-content-space-between text-center mb-0"
         *ngIf="dashboard === 'issue'">
@@ -100,7 +120,7 @@
         <li class="muted-color fw-medium down" *ngFor="let item of chartOptions.labels; let i = index">
           <span class="d-block">{{ item }}</span>
           <span class="gray-color d-inline-block position-relative mx-2">
-            {{ categories[i]?.[item] || 0 }}
+            {{ categories && categories.length > i ? categories[i]?.[item] : 0 }}
           </span>
         </li>
       </ul>
@@ -117,7 +137,7 @@
 
       <ul class="list d-flex align-items-center justify-content-space-between text-center mb-0 p-0 g-10px"
         *ngIf="dashboard === 'fuel'">
-        <li class="muted-color fw-medium down" *ngFor="let item of categories">
+        <li class="muted-color fw-medium down" *ngFor="let item of categories || []">
           <span class="d-block">{{ item.label }}</span>
           <span class="gray-color d-inline-block position-relative p-0 m-0 g-10px">
             {{ item.fuelAmount || 0 }}
@@ -131,7 +151,7 @@
         <li class="muted-color fw-medium down" *ngFor="let item of chartOptions.labels; let i = index">
           <span class="d-block">{{ item }}</span>
           <span class="gray-color d-inline-block position-relative p-0">
-            {{ categories[i]?.[item] || 0 }}
+             {{ categories && categories.length > i ? categories[i]?.[item] : 0 }}
           </span>
         </li>
       </ul>

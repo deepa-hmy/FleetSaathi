@@ -46,7 +46,7 @@ export class ImportExportComponent {
   accessRoles: RolesBasedAuthorization;
   vehicleMasterData: VehicleMaster[]
   displayedColumns: string[] = [];
-  dataSource = new MatTableDataSource<TyreRetreadingIn>();
+  dataSource = new MatTableDataSource<any>();
 
   listOfPages = [{ title: "Vehicle", page: 'vehicleMaster', template: "VehicleMaster" },
   { title: "Vehicle Type", page: "vehicleTypeMaster", template: "VehicleTypeMaster" },
@@ -136,9 +136,8 @@ export class ImportExportComponent {
 
   ngOnInit() {
     this.displayedColumns = this.defaultColumns.slice();
+     this.dataSource.data = this.listOfPages;
     this.getVehicleMasterData();
-
-    // ✅ ADD THIS BLOCK
     this.bulkimportService
       .updateValidation('partMaterialValidations')
       .then(res => {
