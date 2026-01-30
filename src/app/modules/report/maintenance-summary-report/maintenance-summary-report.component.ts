@@ -73,7 +73,7 @@ export class MaintenanceSummaryReportComponent {
   ) {
     this.vtmService.getVehicleCategories();
     const endDate = new Date(
-      this.currentDate.getTime() - 30 * 24 * 60 * 60 * 1000 //180 before
+      this.currentDate.getTime() - 180 * 24 * 60 * 60 * 1000
     );
     this.startDate = endDate.toISOString().split('T')[0];
   }
@@ -99,38 +99,20 @@ export class MaintenanceSummaryReportComponent {
 
   }
 
-  // getVehicles() {
-  //   this.vtmService.getAllVehicleTypeMaster().subscribe((data1: any) => {
-  //     this.vehicleRegisterService
-  //       .getAllVehicleMaster()
-  //       .subscribe((data2: any) => {
-  //         this.vehicleTypeMasterData = data1;
-  //         this.vehicleList = data2.filter((vehicle: any) => {
-  //           return vehicle.status==='Active' && data1.some((vtm: any) => {
-  //             return vtm.id === vehicle.vehicleTypeMaster;
-  //           });
-  //         });
-  //       });
-  //   });
-  // }
-
-  getVehicles(): Promise<void> {
-    return new Promise((resolve) => {
-      this.vtmService.getAllVehicleTypeMaster().subscribe((data1: any) => {
-        this.vehicleRegisterService.getAllVehicleMaster().subscribe((data2: any) => {
-          this.vehicleTypeMasterData = data1 || [];
-
-          this.vehicleList = (data2 || []).filter((vehicle: any) => {
-            return vehicle.status === 'Active'
-              // && this.vehicleTypeMasterData.some((vtm: any) => vtm.id === vehicle.vehicleTypeMaster);
+  getVehicles() {
+    this.vtmService.getAllVehicleTypeMaster().subscribe((data1: any) => {
+      this.vehicleRegisterService
+        .getAllVehicleMaster()
+        .subscribe((data2: any) => {
+          this.vehicleTypeMasterData = data1;
+          this.vehicleList = data2.filter((vehicle: any) => {
+            return vehicle.status==='Active' && data1.some((vtm: any) => {
+              return vtm.id === vehicle.vehicleTypeMaster;
+            });
           });
-
-          resolve();
         });
-      });
     });
   }
-
 
   exportAsPDF() {
     this.validationServices.showLoader = true
@@ -140,12 +122,12 @@ export class MaintenanceSummaryReportComponent {
       .then(data => {
         console.log('data', data);
         const data1 = data.filter((res: any) => {
-          // Find the vehicle object in vehicleList by matching selectedVehicle
-          const vehicle = this.vehicleList.find((vehicle: any) => vehicle.id === res.selectedVehicle);
-
-          return vehicle && vehicle.status === 'Active';
-        });
-
+         // Find the vehicle object in vehicleList by matching selectedVehicle
+         const vehicle = this.vehicleList.find((vehicle: any) => vehicle.id === res.selectedVehicle);
+                
+         return vehicle && vehicle.status==='Active' ;
+          });
+        
         const promises = [
           this.calculateTotal(data1),
           this.activityBreakdown(data1),
@@ -191,8 +173,6 @@ export class MaintenanceSummaryReportComponent {
       '          labels: data.data.breakdown.map((activity) => activity.category),',
       obj.data.breakdown.map((activity: any) => activity.category)
     );
-
-
     this.reportService.exportAsPDF(obj).subscribe({
       next: data => {
         const dataArray: any = Object.values(data.data);
@@ -272,11 +252,7 @@ export class MaintenanceSummaryReportComponent {
       if (Array.isArray(item.serviceList)) {
         console.log("item.serviceList", item.serviceList);
         const servicePromises = item.serviceList.map(async (service: any) => {
-          // const { id, parts, labour, total } = service;
-
-          const parts = Number(service?.parts || 0);
-          const labour = Number(service?.labour || 0);
-          const total = Number(service?.total || 0);
+          const { id, parts, labour, total } = service;
           const categoryItem = this.categoryItems?.find(
             (item: any) => item.id === service.desc
           );
@@ -290,8 +266,7 @@ export class MaintenanceSummaryReportComponent {
           );
           console.log("this.categoryData find Name", cat);
 
-          const category = cat?.categoryName;
-          if (!category) return;
+          const category = cat ? cat?.categoryName : '-';
           const existingService = acc.find(
             (entry: any) => entry?.category === category
           );
@@ -322,8 +297,8 @@ export class MaintenanceSummaryReportComponent {
   calculateTrend(data: any) {
     const serviceSummary: any = {};
     data.forEach((service: any) => {
-      if (service.serviceList) {        
-        service.serviceList.forEach((item: any) => {
+      if (service.serviceList) {
+        service.serviceList.forEach(async (item: any) => {
           const categoryItem = this.categoryItems.find(
             (catItem: any) => catItem.id === item.desc
           );
@@ -371,11 +346,11 @@ export class MaintenanceSummaryReportComponent {
       const { totalCost, serviceCount, typeCount, highestCostingService } =
         serviceSummary[category];
       const averageCost = serviceCount > 0 ? totalCost / serviceCount : 0;
-      console.log('typeCount', totalCost, serviceCount, typeCount, highestCostingService);
+      console.log('typeCount',totalCost, serviceCount, typeCount, highestCostingService);
       const mostFrequentServiceType = Object.keys(typeCount).reduce((a, b) =>
         typeCount[a] > typeCount[b] ? a : b
       );
-      //  console.log(mostFrequentServiceType,this.getItemName(mostFrequentServiceType),category )
+    //  console.log(mostFrequentServiceType,this.getItemName(mostFrequentServiceType),category )
       return {
         category: category,
         avgCost: `${averageCost}`,
@@ -383,7 +358,7 @@ export class MaintenanceSummaryReportComponent {
         highestCostingService: this.getItemName(highestCostingService.type),
       };
     });
-    // console.log(result);
+   // console.log(result);
     this.trends = result;
   }
 
@@ -395,19 +370,15 @@ export class MaintenanceSummaryReportComponent {
         const vehicle = this.vehicleList.find(
           (x: any) => x.id === element?.selectedVehicle
         );
-        if (!vehicle) return acc;
         console.log("vehicle Data", vehicle);
         console.log("vehicleTypeMasterData", this.vehicleTypeMasterData);
         const vtm = this.vehicleTypeMasterData.find(
           (x: any) => x.id === vehicle?.vehicleTypeMaster
         );
-        if (!vtm) return acc;
         console.log("vtm Data", vtm);
         let categoryFilterData = this.vehicleCategory.find((data: any) => data.id == vtm?.categoryId)
         // const category = vtm?.categoryId;
-        if (!categoryFilterData?.value) return acc;
         const category = categoryFilterData?.value;
-        
         console.log("categoryName is", category);
 
         if (!acc[category]) {
@@ -479,6 +450,6 @@ export class MaintenanceSummaryReportComponent {
   }
 
   getItemName(item: any) {
-    return this.categoryItems.find((x: any) => x.id === item)?.itemName ?? '';
+    return this.categoryItems.find((x: any) => x.id === item)?.itemName??'';
   }
 }
