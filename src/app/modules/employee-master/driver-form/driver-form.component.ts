@@ -225,6 +225,8 @@ export class DriverFormComponent {
       directTripIncentive: [null, Validators.compose([])],
       allowancePerDay: [null, Validators.compose([])],
       createLoginAccount: [false,],
+      currentTripId:[null],
+      currentVehicleId:[null]
     });
 
     this.issuingAuthoritycontrol = this.driverForm.controls['issuingAuthorityId'] as FormControl;

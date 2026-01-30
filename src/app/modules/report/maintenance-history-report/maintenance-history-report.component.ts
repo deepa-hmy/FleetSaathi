@@ -139,12 +139,16 @@ export class MaintenanceHistoryReportComponent implements OnInit {
               }
 
               // this.vehicleList = (data2 ?? []).filter((vehicle: any) => {
+            console.log("vehiclename",vehicle.numberPlate,":",vehicle.status);
+            if(vehicle.status?.toLowerCase() ==='delete'){
+              return false;
+            }
               //   const isActive = vehicle?.status === 'Active';
 
               //   const isValidType = (data1 ?? []).some((vtm: any) => {
               //     return (
               //       vtm.id === vehicle.vehicleTypeMaster &&
-              //       vtm.fuelType !== 'Electric'
+              //       vtm.fuelType !== 'Electric' 
               //     );
               //   });
 

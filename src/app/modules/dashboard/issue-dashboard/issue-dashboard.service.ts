@@ -12,4 +12,7 @@ export class IssueDashboardService {
       'issueProgressUpdates'
     ).then((data: any) => data);
   }
+ getAllIssueProgressUpdates$() {
+  return this.backendService.getCollection('issueProgressUpdates');
+}
 }

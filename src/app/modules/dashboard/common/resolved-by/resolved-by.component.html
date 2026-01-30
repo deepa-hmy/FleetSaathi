@@ -4,28 +4,23 @@
   </mat-card-header>
   <mat-card-content>
     <div class="chart liveVisitsChart">
-      <apx-chart
-        [series]="chartOptions.series!"
-        [chart]="chartOptions.chart!"
-        [labels]="chartOptions.labels!"
-        [tooltip]="chartOptions.tooltip!"
-        [colors]="chartOptions.colors!"
-        [legend]="chartOptions.legend!"
-        [stroke]="chartOptions.stroke!"></apx-chart>
+      <apx-chart *ngIf="chartOptions.series.length === 2" [series]="chartOptions.series" [chart]="chartOptions.chart"
+        [labels]="chartOptions.labels" [tooltip]="chartOptions.tooltip" [colors]="chartOptions.colors"
+        [legend]="chartOptions.legend" [stroke]="chartOptions.stroke">
+      </apx-chart>
+
     </div>
   </mat-card-content>
 
-  <div
-    class="d-flex justify-content-between align-items-center"
-    *ngIf="title === 'Schedule' || title === 'Unschedule'">
+  <div class="d-flex justify-content-between align-items-center" *ngIf="title === 'Schedule' || title === 'Unschedule'">
     <div style="width: 50%">
       <span class="d-block text-center header">Labour Cost</span>
       <span class="gray-color text-center d-block header position-relative">
         {{
-          (title === 'Schedule'
-            ? totalScheduleLabourCost
-            : totalUnscheduleLabourCost
-          ) | currency : 'INR' : 'symbol-narrow' : '1.0-0'
+        (title === 'Schedule'
+        ? totalScheduleLabourCost
+        : totalUnscheduleLabourCost
+        ) | currency : 'INR' : 'symbol-narrow' : '1.0-0'
         }}
       </span>
     </div>
@@ -33,10 +28,10 @@
       <span class="d-block text-center header">Part Cost</span>
       <span class="gray-color text-center d-block position-relative header">
         {{
-          (title === 'Schedule'
-            ? totalSchedulePartCost
-            : totalUnschedulePartCost
-          ) | currency : 'INR' : 'symbol-narrow' : '1.0-0'
+        (title === 'Schedule'
+        ? totalSchedulePartCost
+        : totalUnschedulePartCost
+        ) | currency : 'INR' : 'symbol-narrow' : '1.0-0'
         }}
       </span>
     </div>

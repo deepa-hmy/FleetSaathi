@@ -269,6 +269,8 @@ export class VehicleFormComponent implements OnInit, AfterViewInit, OnDestroy {
       insuranceFile: [],
       rcBook: [],
       hypothicationFile: [],
+      currentTripId:[null],
+      currentDriverId:[null]
     },
       {
         validators: dateRangeValidator('policyStartDate', 'policyEndDate')
