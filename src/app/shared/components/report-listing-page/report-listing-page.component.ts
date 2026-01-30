@@ -51,7 +51,10 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
   columnDefinitions: ColumnDefinitions;
   currentDate = new Date();
   endDate: any = this.currentDate;
-  startDate: any = new Date(new Date().getFullYear(), new Date().getMonth() - 4, new Date().getDate());
+  // startDate: any = new Date(new Date().getFullYear(), new Date().getMonth() - 4, new Date().getDate());
+  startDate: any = new Date(
+    this.currentDate.getTime() - 30 * 24 * 60 * 60 * 1000
+  );
 
 
 
@@ -414,8 +417,13 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
   }
 
 
+
   async printReport(elements: any) {
+    console.log("elements====", elements);
+
+    console.log("DIRECT PRINT module:", this.reportService.selectedModuleName);
     this.loaderService.showLoader = true;
+    this.reportService.isDirectPrint = true;
     this.updateFields(elements);
     let data: any = []
     let startDate: any; let endDate: any; const currentDate = new Date();
@@ -512,28 +520,148 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
         return;
 
       }
+      // else if (this.reportService.selectedModuleName === 'Maintenance Cost Report') {
+
+      //   endDate = this.currentDate.toISOString().split('T')[0];
+      //   const startDateFormat = new Date(
+      //     currentDate.getTime() - 180 * 24 * 60 * 60 * 1000
+      //   );
+      //   startDate = startDateFormat.toISOString().split('T')[0];
+      //   data = await this.maintenanceReport.getMaintenaceCostReport(startDate, endDate);
+
+      // }
+      // else if (this.reportService.selectedModuleName === 'Maintenance Summary Report') {
+
+      //   endDate = this.currentDate.toISOString().split('T')[0];
+      //   const startDateFormat = new Date(
+      //     currentDate.getTime() - 180 * 24 * 60 * 60 * 1000
+      //   );
+      //   startDate = startDateFormat.toISOString().split('T')[0];
+      //   data = await this.maintenanceReport.getMaintenaceSummaryReport(startDate, endDate);
+
+      // }
+
       else if (this.reportService.selectedModuleName === 'Maintenance Cost Report') {
 
-        endDate = this.currentDate.toISOString().split('T')[0];
-        const startDateFormat = new Date(
-          currentDate.getTime() - 180 * 24 * 60 * 60 * 1000
-        );
-        startDate = startDateFormat.toISOString().split('T')[0];
-        data = await this.maintenanceReport.getMaintenaceCostReport(startDate, endDate);
+        await this.maintenanceReport.initialize();
 
+        endDate = this.currentDate.toISOString().split('T')[0];
+        const startDateFormat = new Date(currentDate.getTime() - 30 * 24 * 60 * 60 * 1000);
+        startDate = startDateFormat.toISOString().split('T')[0];
+
+        const reportData = await this.maintenanceReport.getMaintenaceCostReport(startDate, endDate);
+
+        const safeReportData = {
+          summary: reportData?.summary ?? {},
+          breakdownCategory: Array.isArray(reportData?.breakdownCategory) ? reportData.breakdownCategory : [],
+          breakdownVehicle: Array.isArray(reportData?.breakdownVehicle) ? reportData.breakdownVehicle : [],
+          breakdownServiceFault: Array.isArray(reportData?.breakdownServiceFault) ? reportData.breakdownServiceFault : [],
+        };
+
+        // ✅ remove undefined / null / NaN rows (THIS is important for backend)
+        safeReportData.breakdownCategory = safeReportData.breakdownCategory
+          .filter((x: any) => x?.category && x.category !== "undefined")
+          .map((x: any) => ({
+            ...x,
+            totalPartCost: Number(x.totalPartCost || 0),
+            totalLabourCost: Number(x.totalLabourCost || 0),
+            total: Number(x.total || 0),
+            percentage: x.percentage ?? "0.00",
+          }));
+
+        safeReportData.breakdownVehicle = safeReportData.breakdownVehicle
+          .filter((x: any) => x?.vehicleId && x?.numberPlate)
+          .map((x: any) => ({
+            ...x,
+            total: Number(x.total || 0),
+            percentage: x.percentage ?? "0.00",
+            costliestService: Number(x.costliestService || 0),
+            mostFrequentServices: x.mostFrequentServices ?? "-",
+          }));
+
+        if (!safeReportData.breakdownVehicle.length) {
+          safeReportData.breakdownVehicle = [];
+        }
+
+        safeReportData.breakdownServiceFault = safeReportData.breakdownServiceFault
+          .filter((x: any) => x?.category && x.category !== "undefined")
+          .map((x: any) => ({
+            ...x,
+            serviceTotal: Number(x.serviceTotal || 0),
+            serviceCount: Number(x.serviceCount || 0),
+            faultTotal: Number(x.faultTotal || 0),
+            faultCount: Number(x.faultCount || 0),
+            serviceAvg: x.serviceAvg ?? "0.00",
+            faultAvg: x.faultAvg ?? "0.00",
+          }));
+
+        // ✅ if fully empty => dont call PDF
+        const hasAnyData =
+          safeReportData.breakdownCategory.length > 0 ||
+          safeReportData.breakdownVehicle.length > 0 ||
+          safeReportData.breakdownServiceFault.length > 0;
+
+        if (!hasAnyData) {
+          this.toasterServices.showToaster("No data available");
+          this.loaderService.showLoader = false;
+          return;
+        }
+
+        const company = this.sharedReportService?.companyDetails?.[0] ?? {};
+
+        const obj: any = {
+          header: 'Maintenance Cost Report',
+          layout: 'portrait',
+          companyName: company?.companyName ?? '',
+          companyLogo: company?.companyLogo ?? '',
+          tempalate: 'maintenance-cost',
+          duration: {
+            startDate: moment(startDate).format('DD-MM-YYYY'),
+            endDate: moment(endDate).format('DD-MM-YYYY'),
+          },
+          preparedBy: localStorage.getItem('loginUserName') !== "undefined"
+            ? localStorage.getItem('loginUserName')
+            : '',
+          data: safeReportData, // ✅ always safe data
+        };
+
+        console.log("MAINTENANCE COST PRINT PAYLOAD =>", obj);
+
+        this.exportAsPDF(obj);
+        return;
       }
+
       else if (this.reportService.selectedModuleName === 'Maintenance Summary Report') {
-
+        await this.maintenanceReport.initialize();
         endDate = this.currentDate.toISOString().split('T')[0];
-        const startDateFormat = new Date(
-          currentDate.getTime() - 180 * 24 * 60 * 60 * 1000
-        );
+        const startDateFormat = new Date(currentDate.getTime() - 30 * 24 * 60 * 60 * 1000);
         startDate = startDateFormat.toISOString().split('T')[0];
-        data = await this.maintenanceReport.getMaintenaceSummaryReport(startDate, endDate);
 
+        const reportData = await this.maintenanceReport.getMaintenaceSummaryReport(startDate, endDate);
+
+        const company = this.sharedReportService?.companyDetails?.[0] ?? {};
+        const obj: any = {
+          header: 'Maintenance Summary Report',
+          layout: 'portrait',
+          companyName: company?.companyName ?? '',
+          companyLogo: company?.companyLogo ?? '',
+          tempalate: 'maintenance-summary',
+          duration: {
+            startDate: moment(startDate).format('DD-MM-YYYY'),
+            endDate: moment(endDate).format('DD-MM-YYYY'),
+          },
+          preparedBy: localStorage.getItem('loginUserName') !== "undefined"
+            ? localStorage.getItem('loginUserName')
+            : '',
+        };
+
+        obj['data'] = reportData;
+        this.exportAsPDF(obj);
+        return;
       }
+
       else if (this.reportService.selectedModuleName === 'Stock Balance Report') {
-        // ✅ Use calculated data instead of raw stock
+
         data = this.reportService.lastGeneratedReportData || [];
         console.log('Stock Balance Report PRINT data:', data);
       }
@@ -548,6 +676,7 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
       if (data) {
         // Print PDF
         this.reportService.printPdf(data, startDate, endDate);
+        this.reportService.isDirectPrint = false;
       } else {
         console.log("No data available.");
         this.loaderService.showLoader = false;
@@ -563,6 +692,7 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
         if (data && data?.length > 0 && this.reportService.selectedModuleName !== 'Renewal Register') {
           //print PDF
           this.reportService.printPdf(data, startDate, endDate);
+          this.reportService.isDirectPrint = false;
         }
         else if (data && data?.documentRenewaData?.length > 0 && this.reportService.selectedModuleName == 'Renewal Register') {
           this.reportService.printPdf(data, startDate, endDate);
@@ -579,46 +709,98 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
   }
 
 
+  // exportAsPDF(obj: any) {
+  //   this.sharedReportService.exportAsPDF(obj).subscribe({
+  //     next: data => {
+  //       const dataArray: any = Object.values(data.data);
+  //       try {
+  //         // console.log('data', dataArray);
+  //         const uint8Array = new Uint8Array(dataArray);
+  //         const blob = new Blob([uint8Array], {
+  //           type: 'application/pdf',
+  //         });
+  //         // const url = window.URL.createObjectURL(blob);
+  //         // const scale = 1.2;
+  //         // const pdfUrlWithScale = `${url}#zoom=${scale * 100}`;
+  //         // // this.pdfBlobUrl =
+  //         // this.sanitizer.bypassSecurityTrustResourceUrl(pdfUrlWithScale);
+  //         // this.cdRef.detectChanges();
+
+  //         const url = window.URL.createObjectURL(blob);
+  //         window.open(url, '_blank');
+  //         const a = document.createElement('a');
+  //         a.href = url;
+  //         // a.download = `${this.reportName}.pdf`;
+  //         a.style.display = 'none';
+  //         document.body.appendChild(a);
+  //         this.toasterServices.error('PDF Generating Successfull...');
+  //         //a.click();
+  //         setTimeout(() => {
+  //           document.body.removeChild(a);
+  //           window.URL.revokeObjectURL(url);
+  //           this.loaderService.showLoader = false
+  //         }, 0);
+
+  //       } catch (error) {
+  //         console.error('Error generating PDF:', error);
+  //         this.loaderService.showLoader = false
+  //         this.toasterServices.error('Error generating pdf...');
+  //       }
+  //     },
+  //   });
+  // }
+
   exportAsPDF(obj: any) {
     this.sharedReportService.exportAsPDF(obj).subscribe({
-      next: data => {
-        const dataArray: any = Object.values(data.data);
+      next: (res: any) => {
         try {
-          // console.log('data', dataArray);
+          //  validate response
+          if (!res || !res.data) {
+            console.error("❌ Invalid response from server:", res);
+            this.toasterServices.error("Error generating pdf...");
+            this.loaderService.showLoader = false;
+            return;
+          }
+
+          const dataArray: any[] = Object.values(res.data);
+
+          if (!dataArray || dataArray.length === 0) {
+            console.error("❌ Empty PDF buffer:", res);
+            this.toasterServices.error("Error generating pdf...");
+            this.loaderService.showLoader = false;
+            return;
+          }
+
           const uint8Array = new Uint8Array(dataArray);
-          const blob = new Blob([uint8Array], {
-            type: 'application/pdf',
-          });
-          // const url = window.URL.createObjectURL(blob);
-          // const scale = 1.2;
-          // const pdfUrlWithScale = `${url}#zoom=${scale * 100}`;
-          // // this.pdfBlobUrl =
-          // this.sanitizer.bypassSecurityTrustResourceUrl(pdfUrlWithScale);
-          // this.cdRef.detectChanges();
+          const blob = new Blob([uint8Array], { type: 'application/pdf' });
 
           const url = window.URL.createObjectURL(blob);
           window.open(url, '_blank');
-          const a = document.createElement('a');
-          a.href = url;
-          // a.download = `${this.reportName}.pdf`;
-          a.style.display = 'none';
-          document.body.appendChild(a);
-          this.toasterServices.error('PDF Generating Successfull...');
-          //a.click();
+
+          // ✅ Success toast (tumne error toast use kiya tha)
+          this.toasterServices.showToaster("PDF Generating Successfull");
+
           setTimeout(() => {
-            document.body.removeChild(a);
             window.URL.revokeObjectURL(url);
-            this.loaderService.showLoader = false
+            this.loaderService.showLoader = false;
           }, 0);
 
-        } catch (error) {
-          console.error('Error generating PDF:', error);
-          this.loaderService.showLoader = false
-          this.toasterServices.error('Error generating pdf...');
+        } catch (err) {
+          console.error("❌ Error generating PDF (frontend catch):", err);
+          this.loaderService.showLoader = false;
+          this.toasterServices.error("Error generating pdf...");
         }
       },
+
+      //  IMPORTANT: backend error yaha aayega
+      error: (err: any) => {
+        console.error("❌ PDF Export API Error:", err);
+        this.loaderService.showLoader = false;
+        this.toasterServices.error("Error generating pdf...");
+      }
     });
   }
+
 
   private getWeekdayNumber(dayName: string): number {
     const days = [
@@ -824,7 +1006,9 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
     this.reportService.selectedModuleName = data.selectedModuleName;
     this.reportService.selectedUser = data.selectedUser;
     this.reportService.activeFilters = data.activeFilters ?? [];
-    this.reportService.selectModule = data.selectedCollection;
+    // this.reportService.selectModule = data.selectedCollection;
+    this.reportService.selectModule = (data.selectedCollection || '').split('/').filter(Boolean).pop() || '';
+
     this.reportService.selectedFilter = data.selectedFilter;
     this.reportService.reportId = data.id;
     this.reportService.reportType = data.type;
