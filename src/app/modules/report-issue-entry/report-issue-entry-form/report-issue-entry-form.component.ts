@@ -50,6 +50,7 @@ import { ColumnConfig } from 'src/app/shared/interfaces/column-config';
 import { VehicleTypeMasterService } from '../../vehicle-type-master/vehicle-type-master.service';
 import { MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
 import { ValidationService } from 'src/app/shared/services/validation.service';
+import { BackendService } from '@app/shared/services/backend.service';
 
 @Component({
   selector: 'app-report-issue-entry-form',
@@ -113,6 +114,7 @@ export class ReportIssueEntryFormComponent {
     'actions',
   ];
   constructor(
+    private backendService: BackendService,
     private fb: FormBuilder,
     public toasterService: ToasterService,
     public dialogRef: MatDialogRef<ReportIssueEntryFormComponent>,
@@ -176,10 +178,11 @@ export class ReportIssueEntryFormComponent {
       entryList: [[], Validators.compose([])],
     });
     // this.itemMasterForm.get('refId')?.disable();
-    this.vehicleMasterService.getAllVehicleMaster().subscribe(data => {
-      this.vehicleList = data;
-      this.idleVehicles = data.filter((x: any) => x?.['vehicleStatus']?.toLowerCase()?.trim() == 'idle')
-    });
+    // this.vehicleMasterService.getAllVehicleMaster().subscribe(data => {
+    //   this.vehicleList = data;
+    //   this.idleVehicles = data.filter((x: any) => x?.['vehicleStatus']?.toLowerCase()?.trim() == 'idle')
+    // });
+
     this.categoryMasterService.getAllCategoryMaster().subscribe(data => {
       this.categoryData = data;
     });
@@ -241,9 +244,23 @@ export class ReportIssueEntryFormComponent {
     ];
     // this.action = 'create';
     this.title = this.data && this.data.title;
-    this.vehicleMasterService.getAllVehicleMaster().subscribe(data => {
-      this.tempVehicleList = data;
+    // this.vehicleMasterService.getAllVehicleMaster().subscribe(data => {
+    //   this.tempVehicleList = data;
+    // });
+
+    //==
+    this.backendService.getAllVehicleMasterOfLoggedInUser("Active").subscribe(data => {
+      this.vehicleList = data ?? [];
+      this.tempVehicleList = [...this.vehicleList];
+
+      this.idleVehicles = this.vehicleList.filter((x: any) =>
+        (x?.vehicleStatus || '').toLowerCase().trim() === 'idle'
+      );
+
+      this.cdRef.detectChanges();
     });
+    //==
+
     this.empMasterService.getAllEmployeeMaster('Active').subscribe(data => {
       this.tempEmpList = data;
     });

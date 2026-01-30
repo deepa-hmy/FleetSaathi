@@ -97,8 +97,11 @@ export class VehicleCardComponent implements AfterViewInit {
         next: res => {
           console.log("Response vehicles:", res);
           // Save the original list
-          this.originalVehicleList = this.vehicleList ? this.vehicleList : res;
-
+          // this.originalVehicleList = this.vehicleList ? this.vehicleList : res;
+          //==
+          this.originalVehicleList = [...res];
+          this.tempVehicleList = [...res];
+          //==
           if (this.type === 'Electric') {
             console.log("this.type", this.type)
             console.log("this.type", this.type)
@@ -116,12 +119,16 @@ export class VehicleCardComponent implements AfterViewInit {
                     );
                   });
                 });
-                this.originalVehicleList = this.tempVehicleList;
-                this.originalVehicleList = this.tempVehicleList;
+                // this.originalVehicleList = this.tempVehicleList;
+                this.tempVehicleList = [...this.tempVehicleList];
+                this.originalVehicleList = [...this.tempVehicleList];
                 console.log("Filtered Electric Vehicles:", this.tempVehicleList);
               } else {
                 console.warn("Vehicle Type Master data is empty or invalid");
-                this.tempVehicleList = [];
+                // this.tempVehicleList = [];
+
+                this.tempVehicleList = [...(res ?? [])];
+                this.originalVehicleList = [...(res ?? [])];
               }
               this.cdref.detectChanges();
             });
@@ -129,7 +136,9 @@ export class VehicleCardComponent implements AfterViewInit {
             console.log("this.type else", this.type)
             console.log("this.type else", this.type)
             // Use the original vehicle list if the type is not Electric
-            this.tempVehicleList = this.vehicleList !== null ? this.vehicleList : res;
+            // this.tempVehicleList = this.vehicleList !== null ? this.vehicleList : res;
+            this.tempVehicleList = [...res];
+            this.originalVehicleList = [...res];
             this.cdref.detectChanges();
             console.log("Non-Electric Vehicle List:", this.tempVehicleList, this.vehicleList);
           }
@@ -156,65 +165,29 @@ export class VehicleCardComponent implements AfterViewInit {
 
   }
 
-  // applyFilter(event: KeyboardEvent, filterInput: HTMLInputElement) {
-  //   // this.filterApplied.emit(filterInput.value);
-  //   if (filterInput.value !== '' || null) {
-  //     const filterText = (
-  //       this.filterValue1.nativeElement as HTMLInputElement
-  //     ).value
-  //       .trim()
-  //       .toLowerCase();
-  //     this.allVehicleMaster = this.tempVehicleList.filter((x: any) => {
-  //       return (
-  //         x?.numberPlate?.trim().toLowerCase().includes(filterText) ||
-  //         x?.make?.trim().toLowerCase().includes(filterText) ||
-  //         x?.model?.trim().toLowerCase().includes(filterText) ||
-  //         x?.yearOfManufacture?.toString().toLowerCase().includes(filterText)
-  //       );
-  //     });
-  //     this.tempVehicleList = this.allVehicleMaster
-  //     console.log('this.allVehicleMaster',this.allVehicleMaster);
-
-  //     return this.tempVehicleList
-  //   }
-
-  //   return this.tempVehicleList
-  //   // console.log('filterInput.value',filterInput.value);
-  // }
 
   applyFilter(event: KeyboardEvent, filterInput: HTMLInputElement) {
-  const filterText = filterInput.value.trim().toLowerCase();
-  console.log('🔍 Filter text:', filterText);
+    const filterText = filterInput.value.trim().toLowerCase();
+    console.log('🔍 Filter text:', filterText);
+    console.log('📋 Original vehicle list:', this.originalVehicleList);
+    if (!filterText) {
+      this.tempVehicleList = [...this.originalVehicleList];
+      console.log('⚪ Empty filter, showing all vehicles.');
+      console.log('📋 tempVehicleList (reset):', this.tempVehicleList);
+      return;
+    }
+    this.tempVehicleList = this.originalVehicleList.filter((x: any, index: number) => {
+      const matches =
+        x?.numberPlate?.trim().toLowerCase().includes(filterText) ||
+        x?.make?.trim().toLowerCase().includes(filterText) ||
+        x?.model?.trim().toLowerCase().includes(filterText) ||
+        x?.yearOfManufacture?.toString().toLowerCase().includes(filterText);
+      
 
-  // Log original vehicle list before filtering
-  console.log('📋 Original vehicle list:', this.originalVehicleList);
-
-  // Handle empty input correctly
-  if (!filterText) {
-    this.tempVehicleList = [...this.originalVehicleList];
-    console.log('⚪ Empty filter, showing all vehicles.');
-    console.log('📋 tempVehicleList (reset):', this.tempVehicleList);
-    return;
+      return matches;
+    });
+    console.log('✅ Filtered vehicle list:', this.tempVehicleList);
   }
-
-  // Filter data based on multiple fields
-  this.tempVehicleList = this.originalVehicleList.filter((x: any, index: number) => {
-    const matches =
-      x?.numberPlate?.trim().toLowerCase().includes(filterText) ||
-      x?.make?.trim().toLowerCase().includes(filterText) ||
-      x?.model?.trim().toLowerCase().includes(filterText) ||
-      x?.yearOfManufacture?.toString().toLowerCase().includes(filterText);
-
-    // Log each check for debugging
-    console.log(`🚗 [${index}] Checking vehicle:`, x);
-    console.log(`   → Matches filter: ${matches}`);
-
-    return matches;
-  });
-
-  // Log filtered results
-  console.log('✅ Filtered vehicle list:', this.tempVehicleList);
-}
 
 
   // applyFilter(event: KeyboardEvent, filterInput: HTMLInputElement) {

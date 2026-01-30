@@ -112,6 +112,9 @@ export class ReportsService {
   firestore: Firestore = inject(Firestore); // inject Cloud Firestore
   locationData: any;
   stockInwardData: any = [];
+
+  isDirectPrint = false;
+
   // report.service.ts
   lastGeneratedReportType: 'warehouse' | 'consolidated' | null = null;
   lastGeneratedReportData: any[] = [];
@@ -396,10 +399,32 @@ export class ReportsService {
           console.log("this.showDateFilter", this.showDateFilter, startDate, endDate);
 
           // Apply date range filtering if date filter is enabled
-          if (this.showDateFilter && startDate && endDate) {
-            console.log("inside the this.showDateFilter && startDate && endDate");
-            filteredDocuments = this.getDataAsPerDateRange(filteredDocuments, selectedModuleName, collectionName, startDate, endDate);
+          // if (this.showDateFilter && startDate && endDate) {
+          //   console.log("inside the this.showDateFilter && startDate && endDate");
+          //   filteredDocuments = this.getDataAsPerDateRange(filteredDocuments, selectedModuleName, collectionName, startDate, endDate);
+          // }
+
+          //==
+          if (selectedModuleName === 'Stock Outward Register') {
+            this.dateFilterField = 'outwardDate';
           }
+          const skipDateFilter =
+            this.isDirectPrint === true &&
+            selectedModuleName === 'Maintenance Register';
+
+          if (!skipDateFilter && this.showDateFilter && startDate && endDate) {
+            filteredDocuments = this.getDataAsPerDateRange(
+              filteredDocuments,
+              selectedModuleName,
+              collectionName,
+              startDate,
+              endDate
+            );
+          }
+
+
+
+          //==
           console.log("Apply date range filteredDocuments", filteredDocuments);
 
           // Apply report-specific logic
@@ -506,7 +531,7 @@ export class ReportsService {
           // }
 
           else if (selectedModuleName === 'Stock Outward Register') {
-            this.dateFilterField = 'outwardDate';
+            // this.dateFilterField = 'outwardDate';
             return filteredDocuments
               .map(doc =>
                 this.getStockOutwardRegister(
@@ -941,6 +966,26 @@ export class ReportsService {
 
   //#region export
   exportAsExcel(data: any) {
+    if (this.selectedModuleName === 'Stock Outward Register') {
+      this.selectedColumns = [
+        'refId',
+        'outwardDate',
+        'outwardType',
+        'warehouse',
+        'destinationWarehouse',
+        'part',
+        'make',
+        'model',
+        'conditionOfStock',
+        'partSerialNumber',
+        'issuedBy',
+        'remarks',
+        'issuedQty',
+        'unitPrice',
+        'totalCost'
+      ];
+    }
+
     if (this.selectedModuleName === "Low Stock Report") {
       data = data.map((x: any) => ({
         "Part Name": x.part ?? "",
@@ -953,9 +998,26 @@ export class ReportsService {
     }
 
 
-    let selectedRowData = data.map((item: any) => {
-      return Object.fromEntries(Object.entries(item).filter(([key]) => this.selectedColumns.includes(key)));
-    });
+    // let selectedRowData = data.map((item: any) => {
+    //   return Object.fromEntries(Object.entries(item).filter(([key]) => this.selectedColumns.includes(key)));
+    // });
+
+    //=
+    let selectedRowData = data
+      .map((item: any) =>
+        Object.fromEntries(
+          Object.entries(item).filter(([key]) =>
+            this.selectedColumns.includes(key)
+          )
+        )
+      )
+      // 🔥 REMOVE EMPTY / LAST BLANK ROW
+      .filter((row: any) =>
+        Object.values(row).some(
+          val => val !== null && val !== undefined && val !== ''
+        )
+      );
+
 
     if (selectedRowData) {
 
@@ -4208,7 +4270,7 @@ export class ReportsService {
     element.map(async (data: any) => {
       data &&
         data.serviceList &&
-        data.serviceList.forEach(async (service: any) => {
+        (data.serviceList ?? []).forEach(async (service: any) => {
           const serviceDateTime = new Date(data.serviceDate.seconds * 1000).toLocaleDateString('en-GB');
           const serviceDate = new Date(this.normalizeDate(this.parseDate(serviceDateTime)));
           console.log(this.categoryItems);
@@ -4238,14 +4300,14 @@ export class ReportsService {
           let taxAmount = 0;
 
           const labourDescriptions: any = [];
-          service.labourDetails.forEach((labour: any) => {
+          (service.labourDetails ?? []).forEach((labour: any) => {
             totalLabourHours += labour.estimationTime || 0;
             totalLabourCost += labour.labourCost || 0;
             totalTaxPercentage += labour.taxPer || 0;
             labourDescriptions.push(labour.jobName || '-');
           });
 
-          let partCost = service.partDetails.reduce(
+          let partCost = (service.partDetails ?? []).reduce(
             (total: any, part: any) => total + this.getFormatedAmount(part.cost || 0),
             0
           ) ?? 0;
@@ -4319,6 +4381,11 @@ export class ReportsService {
       return rest ? rest : [];
     });
   }
+
+
+
+
+
 
 
   getFuelRegisterReport(selectedModuleName: any, collectionName: any, fuelReportData: any) {
@@ -4610,7 +4677,9 @@ export class ReportsService {
       Array.isArray(data.parts) && data.parts.length
         ? data.parts[0]
         : null;
-
+    if (!partItem || !partItem.issuedQty || partItem.issuedQty <= 0) {
+      return [];
+    }
     const warehouse =
       this.locationMastereData
         ?.find((w: any) => w.id === data.warehouse)
@@ -4718,11 +4787,11 @@ export class ReportsService {
       partSerialNumber: serialNumbers,
       issuedBy: issuedBy,
 
+      remarks: data.remarks ?? '',
       issuedQty: qty,
       unitPrice: unitPrice,
       totalCost: qty * unitPrice,
 
-      remarks: data.remarks ?? '',
     }];
   }
 
@@ -5090,7 +5159,7 @@ export class ReportsService {
         outward.parts?.forEach((p: any) => {
 
           const samePart =
-            p.part === partMaster?.partName &&     
+            p.part === partMaster?.partName &&
             p.make === item.make &&
             p.model === item.model;
 
@@ -5253,11 +5322,54 @@ export class ReportsService {
     let showTotal: boolean = true;
     showTotal = this.getShowTotalFlag(this.selectedModuleName);
 
+    // if (this.selectedModuleName === 'Maintenance Register') {
+    //   columnConfig = this.getColumnConfig();
+    //   filteredData = this.createServiceItemRegister(data);
+    //   showTotal = true;
+    // }
+    //==
     if (this.selectedModuleName === 'Maintenance Register') {
-      columnConfig = this.getColumnConfig();
-      filteredData = this.createServiceItemRegister(data);
+
       showTotal = true;
+
+      // 1️⃣ Get module definition (same as UI & Excel)
+      const module = this.moduleList.find(
+        (m: any) => m.name === this.selectedModuleName
+      );
+
+      if (!module) {
+        console.error('Maintenance Register module not found');
+        this.isGeneratingPdf = false;
+        return;
+      }
+
+      // 2️⃣ Build column definitions map
+      const columnDefinitions = module.allColumns.reduce(
+        (acc: any, col: any) => {
+          acc[col.columnDef] = col;
+          return acc;
+        },
+        {}
+      );
+
+      // 3️⃣ Build PDF data EXACTLY like UI & Excel
+      filteredData = data.map((row: any) => {
+        const obj: any = {};
+        this.selectedColumns.forEach((col: string) => {
+          if (columnDefinitions[col]) {
+            obj[col] = columnDefinitions[col].cell(row);
+          }
+        });
+        return obj;
+      });
+
+      // 4️⃣ Use SAME columns as UI
+      columnConfig = module.allColumns.filter((col: any) =>
+        this.selectedColumns.includes(col.columnDef)
+      );
     }
+
+    //==
 
     else if (this.selectedModuleName === 'Low Stock Report') {
 

@@ -79,6 +79,8 @@ export class VehicleServiceEntryComponent {
   filteredRenewalDocumentsLength: number = 0;
   selectedRole: string = 'card';
 
+  activeVehicleIds: Set<string> = new Set();
+
 
 
   constructor(
@@ -278,7 +280,9 @@ export class VehicleServiceEntryComponent {
     forkJoin({
       vehicleMakes: firstValueFrom(this.vehicleRegisterService.vehicleMakes()),
       vehicleModels: firstValueFrom(this.vehicleRegisterService.vehicleModels()),
-      vehicles: firstValueFrom(this.vehicleServiceEntryService.getVehicles().pipe(takeUntil(this.destroy$))),
+      // vehicles: firstValueFrom(this.vehicleServiceEntryService.getVehicles().pipe(takeUntil(this.destroy$))),
+
+      vehicles: firstValueFrom(this.backendService.getAllVehicleMasterOfLoggedInUser("Active")),
       data1: this.locationMasterService.getGarageLocationMaster('Garage'),
       data2: this.vendorMasterService.getServiceCenterVendorMaster('serviceCenter')
     }).subscribe(
@@ -286,6 +290,23 @@ export class VehicleServiceEntryComponent {
         this.vehicleMake = results.vehicleMakes;
         this.vehicleModel = results.vehicleModels;
         this.allVehicles = results.vehicles
+        // this.allVehicles = [...(results.vehicles ?? [])];
+
+        //===
+        // vehilce make,model mapping
+        this.allVehicles = (this.allVehicles ?? []).map((v: any) => {
+          const makeObj = (this.vehicleMake ?? []).find((m: any) => m.id === v?.makeListId);
+          const modelObj = (this.vehicleModel ?? []).find((m: any) => m.id === v?.modelListId);
+
+          return {
+            ...v,
+            make: v?.make || makeObj?.value || "-",
+            model: v?.model || modelObj?.value || "-",
+          };
+        });
+
+        this.activeVehicleIds = new Set((this.allVehicles ?? []).map((v: any) => v.id));
+        //===
 
         const tempArray = [...results.data1, ...results.data2];
         this.serviceProviderData = tempArray.sort((a: any, b: any) =>
@@ -305,6 +326,19 @@ export class VehicleServiceEntryComponent {
       }
     );
   }
+
+  //==
+  onRoleChange() {
+    if (this.selectedRole === 'list') {
+      setTimeout(() => {
+        this.dataSource.paginator = this.paginator;
+        this.dataSource.sort = this.sort;
+        this.paginator.firstPage();
+      });
+    }
+  }
+
+  //==
 
   ngAfterViewInit() {
     this.dataSource.paginator = this.paginator;
@@ -355,10 +389,17 @@ export class VehicleServiceEntryComponent {
       },
     });
 
-
+    //await
     await this.vehicleServiceEntryService.vehicleServiceEntry$.subscribe((data: any) => {
 
       let source = data
+      //==
+      // let source = (data ?? []).filter((item: any) => {
+      //   //  Only entries whose selectedVehicle exists in active vehicles list
+      //   return item?.selectedVehicle && this.activeVehicleIds.has(item.selectedVehicle);
+      // });
+      //==
+
       // this.maintenanceServiceData = data.map((service: any) => ({
       //   ...service,
       //   serviceList: service?.serviceList?.filter((item: any) => item.itemType === "Schedule"),
@@ -374,9 +415,11 @@ export class VehicleServiceEntryComponent {
           : '-';
       });
 
-      this.maintenanceServiceData = data;
+      // this.maintenanceServiceData = data;
+      this.maintenanceServiceData = source;
       this.originalData = source as VehicleServiceEntry[];
       this.dataSource.data = source as VehicleServiceEntry[];
+
       console.log("getAllVehicleServiceEntry", this.dataSource.data);
       this.applyFilters();
 
@@ -685,7 +728,7 @@ export class VehicleServiceEntryComponent {
         };
         if (await isOdometerMatch) {
           console.log("delete the tyre activity, delete from odoemter history recalculate LastOdometer,TotalRunning, DriveRunning, DeadRunning by subtracting the Drive/Dead running of the activity");
-          await this.vehicleServiceEntryService.deleteVehicleIssueEntry(id, selectedVehicle,isOdometerMatch);
+          await this.vehicleServiceEntryService.deleteVehicleIssueEntry(id, selectedVehicle, isOdometerMatch);
           await this.deleteMainSchedule(data)
           await this.validationService.deleteAndRecalculate(selectedVehicle, activityObj);
 
@@ -695,7 +738,7 @@ export class VehicleServiceEntryComponent {
           console.log("else deleteVehicleIssueEntry")
           this.vehicleServiceEntryService.deleteVehicleIssueEntry(
             id,
-            selectedVehicle,isOdometerMatch
+            selectedVehicle, isOdometerMatch
           );
           await this.deleteMainSchedule(data)
 
@@ -834,7 +877,7 @@ export class VehicleServiceEntryComponent {
   empList: any = [];
   originalData: VehicleServiceEntry[] = [];
   @ViewChild(MatPaginator) paginator: MatPaginator;
-  @ViewChild(MatSort) sort: MatSort;
+  @ViewChild(MatSort) sort!: MatSort;
   @ViewChild('dataTable', { read: ElementRef }) table: ElementRef;
 
   // async getServiceProviderData() {
@@ -1095,9 +1138,11 @@ export class VehicleServiceEntryComponent {
         })
       );
       this.dataSource.data = filteredAndSearchedData;
+      
     } else {
       this.dataSource.data = this.originalData;
     }
+    
   }
 
   applyFilterOnEnter(event: KeyboardEvent, column: string) {

@@ -22,6 +22,7 @@ import { firstValueFrom } from 'rxjs';
 import { ReportIssueEntryService } from '../../report-issue-entry/report-issue-entry.service';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
 import { ValidationService } from 'src/app/shared/services/validation.service';
+import { BackendService } from '@app/shared/services/backend.service';
 
 @Component({
   selector: 'app-maintenance-history-report',
@@ -48,8 +49,12 @@ export class MaintenanceHistoryReportComponent implements OnInit {
   categoryItems: any = [];
   categoryData: any = [];
   faultData: any = [];
+  vehicleMake: any[] = [];
+  vehicleModel: any[] = [];
+
   pdfBlobUrl: SafeResourceUrl;
   constructor(
+    private backendService: BackendService,
     public reportNewService: ReportsService,
     public serviceItemMasterService: ServiceItemMasterService,
     public categoryMasterService: ServiceCategoryMasterService,
@@ -64,46 +69,135 @@ export class MaintenanceHistoryReportComponent implements OnInit {
   ) {
     // this.getVehicles();
     const endDate = new Date(
-      this.currentDate.getTime() - 180 * 24 * 60 * 60 * 1000
+      this.currentDate.getTime() - 30 * 24 * 60 * 60 * 1000 //190
     );
     this.startDate = endDate.toISOString().split('T')[0];
   }
 
   async ngOnInit() {
-    const [vehicles, itemMasterData, categoryMasterData, faultData] =
+    this.reportService.getCompanyDetails();
+    const [vehicles, itemMasterData, categoryMasterData, faultData, makeData, modelData] =
       await Promise.all([
         this.getVehicles(),
         firstValueFrom(this.serviceItemMasterService.getAllItemMasterForReports()),
         firstValueFrom(this.categoryMasterService.getAllCategoryMasterForReports()),
         firstValueFrom(this.reportIssueEntryService.getAllReportIssueEntry()),
+        //==
+        firstValueFrom(this.vehicleRegisterService.vehicleMakes()),
+        firstValueFrom(this.vehicleRegisterService.vehicleModels()),
+        //==
+
       ]);
     this.categoryItems = itemMasterData;
     this.categoryData = categoryMasterData;
     this.faultData = faultData;
+    //===
+    this.vehicleMake = makeData ?? [];
+    this.vehicleModel = modelData ?? [];
+
+    await this.getVehicles();
+    //===
   }
 
-  getVehicles() {
-    this.vtmService.getAllVehicleTypeMaster().subscribe((data1: any) => {
-      this.vehicleRegisterService
-        .getAllVehicleMaster()
-        .subscribe((data2: any) => {
-          this.vehicleTypeMasterData = data1;
-          if (!data2) {
-            this.vehicleList = [];
-            this.tempVehicleList = [];
-            return;
-          }
-          this.vehicleList = data2.filter((vehicle: any) => {
-            return data1.some((vtm: any) => {
-              return (
-                vtm.id === vehicle.vehicleTypeMaster &&
-                vtm.fuelType !== 'Electric'
-              );
-            });
+  // getVehicles() {
+  //   this.vtmService.getAllVehicleTypeMaster().subscribe((data1: any) => {
+  //     this.vehicleRegisterService
+  //       .getAllVehicleMaster()
+  //       .subscribe((data2: any) => {
+  //         this.vehicleTypeMasterData = data1;
+  //         if (!data2) {
+  //           this.vehicleList = [];
+  //           this.tempVehicleList = [];
+  //           return;
+  //         }
+  //         this.vehicleList = data2.filter((vehicle: any) => {
+  //           return data1.some((vtm: any) => {
+  //             return (
+  //               vtm.id === vehicle.vehicleTypeMaster &&
+  //               vtm.fuelType !== 'Electric'
+  //             );
+  //           });
+  //         });
+  //       });
+  //   });
+  // }
+
+  getVehicles(): Promise<void> {
+    return new Promise((resolve, reject) => {
+      this.vtmService.getAllVehicleTypeMaster().subscribe({
+        next: (data1: any) => {
+    //this.vehicleRegisterService.getAllVehicleMaster().subscribe ==(use this if you want all vehicles here is total 46 you'll get)
+          this.backendService.getAllVehicleMasterOfLoggedInUser("Active").subscribe({
+            next: (data2: any) => {
+              this.vehicleTypeMasterData = data1;
+
+              if (!data2) {
+                this.vehicleList = [];
+                this.tempVehicleList = [];
+                resolve();
+                return;
+              }
+
+              // this.vehicleList = (data2 ?? []).filter((vehicle: any) => {
+              //   const isActive = vehicle?.status === 'Active';
+
+              //   const isValidType = (data1 ?? []).some((vtm: any) => {
+              //     return (
+              //       vtm.id === vehicle.vehicleTypeMaster &&
+              //       vtm.fuelType !== 'Electric'
+              //     );
+              //   });
+
+              //   return isActive && isValidType;
+              // });
+
+              this.vehicleList = (data2 ?? []);
+              this.tempVehicleList = [...this.vehicleList];
+              //=== enrich make & model
+              this.vehicleList = (this.vehicleList ?? []).map((v: any) => {
+                const makeObj = (this.vehicleMake ?? []).find((m: any) => m.id === v.makeListId);
+                const modelObj = (this.vehicleModel ?? []).find((m: any) => m.id === v.modelListId);
+
+                return {
+                  ...v,
+                  make: v?.make || makeObj?.value || '-',
+                  model: v?.model || modelObj?.value || '-',
+                };
+              });
+
+              this.tempVehicleList = [...this.vehicleList];
+
+
+
+              // this.tempVehicleList = this.vehicleList;
+              resolve();
+            },
+            error: (err) => reject(err),
           });
-        });
+        },
+        error: (err) => reject(err),
+      });
     });
   }
+
+
+  // applyFilter(event: Event, flag: string) {
+  //   if (flag === 'filterValue1') {
+  //     const filterText = (
+  //       this.filterValue1.nativeElement as HTMLInputElement
+  //     ).value
+  //       .trim()
+  //       .toLowerCase();
+  //     this.tempVehicleList = this.vehicleList.filter((x: any) => {
+  //       return (
+  //         x?.numberPlate?.trim().toLowerCase().includes(filterText) ||
+  //         x?.make?.trim().toLowerCase().includes(filterText) ||
+  //         x?.model?.trim().toLowerCase().includes(filterText) ||
+  //         x?.yearOfManufacture?.toString().toLowerCase().includes(filterText)
+  //       );
+  //     });
+  //   }
+  // }
 
   applyFilter(event: Event, flag: string) {
     if (flag === 'filterValue1') {
@@ -112,12 +206,14 @@ export class MaintenanceHistoryReportComponent implements OnInit {
       ).value
         .trim()
         .toLowerCase();
+
       this.tempVehicleList = this.vehicleList.filter((x: any) => {
         return (
-          x?.numberPlate?.trim().toLowerCase().includes(filterText) ||
-          x?.make?.trim().toLowerCase().includes(filterText) ||
-          x?.model?.trim().toLowerCase().includes(filterText) ||
-          x?.yearOfManufacture?.toString().toLowerCase().includes(filterText)
+          x?.numberPlate?.toLowerCase().includes(filterText) ||
+          x?.vehicleTypeMasterCategory?.toLowerCase().includes(filterText) ||
+          x?.yearOfManufacture?.toString().toLowerCase().includes(filterText) ||
+          x?.engineNum?.toLowerCase().includes(filterText) ||
+          x?.chasisNum?.toLowerCase().includes(filterText)
         );
       });
     }
@@ -172,6 +268,9 @@ export class MaintenanceHistoryReportComponent implements OnInit {
 
   async printReport(element: any) {
     console.log('element', element);
+    console.log("API response element:", element);
+    console.log("First record:", element?.[0]);
+    console.log("Service list:", element?.[0]?.serviceList);
     const columnArray = [
       {
         columnDef: 'date',
@@ -219,18 +318,35 @@ export class MaintenanceHistoryReportComponent implements OnInit {
     const company = this.reportService?.companyDetails[0];
     console.log("company Data", company);
     console.log("this.vehicleList", this.vehicleList);
+    console.log("selectedVehicle from API:", element?.[0]?.selectedVehicle);
+    console.log("vehicleList length:", this.vehicleList?.length);
+    console.log("vehicleList sample:", this.vehicleList?.[0]);
     const vehicle = await this.vehicleList.find(
       (x: any) => x.id === element[0]?.selectedVehicle
     );
     console.log("filter Vehicle Data", vehicle);
+    //===
+    // ✅ FIX make & model missing in PDF
+    const finalVehicle: any = this.selectedVehicle || vehicle || {};
 
+
+    finalVehicle.make = finalVehicle.make || '-';
+
+    finalVehicle.model = finalVehicle.model || '-';
+
+    if (!this.reportService?.companyDetails?.length) {
+      this.toasterServices.error("Company details still loading. Please wait 2 seconds and try again.");
+      return;
+    }
+    //===
     const obj: any = {
       columns: columnArray,
       header: 'Fleet Maintenance History Report',
       layout: 'landscape',
       companyName: company?.companyName ?? '-',
       companyLogo: company?.companyLogo ?? '',
-      vehicle: vehicle,
+      // vehicle: vehicle,
+      vehicle: finalVehicle,
       tempalate: 'maintenance-history',
       duration: {
         startDate: moment(this.startDate).format('DD-MM-YYYY'),
@@ -239,6 +355,12 @@ export class MaintenanceHistoryReportComponent implements OnInit {
     };
     obj['data'] = serviceDataArray;
     console.log('serviceDataArray', serviceDataArray, columnArray, obj);
+
+    if (!serviceDataArray || serviceDataArray.length === 0) {
+      this.toasterServices.error("No data available for selected vehicle/date range.");
+      return;
+    }
+
     this.reportService.exportAsPDF(obj).subscribe({
       next: data => {
         const dataArray: any = Object.values(data.data);
@@ -275,119 +397,246 @@ export class MaintenanceHistoryReportComponent implements OnInit {
     });
   }
 
+  // createServiceArray(dataArray: any) {
+  //   console.log("createServiceArray", dataArray);
+  //   const serviceArray: any = [];
+  //   dataArray.map(async (data: any) => {
+  //     data &&
+  //       data.serviceList &&
+  //       data.serviceList.forEach(async (service: any) => {
+  //         const serviceDateTime = new Date(data.serviceDate.seconds * 1000).toLocaleDateString('en-GB');
+  //         const serviceDate = new Date(this.reportNewService.normalizeDate(this.reportNewService.parseDate(serviceDateTime)));
+
+  //         let  item = this.categoryItems?.find((x: any) => x.id === service.desc);
+  //         console.log(service.desc,item);   
+  //        const servicePerformed=   item ? `${item.itemName}` :service.desc; 
+  //       // console.log('servicePerformed',servicePerformed)   
+  //         const categoryItem = this.categoryItems?.find(
+  //           (item: any) => item.id === service.desc
+  //         );
+  //         const categoryFault = this.faultData?.find(
+  //           (item: any) => item.id === service.desc
+  //         );
+  //         const cat = this.categoryData.find(
+  //           (item: any) =>
+  //             (categoryItem && item.id === categoryItem.categoryId) ||
+  //             (categoryFault && item.id === categoryFault.issueType)
+  //         );
+  //         console.log("filter Category ", cat);
+
+  //         const category = cat ? cat.categoryName : '-';
+  //         const serviceType = service.itemType;
+  //         const partReplaced =
+  //           (service.partDetails ?? []).map((part: any) => part.partName).join(', ') ||
+  //           'None';
+  //           let totalLabourHours = 0;
+  //         let totalLabourCost = 0;
+  //         let totalTaxPercentage=0;
+  //         let  totalLabourAmount=0
+  //         let  taxPercentage=0;
+  //         let taxAmount=0;         
+  //         const labourDescriptions: any = [];
+  //         (service.labourDetails ?? []).forEach((labour: any) => {
+  //           totalLabourHours += labour.estimationTime || 0;
+  //           totalLabourCost += labour.labourCost || 0;
+  //           totalTaxPercentage += labour.taxPer||0;
+
+  //           labourDescriptions.push(labour.jobName || '-');
+  //         });
+  //       let partCost=  (service.partDetails ?? []).reduce(
+  //           (total: any, part: any) => total +  this.reportNewService.getFormatedAmount(part.cost || 0),
+  //           0
+  //         )?? 0
+  //        taxPercentage = this.reportNewService.getFormatedAmount( totalTaxPercentage ?? 0); // Get the tax percentage from the item
+  //        taxAmount = taxPercentage?(( this.reportNewService.getFormatedAmount(totalLabourCost) * taxPercentage / 100)) :0;
+  //        totalLabourCost=taxAmount+totalLabourCost;
+  //         const combinedLabourDesc = labourDescriptions.join(', ') || '-';
+  //         if (
+  //           (totalLabourCost != 0 || this.reportNewService.getFormatedAmount(service.total ?? 0) != 0 || this.reportNewService.getFormatedAmount(partCost ?? 0) != 0)
+  //          ) {
+  //         serviceArray.push({
+  //           date: serviceDateTime,// to show date formated 
+  //           serviceDateField:  serviceDate, // to sort date wise
+  //           servicePerformed: servicePerformed,
+  //           category: category,
+  //           serviceType: serviceType,
+  //           partReplaced: partReplaced,
+  //           labourDesc: combinedLabourDesc,
+  //           labourHrs: totalLabourHours,
+  //           partCost: service.partDetails.reduce(
+  //             (total: any, part: any) => total + (part.cost || 0),
+  //             0
+  //           ),
+  //           labourCost: totalLabourCost,
+  //           totalCost: service.total || 0,
+  //         });
+  //       }
+  //       });
+  //   });
+  //   serviceArray.sort((a: any, b: any) => {
+
+  //     const dateA = new Date(a.serviceDateField); 
+  //     const dateB = new Date(b.serviceDateField); 
+
+
+  //     if (isNaN(dateA.getTime())) {
+  //     // console.log(`Invalid date format for serviceDate: ${a.serviceDateField}`);
+  //      return 1; 
+  //     }
+  //     else{
+  //       //console.log(`valid date format for serviceDate: ${a.serviceDateField}`);
+  //     }
+
+  //     if (isNaN(dateB.getTime())) {
+  //    //  console.log(`Invalid date format for serviceDate: ${b.serviceDateField}`);
+  //      return -1; 
+  //     }
+  //     else{
+  //       //console.log(`valid date format for serviceDate: ${b.serviceDateField}`);
+  //     }
+
+
+  //     if (dateA > dateB) {
+  //      return -1;
+  //     }
+  //     if (dateA < dateB) {
+  //      return 1;
+  //     }
+  //     return 0;
+  //    });
+
+  //    console.log(serviceArray);
+  //    //remove SeriveDateField 
+  //    return serviceArray?.map((obj:any)=>{
+  //     const {serviceDateField ,...rest}=obj;
+  //     return rest?rest:[];
+  //    });  
+  // }
+
   createServiceArray(dataArray: any) {
     console.log("createServiceArray", dataArray);
-    const serviceArray: any = [];
-    dataArray.map(async (data: any) => {
-      data &&
-        data.serviceList &&
-        data.serviceList.forEach(async (service: any) => {
-          const serviceDateTime = new Date(data.serviceDate.seconds * 1000).toLocaleDateString('en-GB');
-          const serviceDate = new Date(this.reportNewService.normalizeDate(this.reportNewService.parseDate(serviceDateTime)));
-        
-          let  item = this.categoryItems?.find((x: any) => x.id === service.desc);
-          console.log(service.desc,item);   
-         const servicePerformed=   item ? `${item.itemName}` :service.desc; 
-        // console.log('servicePerformed',servicePerformed)   
-          const categoryItem = this.categoryItems?.find(
-            (item: any) => item.id === service.desc
-          );
-          const categoryFault = this.faultData?.find(
-            (item: any) => item.id === service.desc
-          );
-          const cat = this.categoryData.find(
-            (item: any) =>
-              (categoryItem && item.id === categoryItem.categoryId) ||
-              (categoryFault && item.id === categoryFault.issueType)
-          );
-          console.log("filter Category ", cat);
 
-          const category = cat ? cat.categoryName : '-';
-          const serviceType = service.itemType;
+    const serviceArray: any[] = [];
+
+    (dataArray ?? []).forEach((data: any) => {
+      const serviceDateTime = data?.serviceDate?.seconds
+        ? new Date(data.serviceDate.seconds * 1000).toLocaleDateString("en-GB")
+        : "-";
+
+      const serviceDateField =
+        serviceDateTime !== "-"
+          ? new Date(
+            this.reportNewService.normalizeDate(
+              this.reportNewService.parseDate(serviceDateTime)
+            )
+          )
+          : new Date();
+
+      (data?.serviceList ?? []).forEach((service: any) => {
+
+        const selectedObjs: any[] =
+          Array.isArray(service?.selectedObjs) && service.selectedObjs.length
+            ? service.selectedObjs
+            : [service]; // fallback if selectedObjs missing
+
+        selectedObjs.forEach((selectedObj: any) => {
+          const descId =
+            selectedObj?.desc ||
+            selectedObj?.id ||
+            service?.desc ||
+            service?.id ||
+            "";
+          const item = (this.categoryItems ?? []).find((x: any) => x.id === descId);
+
+          const servicePerformed =
+            item?.itemName ||
+            selectedObj?.serviceName ||
+            selectedObj?.descName ||
+            service?.serviceName ||
+            service?.descName ||
+            descId ||
+            "-";
+          const categoryItem = (this.categoryItems ?? []).find(
+            (x: any) => x.id === descId
+          );
+          const categoryFault = (this.faultData ?? []).find((x: any) => x.id === descId);
+
+          const cat = (this.categoryData ?? []).find(
+            (c: any) =>
+              (categoryItem && c.id === categoryItem.categoryId) ||
+              (categoryFault && c.id === categoryFault.issueType)
+          );
+
+          const category = cat ? cat.categoryName : "-";
+          const serviceType =
+            selectedObj?.itemType ||
+            selectedObj?.serviceType ||
+            selectedObj?.type ||
+            service?.itemType ||
+            service?.serviceType ||
+            "-";
+
+          const parts = service?.partDetails ?? selectedObj?.partDetails ?? [];
           const partReplaced =
-            service.partDetails.map((part: any) => part.partName).join(', ') ||
-            'None';
-            let totalLabourHours = 0;
+            (parts ?? []).map((p: any) => p?.partName || p?.part || "-").join(", ") ||
+            "None";
+
+          const partCost = (parts ?? []).reduce((total: number, part: any) => {
+            return total + Number(part?.cost || 0);
+          }, 0);
+
+          const labourDetails =
+            service?.labourDetails ??
+            service?.jobDetails ??
+            selectedObj?.labourDetails ??
+            [];
+
+          let totalLabourHours = 0;
           let totalLabourCost = 0;
-          let totalTaxPercentage=0;
-          let  totalLabourAmount=0
-          let  taxPercentage=0;
-          let taxAmount=0;         
-          const labourDescriptions: any = [];
-          service.labourDetails.forEach((labour: any) => {
-            totalLabourHours += labour.estimationTime || 0;
-            totalLabourCost += labour.labourCost || 0;
-            totalTaxPercentage += labour.taxPer||0;
-          
-            labourDescriptions.push(labour.jobName || '-');
+          let totalTaxPercentage = 0;
+
+          const labourDescriptions: string[] = [];
+
+          (labourDetails ?? []).forEach((labour: any) => {
+            totalLabourHours += Number(labour?.estimationTime || 0);
+            totalLabourCost += Number(labour?.labourCost || 0);
+            totalTaxPercentage += Number(labour?.taxPer || 0);
+            labourDescriptions.push(labour?.jobName || "-");
           });
-        let partCost=  service.partDetails.reduce(
-            (total: any, part: any) => total +  this.reportNewService.getFormatedAmount(part.cost || 0),
-            0
-          )?? 0
-         taxPercentage = this.reportNewService.getFormatedAmount( totalTaxPercentage ?? 0); // Get the tax percentage from the item
-         taxAmount = taxPercentage?(( this.reportNewService.getFormatedAmount(totalLabourCost) * taxPercentage / 100)) :0;
-         totalLabourCost=taxAmount+totalLabourCost;
-          const combinedLabourDesc = labourDescriptions.join(', ') || '-';
-          if (
-            (totalLabourCost != 0 || this.reportNewService.getFormatedAmount(service.total ?? 0) != 0 || this.reportNewService.getFormatedAmount(partCost ?? 0) != 0)
-           ) {
+
+          const labourDesc = labourDescriptions.join(", ") || "-";
+          const taxPercentage = Number(totalTaxPercentage || 0);
+          const taxAmount = taxPercentage ? (totalLabourCost * taxPercentage) / 100 : 0;
+
+          const labourCost = totalLabourCost + taxAmount;
+
+          const totalCost =
+            Number(selectedObj?.total ?? selectedObj?.totalCost ?? selectedObj?.amount ?? 0) ||
+            Number(service?.total ?? service?.totalCost ?? service?.amount ?? 0) ||
+            Number(partCost + labourCost);
           serviceArray.push({
-            date: serviceDateTime,// to show date formated 
-            serviceDateField:  serviceDate, // to sort date wise
-            servicePerformed: servicePerformed,
-            category: category,
-            serviceType: serviceType,
-            partReplaced: partReplaced,
-            labourDesc: combinedLabourDesc,
+            date: serviceDateTime,
+            serviceDateField,
+            servicePerformed,
+            category,
+            serviceType,
+            partReplaced,
+            labourDesc,
             labourHrs: totalLabourHours,
-            partCost: service.partDetails.reduce(
-              (total: any, part: any) => total + (part.cost || 0),
-              0
-            ),
-            labourCost: totalLabourCost,
-            totalCost: service.total || 0,
+            partCost,
+            labourCost,
+            totalCost,
           });
-        }
         });
+      });
     });
-    serviceArray.sort((a: any, b: any) => {
-  
-      const dateA = new Date(a.serviceDateField); 
-      const dateB = new Date(b.serviceDateField); 
-      
-     
-      if (isNaN(dateA.getTime())) {
-      // console.log(`Invalid date format for serviceDate: ${a.serviceDateField}`);
-       return 1; 
-      }
-      else{
-        //console.log(`valid date format for serviceDate: ${a.serviceDateField}`);
-      }
-      
-      if (isNaN(dateB.getTime())) {
-     //  console.log(`Invalid date format for serviceDate: ${b.serviceDateField}`);
-       return -1; 
-      }
-      else{
-        //console.log(`valid date format for serviceDate: ${b.serviceDateField}`);
-      }
-      
-     
-      if (dateA > dateB) {
-       return -1;
-      }
-      if (dateA < dateB) {
-       return 1;
-      }
-      return 0;
-     });
-  
-     console.log(serviceArray);
-     //remove SeriveDateField 
-     return serviceArray?.map((obj:any)=>{
-      const {serviceDateField ,...rest}=obj;
-      return rest?rest:[];
-     });  
+    serviceArray.sort(
+      (a: any, b: any) =>
+        new Date(b.serviceDateField).getTime() - new Date(a.serviceDateField).getTime()
+    );
+    return serviceArray.map(({ serviceDateField, ...rest }) => rest);
   }
+
+
+
 }
