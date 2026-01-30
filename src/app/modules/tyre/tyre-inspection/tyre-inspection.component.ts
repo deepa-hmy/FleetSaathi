@@ -48,9 +48,9 @@ import { TyreEntry } from 'src/app/shared/interfaces/tyre/tyre-entry';
 })
 export class TyreInspectionComponent {
 
- 
+
   searchValue = '';
-  accessRoles: RolesBasedAuthorization;
+  accessRoles?: RolesBasedAuthorization;
 
   //set table columns
   displayedColumns: string[] = [];
@@ -148,7 +148,7 @@ export class TyreInspectionComponent {
 
   async getAccessRoles() {
     try {
-      console.log('Checking role auth for user id: ' +this.authService.userSubject.getValue()?.uid );
+      console.log('Checking role auth for user id: ' + this.authService.userSubject.getValue()?.uid);
       const data: any =
         await this.rolesBasedAuthService.getRolesBasedAuthorization(
           this.authService.userSubject.getValue()?.uid as string,
@@ -156,7 +156,7 @@ export class TyreInspectionComponent {
           'Tyre Inspection'
         );
 
-        console.log('Access level: ' + data);
+      console.log('Access level: ' + data);
       // const flattenedArray = data.reduce((acc: any, obj: any) => {
       //   const newObj: any = {};
       //   for (const key in obj) {
@@ -424,7 +424,8 @@ export class TyreInspectionComponent {
       action: 'create',
       vendorMaster: this.vendorMaster,
       vehicleMaster: this.vehicleMaster,
-      tyreEntry: this.tyreEntry
+      tyreEntry: this.tyreEntry,
+      tyreSizeData: this.tyreSizeData
     };
 
     const dialogRef = this.dialog.open(TyreInspectionFormComponent, dialogConfig);

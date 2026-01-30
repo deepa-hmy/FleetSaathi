@@ -2919,11 +2919,42 @@ export class ReportsService {
           width: '250px',
           total: false
         },
+        // {
+        //   columnDef: 'Part Name',
+        //   header: 'Part Name',
+        //   cell: (element: any) =>
+        //     this.partData?.find((p: any) => p.id === element?.part)?.partName ?? '',
+        //   sortable: true,
+        //   filterable: true,
+        //   width: '250px',
+        //   total: false
+        // },
+        // {
+        //   columnDef: 'Make',
+        //   header: 'Make',
+        //   cell: (element: any) =>
+        //     this.partMake?.find((m: any) => m.id === element?.make)?.value ?? '',
+        //   sortable: true,
+        //   filterable: true,
+        //   width: '250px',
+        //   total: false
+        // },
+        // {
+        //   columnDef: 'Model',
+        //   header: 'Model',
+        //   cell: (element: any) =>
+        //     this.partModel?.find((m: any) => m.id === element?.model)?.value ?? '',
+        //   sortable: true,
+        //   filterable: true,
+        //   width: '250px',
+        //   total: false
+        // },
+
+        //===
         {
           columnDef: 'Part Name',
           header: 'Part Name',
-          cell: (element: any) =>
-            this.partData?.find((p: any) => p.id === element?.part)?.partName ?? '',
+          cell: (element: any) => ` ${element?.part ?? '-'}`,
           sortable: true,
           filterable: true,
           width: '250px',
@@ -2932,8 +2963,7 @@ export class ReportsService {
         {
           columnDef: 'Make',
           header: 'Make',
-          cell: (element: any) =>
-            this.partMake?.find((m: any) => m.id === element?.make)?.value ?? '',
+          cell: (element: any) => ` ${element?.make ?? '-'}`,
           sortable: true,
           filterable: true,
           width: '250px',
@@ -2942,13 +2972,14 @@ export class ReportsService {
         {
           columnDef: 'Model',
           header: 'Model',
-          cell: (element: any) =>
-            this.partModel?.find((m: any) => m.id === element?.model)?.value ?? '',
+          cell: (element: any) => ` ${element?.model ?? '-'}`,
           sortable: true,
           filterable: true,
           width: '250px',
           total: false
         },
+
+        //===
         {
           columnDef: 'Condition',
           header: 'Condition',
@@ -2985,28 +3016,62 @@ export class ReportsService {
           width: '250px',
           total: false
         },
+        // {
+        //   columnDef: 'Warranty Start Date',
+        //   header: 'Warranty Start Date',
+        //   cell: (element: any) => ` ${this.formatDate(
+        //     element?.warrantyStartDate instanceof Timestamp ? element?.warrantyStartDate.toDate() : element?.warrantyStartDate
+        //   )}`,
+        //   sortable: true,
+        //   filterable: true,
+        //   width: '250px',
+        //   total: false
+        // },
+        // {
+        //   columnDef: 'Warranty Expiry Date',
+        //   header: 'Warranty Expiry Date',
+        //   cell: (element: any) => ` ${this.formatDate(
+        //     element?.warrantyExpiryDate instanceof Timestamp ? element?.warrantyExpiryDate.toDate() : element?.warrantyExpiryDate
+        //   )}`,
+        //   sortable: true,
+        //   filterable: true,
+        //   width: '250px',
+        //   total: false
+        // },
+
+        //===
         {
           columnDef: 'Warranty Start Date',
           header: 'Warranty Start Date',
-          cell: (element: any) => ` ${this.formatDate(
-            element?.warrantyStartDate instanceof Timestamp ? element?.warrantyStartDate.toDate() : element?.warrantyStartDate
-          )}`,
+          cell: (element: any) => {
+            const d = element?.warrantyStartDate;
+            if (!d) return ' -';
+            const dt = d instanceof Timestamp ? d.toDate() : d;
+            if (!(dt instanceof Date) || isNaN(dt.getTime())) return ' -';
+            return ` ${this.formatDate(dt)}`;
+          },
           sortable: true,
           filterable: true,
           width: '250px',
           total: false
-        },
-        {
+        }
+        , {
           columnDef: 'Warranty Expiry Date',
           header: 'Warranty Expiry Date',
-          cell: (element: any) => ` ${this.formatDate(
-            element?.warrantyExpiryDate instanceof Timestamp ? element?.warrantyExpiryDate.toDate() : element?.warrantyExpiryDate
-          )}`,
+          cell: (element: any) => {
+            const d = element?.warrantyExpiryDate;
+            if (!d) return ' -';
+            const dt = d instanceof Timestamp ? d.toDate() : d;
+            if (!(dt instanceof Date) || isNaN(dt.getTime())) return ' -';
+            return ` ${this.formatDate(dt)}`;
+          },
           sortable: true,
           filterable: true,
           width: '250px',
           total: false
-        },
+        }
+        ,
+        //===
         {
           columnDef: 'Part Serial Number(s)',
           header: 'Part Serial Number(s)',
@@ -4392,13 +4457,22 @@ export class ReportsService {
     let totalValue = 0;
 
     if (Array.isArray(data.parts) && data.parts.length > 0) {
-      totalQty = data.parts.reduce(
-        (sum: number, p: any) => sum + (p.qtyReceived || 0), 0
-      );
+      // totalQty = data.parts.reduce(
+      //   (sum: number, p: any) => sum + (p.qtyReceived || 0), 0
+      // );
+      totalQty = data.parts.reduce((sum: number, p: any) => {
+        const q = Number(p?.qtyReceived);
+        return sum + (isNaN(q) ? 0 : q);
+      }, 0);
 
-      totalValue = data.parts.reduce(
-        (sum: number, p: any) => sum + (p.totalValue || 0), 0
-      );
+      // totalValue = data.parts.reduce(
+      //   (sum: number, p: any) => sum + (p.totalValue || 0), 0
+      // );
+
+      totalValue = data.parts.reduce((sum: number, p: any) => {
+        const v = Number(p?.totalValue);
+        return sum + (isNaN(v) ? 0 : v);
+      }, 0);
     }
 
     dataArray.push({
@@ -4410,11 +4484,14 @@ export class ReportsService {
       warehouse: receivingWarehouse,
       receivedBy,
       qtyReceived: totalQty,
-      totalValue: totalValue
+      totalValue: totalValue.toFixed(2),
     });
 
     return dataArray;
   }
+
+
+
   //===
 
   // getStockOutwardRegister(selectedModuleName: any, collectionName: any, stockOutwardData: any) {
@@ -4816,317 +4893,161 @@ export class ReportsService {
 
 
 
-  getStockInwardRegisterDeatiled(selectedModuleName: any, collectionName: any, stockInwardData: any) {
-    const data = stockInwardData;
-    const dataArray: any = [];
-
-    console.log("this.employeeDetails", this.employeeDetails);
-    console.log("this.vendorMastereData", this.vendorMastereData);
-    console.log("this.locationMastereData", this.locationMastereData);
-
-    if (data && data.parts && data.parts.length > 0) {
-      data.parts.forEach((item: any, index: number) => {
-        const supplierName = this.vendorMastereData.find((vendor: any) => vendor.id === data?.supplierName)?.vendorName ?? '';
-        const sourceWarehouse = this.locationMastereData.find((warehouse: any) => warehouse.id === data?.sourceWarehouse)?.locationName ?? '';
-        const receivingWarehouse = this.locationMastereData.find((warehouse: any) => warehouse.id === data?.warehouse)?.locationName ?? '';
-        const receivedBy = this.employeeDetails.find((emp: any) => emp.id === data?.receivedBy)?.name ?? '';
-        const partName = this.partData.find((part: any) => part.id === item?.partId)?.partName ?? '';
-        const makeName = this.partMake.find((make: any) => make.id === item?.makeId)?.value ?? '';
-        const modelName = this.partModel.find((model: any) => model.id === item?.modelId)?.value ?? '';
-
-        dataArray.push({
-          refId: data.refId ?? '',
-          id: data.id ?? '',
-          inwardDate: data.inwardDate ?? '',
-          inwardType: data.inwardType ?? '',
-          supplierName: supplierName,
-          partyRefNumber: data.partyRefNumber ?? '',
-          partyRefDate: data.partyRefDate ?? '',
-          linkStockOEI: data.linkStockOEI ?? '',
-          sourceWarehouse: sourceWarehouse,
-          warehouse: receivingWarehouse,
-          part: partName ?? '',
-          make: makeName ?? '',
-          model: modelName ?? '',
-          qtyReceived: item.qtyReceived ?? '',
-          unitPrice: item.unitPrice ?? '',
-          totalValue: item.totalValue ?? '',
-          conditionOfStock: item.conditionOfStock ?? '',
-          partNumber: item.partNumber ?? '',
-          inWarranty: item.inWarranty ?? '',
-          warrantyPeriod: item.warrantyPeriod ?? '',
-          warrantyStartDate: item.warrantyStartDate ?? '',
-          warrantyExpiryDate: item.warrantyExpiryDate ?? '',
-          partSerialNumber: item.partSerialNumber ?? '',
-          faultyPartReplace: item.faultyPartReplace ?? '',
-          receivedBy: receivedBy,
-          remarks: item.remarks ?? ''
-        });
-      });
-
-      dataArray.sort((a: any, b: any) => {
-        const formatedDateA = new Date(a?.inwardDate?.seconds * 1000).toLocaleDateString('en-GB');
-        const formatedDateB = new Date(b?.inwardDate?.seconds * 1000).toLocaleDateString('en-GB');
-        const dateA = new Date(this.normalizeDate(this.parseDate(formatedDateA)));
-        const dateB = new Date(this.normalizeDate(this.parseDate(formatedDateB)));
-
-        if (isNaN(dateA.getTime())) {
-          // console.log(`Invalid date format for serviceDate: ${a.serviceDateField}`);
-          return 1;
-        }
-
-
-        if (isNaN(dateB.getTime())) {
-          //  console.log(`Invalid date format for serviceDate: ${b.serviceDateField}`);
-          return -1;
-        }
-
-
-
-        if (dateA > dateB) {
-          return -1;
-        }
-        if (dateA < dateB) {
-          return 1;
-        }
-        return 0;
-      });
-    }
-
-    console.log(dataArray);
-    // DEDUPE HERE (by Inward Entry ID / refId) with the help of this the duplicate data will not shoow
-    // const uniqueByRefIdMap = new Map<string, any>();
-
-    // dataArray.forEach((row: any) => {
-    //   const key = String(row?.refId ?? '');
-    //   if (!key) return;
-
-    //   if (!uniqueByRefIdMap.has(key)) uniqueByRefIdMap.set(key, row);
-    // });
-
-    // return Array.from(uniqueByRefIdMap.values());
-    return dataArray;
-  }
-
   // getStockInwardRegisterDeatiled(selectedModuleName: any, collectionName: any, stockInwardData: any) {
   //   const data = stockInwardData;
-
-  //   // helper: safe text (no empty)
-  //   const safe = (v: any, fallback = "-") => {
-  //     if (v === null || v === undefined) return fallback;
-  //     if (typeof v === "string" && v.trim() === "") return fallback;
-  //     return v;
-  //   };
-
-  //   // resolve names: keep your current values if lookup fails (prevents blanks)
-  //   const supplierName =
-  //     safe(
-  //       this.vendorMastereData?.find((vendor: any) => vendor.id === data?.supplierId)?.vendorName
-  //       ?? data?.supplierName?.vendorName
-  //       ?? data?.supplierName
-  //     );
-
-  //   const sourceWarehouse =
-  //     safe(
-  //       this.locationMastereData?.find((w: any) => w.id === data?.sourceWarehouseId)?.locationName
-  //       ?? data?.sourceWarehouse?.locationName
-  //       ?? data?.sourceWarehouse
-  //     );
-
-  //   const receivingWarehouse =
-  //     safe(
-  //       this.locationMastereData?.find((w: any) => w.id === data?.warehouseId)?.locationName
-  //       ?? data?.warehouse?.locationName
-  //       ?? data?.warehouse
-  //     );
-
-  //   const receivedBy =
-  //     safe(
-  //       this.employeeDetails?.find((e: any) => e.id === data?.receivedById)?.name
-  //       ?? data?.receivedBy?.name
-  //       ?? data?.receivedBy
-  //     );
-
-  //   // totals from parts (so Qty/Total Value never empty)
-  //   const parts = Array.isArray(data?.parts) ? data.parts : [];
-  //   const qtyReceived = parts.reduce((sum: number, p: any) => sum + Number(p?.qtyReceived ?? 0), 0);
-  //   const totalValue = parts.reduce((sum: number, p: any) => sum + Number(p?.totalValue ?? 0), 0);
-
-  //   // IMPORTANT: unique id = document id (1 row per inward entry)
-  //   return [{
-  //     id: data.id,                 // unique key
-  //     stockInwardId: data.id,      // if you still need it
-  //     refId: safe(data?.refId),
-  //     inwardDate: data?.inwardDate ?? null,
-  //     inwardType: safe(data?.inwardType),
-
-  //     supplierName: supplierName,
-  //     partyRefNumber: safe(data?.partyRefNumber),
-  //     partyRefDate: data?.partyRefDate ?? null,
-  //     linkStockOEI: safe(data?.linkStockOEI),
-
-  //     sourceWarehouse: sourceWarehouse,
-  //     warehouse: receivingWarehouse,
-  //     receivedBy: receivedBy,
-
-  //     qtyReceived: qtyReceived,
-  //     totalValue: totalValue,
-
-  //     // These columns exist in Detailed config, but header-level row doesn’t have them.
-  //     // Put "-" so they are not empty:
-  //     part: "-",
-  //     make: "-",
-  //     model: "-",
-  //     conditionOfStock: "-",
-  //     partNumber: "-",
-  //     inWarranty: "-",
-  //     warrantyPeriod: "-",
-  //     warrantyStartDate: "-",
-  //     warrantyExpiryDate: "-",
-  //     partSerialNumber: "-",
-  //     faultyPartReplace: "-",
-  //     remarks: safe(data?.remarks)
-  //   }];
-  // }
-  //=====
-
-
-  // async getWarehousewiseStockMovementReport(selectedModuleName: any, collectionName: any, stockOutwardData: any, startDate: any, endDate: any) {
-  //   const data = this.availableStockData;
-  //   console.log("availableStockData", this.availableStockData);
   //   const dataArray: any = [];
-  //   let unitOfMeasurementData = await firstValueFrom(this.backendService.getCollection('unitOfMeasurement'));
-  //   const start = this.normalizeDate(this.parseDate(startDate));
-  //   const end = this.normalizeDate(this.parseDate(endDate));
-  //   console.log("startDate", start);
-  //   console.log("endDate", end);
-  //   const stockInwardData = this.stockInwardData.filter((item: any) => {
-  //     if (!item['inwardDate']) {
-  //       return false;
-  //     }
-  //     const itemDate = this.convertToDate(item['inwardDate']);
-  //     const date = this.normalizeDate(itemDate);
-  //     console.log("Date:", date);
-  //     return date >= start && date <= end;
-  //   });
 
-  //   if (data && data?.length > 0) {
-  //     data.forEach((item: any, index: number) => {
-  //       const part = this?.partData?.find((part: any) => part.id === item?.part) ?? '';
-  //       const makeName = this?.partMake?.find((make: any) => make.id === item?.make)?.value ?? '';
-  //       const modelName = this?.partModel?.find((model: any) => model.id === item?.model)?.value ?? '';
-  //       const uomName = unitOfMeasurementData?.find((uom: any) => uom.id === part?.uomId)?.['value'] ?? '';
-  //       let inwardQty = 0;
-  //       stockInwardData.forEach((inwardItem: any) => {
-  //         const matchedPart = inwardItem?.parts?.find((p: any) => p?.sid === item?.id);
-  //         if (matchedPart) {
-  //           inwardQty += matchedPart?.qtyReceived ?? 0;
-  //         }
-  //       })
+  //   console.log("this.employeeDetails", this.employeeDetails);
+  //   console.log("this.vendorMastereData", this.vendorMastereData);
+  //   console.log("this.locationMastereData", this.locationMastereData);
 
-  //       let outwardQty = 0;
-  //       stockOutwardData.forEach((outwardItem: any) => {
-  //         const matchedPart = outwardItem?.parts?.find((p: any) => p?.sid === item?.id);
-  //         if (matchedPart) {
-  //           outwardQty += matchedPart?.issuedQty ?? 0;
-  //         }
-  //       })
-
-  //       let netMovement = inwardQty - outwardQty;
-  //       let closingStock = (item.receivedQty + inwardQty) - outwardQty;
+  //   if (data && data.parts && data.parts.length > 0) {
+  //     data.parts.forEach((item: any, index: number) => {
+  //       const supplierName = this.vendorMastereData.find((vendor: any) => vendor.id === data?.supplierName)?.vendorName ?? '';
+  //       const sourceWarehouse = this.locationMastereData.find((warehouse: any) => warehouse.id === data?.sourceWarehouse)?.locationName ?? '';
+  //       const receivingWarehouse = this.locationMastereData.find((warehouse: any) => warehouse.id === data?.warehouse)?.locationName ?? '';
+  //       const receivedBy = this.employeeDetails.find((emp: any) => emp.id === data?.receivedBy)?.name ?? '';
+  //       const partName = this.partData.find((part: any) => part.id === item?.partId)?.partName ?? '';
+  //       const makeName = this.partMake.find((make: any) => make.id === item?.makeId)?.value ?? '';
+  //       const modelName = this.partModel.find((model: any) => model.id === item?.modelId)?.value ?? '';
 
   //       dataArray.push({
-  //         id: item?.id,
-  //         part: part?.partName,
-  //         make: makeName,
-  //         model: modelName,
-  //         openingStock: item.receivedQty + " " + uomName,
-  //         inwardQty: inwardQty + " " + uomName,
-  //         outwardQty: outwardQty + " " + uomName,
-  //         netMovement: netMovement + " " + uomName,
-  //         closingStock: closingStock + " " + uomName,
-  //         warehouse: item.warehouseId
-  //         // openingStock: item.receivedQty,
-  //         // inwardQty: inwardQty,
-  //         // outwardQty: outwardQty,
-  //         // netMovement: netMovement,
-  //         // closingStock: closingStock
+  //         refId: data.refId ?? '',
+  //         id: data.id ?? '',
+  //         inwardDate: data.inwardDate ?? '',
+  //         inwardType: data.inwardType ?? '',
+  //         supplierName: supplierName,
+  //         partyRefNumber: data.partyRefNumber ?? '',
+  //         partyRefDate: data.partyRefDate ?? '',
+  //         linkStockOEI: data.linkStockOEI ?? '',
+  //         sourceWarehouse: sourceWarehouse,
+  //         warehouse: receivingWarehouse,
+  //         part: partName ?? '',
+  //         make: makeName ?? '',
+  //         model: modelName ?? '',
+  //         qtyReceived: item.qtyReceived ?? '',
+  //         unitPrice: item.unitPrice ?? '',
+  //         totalValue: item.totalValue ?? '',
+  //         conditionOfStock: item.conditionOfStock ?? '',
+  //         partNumber: item.partNumber ?? '',
+  //         inWarranty: item.inWarranty ?? '',
+  //         warrantyPeriod: item.warrantyPeriod ?? '',
+  //         warrantyStartDate: item.warrantyStartDate ?? '',
+  //         warrantyExpiryDate: item.warrantyExpiryDate ?? '',
+  //         partSerialNumber: item.partSerialNumber ?? '',
+  //         faultyPartReplace: item.faultyPartReplace ?? '',
+  //         receivedBy: receivedBy,
+  //         remarks: item.remarks ?? ''
   //       });
+  //     });
+
+  //     dataArray.sort((a: any, b: any) => {
+  //       const formatedDateA = new Date(a?.inwardDate?.seconds * 1000).toLocaleDateString('en-GB');
+  //       const formatedDateB = new Date(b?.inwardDate?.seconds * 1000).toLocaleDateString('en-GB');
+  //       const dateA = new Date(this.normalizeDate(this.parseDate(formatedDateA)));
+  //       const dateB = new Date(this.normalizeDate(this.parseDate(formatedDateB)));
+
+  //       if (isNaN(dateA.getTime())) {
+  //         // console.log(`Invalid date format for serviceDate: ${a.serviceDateField}`);
+  //         return 1;
+  //       }
+
+
+  //       if (isNaN(dateB.getTime())) {
+  //         //  console.log(`Invalid date format for serviceDate: ${b.serviceDateField}`);
+  //         return -1;
+  //       }
+
+
+
+  //       if (dateA > dateB) {
+  //         return -1;
+  //       }
+  //       if (dateA < dateB) {
+  //         return 1;
+  //       }
+  //       return 0;
   //     });
   //   }
 
-  //   console.log("dataArray", dataArray);
-  //   return dataArray;
-  // }
+  //   console.log(dataArray);
+  //   // DEDUPE HERE (by Inward Entry ID / refId) with the help of this the duplicate data will not shoow
+  //   const uniqueByRefIdMap = new Map<string, any>();
 
-  //===
-  // async getWarehousewiseStockMovementReport(
-  //   selectedModuleName: any,
-  //   collectionName: any,
-  //   _ignoredParam: any,
-  //   startDate: any,
-  //   endDate: any
-  // ) {
-  //   const data = this.availableStockData || [];
-  //   const result: any[] = [];
+  //   dataArray.forEach((row: any) => {
+  //     const key = String(row?.refId ?? '');
+  //     if (!key) return;
 
-  //   const uomList = await firstValueFrom(
-  //     this.backendService.getCollection('unitOfMeasurement')
-  //   );
-
-  //   const inwardList = this.stockInwardData || [];
-  //   const outwardList = this.stockOutwardData || [];
-
-  //   console.log('✅ inward entries:', inwardList.length);
-  //   console.log('✅ outward entries:', outwardList.length);
-
-  //   data.forEach((item: any) => {
-  //     const partMaster = this.partData?.find((p: any) => p.id === item.part);
-  //     const uom =
-  //       uomList.find(u => u['id'] === partMaster?.uomId)?.['value'] ?? '';
-
-  //     // 🔹 INWARD
-  //     let inwardQty = 0;
-  //     inwardList.forEach((inward: any) => {
-  //       inward.parts?.forEach((p: any) => {
-  //         if (p.sid === item.id) {
-  //           inwardQty += Number(p.qtyReceived || 0);
-  //         }
-  //       });
-  //     });
-
-  //     // 🔹 OUTWARD (NOW IT WILL WORK)
-  //     let outwardQty = 0;
-  //     outwardList.forEach(outward => {
-  //       outward.parts?.forEach((p: any) => {
-  //         if (p.sid === item.id) {
-  //           outwardQty += Number(p.issuedQty || 0);
-  //         }
-  //       });
-  //     });
-
-  //     const netMovement = inwardQty - outwardQty;
-  //     const closingStock =
-  //       (item.receivedQty || 0) + inwardQty - outwardQty;
-
-  //     result.push({
-  //       id: item.id,
-  //       part: item.part,
-  //       make: item.make,
-  //       model: item.model,
-  //       warehouse: item.warehouseId,
-
-  //       openingStock: `${item.receivedQty || 0} ${uom}`,
-  //       inwardQty: `${inwardQty} ${uom}`,
-  //       outwardQty: `${outwardQty} ${uom}`,
-  //       netMovement: `${netMovement} ${uom}`,
-  //       closingStock: `${closingStock} ${uom}`,
-  //     });
+  //     if (!uniqueByRefIdMap.has(key)) uniqueByRefIdMap.set(key, row);
   //   });
 
-  //   console.log('✅ FINAL STOCK MOVEMENT RESULT', result);
-  //   return result;
+  //   return Array.from(uniqueByRefIdMap.values());
+  //   // return dataArray;
   // }
+
+  getStockInwardRegisterDeatiled(selectedModuleName: any, collectionName: any, stockInwardData: any) {
+    const data = stockInwardData;
+
+    const supplierName =
+      this.vendorMastereData.find((vendor: any) => vendor.id === data?.supplierName)?.vendorName ?? '-';
+
+    const sourceWarehouse =
+      this.locationMastereData.find((warehouse: any) => warehouse.id === data?.sourceWarehouse)?.locationName ?? '-';
+
+    const receivingWarehouse =
+      this.locationMastereData.find((warehouse: any) => warehouse.id === data?.warehouse)?.locationName ?? '-';
+
+    const receivedBy =
+      this.employeeDetails.find((emp: any) => emp.id === data?.receivedBy)?.name ?? '-';
+    const firstPart = Array.isArray(data?.parts) && data.parts.length > 0 ? data.parts[0] : null;
+
+    const partName =
+      this.partData.find((part: any) => part.id === firstPart?.partId)?.partName ?? '-';
+
+    const makeName =
+      this.partMake.find((make: any) => make.id === firstPart?.makeId)?.value ?? '-';
+
+    const modelName =
+      this.partModel.find((model: any) => model.id === firstPart?.modelId)?.value ?? '-';
+
+    return [{
+      id: data.id ?? '',
+      refId: data.refId ?? '',
+      inwardDate: data.inwardDate ?? null,
+      inwardType: data.inwardType ?? '-',
+
+      supplierName,
+      partyRefNumber: data.partyRefNumber ?? '-',
+      partyRefDate: data.partyRefDate ?? null,
+      linkStockOEI: data.linkStockOEI ?? '-',
+
+      sourceWarehouse,
+      warehouse: receivingWarehouse,
+
+      part: partName,
+      make: makeName,
+      model: modelName,
+
+      qtyReceived: Number(firstPart?.qtyReceived ?? 0),
+      unitPrice: Number(firstPart?.unitPrice ?? 0),
+      totalValue: Number(firstPart?.totalValue ?? 0),
+
+      conditionOfStock: firstPart?.conditionOfStock ?? '-',
+      partNumber: firstPart?.partNumber ?? '-',
+      inWarranty: firstPart?.inWarranty ?? '-',
+      warrantyPeriod: firstPart?.warrantyPeriod ?? '-',
+      warrantyStartDate: firstPart?.warrantyStartDate ?? null,
+      warrantyExpiryDate: firstPart?.warrantyExpiryDate ?? null,
+
+      partSerialNumber: Array.isArray(firstPart?.partSerialNumber)
+        ? firstPart.partSerialNumber.join(', ')
+        : (firstPart?.partSerialNumber ?? '-'),
+
+      faultyPartReplace: firstPart?.faultyPartReplace ?? '-',
+      receivedBy,
+      remarks: firstPart?.remarks ?? '-'
+    }];
+  }
 
   async getWarehousewiseStockMovementReport(
     selectedModuleName: any,
@@ -5163,14 +5084,13 @@ export class ReportsService {
         });
       });
 
-      // 🔹 OUTWARD (part = part master id) ✅ FIX
       let outwardQty = 0;
 
       outwardList.forEach(outward => {
         outward.parts?.forEach((p: any) => {
 
           const samePart =
-            p.part === partMaster?.partName &&     // 🔑 NAME MATCH
+            p.part === partMaster?.partName &&     
             p.make === item.make &&
             p.model === item.model;
 
