@@ -145,8 +145,9 @@ class="example-input">')" matInput #filterValue2
                 </ng-container>
               </mat-autocomplete>
             </div>
+            <!-- allDocumentTitles -->
             <div
-              *ngIf="checkInvalidCategory(docScheduleForm.controls['docMasterId']?.value,allDocumentTitles,originalDocumentTitles)">
+              *ngIf="checkInvalidCategory(docScheduleForm.controls['docMasterId']?.value,originalDocumentTitles,originalDocumentTitles)">
               <span class="text-red">'Invalid Document. Please choose from the options.</span>
             </div>
             <div

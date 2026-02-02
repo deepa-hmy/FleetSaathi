@@ -272,7 +272,7 @@ export class DocumentScheduleComponent
     // This Part Send Notification By User
     const userList = Array.from(
       new Map(
-        notificationRecipientUsers
+        notificationRecipientUsers ?? []
           .filter((x: any) => x.notificationId === notificationId)
           .map((x: any) => [x.userIdOrRoleId, x]) // Map by userIdOrRoleId
       ).values()

@@ -92,7 +92,8 @@ isOptionClicked: boolean = false;
 
     if (selectedOption) {
       this.blur.emit(selectedOption.id);
-      this.optionSelected.emit(selectedOption.id); 
+      // this.optionSelected.emit(selectedOption.id); 
+      this.optionSelected.emit(selectedOption.value);
     }
   }
 

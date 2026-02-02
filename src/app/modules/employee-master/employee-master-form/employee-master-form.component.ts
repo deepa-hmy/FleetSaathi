@@ -83,9 +83,9 @@ export class EmployeeMasterFormComponent {
   convertMomentToDate(obj: any) {
     for (const prop in obj) {
       if (Object.prototype.hasOwnProperty.call(obj, prop)) {
-        if (obj[prop] instanceof moment) {
+        if (moment.isMoment(obj[prop])) { // before: obj[prop] instanceof moment
           obj[prop] = obj[prop].toDate();
-        } else if (typeof obj[prop] === 'object') {
+        } else if (typeof obj[prop] === 'object' && obj[prop] !== null) {
           this.convertMomentToDate(obj[prop]);
         }
       }
@@ -199,7 +199,6 @@ export class EmployeeMasterFormComponent {
 
   update(data: EmployeeMaster | undefined, empActivityObjData: any, currentactivityObjData: any) {
     console.log("after event.data", data);
-    
     const convertedData = this.convertDateToTimeStampDate(data);
     this.convertMomentToDate(convertedData);
     this.convertMomentToDate(empActivityObjData);
