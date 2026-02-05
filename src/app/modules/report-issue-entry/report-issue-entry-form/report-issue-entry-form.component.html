@@ -209,7 +209,7 @@
           </div> -->
 
 
-          <div class="form-field-wrap">
+          <!-- <div class="form-field-wrap">
             <label class="employe-label">Reported By <span class="text-red">*</span></label>
             <div class="input-control">
               <i><span class="material-symbols-outlined">interactive_space</span></i>
@@ -244,8 +244,41 @@
               </mat-autocomplete>
             </div>
 
-          </div>
+          </div> -->
 
+          <div class="form-field-wrap">
+            <label class="employe-label">
+              Reported By <span class="text-red">*</span>
+            </label>
+
+            <div class="input-control">
+              <i>
+                <span class="material-symbols-outlined">interactive_space</span>
+              </i>
+              <input type="text" matInput placeholder="Select issue reported by" formControlName="reportedBy"
+                [matAutocomplete]="auto6" />
+              <mat-autocomplete #auto6="matAutocomplete" [displayWith]="displayEmployee">
+                <mat-option *ngFor="let element of tempEmpList" [value]="element.id">
+                  <span class="d-flex align-items-center product-info gray-color">
+                    <img class="logo-pic" [src]="
+              element.profileImg ||
+              'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'
+            " />
+                    <span class="title-emp">{{ element.name }}</span>
+                    <span class="emp-color">
+                      ({{ element.type === 'employee' ? 'Employee' : 'Driver' }})
+                    </span>
+                  </span>
+                </mat-option>
+              </mat-autocomplete>
+            </div>
+            <div *ngIf="
+      itemMasterForm.controls['reportedBy'].hasError('required') &&
+      itemMasterForm.controls['reportedBy'].touched
+    ">
+              <span class="text-red">Reported By is Required</span>
+            </div>
+          </div>
 
         </div>
 
@@ -292,7 +325,7 @@
             </button>
           </div>
         </div>
-        <div *ngIf="entryList && entryList.length > 0">
+        <div *ngIf="entryList?.length">
           <table mat-table [dataSource]="entryList" matSort cdkDropList cdkDropListOrientation="horizontal"
             (cdkDropListDropped)="drop($event)">
             <!-- Category -->
@@ -349,7 +382,8 @@
                 &nbsp;
               </th>
               <td mat-cell *matCellDef="let element; let i = index">
-                <i class="ri-upload-2-line" (click)="openFileUploadBYEntryList('200ms','100ms',element)" *ngIf="action == 'view'"></i>
+                <i class="ri-upload-2-line" (click)="openFileUploadBYEntryList('200ms','100ms',element)"
+                  *ngIf="action == 'view'"></i>
                 <div class="ri-view-line text-primary" *ngIf="action !== 'view'">
                   <!-- <i class="ri-file-upload-line" (click)="triggerFileUpload()"></i> -->
                   <i class="ri-upload-2-line" (click)="openFileUploadBYEntryList('200ms','100ms',element)"></i>

@@ -104,15 +104,15 @@ export class AddEditEntryComponent {
     @Inject(MAT_DIALOG_DATA) public data: any
   ) {
     this.entryListData = this.data?.data;
-    console.log("report data",this.data);
-    
+    console.log("report data", this.data);
+
     // this.categoryMasterService.getAllCategoryMaster('faults').subscribe(data => {
     //   console.log("allFaults",data);      
     //   this.categoryData = data;
     // });
-    this.categoryMasterService.serviceCategoryMaster$.subscribe(data => { 
-      this.categoryData = data.filter(item=> item['faults'] == true);
-       console.log("this.categoryData",this.categoryData);
+    this.categoryMasterService.serviceCategoryMaster$.subscribe(data => {
+      this.categoryData = data.filter(item => item['faults'] == true);
+      console.log("this.categoryData", this.categoryData);
     });
     // this.reportIssueEntryService.getFaultTypes().subscribe((data: any) => {
     //   this.faultData = data;
@@ -165,61 +165,63 @@ export class AddEditEntryComponent {
 
     if (this.data.action === 'edit') {
       this.action = 'edit';
-      if(this.data?.id)
-      {
-      this.reportIssueEntryService
-        .getReportIssueEntry(this.data.id)
-        .then((scm: DocumentData | any) => {
-          if (!scm) {
-            this.toasterService.error('Location not found');
-            return;
-          }
-          console.log('scm', scm);
-          this.itemMasterForm.patchValue(scm as any);
+      if (this.data?.id) {
+        this.reportIssueEntryService
+          .getReportIssueEntry(this.data.id)
+          .then((scm: DocumentData | any) => {
+            if (!scm) {
+              this.toasterService.error('Location not found');
+              return;
+            }
+            console.log('scm', scm);
+            this.itemMasterForm.patchValue(scm as any);
 
-          this.categoryMasterService.serviceCategoryMaster$
-            .subscribe(async data => {
-              console.log("getAllCategoryMaster", data);
+            this.categoryMasterService.serviceCategoryMaster$
+              .subscribe(async data => {
+                console.log("getAllCategoryMaster", data);
 
-              if (data) {
-                const list = (await data) as any[];
-                const selectedCategory = list.find(x =>
-                  this.itemMasterForm.value.issueType.includes(x.id)
-                );
-                this.itemMasterForm.patchValue({
-                  issueType: selectedCategory.categoryName,
-                });
-                this.autoInput1.nativeElement.value =
-                  selectedCategory.categoryName;
-                this.itemMasterForm.updateValueAndValidity();
-              }
-            });
+                if (data) {
+                  const list = (await data) as any[];
+                  const issueTypeValue = this.itemMasterForm.value?.issueType;
 
-          this.reportIssueEntryService.faultTypes$
-            .subscribe((data: any) => {
-              this.faultData = data.filter((x: { id: any; }) =>
-                this.itemMasterForm.value.faultType.includes(x.id)
-              );
-              console.log("this.faultData", this.faultData);
+                  const selectedCategory = list.find(x =>
+                    issueTypeValue?.includes?.(x.id)
+                  );
 
-              this.itemMasterForm.patchValue({
-                faultType: this.faultData[0]?.faultType,
+                  this.itemMasterForm.patchValue({
+                    issueType: selectedCategory.categoryName,
+                  });
+                  this.autoInput1.nativeElement.value =
+                    selectedCategory.categoryName;
+                  this.itemMasterForm.updateValueAndValidity();
+                }
               });
 
-              // this.faultData = data;
-              // this.itemMasterForm.patchValue({
-              //   faultType: data[0].value,
-              // });
-              // const selectedFault = data.find((x: any) =>
-              //   this.itemMasterForm.value.faultType.includes(x.id)
-              // );
-              // this.itemMasterForm.value.faultType = selectedFault.value;
-              // this.itemMasterForm.updateValueAndValidity();
-            });
-        });
+            this.reportIssueEntryService.faultTypes$
+              .subscribe((data: any) => {
+                this.faultData = data.filter((x: { id: any; }) =>
+                  this.itemMasterForm.value.faultType.includes(x.id)
+                );
+                console.log("this.faultData", this.faultData);
+
+                this.itemMasterForm.patchValue({
+                  faultType: this.faultData[0]?.faultType,
+                });
+
+                // this.faultData = data;
+                // this.itemMasterForm.patchValue({
+                //   faultType: data[0].value,
+                // });
+                // const selectedFault = data.find((x: any) =>
+                //   this.itemMasterForm.value.faultType.includes(x.id)
+                // );
+                // this.itemMasterForm.value.faultType = selectedFault.value;
+                // this.itemMasterForm.updateValueAndValidity();
+              });
+          });
       }
-      else{
-        console.log("this.data",this.data?.data);        
+      else {
+        console.log("this.data", this.data?.data);
         this.itemMasterForm.patchValue(this.data?.data as any);
 
         this.categoryMasterService.serviceCategoryMaster$
@@ -268,26 +270,26 @@ export class AddEditEntryComponent {
     }, 200);
   }
 
-  filterOptions(options: any[], value: string, control: string): any[] {
-    // if (value === null) return options;
-    const filterValue = value?.toLowerCase();
-
-    if (value === null || value === '' && control !== 'faultType') {
-      return options; // Handle empty values
-    }
-    if (value === null || value === '' && control === 'faultType') {
-      return this.copyfaultData; // Handle empty values
+  filterOptions(options: any[], value: string | null, control: string): any[] {
+    if (!value) {
+      return control === 'faultType' ? this.copyfaultData : options;
     }
 
-    if (control === 'issueType')
+    const filterValue = value.toLowerCase();
+
+    if (control === 'issueType') {
       return options.filter(option =>
-        option['categoryName']?.toLowerCase()?.includes(filterValue)
+        option?.categoryName?.toLowerCase()?.includes(filterValue)
       );
-    else if (control === 'faultType')
+    }
+
+    if (control === 'faultType') {
       return options.filter(option =>
-        option['faultType']?.toLowerCase()?.includes(filterValue)
+        option?.faultType?.toLowerCase()?.includes(filterValue)
       );
-    else return [];
+    }
+
+    return [];
   }
 
   patchValues(val: any) {
@@ -521,9 +523,11 @@ export class AddEditEntryComponent {
 
   saveItem() {
     console.log("this.itemMasterForm.value", this.itemMasterForm.value);
-    this.faultData.filter((x: { faultType: any; }) =>
-      this.itemMasterForm.value.faultType.includes(x.faultType)
+    const faultValue = this.itemMasterForm.value?.faultType ?? '';
+    this.faultData = this.faultData.filter((x: any) =>
+      faultValue.includes(x.faultType)
     );
+
     console.log("this.faultData", this.faultData);
     this.itemMasterForm.patchValue({
       faultType: this.faultData[0]?.id,
@@ -615,15 +619,20 @@ export class AddEditEntryComponent {
     //   //   this.itemMasterForm.patchValue({ locationType: tempValue });
     // }
   }
-
   onOptionSelectedFaults(
     event: MatAutocompleteSelectedEvent,
     controlName: string
   ): void {
     const tempValue = event.option.value;
-    let filterData = this.faultData.find((item:any)=>item.id == tempValue)
-    this.itemMasterForm.controls['faultType'].setValue((filterData.faultType))
-   
+
+    const filterData = this.faultData.find(
+      (item: any) => item.id === tempValue
+    );
+
+    if (filterData) {
+      this.itemMasterForm.controls['faultType']
+        .setValue(filterData.faultType);
+    }
   }
 
   openFileUploadBYEntryList(
@@ -667,7 +676,7 @@ export class AddEditEntryComponent {
     dialogRef.afterClosed().subscribe(result => {
       console.log("After closed FileManager", result);
       console.log("After closed itemMasterForm", this.itemMasterForm.value);
-     this.beforeFix = result.beforeFix ? result.beforeFix : [];
+      this.beforeFix = result.beforeFix ? result.beforeFix : [];
       this.afterFix = result.afterFix ? result.afterFix : [];
 
       // this.itemMasterForm.patchValue({
