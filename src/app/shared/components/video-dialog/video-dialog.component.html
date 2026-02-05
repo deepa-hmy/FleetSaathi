@@ -1,0 +1,59 @@
+<div class="video-dialog">
+  <h3>{{ data?.name || 'Live Video' }}</h3>
+
+  <div class="mode-controls">
+    <button mat-stroked-button [color]="channelMode === 'cabin' ? 'primary' : undefined" (click)="setChannelMode('cabin')">
+      Cabin (Ch2)
+    </button>
+    <button mat-stroked-button [color]="channelMode === 'road' ? 'primary' : undefined" (click)="setChannelMode('road')">
+      Road (Ch1)
+    </button>
+    <button mat-stroked-button [color]="channelMode === 'both' ? 'primary' : undefined" (click)="setChannelMode('both')">
+      Both
+    </button>
+  </div>
+
+  <div class="dual-video-container" [class.single]="channelMode !== 'both'">
+    <!-- Road Camera (Channel 1) -->
+    <div class="video-wrapper" [class.hidden]="!(channelMode === 'road' || channelMode === 'both')">
+      <div class="video-label">Road Camera</div>
+      <div class="video-overlay" *ngIf="isLoadingCh1 || isErrorCh1">
+        <div class="centered">
+          <mat-spinner diameter="40" *ngIf="isLoadingCh1"></mat-spinner>
+          <div *ngIf="isLoadingCh1">Waiting for stream...</div>
+          <div *ngIf="isErrorCh1" class="text-danger">Stream error</div>
+        </div>
+      </div>
+      <video #videoPlayerCh1 controls playsinline autoplay muted></video>
+    </div>
+
+    <!-- Cabin Camera (Channel 2) -->
+    <div class="video-wrapper" [class.hidden]="!(channelMode === 'cabin' || channelMode === 'both')">
+      <div class="video-label">Cabin Camera</div>
+      <div class="video-overlay" *ngIf="isLoadingCh2 || isErrorCh2">
+        <div class="centered">
+          <mat-spinner diameter="40" *ngIf="isLoadingCh2"></mat-spinner>
+          <div *ngIf="isLoadingCh2">Waiting for stream...</div>
+          <div *ngIf="isErrorCh2" class="text-danger">Stream error</div>
+        </div>
+      </div>
+      <video #videoPlayerCh2 controls playsinline autoplay muted></video>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button
+      mat-raised-button
+      [color]="talking ? 'warn' : 'accent'"
+      [class.intercom-active]="talking"
+      (mousedown)="onIntercomPress()"
+      (mouseup)="onIntercomRelease()"
+      (mouseleave)="onIntercomRelease()"
+      (touchstart)="onIntercomPress()"
+      (touchend)="onIntercomRelease()"
+      (touchcancel)="onIntercomRelease()">
+      {{ talking ? 'Intercom (Release to Stop)' : 'Intercom (Hold to Talk)' }}
+    </button>
+    <button mat-button (click)="dialogRef.close()">Close</button>
+  </div>
+</div>
