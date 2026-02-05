@@ -70,12 +70,16 @@
             </button>
             <!-- (click)="exportReport(element, exportOption.PDF)" -->
             <button
-              [disabled]="!element.rights?.[0]?.all && !element.rights?.[0]?.canPrint  || element?.selectedModuleName==='Maintenance History Report'"
+              [disabled]="!element.rights?.[0]?.all && !element.rights?.[0]?.canPrint  || element?.selectedModuleName==='Maintenance History Report' "
               (click)="printReport(element)" matTooltip="Print" type="button"
               class="bg-transparent border-none position-relative">
               <i class="ri-printer-line"></i>
             </button>
-            <button [disabled]="!element.rights?.[0]?.all && !element.rights?.[0]?.canExport"
+            <button [disabled]="!element.rights?.[0]?.all && !element.rights?.[0]?.canExport 
+            ||element?.selectedModuleName === 'Renewal Frequency Analysis' ||
+              element?.selectedModuleName === 'Renewal Cost Analysis' ||
+              element?.selectedModuleName === 'Document Expiration Analysis'"
+
               (click)="exportReport(element, exportOption.CSV)" matTooltip="Export" type="button"
               class="bg-transparent border-none position-relative">
               <i class="ri-upload-line"></i>

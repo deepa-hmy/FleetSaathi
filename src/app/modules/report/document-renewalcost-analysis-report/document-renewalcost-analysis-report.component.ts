@@ -51,7 +51,7 @@ export class DocumentRenewalcostAnalysisReportComponent {
   documentRenewalData: any;
   timeframe: any;
   documentType: any = [];
-
+  markAsFav: boolean = false;
 
   constructor(
     public reportNewService: ReportsService,
