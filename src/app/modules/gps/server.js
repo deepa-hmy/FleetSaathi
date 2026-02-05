@@ -1983,7 +1983,7 @@ function startHlsStreamer(deviceId, channel) {
     if (!fs.existsSync(m3u8Path) && !fs.existsSync(m3u8Path + '.tmp') && ffmpeg && ffmpeg.killed && checkCount === 60) {
       console.error(`[${deviceId}] ${cameraName} camera FFmpeg has been killed!`);
     }
-  }, 1000);
+  }, checkIntervalMs);
   
   // Timeout after 60 seconds if stream doesn't become ready
   setTimeout(() => {
@@ -3630,3 +3630,4 @@ process.on('SIGINT', () => {
   });
   process.exit();
 });
+;

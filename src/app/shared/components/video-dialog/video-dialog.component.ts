@@ -332,12 +332,11 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
         highBufferWatchdogPeriod: 2, // Check buffer every 2 seconds
         nudgeOffset: 0.1, // Nudge offset for live streams
         nudgeMaxRetry: 3, // Max retries for nudging
-        maxFragLoadingTimeMs: 10000, // Max time to load a fragment (increased for slow networks)
         fragLoadingTimeOut: 10000, // Fragment loading timeout (increased for slow networks)
         manifestLoadingTimeOut: 5000, // Manifest loading timeout (increased)
         levelLoadingTimeOut: 5000, // Level loading timeout (increased)
-        // Live sync configuration
-        liveSyncDurationCount: 3, // Number of segments to keep in sync
+        // Live sync: channel 2 (cabin) uses 2 segments so it stays closer to live and updates more frequently
+        liveSyncDurationCount: channel === 2 ? 2 : 3,
         liveMaxLatencyDurationCount: Infinity, // Max latency segments
         liveDurationInfinity: true, // Use infinite duration for live
         // Enable live playlist refresh
@@ -1527,7 +1526,7 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
     audioBlob: Blob,
     deviceId: string,
     retryCount = 0
-  ) {
+  ): Promise<void> {
     // Don't send if component is destroyed or not talking
     if (this.isDestroyed || !this.talking) {
       return;

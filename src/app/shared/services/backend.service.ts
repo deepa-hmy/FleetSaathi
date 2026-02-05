@@ -386,7 +386,7 @@ export class BackendService {
               : [where("isSampleMode", "in", [this.isSampleMode.value.isSampleMode, 'both'])]
             )
           );
-          return collectionData(q, { idField: 'id' }).pipe(
+          return collectionData(q, { idField: 'id' } as any).pipe(
             tap((data) => {
               console.log('Data fetched for user account:', data);
             })
@@ -413,7 +413,7 @@ export class BackendService {
 
               // Log the query execution
               console.log('Executing query for vehicle-based filtering...');
-              return collectionData(q, { idField: 'id' }).pipe(
+              return collectionData(q, { idField: 'id' } as any).pipe(
                 tap((data) => {
                   console.log('Data fetched for vehicle filtering:', data);
                 }),
@@ -443,7 +443,7 @@ export class BackendService {
         )
       );
       console.log('Executing default query...');
-      return collectionData(q, { idField: 'id' }).pipe(
+      return collectionData(q, { idField: 'id' } as any).pipe(
         tap((data) => {
           console.log('Data fetched from default query:', data);
         })

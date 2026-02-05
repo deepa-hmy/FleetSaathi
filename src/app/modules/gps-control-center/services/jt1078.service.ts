@@ -25,6 +25,11 @@ export class Jt1078Service {
 
   constructor(private http: HttpClient) {}
 
+  /** API/Socket base URL for video server (used by video dialog for WebRTC). */
+  getApiBase(): string {
+    return this.EXTERNAL_API_BASE;
+  }
+
   constructorLog() {
     // Log the effective API base at runtime to help debug CORS/proxy issues
     // Note: kept as a method to avoid side-effects during unit tests; called from components

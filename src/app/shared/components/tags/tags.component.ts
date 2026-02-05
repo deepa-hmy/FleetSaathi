@@ -1,9 +1,5 @@
-import {
-  ChangeDetectionStrategy,
-  ChangeDetectorRef,
-  Component,
-  Inject,
-} from '@angular/core';
+import { ChangeDetectorRef, Component, Inject } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import {
   MatDialog,
   MatDialogRef,
@@ -11,13 +7,25 @@ import {
 } from '@angular/material/dialog';
 import { COMMA, ENTER } from '@angular/cdk/keycodes';
 import { MatChipEditedEvent, MatChipInputEvent } from '@angular/material/chips';
+import { MatCardModule } from '@angular/material/card';
+import { MatChipsModule } from '@angular/material/chips';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
 
 @Component({
   selector: 'app-tags',
   templateUrl: './tags.component.html',
   styleUrls: ['./tags.component.scss'],
-  // standalone: true,
-  // changeDetection: ChangeDetectionStrategy.OnPush,
+  standalone: true,
+  imports: [
+    CommonModule,
+    MatCardModule,
+    MatChipsModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+  ],
 })
 export class TagsComponent {
   addOnBlur = true;
@@ -45,12 +53,12 @@ export class TagsComponent {
     console.log('get data in model oninit', this.tags, this.isLoading);
   }
 
-  add(event: MatChipInputEvent): void {
-    const value = (event.value || '').trim();
+  add(event: MatChipInputEvent | any): void {
+    const value = (event?.value ?? '').trim();
     if (value && !this.tags.includes(value.toLowerCase())) {
       this.tags.push(value);
     }
-    event.chipInput?.clear();
+    event?.chipInput?.clear?.();
   }
 
   remove(tag: any): void {
@@ -60,8 +68,8 @@ export class TagsComponent {
     }
   }
 
-  edit(tag: any, event: MatChipEditedEvent) {
-    const value = event.value.trim();
+  edit(tag: any, event: MatChipEditedEvent | any): void {
+    const value = (event?.value ?? '').trim();
     if (!value) {
       this.remove(tag);
       return;
