@@ -1262,6 +1262,20 @@ export class ReportIssueEntryFormComponent {
   }
 
   update(data: any, newactivityObjData: any) {
+    if (
+      data.dateReported &&
+      !(data.dateReported instanceof Date)
+    )
+      data.dateReported = Timestamp.fromDate(
+       data.dateReported.toDate()
+      );
+      if (
+        data.refDate &&
+        !(data.refDate instanceof Date)
+      )
+        data.refDate = Timestamp.fromDate(
+         data.refDate.toDate()
+        );
     // this.checkForTagUpdate();
     this.reportIssueEntryService
       .updateReportIssueEntry(data, newactivityObjData, this.currentactivityObjData, data?.id)
