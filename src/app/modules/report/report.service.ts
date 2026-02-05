@@ -3738,40 +3738,97 @@ export class ReportsService {
   }
 
 
-  getDataAsPerDateRange(data: any, reportName: any, collectionName: any, startDate: any, endDate: any) {
-    console.log("inside___________________")
-    let dateField = this.dateFilterField;
-    console.log("dateField:", dateField);
-    const start = startDate instanceof Date ? startDate : this.normalizeDate(this.parseDate(startDate));
-    const end = endDate instanceof Date ? endDate : this.normalizeDate(this.parseDate(endDate));
-    start.setHours(0, 0, 0, 0)
-    end.setHours(0, 0, 0, 0)
-    console.log("Start Date:", start, "End Date:", end);
-    console.log("reportName", reportName);
-    console.log("collectionName", collectionName);
+  // getDataAsPerDateRange(data: any, reportName: any, collectionName: any, startDate: any, endDate: any) {
+  //   console.log("inside___________________")
+  //   let dateField = this.dateFilterField;
+  //   console.log("dateField:", dateField);
+  //   const start = startDate instanceof Date ? startDate : this.normalizeDate(this.parseDate(startDate));
+  //   const end = endDate instanceof Date ? endDate : this.normalizeDate(this.parseDate(endDate));
+  //   start.setHours(0, 0, 0, 0)
+  //   end.setHours(0, 0, 0, 0)
+  //   console.log("Start Date:", start, "End Date:", end);
+  //   console.log("reportName", reportName);
+  //   console.log("collectionName", collectionName);
 
-    const filteredData = data.filter((item: any) => {
-      // Select the date field based on reportName
-      if (!item[dateField]) {
-        // console.log(`No date found for field ${dateField} in item with refId ${item.refId}`);
-        return false;
-      }
-      // Convert the timestamp into a JavaScript Date object
-      const itemDate = this.convertToDate(item[dateField]);
-      const date = this.normalizeDate(itemDate);
+  //   const filteredData = data.filter((item: any) => {
+  //     // Select the date field based on reportName
+  //     if (!item[dateField]) {
+  //       // console.log(`No date found for field ${dateField} in item with refId ${item.refId}`);
+  //       return false;
+  //     }
+  //     // Convert the timestamp into a JavaScript Date object
+  //     const itemDate = this.convertToDate(item[dateField]);
+  //     const date = this.normalizeDate(itemDate);
 
-      console.log("Date:", date);
+  //     console.log("Date:", date);
 
-      // Return true to include this item in the filtered array
-      return date >= start && date <= end;
-    });
+  //     // Return true to include this item in the filtered array
+  //     return date >= start && date <= end;
+  //   });
 
-    console.log('Filtered Data:', filteredData);
+  //   console.log('Filtered Data:', filteredData);
 
-    // Return the filtered data     
+  //   // Return the filtered data     
+  //   return filteredData;
+  // }
+
+  getDataAsPerDateRange(
+    data: any[],
+    reportName: string,
+    collectionName: any,
+    startDate: any,
+    endDate: any
+  ) {
+    const dateField = this.dateFilterField;
+  
+    const start = startDate instanceof Date
+      ? startDate
+      : this.normalizeDate(this.parseDate(startDate));
+  
+    const end = endDate instanceof Date
+      ? endDate
+      : this.normalizeDate(this.parseDate(endDate));
+  
+    start.setHours(0, 0, 0, 0);
+    end.setHours(23, 59, 59, 999); // ✅ include full end day
+  
+    const filteredData = data
+      .map((item: any) => {
+  
+        // 🔥 Fuel Summary / Fuel Register (nested itemList)
+        if (reportName === 'Fuel Summary' || reportName === 'Fuel Register') {
+          if (!Array.isArray(item.itemList)) return null;
+  
+          const filteredItemList = item.itemList.filter((i: any) => {
+            if (!i[dateField]) return false;
+  
+            const date = this.normalizeDate(
+              this.convertToDate(i[dateField])
+            );
+  
+            return date >= start && date <= end;
+          });
+  
+          return filteredItemList.length
+            ? { ...item, itemList: filteredItemList }
+            : null;
+        }
+  
+        // 🔥 All other reports (Renew Register etc.)
+        if (!item[dateField]) return null;
+  
+        const date = this.normalizeDate(
+          this.convertToDate(item[dateField])
+        );
+  
+        return date >= start && date <= end ? item : null;
+      })
+      .filter(Boolean);
+  
     return filteredData;
+    
   }
-
+  
 
 
   getIssueEntryData(startDate: any, endDate: any) {
@@ -5111,29 +5168,71 @@ export class ReportsService {
   }
 
 
-  getUpcomingDocumentExpiryReport(selectedModuleName: any, collectionName: any, data: any) {
-    console.log("getUpcomingDocumentExpiryReport", data)
-    // const currentDate = new Date();
-    // const futureDate = new Date();
-    // const pastDate = new Date();
-    // futureDate.setDate(currentDate.getDate() + 30);
-    // const filterData = data?.filter((x: any) => {
-    //   const nextRenewal = x?.nextRenewal instanceof Timestamp ? x?.nextRenewal?.toDate() : x?.nextRenewal;
-    //   const nextRenewalOnly = new Date(nextRenewal?.setHours(0, 0, 0, 0));
-    //   const currentDateOnly = new Date(currentDate?.setHours(0, 0, 0, 0));
-    //   console.log("currentDateOnly", currentDateOnly)
-    //   console.log("futureDate", futureDate)
-    //   return nextRenewalOnly && nextRenewalOnly >= currentDateOnly && nextRenewal <= futureDate;
-    // })
-    return data.sort((a: any, b: any) => {
-      const dateA = a.nextRenewal instanceof Timestamp ? a?.nextRenewal?.toDate() : a?.nextRenewal;
-      const dateB = b.nextRenewal instanceof Timestamp ? b?.nextRenewal?.toDate() : b?.nextRenewal;
-      if (dateA < dateB) return -1;
-      if (dateA > dateB) return 1;
-      return 0;
+  // getUpcomingDocumentExpiryReport(selectedModuleName: any, collectionName: any, data: any) {
+  //   console.log("getUpcomingDocumentExpiryReport", data)
+  //   // const currentDate = new Date();
+  //   // const futureDate = new Date();
+  //   // const pastDate = new Date();
+  //   // futureDate.setDate(currentDate.getDate() + 30);
+  //   // const filterData = data?.filter((x: any) => {
+  //   //   const nextRenewal = x?.nextRenewal instanceof Timestamp ? x?.nextRenewal?.toDate() : x?.nextRenewal;
+  //   //   const nextRenewalOnly = new Date(nextRenewal?.setHours(0, 0, 0, 0));
+  //   //   const currentDateOnly = new Date(currentDate?.setHours(0, 0, 0, 0));
+  //   //   console.log("currentDateOnly", currentDateOnly)
+  //   //   console.log("futureDate", futureDate)
+  //   //   return nextRenewalOnly && nextRenewalOnly >= currentDateOnly && nextRenewal <= futureDate;
+  //   // })
+  //   return data.sort((a: any, b: any) => {
+  //     const dateA = a.nextRenewal instanceof Timestamp ? a?.nextRenewal?.toDate() : a?.nextRenewal;
+  //     const dateB = b.nextRenewal instanceof Timestamp ? b?.nextRenewal?.toDate() : b?.nextRenewal;
+  //     if (dateA < dateB) return -1;
+  //     if (dateA > dateB) return 1;
+  //     return 0;
+  //   });
+  //   // return filterData ?? [];
+  // }
+  getUpcomingDocumentExpiryReport(selectModuleName: any, collectioname: any, data: any, startDate?: any, endDate?: any){
+    if (!data || !data.length) return [];
+
+    const start = startDate? this.parseDDMMYYYY(startDate): null;
+    const end = endDate? this.parseDDMMYYYY(endDate): null;
+
+    if (start) start.setHours(0, 0, 0, 0);
+    if(end) end.setHours(23, 59, 59, 999);
+
+    return data.filter((item: any) => {
+      if (!item?.nextRenewal) return false;
+
+      const expiryDate = 
+        item.nextRenewal instanceof Timestamp? item.nextRenewal.toDate():this.parseDDMMYYYY(item.nextRenewal);
+        console.log('UPCOMING EXPIRY CHECK',{expiryDate,start,end,pass:(!start || expiryDate>=start) && (!end || expiryDate <= end)
+        });
+
+        if (start && expiryDate < start) return false;
+        if (end && expiryDate > end) return false;
+
+        return true;
     });
-    // return filterData ?? [];
   }
+  
+  
+  parseDDMMYYYY(date: any): Date{
+    if(!date) return null as any;
+    if(date instanceof Date) return date;
+    if(date instanceof Timestamp){
+      return date.toDate();
+    }
+    if (typeof date ==='string') {
+      if(date.includes('/')) {
+        const [dd, mm, yyyy] =
+        date.split('/').map(Number);
+        return new Date(yyyy, mm -1, dd);  
+      }
+      return new Date(date);
+    }
+    return new Date(date);
+  }
+
 
   getDocumentInventoryReport(selectedModuleName: any, collectionName: any, data: any) {
     const filterData = data?.filter((x: any) => {

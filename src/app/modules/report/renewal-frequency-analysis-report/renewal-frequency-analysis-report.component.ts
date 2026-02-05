@@ -51,8 +51,14 @@ export class RenewalFrequencyAnalysisReportComponent {
   selectedDate: any;
   documentRenewalData: any;
   documentType: any = [];
+  markAsFav: boolean = false;
 
-
+  toggleFavourite() {
+    this.markAsFav = !this.markAsFav;
+  
+    // optional: store in form / service
+  }
+  
 
   constructor(
     public reportNewService: ReportsService,
@@ -67,6 +73,8 @@ export class RenewalFrequencyAnalysisReportComponent {
     public toasterServices: ToasterService,
     private documentReportService: DocumentReportService,
     private backendService: BackendService,
+    public reportService: ReportsService,
+
   ) {
     const currentDate = new Date();
     const endDate = new Date(currentDate);
@@ -80,9 +88,6 @@ export class RenewalFrequencyAnalysisReportComponent {
     this.endDate = endDate;
 
   }
-
-
-
 
   async ngOnInit() {
     try {
