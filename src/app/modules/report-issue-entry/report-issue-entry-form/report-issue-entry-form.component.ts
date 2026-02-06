@@ -262,10 +262,10 @@ export class ReportIssueEntryFormComponent {
     //==
 
     this.empMasterService.getAllEmployeeMaster('Active').subscribe(data => {
-      this.tempEmpList = data;
-    });
-    this.empMasterService.getAllEmployeeMaster('Active').subscribe(data => {
-      this.empList = data;
+      const uniqueEmployees = this.removeDuplicateEmployees(data);
+      this.empList = uniqueEmployees;
+      this.tempEmpList = uniqueEmployees;
+      this.cdRef.detectChanges();
     });
     if (this.itemMasterForm) {
       // const issueType = this.itemMasterForm.get('issueType');
@@ -289,11 +289,18 @@ export class ReportIssueEntryFormComponent {
       }
       const reportedBy = this.itemMasterForm.get('reportedBy');
       if (reportedBy) {
-        const list = ['High', 'Medium', 'Low'];
-        reportedBy.valueChanges.subscribe(type => {
-          this.empMasterService.employeeMaster$.subscribe(data => {
-            this.tempEmpList = this.filterOptions(data, type, 'reportedBy');
-          })
+        reportedBy.valueChanges.subscribe(value => {
+          const isEmployeeId = this.empList?.some(
+            (emp: any) => emp.id === value
+          );
+          if (value && typeof value === 'string' && !isEmployeeId) {
+            // user is typing a name
+            this.tempEmpList = this.filterOptions(this.empList, value, 'reportedBy');
+          } else {
+            // selected value OR patched ID
+            this.tempEmpList = this.empList;
+          }
+          this.cdRef.detectChanges();
         });
       }
       // const changeStatus = this.itemMasterForm.get('status');
@@ -312,7 +319,7 @@ export class ReportIssueEntryFormComponent {
       this.action = 'edit';
       console.log("this.data.refId", this.data.refId);
       this.reportIssueEntryService
-        .getReportIssueEntryByRefId(this.data.refId)
+        .getReportIssueEntryByRefId(this.data.refId, this.data.selectedVehicle)
         .then((scm: DocumentData | any) => {
           if (!scm) {
             this.toasterService.error('Location not found');
@@ -323,8 +330,7 @@ export class ReportIssueEntryFormComponent {
           this.formatDates(val);
           console.log("this.itemMasterForm.value before patch", this.itemMasterForm.value);
           this.itemMasterForm.patchValue({ ...val, entryList: scm });
-          let employee = this.tempEmpList?.find((item: any) => item?.id == val?.reportedBy);
-          this.itemMasterForm.patchValue({ reportedBy: employee?.name });
+          this.patchReportedBySafely(val.reportedBy);
           console.log("this.itemMasterForm.value After Patch", this.itemMasterForm.value);
 
           // Extract the properties for entryList
@@ -347,7 +353,9 @@ export class ReportIssueEntryFormComponent {
 
 
           this.entryList = scm;
-
+          this.entryList = this.entryList.filter(
+            (x: any) => x.selectedVehicle === this.itemMasterForm.value.selectedVehicle
+          );
           // Initiate change detection manually if required
           this.cdRef.detectChanges();
 
@@ -431,8 +439,8 @@ export class ReportIssueEntryFormComponent {
 
           this.formatDates(val);
           this.itemMasterForm.patchValue(val as any);
-          let employee = this.tempEmpList.find((item: any) => item.id == val.reportedBy);
-          this.itemMasterForm.patchValue({ reportedBy: employee.name });
+          this.itemMasterForm.patchValue(val as any);
+          this.patchReportedBySafely(val.reportedBy);
           this.vehicleMasterService
             .getAllVehicleMaster()
             .subscribe(async data => {
@@ -447,8 +455,13 @@ export class ReportIssueEntryFormComponent {
                 this.cdRef.markForCheck();
               }
             });
-          this.itemMasterForm.value.entryList = val;
+          this.itemMasterForm.patchValue({
+            entryList: scm
+          });
           this.entryList = scm;
+          this.entryList = this.entryList.filter(
+            (x: any) => x.selectedVehicle === this.itemMasterForm.value.selectedVehicle
+          );
           this.itemMasterForm.disable();
           this.cdRef.detectChanges();
           // this.categoryMasterService
@@ -506,6 +519,23 @@ export class ReportIssueEntryFormComponent {
     }
     this.itemMasterForm.updateValueAndValidity();
   }
+  displayEmployee = (id: string): string => {
+    if (!id || !this.tempEmpList?.length) return '';
+    const emp = this.tempEmpList.find((e: any) => e.id === id);
+    return emp ? emp.name : '';
+  };
+  private removeDuplicateEmployees(list: any[]): any[] {
+    const map = new Map<string, any>();
+
+    list.forEach(emp => {
+      const key = `${emp.name}_${emp.type}`;
+      if (!map.has(key)) {
+        map.set(key, emp);
+      }
+    });
+
+    return Array.from(map.values());
+  }
 
   getCategoryName(element: any) {
     if (this.categoryData) {
@@ -521,24 +551,27 @@ export class ReportIssueEntryFormComponent {
       return '-';
     }
   }
+  private patchReportedBySafely(employeeId: string | null): void {
+    if (!employeeId) return;
 
-  getFaultName(element: any) {
-    console.log("getFaultName", element);
-    console.log("faultData", this.faultData);
-    if (this.categoryData) {
-      const foundElement = this.faultData.find((x: any) => {
-        return x.id === element.faultType;
-      });
-      if (foundElement) {
-        return foundElement.faultType;
-      } else {
-        return ' ';
-      }
-    } else {
-      return ' ';
-    }
+    const empExists = this.empList?.some(
+      (emp: any) => emp.id === employeeId
+    );
+
+    this.itemMasterForm.patchValue({
+      reportedBy: empExists ? employeeId : null,
+    });
+
+    this.cdRef.detectChanges();
   }
+  getFaultName(element: any) {
+    if (!element?.faultType) return '-';
 
+    const foundElement = this.faultData?.find(
+      (x: any) => x.id === element.faultType
+    );
+    return foundElement?.faultType ?? element.faultType;
+  }
   isDropdownClosed = false;
 
   onDropdownClosed() {
@@ -587,22 +620,26 @@ export class ReportIssueEntryFormComponent {
   }
 
   filterOptions(options: any[], value: string, control: string): any[] {
-    if (value === null) return options;
+    if (!value) return options;
     const filterValue = value.toLowerCase();
-    if (control === 'issueType')
+    if (control === 'issueType') {
       return options.filter(option =>
-        option['categoryName'].toLowerCase().includes(filterValue)
+        option?.categoryName?.toLowerCase()?.includes(filterValue)
       );
-    else if (control === 'reportedBy')
+    }
+    if (control === 'reportedBy') {
       return options.filter(option =>
-        option['name'].toLowerCase().includes(filterValue)
+        option?.name?.toLowerCase()?.includes(filterValue)
       );
-    else if (control === 'priorityLevel')
+    }
+    if (control === 'priorityLevel') {
       return options.filter(option =>
-        option.toLowerCase().includes(filterValue)
+        option?.toLowerCase()?.includes(filterValue)
       );
-    else return [];
+    }
+    return [];
   }
+
 
   formatDate(date: Date) {
     const d = new Date(date);
@@ -699,7 +736,7 @@ export class ReportIssueEntryFormComponent {
         // }); previous commented code
       }
       console.log("this.itemMasterForm after", this.itemMasterForm.value);
-      this.entryList = this.itemMasterForm.value.entryList;
+      this.entryList = [...this.itemMasterForm.value.entryList];
       this.cdRef.detectChanges();
       console.log('this.itemMasterForm.value', this.itemMasterForm.value);
     });
@@ -732,11 +769,19 @@ export class ReportIssueEntryFormComponent {
       // const entryList = this.itemMasterForm.get('entryList') as FormArray;
       // entryList.push(this.fb.group(result));
       // this.entryList = entryList.value;
+      result.selectedVehicle = this.itemMasterForm.value.selectedVehicle;
+      const updatedList = [
+        ...(this.itemMasterForm.value.entryList || []),
+        result,
+      ];
+
       this.itemMasterForm.patchValue({
-        entryList: [...this.itemMasterForm.value.entryList, result],
+        entryList: updatedList,
       });
-      this.entryList = this.itemMasterForm.value.entryList;
+
+      this.entryList = updatedList;   // 🔑 NEW reference
       this.cdRef.detectChanges();
+
       console.log('this.itemMasterForm.value', this.itemMasterForm.value);
     });
   }
@@ -799,18 +844,12 @@ export class ReportIssueEntryFormComponent {
       ).value
         .trim()
         .toLowerCase();
-      this.tempVehicleList = this.vehicleList.filter(
-        (x: any) =>
-          (x.yearOfManufacture &&
-            x.yearOfManufacture
-              .toString()
-              .trim()
-              .toLowerCase()
-              .includes(filterText)) ||
-          x.make.trim().toLowerCase().includes(filterText) ||
-          x.model.trim().toLowerCase().includes(filterText) ||
-          x.numberPlate.trim().toLowerCase().includes(filterText) ||
-          x.vehicleTypeMaster.trim().toLowerCase().includes(filterText)
+      this.tempVehicleList = this.vehicleList.filter((x: any) =>
+        (x?.yearOfManufacture?.toString()?.toLowerCase()?.includes(filterText)) ||
+        (x?.make?.toLowerCase()?.includes(filterText)) ||
+        (x?.model?.toLowerCase()?.includes(filterText)) ||
+        (x?.numberPlate?.toLowerCase()?.includes(filterText)) ||
+        (x?.vehicleTypeMaster?.toLowerCase()?.includes(filterText))
       );
     }
   }
@@ -919,12 +958,11 @@ export class ReportIssueEntryFormComponent {
   }
 
   // In your component.ts
-  truncateDescription(description: string): string {
-    console.log("description", description.length);
-    if (description && description.length > 15) {
-      return description.substring(0, 15) + '...';
-    }
-    return description || '-';
+  truncateDescription(description?: string | null): string {
+    if (!description) return '-';
+    return description.length > 15
+      ? description.substring(0, 15) + '...'
+      : description;
   }
 
 
@@ -970,7 +1008,7 @@ export class ReportIssueEntryFormComponent {
       tags: [
         'Vehicle Issue Entry',
 
-        this.selectedVehicle.numberPlate,
+        this.selectedVehicle?.numberPlate ?? null,
         this.itemMasterForm.value.issueType ? this.itemMasterForm.value.issueType : null,
         new Date(),
       ],
@@ -1024,7 +1062,7 @@ export class ReportIssueEntryFormComponent {
       },
       tags: [
         'Vehicle Issue Entry',
-        this.selectedVehicle.numberPlate,
+        this.selectedVehicle?.numberPlate ?? null,
         entryListData?.issueType ? entryListData?.issueType : null,
         new Date(),
       ],
@@ -1143,30 +1181,53 @@ export class ReportIssueEntryFormComponent {
         this.itemMasterForm.value.refDate.toDate()
       );
 
-    let employee = this.tempEmpList.find((item: any) => item.name == this.itemMasterForm.value?.reportedBy);
-    this.itemMasterForm.patchValue({ reportedBy: employee.id });
+    // let employee = this.tempEmpList.find((item: any) => item.name == this.itemMasterForm.value?.reportedBy);
+    // this.itemMasterForm.patchValue({ reportedBy: employee.id });
     // this.categoryMasterService.getAllCategoryMaster().subscribe(async data => {
     //   const selectedCategory: any = data.find((x: any) =>
     //     this.itemMasterForm.value.issueType.includes(x.categoryName)
     //   );
     //   this.itemMasterForm.value.issueType = await selectedCategory.id;
     console.log("this.itemMasterForm.value.entryList...", this.itemMasterForm.value.entryList);
+    console.log("SUBMIT FORM RAW VALUE", this.itemMasterForm.value);
+    console.log("ENTRY LIST COUNT", this.itemMasterForm.value.entryList?.length);
+    console.log("ENTRY LIST CONTENT", this.itemMasterForm.value.entryList);
+    if (!this.itemMasterForm.value.entryList?.length) {
+      this.toasterService.error('Please add at least one fault entry');
+      return;
+    }
+    console.log("SUBMIT FORM RAW VALUE", this.itemMasterForm.value);
+    console.log("ENTRY LIST COUNT", this.itemMasterForm.value.entryList?.length);
+    console.log("ENTRY LIST CONTENT", this.itemMasterForm.value.entryList);
+
+    if (!this.itemMasterForm.value.entryList?.length) {
+      this.toasterService.error('Please add at least one fault entry');
+      return;
+    }
 
     for (const element of this.itemMasterForm.value.entryList) {
+      console.log("ITERATING ENTRY", element);
+
       element.refId = this.itemMasterForm.value.refId;
+      console.log("ENTRY AFTER refId ASSIGN", element.refId);
+
       element.refDate = this.itemMasterForm.value.refDate;
-      element.selectedVehicle = this.itemMasterForm.value.selectedVehicle;
+      // element.selectedVehicle = this.itemMasterForm.value.selectedVehicle;
       element.dateReported = this.itemMasterForm.value.dateReported;
       element.reportedBy = this.itemMasterForm.value.reportedBy;
-      element.beforeFix = element.beforeFix ? element.beforeFix : [];
-      element.afterFix = element.afterFix ? element.afterFix : [];
+      element.beforeFix = element.beforeFix ?? [];
+      element.afterFix = element.afterFix ?? [];
 
       if (this.action === 'create') {
+        console.log("CALLING CREATE WITH", element);
         await this.create(element);
       } else if (this.action === 'edit') {
         await this.update(element, newactivityObjData);
       }
     }
+    console.log('reportedBy final value:', this.itemMasterForm.value.reportedBy);
+
+    this.cdRef.detectChanges();
     this.dialogRef.close();
     this.resetForm();
   }
@@ -1174,18 +1235,27 @@ export class ReportIssueEntryFormComponent {
   create(data: any) {
     console.log("create", data);
     data['faultStatus'] = 'Open';
+    console.log("CREATE PAYLOAD SENT TO SERVICE", data);
     this.reportIssueEntryService
       .createReportIssueEntry(<ReportIssueEntry>data)
-      .then(async success => {
-        // this.dialogRef.close(success);
-        console.log('success', success);
-        await this.createIssueProgressUpdate(success);
-        this.showLoader = false;
-        if (success) {
-          // this.resetForm();
-          // this.dialogRef.close(success);
+      .then(async res => {
+        console.log("SERVICE CREATE RESPONSE", res);
+        console.log("TYPEOF RESPONSE", typeof res);
+
+        if (res && typeof res === 'object' && 'success' in res && res.success) {
+          console.log("CREATE SUCCESS ID", res.id);
+          await this.createIssueProgressUpdate({
+            id: res.id,
+            ...data,
+          });
+        } else {
+          console.error("CREATE FAILED OR INVALID RESPONSE", res);
         }
+
+
+        this.showLoader = false;
       })
+
       .catch(() => {
         this.showLoader = false;
       });
@@ -1222,19 +1292,26 @@ export class ReportIssueEntryFormComponent {
   }
 
   createIssueProgressUpdate(data: any) {
+    const reportedDate =
+      data.dateReported instanceof Timestamp
+        ? data.dateReported.toDate()
+        : data.dateReported;
+
     const steps = [
       {
-        label: `Open - ${this.formatDate(data.dateReported.toDate())}`,
+        label: `Open - ${this.formatDate(reportedDate)}`,
         content: {
-          dateReported: this.formatDate(data.dateReported.toDate()),
+          dateReported: this.formatDate(reportedDate),
         },
       },
     ];
+
     this.issueTrackerService
       .createIssueProgessUpdates(<any>{
         issueId: data.id,
         progress: steps,
       })
+
       .then((success: any) => {
         if (success) {
           this.dialogRef.close();
@@ -1245,15 +1322,19 @@ export class ReportIssueEntryFormComponent {
       });
   }
 
-  onOptionSelected(event: any, controlName: string): void {
-    const tempValue = event.option.value;
-    console.log("tempValue", tempValue);
-    console.log("controlName", controlName);
-    if (controlName == 'reportedBy') {
-      let employee = this.tempEmpList.find((item: any) => item.id == tempValue);
-      this.itemMasterForm.patchValue({ reportedBy: employee.name });
-    }
-  }
+  // onOptionSelected(event: any, controlName: string): void {
+  //   const tempValue = event.option.value;
+  //   console.log("tempValue", tempValue);
+  //   console.log("controlName", controlName);
+  //   if (controlName == 'reportedBy') {
+  //     // let employee = this.tempEmpList.find((item: any) => item.id == tempValue);
+
+  //     // this.itemMasterForm.patchValue({
+  //     //   reportedBy: employee ? employee.name : null
+  //     // });
+
+  //   }
+  // }
 
   checkInvalidCategory(value: any, data: any) {
     // console.log("value",value);

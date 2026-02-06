@@ -691,15 +691,17 @@ export class StockInwardEntryService {
         if (part?.model) {
           part['modelId'] = part.model;
         }
-        delete part.make;
-        delete part.model;
-        delete part.part;
+        // delete part.make;
+        // delete part.model;
+        // delete part.part;
+        
       }
       return data.parts;
     } catch (error) {
       console.error('Error in checkAvailableStock:', error);
       throw error;
     }
+    
   }
 
   async getSidPopulateDocument(id: string): Promise<any | null> {

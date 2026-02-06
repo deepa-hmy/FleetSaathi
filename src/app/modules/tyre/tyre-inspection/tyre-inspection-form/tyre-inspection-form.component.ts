@@ -167,12 +167,11 @@ export class TyreInspectionFormComponent {
       tyrePhoto: [null],
     });
 
-    this.brandIdControl = this.tyreInspectionForm.controls['brand'] as FormControl;
-    this.modelIdControl = this.tyreInspectionForm.controls['model'] as FormControl;
+    this.brandIdControl = this.tyreInspectionForm.controls['brandId'] as FormControl;
+    this.modelIdControl = this.tyreInspectionForm.controls['modelId'] as FormControl;
 
-    this.tyreEntryService.tyreBrands$.subscribe((res: any) => {
-      this.tyreBrands = res;
-    });
+
+
 
     this.tyreEntryService.getModelsFromTyreEntry().subscribe((data: any) => {
       this.allModal = data;
@@ -206,7 +205,26 @@ export class TyreInspectionFormComponent {
           }
           this.formatDates(TyreInspection);
           const size = this.tyreSizeData.find((x: any) => x.id == TyreInspection!['size'])?.sizeCode as string;
-          this.tyreInspectionForm.patchValue(TyreInspection as any);
+          // this.tyreInspectionForm.patchValue(TyreInspection as any);
+          this.tyreBrandId = TyreInspection!['brand']; // ID
+          this.fetchModels(this.tyreBrandId);
+
+          const brand = this.tyreBrands.find(
+            (b: any) => b.id === this.tyreBrandId
+          );
+
+          this.tyreInspectionForm.patchValue({
+            brandId: brand?.value   // ✅ VALUE
+          });
+
+
+          setTimeout(() => {
+            this.tyreInspectionForm.patchValue({
+              modelId: TyreInspection!['model']  // ✅ ID
+            });
+          }, 0);
+
+
           this.tyreInspectionForm.patchValue({ size: size });
           this.hasChange = false;
         });
@@ -240,13 +258,19 @@ export class TyreInspectionFormComponent {
     this.editor.destroy();
   }
 
-  ngAfterViewInit() {
-    this.tyreInspectionForm.valueChanges.subscribe(value => {
-      // this.hasChange = Object.keys(initialValue).some(key => this.form.value[key] !=
-      //                   initialValue[key])
-      this.hasChange = true;
-    });
-  }
+ ngAfterViewInit() {
+
+  // 🔥 LOAD BRANDS EXPLICITLY
+  this.tyreEntryService.getTyreBrands().subscribe((res: any) => {
+    this.tyreBrands = res || [];
+    console.log('✅ Tyre brands loaded:', this.tyreBrands.length);
+  });
+
+  this.tyreInspectionForm.valueChanges.subscribe(() => {
+    this.hasChange = true;
+  });
+}
+
 
   formatDates(tyreSize: any) {
     if (tyreSize!['purchaseDate']) {
@@ -294,31 +318,46 @@ export class TyreInspectionFormComponent {
   // }
 
   createTyreInspectionForm() {
-    const payload: TyreInspection = this.tyreInspectionForm.value;
+    const formValue = this.tyreInspectionForm.value;
 
-    // ✅ size convert
-    payload.size = this.tyreSizeData.find((x: any) => x.sizeCode == payload.size)?.id as string;
+    const payload: TyreInspection = {
+      ...formValue,
+      brand: formValue.brandId,   // ✅ already ID
+      model: formValue.modelId,   // ✅ already ID
+      size: this.tyreSizeData.find(x => x.sizeCode === formValue.size)?.id as string
+    };
 
-    // ✅ brand convert
-    const brand = this.tyreBrands.find((b: any) => b.value === payload.brand);
-    payload.brand = brand?.id;
+    delete (payload as any).brandId;
+    delete (payload as any).modelId;
 
-    // ✅ model convert
-    const model = this.tyreModals.find((m: any) => m.value === payload.model);
-    payload.model = model?.id;
 
-    this.tyreInspectionService.createTyreInspection(payload).then((success: any) => {
-      this.showLoader = false;
-      if (success) {
-        this.resetTyreInspectionForm();
-        this.dialogRef.close();
-      }
-    }).catch(() => this.showLoader = false);
+    this.tyreInspectionService.createTyreInspection(payload)
+      .then((success: any) => {
+        this.showLoader = false;
+        if (success) {
+          this.resetTyreInspectionForm();
+          this.dialogRef.close();
+        }
+      })
+      .catch(() => this.showLoader = false);
   }
+
 
   updateTyreInspectionForm() {
     // this.showLoader = true;
-    const payload: TyreInspection = this.tyreInspectionForm.value;
+    const formValue = this.tyreInspectionForm.value;
+
+    const payload: TyreInspection = {
+      ...formValue,
+      brand: formValue.brandId,   // ✅ ID directly
+      model: formValue.modelId,   // ✅ ID directly
+      size: this.tyreSizeData.find(x => x.sizeCode === formValue.size)?.id as string
+    };
+
+
+    delete (payload as any).brandId;
+    delete (payload as any).modelId;
+
     payload.size = this.tyreSizeData.find((x: any) => x.sizeCode == payload.size)?.id as string;
     this.tyreInspectionService
       .updateTyreInspection(this.data.id, <TyreInspection>payload)
@@ -444,38 +483,59 @@ export class TyreInspectionFormComponent {
 
   public filterTyreModel(event: any) {
     const filterValue = event.target.value.toLowerCase();
-    this.filteredModel = this.model.filter(option => option.model.toLowerCase().includes(filterValue));
+    if (!this.model) return;
+
+    this.filteredModel = this.model.filter(option =>
+      option.model.toLowerCase().includes(filterValue)
+    );
+
   }
 
-  onOptionSelectedData(event: any, controlName: string) {
-    if (controlName === 'brandId') {
+  // onOptionSelectedData(event: string, controlName: string) {
 
-      const brandId = typeof event === 'string' ? event : event?.id;
+  //   if (controlName === 'brandId') {
 
-      this.tyreBrandId = brandId;      // ✅ always id
-      this.fetchModels(brandId);       // ✅ fetch models from brandId
+  //     // event = BRAND ID
+  //     this.tyreBrandId = event;
 
-      const selectedBrand = this.tyreBrands.find(
-        (item: any) => item.id === brandId
-      );
+  //     const selectedBrand = this.tyreBrands.find(
+  //       (item: any) => item.id === event
+  //     );
 
-      // UI value set
-      this.tyreInspectionForm.controls['brandId'].setValue(selectedBrand?.value);
+  //     // ✅ store DISPLAY VALUE in form
+  //     this.tyreInspectionForm.controls['brandId']
+  //       .setValue(selectedBrand?.value);
 
-      // reset model
-      this.tyreInspectionForm.controls['modelId'].reset();
-    }
+  //     // reset model
+  //     this.tyreInspectionForm.controls['modelId'].reset();
 
-    if (controlName === 'modal') {
-      const modelId = typeof event === 'string' ? event : event?.id;
+  //     // ✅ fetch models using ID
+  //     this.fetchModels(event);
+  //   }
+  // }
+onOptionSelectedData(event: string, controlName: string) {
 
-      const selectedModel = this.tyreModals.find(
-        (item: any) => item.id === modelId
-      );
+  if (controlName === 'brandId') {
 
-      this.tyreInspectionForm.controls['modelId'].setValue(selectedModel?.value);
-    }
+    this.tyreBrandId = event;
+
+    // ✅ STORE ID (not display value)
+    this.tyreInspectionForm.controls['brandId'].setValue(event);
+
+    // reset model
+    this.tyreInspectionForm.controls['modelId'].reset();
+
+    // fetch models using BRAND ID
+    this.fetchModels(event);
   }
+
+  if (controlName === 'modelId') {
+    // ✅ STORE MODEL ID
+    this.tyreInspectionForm.controls['modelId'].setValue(event);
+  }
+}
+
+
 
   onOptionSelected(
     event: MatAutocompleteSelectedEvent,
@@ -507,8 +567,11 @@ export class TyreInspectionFormComponent {
       // console.log('Form value AFTER patch:', this.tyreInspectionForm.value);
       // console.log('Stored selectedServiceProviderId:', this.selectedServiceProviderId);
     } else if (controlName === 'size') {
-      const size = this.tyreSizeData.find((x: any) => x.id == tempValue)?.sizeCode;
-      this.tyreInspectionForm.patchValue({ size: size });
+      const selected = this.tyreSizeData.find(x => x.id === tempValue);
+      if (selected) {
+        this.tyreInspectionForm.patchValue({ size: selected.sizeCode });
+      }
+
     } else if (controlName === 'model') {
       const size = this.model.find((x: any) => x.id == tempValue);
       this.tyreInspectionForm.patchValue({ size: size });
@@ -625,6 +688,7 @@ export class TyreInspectionFormComponent {
 
     this.tyreEntryService.getModelsFromTyreEntry(tyreBrandId).subscribe((data: any) => {
       this.tyreModals = data;
+      this.model = data;
     });
   }
 

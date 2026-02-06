@@ -22,7 +22,7 @@
           <!-- <input class="border-none" matInput required [min]="0" formControlName="brand" readonly /> -->
           <ng-container *ngIf="tyreBrands">
             <app-add-manage-option [departmentOptions]="tyreBrands"
-              (optionSelected)="onOptionSelectedData($event, 'brand')" [iconName]="'home_work'"
+              (optionSelected)="onOptionSelectedData($event, 'brandId')" [iconName]="'home_work'"
               [addOptionText]="'Tyre Brands'" [addOptionButtonText1]="'Add Tyre Brand'"
               [addOptionButtonText2]="'Manage Tyre Brand'" [collectionNameOption]="'tyreBrands'"
               [control]="brandIdControl">
@@ -34,10 +34,11 @@
                   ">
             {{ 'Brand is Required' }}</mat-error> -->
         </div>
-        <div
-          *ngIf="tyreInspectionForm.controls['brand'].hasError('required') && tyreInspectionForm.controls['brand'].touched">
+        <div *ngIf="tyreInspectionForm.controls['brandId']?.hasError('required')
+  && tyreInspectionForm.controls['brandId']?.touched">
           <span class="text-red">Brand is Required</span>
         </div>
+
       </div>
 
       <div class="col-lg-4 col-md-4 col-sm-4">
@@ -47,7 +48,7 @@
           <ng-container *ngIf="tyreModals">
             <div class="form-field-wrap" [ngClass]="{'read-only': !tyreBrandId}">
               <app-add-manage-option [departmentOptions]="tyreModals"
-                (optionSelected)="onOptionSelectedData($event, 'model')" [iconName]="'home_work'"
+                (optionSelected)="onOptionSelectedData($event, 'modelId')" [iconName]="'home_work'"
                 [addOptionText]="'Tyre Modals'" [addOptionButtonText1]="'Add Tyre Modals'"
                 [addOptionButtonText2]="'Manage Tyre Modals'" [collectionNameOption]="'tyreModals'"
                 [control]="modelIdControl" [tyreBrandId]="tyreBrandId">
@@ -60,8 +61,8 @@
                   ">
             {{ 'Model is Required' }}</mat-error> -->
         </div>
-        <div
-          *ngIf="tyreInspectionForm.controls['model'].hasError('required') && tyreInspectionForm.controls['model'].touched">
+        <div *ngIf="tyreInspectionForm.controls['modelId']?.hasError('required') 
+  && tyreInspectionForm.controls['modelId']?.touched">
           <span class="text-red">Model is Required</span>
         </div>
       </div>
@@ -69,7 +70,14 @@
       <div class="col-lg-4 col-md-4 col-sm-4">
         <div class="tagus-form-group mb-5 gray-color">
           <label>Size<span>*</span> : </label>
-          <input class="border-none" matInput required [min]="0" formControlName="size" readonly />
+          <input class="border-none" matInput required formControlName="size" [matAutocomplete]="sizeAuto" />
+
+          <mat-autocomplete #sizeAuto="matAutocomplete" (optionSelected)="onOptionSelected($event, 'size')">
+            <mat-option *ngFor="let s of tyreSizeData" [value]="s.id">
+              {{ s.sizeCode }}
+            </mat-option>
+          </mat-autocomplete>
+
         </div>
         <div
           *ngIf="tyreInspectionForm.controls['size'].hasError('required') && tyreInspectionForm.controls['size'].touched">

@@ -24,9 +24,9 @@ import { ToasterService } from 'src/app/shared/services/toaster.service';
 export class DocAllocationService {
   db: Firestore = inject(Firestore); // inject Cloud Firestore
   functions: Functions = inject(Functions);
-  constructor(private toasterService: ToasterService) {}
+  constructor(private toasterService: ToasterService) { }
 
-  async docAllocation(page: string, date: Timestamp | Date) {
+  async docAllocation(page: string, date: Timestamp | Date): Promise<string> {
     try {
       const AID = localStorage.getItem('AID');
       let collectionPath = 'accounts/' + AID + '/' + 'docCollection';
@@ -85,7 +85,8 @@ export class DocAllocationService {
           // }, {});
           // console.log('updateDocObject', updateDocValue);
           const docRef = doc(dbCollection, documentId);
-          await setDoc(docRef, updateDocValue);
+         await setDoc(docRef, updateDocValue, { merge: true });
+        //  console.log('DocAllocation SUCCESS →', docIdFormat);
           year = year?.toString().slice(-2);
           allotedValue = updateDocValue.lastAllotted
             .toString()
@@ -131,12 +132,11 @@ export class DocAllocationService {
           return docIdFormat;
         }
       } else {
-        // console.log('');
-        this.toasterService.showToasterWithAction(
-          'No documents found for the specified page',
-          'Ok'
-        );
-        return false;
+        console.error('DocAllocation: No base document found for page:', page);
+        const fallbackYear = new Date().getFullYear().toString().slice(-2);
+        const fallbackId = `${fallbackYear}${page.slice(0, 2).toUpperCase()}00001`;
+
+        return fallbackId;
       }
     } catch (error) {
       throw error;

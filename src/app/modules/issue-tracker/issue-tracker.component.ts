@@ -53,7 +53,7 @@ export class IssueTrackerComponent {
     public issueTrackerService: IssueTrackerService,
     public toasterService: ToasterService,
     private backendService: BackendService,
-    private validationService:ValidationService
+    private validationService: ValidationService
   ) {
     this.scrollStrategy = this.scrollStrategyOptions.noop();
   }
@@ -173,6 +173,7 @@ export class IssueTrackerComponent {
       title: 'tracker',
       id: docId,
       refId: refId,
+      selectedVehicle: data.selectedVehicle,
     };
 
     const dialogRef = this.dialog.open(
@@ -662,7 +663,7 @@ export class IssueTrackerComponent {
     }
   }
 
-  deleteRecord(id: string, data:any) {
+  deleteRecord(id: string, data: any) {
     //show confirmation dialog
     const matchingVehicle = this.vehicleList.find(
       (x: any) => x.id === data.selectedVehicle
@@ -728,6 +729,9 @@ export class IssueTrackerComponent {
       action: 'view',
       id: docId,
       refId: refId,
+      selectedVehicle: this.dataSource.data.find(
+        (x: any) => x.id === docId
+      )?.selectedVehicle,
     };
     console.log('data in model', dialogConfig.data);
     const dialogRef = this.dialog.open(
