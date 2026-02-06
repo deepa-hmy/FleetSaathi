@@ -904,11 +904,11 @@
                         <span class="d-flex align-items-center product-info gray-color">
                           <ng-container>
                             <span class="title-emp">
-                              {{
-                              element.locationName
-                              ? element.locationName
-                              : element.vendorName
+                              {{ (element.refId ? ' ' + element.refId : '') +  ' - '+
+                                (element.locationName ? element.locationName : element.vendorName) 
+                               
                               }}
+                              
                             </span>
                             <span style="margin: 0px 10px" class="badge" matTooltip="{{ element.locationName }}"
                               [ngClass]="

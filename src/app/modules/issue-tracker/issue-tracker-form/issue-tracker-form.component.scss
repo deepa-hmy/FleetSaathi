@@ -589,6 +589,27 @@ ul.list-inline.events {
     }
   }
 }
+.class-reportedBy {
+  width: 340px;
+  line-height: 1;
+  @include flex-center(column, flex-start, flex-start, 0px);
+  .class-26 {
+    color: #260944;
+    font-size: 20px;
+    // font-family: Inter;
+    font-weight: 600;
+    word-wrap: break-word;
+  }
+
+  .class-27 {
+    color: #a9a9c8;
+    font-size: 14px;
+    font-weight: 400;
+    margin-top: 6px;
+    word-wrap: break-word;
+  }
+  
+}
 
 .class-28 {
   width: 100%;
