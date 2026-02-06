@@ -7,7 +7,7 @@ import { DocumentData } from '@angular/fire/firestore';
 import { values } from 'lodash';
 import { Subscription } from 'rxjs';
 import { AddOptionService } from '../../services/add-option.service';
-
+import { MatAutocompleteTrigger } from '@angular/material/autocomplete';
 @Component({
   selector: 'app-add-manage-option',
   templateUrl: './add-manage-option.component.html',
@@ -47,7 +47,8 @@ export class AddManageOptionComponent implements OnInit, AfterViewInit {
   // private controlSubscription: Subscription;
   @ViewChild('mySelect') mySelect: ElementRef<HTMLSelectElement> | undefined;
   @ViewChild('inputRef') inputRef: ElementRef;
-isOptionClicked: boolean = false;
+  @ViewChild(MatAutocompleteTrigger) autoTrigger!: MatAutocompleteTrigger;
+  isOptionClicked: boolean = false;
   constructor(public dialogRef: MatDialogRef<EmployeeMasterFormComponent>, public dialog: MatDialog, public addOptionService: AddOptionService, private cdr: ChangeDetectorRef) {
 
   }
@@ -73,27 +74,29 @@ isOptionClicked: boolean = false;
   // }
 
   onBlur(event: any): void {
-     if (this.isOptionClicked) {     
-    this.isOptionClicked = false; 
-    return;                       
-  }
-    const inputValue = event?.target?.value;
-    console.log('Blurred input value:', inputValue);
-
-    if (!inputValue) {
+    if (this.isOptionClicked) {
+      this.isOptionClicked = false;
       return;
     }
 
-    const selectedOption = this.departmentOptions?.find(
+    const inputValue = event?.target?.value;
+    if (!inputValue) return;
+
+    const selectedOption = this.departmentOptions.find(
       item =>
-        item.faultType?.toLowerCase() === inputValue.toLowerCase() ||
-        item.value?.toLowerCase() === inputValue.toLowerCase()
+        (item.value ?? item.categoryName ?? item.faultType)
+          ?.toLowerCase() === inputValue.toLowerCase()
+        ||
+        item.faultType?.toLowerCase() === inputValue.toLowerCase()
     );
 
+    console.log('🟡 BLUR EVENT');
+    console.log('→ Input text:', inputValue);
+    console.log('→ Matched option:', selectedOption);
+
     if (selectedOption) {
-      this.blur.emit(selectedOption.id);
-      // this.optionSelected.emit(selectedOption.id); 
-      this.optionSelected.emit(selectedOption.value);
+      this.optionSelected.emit(selectedOption.id);
+      console.log('✅ Blur emitted ID:', selectedOption.id);
     }
   }
 
@@ -125,35 +128,27 @@ isOptionClicked: boolean = false;
   // }
 
   ngOnChanges(changes: SimpleChanges) {
-    if (
-      changes &&
-      changes['departmentOptions'] && changes['vehicleCategoryId'] && changes['optionFaultId'] &&
-      changes['departmentOptions'].currentValue && changes['control'] && changes['control'].currentValue && changes['canDelete'].currentValue && changes['makeId'].currentValue && changes['focusElement'].currentValue
-    ) {
-      if (changes['departmentOptions']?.currentValue && Array.isArray(changes['departmentOptions']?.currentValue)) {
-        this.departmentOptions = changes['departmentOptions'].currentValue;
-      }
 
+    // ✅ HANDLE OPTIONS ALONE
+    if (changes['departmentOptions']) {
+      const options = changes['departmentOptions'].currentValue || [];
+
+      console.log('🟢 ngOnChanges received options:', options.length);
+
+      this.departmentOptions = [...options]; // new ref for OnPush
+      this.cdr.detectChanges();
+    }
+
+    // ✅ HANDLE CONTROL ALONE
+    if (changes['control']) {
       this.control = changes['control'].currentValue;
-
     }
-    if (changes && changes['control'] && changes['control'].currentValue) {
-      this.control = changes['control'].currentValue;
-    }
-    this.cdr.detectChanges()
-    if (this?.departmentOptions) {
-      // console.log("departmentOptions", this.departmentOptions);
-    }
-
-    // if (changes['departmentOptions'] && this.departmentOptions) {
-    //   console.log("ngOnchanges call", this.control?.value);
-    //   this.setInitialValue(this.control?.value); // Update display value based on current control value
-    // }
-
   }
+
 
   ngOnInit() {
     this.control?.valueChanges.subscribe(value => {
+      console.log('🧩 CONTROL VALUE CHANGED:', value);
       //   console.log("contrl valueChanges", value);
       //   if (value) {
       //     this.setInitialValue(value)
@@ -201,6 +196,22 @@ isOptionClicked: boolean = false;
   //     console.warn('departmentOptions is not initialized or empty.');
   //   }
   // }
+  openDropdown() {
+    console.log('📂 openDropdown called');
+    console.log('📦 Options count:', this.departmentOptions?.length);
+
+    if (!this.autoTrigger) return;
+
+    // ✅ Always try to open — options may arrive just after click
+    setTimeout(() => {
+      if (this.departmentOptions?.length > 0 && !this.autoTrigger.panelOpen) {
+        this.autoTrigger.openPanel();
+      }
+    });
+  }
+
+
+
 
   ngAfterViewInit() {
     console.log("focus", this.focusElement);
@@ -235,30 +246,34 @@ isOptionClicked: boolean = false;
   // }
 
 
-  onOptionSelectedOption(event: any) {
-      this.isOptionClicked = true;
-    const target = event.option as HTMLSelectElement;
-    const selectedValue = target.value;
-    console.log("selectedValue", selectedValue);
-    console.log("this.departmentOptions", this.departmentOptions);
-    const selectedOption = this.departmentOptions!.find(item => item.id === selectedValue);
+onOptionSelectedOption(event: any) {
+  this.isOptionClicked = true;
+
+  if (!event?.option?.value) return;
+
+  // FULL OBJECT from mat-option
+  const selectedOption = event.option.value;
+
+  console.log('🔽 OPTION CLICKED');
+  console.log('→ Selected Option:', selectedOption);
+  console.log('→ Selected ID:', selectedOption.id);
+
+  // 🔔 Emit ONLY ID to parent
+  this.optionSelected.emit(selectedOption.id);
+  this.optionId.emit(selectedOption.id);
+  this.IssuingAuthority.emit(selectedOption.id);
+
+  // ✅ FormControl stores DISPLAY VALUE (for autocomplete)
+  this.control?.setValue(
+    selectedOption.value ??
+    selectedOption.categoryName ??
+    selectedOption.faultType
+  );
+
+  console.log('✅ Control display value:', this.control?.value);
+}
 
 
-    console.log("selectedOption", selectedOption);
-    // const selectedOption = target.options[target.selectedIndex];
-    if (selectedOption) {
-      const selectedName = selectedOption?.value ?? selectedOption?.categoryName ?? selectedOption?.faultType;
-      console.log("selectedName", selectedName);
-      this.optionSelected.emit(selectedValue);
-      this.IssuingAuthority.emit(selectedValue);
-      this.optionId.emit(selectedValue)
-      // Update the form control to show the selected name
-      this.control!.setValue(selectedName);
-      // this.displayValue = selectedName;
-    }
-    // const getOptionId : any = selectedOption?.getAttribute('data-id');
-    // this.optionId.emit(getOptionId)    
-  }
 
 
   AddNewOption(selectedValue: string) {
