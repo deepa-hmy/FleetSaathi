@@ -913,14 +913,21 @@ export class IssueTrackerFormComponent {
     this.autoInput1.nativeElement.select();
   }
 
-  formatDate(date: any) {
+  formatDate(date: any): string {
+    if (!date) return '';  
     const d = new Date(date);
+  
+    // check for Invalid Date
+    if (isNaN(d.getTime())) return '';
+  
     let month = '' + (d.getMonth() + 1);
     let day = '' + d.getDate();
     const year = d.getFullYear();
+  
     if (month.length < 2) month = '0' + month;
     if (day.length < 2) day = '0' + day;
-    return [day, month, year].join('/');
+  
+    return `${day}/${month}/${year}`;
   }
 
   getLatestAssignTo() {

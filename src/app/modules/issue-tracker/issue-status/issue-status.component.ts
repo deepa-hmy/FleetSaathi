@@ -582,11 +582,25 @@ export class IssueStatusComponent {
         .toUpperCase()
         .localeCompare((b.locationName || b.vendorName).toUpperCase())
     );
-    this.serviceProvider = this.serviceData.filter((x: any) => {
-      return this.maintenanceData.some((y: any) => y?.faultData?.serviceProvider === x?.id)
-        ? x
-        : null;
+    // console.log(this.maintenanceData,'maintenance')
+    // this.serviceProvider = this.serviceData.filter((x: any) => {
+    //   return this.maintenanceData.some((y: any) => y?.faultData?.serviceProvider === x?.id)
+    //     ? x
+    //     : null;
+    // });
+
+    this.serviceProvider = this.serviceData.flatMap((provider: any) => {
+      return this.maintenanceData
+        .filter(
+          (m: any) => m?.faultData?.serviceProvider === provider?.id
+        )
+        .map((m: any) => ({
+          ...provider,
+          refId: m.refId
+        }));
     });
+
+ 
 
     console.log("this.serviceProvider", this.serviceProvider);
     this.copyServiceData = JSON.parse(JSON.stringify(this.serviceData));

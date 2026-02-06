@@ -11,7 +11,7 @@ import { DocumentService } from 'src/app/modules/document/document.service';
 import { Timestamp } from '@angular/fire/firestore';
 import { formatDate } from '@angular/common';
 import { toArray } from 'lodash';
-
+import * as XLSX from 'xlsx';
 @Injectable({
   providedIn: 'root'
 })
@@ -126,7 +126,7 @@ export class DocumentReportService {
     const currentDateOnly = new Date(currentDate.setHours(0, 0, 0, 0));
     let expiredPending = { within30Days: 0, within60Days: 0, within90Days: 0, within07Days: 0 };
     let totalDocument = 0;
-    let expired = 0; let criticalExpired = 0; let upcomingExpired = 0; let actionStatus = '';
+    let expired = 0; let criticalExpired = 0; let upcomingExpired = 0; let actionStatus = ''; let renewalPending = 0;
     let make = ''; let model = ''; let makemodel = ''; let nextRenewal: any = ''; let remainingDaysToExpired: any = '';
     let actionRequired = '';
     let documentNumber = '';
@@ -168,9 +168,11 @@ export class DocumentReportService {
         if (nextRenewalOnly && nextRenewalOnly >= currentDateOnly) {//  && nextRenewal <= futureDate) {
           if (daysDiff >= 0 && daysDiff <= 7) {
             actionRequired = 'Immediate Renewal'; //pending for expired less  7 days
-          } else if (daysDiff >= 7) {
+          } else if (daysDiff > 7 && daysDiff <= 30) {
+            actionRequired = 'Upcoming Expiration'; //pending for expired greater than or equal to 7 days
+          } else if(daysDiff > 30 ) {
             actionRequired = 'Renewal Pending'; //pending for expired greater than or equal to 7 days
-          }
+          } 
         }
         ///get expired documents
         if (nextRenewalOnly && nextRenewalOnly < currentDateOnly) { //&& nextRenewal >= pastDate) {
@@ -180,22 +182,30 @@ export class DocumentReportService {
         if (nextRenewalOnly && nextRenewalOnly >= currentDateOnly) {
           const daysDiff = Math.floor((nextRenewalOnly.getTime() - currentDateOnly.getTime()) / (1000 * 3600 * 24));
           if (daysDiff >= 0 && daysDiff <= 7) {
+            expiredPending.within90Days++ ;
+            expiredPending.within60Days++ ; 
+            expiredPending.within30Days++; 
             expiredPending.within07Days++;// get pending to expired documents count within 30 days
-            criticalExpired++; // get pending to expired documents count less that  7 days
+            expired++; // get pending to expired documents count less that  7 days
           }
           else if (daysDiff > 7 && daysDiff <= 30) {
+            expiredPending.within90Days++ ;
+            expiredPending.within60Days++ ; 
             expiredPending.within30Days++;// get pending to expired documents count within 30 days
             upcomingExpired++;// get pending to expired documents count between 7 to 30 days
           }
           else if (daysDiff > 30 && daysDiff <= 60) {
-            expiredPending.within60Days++;// get pending to expired documents count within 60 days
+            expiredPending.within90Days++ ;
+            expiredPending.within60Days++;
+            renewalPending++;// get pending to expired documents count within 60 days
           } else if (daysDiff >= 61 && daysDiff <= 90) {
-            expiredPending.within90Days++; // get pending to expired documents count within 90 days
+            expiredPending.within90Days++ ; 
+            renewalPending++; // get pending to expired documents count within 90 days
           }
         }
         ///get expired documents
         if (nextRenewalOnly && nextRenewalOnly < currentDateOnly) {
-          expired++;// get expired documents count where nextRenewalDate is less that current date
+          criticalExpired++;// get expired documents count where nextRenewalDate is less that current date
 
         }
 
@@ -229,7 +239,8 @@ export class DocumentReportService {
       keyInsights: {
         expired,
         criticalExpired,
-        upcomingExpired
+        upcomingExpired,
+        renewalPending
       }
     };
   }
@@ -266,7 +277,7 @@ export class DocumentReportService {
 
     // Get current month and year
     const today = new Date();
-    const currentMonthIndex = today.getMonth(); // 0 = Jan
+    const currentMonthIndex = today.getMonth() + 1; // 0 = Jan
     const currentYear = today.getFullYear();
 
     // Build target list of "Month-YYYY" for the next 12 months
@@ -299,6 +310,10 @@ export class DocumentReportService {
   }
 
   getKeyMatricsData() {
+    if (!Array.isArray(this.documentRenewalData)) {
+      console.warn('documentRenewalData is not an array:', this.documentRenewalData);
+      return [];
+    }
     let monthlyCost: { [key: string]: number } = {};
     let monthlyDocumentCount: { [key: string]: number } = {};
     let categoryCost: { [key: string]: { [key: string]: number } } = {};
@@ -460,13 +475,34 @@ export class DocumentReportService {
   }
 
 
+  // getVehicleType(vehicleId: any) {
+  //   const vehicleData = this.vehicleMasterData.find((vehicle: any) => vehicle.id === vehicleId)
+  //   let category = this.vehicleTypeMaster.find((x: any) => x.id == vehicleData.vehicleTypeMaster)
+  //   // console.log("category type", category.categoryId);
+  //   return category.categoryId;
+  // }
   getVehicleType(vehicleId: any) {
-    const vehicleData = this.vehicleMasterData.find((vehicle: any) => vehicle.id === vehicleId)
-    let category = this.vehicleTypeMaster.find((x: any) => x.id == vehicleData.vehicleTypeMaster)
-    // console.log("category type", category.categoryId);
-    return category.categoryId;
+    if (!vehicleId) return '-';
+  
+    if (!this.vehicleMasterData || !this.vehicleTypeMaster) {
+      return '-';
+    }
+  
+    const vehicleData = this.vehicleMasterData.find(
+      (vehicle: any) => vehicle.id === vehicleId
+    );
+  
+    if (!vehicleData?.vehicleTypeMaster) {
+      return '-';
+    }
+  
+    const category = this.vehicleTypeMaster.find(
+      (x: any) => x.id === vehicleData.vehicleTypeMaster
+    );
+  
+    return category?.categoryId ?? '-';
   }
-
+  
   getFinancialYear(): string {
     let currentDate: Date = new Date()
     const year = currentDate.getFullYear();
@@ -591,18 +627,37 @@ export class DocumentReportService {
 
     });
     //show  average renewa in days ,months,year
+    // const formatRenewalFrequency = (days: number): string => {
+    //   if (days > 365) {
+    //     const years = Math.round(days / 365);
+    //     return `${years} year${years > 1 ? 's' : ''}`;
+    //   } else if (days > 30) {
+    //     const months = Math.round(days / 30);
+    //     return `${months} month${months > 1 ? 's' : ''}`;
+    //   } else {
+    //     return `${Math.round(days)} day${Math.round(days) > 1 ? 's' : ''}`;
+    //   }
+    // };
+    // const formatRenewalFrequency = (days: number): string => {
+    //   if (days > 365) {
+    //     const years = Math.round(days / 365);
+    //     return `${years} year${years > 1 ? 's' : ''}`;
+    //   } else if (days > 30) {
+    //     const months = Math.round(days / 30);
+    //     return `${months} month${months > 1 ? 's' : ''}`;
+    //   } else {
+    //     return `${Math.round(days)} day${Math.round(days) > 1 ? 's' : ''}`;
+    //   }
+    // };
     const formatRenewalFrequency = (days: number): string => {
-      if (days > 365) {
-        const years = Math.round(days / 365);
-        return `${years} year${years > 1 ? 's' : ''}`;
-      } else if (days > 30) {
-        const months = Math.round(days / 30);
-        return `${months} month${months > 1 ? 's' : ''}`;
-      } else {
-        return `${Math.round(days)} day${Math.round(days) > 1 ? 's' : ''}`;
-      }
-    };
-
+      if (!days || days <= 0) return '-';
+    
+      const totalDays = Math.floor(days);
+    
+      return `${totalDays} day${totalDays > 1 ? 's' : ''}`;
+    };    
+    
+    
     // Function to calculate the summary for a group
     const calculateTypeSummary = (records: any[]): any => {
       let totalCount = records.length;
@@ -690,13 +745,20 @@ export class DocumentReportService {
     };
 
     const calculateDocMasterIdSummary = (records: any[]): any => {
-      let totalCount = records.length;
-      let doumentWiseTotalRenewals = totalCount;
+      let nextRenewalDueObj: Date | null = null;
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+
+      const totalCount = records.length;
+      const doumentWiseTotalRenewals = totalCount;
+
       let lastRenewalDate = '';
       let nextRenewalDue = '';
-      let documentWiseRenewalFrequencies: number[] = [];
+      const documentWiseRenewalFrequencies: number[] = [];
       records.sort((a: any, b: any) => new Date(a.validityPeriodFromDate).getTime() - new Date(b.validityPeriodFromDate).getTime());
       records.forEach((record, index) => {
+        const receiptDate: Date =record.receiptDate instanceof Timestamp? 
+        record.receiptDate.toDate(): new Date(record.receiptDate);
 
 
         // Find the most recent renewal date (last renewal)
@@ -704,9 +766,12 @@ export class DocumentReportService {
           lastRenewalDate = new Date((record.receiptDate as Timestamp).toDate()).toLocaleDateString('en-GB');
         }
 
-        // Find the next renewal due (next expiration date)
-        if (!nextRenewalDue || new Date(record.validityPeriodToDate) > new Date(nextRenewalDue)) {
-          nextRenewalDue = new Date((record.validityPeriodToDate as Timestamp).toDate()).toLocaleDateString('en-GB');
+        const validityToDate: Date = record.validityPeriodToDate instanceof Timestamp? record.validityPeriodToDate.toDate() : new Date(record.validityPeriodToDate);
+
+        if (validityToDate >= today) {
+          if (!nextRenewalDueObj || validityToDate < nextRenewalDueObj) {
+            nextRenewalDueObj = validityToDate;
+          }
         }
 
         // Calculate createDate difference between consecutive records
@@ -717,6 +782,10 @@ export class DocumentReportService {
 
         }
       });
+      console.log('records count:', records.length);
+      console.log('documentWiseRenewalFrequencies:', documentWiseRenewalFrequencies);
+
+      nextRenewalDue = nextRenewalDueObj? (nextRenewalDueObj as Date).toLocaleDateString('en-GB'): '-';
 
       // Calculate the average renewal frequency (days)
       const averageRenewalFrequency = totalCount

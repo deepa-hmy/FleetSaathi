@@ -19,6 +19,7 @@ import { MY_FORMATS } from '../../employee-master/employee-master.component';
 import { ValidationService } from 'src/app/shared/services/validation.service';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
 import {BackendService} from 'src/app/shared/services/backend.service';
+import * as XLSX from 'xlsx';
 
 @Component({
   selector: 'app-document-expiration-report',
@@ -53,6 +54,8 @@ export class DocumentExpirationReportComponent {
   selectedDate: any;
   documentRenewalData: any;
   documentType: any = [];
+  markAsFav: boolean = false;
+
   constructor(
     public reportNewService: ReportsService,
     public sharedReportService: ReportService,
@@ -78,7 +81,13 @@ export class DocumentExpirationReportComponent {
     this.startDate = startDate;
     this.endDate = endDate;
     this.minDate = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1); // Start of the current month
-
+    const reportData = this.documentReportService.getDocumentExpiryReportData(
+      startDate,
+      endDate
+    );
+    
+    const rows = reportData.documentDetails;
+    
   }
 
   async ngOnInit() {
@@ -164,5 +173,5 @@ export class DocumentExpirationReportComponent {
   ngOnDestroy() {
     this.backendService.hideHeader = true;
   }
-
+  
 }
