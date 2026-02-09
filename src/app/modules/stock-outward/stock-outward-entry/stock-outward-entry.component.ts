@@ -202,7 +202,6 @@ export class StockOutwardEntryComponent implements OnInit {
             return;
           }
           console.log("data", data);
-          
           this.currentDataFormValue = structuredClone(data); // store current data
           const val = data;
           this.formatDates(val);
@@ -254,7 +253,14 @@ export class StockOutwardEntryComponent implements OnInit {
   }
 
   getSidData(data: any) {
-    this.partData = data;
+    this.partData = (data || []).map((p: any) => ({
+      ...p,
+      issuedQty:
+        (p.issuedQty && p.issuedQty > 0)
+          ? p.issuedQty
+          : (p.usedIussedQty || 0),
+    }));
+
     this.dataSource.data = this.partData;
     this.cdRef.detectChanges();
   }
@@ -519,7 +525,14 @@ export class StockOutwardEntryComponent implements OnInit {
 
   create() {
     const data = this.stockOutwardForm.value;
-    data['parts'] = this.partData;
+    data['parts'] = this.partData.map(p => ({
+      ...p,
+      issuedQty:
+        p.issuedQty ??
+        p.usedIussedQty ??
+        0,
+    }));
+
     data['stockIssueId'] = null;
     this.inventoryService
       .createOutwardEntry(data)
@@ -537,14 +550,21 @@ export class StockOutwardEntryComponent implements OnInit {
 
   update() {
     const data = this.stockOutwardForm.value;
-    data['parts'] = this.partData;
+    data['parts'] = this.partData.map(p => ({
+      ...p,
+      issuedQty:
+        p.issuedQty ??
+        p.usedIussedQty ??
+        0,
+    }));
+
     data['deletedParts'] = this.deletedParts;
     data['warehouse'] = this.stockOutwardForm.get('warehouse')?.value;
     data['outwardType'] = this.stockOutwardForm.get('outwardType')?.value;
     // console.log("data", data);
     // console.log("currentDataFormValue", this.currentDataFormValue);
     this.inventoryService
-      .updateOutwardEntry(this.data.id, data,this.currentDataFormValue)
+      .updateOutwardEntry(this.data.id, data, this.currentDataFormValue)
       .then(success => {
         this.showLoader = false;
         if (success) {

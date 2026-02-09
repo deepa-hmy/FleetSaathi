@@ -15,6 +15,11 @@ import { ToasterService } from 'src/app/shared/services/toaster.service';
   providedIn: 'root',
 })
 export class TyreEntryService {
+getAllTyreModels() {
+  const q = [orderBy('value', 'asc')];
+  return this.backendService.getCollection('tyreModals', q);
+}
+
   tyreEntries$: Observable<DocumentData[]>;
   filteredTyreEntries$: Observable<DocumentData[]>;
   tyreBrands$: Observable<DocumentData[]>;

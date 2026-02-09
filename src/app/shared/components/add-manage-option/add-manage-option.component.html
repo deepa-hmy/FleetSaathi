@@ -32,10 +32,10 @@
 
 <div class="input-control">
   <i><span class="material-symbols-outlined">{{iconName}}</span></i>
-  <input #inputRef matInput (click)="openDropdown()" (focus)="openDropdown()" (blur)="onBlur($event)"
-    placeholder="Select Options" [formControl]="control ?? dummyControl" [matAutocomplete]="auto" />
+  <input #inputRef matInput (focus)="openDropdown()" (blur)="onBlur($event)"
+    placeholder="Select Options" [formControl]="control ?? dummyControl" [matAutocomplete]="auto"/>
 
-  <mat-autocomplete #auto="matAutocomplete" (optionSelected)="onOptionSelectedOption($event)">
+  <mat-autocomplete #auto="matAutocomplete" (optionSelected)="onOptionSelectedOption($event)" [displayWith]="displayFn">
     <mat-option *ngFor="let item of departmentOptions" [value]="item">
       {{ item.value ?? item.categoryName ?? item.faultType }}
     </mat-option>
