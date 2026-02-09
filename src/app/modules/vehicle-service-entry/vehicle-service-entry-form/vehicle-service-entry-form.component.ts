@@ -43,6 +43,8 @@ import * as moment from 'moment';
 import { firstValueFrom } from 'rxjs';
 import { ValidationService } from 'src/app/shared/services/validation.service';
 import { MaintenanceScheduleService } from '../../maintenance-schedule/maintenance-schedule.service';
+import { IssueTrackerService } from '@app/modules/issue-tracker/issue-tracker.service';
+
 
 @Component({
   selector: 'app-vehicle-service-entry-form',
@@ -87,6 +89,8 @@ export class VehicleServiceEntryFormComponent {
   selectedVehicle: any;
   selectedWO = false;
   today = new Date();
+  issueProgressId:any;
+  steps:any=[];
 
 
   currentactivityObjData: any
@@ -108,6 +112,7 @@ export class VehicleServiceEntryFormComponent {
     public vehicleServiceEntryService: VehicleServiceEntryService,
     private validationService: ValidationService,
     private maintenanceScheduleService: MaintenanceScheduleService,
+    private issueTrackerService:IssueTrackerService,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     @Inject(MAT_DIALOG_DATA) public data: any
   ) {
@@ -608,6 +613,8 @@ export class VehicleServiceEntryFormComponent {
                   };
                   await this.updateMaintenanceSchedule(data)
                 }
+                 // resolved check
+  this.updateFaultTracker(formData);
               }
             }
             this.resetForm();
@@ -686,8 +693,9 @@ export class VehicleServiceEntryFormComponent {
           console.log("updateMaintenanceSchedule", data)
           await this.updateMaintenanceSchedule(data)
         })
-        this.resetForm();
+       // this.resetForm();
       }
+      await this.updateFaultTracker(formData); 
       this.validationService.updateAndRecalculate(empActivityObjData?.selectedVehicle, empActivityObjData?.odometerReading, activityObj);
       this.resetForm();
       this.dialogRef.close();
@@ -698,6 +706,8 @@ export class VehicleServiceEntryFormComponent {
         empActivityObjData,
         this.currentactivityObjData, this.deleteServiceList
       )
+      let formData = this.itemMasterForm.value;
+      await this.updateFaultTracker(formData); 
       this.resetForm();
       this.dialogRef.close();
     }
@@ -706,6 +716,131 @@ export class VehicleServiceEntryFormComponent {
   resetForm() {
     this.itemMasterForm.reset();
   }
+
+  async updateFaultTracker(formData: any) {
+  if (formData?.serviceList?.length > 0) {
+    
+  for (let i = 0; i < formData.serviceList.length; i++) {
+    
+  const serviceProviderId = formData.serviceList[i].serviceProvider ?? null;
+  const selectedObjs = formData.serviceList[i]?.selectedObjs || [];
+    
+  for (let j = 0; j < selectedObjs.length; j++) {
+    
+  if (selectedObjs[j]?.itemType === 'Faults') {
+    
+  const item = selectedObjs[j];
+    
+  // Get existing steps from DB
+  const scm: DocumentData | null =
+  await this.issueTrackerService.getIssueProgressUpdates(item.id);
+    
+  if (!scm) {
+  this.toasterService.error('Fault Progress Updates data not found');
+  return;
+  }
+    
+  this.issueProgressId = scm?.[0]?.id;
+    
+ 
+  this.steps = scm?.[0]?.progress ? [...scm[0].progress] : [];
+    
+  if (item.isResolved === true) {
+    
+  const faultStatus = 'Resolved';
+  //skip fault status update if last status already resolved
+  const lastStep=this.steps[this.steps.length-1];
+  if(lastStep?.label?.startsWith('Resolved')){
+    continue;
+  }
+    
+ 
+  this.steps.push({
+  label: `Resolved - ${this.formatDate(formData?.serviceDate)}`,
+  content: {
+  against: serviceProviderId,
+  notes: null,
+  closedBy: null,
+  resolvedDate: formData?.serviceDate instanceof Timestamp
+  ? formData.serviceDate.toDate()
+  : formData.serviceDate
+  }
+  });
+    
+  const cleanedSteps = this.steps.map((step:any) => {
+  if (step.content && typeof step.content === 'object') {
+  const updatedContent = { ...step.content };
+  Object.keys(updatedContent).forEach(key => {
+  const value = updatedContent[key];
+  if (value instanceof Timestamp || moment.isMoment(value)) {
+  updatedContent[key] = value.toDate();
+  }
+  });
+  return { ...step, content: updatedContent };
+  }
+  return step;
+  });
+    
+ 
+  if (!this.issueProgressId) {
+  await this.issueTrackerService.createIssueProgessUpdates({
+  issueId: item.id,
+  progress: this.clean(cleanedSteps)
+  });
+  } else {
+  await this.issueTrackerService.updateIssueProgressUpdates(
+  this.issueProgressId,
+  {
+  issueId: item.id,
+  progress: this.clean(cleanedSteps)
+  }
+  );
+  }
+    
+
+  this.updateStatusOfFaults(faultStatus, item.id);
+  }else{     
+    
+      //skip fault status update if last status already resolved
+      const lastStep=this.steps[this.steps.length-1];
+      if(lastStep?.label?.startsWith('Resolved')){
+        this.steps.pop();
+      }
+     const  newLastSteps=this.steps[this.steps.length-1];
+     const status=newLastSteps?.label?.split('-')[0]??null;
+      const cleanedSteps = this.steps.map((step:any) => {
+      if (step.content && typeof step.content === 'object') {
+      const updatedContent = { ...step.content };
+      Object.keys(updatedContent).forEach(key => {
+      const value = updatedContent[key];
+      if (value instanceof Timestamp || moment.isMoment(value)) {
+      updatedContent[key] = value.toDate();
+      }
+      });
+      return { ...step, content: updatedContent };
+      }
+      return step;
+      });       
+     
+      if (this.issueProgressId) {     
+      await this.issueTrackerService.updateIssueProgressUpdates(
+      this.issueProgressId,
+      {
+      issueId: item.id,
+      progress: this.clean(cleanedSteps)
+      }
+      );
+      }
+        
+    
+      this.updateStatusOfFaults(status, item.id);
+      }
+ 
+  }
+  }
+  }
+  }
+    }
 
   onAddScheduledService() {
     this.childComponent.addServiceModel('maintenanceSchedule', this.selectedVehicle, this.serviceData, this.itemMasterForm.value);
@@ -731,5 +866,41 @@ export class VehicleServiceEntryFormComponent {
         block: 'start'
       });
     }
+  }
+
+  clean(data: any) {
+    return JSON.parse(
+      JSON.stringify(data, (key, value) => (value === undefined ? null : value))
+    );
+  }
+  formatDate(date: any): string {
+    if (!date) return '';  
+    const d = new Date(date);
+  
+    // check for Invalid Date
+    if (isNaN(d.getTime())) return '';
+  
+    let month = '' + (d.getMonth() + 1);
+    let day = '' + d.getDate();
+    const year = d.getFullYear();
+  
+    if (month.length < 2) month = '0' + month;
+    if (day.length < 2) day = '0' + day;
+  
+    return `${day}/${month}/${year}`;
+  }
+
+  updateStatusOfFaults(faultStatus: string,id:any) {
+    let data = {
+      'faultStatus': faultStatus
+    }
+    console.log("faultStatus data", data)
+    this.issueTrackerService.updateStatusOfFaults(id, data).then((success: any) => {
+      console.log("sucess the faultStatus", success);
+      if (success) {
+       console.log('vehicle issue entry status updated')
+       
+      }
+    })
   }
 }
