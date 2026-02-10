@@ -110,6 +110,8 @@ export class TyreInspectionComponent {
   vehicleMaster: VehicleMaster[] = [];
   vendorMaster: VendorMaster[] = [];
   tyreEntry: TyreEntry[] = [];
+  tyreBrands: any[] = [];
+  tyreModels: any[] = [];
 
   drop(event: CdkDragDrop<string[]>) {
     moveItemInArray(
@@ -144,6 +146,8 @@ export class TyreInspectionComponent {
     this.getVendorMaster();
     this.getVehicleMaster();
     this.getTyreEntries();
+    this.getTyreBrands();
+    this.getTyreModels();
   }
 
   async getAccessRoles() {
@@ -199,6 +203,20 @@ export class TyreInspectionComponent {
       this.tyreEntry = data as TyreEntry[];
     });
   }
+  getTyreBrands() {
+    this.tyreEntryService.getTyreBrands().subscribe((data: any[]) => {
+      this.tyreBrands = data || [];
+      console.log('✅ Tyre Brands Loaded:', this.tyreBrands.length);
+    });
+  }
+  getTyreModels() {
+    this.tyreEntryService.getModelsFromTyreEntry().subscribe((data: any[]) => {
+      this.tyreModels = data || [];
+      console.log('✅ Tyre Models Loaded:', this.tyreModels.length);
+    });
+  }
+
+
 
   sampleColumnConfig: ColumnConfig = {
     columnDef: 'tyreSN',
@@ -229,7 +247,13 @@ export class TyreInspectionComponent {
     {
       columnDef: 'brand',
       header: 'Brand',
-      cell: (element: TyreInspection) => `${element.brand}`,
+      cell: (element: TyreInspection) => {
+        const brand = this.tyreBrands.find(
+          (item: any) => item.id === element.brand
+        );
+        return brand ? brand.value : '-';
+      },
+
       sortable: true,
       filterable: true,
       width: '100px',
@@ -237,7 +261,17 @@ export class TyreInspectionComponent {
     {
       columnDef: 'model',
       header: 'Model',
-      cell: (element: TyreInspection) => `${element.model}`,
+      cell: (element: TyreInspection) => {
+        // console.log('INSPECTION.model =', element.model);
+        // console.log('AVAILABLE MODEL IDS =', this.tyreModels.map(m => m.id));
+
+        const model = this.tyreModels.find(
+          (item: any) => item.id === element.model
+        );
+        // console.log('MATCHED MODEL =', model);
+
+        return model ? model.value : '-';
+      },
       sortable: true,
       filterable: true,
       width: '100px',
@@ -290,8 +324,21 @@ export class TyreInspectionComponent {
     {
       columnDef: 'inspectionDate',
       header: 'Inspection Date',
-      cell: (element: TyreInspection) =>
-        `${formatDate(element.inspectionDate, 'dd/MM/yyyy', 'en-US')}`,
+      cell: (element: TyreInspection) => {
+        const rawDate = element.inspectionDate;
+
+        const date =
+          rawDate &&
+            typeof rawDate === 'object' &&
+            (rawDate as any).toDate
+            ? (rawDate as any).toDate()
+            : rawDate;
+
+
+        return date
+          ? formatDate(date, 'dd/MM/yyyy', 'en-US')
+          : '-';
+      },
       sortable: true,
       filterable: true,
       width: '100px',
@@ -506,7 +553,10 @@ export class TyreInspectionComponent {
         let found = false;
 
         for (const value of values) {
-          if (data[column].toLowerCase().includes(value.toLowerCase())) {
+          if (
+            data[column] &&
+            data[column].toString().toLowerCase().includes(value.toLowerCase())
+          ) {
             found = true;
             break;
           }
@@ -634,14 +684,14 @@ export class TyreInspectionComponent {
     });
   }
 
-  convertTimestamp(tyreEntries: any): any {
+  convertTimestamp(tyreEntries: any[]): void {
     tyreEntries.forEach((element: any) => {
-      if (element!['purchaseDate']) {
-        element!['purchaseDate'] = element!['purchaseDate'].toDate();
-        element!['purchaseDate'] = this.datePipe.transform(
-          element!['purchaseDate'],
-          'yyyy-MM-dd'
-        );
+      if (
+        element.inspectionDate &&
+        typeof element.inspectionDate === 'object' &&
+        'toDate' in element.inspectionDate
+      ) {
+        element.inspectionDate = element.inspectionDate.toDate();
       }
     });
   }

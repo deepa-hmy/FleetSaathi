@@ -79,25 +79,6 @@ export class AddManageOptionComponent implements OnInit, AfterViewInit {
       return;
     }
 
-    const inputValue = event?.target?.value;
-    if (!inputValue) return;
-
-    const selectedOption = this.departmentOptions.find(
-      item =>
-        (item.value ?? item.categoryName ?? item.faultType)
-          ?.toLowerCase() === inputValue.toLowerCase()
-        ||
-        item.faultType?.toLowerCase() === inputValue.toLowerCase()
-    );
-
-    console.log('🟡 BLUR EVENT');
-    console.log('→ Input text:', inputValue);
-    console.log('→ Matched option:', selectedOption);
-
-    if (selectedOption) {
-      this.optionSelected.emit(selectedOption.id);
-      console.log('✅ Blur emitted ID:', selectedOption.id);
-    }
   }
 
 
@@ -126,20 +107,39 @@ export class AddManageOptionComponent implements OnInit, AfterViewInit {
 
   //   }
   // }
+  displayFn = (value: any): string => {
+    if (!value) return '';
+    const option = this.departmentOptions?.find(
+      opt => opt.id === value
+    );
+
+    return (
+      option?.value ||
+      option?.model ||
+      option?.brandName ||
+      option?.categoryName ||
+      option?.faultType ||
+      ''
+    );
+  };
+
 
   ngOnChanges(changes: SimpleChanges) {
 
-    // ✅ HANDLE OPTIONS ALONE
+    // when options load
     if (changes['departmentOptions']) {
-      const options = changes['departmentOptions'].currentValue || [];
+      this.departmentOptions = [
+        ...(changes['departmentOptions'].currentValue || [])
+      ];
 
-      console.log('🟢 ngOnChanges received options:', options.length);
+      const currentValue = this.control?.value;
+      if (currentValue) {
+        this.control?.setValue(currentValue, { emitEvent: false });
+      }
 
-      this.departmentOptions = [...options]; // new ref for OnPush
       this.cdr.detectChanges();
     }
 
-    // ✅ HANDLE CONTROL ALONE
     if (changes['control']) {
       this.control = changes['control'].currentValue;
     }
@@ -148,7 +148,7 @@ export class AddManageOptionComponent implements OnInit, AfterViewInit {
 
   ngOnInit() {
     this.control?.valueChanges.subscribe(value => {
-      console.log('🧩 CONTROL VALUE CHANGED:', value);
+      console.log(' CONTROL VALUE CHANGED:', value);
       //   console.log("contrl valueChanges", value);
       //   if (value) {
       //     this.setInitialValue(value)
@@ -197,12 +197,8 @@ export class AddManageOptionComponent implements OnInit, AfterViewInit {
   //   }
   // }
   openDropdown() {
-    console.log('📂 openDropdown called');
-    console.log('📦 Options count:', this.departmentOptions?.length);
+    if (this.isOptionClicked) return; 
 
-    if (!this.autoTrigger) return;
-
-    // ✅ Always try to open — options may arrive just after click
     setTimeout(() => {
       if (this.departmentOptions?.length > 0 && !this.autoTrigger.panelOpen) {
         this.autoTrigger.openPanel();
@@ -246,32 +242,28 @@ export class AddManageOptionComponent implements OnInit, AfterViewInit {
   // }
 
 
-onOptionSelectedOption(event: any) {
-  this.isOptionClicked = true;
+  onOptionSelectedOption(event: any) {
+    this.isOptionClicked = true;
 
-  if (!event?.option?.value) return;
+    const selectedOption = event.option.value;
+    if (!selectedOption?.id) return;
 
-  // FULL OBJECT from mat-option
-  const selectedOption = event.option.value;
+    console.log('🔽 OPTION CLICKED');
+    console.log('→ Selected Option:', selectedOption);
+    console.log('→ Selected ID:', selectedOption.id);
+    this.control?.setValue(selectedOption.value ?? selectedOption.model ?? '');
+    this.control?.markAsDirty();
+    this.control?.markAsTouched();
+    this.control?.updateValueAndValidity();
+    this.optionSelected.emit(selectedOption.id);
+    this.optionId.emit(selectedOption.id);
+    this.IssuingAuthority.emit(selectedOption.id);
+    setTimeout(() => {
+      this.isOptionClicked = false;
+    });
+    console.log('✅ Control value (ID):', this.control?.value);
+  }
 
-  console.log('🔽 OPTION CLICKED');
-  console.log('→ Selected Option:', selectedOption);
-  console.log('→ Selected ID:', selectedOption.id);
-
-  // 🔔 Emit ONLY ID to parent
-  this.optionSelected.emit(selectedOption.id);
-  this.optionId.emit(selectedOption.id);
-  this.IssuingAuthority.emit(selectedOption.id);
-
-  // ✅ FormControl stores DISPLAY VALUE (for autocomplete)
-  this.control?.setValue(
-    selectedOption.value ??
-    selectedOption.categoryName ??
-    selectedOption.faultType
-  );
-
-  console.log('✅ Control display value:', this.control?.value);
-}
 
 
 

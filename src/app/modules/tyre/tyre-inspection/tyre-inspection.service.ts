@@ -32,17 +32,18 @@ export class TyreInspectionService {
    */
   async createTyreInspection(formData: TyreInspection) {
     this.toasterService.showLoader('Creating...');
+    const tyreSN = formData.tyreSN ?? 'UNKNOWN';
     const activityObj = {
       module: 'tyre',
       page: 'Tyre Inspection',
       action: 'create',
-      title: formData.tyreSN.toString(),
+      title: String(tyreSN),
     };
-    //check if duplicate employee/driver name exists
+
     const nameExists = await this.backendService.checkUniqueKeyWhileCreate(
       'tyreInspection',
       'tyreSN',
-      formData.tyreSN.toString()
+      String(tyreSN)
     );
     if (nameExists) {
       this.toasterService.showToasterWithAction(
@@ -114,18 +115,20 @@ export class TyreInspectionService {
   async updateTyreInspection(id: string, formData: TyreInspection) {
     console.log('updateTyreInspection', formData);
     this.toasterService.showLoader('Updating...');
+    const tyreSN = formData.tyreSN ?? 'UNKNOWN';
+
     const activityObj = {
       module: 'tyre',
       page: 'Tyre Inspection',
       action: 'update',
-      title: formData.tyreSN.toString(),
+      title: String(tyreSN),
       documentId: id,
     };
-    //check if duplicate employee/driver name exists
+
     const nameExists = await this.backendService.checkUniqueKeyWhileEdit(
       'tyreInspection',
       'tyreSN',
-      formData.tyreSN.toString(),
+      String(tyreSN),
       id
     );
     if (nameExists) {
@@ -166,7 +169,7 @@ export class TyreInspectionService {
       module: 'tyre',
       page: 'Tyre Inspection',
       action: 'delete',
-      title: tyreSN.toString(),
+      title: String(tyreSN),
       documentId: id,
     };
     return this.backendService
@@ -180,7 +183,7 @@ export class TyreInspectionService {
       .catch(error => {
         console.error('deleteTyreInspection error', error);
         this.toasterService.showToasterWithAction(
-          error ||  'Tyre Inspection Deletion Failed',
+          error || 'Tyre Inspection Deletion Failed',
           'Ok'
         );
         return false;
