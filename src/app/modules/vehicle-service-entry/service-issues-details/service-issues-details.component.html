@@ -52,7 +52,7 @@
       </button> -->
     </div>
     <div class="best-selling-products-table table-responsive">
-      <table mat-table [dataSource]="dataSource.value" multiTemplateDataRows class="mat-elevation-z8"
+      <table mat-table [dataSource]="dataSource.value" multiTemplateDataRows   class="mat-elevation-z8 service-table"
         *ngIf="dataSource.value && dataSource.value.length">
         <!-- Item Column -->
         <ng-container matColumnDef="desc">
@@ -133,9 +133,9 @@
           <td mat-cell class="no-padding-row" style="padding: 0px 17px 0px 25px !important;" *matCellDef="let element" [attr.colspan]="columnsToDisplayService.length">
             <div class="card-bg-gray example-element-detail" [@detailExpand]="
                 element === expandedElement ? 'expanded' : 'collapsed'">
-              <table mat-table [dataSource]="element.selectedObjs" multiTemplateDataRows class="mat-elevation-z8">
+              <table mat-table [dataSource]="element.selectedObjs" multiTemplateDataRows class="mat-elevation-z8 service-table">
                 <ng-container matColumnDef="desc">
-                  <td mat-cell *matCellDef="let element" style="max-width: 50ch !important">
+                  <td mat-cell *matCellDef="let element" style="max-width: 16ch !important">
                     <span class="arrow-icons">
                       <i class="ri-arrow-down-s-line" *ngIf="expandedInnerElement !== element"></i>
                       <i class="ri-arrow-up-s-line" *ngIf="expandedInnerElement === element"></i>
@@ -149,7 +149,7 @@
 
                 <!-- Labour Cost -->
                 <ng-container matColumnDef="labour">
-                  <td mat-cell *matCellDef="let element" class="inner-row-expand" style="padding: 8px 60px 0 15px !important;">
+                  <td mat-cell *matCellDef="let element" class="inner-row-expand" style="padding: 8px 28px 0 15px !important;">
                     {{ element['labour']?.toFixed(2) }}
                   </td>
                   <td mat-footer-cell *matFooterCellDef></td>
@@ -157,7 +157,7 @@
 
                 <!-- Part Cost -->
                 <ng-container matColumnDef="parts">
-                  <td mat-cell *matCellDef="let element" class="inner-row-expand" style="padding: 8px 71px 0 30px !important;">
+                  <td mat-cell *matCellDef="let element" class="inner-row-expand" style="padding: 8px 40px 0 30px !important;">
                     {{ element['parts']?.toFixed(2) }}
                   </td>
                   <td mat-footer-cell *matFooterCellDef></td>
@@ -630,7 +630,7 @@
         <tr mat-footer-row *matFooterRowDef="columnsToDisplayService; sticky: true"></tr>
       </table>
     </div>
-  </mat-tab>
+  </mat-tab> 
 
   <!-- Tab - 2  Labour List -->
   <mat-tab label="Labour List">
