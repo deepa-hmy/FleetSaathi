@@ -138,7 +138,8 @@ export class CommonModelComponent {
   itemDataList: any
   latestData: any
   dialogConfig = new MatDialogConfig();
-  partTypesMaster: any = [{name:'New Purchased',type:'Purchased'}, {name:'From Alloted',type:'Issued'}, {name:'From Inventory',type:'From Inventory'}];
+  partTypesMaster: any = [{name:'New Purchased',type:'Purchased'}, {name:'From Alloted',type:'Issued'}];
+    //  {name:'From Inventory',type:'From Inventory'}];
   serviceInformation: FormGroup;
   @ViewChild('firstInput') firstInput!: ElementRef;
 
@@ -172,9 +173,9 @@ export class CommonModelComponent {
     console.log("this.data", data);
     console.log('data in common model', data);
     this.selectPartMaster = this.data?.selectPartToggle;
-    if (this.selectPartMaster == 'From Inventory') {
-      this.warehouseId = this.data.warehouseId;
-    }
+    // if (this.selectPartMaster == 'From Inventory') {
+    //   this.warehouseId = this.data.warehouseId;
+    // }
     this.serviceInformation = this.fb.group({
       serviceProvider: [null, Validators.compose([Validators.required])],
       contactName: [null, Validators.compose([])],
@@ -244,9 +245,9 @@ export class CommonModelComponent {
     this.itemDataList = await firstValueFrom(this.serviceItemMasterService.getAllItemMaster('Active'))
     console.log('itemDataList', this.itemDataList);
     await this.getData();
-    if (this.selectPartMaster == 'From Inventory' && this.data.action == 'edit') {
-      this.getLocationWiseData(this.warehouseId);
-    }
+    // if (this.selectPartMaster == 'From Inventory' && this.data.action == 'edit') {
+    //   this.getLocationWiseData(this.warehouseId);
+    // }
   }
 
   onServiceProviderChange(event: any) {
@@ -706,10 +707,10 @@ export class CommonModelComponent {
       this.itemData = this.issueditemData;
       this.originalData = this.issueditemData;
     }
-    if (partType == 'From Inventory') {
-      this.itemData = null;
-      this.originalData = null;
-    }
+    // if (partType == 'From Inventory') {
+    //   this.itemData = null;
+    //   this.originalData = null;
+    // }
     // You can now use `this.selectedType` as needed
   }
 

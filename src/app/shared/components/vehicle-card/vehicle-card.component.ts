@@ -54,6 +54,8 @@ export class VehicleCardComponent implements AfterViewInit {
   @Input() type: string;
   @Input() selectedVehicle: any;
   @Input() vehicleList: any = null;
+  @Input() moduleType: string;
+
 
   @Output() vehicleSelected = new EventEmitter<any>();
   @Output() vehicleDeselected = new EventEmitter<any>();
@@ -64,28 +66,27 @@ export class VehicleCardComponent implements AfterViewInit {
 
   ngOnChanges(changes: SimpleChanges): void {
     console.log('changes', changes);
-    if (
-      changes &&
-      changes['selectedVehicle']
-    ) {
+
+    if (changes['selectedVehicle']) {
       this.selectedVehicle = this.selectedVehicle;
       console.log("selectedVehicle", this.selectedVehicle);
       this.cdref.detectChanges();
     }
-    if (
-      changes &&
-      changes['vehicleList'] && changes['vehicleList'].currentValue
-    ) {
-      this.tempVehicleList = [...this.vehicleList];
-      console.log("vehicleList 80", this.vehicleList);
-      this.originalVehicleList = this.vehicleList;
+
+    if (changes['vehicleList'] && changes['vehicleList'].currentValue) {
+
+      let vehicles = [...(this.vehicleList ?? [])];
+      this.tempVehicleList = [...vehicles];
+      this.originalVehicleList = [...vehicles];
+
+      console.log('Vehicles received in ngOnChanges:', vehicles.length);
+
       this.cdref.detectChanges();
     }
-    if (
-      changes['type']
-    ) {
+
+    if (changes['type']) {
       this.type = this.type;
-      console.log("this.type", this.type)
+      console.log("this.type", this.type);
     }
   }
 
@@ -96,11 +97,34 @@ export class VehicleCardComponent implements AfterViewInit {
       .subscribe({
         next: res => {
           console.log("Response vehicles:", res);
-          // Save the original list
-          // this.originalVehicleList = this.vehicleList ? this.vehicleList : res;
-          //==
-          this.originalVehicleList = [...res];
-          this.tempVehicleList = [...res];
+          console.log("First vehicle full object:", res[0]);
+          console.log("All ownership types:",
+            [...new Set(res.map((x: any) => x.ownershipType))]
+          );
+
+          let vehicles = [...(res ?? [])];
+
+          console.log('Module Type:', this.moduleType);
+
+          if (this.moduleType === 'document' || this.moduleType === 'maintenance') {
+
+            console.log('Applying OWNED filter...');
+
+            vehicles = vehicles.filter((x: any) =>
+              (x?.ownershipType ?? '')
+                .toString()
+                .trim()
+                .toUpperCase() === 'OWNED'
+            );
+
+            console.log('Vehicles after OWNED filter:', vehicles.length);
+          }
+
+
+
+          this.originalVehicleList = [...vehicles];
+          this.tempVehicleList = [...vehicles];
+
           //==
           if (this.type === 'Electric') {
             console.log("this.type", this.type)
@@ -109,7 +133,7 @@ export class VehicleCardComponent implements AfterViewInit {
               console.log("Vehicle Type Master data:", data1);
               if (Array.isArray(data1) && data1.length > 0) {
                 // Filter the vehicles to only include Electric ones
-                this.tempVehicleList = res.filter((vehicle: any) => {
+                this.tempVehicleList = vehicles.filter((vehicle: any) => {
                   return data1.some((vtm: any) => {
                     // Ensure getNameById returns a valid value
                     const fuelTypeName = this.getNameById(vtm.fuelTypeId);
@@ -127,21 +151,24 @@ export class VehicleCardComponent implements AfterViewInit {
                 console.warn("Vehicle Type Master data is empty or invalid");
                 // this.tempVehicleList = [];
 
-                this.tempVehicleList = [...(res ?? [])];
-                this.originalVehicleList = [...(res ?? [])];
+                this.tempVehicleList = [...vehicles];
+                this.originalVehicleList = [...vehicles];
+
               }
               this.cdref.detectChanges();
             });
           } else {
             console.log("this.type else", this.type)
             console.log("this.type else", this.type)
-            // Use the original vehicle list if the type is not Electric
-            // this.tempVehicleList = this.vehicleList !== null ? this.vehicleList : res;
-            this.tempVehicleList = [...res];
-            this.originalVehicleList = [...res];
+
+            // DO NOT USE res again — use filtered vehicles
+            this.tempVehicleList = [...vehicles];
+            this.originalVehicleList = [...vehicles];
+
             this.cdref.detectChanges();
             console.log("Non-Electric Vehicle List:", this.tempVehicleList, this.vehicleList);
           }
+
         },
         error: err => {
           console.error("Error fetching vehicles:", err);
@@ -182,7 +209,7 @@ export class VehicleCardComponent implements AfterViewInit {
         x?.make?.trim().toLowerCase().includes(filterText) ||
         x?.model?.trim().toLowerCase().includes(filterText) ||
         x?.yearOfManufacture?.toString().toLowerCase().includes(filterText);
-      
+
 
       return matches;
     });

@@ -111,7 +111,7 @@
 
           <!-- [tempVehicleList]="tempVehicleList" -->
 
-          <app-vehicle-card [action]="action" [selectedVehicle]="selectedVehicle"
+          <app-vehicle-card [action]="action" [moduleType]="'maintenance'" [selectedVehicle]="selectedVehicle"
             (vehicleSelected)="selectVehicle($event)" (vehicleDeselected)="deSelectVehicle($event)"
             (filterApplied)="onFilterApplied($event)" (inputFocus)="onInputFocus($event)"
             (inputBlur)="onInputBlur($event)" [vehicleList]="idleVehicles">

@@ -673,21 +673,26 @@ export class DocumentRenewalFormComponent implements OnInit, OnDestroy {
 
   // Get Document Schedule Data For Update After Selecting the Vehicle & Doc Master
   updateDocumentData() {
-    console.log("this.selectedDocument.id 633", this.selectedDocument.id);
-    if (this.selectedDocument.id != null &&
-      this.docRenewalForm.get('vehicleId')?.value != null) {
-      this.documentService.getDocumentScheduleByVehicleIdAndDocumentMasterId(
+
+    if (!this.selectedDocument?.id ||
+      !this.docRenewalForm.get('vehicleId')?.value) {
+
+      this.changevalidityPeriodToDateValue();
+      return;
+    }
+
+    this.documentService
+      .getDocumentScheduleByVehicleIdAndDocumentMasterId(
         this.docRenewalForm.get('vehicleId')?.value,
-        this.selectedDocument.id
-      ).subscribe((data: DocumentData[]) => {
-        console.log("updateDocumentData 633", data);
-        this.documentData = data[0] as any;
+        this.selectedDocument?.id
+      )
+      .subscribe((data: DocumentData[]) => {
+        console.log("updateDocumentData", data);
+        this.documentData = data?.[0] ?? null;
         this.changevalidityPeriodToDateValue();
       });
-    } else {
-      this.changevalidityPeriodToDateValue();
-    }
   }
+
 
   // Selected Doc Master Change
   handleDocMasterChange(event: string) {
