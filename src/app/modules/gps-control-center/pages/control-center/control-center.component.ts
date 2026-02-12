@@ -216,7 +216,7 @@ recentAlerts: Alert[] = [];
   constructor(
   private gpsDataService: GpsDataService,
   private webSocketService: SocketService,
-  private filterService: FilterService,
+  @Inject(FilterService) private filterService: FilterService,
   private notificationService: NotificationService,
   private datePipe: DatePipe,
   private cdr: ChangeDetectorRef,

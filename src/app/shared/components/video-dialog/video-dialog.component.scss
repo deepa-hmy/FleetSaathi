@@ -1,0 +1,102 @@
+.video-dialog {
+  .mode-controls {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 8px 0 10px;
+  }
+
+  .dual-video-container {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 8px;
+    
+    &.single {
+      grid-template-columns: 1fr;
+    }
+    
+    @media (max-width: 768px) {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .hidden {
+    display: none;
+  }
+  
+  .video-wrapper {
+    position: relative;
+    
+    .video-label {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: rgba(0, 0, 0, 0.7);
+      color: white;
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      z-index: 10;
+    }
+    
+    video {
+      // width: 100%;
+      // height: auto;
+      // background: black;
+      // max-height: 50vh;
+      // display: block;
+      width: 100%;
+      height: auto;     
+      background: black;
+      max-height: 80vh;
+      display: block;
+    }
+  }
+
+  .controls {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+    align-items: center;
+    
+    button {
+      user-select: none;
+      -webkit-user-select: none;
+      -moz-user-select: none;
+      -ms-user-select: none;
+      
+      &.intercom-active {
+        animation: pulse 1s infinite;
+      }
+    }
+  }
+  
+  @keyframes pulse {
+    0%, 100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.7;
+    }
+  }
+}
+
+.video-overlay {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.5);
+  color: white;
+  z-index: 20;
+}
+
+.video-wrapper {
+  position: relative;
+}
+

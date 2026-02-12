@@ -22,7 +22,7 @@ import { Driver, DriverStatus } from '../../models/driver.model';
 import { Trip, TripStatus } from '../../models/trip.model';
 import { Jt1078Service } from '../../services/jt1078.service';
 import { MatDialog, MatDialogConfig, MatDialogRef } from '@angular/material/dialog';
-import { VideoDialogComponent } from '../video-dialog/video-dialog.component';
+import { VideoDialogComponent } from 'src/app/shared/components/video-dialog/video-dialog.component';
 
 // Create a compatible Dashcam interface
 export interface Dashcam {
@@ -183,7 +183,13 @@ private routeUpdateSubscription?: Subscription;
   private updateSubscription?: Subscription;
   private resizeObserver?: ResizeObserver;
 
-  constructor(private cdr: ChangeDetectorRef, private jtService: Jt1078Service,  public dialog: MatDialog) {}
+  constructor(private cdr: ChangeDetectorRef, private jtService: Jt1078Service,  public dialog: MatDialog) {
+    try {
+      this.jtService.constructorLog();
+    } catch (e) {
+      console.warn('Failed to log Jt1078Service base', e);
+    }
+  }
 
   ngOnInit() {
     this.checkGoogleMaps();
@@ -1191,48 +1197,119 @@ public handleSelection(selection: any): void {
 
    // Device selection and start/stop controls have been removed from the right-side panel.
 
-   openVideoDialog(docId: string, element: any): void {
-    // Always use the hard-coded device ID for now (846062404842)
-    const effectiveId = this.jtService.getEffectiveDeviceId(docId);
+  //  openVideoDialog(docId: string, element: any): void {
+  //   // Always use the hard-coded device ID for now (846062404842)
+  //   const effectiveId = this.jtService.getEffectiveDeviceId(docId);
+  //   const streamUrl = this.jtService.getStreamUrl(docId);
+    
+  //   console.log('Live video requested — calling startVideo API; effective id used:', effectiveId);
+  //   console.log('Stream URL:', streamUrl);
+    
+  //   // Start video stream
+  //   try {
+  //     firstValueFrom(this.jtService.startVideo(docId)).then((res) => {
+  //       console.log('startVideo API call successful for effective id:', effectiveId, res);
+  //     }).catch((e) => {
+  //       console.warn('startVideo failed', e);
+  //     });
+  //   } catch (e) {
+  //     console.warn('startVideo threw', e);
+  //   }
+
+  //   // Open video dialog with correct stream URL
+  //   const dialogConfig = new MatDialogConfig();
+  //   dialogConfig.width = '900px';
+  //   dialogConfig.maxWidth = '100vw';
+  //   dialogConfig.height = '550px';
+  //   dialogConfig.data = {
+  //     id: effectiveId,
+  //     name: element?.name || element?.fullName || element?.userName || 'Live Video',
+  //     hlsUrl: streamUrl, // Always use the service's getStreamUrl to ensure correct URL
+  //   };
+
+  //   console.log('Opening video dialog with config:', dialogConfig.data);
+
+  //   const ref = this.dialog.open(VideoDialogComponent, dialogConfig);
+    
+  //   // When dialog closes, stop the stream
+  //   ref.afterClosed().subscribe(() => {
+  //     const effectiveStopId = this.jtService.getEffectiveDeviceId(docId);
+  //     console.log('Live dialog closed — calling stopVideo API; effective id used:', effectiveStopId);
+  //     try {
+  //       firstValueFrom(this.jtService.stopVideo(docId)).then((res) => {
+  //         console.log('stopVideo API call successful for effective id:', effectiveStopId, res);
+  //       }).catch((e) => console.warn('stopVideo failed', e));
+  //     } catch (e) {
+  //       console.warn('stopVideo threw', e);
+  //     }
+  //   });
+  // }
+  openVideoDialog(docId: string, element: any): void {
+    // Use JT808 device ID (phone/imei) when present; otherwise docId; service falls back to default if not numeric
+    const rowDeviceId = element?.deviceId ?? element?.imei ?? element?.devicePhone ?? docId;
+    const effectiveId = this.jtService.getEffectiveDeviceId(rowDeviceId);
     const streamUrl = this.jtService.getStreamUrl(docId);
-    
-    console.log('Live video requested — calling startVideo API; effective id used:', effectiveId);
+
+    console.log(
+      'Live video requested — calling startVideo API; effective id used:',
+      effectiveId
+    );
     console.log('Stream URL:', streamUrl);
-    
-    // Start video stream
+
+    // Start video stream (use effectiveId so server starts stream for correct device)
     try {
-      firstValueFrom(this.jtService.startVideo(docId)).then((res) => {
-        console.log('startVideo API call successful for effective id:', effectiveId, res);
-      }).catch((e) => {
-        console.warn('startVideo failed', e);
-      });
+      firstValueFrom(this.jtService.startVideo(effectiveId))
+        .then(res => {
+          console.log(
+            'startVideo API call successful for effective id:',
+            effectiveId,
+            res
+          );
+        })
+        .catch(e => {
+          console.warn('startVideo failed', e);
+        });
     } catch (e) {
       console.warn('startVideo threw', e);
     }
 
     // Open video dialog with correct stream URL
     const dialogConfig = new MatDialogConfig();
-    dialogConfig.width = '900px';
-    dialogConfig.maxWidth = '100vw';
+    dialogConfig.width = '900px'; 
+    dialogConfig.maxWidth = '100vw'; 
     dialogConfig.height = '550px';
+    const simulateVideo = typeof window !== 'undefined' && window.location?.search?.includes('simulateVideo=1');
     dialogConfig.data = {
       id: effectiveId,
-      name: element?.name || element?.fullName || element?.userName || 'Live Video',
-      hlsUrl: streamUrl, // Always use the service's getStreamUrl to ensure correct URL
+      deviceId: effectiveId,
+      name:
+        element?.name || element?.fullName || element?.userName || 'Live Video',
+      hlsUrl: streamUrl,
+      apiBase: this.jtService.getApiBase?.() ?? 'http://173.212.240.245:9302',
+      ...(simulateVideo ? { simulate: true } : {}),
     };
 
     console.log('Opening video dialog with config:', dialogConfig.data);
 
     const ref = this.dialog.open(VideoDialogComponent, dialogConfig);
-    
+
     // When dialog closes, stop the stream
     ref.afterClosed().subscribe(() => {
       const effectiveStopId = this.jtService.getEffectiveDeviceId(docId);
-      console.log('Live dialog closed — calling stopVideo API; effective id used:', effectiveStopId);
+      console.log(
+        'Live dialog closed — calling stopVideo API; effective id used:',
+        effectiveStopId
+      );
       try {
-        firstValueFrom(this.jtService.stopVideo(docId)).then((res) => {
-          console.log('stopVideo API call successful for effective id:', effectiveStopId, res);
-        }).catch((e) => console.warn('stopVideo failed', e));
+        firstValueFrom(this.jtService.stopVideo(effectiveStopId))
+          .then(res => {
+            console.log(
+              'stopVideo API call successful for effective id:',
+              effectiveStopId,
+              res
+            );
+          })
+          .catch(e => console.warn('stopVideo failed', e));
       } catch (e) {
         console.warn('stopVideo threw', e);
       }

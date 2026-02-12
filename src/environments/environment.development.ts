@@ -17,6 +17,7 @@ export const environment = {
   //apiUrl: 'http://localhost:5004/api',
   apiUrl: 'https://fs-gps.fleetsaathi.com/api',
   wsUrl: 'ws://localhost:5004',
+  realTimeSocketEnabled: false,
 
   // WebSocket configuration
   socketConfig: {

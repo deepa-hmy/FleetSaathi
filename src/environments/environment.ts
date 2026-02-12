@@ -17,6 +17,8 @@ export const environment: any = {
  // apiUrl: 'http://localhost:5004/api',
   apiUrl: 'https://fs-gps.fleetsaathi.com/api',
   wsUrl: 'ws://localhost:5004',
+  /** Set to true when the real-time backend (Socket.io on port 5004) is running. Avoids connection errors in dev. */
+  realTimeSocketEnabled: false,
 
   // WebSocket configuration
   socketConfig: {

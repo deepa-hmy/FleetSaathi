@@ -122,7 +122,7 @@ export class MaintenanceSummaryReportComponent {
 
           this.vehicleList = (data2 || []).filter((vehicle: any) => {
             return vehicle.status === 'Active'
-              // && this.vehicleTypeMasterData.some((vtm: any) => vtm.id === vehicle.vehicleTypeMaster);
+            // && this.vehicleTypeMasterData.some((vtm: any) => vtm.id === vehicle.vehicleTypeMaster);
           });
 
           resolve();
@@ -138,6 +138,14 @@ export class MaintenanceSummaryReportComponent {
     this.reportNewService
       .getIssueEntryData(this.startDate, this.endDate)
       .then(data => {
+        data.forEach((d: any, i: number) => {
+          console.log(
+            `ENTRY ${i}`,
+            'vehicle:', d.selectedVehicle,
+            'services:', d.serviceList?.length
+          );
+        });
+
         console.log('data', data);
         const data1 = data.filter((res: any) => {
           // Find the vehicle object in vehicleList by matching selectedVehicle
@@ -239,12 +247,23 @@ export class MaintenanceSummaryReportComponent {
           }
           if (Array.isArray(item.serviceList)) {
             acc.totalServicesCount += item.serviceList.length;
+            // acc.totalMaintenanceCost += item.serviceList.reduce(
+            //   (sum: any, service: any) => {
+            //     // return sum + (service.total || 0);
+            //     const costObj = service.selectedObjs?.[0] || {};
+            //     const parts = Number(costObj.totalPartRate || costObj.parts || 0);
+            //     const labour = Number(costObj.totalLabourRate || costObj.labour || 0);
+
+            //     return sum += (parts + labour);
+
+            //   },
+            //   0
+            // );
             acc.totalMaintenanceCost += item.serviceList.reduce(
-              (sum: any, service: any) => {
-                return sum + (service.total || 0);
-              },
+              (sum: number, service: any) => sum + this.getServiceCost(service),
               0
             );
+
           }
           return acc;
         },
@@ -272,13 +291,28 @@ export class MaintenanceSummaryReportComponent {
       if (Array.isArray(item.serviceList)) {
         console.log("item.serviceList", item.serviceList);
         const servicePromises = item.serviceList.map(async (service: any) => {
+
           // const { id, parts, labour, total } = service;
 
-          const parts = Number(service?.parts || 0);
-          const labour = Number(service?.labour || 0);
-          const total = Number(service?.total || 0);
+          // const parts = Number(service?.parts || 0);
+          // const labour = Number(service?.labour || 0);
+          // const total = Number(service?.total || 0);
+          const costObj = service.selectedObjs?.[0] || {};
+
+          const total = this.getServiceCost(service);
+          const parts = Number(costObj.totalPartRate || costObj.parts || 0);
+          const labour = Number(costObj.totalLabourRate || costObj.labour || 0);
+
+
+
+          // const categoryItem = this.categoryItems?.find(
+          //   (item: any) => item.id === service.desc
+          // );
+
+          const serviceItemId = service.selectedObjs?.[0]?.id;
+
           const categoryItem = this.categoryItems?.find(
-            (item: any) => item.id === service.desc
+            (item: any) => item.id === serviceItemId
           );
           const categoryFault = this.faultData?.find(
             (item: any) => item.id === service.id
@@ -290,8 +324,8 @@ export class MaintenanceSummaryReportComponent {
           );
           console.log("this.categoryData find Name", cat);
 
-          const category = cat?.categoryName;
-          if (!category) return;
+          const category = cat?.categoryName ?? 'OTHER';
+          // if (!category) return;
           const existingService = acc.find(
             (entry: any) => entry?.category === category
           );
@@ -317,15 +351,36 @@ export class MaintenanceSummaryReportComponent {
     }, Promise.resolve([]));
     this.breakdown = breakdown;
     console.log('Maintenance Activity Breakdown', breakdown);
+
   }
+
+  private getServiceCost(service: any): number {
+    const costObj = service.selectedObjs?.[0] || {};
+
+    if (costObj.total != null) {
+      return Number(costObj.total);
+    }
+
+    const parts = Number(costObj.totalPartRate || costObj.parts || 0);
+    const labour = Number(costObj.totalLabourRate || costObj.labour || 0);
+
+    return parts + labour;
+  }
+
 
   calculateTrend(data: any) {
     const serviceSummary: any = {};
     data.forEach((service: any) => {
-      if (service.serviceList) {        
+      if (service.serviceList) {
         service.serviceList.forEach((item: any) => {
+          // const categoryItem = this.categoryItems.find(
+          //   (catItem: any) => catItem.id === item.desc
+          // );
+
+          const serviceItemId = item.selectedObjs?.[0]?.id;
+
           const categoryItem = this.categoryItems.find(
-            (catItem: any) => catItem.id === item.desc
+            (catItem: any) => catItem.id === serviceItemId
           );
           const categoryFault = this.faultData?.find(
             (item: any) => item.id === service.id
@@ -347,20 +402,34 @@ export class MaintenanceSummaryReportComponent {
                 highestCostingService: { type: null, cost: 0 },
               };
             }
-            serviceSummary[categoryName].totalCost += item.total || 0;
+            // serviceSummary[categoryName].totalCost += item.total || 0;
+            const costObj = item.selectedObjs?.[0] || {};
+            serviceSummary[categoryName].totalCost += Number(costObj.total || costObj.labour || 0);
+
             serviceSummary[categoryName].serviceCount++;
-            const itemType = item.id;
+            // const itemType = item.id;
+            const itemType = item.selectedObjs?.[0]?.id;
+
             if (itemType) {
               serviceSummary[categoryName].typeCount[itemType] =
                 (serviceSummary[categoryName].typeCount[itemType] || 0) + 1;
             }
-            if (
-              item.total >
-              serviceSummary[categoryName].highestCostingService.cost
-            ) {
+            // if (
+            //   item.total >
+            //   serviceSummary[categoryName].highestCostingService.cost
+            // ) {
+            //   serviceSummary[categoryName].highestCostingService = {
+            //     type: item.desc,
+            //     cost: item.total,
+            //   };
+            // }
+
+            const currentCost = Number(costObj.total || costObj.labour || 0);
+
+            if (currentCost > serviceSummary[categoryName].highestCostingService.cost) {
               serviceSummary[categoryName].highestCostingService = {
-                type: item.desc,
-                cost: item.total,
+                type: serviceItemId,
+                cost: currentCost,
               };
             }
           }
@@ -407,21 +476,42 @@ export class MaintenanceSummaryReportComponent {
         // const category = vtm?.categoryId;
         if (!categoryFilterData?.value) return acc;
         const category = categoryFilterData?.value;
-        
+
         console.log("categoryName is", category);
 
         if (!acc[category]) {
           acc[category] = 0;
         }
-        acc[category] += element.serviceList?.reduce(
-          (sum: any, service: any) => sum + (service.total || 0),
+        // acc[category] += element.serviceList?.reduce(
+        //   (sum: any, service: any) => {
+        //     const costObj = service.selectedObjs?.[0] || {};
+        //     sum + Number(costObj.total || costObj.labour || 0),0
+        //   }
+
+        //     //sum + (service.total || 0),
+
+        // );
+        acc[category] += element.serviceList.reduce(
+          (sum: number, service: any) => sum + this.getServiceCost(service),
           0
         );
+
+
         return acc;
       }, {})
     ).map(([category, totalCost]) => ({ category, totalCost }));
     this.vehicleBreakDown = result;
   }
+
+  private getServiceDate(service: any): Date | null {
+    return (
+      service.serviceDate?.toDate?.() ||
+      service.refDate?.toDate?.() ||
+      service.dateReported?.toDate?.() ||
+      null
+    );
+  }
+
 
   calculateKPI(data: any) {
     const result = data.reduce((acc: any, element: any) => {
@@ -434,12 +524,22 @@ export class MaintenanceSummaryReportComponent {
           count: 0,
         };
       }
-      acc[vehicle?.numberPlate].totalCost +=
-        element.serviceList &&
-        element.serviceList?.reduce(
-          (sum: any, service: any) => sum + (service.total || 0),
+      // acc[vehicle?.numberPlate].totalCost +=
+      //   element.serviceList &&
+      //   element.serviceList?.reduce(
+      //     (sum: any, service: any) => {
+      //       const costObj = service.selectedObjs?.[0] || {};
+      //       sum + Number(costObj.total || costObj.labour || 0), 0
+      //     } //sum + (service.total || 0),
+
+      //   );
+      acc[vehicle.numberPlate].totalCost +=
+        element.serviceList.reduce(
+          (sum: number, service: any) => sum + this.getServiceCost(service),
           0
         );
+
+
       acc[vehicle?.numberPlate].count++;
       return acc;
     }, {});
@@ -459,12 +559,31 @@ export class MaintenanceSummaryReportComponent {
     data.forEach((entry: any) => {
       if (entry.serviceList) {
         entry.serviceList.forEach((service: any) => {
-          if (service.itemType === 'Schedule') {
+          // const type = service.selectedObjs?.[0]?.itemType;
+
+          // if (type === 'Schedule') { //service.itemType
+          //   plannedCount++;
+          // } else {
+          //   // } else if (service.itemType === 'Unschedule Service') {
+          //   unplannedCount++;
+          // }
+          const type =
+            service.itemType ||
+            service.selectedObjs?.[0]?.itemType ||
+            service.scheduleType ||
+            '';
+
+          const normalizedType = type.toLowerCase();
+
+          if (
+            normalizedType.includes('schedule') ||
+            normalizedType.includes('planned')
+          ) {
             plannedCount++;
           } else {
-            // } else if (service.itemType === 'Unschedule Service') {
             unplannedCount++;
           }
+
         });
       }
     });
@@ -478,7 +597,10 @@ export class MaintenanceSummaryReportComponent {
     this.kpi['avgCost'] = totalCost / totalVehicles;
   }
 
-  getItemName(item: any) {
-    return this.categoryItems.find((x: any) => x.id === item)?.itemName ?? '';
+  // getItemName(item: any) {
+  //   return this.categoryItems.find((x: any) => x.id === item)?.itemName ?? '';
+  // }
+  getItemName(itemId: any) {
+    return this.categoryItems.find((x: any) => x.id === itemId)?.itemName ?? '';
   }
 }

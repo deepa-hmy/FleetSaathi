@@ -70,7 +70,7 @@ export class HeaderComponent implements AfterViewInit, OnInit {
   //   document.body.appendChild(script);
   // }
   //-----------------------------------------------------
-  checkScroll() {
+  checkScroll(_event?: Event) {
     const scrollPosition =
       window.pageYOffset ||
       document.documentElement.scrollTop ||
