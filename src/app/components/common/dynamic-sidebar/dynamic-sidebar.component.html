@@ -1030,7 +1030,7 @@
             <i class="flaticon-bell-2"></i>
             <span class="title">Notification Settings</span>
           </a>
-          <a routerLink="/import-export" class="sidebar-menu-link" routerLinkActive="active"
+          <a routerLink="/import-export"  *ngIf="visibleModules.includes('Import-Export')" class="sidebar-menu-link" routerLinkActive="active"
             [routerLinkActiveOptions]="{ exact: true }">
             <i class="material-icons">import_export</i>
             <!-- <i class="flaticon-bell-2"></i> -->
