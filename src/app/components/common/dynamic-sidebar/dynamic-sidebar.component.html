@@ -293,7 +293,7 @@
           </mat-expansion-panel>
 
           <mat-expansion-panel
-            *ngIf="visibleModules.includes('Vehicle Issue Entry') 
+            *ngIf="visibleModules.includes('Vehicle Issue Entry') ||visibleModules.includes('Maintenance Vehicle Tracker')
            ||  visibleModules.includes('Report Issue Tracker')  || visibleModules.includes('Maintenance Service Entry') "
             (opened)="panelOpenState = true" (closed)="panelOpenState = true" #panel2>
             <mat-expansion-panel-header>

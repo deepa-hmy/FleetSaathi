@@ -2342,13 +2342,13 @@ export class BackendService {
       console.log("page", page);
       if (loginType != "Owner") {
         const dbUserRoleAssociation = collection(this.db, 'accounts/' + AID + '/roleUserAssociation');
-        const q1 = query(dbUserRoleAssociation, where('UserID', '==', userId));
+        const q1 = query(dbUserRoleAssociation, where('userId', '==', userId));
         const querySnapshotUserRoleAssociation = await getDocs(q1);
         if (querySnapshotUserRoleAssociation.empty) return false;
         else {
           // console.log(querySnapshotUserRoleAssociation.docs);
           const roleIdValues = querySnapshotUserRoleAssociation.docs.map(
-            (item: any) => item.data().RoleID
+            (item: any) => item.data().roleId
 
           );
           console.log("roleIdValues", roleIdValues);
@@ -2819,14 +2819,14 @@ export class BackendService {
   ) {
     try {
       const dbUserRoleAssociation = collection(this.db, 'accounts/' + AID + '/roleUserAssociation');
-      const q1 = query(dbUserRoleAssociation, where('UserID', '==', this.authService.userSubject.getValue()?.uid));
+      const q1 = query(dbUserRoleAssociation, where('userId', '==', this.authService.userSubject.getValue()?.uid));
       const querySnapshotUserRoleAssociation = await getDocs(q1);
       if (querySnapshotUserRoleAssociation.empty) return false;
       else {
 
         //console.log(querySnapshotUserRoleAssociation.docs);
         const roleIdValues = querySnapshotUserRoleAssociation.docs.map(
-          (item: any) => item.data().RoleID
+          (item: any) => item.data().roleId
         );
 
 
