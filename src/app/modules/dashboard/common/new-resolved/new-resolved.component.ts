@@ -47,14 +47,14 @@ export class IssueNewResolvedComponent implements OnChanges {
   totalNewCount = 0;
   totalClosedCount = 0;
   buttonText = 'This Year';
-  @Input() yearCount: any;
-  @Input() monthCount: any;
-  @Input() weekCount: any;
-  @Input() yearCloseCount: any;
-  @Input() monthCloseCount: any;
-  @Input() weekCloseCount: any;
+  @Input() yearCount: any[] = [];
+  @Input() monthCount: any[] = [];
+  @Input() weekCount: any[] = [];
+  @Input() yearCloseCount: any[] = [];
+  @Input() monthCloseCount: any[] = [];
+  @Input() weekCloseCount: any[] = [];
+  @Input() categories: any[] = [];
   @Input() dashboard: any;
-  @Input() categories: any;
   selectedOption = 'thisYear';
   constructor(public cdRef: ChangeDetectorRef) {
     this.chartOptions = {
@@ -103,7 +103,7 @@ export class IssueNewResolvedComponent implements OnChanges {
         axisBorder: {
           show: false,
         },
-        categories : this.categories,
+        categories: Array.isArray(this.categories) ? this.categories : [],
         labels: {
           style: {
             colors: '#a9a9c8',
@@ -249,56 +249,38 @@ export class IssueNewResolvedComponent implements OnChanges {
       );
     }
     if (this.selectedOption === 'thisYear') {
-      console.log("yearCloseCount",this.yearCloseCount);
-      console.log("yearCount",this.yearCount);
-      
       this.chartOptions = {
         ...this.chartOptions,
-        tooltip: {
-          y: {
-            formatter: (val: number) => {
-              return Math.abs(val).toString(); // Show positive value in tooltip
-            },
-          },
-        },
         series: [
           {
             name: this.dashboard === 'service' ? 'Completed:' : 'New:',
-            data: this.yearCount,
+            data: Array.isArray(this.yearCount) ? this.yearCount : [],
           },
           {
             name: this.dashboard === 'service' ? 'Pending:' : 'Closed:',
-            data: this.yearCloseCount,
+            data: Array.isArray(this.yearCloseCount) ? this.yearCloseCount : [],
           },
         ],
         xaxis: {
           ...this.chartOptions.xaxis,
-          // categories: [
-          //   'Jan',
-          //   'Feb',
-          //   'Mar',
-          //   'Apr',
-          //   'May',
-          //   'Jun',
-          //   'Jul',
-          //   'Aug',
-          //   'Sep',
-          //   'Oct',
-          //   'Nov',
-          //   'Dec',
-          // ],
-          categories:this.categories,
+          categories: Array.isArray(this.categories)
+            ? this.categories
+            : [],
         },
       };
-      this.totalNewCount += this.yearCount.reduce((sum: any, element: any) => {
-        return element !== 0 ? sum + element : sum;
-      }, 0);
-      this.totalClosedCount += this.yearCloseCount.reduce(
-        (sum: any, element: any) => {
-          return element !== 0 ? sum + element : sum;
-        },
+
+      // ✅ ADD THIS PART
+      this.totalNewCount = this.yearCount.reduce(
+        (sum: number, val: number) => sum + val,
         0
       );
+
+      this.totalClosedCount = this.yearCloseCount.reduce(
+        (sum: number, val: number) => sum + val,
+        0
+      );
+
     }
+
   }
 }

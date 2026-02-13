@@ -54,8 +54,8 @@ export class OutWardDashboardComponent {
   totalAvailableParts: number = 0;
   displayedColumns: string[] = ['partName', 'availableQty', 'minQtythreshold',];
   dataSource = new MatTableDataSource<any>();
-  @ViewChild(MatPaginator) paginator: MatPaginator;
-  @ViewChild(MatSort) sort: MatSort;
+  // @ViewChild(MatPaginator) paginator: MatPaginator;
+  // @ViewChild(MatSort) sort: MatSort;
   columnFilteringEnabled = false;
   columnConfigs: ColumnConfig[] = [
     {
@@ -88,8 +88,8 @@ export class OutWardDashboardComponent {
   recentInwardStockSummary: any = [];
   displayedColumnInwards: string[] = ['partName', 'inwardDate', 'qtyReceived', 'receivedBy', 'supplierName', 'totalValue', 'warehouse'];
   dataSourceInwards = new MatTableDataSource<any>();
-  @ViewChild(MatPaginator) paginator1: MatPaginator;
-  @ViewChild(MatSort) sort1: MatSort;
+  // @ViewChild(MatPaginator) paginator1: MatPaginator;
+  // @ViewChild(MatSort) sort1: MatSort;
   columnConfigInwards: ColumnConfig[] = [
     {
       columnDef: 'partName',
@@ -152,8 +152,8 @@ export class OutWardDashboardComponent {
   recentOutwardStockSummary: any = [];
   displayedColumnOutward: string[] = ['partName', 'issuedQty', 'issuedBy', 'vehicle', 'outwardDate', 'warehouse'];
   dataSourceOutward = new MatTableDataSource<any>();
-  @ViewChild(MatPaginator) paginator2: MatPaginator;
-  @ViewChild(MatSort) sort2: MatSort;
+  // @ViewChild(MatPaginator) paginator2: MatPaginator;
+  // @ViewChild(MatSort) sort2: MatSort;
   columnConfigOutward: ColumnConfig[] = [
     {
       columnDef: 'partName',
@@ -207,7 +207,7 @@ export class OutWardDashboardComponent {
 
   displayedColumntopFiverInward: string[] = ['totalQty', 'totalValue'];
   dataSourcetopFiverInward = new MatTableDataSource<any>();
-  @ViewChild(MatPaginator) paginator3: MatPaginator;
+  // @ViewChild(MatPaginator) paginator3: MatPaginator;
   @ViewChild(MatSort) sort3: MatSort;
   columnConfigtopFiverInward: ColumnConfig[] = [
     {
@@ -230,8 +230,8 @@ export class OutWardDashboardComponent {
 
   displayedColumntopFiveroutward: string[] = ['totalQty', 'totalValue'];
   dataSourcetopFiverOutward = new MatTableDataSource<any>();
-  @ViewChild(MatPaginator) paginator4: MatPaginator;
-  @ViewChild(MatSort) sort4: MatSort;
+  // @ViewChild(MatPaginator) paginator4: MatPaginator;
+  // @ViewChild(MatSort) sort4: MatSort;
   columnConfigtopFiverOutward: ColumnConfig[] = [
     {
       columnDef: 'totalQty',
@@ -252,6 +252,14 @@ export class OutWardDashboardComponent {
   ]
   dataSourcetopFiveValuedOutward = new MatTableDataSource<any>();
   dataSourcetopFiveValuedInward = new MatTableDataSource<any>();
+  // ===== PAGINATORS =====
+  @ViewChild('paginatorMinQty') paginatorMinQty!: MatPaginator;
+  @ViewChild('paginatorInward') paginatorInward!: MatPaginator;
+  @ViewChild('paginatorOutward') paginatorOutward!: MatPaginator;
+  @ViewChild('paginatorTopInwardQty') paginatorTopInwardQty!: MatPaginator;
+  @ViewChild('paginatorTopOutwardQty') paginatorTopOutwardQty!: MatPaginator;
+  @ViewChild('paginatorTopInwardValue') paginatorTopInwardValue!: MatPaginator;
+  @ViewChild('paginatorTopOutwardValue') paginatorTopOutwardValue!: MatPaginator;
 
   constructor(private outWardDashboardService: OutWardDashboardService) {
     const endDate = new Date(
@@ -262,10 +270,22 @@ export class OutWardDashboardComponent {
   }
 
   async ngOnInit() {
-    this.dataSource.paginator = this.paginator;
-    this.dataSource.sort = this.sort;
+    // this.dataSource.paginator = this.paginator;
+    // this.dataSource.sort = this.sort;
     await this.setUpOfData()
 
+  }
+  ngAfterViewInit() {
+    this.dataSource.paginator = this.paginatorMinQty;
+
+    this.dataSourceInwards.paginator = this.paginatorInward;
+    this.dataSourceOutward.paginator = this.paginatorOutward;
+
+    this.dataSourcetopFiverInward.paginator = this.paginatorTopInwardQty;
+    this.dataSourcetopFiverOutward.paginator = this.paginatorTopOutwardQty;
+
+    this.dataSourcetopFiveValuedInward.paginator = this.paginatorTopInwardValue;
+    this.dataSourcetopFiveValuedOutward.paginator = this.paginatorTopOutwardValue;
   }
 
   drop(event: CdkDragDrop<string[]>) {
@@ -512,15 +532,24 @@ export class OutWardDashboardComponent {
           }
         }
 
-        const itemTotal = (part.issuedQty || 0) * (latestUnitPrice || 0);
+        const issuedQty =
+          part.usedIussedQty > 0
+            ? part.usedIussedQty
+            : part.issuedQty > 0
+              ? part.issuedQty
+              : 0;
+
+        const itemTotal = issuedQty * (latestUnitPrice || 0);
+
         console.log(
           "Part:", part.sid,
-          "IssuedQty:", part.issuedQty,
+          "FinalIssuedQty:", issuedQty,
           "UnitPrice:", latestUnitPrice,
           "Total:", itemTotal
         );
 
         totalOutwardStockValue += itemTotal;
+
       });
     });
     this.outwardStockValue = totalOutwardStockValue;
@@ -616,14 +645,30 @@ export class OutWardDashboardComponent {
     console.log("Recent 1 Week outward Stock Data:", recentData);
 
     recentData.forEach((item: any) => {
+      console.log("OUTWARD ITEM:", item);
+
       item.parts.forEach((part: any) => {
+        console.log("PART OBJECT:", part);
+
         let partId = this.availableStockData.find((item: any) => item?.id == part?.sid)?.part;
+        console.log("MATCHED partId:", partId);
+
+        console.log("issuedQty field:", part.issuedQty);
+        console.log("qty field:", part.qty);
+        console.log("quantity field:", part.quantity);
+
         let data = {
           partName: partMap.get(partId) || null,
-          issuedQty: part.issuedQty,
+          issuedQty:
+            part.usedIussedQty > 0
+              ? part.usedIussedQty
+              : part.issuedQty > 0
+                ? part.issuedQty
+                : part.qty ?? part.quantity ?? 0,
+
           outwardDate: item?.outwardDate instanceof Timestamp ? item.outwardDate.toDate() : item?.outwardDate,
           vehicle: vehicleMap.get(item.vehicle) || null,
-          issuedBy: employeeMap.get(item.issuedBy) || null,
+          issuedBy: employeeMap.get(item?.issuedBy) || item?.issuedBy || '-',
           warehouse: locationMap.get(item.warehouse) || null,
         }
         this.recentOutwardStockSummary.push(data);
@@ -663,9 +708,16 @@ export class OutWardDashboardComponent {
       // Ensure vehicleName is a string
       if (typeof vehicleCategoryName === 'string') {
         entry.parts?.forEach((part: any) => {
-          const issuedQty = part.issuedQty || 0;
+          const issuedQty =
+            part.usedIussedQty > 0
+              ? part.usedIussedQty
+              : part.issuedQty > 0
+                ? part.issuedQty
+                : 0;
+
           const existingQty = consumptionMap.get(vehicleCategoryName) || 0;
           consumptionMap.set(vehicleCategoryName, existingQty + issuedQty);
+
         });
       }
     });
@@ -741,52 +793,61 @@ export class OutWardDashboardComponent {
   // }
 
   getPartIssuedLocations(outwardData: any) {
-  console.log("🔥 getPartIssuedLocations() CALLED");
-  console.log("Incoming outwardData:", outwardData);
+    console.log("getPartIssuedLocations() CALLED");
+    console.log("Incoming outwardData:", outwardData);
 
-  const filteredOutwardData = outwardData.filter((item: any) => item?.stockIssueId || item?.stockIssueId == null);
-  console.log("Filtered Outward Data:", filteredOutwardData);
+    const filteredOutwardData = outwardData.filter((item: any) => item?.stockIssueId || item?.stockIssueId == null);
+    console.log("Filtered Outward Data:", filteredOutwardData);
 
-  if (!filteredOutwardData.length) {
-    console.log("⚠️ No outward data found after filter");
-    return;
-  }
+    if (!filteredOutwardData.length) {
+      console.log("⚠️ No outward data found after filter");
+      return;
+    }
 
-  const partMap = new Map(this.partData.map((item: any) => [item.id, item.partName]));
-  const issuedPartMap = new Map();
+    const partMap = new Map(this.partData.map((item: any) => [item.id, item.partName]));
+    const issuedPartMap = new Map();
 
-  filteredOutwardData.forEach((outwardItem: any, i: number) => {
-    console.log(`➡️ Processing outward item #${i}:`, outwardItem);
+    filteredOutwardData.forEach((outwardItem: any, i: number) => {
+      console.log(`➡️ Processing outward item #${i}:`, outwardItem);
 
-    outwardItem.parts?.forEach((part: any, j: number) => {
-      console.log(`   🔸 Part #${j}:`, part);
+      outwardItem.parts?.forEach((part: any, j: number) => {
+        console.log(`Part #${j}:`, part);
 
-      let partId = this.availableStockData.find((x: any) => x.id == part.sid)?.part;
-      console.log("   🔹 partId:", partId);
+        let partId = this.availableStockData.find((x: any) => x.id == part.sid)?.part;
+        console.log(" partId:", partId);
 
-      let partName: any = partMap.get(partId);
-      console.log("   🔹 partName from map:", partName);
+        let partName: any = partMap.get(partId);
+        console.log("partName from map:", partName);
 
-      if (typeof partName !== "string") {
-        partName = String(partName ?? "Unknown");
-      }
+        if (typeof partName !== "string") {
+          partName = String(partName ?? "Unknown");
+        }
 
-      let existing = issuedPartMap.get(partName);
-      if (existing) {
-        existing.partCount += part.issuedQty;
-      } else {
-        issuedPartMap.set(partName, {
-          partId,
-          partName,
-          partCount: part.issuedQty
-        });
-      }
+        const issuedQty =
+          part.usedIussedQty > 0
+            ? part.usedIussedQty
+            : part.issuedQty > 0
+              ? part.issuedQty
+              : 0;
+
+        let existing = issuedPartMap.get(partName);
+
+        if (existing) {
+          existing.partCount += issuedQty;
+        } else {
+          issuedPartMap.set(partName, {
+            partId,
+            partName,
+            partCount: issuedQty
+          });
+        }
+
+      });
     });
-  });
 
-  this.issuedPartsOfEachLocation = Array.from(issuedPartMap.values());
-  console.log("✅ Final issuedPartsOfEachLocation:", this.issuedPartsOfEachLocation);
-}
+    this.issuedPartsOfEachLocation = Array.from(issuedPartMap.values());
+    console.log("✅ Final issuedPartsOfEachLocation:", this.issuedPartsOfEachLocation);
+  }
 
 
   // getTopFiveInwardsItems(inwardData:any){
@@ -872,7 +933,15 @@ export class OutWardDashboardComponent {
           }
         }
 
-        const itemTotal = (part.issuedQty || 0) * (latestUnitPrice || 0);
+        const issuedQty =
+          part.usedIussedQty > 0
+            ? part.usedIussedQty
+            : part.issuedQty > 0
+              ? part.issuedQty
+              : 0;
+
+        const itemTotal = issuedQty * (latestUnitPrice || 0);
+
         totalOutwardStockValue += itemTotal;
 
         const partId = this.availableStockData.find((item: any) => item?.id === part?.sid)?.part;
@@ -880,12 +949,12 @@ export class OutWardDashboardComponent {
         const existing = topFiveoutWard.get(partName);
 
         if (existing) {
-          existing.totalQty += part.issuedQty;
+         existing.totalQty += issuedQty;
           existing.totalValue += itemTotal;
         } else {
           topFiveoutWard.set(partName, {
             partName,
-            totalQty: part.issuedQty,
+           totalQty: issuedQty,
             totalValue: itemTotal
           });
 
@@ -907,27 +976,12 @@ export class OutWardDashboardComponent {
     this.dataSourcetopFiveValuedOutward.data = sortByValue;
   }
 
-
-
-
   getNameById(id: any, type: string) {
     if (type == 'part') {
       let part = this.partData.find((item: any) => item.id == id);
       return part.name;
     }
   }
-
-
-
-
-
-
-
-
-
-
-
-
 
   getMonthDifference(startDate: string, endDate: string): string[] {
     const start = new Date(startDate);

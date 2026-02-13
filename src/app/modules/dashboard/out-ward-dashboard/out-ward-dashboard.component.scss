@@ -1,0 +1,71 @@
+:host {
+  display: block;
+  overflow-x: hidden;
+}
+
+.create-dialog-box .row {
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+}
+
+.teamMembersListTable {
+  display: flex;
+  flex-direction: column;
+  height: 310px;
+  overflow: hidden;
+}
+
+.table-wrapper {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: auto;
+}
+
+.table-wrapper table {
+  min-width: 1100px;
+  width: 100%;
+}
+
+
+.table-wrapper .mat-mdc-header-row {
+  position: sticky;
+  top: 0;
+  background: #ffffff;
+  z-index: 2;
+}
+
+
+.table-wrapper::-webkit-scrollbar {
+  height: 6px;
+  width: 6px;
+}
+
+.table-wrapper::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 10px;
+}
+
+.table-wrapper::-webkit-scrollbar-thumb {
+  background: #9ca3af;
+  border-radius: 10px;
+}
+
+.table-wrapper::-webkit-scrollbar-thumb:hover {
+  background: #6b7280;
+}
+
+
+.table-wrapper {
+  scrollbar-width: thin;
+  scrollbar-color: #9ca3af #f1f1f1;
+}
+.paginator-wrapper {
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.paginator-wrapper mat-paginator {
+  width: 100% !important;
+  max-width: 100% !important;
+}

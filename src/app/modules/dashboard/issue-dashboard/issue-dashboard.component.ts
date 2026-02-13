@@ -83,7 +83,7 @@ export class IssueDashboardComponent {
   }
 
   ngOnInit() {
-     this.listenIssueProgressLive(); 
+    this.listenIssueProgressLive();
     Promise.all([
       this.getServiceProvider(),
       this.getVehicleIssueEntryDataPromise(),
@@ -278,23 +278,23 @@ export class IssueDashboardComponent {
   // }
 
   async getIssueProgressUpdates() {
-  try {
-    const data = await this.issueDashboardService.getAllIssueProgressUpdates();
-    this.issueProgressData = Array.isArray(data) ? data : [];
-  } catch (e) {
-    console.error(' issueProgressData failed', e);
-    this.issueProgressData = []; 
-  }
-}
-private issueProgressSub: any;
-listenIssueProgressLive() {
-  this.issueProgressSub = this.issueDashboardService
-    .getAllIssueProgressUpdates$()
-    .subscribe((data: any[]) => {
+    try {
+      const data = await this.issueDashboardService.getAllIssueProgressUpdates();
       this.issueProgressData = Array.isArray(data) ? data : [];
-      this.getAllStatus(); //  AUTO REFRESH
-    });
-}
+    } catch (e) {
+      console.error(' issueProgressData failed', e);
+      this.issueProgressData = [];
+    }
+  }
+  private issueProgressSub: any;
+  listenIssueProgressLive() {
+    this.issueProgressSub = this.issueDashboardService
+      .getAllIssueProgressUpdates$()
+      .subscribe((data: any[]) => {
+        this.issueProgressData = Array.isArray(data) ? data : [];
+        this.getAllStatus(); //  AUTO REFRESH
+      });
+  }
 
 
   getAllStatus() {
@@ -517,7 +517,8 @@ listenIssueProgressLive() {
         if (
           reportDate &&
           reportDate >= this.startDate &&
-          reportDate <= this.endDate
+          reportDate <= this.endDate &&
+          data?.selectedVehicle
         ) {
           this.totalFaults++;
           if (this.startDate !== undefined && this.endDate !== undefined) {
@@ -591,22 +592,26 @@ listenIssueProgressLive() {
             faultStatus === 'Assign' ||
             faultStatus === 'Awaiting Approval' ||
             faultStatus === 'Awaiting Parts' ||
-            faultStatus === 'Inprogress'
-          ) {
-            this.inprogressCount++;
-          } else if (
-            faultStatus === 'Closed' ||
+            faultStatus === 'Inprogress' ||
             faultStatus === 'Resolved'
           ) {
+            this.inprogressCount++;
+          }
+          else if (faultStatus === 'Closed') {
             this.closedCount++;
 
-            console.log('closedCount', this.closedCount,);
             if (!this.issueProgressData || !Array.isArray(this.issueProgressData)) {
               return;
             }
-            let dateOfIssueProgressData = this.issueProgressData.find((x: any) => x?.issueId == data?.id);
-            // console.log("dateOfIssueProgressData",dateOfIssueProgressData);
-            this.getClosedCountEvent(dateOfIssueProgressData?.lastItem?.label.split(' - ')[1]);
+
+            let dateOfIssueProgressData = this.issueProgressData.find(
+              (x: any) => x?.issueId == data?.id
+            );
+
+            this.getClosedCountEvent(
+              dateOfIssueProgressData?.lastItem?.label?.split(' - ')[1]
+            );
+
             this.getAvgResolutionTime(data);
           }
         }
@@ -647,12 +652,11 @@ listenIssueProgressLive() {
         // console.log('totalCategoryCounts Value', this.totalCategoryCounts);
 
         if (this.categories) {
-          const filteredCategories = this.categories.filter((category: any) => counts[category] > 0);
-
-          // Update this.categories and calculate totalCategoryCounts
-          this.categories = filteredCategories;
-          this.totalCategoryCounts = filteredCategories.map((category: any) => counts[category] || 0);
+          this.totalCategoryCounts = this.categories.map(
+            (category: any) => counts[category] || 0
+          );
         }
+
 
         console.log('Updated Categories:', this.categories);
         console.log('Updated TotalCategoryCounts:', this.totalCategoryCounts);
@@ -798,6 +802,7 @@ listenIssueProgressLive() {
 
   getChangeCountEvent() {
     this.categoriesYear = this.getMonthDifference(this.startDate, this.endDate);
+    console.log("Generated Months:", this.categoriesYear);
 
     if (!Array.isArray(this.categoriesYear)) {
       this.categoriesYear = [];
@@ -811,10 +816,9 @@ listenIssueProgressLive() {
         this.vehicleIssueEntryTotal.map(async (data: any) => {
           if (this?.startDate !== undefined && this?.endDate !== undefined) {
             if (data) {
-              let reportDate: any = data?.dateReported?.toDate();
-              reportDate = new Date(reportDate);
-              reportDate?.setHours(0, 0, 0, 0);
-              if (reportDate >= this.startDate && reportDate <= this.endDate) {
+              let reportDate: any = this.parseDateSafe(data?.dateReported);
+              if (!reportDate) return;
+              if (reportDate >= this.startDate && reportDate <= this.endDate && data?.selectedVehicle) {
                 const startMonth = new Date(this.startDate)?.getMonth();
                 const reportMonth = reportDate?.getMonth();
 
@@ -981,22 +985,28 @@ listenIssueProgressLive() {
 
 
 
-  getMonthDifference(startDate: string, endDate: string): string[] {
+  getMonthDifference(startDate: any, endDate: any): string[] {
     const start = new Date(startDate);
     const end = new Date(endDate);
+
+    // Normalize both dates to 1st of month
+    start.setDate(1);
+    start.setHours(0, 0, 0, 0);
+
+    end.setDate(1);
+    end.setHours(0, 0, 0, 0);
 
     const months: string[] = [];
     const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
       "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-    while (start <= end) {
-      months.push(monthNames[start.getMonth()]); // Add month name to array
-      start.setMonth(start.getMonth() + 1);      // Move to next month
+    while (start.getTime() <= end.getTime()) {
+      months.push(monthNames[start.getMonth()]);
+      start.setMonth(start.getMonth() + 1);
     }
 
     return months;
   }
-
 
   // getAllStatus() {
   //   // let lastItem: any;
@@ -1226,9 +1236,9 @@ listenIssueProgressLive() {
   // }
 
   ngOnDestroy() {
-  if (this.issueProgressSub) {
-    this.issueProgressSub.unsubscribe();
+    if (this.issueProgressSub) {
+      this.issueProgressSub.unsubscribe();
+    }
   }
-}
 
 }

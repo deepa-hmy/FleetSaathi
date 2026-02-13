@@ -251,14 +251,23 @@ export class ReportIssueEntryFormComponent {
     //==
     this.backendService.getAllVehicleMasterOfLoggedInUser("Active").subscribe(data => {
       this.vehicleList = data ?? [];
-      this.tempVehicleList = [...this.vehicleList];
 
-      this.idleVehicles = this.vehicleList.filter((x: any) =>
+      //  Filter only Owned vehicles (adjust field name if needed)
+      const ownedVehicles = this.vehicleList.filter((x: any) =>
+        (x?.ownership || '').toLowerCase().trim() === 'owned'
+      );
+
+      this.tempVehicleList = [...ownedVehicles];
+
+      // Keep your existing idle logic but apply on owned vehicles
+      this.idleVehicles = ownedVehicles.filter((x: any) =>
         (x?.vehicleStatus || '').toLowerCase().trim() === 'idle'
       );
+      console.log(data[0])
 
       this.cdRef.detectChanges();
     });
+
     //==
 
     this.empMasterService.getAllEmployeeMaster('Active').subscribe(data => {
@@ -1267,15 +1276,15 @@ export class ReportIssueEntryFormComponent {
       !(data.dateReported instanceof Date)
     )
       data.dateReported = Timestamp.fromDate(
-       data.dateReported.toDate()
+        data.dateReported.toDate()
       );
-      if (
-        data.refDate &&
-        !(data.refDate instanceof Date)
-      )
-        data.refDate = Timestamp.fromDate(
-         data.refDate.toDate()
-        );
+    if (
+      data.refDate &&
+      !(data.refDate instanceof Date)
+    )
+      data.refDate = Timestamp.fromDate(
+        data.refDate.toDate()
+      );
     // this.checkForTagUpdate();
     this.reportIssueEntryService
       .updateReportIssueEntry(data, newactivityObjData, this.currentactivityObjData, data?.id)

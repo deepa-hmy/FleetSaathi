@@ -230,7 +230,10 @@ export class DocumentComponent implements AfterViewInit {
       item['model'] = modelData ? modelData.value : null;
     });
 
-    this.allVehicles = res;
+    this.allVehicles = res.filter((vehicle: any) =>
+      vehicle.ownershipType === 'OWNED'
+    );
+
     console.log("this.allVehicles123", res);
 
     await this.findVehicle(null);
@@ -660,6 +663,7 @@ export class DocumentComponent implements AfterViewInit {
     dialogConfig.disableClose = true;
     dialogConfig.data = {
       action: action,
+      moduleType: 'document', 
       vehicleId: document?.vehicleId,
       docMasterId: document?.docMasterId,
       documentData: document?.documentData ?? document,
