@@ -321,7 +321,7 @@ export class BackendService {
   getCollection<Type = DocumentData>(collectionName: string, queries: any = null): Observable<Type[]> {
     try {
       // Set the collection path
-      if (collectionName === 'users' || collectionName === 'systemReport' || collectionName === 'notificationMaster') {
+      if (collectionName === 'users' || collectionName === 'systemReport' || collectionName === 'notificationMaster' || collectionName === 'gps_devices') {
         this.collectionPath = collectionName;
       } else {
         const AID = localStorage.getItem('AID');
@@ -3268,10 +3268,13 @@ export class BackendService {
 
   ) {
     try {
+      const AID = localStorage.getItem('AID');      
+      if (collectionName === 'users' ) {
+        this.collectionPath = 'accounts/' + AID + '/' + collectionName;
+      } else {
+        this.collectionPath = collectionName;
+      }
 
-
-      const AID = localStorage.getItem('AID');
-      this.collectionPath = 'accounts/' + AID + '/' + collectionName;
       const docRef1 = doc(this.db, this.collectionPath, documentId);
       await updateDoc(docRef1, data);
       const updatedSnap = await getDoc(docRef1);

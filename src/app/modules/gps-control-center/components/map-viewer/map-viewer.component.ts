@@ -105,7 +105,7 @@ export class MapViewerComponent implements OnInit, AfterViewInit, OnDestroy, OnC
   @Input() selectedVehicle?: Vehicle;
   @Input() selectedDriver?: Driver;
   @Input() selectedTrip?: Trip;
-  @Input() showAllVehicles = true;
+  @Input() showAllVehicles = false;
   @Input() apiKey = ''; // Google Maps API Key
   @Input() center: { lat: number; lng: number } = { lat: 28.6139, lng: 77.2090 };
   @Input() zoom = 12;
@@ -233,6 +233,7 @@ private routeUpdateSubscription?: Subscription;
     }
     
     if (changes['showAllVehicles'] && this.map) {
+   
       setTimeout(() => this.fitToBounds(), 100);
     }
 
@@ -304,7 +305,7 @@ public handleSelection(selection: any): void {
         this.centerOnLocation(
           vehicle.currentLocation.lat,
           vehicle.currentLocation.lng,
-          16
+          16,'vehicle'
         );
       }
     }
@@ -319,7 +320,7 @@ public handleSelection(selection: any): void {
         this.centerOnLocation(
           driver.currentLocation.lat,
           driver.currentLocation.lng,
-          16
+          16,'driver'
         );
       }
     }
@@ -598,18 +599,22 @@ public handleSelection(selection: any): void {
       }
       return true;
     });
-
-    // Add new vehicle markers
-    this.vehicles.forEach(vehicle => {
-      if (vehicle.currentLocation) {
-        this.createVehicleMarker(vehicle);
-      }
-    });
+    if (this.selectedVehicle) {
+      this.createVehicleMarker(this.selectedVehicle);
+    } else {
+      // Add new vehicle markers
+      this.vehicles.forEach(vehicle => {
+        if (vehicle.currentLocation) {
+          this.createVehicleMarker(vehicle);
+        }
+      });
+    }
   }
 
-  private createVehicleMarker(vehicle: Vehicle) {
-    if (!vehicle.currentLocation) return;
+   createVehicleMarker(vehicle: Vehicle) {
     
+    if (!vehicle.currentLocation) return;
+    this.showVehicles=true;
     const position = new google.maps.LatLng(
       vehicle.currentLocation.lat,
       vehicle.currentLocation.lng
@@ -627,7 +632,7 @@ public handleSelection(selection: any): void {
     // Add click listener
     advancedMarker.addListener('click', (event: any) => {
       event.stop();
-      this.vehicleSelect.emit(vehicle);
+      this.vehicleSelect.emit(vehicle);    
       this.highlightMarker(markerElement);
     });
 
@@ -1179,8 +1184,33 @@ public handleSelection(selection: any): void {
 
   toggleVehicles() {
     this.showVehicles = !this.showVehicles;
-    this.updateVehicleMarkers();
-    setTimeout(() => this.fitToBounds(), 100);
+    if(this.showVehicles ===true){
+      this.selectedVehicle=undefined;
+      this.updateVehicleMarkers();
+      setTimeout(() => this.fitToBounds(), 100);
+    }else{
+      this.markers = this.markers.filter(marker => {
+        if (marker.type === 'vehicle') {
+          if (marker.advancedMarker) {
+            marker.advancedMarker.map = null;
+          }
+          marker.element.remove();
+          return false;
+        }
+        return true;
+      });
+    }
+ 
+  }
+
+  showAllVehiclesData() {
+  
+    if(this.showVehicles ===true){
+      this.selectedVehicle=undefined;
+      this.updateVehicleMarkers();
+      setTimeout(() => this.fitToBounds(), 100);
+    }
+ 
   }
 
   toggleTrips() {
@@ -1419,11 +1449,19 @@ public handleSelection(selection: any): void {
     this.map.fitBounds(bounds, { top: 50, bottom: 50, left: 50, right: 50 });
   }
 
-  centerOnLocation(lat: number, lng: number, zoom: number = 14): void {
+  centerOnLocation(lat: number, lng: number, zoom: number = 14,type?:string): void {
     if (!this.map || !this.isMapReady) return;
-    
-    this.map.panTo({ lat, lng });
+    if(type==='vehicle'){     
+      this.showVehicles = true;
+      console.log('selectedvehicle',this.selectedVehicle)
+      this.updateVehicleMarkers();     
+      setTimeout(() => this.fitToBounds(), 100);
+     
+    }else{
+    this.map.panTo({ lat, lng });   
+    }
     this.map.setZoom(zoom);
+  
   }
 
 
@@ -2564,4 +2602,6 @@ public plotNavigation(trip: Trip, vehicle?: Vehicle, driver?: Driver, showSpeed:
   // Then plot the new navigation route
   this.plotNavigationRoute(trip, vehicle, driver, showSpeed);
 }
+
+
 }
