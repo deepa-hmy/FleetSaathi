@@ -228,9 +228,7 @@ recentAlerts: Alert[] = [];
   @Optional() private exportService?: ExportService
 ) {
 
-  this.gpsDataService.allGPSDevices$.subscribe(data => {
-    this.allGPSDevices = data;
-  });
+ 
 
   // Initialize optional services if not provided
   if (!this.analyticsService) {
