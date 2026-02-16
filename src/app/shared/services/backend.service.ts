@@ -2360,10 +2360,21 @@ export class BackendService {
 
           const dbCollectionRoleBasedAuth = collection(this.db, 'accounts/' + AID + '/rolesBasedAuthorization');
 
-          // const q2 = query(dbCollectionRoleBasedAuth, where('roleId', 'in', roleIdValues),
-          //   where('featureName', '==', module), where('page', 'in', [page, '']));
-          const q2 = query(dbCollectionRoleBasedAuth, where('roleId', 'in', roleIdValues), where('page', 'in', [page, '']));
-
+          let q2;
+          if (page) {
+            q2 = query(
+              dbCollectionRoleBasedAuth,
+              where('roleId', 'in', roleIdValues),
+              where('featureName', '==', module),
+              where('page', 'in', [page, ''])
+            );
+          } else {
+            q2 = query(
+              dbCollectionRoleBasedAuth,
+              where('roleId', 'in', roleIdValues),
+              where('featureName', '==', module),         
+            );
+          }
           const querySnapshotRoleBasedAuth = await getDocs(q2);
           console.log("querySnapshotRoleBasedAuth.docs", querySnapshotRoleBasedAuth.docs)
           if (querySnapshotRoleBasedAuth.empty) return false;

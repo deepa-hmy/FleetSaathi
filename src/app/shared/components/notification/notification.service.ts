@@ -1571,8 +1571,8 @@ export class NotificationService {
   
         // Get user roles and map to user IDs
         const userRoles = userRolesAssociations.filter(x =>
-          recipientRoles.some((y: any) => y.roleId === x.RoleID)
-        ).map(ura => ({ userId: ura.UserID, roleId: ura.RoleID }));
+          recipientRoles.some((y: any) => y.roleId === x.roleId)
+        ).map(ura => ({ userId: ura.userId, roleId: ura.roleId }));
   
         userRoles.forEach(user => userIds.add(user.userId));
   
@@ -1845,8 +1845,8 @@ export class NotificationService {
 
         // Filter and map user roles
         const userRoles = userRolesAssociations.filter(roleAssoc =>
-          recipientRoles.some((role: any) => role.roleId === roleAssoc.RoleID)
-        ).map(ura => ({ userId: ura.UserID, roleId: ura.RoleID }));
+          recipientRoles.some((role: any) => role.roleId === roleAssoc.roleId)
+        ).map(ura => ({ userId: ura.userId, roleId: ura.roleId }));
 
         // Combine user roles with their permissions
         userRoles.forEach(ur => {
@@ -1920,7 +1920,7 @@ export interface NotificationRecipientMaster {
 }
 
 export interface RoleUserAssociation {
-  RoleID: string;
-  UserID: string;
+  roleId: string;
+  userId: string;
 }
 //#endregion
