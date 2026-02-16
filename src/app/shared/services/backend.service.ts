@@ -3281,9 +3281,10 @@ export class BackendService {
     try {
       const AID = localStorage.getItem('AID');      
       if (collectionName === 'users' ) {
-        this.collectionPath = 'accounts/' + AID + '/' + collectionName;
-      } else {
         this.collectionPath = collectionName;
+      } else {
+      
+        this.collectionPath = 'accounts/' + AID + '/' + collectionName;
       }
 
       const docRef1 = doc(this.db, this.collectionPath, documentId);
