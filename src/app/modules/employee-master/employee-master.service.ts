@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { UserProfile } from '@angular/fire/auth';
 import { DocumentData, DocumentReference, orderBy, where } from '@angular/fire/firestore';
-import { Observable, map } from 'rxjs';
+import { Observable, firstValueFrom, map } from 'rxjs';
 import { EmployeeMaster } from 'src/app/shared/interfaces/employee-master';
 import { AuthService } from 'src/app/shared/services/auth.service';
 import { BackendService } from 'src/app/shared/services/backend.service';
@@ -214,6 +214,10 @@ export class EmployeeMasterService {
       console.log("formdata",formData);
       // formData['userId'] = updatedUser.id;
       await this.backendService.addDocumentNew('employeeMaster', formData, activityObj);
+      if(formData?.accessCode!== null && formData?.isGeneratedAccessCode === true && formData?.uid !== null ){
+      await this.backendService.updateSpecificKey('users',formData?.uid,{accessCode:formData.accessCode});
+    }
+
       this.toasterService.closeLoader();
       this.toasterService.success('Employee Master Created');
       return true;
@@ -374,10 +378,13 @@ export class EmployeeMasterService {
           console.log("userData id",userData.user.uid);
           formData['uid'] = userData.user.uid;
         }
+        if(formData?.accessCode!== null && formData?.isGeneratedAccessCode === true && formData?.uid !== null ){
+          await this.backendService.updateSpecificKey('users',formData?.uid,{accessCode:formData.accessCode});
+        }
     return this.backendService
       .updateDocumentNew('employeeMaster', id, formData, activityObj,activityCompareData)
       .then(() => {
-        console.log('updateEmployeeMaster success');
+        console.log('updateEmployeeMaster success');       
         this.toasterService.closeLoader();
         this.toasterService.success('Employee Master Updated');
         return true;
@@ -461,6 +468,31 @@ export class EmployeeMasterService {
     return this.backendService.getCollection('employeeMaster', queries);
   
   }
+
+
+  async getUniqueAccessCode(): Promise<number> {
+    let isUnique: boolean = false;
+    let accessCode!: number;
+  
+    while (!isUnique) {
+      accessCode = Math.floor(100000 + Math.random() * 900000); // 6 digit number
+  
+      const queries = [
+        where("accessCode", "==", accessCode)
+      ];
+  
+      const users = await firstValueFrom(
+        this.backendService.getCollection('users', queries)
+      );
+  
+      if (!users || users.length === 0) {
+        isUnique = true;
+      }
+    }
+  
+    return accessCode;
+  }
+  
 }
 
 

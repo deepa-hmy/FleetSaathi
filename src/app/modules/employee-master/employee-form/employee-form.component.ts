@@ -104,6 +104,7 @@ export class EmployeeFormComponent {
   designationcontrol: FormControl;
   cityControl: FormControl;
   departmentcontrol: FormControl;
+  accessCode:any=null;
   @Output() messageEvent = new EventEmitter<string>();
   constructor(
     private fb: FormBuilder,
@@ -228,7 +229,9 @@ export class EmployeeFormComponent {
       kinRelation: [null, Validators.compose([Validators.maxLength(50)])],
       kinContact: [null, Validators.compose([Validators.pattern(/^\d{10,}$/)])],
       createLoginAccount: [false,],
-      uid: ['']
+      uid: [''],
+      accessCode:[null],
+      isGeneratedAccessCode:[false]
     });
     this.departmentcontrol = this.employeeForm.get('departmentId') as FormControl; // Assign department control
     this.designationcontrol = this.employeeForm.get('designationId') as FormControl;
@@ -361,6 +364,7 @@ export class EmployeeFormComponent {
     this.desiOptions = await firstValueFrom(this.employeeMasterService.getEmployeeDesignation());
     this.locationData = await firstValueFrom(this.locationMasterService.getAllLocationMaster("Active"));
     this.options = await firstValueFrom(this.locationMasterService.getCityStateLists());
+  
     // )
     // locationMaster: firstValueFrom(this.locationMasterService.locationMaster$),
     this.allDesiOptions = [...this.desiOptions]
@@ -374,20 +378,30 @@ export class EmployeeFormComponent {
 
     if (this.data.action === 'edit') {
       this.action = 'edit';
-      this.handlePatchData()
+     await this.handlePatchData()
     }
     else if (this.data.action === 'view') {
       this.action = 'view';
       this.enableCreateButton = false;
       this.employeeForm.disable();
-      this.handlePatchData()
+     await this.handlePatchData()
     } else {
       this.action = 'create';
     }
+   
+    if(this.employeeForm.controls['isGeneratedAccessCode']?.value===false ||
+    this.employeeForm.controls['isGeneratedAccessCode']?.value===undefined){
+    this.accessCode=await this.employeeMasterService.getUniqueAccessCode();
+    this.employeeForm.controls['accessCode'].setValue( this.accessCode);
+    console.log(this.accessCode)
+  }else{
+    this.accessCode=this.employeeForm.controls['accessCode'].value;
   }
 
-  handlePatchData() {
-    this.employeeMasterService
+  }
+
+  async handlePatchData() {
+   await  this.employeeMasterService
       .getEmployeeMaster(this.data.id)
       .then((cm: DocumentData | null) => {
         if (!cm) {
@@ -435,6 +449,9 @@ export class EmployeeFormComponent {
           this.employeeForm.controls['locationId'].setValue(locationDataId); // Use setValue to update
           // });
         }
+        this.employeeForm.controls['isGeneratedAccessCode'].setValue(formData.isGeneratedAccessCode??false);
+        this.employeeForm.controls['accessCode'].setValue(formData.accessCode??null);
+
 
         if (this.employeeForm.value.resignDate !== null)
            this.displayResignDate = true;
@@ -1199,6 +1216,17 @@ export class EmployeeFormComponent {
       (x: any) => tempValue.toLowerCase() === x.city.toLowerCase()
     );
     this.employeeForm.patchValue({ state1: obj.state, state2: obj.state });
+  }
+
+  generateAccessCode(event: MatCheckboxChange) {
+    if (event.checked === true) {
+       this.employeeForm.controls['accessCode'].setValue(this.accessCode); 
+       this.employeeForm.controls['isGeneratedAccessCode'].setValue(event.checked);      
+     
+    }else{
+      this.employeeForm.controls['accessCode'].setValue(null); 
+      this.employeeForm.controls['isGeneratedAccessCode'].setValue(false);         
+    }
   }
 
 
