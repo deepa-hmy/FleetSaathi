@@ -40,6 +40,7 @@ export class IssueCountsComponent implements OnChanges {
   @Input() TotalDocuments:Number = 0;
   @Input() Expired :Number = 0;
   @Input() totalDocLength: number = 0;
+@Input() totalTyres: number = 0;
   @Input() documentSceheduleData: any[] = [];
 
 
