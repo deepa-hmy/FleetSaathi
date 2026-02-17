@@ -9,6 +9,7 @@ import { Vehicle, VehicleType, VehicleStatus, VehicleLocation, FuelType } from '
 import { Driver, DriverStatus, DriverLocation, LicenseType } from '../models/driver.model';
 import { object } from '@angular/fire/database';
 import { BackendService } from '@app/shared/services/backend.service';
+import { DocumentData } from '@angular/fire/firestore';
 
 export interface ApiResponse<T> {
   success: boolean;
@@ -39,9 +40,17 @@ export class GpsDataService {
   private activeTrips$: Observable<Trip[]> | null = null;
   private allVehicles$: Observable<Vehicle[]> | null = null;
   private allDrivers$: Observable<Driver[]> | null = null;
+  allGPSDevices$:Observable<DocumentData[]>
   
   constructor(private http: HttpClient,private backendService:BackendService) {
     console.log('GPS Data Service initialized with API URL:', this.apiUrl);
+  }
+
+
+
+  getAllGPSDevices(){
+   return this.allGPSDevices$=this.backendService.getCollection('gps_devices');
+
   }
   
   // ===================== TRIPS =====================

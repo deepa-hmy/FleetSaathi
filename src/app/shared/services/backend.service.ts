@@ -321,7 +321,7 @@ export class BackendService {
   getCollection<Type = DocumentData>(collectionName: string, queries: any = null): Observable<Type[]> {
     try {
       // Set the collection path
-      if (collectionName === 'users' || collectionName === 'systemReport' || collectionName === 'notificationMaster') {
+      if (collectionName === 'users' || collectionName === 'systemReport' || collectionName === 'notificationMaster' || collectionName === 'gps_devices') {
         this.collectionPath = collectionName;
       } else {
         const AID = localStorage.getItem('AID');
@@ -2342,13 +2342,13 @@ export class BackendService {
       console.log("page", page);
       if (loginType != "Owner") {
         const dbUserRoleAssociation = collection(this.db, 'accounts/' + AID + '/roleUserAssociation');
-        const q1 = query(dbUserRoleAssociation, where('UserID', '==', userId));
+        const q1 = query(dbUserRoleAssociation, where('userId', '==', userId));
         const querySnapshotUserRoleAssociation = await getDocs(q1);
         if (querySnapshotUserRoleAssociation.empty) return false;
         else {
           // console.log(querySnapshotUserRoleAssociation.docs);
           const roleIdValues = querySnapshotUserRoleAssociation.docs.map(
-            (item: any) => item.data().RoleID
+            (item: any) => item.data().roleId
 
           );
           console.log("roleIdValues", roleIdValues);
@@ -2360,10 +2360,21 @@ export class BackendService {
 
           const dbCollectionRoleBasedAuth = collection(this.db, 'accounts/' + AID + '/rolesBasedAuthorization');
 
-          // const q2 = query(dbCollectionRoleBasedAuth, where('roleId', 'in', roleIdValues),
-          //   where('featureName', '==', module), where('page', 'in', [page, '']));
-          const q2 = query(dbCollectionRoleBasedAuth, where('roleId', 'in', roleIdValues), where('page', 'in', [page, '']));
-
+          let q2;
+          if (page) {
+            q2 = query(
+              dbCollectionRoleBasedAuth,
+              where('roleId', 'in', roleIdValues),
+              where('featureName', '==', module),
+              where('page', 'in', [page, ''])
+            );
+          } else {
+            q2 = query(
+              dbCollectionRoleBasedAuth,
+              where('roleId', 'in', roleIdValues),
+              where('featureName', '==', module),         
+            );
+          }
           const querySnapshotRoleBasedAuth = await getDocs(q2);
           console.log("querySnapshotRoleBasedAuth.docs", querySnapshotRoleBasedAuth.docs)
           if (querySnapshotRoleBasedAuth.empty) return false;
@@ -2819,14 +2830,14 @@ export class BackendService {
   ) {
     try {
       const dbUserRoleAssociation = collection(this.db, 'accounts/' + AID + '/roleUserAssociation');
-      const q1 = query(dbUserRoleAssociation, where('UserID', '==', this.authService.userSubject.getValue()?.uid));
+      const q1 = query(dbUserRoleAssociation, where('userId', '==', this.authService.userSubject.getValue()?.uid));
       const querySnapshotUserRoleAssociation = await getDocs(q1);
       if (querySnapshotUserRoleAssociation.empty) return false;
       else {
 
         //console.log(querySnapshotUserRoleAssociation.docs);
         const roleIdValues = querySnapshotUserRoleAssociation.docs.map(
-          (item: any) => item.data().RoleID
+          (item: any) => item.data().roleId
         );
 
 
@@ -3268,10 +3279,14 @@ export class BackendService {
 
   ) {
     try {
+      const AID = localStorage.getItem('AID');      
+      if (collectionName === 'users' ) {
+        this.collectionPath = collectionName;
+      } else {
+      
+        this.collectionPath = 'accounts/' + AID + '/' + collectionName;
+      }
 
-
-      const AID = localStorage.getItem('AID');
-      this.collectionPath = 'accounts/' + AID + '/' + collectionName;
       const docRef1 = doc(this.db, this.collectionPath, documentId);
       await updateDoc(docRef1, data);
       const updatedSnap = await getDoc(docRef1);

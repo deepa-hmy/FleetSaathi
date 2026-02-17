@@ -142,6 +142,7 @@ export class CommonModelComponent {
     //  {name:'From Inventory',type:'From Inventory'}];
   serviceInformation: FormGroup;
   @ViewChild('firstInput') firstInput!: ElementRef;
+  maintenanceServiceEntryData:any=[];
 
   constructor(
     public partMasterService: PartMasterService,
@@ -193,9 +194,13 @@ export class CommonModelComponent {
     if (this.data && !this.data.vehicleId) {
       console.log('There is no vehicle selected');
     } else {
-      if (this.data && this.data.module === 'maintenanceSchedule') {
+    const maintenanceServiceEntryData= await this.vehicleServiceEntryService.getMaintenanceEntryByVehicleId(this.data.vehicleId )
+    console.log(maintenanceServiceEntryData); 
+    this.maintenanceServiceEntryData=maintenanceServiceEntryData;
+    if (this.data && this.data.module === 'maintenanceSchedule') {
         await this.getMaintenanceScheduleData();
         await this.getServiceItemData();
+        
 
         if (this.maintenanceServiceData?.serviceList?.length > 0) {
           // Collect all itemNames from ALL serviceList[].selectedObjs[]
@@ -635,15 +640,38 @@ export class CommonModelComponent {
     }
     // console.log("this.availableStockData", this.availableStockData)
     let issueditemData = await firstValueFrom(this.partMasterService.getStockIssueByVehicle(this.data?.vehicleId));
-    console.log("issueditemData", issueditemData)
+    console.log("issueditemData", issueditemData);
+
+const serviceEntryDoneForStockOutward:any=[];
+this.maintenanceServiceEntryData?.forEach((item: any) => {
+    if (item?.serviceList?.length > 0) {
+      for (let i = 0; i < item.serviceList?.length; i++) {
+        const selectedObjs = item.serviceList[i]?.selectedObjs || [];
+        for (let j = 0; j < selectedObjs.length; j++) {
+          const partDetails = selectedObjs[j]?.partDetails || [];
+          for( let k = 0; k < partDetails.length; k++){
+            const part=partDetails[k];
+            if (part.soeRefId !== null && part.soeRefId!==undefined) {
+              serviceEntryDoneForStockOutward.push(part.soeRefId);
+            }
+          }
+
+        }
+      }
+  
+    }
+  });
+  
     let uniqueId = 0;
     const updateissueditemData = issueditemData.flatMap((item: any) => {
+       //check if stock owtward part alreasy assign in service if assign then dont allow to add again       
+
       return item?.parts
-        ?.filter((part: any) => part?.issuedQty > 0)
+        ?.filter((part: any) => part?.issuedQty > 0 && !serviceEntryDoneForStockOutward.includes(item.id) )
         ?.map((part: any) => {
           const matchSidData = this.availableStockData?.find((x: any) => x.id === part?.sid);
           if (!matchSidData) return [];
-
+         
           const partName = partMaster?.find((x: any) => x.id === matchSidData?.part)?.['partName'] ?? null;
           const makeName = partMake?.find((x: any) => x.id === matchSidData?.make)?.['value'] ?? null;
           const modelName = partModel?.find((x: any) => x.id === matchSidData?.model)?.['value'] ?? null;

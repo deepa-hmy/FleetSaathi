@@ -275,7 +275,7 @@ export class DocumentCalendarComponent implements OnInit, OnDestroy, AfterViewIn
       const data: any = await this.rolesBasedAuthService.getRolesBasedAuthorization(
         this.authService.userSubject.getValue()?.uid as string,
         'Document',
-        ''
+        'Calendar'
       );
 
       const flattenedArray = data.reduce((acc: any, obj: any) => {

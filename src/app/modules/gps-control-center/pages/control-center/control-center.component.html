@@ -229,7 +229,7 @@
 
       <!-- Map -->
       <section class="map-section" style="height: 600px; width: 100%;">
-        <app-map-viewer #mapViewer></app-map-viewer>
+        <app-map-viewer #mapViewer ></app-map-viewer>
       </section>
 
       <!-- Right Drawer -->
@@ -274,6 +274,10 @@
                       [ngClass]="getFuelStatusClass(selection.data?.fuelLevel)">
                   {{ formatFuelLevel(selection.data?.fuelLevel) }}
                 </span>
+              </div>
+              <div class="detail">Last Updated: 
+              
+                <span> {{ formateDate(selection.data?.lastUpdated) }}</span>
               </div>
             </ng-container>
 
