@@ -29,21 +29,23 @@
         </div>
       </div>
     </div> -->
-   
 
-    <div class="col-lg-12 col-md-12 col-sm-12">
+
+    <div class="col-lg-12 col-md-12 col-sm-12" *ngIf="vehicleCategories?.length">
       <app-severity [dashboard]="'vehicleCategory'" [categories]="vehicleCategories"></app-severity>
     </div>
+
     <!-- <ng-container *ngIf="vehicleFuelTypes.length > 0"> -->
-      <div class="col-lg-6 col-md-6 col-sm-1">
-        <app-severity [dashboard]="'vehicleFuelType'" [categories]="vehicleFuelTypes"></app-severity>
-      </div>
-      
-      <div class="col-lg-12 col-md-12 col-sm-1">
-        <!-- <app-severity [dashboard]="'vehicleFuelType'" [categories]="vehicleFuelTypes"></app-severity> -->
-        <app-location [title]="'Vehicle Locations Wise'" [locationArray]="totalVehiclesOfEachLocation"
-          [totalVehicles]="totalVehicles"></app-location>
-      </div>
+    <div class="col-lg-6 col-md-6 col-sm-1" *ngIf="vehicleFuelTypes?.length">
+      <app-severity [dashboard]="'vehicleFuelType'" [categories]="vehicleFuelTypes"></app-severity>
+    </div>
+
+
+    <div class="col-lg-12 col-md-12 col-sm-1" *ngIf="totalVehiclesOfEachLocation?.length">
+  <app-location [title]="'Vehicle Locations Wise'" [locationArray]="totalVehiclesOfEachLocation"
+    [totalVehicles]="totalVehicles"></app-location>
+</div>
+
     <div class="col-12">
       <!-- <app-average [totalVehicles]="totalVehicles" [idleVehicles]="idleVehicle" [onTripVehicles]="onTripVehicle"
         [inMaintenanceVehicles]="50"></app-average> -->
@@ -52,10 +54,11 @@
     </div>
     <!-- </ng-container> -->
     <div class="col-lg-12 col-md-12 col-sm-1">
-      <app-simple-card [dashboard]="'vehicle'" [avgOfOdometer]='totaldometerReading' [avgOfOFleet]='totalAgeOfFleet' [vehicleUpTime]="vehicleUpTime" [fleetUtilisation]="fleetUtilisation">
+      <app-simple-card [dashboard]="'vehicle'" [avgOfOdometer]='totaldometerReading' [avgOfOFleet]='totalAgeOfFleet'
+        [vehicleUpTime]="vehicleUpTime" [fleetUtilisation]="fleetUtilisation">
       </app-simple-card>
     </div>
 
-   
+
   </div>
 </div>
