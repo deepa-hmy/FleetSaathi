@@ -275,7 +275,7 @@ export class DocumentComponent implements AfterViewInit {
       }
       if (this.DocumentRenewalData) {
         this.processDataRenewal();
-
+        this.processData();
         // this.selectedPeriodCompleted = 'All';
         // this.getFilteredRenewalDocuments('All');
       }

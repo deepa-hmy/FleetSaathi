@@ -415,7 +415,10 @@ export class ReportsService {
           let filteredDocuments = documents;
           console.log("filteredDocuments", filteredDocuments);
           console.log("this.showDateFilter", this.showDateFilter, startDate, endDate);
-
+          
+          if (selectedModuleName === 'Upcoming Document Expiry') {
+            this.dateFilterField = 'nextRenewal';
+          }
           // Apply date range filtering if date filter is enabled
           if (this.showDateFilter && startDate && endDate) {
             console.log("inside the this.showDateFilter && startDate && endDate");
@@ -423,6 +426,7 @@ export class ReportsService {
           }
 
           //==
+          
           if (selectedModuleName === 'Stock Outward Register') {
             this.dateFilterField = 'outwardDate';
           }
@@ -558,7 +562,7 @@ export class ReportsService {
 
           else if (selectedModuleName === "Upcoming Document Expiry") {
             const report = await this.getUpcomingDocumentExpiryReport(
-              selectedModuleName, collectionName, filteredDocuments
+              selectedModuleName, collectionName, filteredDocuments, startDate, endDate
             );
             console.log("Report received:", report);
             return report;
@@ -3093,7 +3097,7 @@ export class ReportsService {
         {
           columnDef: 'In Warranty',
           header: 'In Warranty',
-          cell: (element: any) => ` ${element?.inWarranty}`,
+          cell: (element: any) => ` ${element?.inWarranty ? 'Yes' : 'No'}`,
           sortable: true,
           filterable: true,
           width: '250px',
@@ -3945,7 +3949,7 @@ export class ReportsService {
         // ✅ SERVICE PROVIDER FIXED
         __serviceProvider: providerName,
       };
-      
+
     });
   }
 
@@ -4015,15 +4019,15 @@ export class ReportsService {
     endDate: any
   ) {
     // const dateField = this.dateFilterField;
-  
+
     // const start = startDate instanceof Date
     //   ? startDate
     //   : this.normalizeDate(this.parseDate(startDate));
-  
+
     // const end = endDate instanceof Date
     //   ? endDate
     //   : this.normalizeDate(this.parseDate(endDate));
-  
+
     let dateField = this.dateFilterField;
 
     const start = startDate instanceof Date ? startDate : this.normalizeDate(this.parseDate(startDate));
@@ -5445,19 +5449,17 @@ export class ReportsService {
         return true;
     });
   }
-  
-  
-  parseDDMMYYYY(date: any): Date{
-    if(!date) return null as any;
-    if(date instanceof Date) return date;
-    if(date instanceof Timestamp){
+  parseDDMMYYYY(date: any): Date {
+    if (!date) return null as any;
+    if (date instanceof Date) return date;
+    if (date instanceof Timestamp) {
       return date.toDate();
     }
-    if (typeof date ==='string') {
-      if(date.includes('/')) {
+    if (typeof date === 'string') {
+      if (date.includes('/')) {
         const [dd, mm, yyyy] =
-        date.split('/').map(Number);
-        return new Date(yyyy, mm -1, dd);  
+          date.split('/').map(Number);
+        return new Date(yyyy, mm - 1, dd);
       }
       return new Date(date);
     }
