@@ -2,7 +2,7 @@ import { ChangeDetectorRef, inject, Injectable, OnInit } from '@angular/core';
 import { BehaviorSubject, Observable, Subscription, filter, first, firstValueFrom, from, map, skip, switchMap, timestamp } from 'rxjs';
 import { BackendService } from '../../shared/services/backend.service';
 import { ToasterService } from '../../shared/services/toaster.service';
-import { DocumentReference, Timestamp, where } from '@angular/fire/firestore';
+import { doc, DocumentReference, getDoc, Timestamp, where } from '@angular/fire/firestore';
 import { collection, collectionData, Firestore, getDocs } from '@angular/fire/firestore';
 import { VehicleMaster } from 'src/app/shared/interfaces/vehicle-master';
 import * as XLSX from 'xlsx';
@@ -40,7 +40,8 @@ import { RolesBasedAuthService } from 'src/app/shared/components/roles-based-aut
 import { NavigationEnd, Router } from '@angular/router';
 import { ValidationService } from 'src/app/shared/services/validation.service';
 import { report } from 'process';
-
+import{ Location} from '@angular/common';
+import { ReportService } from '@app/shared/services/report.service';
 var _ = require('lodash');
 
 @Injectable({
@@ -48,6 +49,7 @@ var _ = require('lodash');
 })
 export class ReportsService {
   [x: string]: any;
+  currentReport: any = null; 
   exportHtmlTemplate: string = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Report Filters and Info</title></head><body><header style="text-align:center;padding:10px;border-bottom:1px solid #000">{{ReportHeader}}</header><div style="display:flex;width:100%;padding:10px 0;border-top:1px solid #000;border-bottom:1px solid #000"><div style="width:60%;padding:20px;box-sizing:border-box">{{ActiveFilters}}</div><div style="width:40%;padding:20px;box-sizing:border-box;border-left:1px solid #ccc">{{ExportedByInformation}}</div></div><div style="width:100%;padding:20px;box-sizing:border-box">{{ReportBody}}</div><footer style="text-align:center;padding:10px;border-top:1px solid #000;border-bottom:none">{{ReportFooter}}</footer></body></html>`;
   private documents$: Observable<any[]>;
   private reportsData$: Observable<any[]>;
@@ -161,7 +163,8 @@ export class ReportsService {
     private loaderService: ValidationService,
     private rolesBasedAuthService: RolesBasedAuthService,
     private toasterServices: ToasterService,
-
+    private location: Location,
+    public reportService: ReportService
   ) {
     this.setUserInfo();
     // this.getCompanyDetails();
@@ -172,7 +175,9 @@ export class ReportsService {
 
   }
 
-
+  getBack(){
+    this.location.back()
+  }
   getLoggedingUserId() {
     this.loggedingUserId = this.authService.userSubject.getValue()?.uid ?? '';
   }
@@ -197,6 +202,28 @@ export class ReportsService {
     return this.serviceProviderData;
   }
 
+  async getSingleReport(reportId: string): Promise<any> {
+    if (!reportId) return null;
+  
+    const AID = localStorage.getItem('AID');
+    let collectionPath = '';
+  
+    if (this.reportType === 'system') {
+      // system reports are top-level
+      collectionPath = 'systemReport';
+    } else {
+      // custom reports are under account
+      collectionPath = `accounts/${AID}/customReport`;
+    }
+  
+    const docRef = doc(this.backendService.db, collectionPath, reportId);
+    const snap = await getDoc(docRef);
+  
+    if (!snap.exists()) return null;
+  
+    return { id: snap.id, ...snap.data() };
+  }
+  
   async getServiceProviderParts() {
     console.log("getServiceProviderParts Called");
     const data = await this.vendorMasterService.getServiceCenterVendorMaster(
@@ -690,11 +717,14 @@ export class ReportsService {
       title: formData.reportName,
       documentId: id,
     };
+    const accountId = this.backendService.accountId; // or however you store it
+
     if (formData.type === 'system') {
       collectionName = 'systemReport';
     } else if (formData.type === 'custom') {
       collectionName = 'customReport';
     }
+
     return this.backendService
       .updateDocumentNew(collectionName, id, formData, activityObj)
       .then(() => {
@@ -6135,7 +6165,21 @@ export class ReportsService {
     console.log('Report Names:', reportNames);
 
     await Promise.all(reportNames.map((page: any) => this.getAccessRoles(page)));
+    console.log('🔎 reportModuleName (URL):', this.reportModuleName);
 
+    data.forEach((r: any) => {
+      if (r.reportName?.toLowerCase().includes('document')) {
+        console.log('🧨 RAW REPORT CHECK', {
+          reportName: r.reportName,
+          reportModuleName: r.reportModuleName,
+          selectedModuleName: r.selectedModuleName,
+          type: r.type,
+          isCommonView: r.isCommonView,
+          path: r.path
+        });
+      }
+    });
+    
     this.data = data.filter((res: any) => {
       // console.log('Filtering:', res);
       // console.log('reportModuleName', this.reportModuleName);
@@ -6145,23 +6189,37 @@ export class ReportsService {
       //console.log('check',res.selectedModuleName,res.reportModuleName === this.reportModuleName)
       //console.log('check',res.selectedModuleName,  res.type === 'system')
       //console.log( 'check',res.selectedModuleName,this.accessRoles[res.selectedModuleName]?.some((rights: any) => rights.canView === true || rights.all===true));
-      return (res.reportModuleName === this.reportModuleName || this.reportModuleName === 'reports') ///check for module wise also for all reports
-        && res.type === 'system'
-        && this.accessRoles[res.selectedModuleName]?.some((rights: any) => rights.canView === true || rights.all === true);
-    })
+      return (
+        (res.type === 'system' || res.type ==='custom')
+        && (
+          this.reportModuleName === 'reports' ||
+          (res.reportModuleName === this.reportModuleName || !res.reportModuleName)
+
+        )
+        && (
+          !this.accessRoles[res.selectedModuleName] ||
+          this.accessRoles[res.selectedModuleName]?.some(
+            (rights: any) => rights.canView === true || rights.all === true
+          )
+        )
+      );
+       })
       .map((item: any) => {
         console.log('Mapping Item:', item);
         const rights = this.accessRoles[item.selectedModuleName] || [];
 
-        const isFav = item.markAsFav === true &&
-          Array.isArray(item.specificLoggedingUser) &&
-          item.specificLoggedingUser.includes(this.loggedingUserId);
+        const isFav =
+        Array.isArray(item.specificLoggedingUser) &&
+        item.specificLoggedingUser.includes(this.loggedingUserId);
+      
 
         return {
           ...item,
+          reportModuleName: item.reportModuleName ?? item.selectedModuleName,
+          isCommonView: item.isCommonView ?? true,
           rights,
-          markAsFav: isFav
-        };
+          markAsFav: isFav,
+             };
       }).sort((a: any, b: any) => {
         if (a.markAsFav === b.markAsFav) return 0;
         return a.markAsFav ? -1 : 1;

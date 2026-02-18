@@ -21,7 +21,7 @@ import { firstValueFrom } from 'rxjs';
 import { ReportIssueEntryService } from '../../report-issue-entry/report-issue-entry.service';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
 import { ValidationService } from 'src/app/shared/services/validation.service';
-
+import { Location } from '@angular/common';
 @Component({
   selector: 'app-maintenance-summary-report',
   templateUrl: './maintenance-summary-report.component.html',
@@ -57,7 +57,10 @@ export class MaintenanceSummaryReportComponent {
   vehicleList: any[] = [];
   vehicleTypeMasterData: any[] = [];
   tempVehicleList: any[] = [];
+  markAsFav: boolean = false;
 
+  
+  
   constructor(
     public reportNewService: ReportsService,
     public reportService: ReportService,
@@ -69,7 +72,8 @@ export class MaintenanceSummaryReportComponent {
     public cdRef: ChangeDetectorRef,
     private sanitizer: DomSanitizer,
     public validationServices: ValidationService,
-    public toasterServices: ToasterService
+    public toasterServices: ToasterService,
+    private location: Location
   ) {
     this.vtmService.getVehicleCategories();
     const endDate = new Date(
@@ -98,38 +102,28 @@ export class MaintenanceSummaryReportComponent {
     })
 
   }
-
-  // getVehicles() {
-  //   this.vtmService.getAllVehicleTypeMaster().subscribe((data1: any) => {
-  //     this.vehicleRegisterService
-  //       .getAllVehicleMaster()
-  //       .subscribe((data2: any) => {
-  //         this.vehicleTypeMasterData = data1;
-  //         this.vehicleList = data2.filter((vehicle: any) => {
-  //           return vehicle.status==='Active' && data1.some((vtm: any) => {
-  //             return vtm.id === vehicle.vehicleTypeMaster;
-  //           });
-  //         });
-  //       });
-  //   });
-  // }
-
-  getVehicles(): Promise<void> {
-    return new Promise((resolve) => {
-      this.vtmService.getAllVehicleTypeMaster().subscribe((data1: any) => {
-        this.vehicleRegisterService.getAllVehicleMaster().subscribe((data2: any) => {
-          this.vehicleTypeMasterData = data1 || [];
-
-          this.vehicleList = (data2 || []).filter((vehicle: any) => {
-            return vehicle.status === 'Active'
-            // && this.vehicleTypeMasterData.some((vtm: any) => vtm.id === vehicle.vehicleTypeMaster);
+  toggleFavourite() {
+    this.markAsFav = !this.markAsFav;
+  }
+  goBack() {
+    this.location.back();
+  }
+  
+  getVehicles() {
+    this.vtmService.getAllVehicleTypeMaster().subscribe((data1: any) => {
+      this.vehicleRegisterService
+        .getAllVehicleMaster()
+        .subscribe((data2: any) => {
+          this.vehicleTypeMasterData = data1;
+          this.vehicleList = data2.filter((vehicle: any) => {
+            return vehicle.status==='Active' && data1.some((vtm: any) => {
+              return vtm.id === vehicle.vehicleTypeMaster;
+            });
           });
-
-          resolve();
         });
       });
-    });
-  }
+    }
+  
 
 
   exportAsPDF() {

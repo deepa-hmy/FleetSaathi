@@ -3,7 +3,7 @@ import { MAT_MOMENT_DATE_ADAPTER_OPTIONS, MomentDateAdapter } from '@angular/mat
 import { DateAdapter, MAT_DATE_FORMATS, MAT_DATE_LOCALE } from '@angular/material/core';
 import { DomSanitizer } from '@angular/platform-browser';
 
-
+import { Location } from '@angular/common';
 import { ReportService } from 'src/app/shared/services/report.service';
 import { ValidationService } from 'src/app/shared/services/validation.service';
 import { ReportsService } from '../report.service';
@@ -34,7 +34,9 @@ export class TripCostAnalysisReportsComponent {
   companyDetails: any;
   reportData: any; 
   selectedDate: any;
- 
+  markAsFav: boolean = false;
+
+  
   constructor(
     public reportNewService: ReportsService,
     public sharedReportService: ReportService,
@@ -42,8 +44,8 @@ export class TripCostAnalysisReportsComponent {
     private sanitizer: DomSanitizer,  
     public validationServices: ValidationService,
     public toasterServices: ToasterService,
-    private tripReportService:TripReportsService
-
+    private tripReportService:TripReportsService,
+    private location: Location,
   ) {
     this.validationServices.showLoader = false;
     const currentDate = new Date();
@@ -58,7 +60,12 @@ export class TripCostAnalysisReportsComponent {
     this.endDate = endDate;
 
   }
-
+  goBack(){
+    this.location.back()
+  }
+  toggleFavourite() {
+    this.markAsFav = !this.markAsFav;
+  }
   async ngOnInit() {
     try {
       this.validationServices.showLoader = false;

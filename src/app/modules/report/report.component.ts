@@ -49,7 +49,7 @@ import { DateAdapter, MAT_DATE_FORMATS, MAT_DATE_LOCALE } from '@angular/materia
 import { MY_FORMATS } from '../employee-master/employee-master.component';
 import { BackendService } from 'src/app/shared/services/backend.service';
 import { ValidationService } from 'src/app/shared/services/validation.service';
-
+import { Location} from '@angular/common';
 
 (pdfMake as any).vfs = pdfFonts.pdfMake.vfs;
 
@@ -147,6 +147,7 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
     public categoryMasterService: ServiceCategoryMasterService,
     public serviceItemMasterService: ServiceItemMasterService,
     public validationService: ValidationService,
+    private location: Location
   ) {
     this.backendService.hideHeader = false;
     this.loginUserId = this.authService.userSubject.getValue()?.uid;
@@ -190,7 +191,7 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
 
 
   }
-
+  
   // async ngOnInit() {
   //   this.filteredLocationData = [...this.reportService.locationData]; // initialize full list
   //   // getLocationAtInterval()
@@ -237,6 +238,7 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
 
   //   }
   // }
+ 
   async ngOnInit() {
     this.filteredLocationData = [...this.reportService.locationData]; // initialize full list
     this.getAccessRoles();
@@ -292,7 +294,6 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
 
       if (
         this.reportService.selectedModuleName === 'Upcoming Document Expiry' ||
-        this.reportService.selectedModuleName === 'Renewal Register' ||
         this.reportService.showUpComingDate === true
       ) {
         // Start = today
@@ -301,11 +302,17 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
         // End = today + 30 days
         endDate = new Date(today);
         endDate.setDate(endDate.getDate() + 30);
-      } else {
+      } else if(
+        this.reportService.selectedModuleName === 'Renewal Register')
+        {
+        startDate = new Date(today);
+        startDate.setMonth(startDate.getMonth() -1);
+        
+        endDate = new Date(today);
+      }else {
         // Start = today - 30 days
         startDate = new Date(today);
-        startDate.setDate(startDate.getDate() - 30);
-
+    
         // End = today
         endDate = new Date(today);
       }
@@ -353,7 +360,9 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
-
+  goBack(){
+    this.location.back()
+  }
   ngOnDestroy() {
     if (this.triggerSubscription) {
       this.triggerSubscription.unsubscribe();
@@ -383,23 +392,30 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
 
   initializeComponent() {
 
+    
+  const today = new Date();
+  let startDate: Date;
+  let endDate: Date;
+ 
+  const isUpcoming =
+    this.reportService.selectedModuleName === 'Upcoming Document Expiry' ||
+    this.reportService.showUpComingDate === true;
 
-    const today = new Date();
-    let startDate: Date;
-    let endDate: Date;
+  if (isUpcoming) {
+    // start = today
+    // end = today + 30
+    startDate = new Date();
+    startDate.setFullYear(startDate.getFullYear() -1);
 
-    const isUpcoming =
-      this.reportService.selectedModuleName === 'Upcoming Document Expiry' ||
-      this.reportService.selectedModuleName === 'Renewal Register' ||
-      this.reportService.showUpComingDate === true;
-
-    if (isUpcoming) {
-      // start = today
-      // end = today + 30
-      startDate = new Date();
-      endDate = new Date();
-      endDate.setDate(endDate.getDate() + 30);
-    } else {
+    endDate = new Date();
+  }else if(
+      this.reportService.selectedModuleName === 'Renewal Register')
+      {
+      startDate = new Date(today);
+      startDate.setMonth(startDate.getMonth() -1);
+      
+      endDate = new Date(today);
+  }  else {
       // start = today - 30
       // end = today
       startDate = new Date();

@@ -17,6 +17,8 @@ import { MY_FORMATS } from '../../employee-master/employee-master.component';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
 import { ValidationService } from 'src/app/shared/services/validation.service';
 import { BackendService } from 'src/app/shared/services/backend.service';
+import { Location } from '@angular/common';
+import { FormBuilder, FormGroup } from '@angular/forms';
 @Component({
   selector: 'app-renewal-frequency-analysis-report',
   templateUrl: './renewal-frequency-analysis-report.component.html',
@@ -52,12 +54,9 @@ export class RenewalFrequencyAnalysisReportComponent {
   documentRenewalData: any;
   documentType: any = [];
   markAsFav: boolean = false;
+  reportForm: FormGroup
 
-  toggleFavourite() {
-    this.markAsFav = !this.markAsFav;
-  
-    // optional: store in form / service
-  }
+ 
   
 
   constructor(
@@ -74,7 +73,7 @@ export class RenewalFrequencyAnalysisReportComponent {
     private documentReportService: DocumentReportService,
     private backendService: BackendService,
     public reportService: ReportsService,
-
+    private location: Location
   ) {
     const currentDate = new Date();
     const endDate = new Date(currentDate);
@@ -88,7 +87,9 @@ export class RenewalFrequencyAnalysisReportComponent {
     this.endDate = endDate;
 
   }
-
+  goBack(){
+    this.location.back()
+  }
   async ngOnInit() {
     try {
 
@@ -162,7 +163,52 @@ export class RenewalFrequencyAnalysisReportComponent {
       },
     });
   }
-
+async toggleFavourite() {
+    const userId = this.reportService.loggedingUserId;
+    const report = this.reportService.currentReport;
+  
+    if (!report || !report.id) {
+      this.toasterServices.error('Report not loaded');
+      return;
+    }
+  
+    // 🔐 GUARDED FIELDS (NEVER LOST AGAIN)
+    report.reportModuleName ??= report.selectedModuleName;
+    report.isCommonView ??= true;
+    report.type ??= 'system';
+  
+    report.specificLoggedingUser = report.specificLoggedingUser || [];
+  
+    const index = report.specificLoggedingUser.indexOf(userId);
+    if (index > -1) {
+      report.specificLoggedingUser.splice(index, 1);
+      report.markAsFav = false;
+    } else {
+      report.specificLoggedingUser.push(userId);
+      report.markAsFav = true;
+    }
+  
+    const success = await this.reportService.updateReport(
+      report.id,
+      report,        // 🔥 FULL OBJECT ONLY
+      'favorite'
+    );
+  
+    if (success) {
+      // 🔁 sync UI everywhere
+      this.reportService.markAsFav = report.markAsFav;
+      this.markAsFav = report.markAsFav;
+  
+      this.reportForm.patchValue(
+        { markAsFav: report.markAsFav },
+        { emitEvent: false }
+      );
+  
+      // 🔄 refresh list
+      await this.reportService.getTableDataForAllReports();
+      await this.reportService.triggerOnInit();
+    }
+  }
   onEndDateChange(event: any, type: any) {
     if (event.value !== null) {
       this.endDate = moment(event.value).toDate();
