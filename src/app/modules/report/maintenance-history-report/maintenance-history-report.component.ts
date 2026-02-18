@@ -22,6 +22,7 @@ import { firstValueFrom } from 'rxjs';
 import { ReportIssueEntryService } from '../../report-issue-entry/report-issue-entry.service';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
 import { ValidationService } from 'src/app/shared/services/validation.service';
+import {Location} from '@angular/common';
 
 @Component({
   selector: 'app-maintenance-history-report',
@@ -49,6 +50,7 @@ export class MaintenanceHistoryReportComponent implements OnInit {
   categoryData: any = [];
   faultData: any = [];
   pdfBlobUrl: SafeResourceUrl;
+  markAsFav: boolean = false;
   constructor(
     public reportNewService: ReportsService,
     public serviceItemMasterService: ServiceItemMasterService,
@@ -60,7 +62,8 @@ export class MaintenanceHistoryReportComponent implements OnInit {
     public cdRef: ChangeDetectorRef,
     private sanitizer: DomSanitizer,
     public validationServices: ValidationService,
-    public toasterServices: ToasterService
+    public toasterServices: ToasterService,
+    private location: Location
   ) {
     // this.getVehicles();
     const endDate = new Date(
@@ -68,7 +71,9 @@ export class MaintenanceHistoryReportComponent implements OnInit {
     );
     this.startDate = endDate.toISOString().split('T')[0];
   }
-
+  toggleFavourite() {
+    this.markAsFav = !this.markAsFav;
+  }
   async ngOnInit() {
     const [vehicles, itemMasterData, categoryMasterData, faultData] =
       await Promise.all([
@@ -81,7 +86,9 @@ export class MaintenanceHistoryReportComponent implements OnInit {
     this.categoryData = categoryMasterData;
     this.faultData = faultData;
   }
-
+  goBack() {
+    this.location.back();
+  }
   getVehicles() {
     this.vtmService.getAllVehicleTypeMaster().subscribe((data1: any) => {
       this.vehicleRegisterService

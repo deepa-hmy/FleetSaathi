@@ -6,7 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ReportService } from 'src/app/shared/services/report.service';
 import { ValidationService } from 'src/app/shared/services/validation.service';
-
+import { Location } from '@angular/common'
 @Component({
   selector: 'app-dynamic-report',
   templateUrl: './dynamic-report.component.html',
@@ -62,8 +62,16 @@ export class DynamicReportComponent {
   stockInwardData: any = [];
   stockOutwardData: any = [];
   pdfBlobUrl: SafeResourceUrl;
+  markAsFav: boolean = false;
 
-  constructor(public reportService: ReportsService, public reportNewService: ReportService, public cdRef: ChangeDetectorRef, private sanitizer: DomSanitizer, private loaderService: ValidationService) {
+  constructor(
+    public reportService: ReportsService, 
+    public reportNewService: ReportService, 
+    public cdRef: ChangeDetectorRef, 
+    private sanitizer: DomSanitizer, 
+    private loaderService: ValidationService,
+    private location: Location,
+    ) {
     console.log('this.reportService.selectedModuleName', this.reportService.selectedModuleName);
     console.log("reportService.locationData", reportService.locationData);
     console.log("reportService.availableStockData", reportService.availableStockData);
@@ -79,7 +87,12 @@ export class DynamicReportComponent {
       this.generateReportById(this.locationName);
     }
   }
-
+  goBack(){
+    this.location.back()
+  }
+  toggleFavourite() {
+    this.markAsFav = !this.markAsFav;
+  }
   async ngOnInit() {
     this.filteredLocationData = [...this.reportService.locationData]; // initialize full list
     if (this.reportService.selectedModuleName == 'Stock Balance Report') {

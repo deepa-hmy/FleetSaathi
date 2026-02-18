@@ -1,6 +1,9 @@
 <mat-card class="mb-25 tagus-card" *ngIf="!showLoader; else loader">
   <div class="d-flex align-items-center justify-content-space-between">
-    <div class="d-flex align-items-center mt-20 mb-20 reportTitle gap15">
+    <div class="d-flex gap-3 align-items-center mt-20 mb-20 reportTitle gap15">
+      <img src="../../../assets/img/icon/arrow-left.png" class="cursor-pointer"
+    width="28" height="28" alt="Back" (click)="goBack()" matTooltip = "Back"
+    />
       <ng-container>
         <img [src]="markAsFav ?'../../../assets/img/icon/icons8-fillstar-50.png'
                   :

@@ -14,7 +14,7 @@ import { DateAdapter, MAT_DATE_LOCALE, MAT_DATE_FORMATS } from '@angular/materia
 import { MY_FORMATS } from '../../employee-master/employee-master.component';
 import { ValidationService } from 'src/app/shared/services/validation.service';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
-
+import {Location } from '@angular/common';
 @Component({
   selector: 'app-maintenance-cost',
   templateUrl: './maintenance-cost.component.html',
@@ -42,7 +42,7 @@ export class MaintenanceCostComponent implements OnInit {
   breakdownByCategories: any[] = [];
   breakdownByVehicles: any[] = [];
   breakdownByServicesFaults: any[] = [];
-
+  markAsFav: boolean = false;
   constructor(
     public reportNewService: ReportsService,
     public reportService: ReportService,
@@ -54,14 +54,18 @@ export class MaintenanceCostComponent implements OnInit {
     public cdRef: ChangeDetectorRef,
     private sanitizer: DomSanitizer,
     public validationServices: ValidationService,
-    public toasterServices: ToasterService
+    public toasterServices: ToasterService,
+    private location: Location
+
   ) {
     const endDate = new Date(
       this.currentDate.getTime() - 180 * 24 * 60 * 60 * 1000
     );
     this.startDate = endDate.toISOString().split('T')[0];
   }
-
+  toggleFavourite() {
+    this.markAsFav = !this.markAsFav;
+  }
   async ngOnInit() {
     try {
       const [vehicles, itemMasterData, categoryMasterData, faultData] =
@@ -120,6 +124,9 @@ export class MaintenanceCostComponent implements OnInit {
 
 
       });
+  }
+  goBack() {
+    this.location.back();
   }
 
   async breakdownByServiceFault(data: any) {

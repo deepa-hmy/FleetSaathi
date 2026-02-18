@@ -20,6 +20,8 @@ import { ValidationService } from 'src/app/shared/services/validation.service';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
 import {BackendService} from 'src/app/shared/services/backend.service';
 import * as XLSX from 'xlsx';
+import { Location } from '@angular/common';
+import { FormBuilder, FormGroup } from '@angular/forms';
 
 @Component({
   selector: 'app-document-expiration-report',
@@ -55,8 +57,10 @@ export class DocumentExpirationReportComponent {
   documentRenewalData: any;
   documentType: any = [];
   markAsFav: boolean = false;
+  reportForm: FormGroup
 
   constructor(
+    public reportService: ReportsService,
     public reportNewService: ReportsService,
     public sharedReportService: ReportService,
     public cdRef: ChangeDetectorRef,
@@ -69,6 +73,8 @@ export class DocumentExpirationReportComponent {
     public validationServices: ValidationService,
     public toasterServices: ToasterService,
     private backendService: BackendService,
+    private location: Location,
+    private fb: FormBuilder
   ) {
     const currentDate = new Date();
     const startDate = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
@@ -87,17 +93,52 @@ export class DocumentExpirationReportComponent {
     );
     
     const rows = reportData.documentDetails;
-    
+    this.reportForm = this.fb.group({
+      selectedDate: [
+        {
+          startDate: moment(startDate).format('DD/MM/YYYY'),
+          endDate: moment(endDate).format('DD/MM/YYYY'),
+        },
+      ],
+      markAsFav: [this.reportService.markAsFav],
+    }); 
+  }
+  
+  goBack() {
+    this.location.back();
   }
 
   async ngOnInit() {
     try {
-      this.documentReportService.Initialize();
-    } catch (error) {
-      console.error('Error during initialization:', error);
+      await this.documentReportService.Initialize();
+  
+      const reportId = this.reportService.reportId;
+      if (!reportId) return;
+  
+      // 🔴 Fetch fresh report data
+      const reportData = await this.reportService.getSingleReport(reportId);
+  
+      if (reportData) {
+        this.reportService['specificLoggedingUser'] =
+          reportData.specificLoggedingUser || [];
+  
+        const userId = this.reportService.loggedingUserId;
+  
+        this.reportService.markAsFav =
+          reportData.specificLoggedingUser?.includes(userId) ?? false;
+  
+        this.reportForm.patchValue({
+          markAsFav: this.reportService.markAsFav
+        });
+      }
+    } catch (e) {
+      console.error('Error loading report favourite state', e);
     }
   }
+  
+  
 
+  
   exportAsPDF() {
     this.validationServices.showLoader = true
     console.log('generate pdf', this.startDate, this.endDate);
@@ -123,6 +164,8 @@ export class DocumentExpirationReportComponent {
     };
     obj['data'] = reportData;
     console.log('obj', obj);
+    obj.markAsFav = this.reportService.markAsFav;
+
     // console.log(
     //   '          labels: data.data.breakdown.map((activity) => activity.category),',
     //   obj.data.breakdown.map((activity: any) => activity.category)
@@ -154,7 +197,54 @@ export class DocumentExpirationReportComponent {
 
 
   }
-
+  async toggleFavourite() {
+    const userId = this.reportService.loggedingUserId;
+    const report = this.reportService.currentReport;
+  
+    if (!report || !report.id) {
+      this.toasterServices.error('Report not loaded');
+      return;
+    }
+  
+    // 🔐 GUARDED FIELDS (NEVER LOST AGAIN)
+    report.reportModuleName ??= report.selectedModuleName;
+    report.isCommonView ??= true;
+    report.type ??= 'system';
+  
+    report.specificLoggedingUser = report.specificLoggedingUser || [];
+  
+    const index = report.specificLoggedingUser.indexOf(userId);
+    if (index > -1) {
+      report.specificLoggedingUser.splice(index, 1);
+      report.markAsFav = false;
+    } else {
+      report.specificLoggedingUser.push(userId);
+      report.markAsFav = true;
+    }
+  
+    const success = await this.reportService.updateReport(
+      report.id,
+      report,        // 🔥 FULL OBJECT ONLY
+      'favorite'
+    );
+  
+    if (success) {
+      // 🔁 sync UI everywhere
+      this.reportService.markAsFav = report.markAsFav;
+      this.markAsFav = report.markAsFav;
+  
+      this.reportForm.patchValue(
+        { markAsFav: report.markAsFav },
+        { emitEvent: false }
+      );
+  
+      // 🔄 refresh list
+      await this.reportService.getTableDataForAllReports();
+      await this.reportService.triggerOnInit();
+    }
+  }
+  
+  
   onEndDateChange(event: any, type: any) {
     if (event.value !== null) {
       this.endDate = moment(event.value).toDate();

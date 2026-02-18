@@ -1698,7 +1698,7 @@ async checkUniqueKeyWhileCreate(
       const docRef1 = doc(this.db, this.collectionPath, documentId);
       const docSnap = await getDoc(docRef1);//getting snap data for activity log data
       const docRef2 = doc(this.db, this.collectionPath, documentId);
-      await setDoc(docRef2, data);
+      await setDoc(docRef2, data, { merge: true });
       const updatedSnap = await getDoc(docRef2);///getting snap data for activity log data
       //for the system reports sample mode is both
       if (activityObj['type'] === 'system' && collectionName === 'systemReport') {
@@ -1814,7 +1814,7 @@ async checkUniqueKeyWhileCreate(
    * */
   updateActivityLogObj(oldData: any, newData: any, data: any) {
     // ✅ FIRESTORE SAFE SANITIZATION (NO LOGIC CHANGE)
-    oldData = JSON.parse(JSON.stringify(oldData));
+    oldData = JSON.parse(JSON.stringify(oldData || {}))
     newData = JSON.parse(JSON.stringify(newData));
     console.log("old Data", oldData);
     console.log("new Data", newData);
