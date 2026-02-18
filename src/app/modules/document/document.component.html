@@ -130,7 +130,7 @@
                         </div>
                         <!-- Add New Button -->
                         <div class="col-lg-2 col-md-2 col-sm-2">
-                            <button [disabled]="!accessRoles?.all && !accessRoles?.canAdd" mat-flat-button
+                            <button [disabled]="!accessRoles.all && !accessRoles.canAdd" mat-flat-button
                                 class="default-btn tagus small" style="float: right;"
                                 (click)="openCreateUpdateFormDialog('200ms', '100ms', 'create')">
                                 <i class="ri-add-fill" style="color: white;"></i> Add New
@@ -195,6 +195,8 @@
                                                 <p [matTooltip]="getTitleName(document.documentTitle)">
                                                     {{ truncateTitle(document.documentTitle) }}
                                                 </p>
+
+
                                                 <div class="title option-list">
                                                     <span>{{ document.numberPlate }}</span>
                                                 </div>
@@ -425,8 +427,7 @@
                         <form class="search-box position-relative me-15 d-block 
           employ-master-serch-box employe-flex-fill">
                             <input matInput type="text" class="input-search d-block" placeholder="Search here.."
-                                name="searchValue" [(ngModel)]="searchValue"
-                                (ngModelChange)="filterDocument()" />
+                                name="searchValue" [(ngModel)]="searchValue" (ngModelChange)="filterDocument()" />
                             <button type="submit"><i class="ri-search-line"></i></button>
                         </form>
                         <div class="header-btn-gap">
@@ -463,13 +464,12 @@
                                     [color]="this.columnFilteringEnabled ? 'primary' : 'default'">
                                     <mat-icon>filter_list</mat-icon>
                                 </button>
-                                <button [disabled]="!accessRoles?.all && !accessRoles?.canExport"
-                                    class="employe-list-btn" matTooltip="Export excel" mat-fab
-                                    (click)="exportAsExcel()">
+                                <button [disabled]="!accessRoles.all && !accessRoles.canExport" class="employe-list-btn"
+                                    matTooltip="Export excel" mat-fab (click)="exportAsExcel()">
                                     <mat-icon>description</mat-icon>
                                 </button>
-                                <button [disabled]="!accessRoles?.all && !accessRoles?.canExport"
-                                    class="employe-list-btn" matTooltip="Export PDF" mat-fab (click)="exportAsPDF()">
+                                <button [disabled]="!accessRoles.all && !accessRoles.canExport" class="employe-list-btn"
+                                    matTooltip="Export PDF" mat-fab (click)="exportAsPDF()">
                                     <mat-icon>picture_as_pdf</mat-icon>
                                 </button>
                                 <button class="employe-list-btn" mat-fab matTooltip="Activity log" (click)="
@@ -537,14 +537,15 @@
                                 </div>
                                 <ng-template #conditionMetBlock>
                                     <div *ngIf="
-                  column.cell(element).length > 25;
-                  then thenBlock;
-                  else elseBlock
-                "></div>
+                            (column.cell(element)?.toString()?.length || 0) > 25;
+                             then thenBlock;
+                             else elseBlock"></div>
+
                                 </ng-template>
                                 <ng-template #thenBlock>
                                     <div [matTooltip]="column.cell(element)"
-                                        [class.truncate-cell]="column.cell(element).length > 25">
+                                        [class.truncate-cell]="(column.cell(element)?.toString()?.length || 0) > 25">
+
                                         {{ column.cell(element) }}
                                     </div>
                                 </ng-template>
@@ -554,19 +555,21 @@
 
 
                         <ng-container matColumnDef="action" stickyEnd>
-                            <th mat-header-cell *matHeaderCellDef aria-label="row actions" [ngStyle]="{ width: '60px' }">
+                            <th mat-header-cell *matHeaderCellDef aria-label="row actions"
+                                [ngStyle]="{ width: '60px' }">
                                 &nbsp;
                             </th>
                             <td mat-cell *matCellDef="let element; let i = index">
-                                
-                                <button [disabled]="!accessRoles?.all && !accessRoles?.canView" matTooltip="View"
+
+                                <button [disabled]="!accessRoles.all && !accessRoles.canView" matTooltip="View"
                                     type="button" class="bg-transparent border-none position-relative"
                                     (click)="openViewFormDialog('200ms', '100ms', 'view', element)">
                                     <i class="ri-eye-line"></i>
                                 </button>
 
                                 <!-- card view edit delete -->
-                                <ng-container *ngIf="chekFirstDocumentOfVehicleByListing(element.vehicleId,element.receiptDate,element.docMasterId)">
+                                <ng-container
+                                    *ngIf="chekFirstDocumentOfVehicleByListing(element.vehicleId,element.receiptDate,element.docMasterId)">
                                     <!-- <ng-container *ngIf="i === 0"> -->
                                     <button matTooltip="Edit" type="button"
                                         class="bg-transparent text-dark border-none position-relative p-1"
@@ -574,8 +577,9 @@
                                         <i class="ri-edit-line"></i>
                                     </button>
                                 </ng-container>
-                                
-                                <ng-container *ngIf="chekFirstDocumentOfVehicleByListing(element.vehicleId,element.receiptDate,element.docMasterId)">
+
+                                <ng-container
+                                    *ngIf="chekFirstDocumentOfVehicleByListing(element.vehicleId,element.receiptDate,element.docMasterId)">
                                     <!-- <ng-container *ngIf="i === 0"> -->
                                     <button matTooltip="Remove" type="button"
                                         class="bg-transparent text-dark border-none position-relative p-1"
@@ -589,7 +593,8 @@
                         <tr mat-row *matRowDef="let row; columns: 
         displayedColumns; let i = index" [ngClass]="{'even-row': i % 2 === 0, 'odd-row': i % 2 !== 0}"></tr>
                     </table>
-                    <mat-paginator [length]="dataSource.data.length || 0" [pageSizeOptions]="[10, 15, 20]" showFirstLastButtons>
+                    <mat-paginator [length]="dataSource.data.length || 0" [pageSizeOptions]="[10, 15, 20]"
+                        showFirstLastButtons>
                     </mat-paginator>
                 </div>
             </mat-card-content>

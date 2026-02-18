@@ -8,7 +8,8 @@ import {
   HostListener,
   ElementRef,
   Inject,
-  Optional
+  Optional,
+  SimpleChanges
 } from '@angular/core';
 import { Subscription, BehaviorSubject } from 'rxjs';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
@@ -212,11 +213,13 @@ recentAlerts: Alert[] = [];
   // Chart data (for mini charts)
   tripTrendData: number[] = [65, 59, 80, 81, 56, 55, 40];
   vehicleUtilizationData: number[] = [75, 85, 60, 90, 45, 80, 95];
-  
+  showAllVehicles=false;
+  previousTab:any='';
+  allGPSDevices:any=[];
   constructor(
   private gpsDataService: GpsDataService,
   private webSocketService: SocketService,
-  private filterService: FilterService,
+  @Inject(FilterService) private filterService: FilterService,
   private notificationService: NotificationService,
   private datePipe: DatePipe,
   private cdr: ChangeDetectorRef,
@@ -224,6 +227,9 @@ recentAlerts: Alert[] = [];
   @Optional() private analyticsService?: AnalyticsService,
   @Optional() private exportService?: ExportService
 ) {
+
+ 
+
   // Initialize optional services if not provided
   if (!this.analyticsService) {
     this.analyticsService = new AnalyticsService();
@@ -274,7 +280,19 @@ onDocumentClick(event: MouseEvent) {
     this.setupRealTimeUpdates();
     this.setupNotifications();
     this.setupAnalytics();
+ 
   }
+
+  ngDoCheck() {
+    if (this.activeTab!==  this.previousTab) {
+      this.previousTab=this.activeTab
+      if(this.activeTab==='vehicles'){
+        this.mapViewer.showAllVehicles=true;
+        this.mapViewer.showAllVehiclesData();
+      }
+    }
+  }
+  
   
   ngAfterViewInit() {
     this.setupCustomEventListeners();
@@ -316,7 +334,8 @@ onDocumentClick(event: MouseEvent) {
 
   setActiveTab(tab: 'trips' | 'vehicles' | 'drivers') {
 
-    this.activeTab = tab;
+    this.activeTab = tab; 
+    
 
   }
 
@@ -1097,11 +1116,11 @@ onVehicleSelect(vehicle: Vehicle) {
       }
       // Center on vehicle
       if (vehicle.currentLocation) {
+        this.mapViewer.selectedVehicle=vehicle;
         this.mapViewer.centerOnLocation(
           vehicle.currentLocation.lat,
           vehicle.currentLocation.lng,
-          16
-        );
+          16,'vehicle'        );      
       }
     }
   }
@@ -1156,7 +1175,7 @@ onDriverSelect(driver: Driver) {
         this.mapViewer.centerOnLocation(
           driver.currentLocation.lat,
           driver.currentLocation.lng,
-          16
+          16,'driver'
         );
       }
     }
@@ -1512,6 +1531,10 @@ onToggleDarkMode() {
   private getFormattedDate(): string {
     return this.datePipe.transform(new Date(), 'yyyy-MM-dd_HH-mm') || '';
   }
+
+  formateDate(lastUpdated:any): string {
+    return this.datePipe.transform(lastUpdated, 'yyyy-MM-dd hh:mm:ss ') || '';
+  }
   
   private updateStats() {
     const now = new Date();
@@ -1577,7 +1600,7 @@ onToggleDarkMode() {
       this.mapViewer.centerOnLocation(
         vehicle.currentLocation.lat,
         vehicle.currentLocation.lng,
-        16
+        16,'vehicle'
       );
     } else if (this.selection.type === 'trip' && this.selection.data) {
       this.mapViewer.fitToTrip(this.selection.data);
@@ -1586,7 +1609,7 @@ onToggleDarkMode() {
       this.mapViewer.centerOnLocation(
         driver.currentLocation.lat,
         driver.currentLocation.lng,
-        16
+        16,'driver'
       );
     } else if (this.selection.type === 'all') {
       this.mapViewer.resetView();

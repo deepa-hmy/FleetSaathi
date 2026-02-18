@@ -95,7 +95,7 @@ export class AddEditEntryComponent {
     { key: 'UPI', value: 'upi' },
     { key: 'Net Banking', value: 'netBanking' },
   ];
-
+  today = new Date();
   vehicleFuelType: any = ''
   vehicleNumber: any;
   paymentModeList: any[];

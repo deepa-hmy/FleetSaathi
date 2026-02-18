@@ -1,10 +1,12 @@
 <div class="create-dialog-box scrollable-dialog">
   <div *ngIf="formType === 'vehicleOut'">
-    <app-vehicle-out-form [inputData]="data" (formData)="getFormData($event)"
+    <app-vehicle-out-form [inputData]="data" [moduleType]="'maintenance'" (formData)="getFormData($event)"
       [modelData]="modelData"></app-vehicle-out-form>
   </div>
   <div *ngIf="formType === 'vehicleIn'">
-    <app-vehicle-in-form [inputData]="data" (formData)="getFormData($event)"
-      [modelData]="modelData"></app-vehicle-in-form>
+    <app-vehicle-out-form [inputData]="data" [moduleType]="'maintenance'" (formData)="getFormData($event)"
+      [modelData]="modelData">
+    </app-vehicle-out-form>
+
   </div>
 </div>

@@ -871,7 +871,7 @@
           </div>
           </div> -->
         <div class="col-lg-6 col-md-6 col-sm-6">
-          <div class="form-field-wrap" [ngClass]="{'disabled': action === 'edit' && disableAxle == true }">
+          <div class="form-field-wrap" [ngClass]="{'disabled': action !== 'edit' && disableAxle == true }">
             <label class="employe-label" for="">Vehicle Axle Configuration <span class="text-red">*</span></label>
             <div class="input-control">
               <i><span class="material-symbols-outlined">motorcycle</span></i>

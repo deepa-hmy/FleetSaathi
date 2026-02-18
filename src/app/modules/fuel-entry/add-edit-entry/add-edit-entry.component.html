@@ -157,7 +157,7 @@
             <span class="text-red">*</span>
           </label>
           <div class="input-control">
-            <input matInput #fuelDate [matDatepicker]="dp1" (click)="dp1.open()" placeholder="dd/mm/yyyy" required
+            <input matInput #fuelDate [matDatepicker]="dp1" [max]="today" (click)="dp1.open()" placeholder="dd/mm/yyyy" required
               formControlName="fuelDate" />
             <mat-datepicker #dp1 panelClass="example-month-picker"></mat-datepicker>
           </div>

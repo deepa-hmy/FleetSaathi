@@ -32,6 +32,7 @@ import { EditPartLabourComponent } from '../edit-part-labour/edit-part-labour.co
 import { firstValueFrom } from 'rxjs';
 import { timeStamp } from 'console';
 import { ReportIssueEntryService } from '../../report-issue-entry/report-issue-entry.service';
+import { MatCheckboxChange } from '@angular/material/checkbox';
 
 @Component({
   selector: 'app-service-issues-details',
@@ -69,8 +70,8 @@ export class ServiceIssuesDetailsComponent {
   @ViewChild('quantity') quantity: ElementRef;
   @ViewChild('rate') rate: ElementRef;
   panelOpenState = false;
-  columnsToDisplayService = ['desc', 'labour', 'parts', 'total', 'action'];
-  columnsToDisplay = ['desc', 'labour', 'parts', 'total', 'action'];
+  columnsToDisplayService = ['desc', 'labour', 'parts', 'total', 'isResolved','action'];
+  columnsToDisplay = ['desc', 'labour', 'parts', 'total','isResolved','action'];
 
   columnsToLabourDisplay = [
     'jobName',
@@ -136,6 +137,7 @@ export class ServiceIssuesDetailsComponent {
   partMaster: any;
   partMake: any;
   partModel: any;
+  isResolved:boolean=true ;
 
   constructor(
     public cdRef: ChangeDetectorRef,
@@ -155,6 +157,7 @@ export class ServiceIssuesDetailsComponent {
   async ngOnInit() {
     this.vehicleServiceEntryService.dataChange.subscribe((res: any) => {
       this.dataSource.patchValue(res);
+    
       console.log("existingArray3", res);
       console.log("this.dataSource.value", this.dataSource.value);
     });
@@ -1251,6 +1254,7 @@ export class ServiceIssuesDetailsComponent {
                 labourDetails: [],
                 partDetails: [],
                 labourCostTaxValue: 0,
+                isResolved:true
               };
             }
             return null;
@@ -1628,6 +1632,13 @@ export class ServiceIssuesDetailsComponent {
       // (optionally reset child too so no old expansion remains)
       this.expandedInnerElement = null;
     }
+  }
+
+  
+  isResolvedCheck(element: any, event: MatCheckboxChange) {
+
+    this.vehicleServiceEntryService.changeServiceData(this.dataSource.value);
+
   }
 
 }

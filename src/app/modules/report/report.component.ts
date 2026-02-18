@@ -246,9 +246,31 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
     this.reportService.getEmployeeDetails();
     this.reportService.Initialize();
     this.reportService.getServiceProviderData();
+    //==
+    this.reportService.fuelStationList =
+      this.reportService.fuelStationList?.filter(
+        (f: any) => f.vendorName !== 'All'
+      ) || [];
+
+    // 2️⃣ Set default UI value
+    // this.selectedFuelStation = 'All';
+
+    // 3️⃣ Prepare dropdown list (All always on top)
+    this.tempFuelStationList = [...this.reportService.fuelStationList];
+    //==
 
     this.triggerSubscription = this.reportService.triggerOnInit$.subscribe(() => {
       this.initializeComponent();
+      this.reportService.externalActiveFilters =
+        (this.reportService.externalActiveFilters || []).filter(
+          f => f.column !== 'Fuel Station'
+        );
+
+      // ✅ Force default UI
+      this.selectedFuelStation = 'All';
+
+      // ✅ NOW fetch data (everything is ready)
+      this.getTableData();
     });
 
     const [itemMasterData, categoryMasterData, faultData] = await Promise.all([
@@ -259,7 +281,7 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
     this.categoryItems = itemMasterData;
     this.categoryData = categoryMasterData;
     this.faultData = faultData;
-    this.tempFuelStationList = this.reportService.fuelStationList;
+    // this.tempFuelStationList = this.reportService.fuelStationList;
 
     //  Set default date range if not already set
     if (
@@ -269,14 +291,14 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
       const today = new Date();
       let startDate = new Date();
       let endDate = new Date();
-    
+
       if (
         this.reportService.selectedModuleName === 'Upcoming Document Expiry' ||
         this.reportService.showUpComingDate === true
       ) {
         // Start = today
         startDate = new Date(today);
-    
+
         // End = today + 30 days
         endDate = new Date(today);
         endDate.setDate(endDate.getDate() + 30);
@@ -294,14 +316,14 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
         // End = today
         endDate = new Date(today);
       }
-    
+
       // Save into service
       this.reportService.selectedDate = {
         startDate: moment(startDate).format('DD/MM/YYYY'),
         endDate: moment(endDate).format('DD/MM/YYYY'),
       };
     }
-    
+
     //  Patch date into form
     this.reportForm.patchValue({
       selectedDate: {
@@ -309,12 +331,16 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
         endDate: this.reportService.selectedDate.endDate,
       },
     });
-    
 
     console.log(" Auto-loaded date range:", this.reportForm.value.selectedDate);
 
     //  Now fetch data automatically
-    await this.getTableData();
+    //==
+    // this.reportService.externalActiveFilters =
+    //   this.reportService.externalActiveFilters.filter(
+    //     (f: any) => f.column !== 'Fuel Station'
+    //   );//==
+    // await this.getTableData();
 
     //  Apply external filters if any
     if (this.reportService.externalActiveFilters && this.reportService.externalActiveFilters.length > 0) {
@@ -389,30 +415,30 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
       startDate.setMonth(startDate.getMonth() -1);
       
       endDate = new Date(today);
-  } else {
-    // start = today - 30
-    // end = today
-    startDate = new Date();
-    startDate.setDate(startDate.getDate() - 30);
+  }  else {
+      // start = today - 30
+      // end = today
+      startDate = new Date();
+      startDate.setDate(startDate.getDate() - 30);
 
-    endDate = new Date();
-  }
+      endDate = new Date();
+    }
 
-  // Save dates for component use
-  this.startDate = new Date(startDate);
-  this.endDate = new Date(endDate);
+    // Save dates for component use
+    this.startDate = new Date(startDate);
+    this.endDate = new Date(endDate);
 
 
-  this.reportForm = this.fb.group({
-    selectedDate: [
-      {
-        startDate: moment(startDate).format('DD/MM/YYYY'),
-        endDate: moment(endDate).format('DD/MM/YYYY'),
-      },
-    ],
-    markAsFav: [this.reportService.markAsFav],
-  }); 
-  
+    this.reportForm = this.fb.group({
+      selectedDate: [
+        {
+          startDate: moment(startDate).format('DD/MM/YYYY'),
+          endDate: moment(endDate).format('DD/MM/YYYY'),
+        },
+      ],
+      markAsFav: [this.reportService.markAsFav],
+    });
+
     if (
       this.reportService?.reportType !== 'system' &&
       this.reportService.selectedDate?.startDate &&
@@ -424,28 +450,28 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
           endDate: this.reportService.selectedDate.endDate,
         },
       });
-  
+
       this.startDate = moment(this.reportService.selectedDate.startDate);
-      this.endDate   = moment(this.reportService.selectedDate.endDate);
+      this.endDate = moment(this.reportService.selectedDate.endDate);
     }
-  
+
     // Mark as favorite
     this.markAsFav = this.reportService.markAsFav;
 
     const columns = this.reportService.moduleList.find(
       (res: any) => res.name == this.reportService.selectedModuleName
     );
-  
+
     if (columns) {
       this.columnConfigs = columns?.allColumns.filter((res: any) =>
         this.reportService?.selectedColumns.includes(res?.columnDef)
       );
-  
+
       this.getGroupByColumnsList(columns?.allColumns);
-    }  
-  
+    }
+
     if (this.userSub) this.userSub.unsubscribe();
-  
+
     this.userSub = this.reportService
       .getAllDocument('users')
       .subscribe((data: any) => {
@@ -454,7 +480,7 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
         }, 100);
       });
   }
-  
+
   ngAfterViewInit() {
     // console.log('ngAfterViewInit called');
     // this.dataSource.sort = this.empTbSortWithObject;
@@ -1304,7 +1330,7 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
     obj.printReport = this.reportService.printReport ?? true;
     obj.isShowSelectColumns = this.reportService.isShowSelectColumns ?? true;
     obj.externalActiveFilters = this.reportService.externalActiveFilters ?? [];
-    obj.showUpComingDate=this.reportService.showUpComingDate??false;
+    obj.showUpComingDate = this.reportService.showUpComingDate ?? false;
     //console.log('obj', obj);
 
     if (this.reportService.reportType == 'system') {
@@ -1596,7 +1622,7 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
     obj.printReport = this.reportService.printReport ?? true;
     obj.isShowSelectColumns = this.reportService.isShowSelectColumns ?? true;
     obj.externalActiveFilters = this.reportService.externalActiveFilters ?? [];
-    obj.showUpComingDate=this.reportService.showUpComingDate??false;
+    obj.showUpComingDate = this.reportService.showUpComingDate ?? false;
 
 
     this.reportService
@@ -1892,14 +1918,28 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
 
   }
 
-  findFuelStation(value: string | null) {
+  // findFuelStation(value: string | null) {
 
-    if (value && (value.toLowerCase() != 'all')) {
-      this.tempFuelStationList = this.reportService.fuelStationList.filter((option: any) => option.vendorName.toLowerCase().includes(value.toLowerCase()));
-    } else {
-      this.tempFuelStationList = this.reportService.fuelStationList;
-    }
+  //   if (value && (value.toLowerCase() != 'all')) {
+  //     this.tempFuelStationList = this.reportService.fuelStationList.filter((option: any) => option.vendorName.toLowerCase().includes(value.toLowerCase()));
+  //   } else {
+  //     this.tempFuelStationList = this.reportService.fuelStationList;
+  //   }
+  // }
+  findFuelStation(value: string | null) {
+  if (!value || value.toLowerCase() === 'all') {
+    // 🔑 reset list but DO NOT touch "All"
+    this.tempFuelStationList = [...this.reportService.fuelStationList];
+    return;
   }
+
+  this.tempFuelStationList =
+    this.reportService.fuelStationList.filter((option: any) =>
+      option.vendorName.toLowerCase().includes(value.toLowerCase())
+    );
+}
+
+
 
   // onEndDateChange(event: any, type: any) {
   //   if (event.value !== null) {

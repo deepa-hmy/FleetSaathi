@@ -25,6 +25,7 @@ import { NotificationChannel } from 'src/app/shared/interfaces/notification-sett
 import { CancelTripDialogComponent } from './cancel-trip-dialog/cancel-trip-dialog.component';
 import { TripUpdateComponent } from '../trip-update/trip-update.component';
 import { VehicleTypeMasterService } from '../../vehicle-type-master/vehicle-type-master.service';
+import { BackendService } from '@app/shared/services/backend.service';
 // import * as moment from 'moment';
 
 @Component({
@@ -101,7 +102,8 @@ export class TripScheduleComponent implements OnInit, OnDestroy {
     private cdRef: ChangeDetectorRef,
     public toasterService: ToasterService,
     public notificationService: NotificationService,
-    public vehicleTypeMasterService: VehicleTypeMasterService
+    public vehicleTypeMasterService: VehicleTypeMasterService,
+    public backendService:BackendService,
   ) {
     this.vehicleTypeMasterService.getAllVehicleTypeMaster().subscribe(data => {
       console.log("vehicleTypeMaster", data)
@@ -1261,6 +1263,17 @@ export class TripScheduleComponent implements OnInit, OnDestroy {
                     //  console.log("currentTripData",currentTripData)
                     this.notificationService.pushNotificationData("Trip start alert", ModuleIcon.TRIP, ModuleNames.TRIP, { id: tripId }, currentTripData[0]);
                     //console.log("notification sent for ",tripId);
+                     //update vehicle data
+                    let updateData = { 
+                    'currentTripId':id ?? null,
+                    'currentDriverId': currentStartedTrip.driverId ?? null};
+                    this.backendService.updateSpecificKeyDocument('vehicleMaster', vehicleData.id, updateData);
+                    //update driver data
+                    let updateDriverData = { 
+                      'currentTripId':id ?? null,
+                      'currentVehicleId': currentStartedTrip.vehicleId ?? null};
+                      this.backendService.updateSpecificKeyDocument('employeeMaster', currentStartedTrip.driverId, updateDriverData)
+  
 
 
 
@@ -1387,7 +1400,29 @@ export class TripScheduleComponent implements OnInit, OnDestroy {
 
                 // SUCCESS MESSAGE
                 this.toasterService.success("Trip Cancelled Successfully!");
+                //update vehicle current trip and driver id
+                let updateData = {
+                  'currentTripId': null,
+                  'currentDriverId': null
+                };
+                this.backendService.updateSpecificKeyDocument('vehicleMaster', updateTripScheduleInfo.vehicleId, updateData)
+                  .then(() => {
+
+                    console.log("vehicle status updated");
+
+                  })
+                  .catch(() => {
+                    console.log("error occured");
+                  });
+               //update driver 
+                  let updateDriverData = {
+                  'currentTripId': null,
+                  'currentVehicleId': null
+                };
+                this.backendService.updateSpecificKeyDocument('employeeMaster', updateTripScheduleInfo.driverId, updateDriverData);
+                
               });
+
           }
         });
       }

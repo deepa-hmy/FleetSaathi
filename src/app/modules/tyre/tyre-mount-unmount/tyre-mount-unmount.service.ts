@@ -854,9 +854,18 @@ export class TyreMountUnmountService {
     });
 
   }
-
+  clearAllTyreState()
+{
+  this.AxleTyresPosition = []; // Reset the data
+  this.LHSTyres = [];
+this.RHSTyres = [];
+this.frontTyres = [];
+this.rearTyres = [];
+this.spareTyres = [];
+}
   clearAxleTyresPosition() {
     this.AxleTyresPosition = []; // Reset the data
+   
     console.log('AxleTyresPosition cleared.');
   }
 
@@ -1237,6 +1246,13 @@ export class TyreMountUnmountService {
     this.filteredVehicleAxleConfiguartion$ = this.backendService.getCollection(
       'vehicleAxleConfiguration',
       queries
+    );
+    return this.filteredVehicleAxleConfiguartion$;
+  }
+
+  getAllVehicleAxleConfiguration() {
+    this.filteredVehicleAxleConfiguartion$ = this.backendService.getCollection(
+      'vehicleAxleConfiguration'     
     );
     return this.filteredVehicleAxleConfiguartion$;
   }

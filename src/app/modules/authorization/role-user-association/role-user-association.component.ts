@@ -21,7 +21,7 @@ import { ToasterService } from 'src/app/shared/services/toaster.service';
 import { EmployeeMasterService } from '../../employee-master/employee-master.service';
 import { VehicleRegisterService } from '../../vehicle-register/vehicle-register.service';
 import { VehicleTypeMasterService } from '../../vehicle-type-master/vehicle-type-master.service';
-import { take } from 'rxjs';
+import { firstValueFrom, take } from 'rxjs';
 
 export interface UserRolesAssociation {
   userId: string;
@@ -155,6 +155,12 @@ export class RoleUserAssociationComponent implements OnInit, AfterViewInit {
   private suppressRoleCheckboxEvent: boolean = false;
   hasEverHadRole = false;
   pendingAddRoleIds: string[] = [];
+
+  selectedRoleId: string | null = null;
+  selectedRoleRow: any = null;
+
+  originalEmployeesForRole = new Set<string>();  // firebase saved
+  selectedEmployeesForRole = new Set<string>();  // ui selected
 
   //===
   category: any;
@@ -397,107 +403,54 @@ export class RoleUserAssociationComponent implements OnInit, AfterViewInit {
 
   //====
 
+  onRoleCheckChanged(row: any, event: MatCheckboxChange) {
 
-  // onRoleCheckChanged(row: any, event: MatCheckboxChange) {
+    const roleId = row.id;
+    const userId = this.empSelected?.[0];
+    if (!userId) return;
 
-  //   if (this.suppressRoleCheckboxEvent) {
-  //     return;
-  //   }
+    /* ========= CHECK ========= */
+    if (event.checked) {
 
-  //   const roleId = row.id;
-  //   const userId = this.empSelected?.[0];
+      this.roleselection.select(row);
 
-  //   if (!userId) {
-  //     this.toasterService.showToaster('Please select employee first');
-  //     this.roleselection.clear();
-  //     return;
-  //   }
+      // FIRST-TIME employee
+      if (!this.hasEverHadRole) {
+        this.showAddButton = true;
+        this.showUpdateButton = false;
+        return;
+      }
 
-  //   if (!event.checked) {
-
-  //     this.authService
-  //       .getRoleUserForUserIDAndRoleID(roleId, userId)
-  //       .pipe(take(1))
-  //       .subscribe((data: any[]) => {
-
-  //         if (!data || data.length === 0) return;
-
-  //         Promise.all(
-  //           data.map(doc =>
-  //             this.authService.RoleVehicleUserAssociation(doc.id, '', '')
-  //           )
-  //         ).then(() => {
-  //           this.loadRolesForEmployee(userId);
-  //         });
-  //       });
-
-  //     this.showAddButton = false;
-  //     return;
-  //   }
-
-  //   // this.roleSelected = [roleId];
-  //   // this.showAddButton = true;
-
-  //   if (event.checked) {
-  //     if (!this.roleSelected.includes(roleId)) {
-  //       this.roleSelected.push(roleId);
-  //     }
-  //   } else {
-  //     this.roleSelected = this.roleSelected.filter((id:any) => id !== roleId);
-  //   }
-
-  //   this.showAddButton = this.roleSelected.length > 0;
-  //   this.showUpdateButton = this.roleselection.selected.length > 0;
-  // }
-
-onRoleCheckChanged(row: any, event: MatCheckboxChange) {
-
-  const roleId = row.id;
-  const userId = this.empSelected?.[0];
-  if (!userId) return;
-
-  /* ========= CHECK ========= */
-  if (event.checked) {
-
-    this.roleselection.select(row);
-
-    // FIRST-TIME employee
-    if (!this.hasEverHadRole) {
-      this.showAddButton = true;
-      this.showUpdateButton = false;
+      // EXISTING employee
+      this.showAddButton = false;
+      this.showUpdateButton = true;
       return;
     }
 
-    // EXISTING employee
-    this.showAddButton = false;
-    this.showUpdateButton = true;
-    return;
+    /* ========= UNCHECK ========= */
+    this.roleselection.deselect(row);
+
+    if (this.originalRoleIds.includes(roleId)) {
+
+      this.authService
+        .getRoleUserForUserIDAndRoleID(roleId, userId)
+        .pipe(take(1))
+        .subscribe(data => {
+
+          data.forEach(d =>
+            this.authService.RoleVehicleUserAssociation(d['id'], '', '')
+          );
+
+          this.originalRoleIds =
+            this.originalRoleIds.filter(id => id !== roleId);
+
+          this.hasEverHadRole = true;
+
+          this.loadRolesForEmployee(userId);
+          this.toasterService.showToaster('Role removed');
+        });
+    }
   }
-
-  /* ========= UNCHECK ========= */
-  this.roleselection.deselect(row);
-
-  if (this.originalRoleIds.includes(roleId)) {
-
-    this.authService
-      .getRoleUserForUserIDAndRoleID(roleId, userId)
-      .pipe(take(1))
-      .subscribe(data => {
-
-        data.forEach(d =>
-          this.authService.RoleVehicleUserAssociation(d['id'], '', '')
-        );
-
-        this.originalRoleIds =
-          this.originalRoleIds.filter(id => id !== roleId);
-
-        this.hasEverHadRole = true;
-
-        this.loadRolesForEmployee(userId);
-        this.toasterService.showToaster('Role removed');
-      });
-  }
-}
 
 
 
@@ -522,35 +475,35 @@ onRoleCheckChanged(row: any, event: MatCheckboxChange) {
 
   addRoleToEmployee() {
 
-  const userId = this.empSelected[0];
+    const userId = this.empSelected[0];
 
-  // 🔥 source of truth = UI selection
-  const roleIds =
-    this.roleSelected.length > 0
-      ? this.roleSelected
-      : this.roleselection.selected.map(r => r.id);
+    //  source of truth = UI selection
+    const roleIds =
+      this.roleSelected.length > 0
+        ? this.roleSelected
+        : this.roleselection.selected.map(r => r.id);
 
-  if (roleIds.length === 0) {
-    this.toasterService.showToaster('Please select role');
-    return;
+    if (roleIds.length === 0) {
+      this.toasterService.showToaster('Please select role');
+      return;
+    }
+
+    const requests = roleIds.map((roleId: any) =>
+      this.authService.createVehicleUserAssociation(
+        { userId, roleId },
+        '',
+        ''
+      )
+    );
+
+    Promise.all(requests).then(() => {
+      this.roleSelected = [];
+      this.showAddButton = false;
+      this.hasEverHadRole = true;
+      this.loadRolesForEmployee(userId);
+      this.toasterService.showToaster('Role added successfully');
+    });
   }
-
-  const requests = roleIds.map((roleId: any) =>
-    this.authService.createVehicleUserAssociation(
-      { userId, roleId },
-      '',
-      ''
-    )
-  );
-
-  Promise.all(requests).then(() => {
-    this.roleSelected = [];
-    this.showAddButton = false;
-    this.hasEverHadRole = true;
-    this.loadRolesForEmployee(userId);
-    this.toasterService.showToaster('Role added successfully');
-  });
-}
 
 
 
@@ -559,7 +512,7 @@ onRoleCheckChanged(row: any, event: MatCheckboxChange) {
 
     const userId = this.empSelected[0];
 
-    // 🔥 UI se currently selected roles
+    //  UI se currently selected roles
     const selectedRoleIds = this.roleselection.selected.map(r => r.id);
 
     // jo roles DB me nahi hain → sirf wahi add hon
@@ -593,61 +546,193 @@ onRoleCheckChanged(row: any, event: MatCheckboxChange) {
 
   //===
   //OnEmpTableCheckChanged
-  onEmpCheckChanged(row: PeriodicElement, event: any) {
-    //console.log(event.checked);
-    this.empSelected = [];
-    this.showLoader = true;
-    this.empselection.toggle(row);
-    if (event.checked === true) {
-      this.empSelected = this.empSelected.filter(
-        (item: any) => item.id !== row.id
-      );
-      console.log("this.empSelected", this.empSelected);
+  // onEmpCheckChanged(row: PeriodicElement, event: any) {
+  //   //console.log(event.checked);
+  //   this.empSelected = [];
+  //   this.showLoader = true;
+  //   this.empselection.toggle(row);
+  //   if (event.checked === true) {
+  //     this.empSelected = this.empSelected.filter(
+  //       (item: any) => item.id !== row.id
+  //     );
+  //     console.log("this.empSelected", this.empSelected);
 
-      this.empSelected.push(row.uid);
-      console.log("this.empSelected push", this.empSelected);
-      this.action = 'Add';
-      this.addToItemList();
-    }
-    else if (event.checked === false) {
-      // console.log(event.checked);
-      this.empSelected = this.empSelected.filter(
-        (item: any) => item.id !== row.id
-      );
-      this.empSelected.splice(this.empSelected.indexOf(row.uid), 1);
-      const RoleID = this.roleSelected.toString();
-      this.action = 'Delete';
-      //get uncheck roleName
-      this.roleName = (this.roleOriginalData.filter(
-        (x: any) =>
-          x.id.includes(RoleID)
-      )).map((item: any) => {
-        return item.numberPlate
-      });
-      //console.log(this.roleName);
-      // get uncheck userName 
-      this.userName = (this.empOriginalData.filter(
-        (x: any) =>
-          x.id.includes(row.id)
-      )).map((item: any) => {
-        return item.name
-      });
+  //     this.empSelected.push(row.uid);
+  //     console.log("this.empSelected push", this.empSelected);
+  //     this.action = 'Add';
+  //     this.addToItemList();
+  //   }
+  //   else if (event.checked === false) {
+  //     // console.log(event.checked);
+  //     this.empSelected = this.empSelected.filter(
+  //       (item: any) => item.id !== row.id
+  //     );
+  //     this.empSelected.splice(this.empSelected.indexOf(row.uid), 1);
+  //     const RoleID = this.roleSelected.toString();
+  //     this.action = 'Delete';
+  //     //get uncheck roleName
+  //     this.roleName = (this.roleOriginalData.filter(
+  //       (x: any) =>
+  //         x.id.includes(RoleID)
+  //     )).map((item: any) => {
+  //       return item.numberPlate
+  //     });
+  //     //console.log(this.roleName);
+  //     // get uncheck userName 
+  //     this.userName = (this.empOriginalData.filter(
+  //       (x: any) =>
+  //         x.id.includes(row.id)
+  //     )).map((item: any) => {
+  //       return item.name
+  //     });
 
-      console.log(this.userName);
-      this.authService.getRoleUserForUserIDAndRoleID(RoleID, row.id.toString())
-        .subscribe(data => {
-          const docid = data.map((item: any) =>
-            item.id);
-          if (data.length >= 1) {
-            if (this.action === 'Delete') {
-              this.delete(docid.toString(), this.roleName.toString(), this.userName.toString());
-            }
+  //     console.log(this.userName);
+  //     this.authService.getRoleUserForUserIDAndRoleID(RoleID, row.id.toString())
+  //       .subscribe(data => {
+  //         const docid = data.map((item: any) =>
+  //           item.id);
+  //         if (data.length >= 1) {
+  //           if (this.action === 'Delete') {
+  //             this.delete(docid.toString(), this.roleName.toString(), this.userName.toString());
+  //           }
 
-          }
-        }
-        )
-    };
+  //         }
+  //       }
+  //       )
+  //   };
+  // }
+
+  //===
+onEmpCheckChanged(row: any, event: MatCheckboxChange) {
+
+  // ONLY for Role mode
+  if (this.selectedRole !== 'user') return;
+
+  if (!this.selectedRoleId) {
+    this.toasterService.showToaster("Please select Role first");
+    event.source.checked = false;
+    return;
   }
+
+  const roleId = this.selectedRoleId;
+  const userId = row.uid;
+
+  /*  CHECK */
+  if (event.checked) {
+
+    this.selectedEmployeesForRole.add(userId);
+
+    //  If role had NO employees before -> Add button
+    if (this.originalEmployeesForRole.size === 0) {
+      this.showAddButton = true;
+      this.showUpdateButton = false;
+    } else {
+      //  If role already had employees -> Update button
+      this.showAddButton = false;
+      this.showUpdateButton = true;
+    }
+
+    return;
+  }
+
+  /* UNCHECK -> direct delete */
+  this.selectedEmployeesForRole.delete(userId);
+
+  if (this.originalEmployeesForRole.has(userId)) {
+
+    this.authService
+      .getRoleUserForUserIDAndRoleID(roleId, userId)
+      .pipe(take(1))
+      .subscribe(docs => {
+
+        if (!docs || docs.length === 0) return;
+
+        Promise.all(
+          docs.map((d: any) =>
+            this.authService.RoleVehicleUserAssociation(d.id, '', '')
+          )
+        ).then(() => {
+
+          this.toasterService.showToaster("Employee deleted from role ");
+
+          this.originalEmployeesForRole.delete(userId);
+          this.loadEmployeesForRole(roleId);
+          this.buildDesignationForAllEmployees();
+        });
+      });
+  }
+
+  // after delete:
+  this.showAddButton = false;
+  this.showUpdateButton = false;
+}
+
+
+
+  addEmployeesToRole() {
+
+  if (!this.selectedRoleId) {
+    this.toasterService.showToaster("Please select Role first");
+    return;
+  }
+
+  const roleId = this.selectedRoleId;
+  const userIds = [...this.selectedEmployeesForRole];
+
+  if (userIds.length === 0) {
+    this.toasterService.showToaster("Please select employee");
+    return;
+  }
+
+  const requests = userIds.map(userId =>
+    this.authService.createVehicleUserAssociation({ userId, roleId }, '', '')
+  );
+
+  Promise.all(requests).then(() => {
+    this.toasterService.showToaster("Role User Association Created successfully ");
+
+    this.showAddButton = false;
+    this.showUpdateButton = false;
+    this.loadEmployeesForRole(roleId);
+
+    this.buildDesignationForAllEmployees();
+  });
+}
+
+
+updateEmployeesToRole() {
+
+  if (!this.selectedRoleId) return;
+
+  const roleId = this.selectedRoleId;
+  const userIdsToAdd = [...this.selectedEmployeesForRole]
+    .filter(uid => !this.originalEmployeesForRole.has(uid));
+
+  if (userIdsToAdd.length === 0) {
+    this.toasterService.showToaster("No changes to update");
+    this.showUpdateButton = false;
+    return;
+  }
+
+  const requests = userIdsToAdd.map(userId =>
+    this.authService.createVehicleUserAssociation({ userId, roleId }, '', '')
+  );
+
+  Promise.all(requests).then(() => {
+    this.toasterService.showToaster("Role updated successfully ");
+
+    this.showUpdateButton = false;
+    this.showAddButton = false;
+
+    this.loadEmployeesForRole(roleId);
+    this.buildDesignationForAllEmployees();
+  });
+}
+
+
+
+
+  //===
 
 
 
@@ -826,39 +911,92 @@ onRoleCheckChanged(row: any, event: MatCheckboxChange) {
 
   // }
 
-  RoleClick(element: PeriodicElement) {
-    console.log("element", element);
-    this.roleSelected = [];
-    this.roleselection.select(element.id);
-    this.selectedrow1 = element.id;
-    this.selectedrow = "";
-    // if(!this.displayedColumns.includes("select")){
-    console.log("roleSelected", this.roleSelected);
-    this.roleSelected = this.roleSelected.filter(
-      (item: any) => item.id !== element.id
-    );
-    this.roleSelected.push(element.id);
-    console.log("roleSelected", this.roleSelected);
+  // RoleClick(element: PeriodicElement) {
+  //   console.log("element", element);
+  //   this.roleSelected = [];
+  //   this.roleselection.select(element.id);
+  //   this.selectedrow1 = element.id;
+  //   this.selectedrow = "";
+  //   // if(!this.displayedColumns.includes("select")){
+  //   console.log("roleSelected", this.roleSelected);
+  //   this.roleSelected = this.roleSelected.filter(
+  //     (item: any) => item.id !== element.id
+  //   );
+  //   this.roleSelected.push(element.id);
+  //   console.log("roleSelected", this.roleSelected);
 
-    var empcol = "select1";
-    const index = this.displayedColumns1.indexOf(empcol);
-    if (index > -1) {
-      // only splice array when item is found
-      // this.displayedColumns1.splice(index, 1); // 2nd parameter means remove one item only
-    } else {
-      this.displayedColumns1.splice(0, 0, empcol);
-      // this.displayedColumns.push(col);
+  //   var empcol = "select1";
+  //   const index = this.displayedColumns1.indexOf(empcol);
+  //   if (index > -1) {
+  //     // only splice array when item is found
+  //     // this.displayedColumns1.splice(index, 1); // 2nd parameter means remove one item only
+  //   } else {
+  //     this.displayedColumns1.splice(0, 0, empcol);
+  //     // this.displayedColumns.push(col);
+  //   }
+
+  //   if (this.displayedColumns.includes("select")) {
+  //     this.displayedColumns.splice(0, 1);
+  //   }
+  //   this.GetUserVehicle(element.id, 'emp');
+
+  //   //console.log(this.roleSelected);
+
+  //   // } 
+  // }
+
+  //===
+  RoleClick(role: any) {
+    // only when Role mode active
+    if (this.selectedRole !== 'user') return;
+
+    this.selectedRoleId = role.id;
+    this.selectedRoleRow = role;
+
+    // highlight role row
+    this.selectedrow1 = role.id;
+
+    // clear employees UI selection
+    this.empselection.clear();
+    this.selectedEmployeesForRole.clear();
+    this.originalEmployeesForRole.clear();
+
+    // employee table checkbox column enable
+    if (!this.displayedColumns1.includes("select1")) {
+      this.displayedColumns1 = ['select1', 'profileImg', 'name', 'designation'];
     }
 
-    if (this.displayedColumns.includes("select")) {
-      this.displayedColumns.splice(0, 1);
-    }
-    this.GetUserVehicle(element.id, 'emp');
-
-    //console.log(this.roleSelected);
-
-    // } 
+    // load employees assigned to this role
+    this.loadEmployeesForRole(role.id);
   }
+
+
+  loadEmployeesForRole(roleId: string) {
+
+    this.authService.getUserByRole(roleId).pipe(take(1)).subscribe((data: any[]) => {
+
+      // const userIds = (data || []).map(x => x.userId);
+      const userIds = (data || []).map(x => x.userId || x.UserID);
+
+
+      this.originalEmployeesForRole = new Set(userIds);
+      this.selectedEmployeesForRole = new Set(userIds);
+
+      // apply selection in UI
+      this.empselection.clear();
+      const matched = this.empOriginalData.filter(e =>
+        e.uid && this.selectedEmployeesForRole.has(e.uid)
+      );
+      this.empselection.select(...matched);
+
+      // button state reset
+      this.showAddButton = false;
+      this.showUpdateButton = false;
+
+    });
+  }
+
+  //===
 
   // EmpClick(element: PeriodicElement) {
   //   console.log("EmpClick", element);
@@ -914,24 +1052,24 @@ onRoleCheckChanged(row: any, event: MatCheckboxChange) {
   // }
 
   //===
- EmpClick(row: any) {
+  EmpClick(row: any) {
 
-  // select employee
-  this.empselection.clear();
-  this.empselection.select(row);
-  this.empSelected = [row.uid];
+    // select employee
+    this.empselection.clear();
+    this.empselection.select(row);
+    this.empSelected = [row.uid];
 
-  // 🔥 IMPORTANT: role checkbox column ON
-  this.displayedColumns = ['select', 'roleName', 'roleDescription'];
+    //  IMPORTANT: role checkbox column ON
+    this.displayedColumns = ['select', 'roleName', 'roleDescription'];
 
-  // reset role selection
-  this.roleselection.clear();
-  this.showAddButton = false;
-  this.showUpdateButton = false;
+    // reset role selection
+    this.roleselection.clear();
+    this.showAddButton = false;
+    this.showUpdateButton = false;
 
-  // load roles for employee
-  this.loadRolesForEmployee(row.uid);
-}
+    // load roles for employee
+    this.loadRolesForEmployee(row.uid);
+  }
 
 
 
@@ -967,7 +1105,7 @@ onRoleCheckChanged(row: any, event: MatCheckboxChange) {
 
       this.originalRoleIds = associations?.map(a => a['roleId']) || [];
 
-      // 🔥 IMPORTANT FLAG
+      //  IMPORTANT FLAG
       this.hasEverHadRole = this.originalRoleIds.length > 0;
 
       if (this.originalRoleIds.length === 0) {

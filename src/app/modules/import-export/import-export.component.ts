@@ -46,7 +46,7 @@ export class ImportExportComponent {
   accessRoles: RolesBasedAuthorization;
   vehicleMasterData: VehicleMaster[]
   displayedColumns: string[] = [];
-  dataSource = new MatTableDataSource<TyreRetreadingIn>();
+  dataSource = new MatTableDataSource<any>();
 
   listOfPages = [{ title: "Vehicle", page: 'vehicleMaster', template: "VehicleMaster" },
   { title: "Vehicle Type", page: "vehicleTypeMaster", template: "VehicleTypeMaster" },
@@ -59,8 +59,9 @@ export class ImportExportComponent {
   { title: "Stock-Inward", page: "stockInwardEntry", template: "StockInward" },
   { title: "Part Material", page: "partMaterial", template: "PartMaterial" },
   { title: "Maintenance Category", page: "maintenanceCategory", template: "MaintenanceCategory" },
- { title: "Service Item", page: "serviceItem", template: "ServiceItem" },
- { title: "Service Schedule", page: "serviceSchedule", template: "ServiceSchedule" }]
+  { title: "Service Item", page: "serviceItem", template: "ServiceItem" },
+  { title: "Service Schedule", page: "serviceSchedule", template: "ServiceSchedule" },
+  { title: "Labour Job Master", page: "labourJobMaster", template: "LabourJobMaster" }]
 
   defaultColumns: string[] = [
     'pages',
@@ -135,9 +136,8 @@ export class ImportExportComponent {
 
   ngOnInit() {
     this.displayedColumns = this.defaultColumns.slice();
+     this.dataSource.data = this.listOfPages;
     this.getVehicleMasterData();
-
-    // ✅ ADD THIS BLOCK
     this.bulkimportService
       .updateValidation('partMaterialValidations')
       .then(res => {
@@ -1966,7 +1966,7 @@ export class ImportExportComponent {
       width: '100px',
     },
   ];
-   //stock Inward columns
+  //stock Inward columns
   stockInwardColumnConfigs: ColumnConfig[] = [
     {
       columnDef: 'ReferenceNo',

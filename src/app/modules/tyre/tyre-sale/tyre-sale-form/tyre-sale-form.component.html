@@ -1,11 +1,11 @@
 <div class="create-dialog-box scrollable-dialog">
   <div class="title d-flex align-items-center justify-content-space-between">
-    <h5 class="mb-0" *ngIf="action === 'create'">New Tyre Sale</h5>
+    <h5 class="mb-0" *ngIf="action === 'create'">New Tyre Sell</h5>
     <h5 class="mb-0" *ngIf="action === 'view' || action === 'edit'">
-      Tyre Sale
+      Tyre Sell
     </h5>
     <button matToolTip="ActivityLog" mat-fab *ngIf="action === 'view' || action === 'edit'"
-      (click)="OpenActivityLog('200ms', '100ms', 'docId', 'Tyre Sale')">
+      (click)="OpenActivityLog('200ms', '100ms', 'docId', 'Tyre Sell')">
       <i class="flaticon-search"></i>
     </button>
     <button class="close-btn bg-transparent p-0 border-none" (click)="close()">
@@ -134,7 +134,7 @@
           </mat-form-field>
         </div> -->
         <div class="form-field-wrap">
-          <label class="employe-label" for="">Sale Date <span class="text-red">*</span></label>
+          <label class="employe-label" for="">Sell Date <span class="text-red">*</span></label>
           <div class="input-control">
             <i><span class="material-symbols-outlined">date_range</span></i>
             <input [matDatepicker]="picker" formControlName="saleDate" placeholder="dd/mm/yyyy" (click)="picker.open()">
@@ -142,7 +142,7 @@
           </div>
           <div
             *ngIf="TyreSaleForm.controls['saleDate'].hasError('required') && TyreSaleForm.controls['saleDate'].touched">
-            <span class="text-red">Sale Date is Required</span>
+            <span class="text-red">Sell Date is Required</span>
           </div>
         </div>
       </div>
@@ -232,14 +232,14 @@
             </mat-form-field>
           </div> -->
         <div class="form-field-wrap">
-          <label class="employe-label" for="">Sale Price <span class="text-red">*</span></label>
+          <label class="employe-label" for="">Sell Price <span class="text-red">*</span></label>
           <div class="input-control">
             <i><span class="material-symbols-outlined">attach_money</span></i>
-            <input type="number" min="0" placeholder="Enter Sale Price" formControlName="salePrice" />
+            <input type="number" min="0" placeholder="Enter Sell Price" formControlName="salePrice" />
           </div>
           <div
             *ngIf="TyreSaleForm.controls['salePrice'].hasError('required') && TyreSaleForm.controls['salePrice'].touched">
-            <span class="text-red">Sale Price is Required</span>
+            <span class="text-red">Sell Price is Required</span>
           </div>
         </div>
       </div>
@@ -285,13 +285,13 @@
           </div>
       </div> -->
         <div class="form-field-wrap">
-          <label class="employe-label" for="">Sale Condition <span class="text-red">*</span></label>
+          <label class="employe-label" for="">Sell Condition <span class="text-red">*</span></label>
           <div class="input-control">
             <i><span class="material-symbols-outlined">electric_rickshaw</span></i>
             <input
                 matInput
                 required
-                placeholder="Select Sale Condition"
+                placeholder="Select Sell Condition"
                 formControlName="saleCondition"
                 (input)="filterSaleCondition($event)"
                 [matAutocomplete]="auto3"

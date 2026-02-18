@@ -28,7 +28,8 @@
       </a> -->
     <form class="search-box position-relative me-15 d-block 
       employ-master-serch-box employe-flex-fill"
-      *ngIf="selectPartMaster != 'Purchased' && selectPartMaster != 'From Inventory'">
+      *ngIf="selectPartMaster != 'Purchased' ">
+      <!--   && selectPartMaster != 'From Inventory'"> -->
       <input matInput type="text" class="input-search d-block" placeholder="Search here.." name="searchValue"
         [(ngModel)]="searchValue" (keyup)="applySearch()" />
       <button type="submit"><i class="ri-search-line"></i></button>
@@ -752,11 +753,12 @@
           </div>
         </ng-container>
 
-        <ng-container *ngIf="selectPartMaster == 'From Inventory'">
+        <!-- <ng-container *ngIf="selectPartMaster == 'From Inventory'">
           <div class="col-4" style="text-align: start; margin-bottom: 10px;" class="d-flex justify-content-start">
-            <div class="form-field-wrap">
+            <div class="form-field-wrap">   -->
               <!-- <label class="employe-label" for="">Location </label> -->
-              <div class="input-control">
+             
+              <!-- <div class="input-control">
                 <i><span class="material-symbols-outlined">category</span></i>
                 <input type="text" placeholder="Select Warehouse" [(ngModel)]="locationName" [matAutocomplete]="auto4"
                   class="example-input" (input)="filterWareHouse($event)">
@@ -768,12 +770,13 @@
               </div>
             </div>
           </div>
-        </ng-container>
-
+        </ng-container> -->
+<!-- 
         <ng-container *ngIf="selectPartMaster == 'From Inventory'">
           <app-add-edit-parts-outward [partAction]="data?.action ? data?.action : null" [partHide]="false"
             [partData]="data.data" (sendData)="getPartsData($event)" [id]="data.seDocId"
-            [partType]="'stockOutwardIssue'" [warehouseId]="warehouseId" />
+            [partType]="'stockOutwardIssue'" [warehouseId]="warehouseId" />  </ng-container> -->
+
           <!-- <div class="best-selling-products-table">
             <table mat-table [dataSource]="issueditemData" multiTemplateDataRows class="mat-elevation-z8">
               <ng-container matColumnDef="checkbox">
@@ -818,7 +821,7 @@
               <tr mat-row *matRowDef="let row; columns: columnsToPartDisplay"></tr>
             </table>
           </div> -->
-        </ng-container>
+       
 
       </ng-container>
       <div class="row">
@@ -827,7 +830,8 @@
             Add Labour
           </button>
           <button mat-flat-button class="gray" (click)="closeBox()" style="margin-right: 10px"
-            *ngIf="selectPartMaster != 'Purchased' && selectPartMaster != 'From Inventory'">
+            *ngIf="selectPartMaster != 'Purchased' ">
+            <!-- && selectPartMaster != 'From Inventory' -->
             <i class="ri-close-fill"></i> Cancel
           </button>
         </div>

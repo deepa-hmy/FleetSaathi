@@ -31,8 +31,17 @@ export type ChartOptions = {
   styleUrls: ['./resolved-by.component.scss'],
 })
 export class IssueResolvedByComponent implements OnChanges {
+  private safeNumber(value: any): number {
+    const n = Number(value);
+    return isFinite(n) ? n : 0;
+  }
+
+  private safeSeries(a: any, b: any): number[] {
+    return [this.safeNumber(a), this.safeNumber(b)];
+  }
+
   @ViewChild('chart') chart: ChartComponent;
-  public chartOptions: Partial<ChartOptions>;
+public chartOptions!: ChartOptions;
   @Input() totalServiceProvider: any;
   @Input() title: any;
   @Input() totalScheduleLabourCost: any;
@@ -84,6 +93,10 @@ export class IssueResolvedByComponent implements OnChanges {
 
 
   ngOnChanges(changes: SimpleChanges): void {
+    // 🔒 HARD GUARD – do NOT render chart until title exists
+    if (!this.title) {
+      return;
+    }
     if (
       changes &&
       changes['totalServiceProvider'] &&
@@ -147,11 +160,8 @@ export class IssueResolvedByComponent implements OnChanges {
 
       this.chartOptions = {
         ...this.chartOptions,
-        series: [
-          this.inHouseScheduleLabourCost + this.inHouseSchedulePartCost || 0, // Total inhouse cost
-          this.outSideScheduleLabourCost + this.outSideSchedulePartCost || 0, // Total outside cost
-        ],
-        labels: ['Inhouse Schedule Cost', 'Outside Schedule Cost'], // Labels for each series
+        series: this.safeSeries(inhouseTotal, outsideTotal),
+        labels: ['Inhouse Schedule Cost', 'Outside Schedule Cost'],
         colors: ['#ee368c', '#757fef'], // Customize label colors (Inhouse: Blue, Outside: Red)
         tooltip: {
           enabled: true,
@@ -170,7 +180,7 @@ export class IssueResolvedByComponent implements OnChanges {
                   <strong>Inhouse Schedule Details:</strong><br>
                   Labour Cost: ${Math.round(this.inHouseScheduleLabourCost) || 0}<br>
                   Part Cost: ${Math.round(this.inHouseSchedulePartCost) || 0}<br>
-                  Total: ${Math.round(series[0]) || 0}
+                 Total: ${Math.round(this.safeNumber(series?.[0]))}
                 </div>`;
             } else if (seriesIndex === 1) {
               // Outside data
@@ -186,7 +196,8 @@ export class IssueResolvedByComponent implements OnChanges {
                   <strong>Outside Schedule Details:</strong><br>
                   Labour Cost: ${Math.round(this.outSideScheduleLabourCost) || 0}<br>
                   Part Cost: ${Math.round(this.outSideSchedulePartCost) || 0}<br>
-                  Total: ${Math.round(series[1]) || 0}
+                 Total: ${Math.round(this.safeNumber(series?.[1]))}
+
                 </div>`;
             }
             // Default return to avoid "Not all code paths return a value" error
@@ -197,8 +208,8 @@ export class IssueResolvedByComponent implements OnChanges {
           },
         } as ApexTooltip,
       };
-      
-      
+
+
 
       console.log('changes chartOptions------> step 4', this.chartOptions);
     }
@@ -236,11 +247,8 @@ export class IssueResolvedByComponent implements OnChanges {
 
       this.chartOptions = {
         ...this.chartOptions,
-        series: [
-          this.inHouseUnScheduleLabourCost + this.inHouseUnSchedulePartCost || 0, // Total inhouse cost
-          this.outSideUnScheduleLabourCost + this.outSideUnSchedulePartCost || 0, // Total outside cost
-        ],
-        labels: ['Inhouse UnSchedule Cost', 'Outside UnSchedule Cost'], // Labels for each series
+        series: this.safeSeries(inhouseTotal, outsideTotal),
+        labels: ['Inhouse UnSchedule Cost', 'Outside UnSchedule Cost'],
         colors: ['#ee368c', '#757fef'], // Customize label colors (Inhouse: Blue, Outside: Red)
         tooltip: {
           enabled: true,
@@ -259,7 +267,7 @@ export class IssueResolvedByComponent implements OnChanges {
                   <strong>Inhouse UnSchedule Details:</strong><br>
                   Labour Cost: ${Math.round(this.inHouseUnScheduleLabourCost) || 0}<br>
                   Part Cost: ${Math.round(this.inHouseUnSchedulePartCost) || 0}<br>
-                  Total: ${Math.round(series[0]) || 0}
+                 Total: ${Math.round(this.safeNumber(series?.[0]))}
                 </div>`;
             } else if (seriesIndex === 1) {
               // Outside data
@@ -275,7 +283,8 @@ export class IssueResolvedByComponent implements OnChanges {
                   <strong>Outside UnSchedule Details:</strong><br>
                   Labour Cost: ${Math.round(this.outSideUnScheduleLabourCost) || 0}<br>
                   Part Cost: ${Math.round(this.outSideUnSchedulePartCost) || 0}<br>
-                  Total: ${Math.round(series[1]) || 0}
+                Total: ${Math.round(this.safeNumber(series?.[1]))}
+
                 </div>`;
             }
             // Default return to avoid "Not all code paths return a value" error
@@ -291,13 +300,17 @@ export class IssueResolvedByComponent implements OnChanges {
     }
     else {
       const total = changes?.['totalServiceProvider']?.currentValue || [0, 0];
-      if(total && total?.length > 0){
+      if (total && total?.length > 0) {
         console.log('changes------> step 2', total);
         this.totalServiceProvider = total && total?.map((item: any) => (isNaN(Number(item)) ? 0 : Number(item)));
-  
+
         this.chartOptions = {
           ...this.chartOptions,
-          series: this.totalServiceProvider,
+          series: this.safeSeries(
+            this.totalServiceProvider?.[0],
+            this.totalServiceProvider?.[1]
+          ),
+
           labels: ['Inhouse Garage', 'Outside Service Center']
         }
       }

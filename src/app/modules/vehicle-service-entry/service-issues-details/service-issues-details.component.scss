@@ -539,3 +539,44 @@ mat-cell {
   text-overflow: ellipsis;
   white-space: normal;
 }
+
+// .example-detail-row td {
+//   padding-left: var(--mat-table-cell-horizontal-padding, 16px) !important;
+//   padding-right: 0 !important;
+// }
+/* parent + expanded table shared styles */
+.service-table,
+.service-table mat-table {
+  width: 100%;
+  table-layout: fixed; /* VERY IMPORTANT */
+}
+
+/* column widths */
+.mat-column-desc {
+  width: 30%;
+}
+
+.mat-column-labour {
+  width: 15%;
+  text-align: right;
+}
+
+.mat-column-parts {
+  width: 15%;
+  text-align: right;
+}
+
+.mat-column-total {
+  width: 15%;
+  text-align: right;
+}
+
+.mat-column-isResolved {
+  width: 10%;
+  text-align: center;
+}
+
+.mat-column-action {
+  width: 15%;
+  text-align: center;
+}

@@ -58,9 +58,23 @@ export class TyreScrapService {
     }
     return this.backendService
       .addDocumentNew('tyreScrap', formData, activityObj)
-      .then((documentReference: DocumentReference) => {
-        // the documentReference provides access to the newly created document
+      .then(async (documentReference: DocumentReference) => {
+
         console.log('tyreScrap success', documentReference);
+
+        //VERY IMPORTANT — UPDATE ORIGINAL TYRE ENTRY
+        await this.backendService.updateDocumentNew(
+          'tyreEntry',
+          formData.tyre, // this is tyreEntry document id
+          { tyreStatus: 'Scrap' },
+          {
+            module: 'tyre',
+            page: 'Tyre Entry',
+            action: 'update',
+            title: tyreId || formData.tyre.toString(),
+            documentId: formData.tyre
+          }
+        );
         this.toasterService.closeLoader();
         this.toasterService.success('Tyre Scrap Created');
         this.saveDocIdInFileUpload(documentReference);

@@ -32,17 +32,15 @@
 
 <div class="input-control">
   <i><span class="material-symbols-outlined">{{iconName}}</span></i>
+  <input #inputRef matInput (input)="onInputChange($event)" (click)="selectInputValue(inputRef)" (blur)="onBlur($event)"
+    placeholder="Select Options" [formControl]="control ?? dummyControl" [matAutocomplete]="auto"/>
 
-  <input #inputRef matInput (click)="selectInputValue(inputRef)" (input)="onInputChange($event)" (blur)="onBlur($event)" placeholder="Select Options"
-    [formControl]="control ?? dummyControl" [matAutocomplete]="auto" />
   <mat-autocomplete #auto="matAutocomplete" (optionSelected)="onOptionSelectedOption($event)">
-    <ng-container *ngIf="departmentOptions && departmentOptions.length > 0">
-      <mat-option *ngFor="let item of departmentOptions ?? []" [value]="item['id']">
-        <!-- {{ item['value'] ? item['value'] : item['categoryName'] | uppercase }} -->
-        {{ (item['value'] ?? item['categoryName'] ?? item['faultType']) }}
+    <mat-option *ngFor="let item of departmentOptions" [value]="item.id">
+      {{ item.value ?? item.categoryName ?? item.faultType }}
+    </mat-option>
 
-      </mat-option>
-    </ng-container>
+
   </mat-autocomplete>
 
   <span [ngClass]="{'input-disabled': !canDelete}" class="material-symbols-outlined" mat-button

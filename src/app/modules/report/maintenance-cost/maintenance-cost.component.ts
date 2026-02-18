@@ -59,7 +59,7 @@ export class MaintenanceCostComponent implements OnInit {
 
   ) {
     const endDate = new Date(
-      this.currentDate.getTime() - 180 * 24 * 60 * 60 * 1000
+      this.currentDate.getTime() - 30 * 24 * 60 * 60 * 1000 //180
     );
     this.startDate = endDate.toISOString().split('T')[0];
   }
@@ -133,7 +133,10 @@ export class MaintenanceCostComponent implements OnInit {
     const breakdown = await data.reduce((acc: any, item: any) => {
       if (Array.isArray(item.serviceList)) {
         item.serviceList?.forEach((service: any) => {
-          const { total, itemType } = service;
+          // const { total, itemType } = service;
+          // const total = Number(service?.total || 0);
+          const total = this.getServiceCost(service);
+          const itemType = service?.itemType;
           const categoryItem = this.categoryItems?.find(
             (item: any) => item.id === service.desc
           );
@@ -145,8 +148,10 @@ export class MaintenanceCostComponent implements OnInit {
               (categoryItem && item.id === categoryItem.categoryId) ||
               (categoryFault && item.id === categoryFault.issueType)
           );
-        console.log("filter Category ", cat, item.id);
-        const category = cat ? cat.categoryName : '-';
+          console.log("filter Category ", cat, item.id);
+          // const category = cat ? cat.categoryName : '-';
+          if (!cat || !cat.categoryName) return;
+          const category = cat.categoryName;
           const existingEntry = acc.find(
             (entry: any) => entry.category === category
           );
@@ -193,10 +198,13 @@ export class MaintenanceCostComponent implements OnInit {
       0
     );
     const totalFaultCost = breakdown.reduce(
-      (sum: any, entry: any) => sum + entry.faultTotal,
+      (sum: number, entry: any) => sum + entry.faultTotal,
       0
     );
-    const breakdownWithPercentage = breakdown.map((entry: any) => ({
+    const cleanBreakdown = breakdown.filter(
+      (e: any) => e.serviceTotal > 0 || e.faultTotal > 0
+    );
+    const breakdownWithPercentage = cleanBreakdown.map((entry: any) => ({
       ...entry,
       serviceAvg: totalCost
         ? ((entry.serviceTotal / totalCost) * 100).toFixed(2)
@@ -207,6 +215,112 @@ export class MaintenanceCostComponent implements OnInit {
     }));
     this.breakdownByServicesFaults = breakdownWithPercentage;
   }
+  
+  getItemName(itemId: any) {
+    return this.categoryItems.find((x: any) => x.id === itemId)?.itemName ?? '';
+  }
+  // async breakdownByServiceFault(data: any) {
+  //   const serviceMap: any = {};
+  //   const faultMap: any = {};
+
+  //   data.forEach((item: any) => {
+  //     if (!Array.isArray(item.serviceList)) return;
+
+  //     item.serviceList.forEach((service: any) => {
+  //       const total = this.getServiceCost(service);
+
+  //       const rawType =
+  //         service.itemType ||
+  //         service.selectedObjs?.[0]?.itemType ||
+  //         '';
+
+  //       const type = rawType.toLowerCase();
+  //       const serviceItemId = service.selectedObjs?.[0]?.id;
+
+  //       const categoryItem = this.categoryItems.find(
+  //         (i: any) => i.id === serviceItemId
+  //       );
+
+  //       const categoryFault = this.faultData.find(
+  //         (f: any) => f.id === service.id
+  //       );
+
+  //       const cat = this.categoryData.find(
+  //         (c: any) =>
+  //           (categoryItem && c.id === categoryItem.categoryId) ||
+  //           (categoryFault && c.id === categoryFault.issueType)
+  //       );
+
+  //       const category = cat?.categoryName;//?? 'UNCATEGORIZED'
+  //       if (!category) return;
+  //       if (type.includes('schedule') || type.includes('planned')) {
+  //         const key = `${category}__${serviceItemId || 'UNKNOWN_SERVICE'}`;
+
+  //         if (!serviceMap[key]) {
+  //           serviceMap[key] = {
+  //             category,
+  //             serviceCount: 0,
+  //             serviceTotal: 0,
+  //           };
+  //         }
+
+  //         serviceMap[key].serviceCount += 1;
+  //         serviceMap[key].serviceTotal += total;
+  //       }
+  //       else {
+  //         const key = `${category}__${service.id || 'UNKNOWN_FAULT'}`;
+
+  //         if (!faultMap[key]) {
+  //           faultMap[key] = {
+  //             category,
+  //             faultCount: 0,
+  //             faultTotal: 0,
+  //           };
+  //         }
+
+  //         faultMap[key].faultCount += 1;
+  //         faultMap[key].faultTotal += total;
+  //       }
+  //     });
+  //   });
+  //   const finalArray: any[] = [];
+  //   Object.values(serviceMap).forEach((s: any) => {
+  //     finalArray.push({
+  //       category: s.category,
+  //       serviceType: this.getItemName(s.serviceItemId),
+  //       serviceCount: s.serviceCount,
+  //       serviceTotal: s.serviceTotal,
+  //       serviceAvg:
+  //         s.serviceCount > 0
+  //           ? ((s.serviceTotal / s.serviceCount) * 1).toFixed(2)
+  //           : '0.00',
+
+  //       faultCount: 0,
+  //       faultTotal: 0,
+  //       faultAvg: '0.00',
+  //     });
+  //   });
+  //   Object.values(faultMap).forEach((f: any) => {
+  //     finalArray.push({
+  //       category: f.category,
+
+  //       serviceCount: 0,
+  //       serviceTotal: 0,
+  //       serviceAvg: '0.00',
+
+  //       faultCount: f.faultCount,
+  //       faultTotal: f.faultTotal,
+  //       faultAvg:
+  //         f.faultCount > 0
+  //           ? ((f.faultTotal / f.faultCount) * 1).toFixed(2)
+  //           : '0.00',
+  //     });
+  //   });
+  //   this.breakdownByServicesFaults = finalArray;
+
+
+  // }
+
 
   async breakdownByVehicle(data: any) {
     const totals: any = {};
@@ -216,28 +330,51 @@ export class MaintenanceCostComponent implements OnInit {
       const vehicleId = item.selectedVehicle;
       let total = 0;
       item.serviceList?.forEach((service: any) => {
-        total += service.total;
+        // const serviceTotal = Number(service?.total || 0);
+        const serviceTotal = this.getServiceCost(service);
+        if (!isFinite(serviceTotal)) return;
+
+        total += serviceTotal;
+        // total += service.total;
         if (
           !costliestService[vehicleId] ||
-          service.total > costliestService[vehicleId]
+          serviceTotal > costliestService[vehicleId] //service.total
         ) {
-          costliestService[vehicleId] = service.total;
+          costliestService[vehicleId] = serviceTotal;
         }
         if (!serviceFrequency[vehicleId]) {
           serviceFrequency[vehicleId] = {};
         }
-        const categoryItem = this.categoryItems?.find(
-          (item: any) => item.id === service.desc
+        // const categoryItem = this.categoryItems?.find(
+        //   (item: any) => item.id === service.desc
+        // );
+        // const categoryFault = this.faultData?.find(
+        //   (item: any) => item.id === service.id
+        // );
+        // const cat = this.categoryData.find(
+        //   (item: any) =>
+        //     (categoryItem && item.id === categoryItem.categoryId) ||
+        //     (categoryFault && item.id === categoryFault.issueType)
+        // );
+        //==
+        const serviceItemId = service.selectedObjs?.[0]?.id;
+
+        const categoryItem = this.categoryItems.find(
+          (item: any) => item.id === serviceItemId
         );
-        const categoryFault = this.faultData?.find(
-          (item: any) => item.id === service.id
+
+        const categoryFault = this.faultData.find(
+          (f: any) => f.id === service.id
         );
+
         const cat = this.categoryData.find(
-          (item: any) =>
-            (categoryItem && item.id === categoryItem.categoryId) ||
-            (categoryFault && item.id === categoryFault.issueType)
+          (c: any) =>
+            (categoryItem && c.id === categoryItem.categoryId) ||
+            (categoryFault && c.id === categoryFault.issueType)
         );
-        const category = cat ? cat.categoryName : '-';
+        //==
+        const category = cat?.categoryName;
+        if (!category) return;
         serviceFrequency[vehicleId][category] =
           (serviceFrequency[vehicleId][category] || 0) + 1;
       });
@@ -247,11 +384,20 @@ export class MaintenanceCostComponent implements OnInit {
       }
       totals[vehicleId].total += total;
     });
-    const totalCost: any = Object.values(totals).reduce(
-      (sum, total: any) => sum + total.total,
+    const validVehicles = Object.keys(totals).filter(
+      vid => isFinite(totals[vid].total) && totals[vid].total > 0
+    );
+    // const totalCost: any = Object.values(totals).reduce(
+    //   (sum, total: any) => sum + total.total,
+    //   0
+    // );
+
+    const totalCost = validVehicles.reduce(
+      (sum, vid) => sum + totals[vid].total,
       0
     );
-    const result = Object.keys(totals).map(vehicleId => {
+    // const result = Object.keys(totals).map
+    const result = validVehicles.map(vehicleId => {
       const vehicle = this.vehicleList.find((x: any) => x.id === vehicleId);
       const frequency = serviceFrequency[vehicleId];
       let maxCount = 0;
@@ -278,7 +424,7 @@ export class MaintenanceCostComponent implements OnInit {
         costliestService: costliestService[vehicleId] || 0, // Add costliest service
       };
     });
-    console.log(result,'breakdownbyvehicle');
+    console.log(result, 'breakdownbyvehicle');
     this.breakdownByVehicles = result;
   }
 
@@ -286,19 +432,32 @@ export class MaintenanceCostComponent implements OnInit {
     const breakdown = await data.reduce((acc: any, item: any) => {
       if (Array.isArray(item.serviceList)) {
         item.serviceList?.forEach((service: any) => {
-          const { parts, labour, total } = service;
-          const categoryItem = this.categoryItems?.find(
-            (item: any) => item.id === service.desc
+          // const { parts, labour, total } = service;
+          //==
+          const costObj = service.selectedObjs?.[0] || {};
+
+          const parts = Number(costObj.totalPartRate || costObj.parts || 0);
+          const labour = Number(costObj.totalLabourRate || costObj.labour || 0);
+          const total = this.getServiceCost(service);
+
+          //==
+          const serviceItemId = service.selectedObjs?.[0]?.id;
+
+          const categoryItem = this.categoryItems.find(
+            (item: any) => item.id === serviceItemId
           );
-          const categoryFault = this.faultData?.find(
-            (item: any) => item.id === service.id
+
+          const categoryFault = this.faultData.find(
+            (f: any) => f.id === service.id
           );
+
           const cat = this.categoryData.find(
-            (item: any) =>
-              (categoryItem && item.id === categoryItem.categoryId) ||
-              (categoryFault && item.id === categoryFault.issueType)
+            (c: any) =>
+              (categoryItem && c.id === categoryItem.categoryId) ||
+              (categoryFault && c.id === categoryFault.issueType)
           );
-          const category = cat ? cat.categoryName : '-';
+
+          const category = cat?.categoryName ?? 'OTHER';
           const existingService = acc.find(
             (entry: any) => entry.category === category
           );
@@ -331,6 +490,21 @@ export class MaintenanceCostComponent implements OnInit {
     this.breakdownByCategories = breakdownWithPercentage;
   }
 
+  //==
+  private getServiceCost(service: any): number {
+    const costObj = service.selectedObjs?.[0] || {};
+
+    if (costObj.total != null) {
+      return Number(costObj.total);
+    }
+
+    const parts = Number(costObj.totalPartRate || costObj.parts || 0);
+    const labour = Number(costObj.totalLabourRate || costObj.labour || 0);
+
+    return parts + labour;
+  }
+  //==
+
   calculateSummary(data: any) {
     console.log('data', data);
     const {
@@ -346,16 +520,35 @@ export class MaintenanceCostComponent implements OnInit {
         }
         if (Array.isArray(item.serviceList)) {
           acc.totalServicesCount += item.serviceList.length;
+          // acc.totalLabourCost += item.serviceList.reduce(
+          //   (sum: any, { labour = 0 }) => sum + labour,
+          //   0
+          // );
+          // acc.totalPartCost += item.serviceList.reduce(
+          //   (sum: any, { parts = 0 }) => sum + parts,
+          //   0
+          // );
+          // acc.totalCost += item.serviceList.reduce(
+          //   (sum: any, { total = 0 }) => sum + total,
+          //   0
+          // );
           acc.totalLabourCost += item.serviceList.reduce(
-            (sum: any, { labour = 0 }) => sum + labour,
+            (sum: number, service: any) => {
+              const costObj = service.selectedObjs?.[0] || {};
+              return sum + Number(costObj.totalLabourRate || costObj.labour || 0);
+            },
             0
           );
+
           acc.totalPartCost += item.serviceList.reduce(
-            (sum: any, { parts = 0 }) => sum + parts,
+            (sum: number, service: any) => {
+              const costObj = service.selectedObjs?.[0] || {};
+              return sum + Number(costObj.totalPartRate || costObj.parts || 0);
+            },
             0
           );
           acc.totalCost += item.serviceList.reduce(
-            (sum: any, { total = 0 }) => sum + total,
+            (sum: number, service: any) => sum + this.getServiceCost(service),
             0
           );
         }

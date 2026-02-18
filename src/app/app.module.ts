@@ -427,7 +427,7 @@ import { EcommerceTotalordersComponent } from './components/dashboard/ecommerce/
 import { NewFileManagerComponent } from './shared/components/file-manager/file-manager.component';
 import { UploadService } from './shared/services/upload.service';
 import { AngularFireDatabaseModule } from '@angular/fire/compat/database';
-import { TagsComponent } from './shared/components/tags/tags.component';
+import { TagsModule } from './shared/components/tags/tags.module';
 import { IssueDashboardComponent } from './modules/dashboard/issue-dashboard/issue-dashboard.component';
 import { IssueCountsComponent } from './modules/dashboard/common/counts/counts.component';
 import { IssueResolvedByComponent } from './modules/dashboard/common/resolved-by/resolved-by.component';
@@ -483,6 +483,7 @@ import { NgxSpinnerModule } from 'ngx-spinner'; // For loading indicators
 
 // GPS Control Center Module
 import { GpsControlCenterModule } from './modules/gps-control-center/gps-control-center.module'
+import { VideoDialogModule } from './shared/components/video-dialog/video-dialog.module';
 
 @NgModule({
   declarations: [
@@ -833,7 +834,6 @@ import { GpsControlCenterModule } from './modules/gps-control-center/gps-control
     EcommerceStatsComponent,
     // VendorMasterFormComponent,
     NewFileManagerComponent,
-    TagsComponent,
     IssueDashboardComponent,
     MaintenanceDashboardComponent,
     TripDashboardComponent,
@@ -955,6 +955,8 @@ import { GpsControlCenterModule } from './modules/gps-control-center/gps-control
     provideStorage(() => getStorage()),
     CommonModule,
     ImportExportModule,
+    VideoDialogModule,
+    TagsModule,
      // GPS Control Center Module
       GpsControlCenterModule,
   ],
