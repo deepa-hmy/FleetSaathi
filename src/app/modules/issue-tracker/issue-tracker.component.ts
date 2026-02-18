@@ -289,7 +289,7 @@ export class IssueTrackerComponent {
       {
         columnDef: 'issueDescription',
         header: 'Description',
-        cell: (element: ReportIssueEntry) => `${element.issueDescription}`,
+        cell: (element: ReportIssueEntry) => `${element.issueDescription ?? '-'}`,
         // cell: (element: ReportIssueEntry) => this.shortenParagraph(element,),
         sortable: true,
         filterable: true,
