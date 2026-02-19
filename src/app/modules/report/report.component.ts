@@ -14,6 +14,7 @@
   import { Subscription, firstValueFrom } from 'rxjs';
   import { MatPaginator } from '@angular/material/paginator';
   import { MatSort, Sort } from '@angular/material/sort';
+  import { Location } from '@angular/common';
   import {
     ColumnDefinition,
     ColumnDefinitions,
@@ -67,6 +68,9 @@
     ],
   })
   export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
+ goBack(): void {
+    this.location.back();
+  }
     @ViewChild(MatTable) table2: MatTable<any>;
     @ViewChild('autoInput1') autoInput1: ElementRef;
     @ViewChild('autoInput2') autoInput2: ElementRef;
@@ -147,6 +151,7 @@
     public categoryMasterService: ServiceCategoryMasterService,
     public serviceItemMasterService: ServiceItemMasterService,
     public validationService: ValidationService,
+    private location: Location ,
   ) {
     this.backendService.hideHeader = false;
     this.loginUserId = this.authService.userSubject.getValue()?.uid;
