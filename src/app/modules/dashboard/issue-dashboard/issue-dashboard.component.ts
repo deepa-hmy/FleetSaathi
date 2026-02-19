@@ -47,7 +47,7 @@ export class IssueDashboardComponent {
   lowSeverity = 0;
   mediumSeverity = 0;
   highSeverity = 0;
-  totalCategoryCounts = 0;
+  totalCategoryCounts: number[] = [];
   totalServiceProvider: any = [];
   categoryCounts: any = [];
   serviceProviderData: any;
@@ -121,9 +121,10 @@ export class IssueDashboardComponent {
       this.categoryMasterService.getAllCategoryMaster()
         .subscribe(data => {
           this.categoryData = data || [];
-          this.categories = this.categoryData.map(
-            (item: any) => item.categoryName
-          );
+          this.categories = this.categoryData
+            .map((item: any) => (item.categoryName || '').trim())
+            .filter((c: string) => c.length > 0);
+
           resolve();
         });
     });
@@ -299,13 +300,18 @@ export class IssueDashboardComponent {
 
   getAllStatus() {
 
-    if (
-      !Array.isArray(this.vehicleIssueEntryTotal) ||
-      !Array.isArray(this.issueProgressData) ||
-      !Array.isArray(this.categoriesYear)
-    ) {
-      return;
-    }
+    this.vehicleIssueEntryTotal = Array.isArray(this.vehicleIssueEntryTotal)
+      ? this.vehicleIssueEntryTotal
+      : [];
+
+    this.issueProgressData = Array.isArray(this.issueProgressData)
+      ? this.issueProgressData
+      : [];
+
+    this.categoriesYear = Array.isArray(this.categoriesYear)
+      ? this.categoriesYear
+      : [];
+
     // fallback so logic na tute
     if (!Array.isArray(this.issueProgressData) || !this.issueProgressData.length) {
       this.issueProgressData = this.vehicleIssueEntryTotal.map((x: any) => ({
@@ -336,7 +342,7 @@ export class IssueDashboardComponent {
     this.lowSeverity = 0;
     this.mediumSeverity = 0;
     this.highSeverity = 0;
-    this.totalCategoryCounts = 0;
+    // this.totalCategoryCounts = 0;
     this.totalServiceProvider = [];
     this.resolutionAvgCount = 0;
     this.resolutionCount = 0;
@@ -657,11 +663,33 @@ export class IssueDashboardComponent {
           );
         }
 
+        /* 🔥 FILTER ZERO COUNT CATEGORIES */
+        const filteredData = this.categories
+          .map((category: any, index: number) => ({
+            category,
+            count: this.totalCategoryCounts[index]
+          }))
+          .filter((item: any) => item.count > 0);
 
-        console.log('Updated Categories:', this.categories);
-        console.log('Updated TotalCategoryCounts:', this.totalCategoryCounts);
+        // update only non-zero categories
+        const filteredCategories = filteredData.map((item: any) => item.category);
+        const filteredCounts = filteredData.map((item: any) => item.count);
+
+        console.log('Filtered Categories:', filteredCategories);
+        console.log('Filtered TotalCategoryCounts:', filteredCounts);
+
+
+        /* SAFETY FOR APEX */
+        if (!this.categories.length) {
+          this.categories = [];
+          this.totalCategoryCounts = [];
+        }
+
+        console.log('Filtered Categories:', this.categories);
+        console.log('Filtered TotalCategoryCounts:', this.totalCategoryCounts);
 
         this.getChangeCountEvent();
+
         // console.log(
         //   'openCount',
         //   this.openCount,
@@ -1000,10 +1028,13 @@ export class IssueDashboardComponent {
     const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
       "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-    while (start.getTime() <= end.getTime()) {
+    const maxMonths = 12;
+
+    while (start.getTime() <= end.getTime() && months.length < maxMonths) {
       months.push(monthNames[start.getMonth()]);
       start.setMonth(start.getMonth() + 1);
     }
+
 
     return months;
   }

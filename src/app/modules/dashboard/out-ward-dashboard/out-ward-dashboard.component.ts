@@ -207,15 +207,24 @@ export class OutWardDashboardComponent {
     }
   ]
 
-  displayedColumntopFiverInward: string[] = ['totalQty', 'totalValue'];
+  displayedColumntopFiverInward: string[] = ['partName', 'totalQty', 'totalValue'];
   dataSourcetopFiverInward = new MatTableDataSource<any>();
   // @ViewChild(MatPaginator) paginator3: MatPaginator;
   @ViewChild(MatSort) sort3: MatSort;
   columnConfigtopFiverInward: ColumnConfig[] = [
     {
+      columnDef: 'partName',
+      header: 'Part Name',
+      cell: (element: any) => `${element.partName}`,
+      sortable: true,
+      filterable: true,
+      width: '120px',
+    },
+    {
       columnDef: 'totalQty',
       header: 'Total Qty',
       cell: (element: any) => `${element.totalQty}`,
+
       sortable: true,
       filterable: true,
       width: '100px',
@@ -230,15 +239,24 @@ export class OutWardDashboardComponent {
     }
   ]
 
-  displayedColumntopFiveroutward: string[] = ['totalQty', 'totalValue'];
+  displayedColumntopFiveroutward: string[] = ['partName', 'totalQty', 'totalValue'];
   dataSourcetopFiverOutward = new MatTableDataSource<any>();
   // @ViewChild(MatPaginator) paginator4: MatPaginator;
   // @ViewChild(MatSort) sort4: MatSort;
   columnConfigtopFiverOutward: ColumnConfig[] = [
     {
+      columnDef: 'partName',
+      header: 'Part Name',
+      cell: (element: any) => `${element.partName}`,
+      sortable: true,
+      filterable: true,
+      width: '120px',
+    },
+    {
       columnDef: 'totalQty',
       header: 'Total Qty',
       cell: (element: any) => `${element.totalQty}`,
+
       sortable: true,
       filterable: true,
       width: '100px',
@@ -931,7 +949,7 @@ export class OutWardDashboardComponent {
     const partMap = this.partMap;
 
 
-    const topFiveInwards = new Map<string, { partName: string; totalQty: string; totalValue: number }>();
+    const topFiveInwards = new Map<string, { partName: string; totalQty: number; totalValue: number }>();
 
     inwardData.forEach((item: any) => {
 
@@ -961,7 +979,7 @@ export class OutWardDashboardComponent {
         const existing = topFiveInwards.get(partName);
 
         if (existing) {
-          existing.totalQty += part.qtyReceived;
+        existing.totalQty += Number(part.qtyReceived) || 0;
           existing.totalValue += Number(part.totalValue) || 0;
         } else {
           topFiveInwards.set(partName, {
@@ -1060,7 +1078,8 @@ export class OutWardDashboardComponent {
   getNameById(id: any, type: string) {
     if (type == 'part') {
       let part = this.partData.find((item: any) => item.id == id);
-      return part.name;
+     return part?.partName || '-';
+
     }
   }
 

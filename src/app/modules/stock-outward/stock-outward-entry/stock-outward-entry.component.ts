@@ -527,11 +527,17 @@ export class StockOutwardEntryComponent implements OnInit {
     }
   }
 
-  create() {
-   const data = this.stockOutwardForm.value;
+create() {
+  const data = this.stockOutwardForm.getRawValue();  // IMPORTANT
 
-data.refDate = new Date(data.refDate);
-data.outwardDate = new Date(data.outwardDate);
+  if (data.refDate) {
+    data.refDate = new Date(data.refDate);
+  }
+
+  if (data.outwardDate) {
+    data.outwardDate = new Date(data.outwardDate);
+  }
+
 
     data['parts'] = this.partData.map(p => ({
       ...p,
@@ -556,11 +562,17 @@ data.outwardDate = new Date(data.outwardDate);
       });
   }
 
-  update() {
-    const data = this.stockOutwardForm.value;
+update() {
+  const data = this.stockOutwardForm.getRawValue();  // IMPORTANT
 
-data.refDate = new Date(data.refDate);
-data.outwardDate = new Date(data.outwardDate);
+  if (data.refDate) {
+    data.refDate = new Date(data.refDate);
+  }
+
+  if (data.outwardDate) {
+    data.outwardDate = new Date(data.outwardDate);
+  }
+
 
     data['parts'] = this.partData.map(p => ({
       ...p,

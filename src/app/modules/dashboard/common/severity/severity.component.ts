@@ -223,10 +223,16 @@ export class IssueSeverityComponent implements OnChanges {
       // const categoriesData = Array.isArray(this.categories)
       //   ? [...this.categories]
       //   : [];
-      const categoriesData =
+      let categoriesData =
         Array.isArray(this.categories) && this.categories.length
           ? [...this.categories]
           : [];
+
+      /* 🔥 FILTER ZERO VALUE CATEGORIES HERE */
+      categoriesData = categoriesData.filter(
+        (category: { [key: string]: number }) =>
+          Number(Object.values(category)[0]) > 0
+      );
 
       if (!categoriesData.length) {
         this.chartOptions = {
@@ -238,7 +244,7 @@ export class IssueSeverityComponent implements OnChanges {
         return;
       }
 
-      const totalCategoryCount = categoriesData?.reduce(
+      const totalCategoryCount = categoriesData.reduce(
         (total: number, category: { [key: string]: number }) =>
           total + (Number(Object.values(category)[0]) || 0),
         0
