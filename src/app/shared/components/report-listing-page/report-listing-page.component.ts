@@ -483,7 +483,15 @@ this.columnFilteringEnabled = false;
       startDate = elements?.selectedDate?.startDate;
       endDate = elements?.selectedDate?.endDate;
     }
-
+    if (this.reportService.selectedModuleName === 'Renewal Register') {
+      const today = new Date();
+      const oneMonthBack = new Date();
+      oneMonthBack.setMonth(today.getMonth() - 1);
+    
+      startDate = oneMonthBack;
+      endDate = today;
+    }
+    
     if (this.reportService.selectedModuleName === 'Upcoming Document Expiry' ) {
       startDate = formatDate(this.startDate, 'dd/MM/yyyy', "en-US");
       endDate = formatDate(this.endDate, 'dd/MM/yyyy', "en-US");
