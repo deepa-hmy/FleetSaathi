@@ -110,7 +110,8 @@ export class StockOutwardEntryComponent implements OnInit {
     this.hasChange = false;
     this.stockOutwardForm = this.fb.group({
       refId: [null, Validators.compose([])],
-      refDate: [new Date(), Validators.compose([Validators.required])],
+      // refDate: [new Date(), Validators.compose([Validators.required])],
+      refDate: [{ value: new Date(), disabled: true }, Validators.required],
       outwardDate: [new Date(), Validators.compose([Validators.required])],
       warehouse: [null, Validators.compose([Validators.required])],
       outwardType: ['stockIssue', Validators.compose([Validators.required])],
@@ -314,9 +315,12 @@ export class StockOutwardEntryComponent implements OnInit {
   }
 
   formatDates(element: any) {
-    if (element!['outwardDate']) {
-      element!['outwardDate'] = element!['outwardDate'].toDate();
-    }
+    if (element?.['outwardDate']) {
+    element['outwardDate'] =
+      element['outwardDate'] instanceof Date
+        ? element['outwardDate']
+        : element['outwardDate']?.toDate?.() ?? new Date(element['outwardDate']);
+  }
     if (element!['refDate']) {
       element!['refDate'] = element!['refDate'].toDate();
     }
@@ -524,7 +528,11 @@ export class StockOutwardEntryComponent implements OnInit {
   }
 
   create() {
-    const data = this.stockOutwardForm.value;
+   const data = this.stockOutwardForm.value;
+
+data.refDate = new Date(data.refDate);
+data.outwardDate = new Date(data.outwardDate);
+
     data['parts'] = this.partData.map(p => ({
       ...p,
       issuedQty:
@@ -550,6 +558,10 @@ export class StockOutwardEntryComponent implements OnInit {
 
   update() {
     const data = this.stockOutwardForm.value;
+
+data.refDate = new Date(data.refDate);
+data.outwardDate = new Date(data.outwardDate);
+
     data['parts'] = this.partData.map(p => ({
       ...p,
       issuedQty:
