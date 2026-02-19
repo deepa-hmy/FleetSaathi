@@ -151,7 +151,7 @@ export class ServiceCategoryMasterComponent {
     {
       columnDef: 'description',
       header: 'Category Description',
-      cell: (element: ServiceCategoryMaster) => `${element?.description}`,
+      cell: (element: ServiceCategoryMaster) =>element?.description ?? '-', //`${element?.description}`,
       sortable: true,
       filterable: true,
       width: '100px',
