@@ -929,7 +929,7 @@ export class ReportsService {
               docreportData.documentRenewaData = this.applyActiveFilters(docreportData?.documentRenewaData);
             }
 
-            obs.next(docreportData.documentRenewaData);
+            obs.next(docreportData);
             obs.complete();
             return;
 
@@ -4075,9 +4075,21 @@ export class ReportsService {
         const filteredItemList = item.itemList.filter((i: any) => {
           if (!i[dateField]) return false;
 
-          const date = this.normalizeDate(
-            this.convertToDate(i[dateField])
-          );
+          let rawDate = item[dateField];
+          let date: Date;
+          
+          if (rawDate instanceof Date) {
+            date = rawDate;
+          } else if (rawDate?.seconds) {
+            // Firestore Timestamp
+            date = new Date(rawDate.seconds * 1000);
+          } else {
+            // string or number
+            date = new Date(rawDate);
+          }
+          
+          date.setHours(0, 0, 0, 0);
+          
 
           return date >= start && date <= end;
         });

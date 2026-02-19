@@ -484,14 +484,24 @@ this.columnFilteringEnabled = false;
       endDate = elements?.selectedDate?.endDate;
     }
 
-    if (this.reportService.selectedModuleName === 'Upcoming Document Expiry' || this.reportService.selectedModuleName === 'Renewal Register') {
+    if (this.reportService.selectedModuleName === 'Upcoming Document Expiry' ) {
       startDate = formatDate(this.startDate, 'dd/MM/yyyy', "en-US");
       endDate = formatDate(this.endDate, 'dd/MM/yyyy', "en-US");
       startDate = new Date();
       endDate = new Date(startDate);
       endDate.setDate(startDate.getDate() + 30);
     }
-
+    if (this.reportService.selectedModuleName === 'Renewal Register') {
+      const today = new Date();
+      today.setHours(23, 59, 59, 999);
+    
+      const oneMonthBack = new Date();
+      oneMonthBack.setMonth(oneMonthBack.getMonth() - 1);
+      oneMonthBack.setHours(0, 0, 0, 0);
+    
+      startDate = oneMonthBack;
+      endDate = today;
+    }
     if (this.reportService.isCommonView !== true) {
       if (this.reportService.selectedModuleName === 'Document Expiration Analysis') {
         startDate = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
