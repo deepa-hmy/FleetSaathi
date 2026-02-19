@@ -22,6 +22,7 @@ import { ReportIssueEntryService } from '../../report-issue-entry/report-issue-e
 import { ToasterService } from 'src/app/shared/services/toaster.service';
 import { ValidationService } from 'src/app/shared/services/validation.service';
 import { Location } from '@angular/common';
+import { FormGroup } from '@angular/forms';
 @Component({
   selector: 'app-maintenance-summary-report',
   templateUrl: './maintenance-summary-report.component.html',
@@ -58,7 +59,7 @@ export class MaintenanceSummaryReportComponent {
   vehicleTypeMasterData: any[] = [];
   tempVehicleList: any[] = [];
   markAsFav: boolean = false;
-
+  reportForm: FormGroup;
   
   
   constructor(
@@ -102,9 +103,7 @@ export class MaintenanceSummaryReportComponent {
     })
 
   }
-  toggleFavourite() {
-    this.markAsFav = !this.markAsFav;
-  }
+
   goBack() {
     this.location.back();
   }
@@ -124,7 +123,52 @@ export class MaintenanceSummaryReportComponent {
       });
     }
   
-
+    async toggleFavourite() {
+      const userId = this.reportNewService.loggedingUserId;
+      const report = this.reportNewService.currentReport;
+    
+      if (!report || !report.id) {
+        this.toasterServices.error('Report not loaded');
+        return;
+      }
+    
+      // 🔐 GUARDED FIELDS (NEVER LOST AGAIN)
+      report.reportModuleName ??= report.selectedModuleName;
+      report.isCommonView ??= true;
+      report.type ??= 'system';
+    
+      report.specificLoggedingUser = report.specificLoggedingUser || [];
+    
+      const index = report.specificLoggedingUser.indexOf(userId);
+      if (index > -1) {
+        report.specificLoggedingUser.splice(index, 1);
+        report.markAsFav = false;
+      } else {
+        report.specificLoggedingUser.push(userId);
+        report.markAsFav = true;
+      }
+    
+      const success = await this.reportNewService.updateReport(
+        report.id,
+        report,        // 🔥 FULL OBJECT ONLY
+        'favorite'
+      );
+    
+      if (success) {
+        // 🔁 sync UI everywhere
+        this.reportNewService.markAsFav = report.markAsFav;
+        this.markAsFav = report.markAsFav;
+    
+        this.reportForm.patchValue(
+          { markAsFav: report.markAsFav },
+          { emitEvent: false }
+        );
+    
+        // 🔄 refresh list
+        await this.reportNewService.getTableDataForAllReports();
+        await this.reportNewService.triggerOnInit();
+      }
+    }
 
   exportAsPDF() {
     this.validationServices.showLoader = true

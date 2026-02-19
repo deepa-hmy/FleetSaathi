@@ -389,7 +389,58 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
       //console.log('Error while fetching data:', error);
     }
   }
+async toggleFavourite() {
+    const userId = this.reportService.loggedingUserId;
+    const report = this.reportService.currentReport;
+  
+    if (!report || !report.id) {
+      this.toasterService.error('Report not loaded');
+      return;
+    }
+  
+    // 🔐 GUARDED FIELDS (NEVER LOST AGAIN)
+    report.reportModuleName ??= report.selectedModuleName;
+    report.isCommonView ??= true;
+    report.type ??= 'system';
+  
+    report.specificLoggedingUser = report.specificLoggedingUser || [];
+  
+    const index = report.specificLoggedingUser.indexOf(userId);
+    if (index > -1) {
+      report.specificLoggedingUser.splice(index, 1);
+      report.markAsFav = false;
+    } else {
+      report.specificLoggedingUser.push(userId);
+      report.markAsFav = true;
+    }
+  
+    // update backend
+const success = await this.reportService.updateReport(
+  report.id,
+  report,
+  'favorite'
+);
 
+if (success) {
+
+  // update local UI
+  this.markAsFav = report.markAsFav;
+  this.reportService.markAsFav = report.markAsFav;
+
+  // 🔥 HARD REFRESH LIST DATA FROM SERVICE
+  const data = await this.reportService.getTableDataForAllReports();
+
+  this.reportService.data = data.map((r: any) => ({
+    ...r,
+    markAsFav: r.specificLoggedingUser?.includes(
+      this.reportService.loggedingUserId
+    ) ?? false
+  }));
+
+  await this.reportService.triggerOnInit();
+}
+
+  }
   initializeComponent() {
 
     

@@ -24,6 +24,7 @@ import { ToasterService } from 'src/app/shared/services/toaster.service';
 import { ValidationService } from 'src/app/shared/services/validation.service';
 import {Location} from '@angular/common';
 import { BackendService } from '@app/shared/services/backend.service';
+import { FormGroup } from '@angular/forms';
 
 @Component({
   selector: 'app-maintenance-history-report',
@@ -52,7 +53,7 @@ export class MaintenanceHistoryReportComponent implements OnInit {
   faultData: any = [];
   vehicleMake: any[] = [];
   vehicleModel: any[] = [];
-
+  reportForm: FormGroup;
   pdfBlobUrl: SafeResourceUrl;
   markAsFav: boolean = false;
   constructor(
@@ -76,9 +77,7 @@ export class MaintenanceHistoryReportComponent implements OnInit {
     );
     this.startDate = endDate.toISOString().split('T')[0];
   }
-  toggleFavourite() {
-    this.markAsFav = !this.markAsFav;
-  }
+ 
   async ngOnInit() {
     this.reportService.getCompanyDetails();
     const [vehicles, itemMasterData, categoryMasterData, faultData, makeData, modelData] =
@@ -103,9 +102,11 @@ export class MaintenanceHistoryReportComponent implements OnInit {
     await this.getVehicles();
     //===
   }
+
   goBack() {
     this.location.back();
   }
+
   getVehicles() {
     this.vtmService.getAllVehicleTypeMaster().subscribe((data1: any) => {
       this.vehicleRegisterService
@@ -136,25 +137,52 @@ export class MaintenanceHistoryReportComponent implements OnInit {
     });
   }
   
-
-
-  // applyFilter(event: Event, flag: string) {
-  //   if (flag === 'filterValue1') {
-  //     const filterText = (
-  //       this.filterValue1.nativeElement as HTMLInputElement
-  //     ).value
-  //       .trim()
-  //       .toLowerCase();
-  //     this.tempVehicleList = this.vehicleList.filter((x: any) => {
-  //       return (
-  //         x?.numberPlate?.trim().toLowerCase().includes(filterText) ||
-  //         x?.make?.trim().toLowerCase().includes(filterText) ||
-  //         x?.model?.trim().toLowerCase().includes(filterText) ||
-  //         x?.yearOfManufacture?.toString().toLowerCase().includes(filterText)
-  //       );
-  //     });
-  //   }
-  // }
+  async toggleFavourite() {
+    const userId = this.reportNewService.loggedingUserId;
+    const report = this.reportNewService.currentReport;
+  
+    if (!report || !report.id) {
+      this.toasterServices.error('Report not loaded');
+      return;
+    }
+  
+    // 🔐 GUARDED FIELDS (NEVER LOST AGAIN)
+    report.reportModuleName ??= report.selectedModuleName;
+    report.isCommonView ??= true;
+    report.type ??= 'system';
+  
+    report.specificLoggedingUser = report.specificLoggedingUser || [];
+  
+    const index = report.specificLoggedingUser.indexOf(userId);
+    if (index > -1) {
+      report.specificLoggedingUser.splice(index, 1);
+      report.markAsFav = false;
+    } else {
+      report.specificLoggedingUser.push(userId);
+      report.markAsFav = true;
+    }
+  
+    const success = await this.reportNewService.updateReport(
+      report.id,
+      report,        // 🔥 FULL OBJECT ONLY
+      'favorite'
+    );
+  
+    if (success) {
+      // 🔁 sync UI everywhere
+      this.reportNewService.markAsFav = report.markAsFav;
+      this.markAsFav = report.markAsFav;
+  
+      this.reportForm.patchValue(
+        { markAsFav: report.markAsFav },
+        { emitEvent: false }
+      );
+  
+      // 🔄 refresh list
+      await this.reportNewService.getTableDataForAllReports();
+      await this.reportNewService.triggerOnInit();
+    }
+  }
 
   applyFilter(event: Event, flag: string) {
     if (flag === 'filterValue1') {
