@@ -47,4 +47,8 @@ export const environment: any = {
   // },
   hlsServer: '/jt1078',
   production: false,
+
+  /** Hugging Face API token for FleetSaathi model (viditshah36/FleetSaathi). Optional for public models with rate limits. */
+  /** Not used for AI chat (proxy uses Firebase config). Keep empty. */
+  huggingFaceApiKey: '',
 };

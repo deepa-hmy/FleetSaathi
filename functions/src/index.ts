@@ -183,3 +183,87 @@ export const sendEmail = async (req: Request, res: functions.Response) => {
     res.status(500).send("Failed to send email");
   }
 };
+
+// FleetSaathi AI chatbot: proxy to Hugging Face Inference API (avoids CORS from browser)
+import * as https from "https";
+
+const HF_MODEL = "viditshah36/FleetSaathi";
+const HF_HOST = "api-inference.huggingface.co";
+const HF_PATH = `/models/${HF_MODEL}`;
+
+function hfRequest(token: string, body: object): Promise<unknown> {
+  return new Promise((resolve, reject) => {
+    const payload = JSON.stringify(body);
+    const req = https.request(
+      {
+        hostname: HF_HOST,
+        path: HF_PATH,
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`,
+          "Content-Length": Buffer.byteLength(payload),
+        },
+      },
+      (res) => {
+        let data = "";
+        res.on("data", (chunk) => { data += chunk; });
+        res.on("end", () => {
+          try {
+            const parsed = data ? JSON.parse(data) : null;
+            if (res.statusCode && res.statusCode >= 200 && res.statusCode < 300) {
+              resolve(parsed);
+            } else {
+              reject({ status: res.statusCode, body: parsed });
+            }
+          } catch {
+            reject({ status: res.statusCode, body: data });
+          }
+        });
+      }
+    );
+    req.on("error", reject);
+    req.write(payload);
+    req.end();
+  });
+}
+
+export const aiChat = functions.https.onCall(async (data, context) => {
+  const message = data?.message;
+  if (typeof message !== "string" || !message.trim()) {
+    throw new functions.https.HttpsError("invalid-argument", "message is required");
+  }
+
+  const token = process.env.HF_API_KEY || functions.config().hf?.apikey;
+  if (!token) {
+    console.error("aiChat: HF_API_KEY or functions.config().hf.apikey not set");
+    throw new functions.https.HttpsError(
+      "failed-precondition",
+      "AI chat is not configured (missing Hugging Face API key)"
+    );
+  }
+
+  try {
+    const result = await hfRequest(token, { inputs: message.trim() });
+    return { result };
+  } catch (e: unknown) {
+    const err = e as { status?: number; body?: { error?: string; estimated_time?: number }; message?: string };
+    if (err?.status === 503) {
+      const time = err?.body?.estimated_time;
+      throw new functions.https.HttpsError(
+        "unavailable",
+        time ? `Model is loading. Try again in ${Math.ceil(time)}s.` : "Model is loading. Try again in a few seconds."
+      );
+    }
+    if (err?.status === 401 || err?.status === 403) {
+      throw new functions.https.HttpsError("permission-denied", "Invalid or missing Hugging Face API key.");
+    }
+    if (e instanceof functions.https.HttpsError) throw e;
+    console.error("aiChat error:", e);
+    const detail = err?.body?.error || err?.message || "";
+    const userMessage = detail
+      ? `AI service error: ${detail}. Try again later.`
+      : "Could not reach the AI service. Check your connection and try again.";
+    throw new functions.https.HttpsError("internal", userMessage);
+  }
+});
