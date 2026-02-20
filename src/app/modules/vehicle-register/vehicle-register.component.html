@@ -1,5 +1,19 @@
 <mat-card class="mb-25 tagus-card employe-list-wrapper">
+  <div class="vehicle-tabs-wrapper">
+
+    <mat-tab-group
+      class="vehicle-tabs"
+      (selectedTabChange)="onTabChange($event)"
+      animationDuration="0ms">
+      <mat-tab label="Owned Vehicle"></mat-tab>
+      <mat-tab label="Outside Vehicle"></mat-tab>
+    </mat-tab-group>
+  </div>
   <mat-card-header>
+    <!-- <mat-tab-group (selectedTabChange)="onTabChange($event)">
+      <mat-tab label="Owned Vehicle"></mat-tab>
+      <mat-tab label="Rented & Attached Vehicle"></mat-tab>
+    </mat-tab-group> -->
     <!-- <h5 class="mb-0">Products</h5> -->
     <div class="d-flex align-items-center flex-column w-100">
       <div class="w-100 employe-list-content">
@@ -247,12 +261,13 @@
                 file_copy
               </span>
             </button>
-            <button matTooltip="Vehicle Tyre Config" type="button" class="bg-transparent border-none position-relative" 
-            (click)="showVehicleConfig(element)" >
-            <span  style="font-size: 17px;">
-              <img src="../../../../assets/img/tyre/mount.png" class="profile-img employe-table" style="max-width: 15px ; width:15px; height: 20px;" />
-            </span>
-          </button>
+            <button matTooltip="Vehicle Tyre Config" type="button" class="bg-transparent border-none position-relative"
+              (click)="showVehicleConfig(element)">
+              <span style="font-size: 17px;">
+                <img src="../../../../assets/img/tyre/mount.png" class="profile-img employe-table"
+                  style="max-width: 15px ; width:15px; height: 20px;" />
+              </span>
+            </button>
             <!-- <button style="width: 35px;border:none">
               <img class="bg-transparent border-none position-relative cursor-pointer mb-2"
                 style="width: 19px !important" (click)="showDocuments(element)" matTooltip="vehicle Documents"
