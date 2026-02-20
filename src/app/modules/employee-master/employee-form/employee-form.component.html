@@ -870,9 +870,9 @@
                   formControlName="isGeneratedAccessCode"
                   (change)="generateAccessCode($event)"
                   [disabled]="employeeForm.get('isGeneratedAccessCode')?.value === true && action!=='create'
-                  && employeeForm.get('createLoginAccount')?.value===false" >
-                  Generate AccessCode :
-                </mat-checkbox>
+                  && employeeForm.get('createLoginAccount')?.value===true" >
+               
+                </mat-checkbox>   Generate AccessCode :
         
                 <strong>
                   {{ employeeForm.get('accessCode')?.value }}
