@@ -287,7 +287,7 @@ export class VendorMasterComponent {
         await this.rolesBasedAuthService.getRolesBasedAuthorization(
           this.authService.userSubject.getValue()?.uid as string,
           'Masters',
-          'Vendor Masters'
+          'Vendor Master'
         );
       this.getAccessRole = data[0];
       console.log("roleBasedAuthData", data);
