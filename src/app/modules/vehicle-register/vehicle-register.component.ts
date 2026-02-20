@@ -76,14 +76,6 @@ export class VehicleRegisterComponent implements OnInit, AfterViewInit {
   tabState: any;
 
   //=
-  // onTabChange(event: any) {
-
-  //   this.selectedOwnershipType =
-  //     event.index === 0 ? 'OWNED' : 'EXTERNAL';
-
-  //   this.applyOwnershipTabFilter();
-
-  // }
   onTabChange(event: any) {
 
     // SAVE old tab state
@@ -110,8 +102,12 @@ export class VehicleRegisterComponent implements OnInit, AfterViewInit {
 
     // APPLY datasource
     this.applyOwnershipTabFilter();
+    if (this.searchValue) {
+      this.applySearch();
+    }
     setTimeout(() => {
       this.dataSource.paginator = this.paginator;
+      this.dataSource.sort = this.sort;
     })
   }
 
@@ -1071,83 +1067,84 @@ export class VehicleRegisterComponent implements OnInit, AfterViewInit {
     // }
   }
 
-  // applySearch() {
-  //   const searchValue = this.searchValue.trim().toLowerCase();
-
-  //   if (searchValue !== '') {
-  //     // this.dataSource.data = this.originalData;
-  //     // return;
-
-  //     const filteredData =
-  //       this.columnFilteringEnabled && this.activeFilters.length > 0
-  //         ? this.dataSource.filteredData
-  //         : this.originalData;
-
-  //     const filteredAndSearchedData = filteredData.filter(data =>
-  //       Object.values(data).some(value =>
-  //         value?.toString().toLowerCase().includes(searchValue)
-  //       )
-  //     );
-
-  //     this.dataSource.data = filteredAndSearchedData;
-  //   } else {
-  //     this.dataSource.data = [...this.originalData];
-  //   }
-  //   this.saveCurrentTabState();
-
-  // }
-
-  //=
   applySearch() {
+    const searchValue = this.searchValue.trim().toLowerCase();
 
-    const searchValue =
-      this.searchValue.trim().toLowerCase();
+    if (searchValue !== '') {
+      // this.dataSource.data = this.originalData;
+      // return;
 
-    let baseData: VehicleMaster[];
+      const filteredData =
+        this.columnFilteringEnabled && this.activeFilters.length > 0
+          ? this.dataSource.filteredData
+          : this.originalData;
 
-    // agar column filter active hai to filteredData use karo
-    if (
-      this.columnFilteringEnabled &&
-      this.activeFilters.length > 0
-    ) {
+      const filteredAndSearchedData = filteredData.filter(data =>
+        Object.values(data).some(value =>
+          value?.toString().toLowerCase().includes(searchValue)
+        )
+      );
 
-      baseData = this.dataSource.filteredData;
-
-    }
-    else {
-
-      baseData = [...this.originalData];
-
-    }
-
-    // agar search empty hai → original show karo
-    if (!searchValue) {
-
+      this.dataSource.data = filteredAndSearchedData;
+    } else {
       this.dataSource.data = [...this.originalData];
-
     }
-    else {
-
-      const searchedData =
-        baseData.filter(data =>
-          Object.values(data).some(value =>
-            value
-              ?.toString()
-              .toLowerCase()
-              .includes(searchValue)
-          )
-        );
-
-      this.dataSource.data = [...searchedData];
-      this.dataSource.data = [...this.originalData];
-
-    }
-
-    // ✅ SAVE tab specific search state
-    this.tabState[this.selectedOwnershipType]
-      .searchValue = this.searchValue;
+    this.saveCurrentTabState();
 
   }
+
+  //=
+
+  // applySearch() {
+
+  //   const searchValue =
+  //     this.searchValue.trim().toLowerCase();
+
+  //   let baseData: VehicleMaster[];
+
+  //   // agar column filter active hai to filteredData use karo
+  //   if (
+  //     this.columnFilteringEnabled &&
+  //     this.activeFilters.length > 0
+  //   ) {
+
+  //     baseData = this.dataSource.filteredData;
+
+  //   }
+  //   else {
+
+  //     baseData = [...this.originalData];
+
+  //   }
+
+  //   // agar search empty hai → original show karo
+  //   if (!searchValue) {
+
+  //     this.dataSource.data = [...this.originalData];
+
+  //   }
+  //   else {
+
+  //     const searchedData =
+  //       baseData.filter(data =>
+  //         Object.values(data).some(value =>
+  //           value
+  //             ?.toString()
+  //             .toLowerCase()
+  //             .includes(searchValue)
+  //         )
+  //       );
+
+  //     this.dataSource.data = [...searchedData];
+  //     this.dataSource.data = [...this.originalData];
+
+  //   }
+
+  //   // ✅ SAVE tab specific search state
+  //   this.tabState[this.selectedOwnershipType]
+  //     .searchValue = this.searchValue;
+
+  // }
   //=
 
   getNameByIdData(data: any, def: any) {

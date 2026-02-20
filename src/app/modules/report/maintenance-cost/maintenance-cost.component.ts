@@ -111,7 +111,7 @@ export class MaintenanceCostComponent implements OnInit {
       })
       .then(() => {
         this.generatePDF();
-        this.validationServices.showLoader = false
+        // this.validationServices.showLoader = false
       })
       .catch(error => {
         console.log('error', error);
@@ -602,6 +602,7 @@ export class MaintenanceCostComponent implements OnInit {
           this.pdfBlobUrl =
             this.sanitizer.bypassSecurityTrustResourceUrl(pdfUrlWithScale);
           this.cdRef.detectChanges();
+          this.validationServices.showLoader = false;
           // const a = document.createElement('a');
           // a.href = url;
           // a.download = `maintenance.pdf`;
@@ -614,6 +615,7 @@ export class MaintenanceCostComponent implements OnInit {
           //   window.URL.revokeObjectURL(url);
           // }, 0);
         } catch (error) {
+          this.validationServices.showLoader = false;
           console.error('Error generating PDF:', error);
         }
       },
