@@ -533,11 +533,19 @@ create() {
   if (data.refDate) {
     data.refDate = new Date(data.refDate);
   }
-
-  if (data.outwardDate) {
-    data.outwardDate = new Date(data.outwardDate);
+if (data.outwardDate) {
+  if (data.outwardDate._isAMomentObject) {
+    data.outwardDate = data.outwardDate.toDate();
+  } else {
+    const parsed = new Date(data.outwardDate);
+    if (!isNaN(parsed.getTime())) {
+      data.outwardDate = parsed;
+    } else {
+      console.error('Invalid outwardDate:', data.outwardDate);
+      delete data.outwardDate;
+    }
   }
-
+}
 
     data['parts'] = this.partData.map(p => ({
       ...p,
@@ -569,10 +577,19 @@ update() {
     data.refDate = new Date(data.refDate);
   }
 
-  if (data.outwardDate) {
-    data.outwardDate = new Date(data.outwardDate);
+if (data.outwardDate) {
+  if (data.outwardDate._isAMomentObject) {
+    data.outwardDate = data.outwardDate.toDate();
+  } else {
+    const parsed = new Date(data.outwardDate);
+    if (!isNaN(parsed.getTime())) {
+      data.outwardDate = parsed;
+    } else {
+      console.error('Invalid outwardDate:', data.outwardDate);
+      delete data.outwardDate;
+    }
   }
-
+}
 
     data['parts'] = this.partData.map(p => ({
       ...p,
