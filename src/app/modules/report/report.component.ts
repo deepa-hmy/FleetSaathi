@@ -1034,6 +1034,21 @@ if (success) {
                 return dateA - dateB; // Sort in ascending order (latest first)
               });
           }
+          if (this.reportService.selectedModuleName === 'Renewal Register') {
+            reportData = data.sort((a: any, b: any) => {
+              const dateA =
+                a?.receiptDate instanceof Timestamp
+                  ? a.receiptDate.toDate()
+                  : new Date(a.receiptDate);
+          
+              const dateB =
+                b?.receiptDate instanceof Timestamp
+                  ? b.receiptDate.toDate()
+                  : new Date(b.receiptDate);
+          
+              return dateA - dateB; // ASC (oldest first)
+            });
+          }
           this.originalData = reportData;
           // this.dataSource.data= [];      
           this.dataSource.data = reportData;
