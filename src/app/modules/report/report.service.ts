@@ -442,10 +442,25 @@ export class ReportsService {
           let filteredDocuments = documents;
           console.log("filteredDocuments", filteredDocuments);
           console.log("this.showDateFilter", this.showDateFilter, startDate, endDate);
+          // 🔥 ONLY for Renewal Register → last 1 month
+          if (
+            selectedModuleName === 'Renewal Register' &&
+            (!this.selectedDate?.startDate || !this.selectedDate?.endDate)
+          ) {
+            const today = new Date();
+            today.setHours(23, 59, 59, 999);
           
-          if (selectedModuleName === 'Upcoming Document Expiry') {
-            this.dateFilterField = 'nextRenewal';
+            const oneMonthBack = new Date(today);
+            oneMonthBack.setDate(oneMonthBack.getDate() - 30);
+            oneMonthBack.setHours(0, 0, 0, 0);
+          
+            startDate = oneMonthBack;
+            endDate = today;
+          
+            this.dateFilterField = 'receiptDate';
+            this.showDateFilter = true;
           }
+
           // Apply date range filtering if date filter is enabled
           if (this.showDateFilter && startDate && endDate) {
             console.log("inside the this.showDateFilter && startDate && endDate");

@@ -1,3 +1,5 @@
+
+
 import {
   ChangeDetectorRef,
   Component,
@@ -36,6 +38,7 @@ import {
   DateAdapter,
 } from '@angular/material/core';
 import { MY_FORMATS } from '../../employee-master/employee-master.component';
+import { FormControl } from '@angular/forms';
 
 @Component({
   selector: 'app-stock-outward-entry',
@@ -64,6 +67,8 @@ export class StockOutwardEntryComponent implements OnInit {
   partData: any[] = [];
   selectedVehicle: any;
   currentDataFormValue: any;
+  issuedBySearch: string = '';
+  filteredEmpList: any[] = [];
   @ViewChild('filterValue1') filterValue1: any;
   displayedColumns: string[] = [
     'part',
@@ -84,6 +89,7 @@ export class StockOutwardEntryComponent implements OnInit {
   vehicleTypeMasterData: any[] = [];
   tempVehicleList: any[] = [];
   dataSource = new MatTableDataSource<any>();
+  issuedBySearchControl = new FormGroup('');
   @ViewChild(MatInput, { static: false }) firstInput: MatInput;
   constructor(
     private fb: FormBuilder,
@@ -193,6 +199,22 @@ export class StockOutwardEntryComponent implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
+    //=
+    this.issuedBySearchControl.valueChanges.subscribe(value => {
+
+      const search = (value || '').toLowerCase().trim();
+
+      if (!search) {
+        this.filteredEmpList = [...this.empList];
+        return;
+      }
+
+      this.filteredEmpList = this.empList.filter(emp =>
+        emp.name?.toLowerCase().includes(search)
+      );
+
+    });
+    //=
     if (this.data.action === 'edit') {
       this.action = 'edit';
       this.inventoryService
@@ -373,6 +395,7 @@ export class StockOutwardEntryComponent implements OnInit {
   getEmployees() {
     this.employeeMasterService.getAllEmployeeMaster().subscribe(async data => {
       this.empList = await data.filter(x => x['type'] === 'employee');
+      this.filteredEmpList = [...this.empList];
     });
   }
 
@@ -425,6 +448,29 @@ export class StockOutwardEntryComponent implements OnInit {
       this.dialogRef.close(status);
     }
   }
+  //=
+  filterIssuedBy(event: any) {
+
+    const search = event.target.value.toLowerCase().trim();
+
+    if (!search) {
+      this.filteredEmpList = [...this.empList];
+      return;
+    }
+
+    this.filteredEmpList = this.empList.filter(emp =>
+      emp.name?.toLowerCase().includes(search)
+    );
+
+  }
+  onIssuedByOpened() {
+
+    this.issuedBySearch = '';
+
+    this.filteredEmpList = [...this.empList];
+
+  }
+  //=
 
   async onInputFocus(flag: string) {
     if (flag === 'filterValue1') {
