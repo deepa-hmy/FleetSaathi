@@ -48,7 +48,14 @@ export const environment: any = {
   hlsServer: '/jt1078',
   production: false,
 
-  /** Hugging Face API token for FleetSaathi model (viditshah36/FleetSaathi). Optional for public models with rate limits. */
-  /** Not used for AI chat (proxy uses Firebase config). Keep empty. */
+  /** Hugging Face API token for FleetSaathi model (viditshah36/FleetSaathi). Optional fallback when Firebase aiChat is not configured (e.g. local dev). Production should use Firebase config (firebase functions:config:set hf.apikey="hf_..."). */
   huggingFaceApiKey: '',
+
+  /** AI chatbot HTTP endpoint with CORS (use from localhost to avoid CORS). Deploy aiChatHttp and set this to e.g. https://us-central1-fs-test-14f54.cloudfunctions.net/aiChatHttp */
+  aiChatHttpUrl: 'https://us-central1-fs-test-14f54.cloudfunctions.net/aiChatHttp',
+
+  /** AI chatbot: your FleetSaathi Navigator Space. Gradio 6 uses /gradio_api prefix; endpoint from Space is fleet_saathi_bot. */
+  gradioSpaceUrl: 'https://viditshah36-fleetsaathi.hf.space/gradio_api',
+  /** Gradio API name — must match Space (e.g. fleet_saathi_bot for Gradio 6, or "navigate" if you set api_name in app.py). */
+  gradioApiName: 'fleet_saathi_bot',
 };

@@ -90,12 +90,30 @@ export class IssueSeverityComponent implements OnChanges {
     };
   }
 
+  /** Ensure ApexCharts always has chart.type so it never reads undefined. */
+  private ensureChartType(): void {
+    if (!this.chartOptions) {
+      this.chartOptions = {
+        series: [0],
+        labels: [''],
+        chart: { type: 'pie', height: 250 },
+        stroke: { width: 0, show: true },
+        colors: ['#757FEF', '#90C6E0', '#E040FB', '#00b69b'],
+        dataLabels: { enabled: false },
+        tooltip: { y: { formatter: (val: number) => val + '%' } },
+        legend: { offsetY: 0, show: false, position: 'bottom' },
+      };
+      return;
+    }
+    if (!this.chartOptions.chart || typeof this.chartOptions.chart.type !== 'string') {
+      this.chartOptions = { ...this.chartOptions, chart: { type: 'pie', height: 250, ...this.chartOptions.chart } };
+    }
+  }
+
   ngOnChanges(changes: SimpleChanges): void {
     if (!this.dashboard) return;
 
-  if (!this.chartOptions) {
-    this.chartOptions = { series: [0], labels: [''] };
-  }
+    this.ensureChartType();
     console.log('changes', changes);
     if (
       changes &&
@@ -202,6 +220,7 @@ if (!categoriesData.length) {
     ...this.chartOptions,
     series: [0],
     labels: [''],
+    chart: this.chartOptions.chart || { type: 'pie', height: 250 },
   };
   this.cdRef.detectChanges();
   return;
@@ -418,23 +437,17 @@ if (!categorySeries.length || categorySeries.length !== categoryLabels.length) {
 
       this.cdRef.detectChanges();
     }
-    // 🔒 ApexCharts final safety guard
+    // 🔒 ApexCharts final safety guard: series, labels, and chart.type required
     if (!Array.isArray(this.chartOptions.series) || this.chartOptions.series.length === 0) {
       this.chartOptions.series = [0];
     }
-
     if (!Array.isArray(this.chartOptions.labels) || this.chartOptions.labels.length === 0) {
       this.chartOptions.labels = [''];
     }
- 
- if (!Array.isArray(this.chartOptions.series) || this.chartOptions.series.length === 0) {
-  this.chartOptions.series = [0];
-}
-
-if (!Array.isArray(this.chartOptions.labels) || this.chartOptions.labels.length === 0) {
-  this.chartOptions.labels = [''];
-}
- }
+    if (!this.chartOptions.chart || typeof this.chartOptions.chart.type !== 'string') {
+      this.chartOptions.chart = { type: 'pie', height: 250, ...this.chartOptions.chart };
+    }
+  }
   truncateTitle(titleValue: string, maxLength: number = 16) {
     return titleValue?.length > maxLength ? titleValue?.substring(0, maxLength)?.toUpperCase() + '...' : titleValue?.toUpperCase();
   }

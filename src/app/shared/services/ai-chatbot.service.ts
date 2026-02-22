@@ -1,8 +1,9 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, of } from 'rxjs';
-import { map, catchError } from 'rxjs/operators';
+import { map, catchError, switchMap, timeout } from 'rxjs/operators';
 import { Functions, httpsCallable } from '@angular/fire/functions';
+import { environment } from '../../../environments/environment';
 
 export interface ChatMessage {
   role: 'user' | 'assistant';
@@ -11,6 +12,9 @@ export interface ChatMessage {
   /** When set, the UI can render a clickable link to this route */
   path?: string;
 }
+
+/** Gradio Space API: POST returns event_id, GET event_id returns SSE with "data: [...]" */
+const GRADIO_TIMEOUT_MS = 15000;
 
 @Injectable({ providedIn: 'root' })
 export class AiChatbotService {
@@ -22,7 +26,7 @@ export class AiChatbotService {
     private functions: Functions,
   ) {}
 
-  /** Load training outputs in order so we can map model label index -> response text */
+  /** Load training outputs in order so we can map model label index -> response text (used only when not using Gradio). */
   loadResponseMap(): Observable<void> {
     if (this.responseByIndex.length > 0) {
       this.responseMapLoaded = true;
@@ -44,51 +48,41 @@ export class AiChatbotService {
       );
   }
 
-  /** Navigation intent: take me to, open, show, where is, go to, path of, I want to */
-  private hasNavIntent(q: string): boolean {
-    return /take|go|open|show|where\s+is|navigate|path|take me|i want to|want to do|want to (mount|unmount|change|replace)/.test(q);
-  }
-
-  /** Product overview for "tell me about the product" type questions */
-  private productFallback(message: string): string | null {
-    const q = message.trim().toLowerCase();
-    if (!/about|tell me|more about|what is (this |the )?product|describe (the )?product|fleetsaathi|overview/.test(q)) return null;
-    return (
-      'FleetSaathi is a fleet management SaaS platform that helps organizations increase visibility into fleet data, ' +
-      'manage costs effectively, and optimize operations. It tracks documents, maintenance, tyres, trips, fuel, tolls, inventory, and more in one place. ' +
-      'You get renewal alerts, preventive maintenance, tyre lifecycle and cost-per-km, trip analytics, fuel and FASTag control, and reports. ' +
-      'Use the Command Dashboard for an overview, or ask me to take you to a specific module (e.g. GPS, Documents, Tyre, Reports).'
-    );
-  }
-
-  // Path or text fallback: returns either "Navigate to: **/route** — ..." or plain answer text
-  private keywordFallback(message: string): string | null {
-    const q = message.trim().toLowerCase();
-    const product = this.productFallback(message);
-    if (product) return product;
-    if (/gps|map|live tracking|vehicle location|command center/.test(q) && this.hasNavIntent(q)) return '/gps';
-    if (/trip dashboard|trip analytics|trip report/.test(q) && this.hasNavIntent(q)) return '/trip-dashboard';
-    if (/(document|renewal|compliance|expir)/.test(q) && this.hasNavIntent(q)) return '/document-dashboard';
-    if (/(maintenance|service schedule|fault)/.test(q) && this.hasNavIntent(q)) return '/maintenance-dashboard';
-    if (/fuel/.test(q) && (this.hasNavIntent(q) || /dashboard|report|entry/.test(q))) return '/fuel-dashboard';
-    if (/tyre|tire/.test(q) && (this.hasNavIntent(q) || /rotation|change|replace|mount|unmount|want to do/.test(q))) return '/tyre';
-    if (/report/.test(q) && this.hasNavIntent(q)) return '/report';
-    return null;
-  }
-
-  /** If keyword fallback returned a path (starts with /), format as navigation message */
-  private formatPathResponse(path: string): string {
-    return path.startsWith('/')
-      ? `Navigate to: **${path}** — use the sidebar or open this route in the app.`
-      : path;
-  }
-
-  /** Call Firebase aiChat function (proxies to Hugging Face) and return response text */
+  /** Prefer Gradio Space when configured; else Firebase HTTP; else callable + direct HF fallback. */
   ask(userMessage: string): Observable<string> {
+    const msg = (userMessage || '').trim();
+    if (!msg) {
+      return of('Please type a question.');
+    }
+
+    const gradioUrl = (environment as { gradioSpaceUrl?: string })?.gradioSpaceUrl?.trim();
+    const gradioApi = (environment as { gradioApiName?: string })?.gradioApiName?.trim() || 'predict';
+
+    if (gradioUrl) {
+      return this.callGradioSpace(gradioUrl, gradioApi, msg);
+    }
+
     if (!this.responseMapLoaded || this.responseByIndex.length === 0) {
       console.warn('[FleetSaathi AI] Response map not ready yet');
       return of(
         'The assistant is still loading. Please try again in a moment.'
+      );
+    }
+
+    const explicitUrl = (environment as { aiChatHttpUrl?: string })?.aiChatHttpUrl?.trim();
+    const projectId = (environment?.firebase as { projectId?: string })?.projectId;
+    const httpUrl = explicitUrl || (projectId ? `https://us-central1-${projectId}.cloudfunctions.net/aiChatHttp` : '');
+    if (httpUrl) {
+      return this.http.post<{ result?: unknown; error?: string }>(httpUrl, { message: userMessage }).pipe(
+        map((body) => {
+          if (body?.error) throw new Error(body.error);
+          return this.resultToMessage(body?.result);
+        }),
+        catchError((err) => {
+          this.logError(err);
+          const errMsg = err?.error?.error ?? err?.message ?? this.getUserFriendlyFirebaseError(err);
+          return of(errMsg);
+        })
       );
     }
 
@@ -97,63 +91,138 @@ export class AiChatbotService {
       'aiChat'
     );
 
+    const state = { completed: false };
     return new Observable<string>((subscriber) => {
       call({ message: userMessage })
         .then(({ data }) => {
-          const raw = data?.result;
-          const parsed = this.normalizeHfResult(raw);
-          if (!parsed) {
-            const fallback = this.keywordFallback(userMessage);
-            if (fallback) {
-              subscriber.next(this.formatPathResponse(fallback));
-              return;
-            }
-            console.warn('[FleetSaathi AI] Unexpected API response:', raw);
-            subscriber.next(this.fallbackResponse());
-            return;
-          }
-          const { label } = parsed;
-          // If the model returns the answer as the label (e.g. "/gps" or full text), use it
-          if (label.startsWith('/') || (label.length > 2 && !/^LABEL_\d+$/.test(label))) {
-            const text = label.startsWith('/')
-              ? `Navigate to: **${label}** — use the sidebar or open this route in the app.`
-              : label;
-            subscriber.next(text);
-            return;
-          }
-          const index = this.parseLabelIndex(label);
-          if (index >= 0 && index < this.responseByIndex.length) {
-            const response = this.responseByIndex[index];
-            if (response.startsWith('/')) {
-              subscriber.next(`Navigate to: **${response}** — use the sidebar or open this route in the app.`);
-              return;
-            }
-            subscriber.next(response);
-            return;
-          }
-          const fallback = this.keywordFallback(userMessage);
-          if (fallback) {
-            subscriber.next(this.formatPathResponse(fallback));
-            return;
-          }
-          console.warn('[FleetSaathi AI] Label index out of range:', { label, index, mapLength: this.responseByIndex.length });
-          subscriber.next(this.fallbackResponse());
+          subscriber.next(this.resultToMessage(data?.result));
+          subscriber.complete();
         })
         .catch((err: unknown) => {
-          const fallback = this.keywordFallback(userMessage);
-          if (fallback) {
-            subscriber.next(this.formatPathResponse(fallback));
-            return;
+          const hfKey = (environment as { huggingFaceApiKey?: string })?.huggingFaceApiKey?.trim();
+          if (hfKey) {
+            this.logError(err);
+            return new Promise<void>((resolve) => {
+              this.tryDirectHf(userMessage).subscribe({
+                next: (text) => {
+                  if (text) subscriber.next(text);
+                  else subscriber.next(this.getUserFriendlyFirebaseError(err));
+                  state.completed = true;
+                  subscriber.complete();
+                  resolve();
+                },
+                error: () => {
+                  subscriber.next(this.getUserFriendlyFirebaseError(err));
+                  state.completed = true;
+                  subscriber.complete();
+                  resolve();
+                }
+              });
+            });
           }
-          const message = this.getUserFriendlyFirebaseError(err);
           this.logError(err);
-          subscriber.next(message);
+          subscriber.next(this.getUserFriendlyFirebaseError(err));
+          subscriber.complete();
+          return;
         })
-        .finally(() => subscriber.complete());
+        .finally(() => {
+          if (!state.completed) subscriber.complete();
+        });
     });
   }
 
-  /** Normalize HF API response: can be array or single object */
+  /**
+   * Call FleetSaathi Gradio Space (https://huggingface.co/spaces/viditshah36/FleetSaathi).
+   * POST /call/{apiName} with { data: [query] } -> event_id; GET /call/{apiName}/{event_id} -> SSE "data: [result]".
+   */
+  private callGradioSpace(baseUrl: string, apiName: string, query: string): Observable<string> {
+    const callUrl = `${baseUrl.replace(/\/$/, '')}/call/${apiName}`;
+    return this.http
+      .post<{ event_id?: string }>(callUrl, { data: [query] }, { responseType: 'json' })
+      .pipe(
+        timeout(GRADIO_TIMEOUT_MS),
+        switchMap((res) => {
+          const eventId = res?.event_id;
+          if (!eventId) {
+            console.warn('[FleetSaathi AI] Gradio response missing event_id', res);
+            return of(this.fallbackResponse());
+          }
+          return this.http.get(`${callUrl}/${eventId}`, { responseType: 'text' }).pipe(
+            timeout(GRADIO_TIMEOUT_MS),
+            map((text) => this.parseGradioResult(text))
+          );
+        }),
+        catchError((err: unknown) => {
+          const status = (err as { status?: number })?.status;
+          if (status === 404 && apiName === '0') {
+            return this.callGradioSpace(baseUrl, 'predict', query);
+          }
+          this.logError(err);
+          const e = err as { error?: { error?: string }; message?: string; name?: string };
+          const msg = e?.error?.error ?? e?.message ?? (e?.name === 'TimeoutError' ? 'Request timed out. Try again.' : 'Could not reach the assistant.');
+          return of(msg || this.fallbackResponse());
+        })
+      );
+  }
+
+  /** Parse Gradio SSE-style response: lines "data: [...]", take first JSON array and use first element as response text. */
+  private parseGradioResult(responseText: string): string {
+    const lines = (responseText || '').split('\n').filter((line) => line.startsWith('data: '));
+    if (lines.length === 0) {
+      return this.fallbackResponse();
+    }
+    try {
+      const first = lines[0].replace(/^data:\s*/, '');
+      const data = JSON.parse(first);
+      const responseText = Array.isArray(data) ? data[0] : data;
+      const text = typeof responseText === 'string' ? responseText : (responseText != null ? String(responseText) : '');
+      return this.gradioTextToMessage(text.trim());
+    } catch (e) {
+      console.warn('[FleetSaathi AI] Gradio parse error', e);
+      return this.fallbackResponse();
+    }
+  }
+
+  /** Turn Gradio response text into our message; extract route and format for navigation link. */
+  private gradioTextToMessage(text: string): string {
+    if (!text) return this.fallbackResponse();
+    // Route in backticks: `(/gps)` or `/gps`
+    let route = text.match(/`(\/[\w/-]+)`/)?.[1] ?? null;
+    // Or markdown link: [/gps](/gps) or [/trip-dashboard](/trip-dashboard)
+    if (!route) route = text.match(/\[\s*(\/[\w/-]+)\s*\]\s*\(\s*\/[\w/-]+\s*\)/)?.[1] ?? null;
+    if (route) {
+      return `Navigate to: **${route}** — use the sidebar or open this route in the app.`;
+    }
+    return text;
+  }
+
+  /** Convert HF API raw result to display string (used by both HTTP and callable paths). */
+  private resultToMessage(raw: unknown): string {
+    const parsed = this.normalizeHfResult(raw);
+    if (!parsed) {
+      const rawStr = typeof raw === 'object' ? JSON.stringify(raw) : String(raw);
+      console.warn('[FleetSaathi AI] Unexpected API response (connection OK, shape not recognized):', raw);
+      return 'Model returned an unexpected format. Check browser console (F12) for raw response. Raw: ' +
+        (rawStr.length > 200 ? rawStr.slice(0, 200) + '…' : rawStr);
+    }
+    const { label } = parsed;
+    if (label.startsWith('/') || (label.length > 2 && !/^LABEL_\d+$/.test(label))) {
+      return label.startsWith('/')
+        ? `Navigate to: **${label}** — use the sidebar or open this route in the app.`
+        : label;
+    }
+    const index = this.parseLabelIndex(label);
+    if (index >= 0 && index < this.responseByIndex.length) {
+      const response = this.responseByIndex[index];
+      return response.startsWith('/')
+        ? `Navigate to: **${response}** — use the sidebar or open this route in the app.`
+        : response;
+    }
+    console.warn('[FleetSaathi AI] Label index out of range:', { label, index, mapLength: this.responseByIndex.length });
+    return `Model returned label "${label}" (index ${index}) but response map has ${this.responseByIndex.length} entries. Check that training_data_fleetsaathi.json matches the model.`;
+  }
+
+  /** Normalize HF API response: label/score (classification), or Page/Route/Value (generation-style) */
   private normalizeHfResult(raw: unknown): { label: string; score?: number } | null {
     if (!raw) return null;
     if (Array.isArray(raw) && raw.length > 0) {
@@ -161,9 +230,15 @@ export class AiChatbotService {
       if (first && typeof first.label !== 'undefined') return { label: String(first.label), score: first.score };
       return null;
     }
-    if (typeof raw === 'object' && raw !== null && 'label' in (raw as object)) {
-      const o = raw as { label: unknown; score?: number };
-      return { label: String(o.label), score: o.score };
+    if (typeof raw !== 'object' || raw === null) return null;
+    const o = raw as Record<string, unknown>;
+    if (typeof o['label'] !== 'undefined') {
+      return { label: String(o['label']), score: o['score'] as number | undefined };
+    }
+    // Hugging Face generation-style: Page, Route, or Value as the response text
+    const text = (o['Route'] ?? o['route'] ?? o['Page'] ?? o['page'] ?? o['Value'] ?? o['value']) as string | undefined;
+    if (typeof text === 'string' && text.trim()) {
+      return { label: text.trim(), score: (o['Confidence'] ?? o['confidence']) as number | undefined };
     }
     return null;
   }
@@ -175,14 +250,42 @@ export class AiChatbotService {
   }
 
   private logError(err: unknown): void {
-    console.error('[FleetSaathi AI] Request failed:', err);
+    const code = (err as { code?: string })?.code;
+    const message = (err as { message?: string })?.message;
+    console.error('[FleetSaathi AI] Request failed:', { code, message, err });
+  }
+
+  /** Direct call to Hugging Face Inference API when Firebase fails (e.g. key not set in production). CORS may block in browser. */
+  private tryDirectHf(userMessage: string): Observable<string> {
+    const key = (environment as { huggingFaceApiKey?: string })?.huggingFaceApiKey?.trim();
+    if (!key) return of('');
+    const url = 'https://router.huggingface.co/models/viditshah36/FleetSaathi';
+    return this.http.post<unknown>(url, { inputs: userMessage.trim() }, {
+      headers: { Authorization: `Bearer ${key}` },
+    }).pipe(
+      map((raw) => {
+        const parsed = this.normalizeHfResult(raw);
+        if (!parsed) return this.fallbackResponse();
+        const { label } = parsed;
+        if (label.startsWith('/') || (label.length > 2 && !/^LABEL_\d+$/.test(label))) {
+          return label.startsWith('/') ? `Navigate to: **${label}** — use the sidebar or open this route in the app.` : label;
+        }
+        const index = this.parseLabelIndex(label);
+        if (index >= 0 && index < this.responseByIndex.length) {
+          const response = this.responseByIndex[index];
+          return response.startsWith('/') ? `Navigate to: **${response}** — use the sidebar or open this route in the app.` : response;
+        }
+        return this.fallbackResponse();
+      }),
+      catchError(() => of(''))
+    );
   }
 
   private getUserFriendlyFirebaseError(err: unknown): string {
     const code = (err as { code?: string })?.code ?? '';
     const message = (err as { message?: string })?.message?.trim() || '';
     // Never show raw error codes to the user
-    const isCodeLike = (s: string) => /^(internal|unavailable|permission-denied|invalid-argument|failed-precondition)$/i.test(s) || s.startsWith('functions/');
+    const isCodeLike = (s: string) => /^(internal|unavailable|permission-denied|invalid-argument|failed-precondition|not-found)$/i.test(s) || s.startsWith('functions/');
     const friendly = message && !isCodeLike(message) ? message : null;
 
     if (code === 'functions/unavailable') {
@@ -191,10 +294,13 @@ export class AiChatbotService {
     if (code === 'functions/permission-denied' || code === 'functions/failed-precondition') {
       return friendly || 'AI chat is not configured. Please add a Hugging Face API key in Firebase (functions config or HF_API_KEY).';
     }
-    if (code === 'functions/internal' || code === 'functions/invalid-argument') {
-      return friendly || this.fallbackResponse();
+    if (code === 'functions/not-found') {
+      return friendly || 'Model not found. Check that viditshah36/FleetSaathi exists on Hugging Face.';
     }
-    return friendly || 'Could not reach the AI service. Try again later.';
+    if (code === 'functions/internal' || code === 'functions/invalid-argument') {
+      return friendly || 'AI service error. Check Firebase Functions logs and browser console (F12) for details.';
+    }
+    return friendly || 'Could not reach the AI service. Check browser console (F12) for connection details.';
   }
 
   private fallbackResponse(): string {
