@@ -19,7 +19,7 @@ import { ReportIssueEntry } from 'src/app/shared/interfaces/reoprt-issue-entry';
 import { BackendService } from 'src/app/shared/services/backend.service';
 import { DocAllocationService } from 'src/app/shared/services/doc-allocation.service';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
-
+import { switchMap } from 'rxjs';
 @Injectable({
   providedIn: 'root',
 })
@@ -118,6 +118,13 @@ export class ReportIssueEntryService {
         //     ? (parseInt(lastRecord.refId, 10) + 1).toString().padStart(4, '0')
         //     : '0001'; console.log('formData', formData);
         console.log("FINAL DATA GOING TO FIRESTORE", formData);
+        // FORCE CORRECT SAMPLE MODE
+        const currentMode = this.backendService.isSampleMode.value.isSampleMode;
+
+        formData.isSampleMode = currentMode;
+        formData.isSample = currentMode === 'On';
+
+        console.log("SAMPLE MODE SET:", formData.isSampleMode, formData.isSample);
         return this.backendService
           .addDocumentNew('vehicleIssueEntry', formData, activityObj)
           .then((documentReference: DocumentReference) => {
@@ -249,11 +256,17 @@ export class ReportIssueEntryService {
    * @returns Observable of Report Issue Entry
    * */
   getAllReportIssueEntry() {
-    // this.reportIssueEntry$ =
-    console.log("LIST QUERY isSampleMode", this.backendService.isSampleMode.value.isSampleMode);
-    const q = [where("isSampleMode", "in", [this.backendService.isSampleMode.value.isSampleMode, 'both']), orderBy('refId', 'desc')]
-    return this.backendService.getCollection('vehicleIssueEntry', q);
-    // .this.reportIssueEntry$;
+    return this.backendService.isSampleMode.pipe(
+      map(mode => mode.isSampleMode),
+      switchMap(modeValue => {
+        console.log(" Reactive LIST QUERY:", modeValue);
+        const q = [
+          where("isSampleMode", "in", [modeValue, 'both']),
+          orderBy('refId', 'desc')
+        ];
+        return this.backendService.getCollection('vehicleIssueEntry', q);
+      })
+    );
   }
 
   getAllReportIssueEntryForReports() {

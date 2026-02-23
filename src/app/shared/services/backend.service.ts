@@ -1557,6 +1557,40 @@ export class BackendService {
   //     throw e; // Don't mask the original error
   //   }
   // }
+  // 🔥 Remove undefined recursively (Firestore safe)
+  private removeUndefinedFields(obj: any): any {
+
+    // ✅ KEEP Date objects
+    if (obj instanceof Date) {
+      return obj;
+    }
+
+    // ✅ KEEP Firestore Timestamp
+    if (obj?.toDate) {
+      return obj;
+    }
+
+    if (Array.isArray(obj)) {
+      return obj
+        .map(item => this.removeUndefinedFields(item))
+        .filter(item => item !== undefined);
+    }
+
+    if (obj !== null && typeof obj === 'object') {
+      const cleaned: any = {};
+
+      Object.keys(obj).forEach(key => {
+        const value = this.removeUndefinedFields(obj[key]);
+        if (value !== undefined) {
+          cleaned[key] = value;
+        }
+      });
+
+      return Object.keys(cleaned).length ? cleaned : undefined;
+    }
+
+    return obj === undefined ? undefined : obj;
+  }
   async addDocumentNew(
     collectionName: string,
     data: any,
@@ -1625,7 +1659,8 @@ export class BackendService {
       };
 
       sanitizeDates(data);
-
+      // 🔥 REMOVE UNDEFINED VALUES (NEW LINE)
+      data = this.removeUndefinedFields(data);
       console.log("Final sanitized data:", data);
 
       const docRef = await addDoc(dbCollection, data);
@@ -1729,6 +1764,8 @@ export class BackendService {
       const docRef1 = doc(this.db, this.collectionPath, documentId);
       const docSnap = await getDoc(docRef1);//getting snap data for activity log data
       const docRef2 = doc(this.db, this.collectionPath, documentId);
+      // 🔥 REMOVE UNDEFINED BEFORE UPDATE
+      data = this.removeUndefinedFields(data);
       await setDoc(docRef2, data, { merge: true });
       const updatedSnap = await getDoc(docRef2);///getting snap data for activity log data
       //for the system reports sample mode is both
