@@ -1,6 +1,8 @@
 import { Timestamp } from '@angular/fire/firestore';
 
 export interface ReportIssueEntry {
+  isSample: boolean;
+  isSampleMode: String;
   id:string,
   refId: string;
   refDate: Timestamp | Date;

@@ -93,7 +93,9 @@ export class IssueTrackerComponent {
       dialogConfig
     );
     dialogRef.afterClosed().subscribe(result => {
-      console.log(`CategoryMasterForm Dialog result: ${result}`);
+      if (result) {
+        this.getTableData();   // 🔥 ADD THIS
+      }
     });
   }
 
@@ -182,7 +184,9 @@ export class IssueTrackerComponent {
     );
 
     dialogRef.afterClosed().subscribe(result => {
-      console.log(`ReportIssueEntryFormComponent Dialog result: ${result}`);
+      if (result) {
+        this.getTableData();   // 🔥 ADD THIS
+      }
     });
   }
 
@@ -364,35 +368,59 @@ export class IssueTrackerComponent {
     // })
   }
 
-  async getTableData() {
-    this.dataSource.paginator = this.paginator;
-    this.dataSource.sort = this.sort;
-    // let data = await firstValueFrom(this.reportIssueEntryService.getAllReportIssueEntry());
-    this.reportIssueEntryService.getAllReportIssueEntry().subscribe((data) => {
-      console.log("data 6", data)
+  getTableData() {
+    console.log(" getTableData CALLED (LIVE MODE)");
+    this.issueTrackerService.getAllfaultMaster().subscribe(faults => {
+      this.faultData = faults;
+      this.reportIssueEntryService
+        .getAllReportIssueEntry()
+        .subscribe(data => {
 
-      console.log("reportIssueEntryService", data)
-      data.forEach((item: any) => {
-        const category = this.categoryData.find((data: any) => data.id === item.issueType);
-        item['categoryName'] = category ? category.categoryName : null;
+          console.log("LIVE data received:", data.length);
 
-        const fault = this.faultData.find((data: any) => data.id === item.faultType);
-        item['faultName'] = fault ? fault.faultType : null;
+          const typedData = data as ReportIssueEntry[];
 
-        const employe = this.empList.find((reportedBy: any) => reportedBy.id === item.reportedBy);
-        item['employeName'] = employe ? employe.name : null;
+          typedData.forEach((item: any) => {
 
-        const vehicleData = this.vehicleList.find((model: any) => model.id === item.selectedVehicle);
-        item['numberPlate'] = vehicleData ? vehicleData.numberPlate : null;
-      });
+            const category = this.categoryData.find(
+              (c: any) => c.id === item.issueType
+            );
+            item['categoryName'] = category ? category.categoryName : null;
 
-      this.originalData = data as ReportIssueEntry[];
-      // this.originalData = docs as ReportIssueEntry[];
-      this.dataSource.data = data as ReportIssueEntry[];
-      // this.dataSource.data = docs as ReportIssueEntry[];
-      this.applyFilters()
+            const fault = this.faultData.find(
+              (f: any) => f.id === item.faultType
+            );
+            item['faultName'] = fault ? fault.faultType : null;
+
+            const employee = this.empList.find(
+              (e: any) => e.id === item.reportedBy
+            );
+            item['employeName'] = employee ? employee.name : null;
+
+            const vehicle = this.vehicleList.find(
+              (v: any) => v.id === item.selectedVehicle
+            );
+            item['numberPlate'] = vehicle ? vehicle.numberPlate : null;
+          });
+
+          this.originalData = typedData;
+
+          this.dataSource = new MatTableDataSource<ReportIssueEntry>([
+            ...typedData
+          ]);
+
+          setTimeout(() => {
+            this.dataSource.paginator = this.paginator;
+            this.dataSource.sort = this.sort;
+          });
+
+          this.applyFilters();
+          this.cdRef.detectChanges();
+          console.log("UI UPDATED WITHOUT REFRESH");
+        });
     });
   }
+
 
   shortenParagraph(paragraph: string, wordLimit: number) {
     const words = paragraph.split(" ");
