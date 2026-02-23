@@ -1139,7 +1139,7 @@ export class VehicleRegisterComponent implements OnInit, AfterViewInit {
         );
 
       this.dataSource.data = [...searchedData];
-      this.dataSource.data = [...this.originalData];
+      // this.dataSource.data = [...this.originalData];
 
     }
 
