@@ -755,32 +755,69 @@ export class DocumentReportService {
       let lastRenewalDate = '';
       let nextRenewalDue = '';
       const documentWiseRenewalFrequencies: number[] = [];
-      records.sort((a: any, b: any) => new Date(a.validityPeriodFromDate).getTime() - new Date(b.validityPeriodFromDate).getTime());
+      records.sort((a: any, b: any) => {
+        const dateA =
+          a.receiptDate instanceof Timestamp
+            ? a.receiptDate.toDate()
+            : new Date(a.receiptDate);
+      
+        const dateB =
+          b.receiptDate instanceof Timestamp
+            ? b.receiptDate.toDate()
+            : new Date(b.receiptDate);
+      
+        return dateA.getTime() - dateB.getTime(); // OLDEST first
+      });
+      
       records.forEach((record, index) => {
         const receiptDate: Date =record.receiptDate instanceof Timestamp? 
         record.receiptDate.toDate(): new Date(record.receiptDate);
 
 
         // Find the most recent renewal date (last renewal)
-        if (!lastRenewalDate || new Date(record.receiptDate) > new Date(lastRenewalDate)) {
-          lastRenewalDate = new Date((record.receiptDate as Timestamp).toDate()).toLocaleDateString('en-GB');
+        if (index === 0) {
+          const receiptDate: Date =
+            record.receiptDate instanceof Timestamp
+              ? record.receiptDate.toDate()
+              : new Date(record.receiptDate);
+        
+          lastRenewalDate = receiptDate.toLocaleDateString('en-GB');
         }
+        
 
-        const validityToDate: Date = record.validityPeriodToDate instanceof Timestamp? record.validityPeriodToDate.toDate() : new Date(record.validityPeriodToDate);
+            const validityToDate: Date =
+        record.validityPeriodToDate instanceof Timestamp
+          ? record.validityPeriodToDate.toDate()
+          : new Date(record.validityPeriodToDate);
 
-        if (validityToDate >= today) {
-          if (!nextRenewalDueObj || validityToDate < nextRenewalDueObj) {
-            nextRenewalDueObj = validityToDate;
-          }
-        }
+      // pick the LATEST expiry date
+      if (!nextRenewalDueObj || validityToDate > nextRenewalDueObj) {
+        nextRenewalDueObj = validityToDate;
+      }
+
 
         // Calculate createDate difference between consecutive records
         if (index > 0) {
-          const previousRecord = records[index - 1];
-          const createDateDiff = this.dateDiffInDays(previousRecord.validityPeriodFromDate, record.validityPeriodFromDate);
-          documentWiseRenewalFrequencies.push(createDateDiff);
-
+          const prevReceiptDate =
+            records[index - 1].receiptDate instanceof Timestamp
+              ? records[index - 1].receiptDate.toDate()
+              : new Date(records[index - 1].receiptDate);
+        
+          const currReceiptDate =
+            record.receiptDate instanceof Timestamp
+              ? record.receiptDate.toDate()
+              : new Date(record.receiptDate);
+        
+          const diffDays = Math.abs(
+            Math.floor(
+              (currReceiptDate.getTime() - prevReceiptDate.getTime()) /
+              (1000 * 60 * 60 * 24)
+            )
+          );
+        
+          documentWiseRenewalFrequencies.push(diffDays);
         }
+        
       });
       console.log('records count:', records.length);
       console.log('documentWiseRenewalFrequencies:', documentWiseRenewalFrequencies);
@@ -788,11 +825,24 @@ export class DocumentReportService {
       nextRenewalDue = nextRenewalDueObj? (nextRenewalDueObj as Date).toLocaleDateString('en-GB'): '-';
 
       // Calculate the average renewal frequency (days)
-      const averageRenewalFrequency = totalCount
-        ? documentWiseRenewalFrequencies.reduce((sum, diff) => sum + diff, 0) / totalCount
-        : 0;
+      let frequencyDays = 0;
 
-      const formattedRenewalFrequency = formatRenewalFrequency(averageRenewalFrequency);
+      if (records.length > 0 && totalCount > 0 && nextRenewalDueObj) {
+        const startDate: Date =
+          records[0].validityPeriodFromDate instanceof Timestamp
+            ? records[0].validityPeriodFromDate.toDate()
+            : new Date(records[0].validityPeriodFromDate);
+
+        const endDate: Date = nextRenewalDueObj;
+
+        const diffMs = endDate.getTime() - startDate.getTime();
+        const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+
+        frequencyDays = Math.round(diffDays / totalCount);
+      }
+
+      const formattedRenewalFrequency =
+        frequencyDays > 0 ? `${frequencyDays} days` : '-';
 
       // Return the docMasterId summary
       return {
@@ -835,7 +885,14 @@ export class DocumentReportService {
       return currentObj.totalRenewalsCount > maxObj.totalRenewalsCount ? currentObj : maxObj;
     });
 
-    mostFrequentlyRenewedType = mostFrequentlyRenewedTypeData.documentName;
+    const mostFrequentTypeObj = typeSummary.reduce(
+      (max, curr) =>
+        curr.totalRenewalsCount > max.totalRenewalsCount ? curr : max,
+      typeSummary[0]
+    );
+    
+    mostFrequentlyRenewedType = mostFrequentTypeObj?.documentType ?? '-';
+    
 
     // console.log("mostFrequentlyRenewedType Name:", mostFrequentlyRenewedType);
 
@@ -847,14 +904,28 @@ export class DocumentReportService {
       : 0;
 
     // Format the overall average renewal frequency
-    const formattedOverallAverageRenewalFrequency = formatRenewalFrequency(overallAverageRenewalFrequency);
-
+    const totalOverdueDocuments = typeSummary.reduce((sum, type) => sum + (type.overdueRenewalsCount || 0),0
+    );
+    const totalRenewalsAllTypes = typeSummary.reduce((sum, t) => sum + (t.totalRenewalsCount || 0),0
+    );
+    
+    const weightedFrequencySum = typeSummary.reduce((sum, t) =>sum +(parseInt(t.averageRenewalFrequency) || 0) *
+          (t.totalRenewalsCount || 0),0
+    );
+    
+    const averageRenewalFrequencySummary =totalRenewalsAllTypes > 0
+        ? Math.round(weightedFrequencySum / totalRenewalsAllTypes)
+        : 0;
+    
+    const formattedOverallAverageRenewalFrequency = averageRenewalFrequencySummary > 0
+      ? `${averageRenewalFrequencySummary} days` : '-';
+      
     // Create the overall summary
     const overallSummary = {
       totalDocument: totalDocumentsCount,
       documentType: mostFrequentlyRenewedType,
       averageTimeInterval: formattedOverallAverageRenewalFrequency,
-      overdueRenewalsCount: totalOverdueRenewals,
+      overdueRenewalsCount: totalOverdueDocuments,
     };
 
     // Return the final summary objects

@@ -17,6 +17,9 @@ import { DocumentReportService } from 'src/app/shared/services/document-report.s
 import { ToasterService } from 'src/app/shared/services/toaster.service';
 import { ValidationService } from 'src/app/shared/services/validation.service';
 import {BackendService} from 'src/app/shared/services/backend.service';
+import { Location } from '@angular/common';
+import { FormBuilder, FormGroup } from '@angular/forms';
+
 @Component({
   selector: 'app-document-renewalcost-analysis-report',
   templateUrl: './document-renewalcost-analysis-report.component.html',
@@ -52,8 +55,9 @@ export class DocumentRenewalcostAnalysisReportComponent {
   timeframe: any;
   documentType: any = [];
   markAsFav: boolean = false;
-
+  reportForm: FormGroup;
   constructor(
+    public reportService: ReportsService,
     public reportNewService: ReportsService,
     public sharedReportService: ReportService,
     public cdRef: ChangeDetectorRef,
@@ -65,6 +69,8 @@ export class DocumentRenewalcostAnalysisReportComponent {
     public toasterServices: ToasterService,
     private documentReportService: DocumentReportService,
     private backendService: BackendService,
+    private location: Location
+
   ) {
     const endDate = new Date(
       // this.currentDate.getTime() - 180 * 24 * 60 * 60 * 1000
@@ -90,7 +96,55 @@ export class DocumentRenewalcostAnalysisReportComponent {
     this.generatePDF();
 
   }
-
+  goBack() {
+    this.location.back();
+  }
+  async toggleFavourite() {
+    const userId = this.reportService.loggedingUserId;
+    const report = this.reportService.currentReport;
+  
+    if (!report || !report.id) {
+      this.toasterServices.error('Report not loaded');
+      return;
+    }
+  
+    // 🔐 GUARDED FIELDS (NEVER LOST AGAIN)
+    report.reportModuleName ??= report.selectedModuleName;
+    report.isCommonView ??= true;
+    report.type ??= 'system';
+  
+    report.specificLoggedingUser = report.specificLoggedingUser || [];
+  
+    const index = report.specificLoggedingUser.indexOf(userId);
+    if (index > -1) {
+      report.specificLoggedingUser.splice(index, 1);
+      report.markAsFav = false;
+    } else {
+      report.specificLoggedingUser.push(userId);
+      report.markAsFav = true;
+    }
+  
+    const success = await this.reportService.updateReport(
+      report.id,
+      report,        // 🔥 FULL OBJECT ONLY
+      'favorite'
+    );
+  
+    if (success) {
+      // 🔁 sync UI everywhere
+      this.reportService.markAsFav = report.markAsFav;
+      this.markAsFav = report.markAsFav;
+  
+      this.reportForm.patchValue(
+        { markAsFav: report.markAsFav },
+        { emitEvent: false }
+      );
+  
+      // 🔄 refresh list
+      await this.reportService.getTableDataForAllReports();
+      await this.reportService.triggerOnInit();
+    }
+  }
   async generatePDF() {
     const reportData = await this.documentReportService.getDocumentRenewalCostAnalysisDataReport();
     console.log('reportData', reportData);

@@ -49,7 +49,7 @@ import { DateAdapter, MAT_DATE_FORMATS, MAT_DATE_LOCALE } from '@angular/materia
 import { MY_FORMATS } from '../employee-master/employee-master.component';
 import { BackendService } from 'src/app/shared/services/backend.service';
 import { ValidationService } from 'src/app/shared/services/validation.service';
-
+import { Location} from '@angular/common';
 
 (pdfMake as any).vfs = pdfFonts.pdfMake.vfs;
 
@@ -147,6 +147,7 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
     public categoryMasterService: ServiceCategoryMasterService,
     public serviceItemMasterService: ServiceItemMasterService,
     public validationService: ValidationService,
+    private location: Location
   ) {
     this.backendService.hideHeader = false;
     this.loginUserId = this.authService.userSubject.getValue()?.uid;
@@ -190,7 +191,7 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
 
 
   }
-
+  
   // async ngOnInit() {
   //   this.filteredLocationData = [...this.reportService.locationData]; // initialize full list
   //   // getLocationAtInterval()
@@ -237,6 +238,7 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
 
   //   }
   // }
+ 
   async ngOnInit() {
     this.filteredLocationData = [...this.reportService.locationData]; // initialize full list
     this.getAccessRoles();
@@ -292,7 +294,6 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
 
       if (
         this.reportService.selectedModuleName === 'Upcoming Document Expiry' ||
-        this.reportService.selectedModuleName === 'Renewal Register' ||
         this.reportService.showUpComingDate === true
       ) {
         // Start = today
@@ -301,11 +302,17 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
         // End = today + 30 days
         endDate = new Date(today);
         endDate.setDate(endDate.getDate() + 30);
-      } else {
+      } else if(
+        this.reportService.selectedModuleName === 'Renewal Register')
+        {
+        startDate = new Date(today);
+        startDate.setMonth(startDate.getMonth() -1);
+        
+        endDate = new Date(today);
+      }else {
         // Start = today - 30 days
         startDate = new Date(today);
-        startDate.setDate(startDate.getDate() - 30);
-
+    
         // End = today
         endDate = new Date(today);
       }
@@ -353,7 +360,9 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
-
+  goBack(){
+    this.location.back()
+  }
   ngOnDestroy() {
     if (this.triggerSubscription) {
       this.triggerSubscription.unsubscribe();
@@ -380,26 +389,84 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
       //console.log('Error while fetching data:', error);
     }
   }
+async toggleFavourite() {
+    const userId = this.reportService.loggedingUserId;
+    const report = this.reportService.currentReport;
+  
+    if (!report || !report.id) {
+      this.toasterService.error('Report not loaded');
+      return;
+    }
+  
+    // 🔐 GUARDED FIELDS (NEVER LOST AGAIN)
+    report.reportModuleName ??= report.selectedModuleName;
+    report.isCommonView ??= true;
+    report.type ??= 'system';
+  
+    report.specificLoggedingUser = report.specificLoggedingUser || [];
+  
+    const index = report.specificLoggedingUser.indexOf(userId);
+    if (index > -1) {
+      report.specificLoggedingUser.splice(index, 1);
+      report.markAsFav = false;
+    } else {
+      report.specificLoggedingUser.push(userId);
+      report.markAsFav = true;
+    }
+  
+    // update backend
+const success = await this.reportService.updateReport(
+  report.id,
+  report,
+  'favorite'
+);
 
+if (success) {
+
+  // update local UI
+  this.markAsFav = report.markAsFav;
+  this.reportService.markAsFav = report.markAsFav;
+
+  // 🔥 HARD REFRESH LIST DATA FROM SERVICE
+  const data = await this.reportService.getTableDataForAllReports();
+
+  this.reportService.data = data.map((r: any) => ({
+    ...r,
+    markAsFav: r.specificLoggedingUser?.includes(
+      this.reportService.loggedingUserId
+    ) ?? false
+  }));
+
+  await this.reportService.triggerOnInit();
+}
+
+  }
   initializeComponent() {
 
+    
+  const today = new Date();
+  let startDate: Date;
+  let endDate: Date;
+ 
+  const isUpcoming =
+    this.reportService.selectedModuleName === 'Upcoming Document Expiry' ||
+    this.reportService.showUpComingDate === true;
 
-    const today = new Date();
-    let startDate: Date;
-    let endDate: Date;
+  if (isUpcoming) {
+    // start = today
+    // end = today + 30
+    startDate = new Date();
+    startDate.setFullYear(startDate.getFullYear() -1);
 
-    const isUpcoming =
-      this.reportService.selectedModuleName === 'Upcoming Document Expiry' ||
-      this.reportService.selectedModuleName === 'Renewal Register' ||
-      this.reportService.showUpComingDate === true;
-
-    if (isUpcoming) {
-      // start = today
-      // end = today + 30
-      startDate = new Date();
-      endDate = new Date();
-      endDate.setDate(endDate.getDate() + 30);
-    } else {
+    endDate = new Date();
+  }else if(
+      this.reportService.selectedModuleName === 'Renewal Register')
+      {
+      startDate = new Date(today);
+      startDate.setMonth(startDate.getMonth() -1);
+      
+      endDate = new Date(today);
+  }  else {
       // start = today - 30
       // end = today
       startDate = new Date();
@@ -966,6 +1033,21 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
                 const dateB = b?.nextRenewal instanceof Timestamp ? b?.nextRenewal.toDate() : b?.nextRenewal;
                 return dateA - dateB; // Sort in ascending order (latest first)
               });
+          }
+          if (this.reportService.selectedModuleName === 'Renewal Register') {
+            reportData = data.sort((a: any, b: any) => {
+              const dateA =
+                a?.receiptDate instanceof Timestamp
+                  ? a.receiptDate.toDate()
+                  : new Date(a.receiptDate);
+          
+              const dateB =
+                b?.receiptDate instanceof Timestamp
+                  ? b.receiptDate.toDate()
+                  : new Date(b.receiptDate);
+          
+              return dateA - dateB; // ASC (oldest first)
+            });
           }
           this.originalData = reportData;
           // this.dataSource.data= [];      

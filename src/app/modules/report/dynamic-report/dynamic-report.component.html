@@ -16,8 +16,28 @@
     </div>
 
     <div class="create-dialog-box scrollable-dialog">
-        <div class="d-flex align-items-center justify-content-space-between mb-25">
+        <div class="d-flex align-items-center justify-content-space-between">
+            <div class="d-flex gap-3 align-items-center mt-20 mb-20 reportTitle gap15">
+              <img src="../../../assets/img/icon/arrow-left.png" class="cursor-pointer"
+            width="28" height="28" alt="Back" (click)="goBack()" matTooltip="Back"
+            />
+            <ng-container>
+                <img
+                  [src]="reportService.markAsFav 
+                    ? '../../../assets/img/icon/icons8-fillstar-50.png'
+                    : '../../../assets/img/icon/icons8-star-50.png'"
+                  class="cursor-pointer"
+                  width="30px"
+                  height="30px"
+                  alt=""
+                  (click)="toggleFavourite()"
+                  matTooltip="Mark as Favourite"
+                  matTooltipPosition="below"
+                  matTooltipShowDelay="300"
+                />
+              </ng-container>
             <h4 class="mb-0">{{reportService.selectedModuleName}} - {{selectedRole}}</h4>
+            </div>
         </div>
         <div class="row">
 
@@ -49,7 +69,8 @@
 
             <div class="col-lg-2 col-md-2 col-sm-1">
                 <div class="d-flex align-items-center employe-create-btn">
-                    <a mat-flat-button class="default-btn tagus small text-nowrap" (click)="exportAsPDF()">
+                    <a mat-flat-button class="default-btn tagus small text-nowrap" (click)="exportAsPDF()"
+                    matTooltip="Generate PDF report" matTooltipPosition="below" matTooltipShowDelay="300">
                         Generate Report
                     </a>
                     <!-- (click)="exportAsPDF()" [disabled]="selectedVehicle === undefined || selectedVehicle === 'undefined'" -->
@@ -68,8 +89,28 @@
 <ng-container *ngIf="this.reportService.selectedModuleName == 'Low Stock Report'">
 
     <div class="create-dialog-box scrollable-dialog">
-        <div class="d-flex align-items-center justify-content-space-between mb-25">
-            <h4 class="mb-0">{{reportService.selectedModuleName}} </h4>
+        <div class="d-flex align-items-center justify-content-space-between">
+            <div class="d-flex gap-3 align-items-center mt-20 mb-20 reportTitle gap15">
+              <img src="../../../assets/img/icon/arrow-left.png" class="cursor-pointer"
+                width="28" height="28" alt="Back" (click)="goBack()" matTooltip="Back"
+                />
+                <ng-container>
+                    <img
+                      [src]="reportService.markAsFav 
+                        ? '../../../assets/img/icon/icons8-fillstar-50.png'
+                        : '../../../assets/img/icon/icons8-star-50.png'"
+                      class="cursor-pointer"
+                      width="30px"
+                      height="30px"
+                      alt=""
+                      (click)="toggleFavourite()"
+                      matTooltip="Mark as Favourite"
+                      matTooltipPosition="below"
+                      matTooltipShowDelay="300"
+                    />
+                  </ng-container> 
+                <h4 class="mb-0">{{reportService.selectedModuleName}} </h4>
+            </div>
         </div>
         <div class="row">
 
@@ -94,7 +135,9 @@
             <div class="col-lg-2 col-md-2 col-sm-1">
                 <div class="d-flex align-items-center employe-create-btn">
                     <a mat-flat-button class="default-btn tagus small text-nowrap" [disabled]="isGeneratingReport"
-                        (click)="exportAsPDF()">
+                        (click)="exportAsPDF()" 
+                        matTooltip="Generate PDF report"
+                        matTooltipPosition="below" matTooltipShowDelay="300">
                         {{ isGeneratingReport ? 'Generating...' : 'Generate Report' }}
                     </a>
                 </div>

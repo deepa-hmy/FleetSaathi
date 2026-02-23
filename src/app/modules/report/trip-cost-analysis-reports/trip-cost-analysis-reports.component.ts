@@ -3,7 +3,7 @@ import { MAT_MOMENT_DATE_ADAPTER_OPTIONS, MomentDateAdapter } from '@angular/mat
 import { DateAdapter, MAT_DATE_FORMATS, MAT_DATE_LOCALE } from '@angular/material/core';
 import { DomSanitizer } from '@angular/platform-browser';
 
-
+import { Location } from '@angular/common';
 import { ReportService } from 'src/app/shared/services/report.service';
 import { ValidationService } from 'src/app/shared/services/validation.service';
 import { ReportsService } from '../report.service';
@@ -11,6 +11,7 @@ import { ToasterService } from 'src/app/shared/services/toaster.service';
 import * as moment from 'moment';
 import { TripReportsService } from 'src/app/shared/services/trip-reports.service';
 import { MY_FORMATS } from '../../employee-master/employee-master.component';
+import { FormBuilder, FormGroup } from '@angular/forms';
 
 @Component({
   selector: 'app-trip-cost-analysis-reports',
@@ -34,7 +35,9 @@ export class TripCostAnalysisReportsComponent {
   companyDetails: any;
   reportData: any; 
   selectedDate: any;
- 
+  markAsFav: boolean = false;
+  reportForm: FormGroup;
+  
   constructor(
     public reportNewService: ReportsService,
     public sharedReportService: ReportService,
@@ -42,8 +45,8 @@ export class TripCostAnalysisReportsComponent {
     private sanitizer: DomSanitizer,  
     public validationServices: ValidationService,
     public toasterServices: ToasterService,
-    private tripReportService:TripReportsService
-
+    private tripReportService:TripReportsService,
+    private location: Location,
   ) {
     this.validationServices.showLoader = false;
     const currentDate = new Date();
@@ -58,7 +61,10 @@ export class TripCostAnalysisReportsComponent {
     this.endDate = endDate;
 
   }
-
+  goBack(){
+    this.location.back()
+  }
+  
   async ngOnInit() {
     try {
       this.validationServices.showLoader = false;
@@ -69,7 +75,52 @@ export class TripCostAnalysisReportsComponent {
     }
   }
 
-
+  async toggleFavourite() {
+    const userId = this.reportNewService.loggedingUserId;
+    const report = this.reportNewService.currentReport;
+  
+    if (!report || !report.id) {
+      this.toasterServices.error('Report not loaded');
+      return;
+    }
+  
+    // 🔐 GUARDED FIELDS (NEVER LOST AGAIN)
+    report.reportModuleName ??= report.selectedModuleName;
+    report.isCommonView ??= true;
+    report.type ??= 'system';
+  
+    report.specificLoggedingUser = report.specificLoggedingUser || [];
+  
+    const index = report.specificLoggedingUser.indexOf(userId);
+    if (index > -1) {
+      report.specificLoggedingUser.splice(index, 1);
+      report.markAsFav = false;
+    } else {
+      report.specificLoggedingUser.push(userId);
+      report.markAsFav = true;
+    }
+  
+    const success = await this.reportNewService.updateReport(
+      report.id,
+      report,        // 🔥 FULL OBJECT ONLY
+      'favorite'
+    );
+  
+    if (success) {
+      // 🔁 sync UI everywhere
+      this.reportNewService.markAsFav = report.markAsFav;
+      this.markAsFav = report.markAsFav;
+  
+      this.reportForm.patchValue(
+        { markAsFav: report.markAsFav },
+        { emitEvent: false }
+      );
+  
+      // 🔄 refresh list
+      await this.reportNewService.getTableDataForAllReports();
+      await this.reportNewService.triggerOnInit();
+    }
+  }
 
 
   exportAsPDF() {

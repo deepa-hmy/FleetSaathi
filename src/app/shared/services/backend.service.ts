@@ -1594,7 +1594,39 @@ export class BackendService {
       const dbCollection = collection(this.db, this.collectionPath);
 
       console.log("Adding document to:", this.collectionPath);
-      console.log("Final cleaned data:", data);
+
+      // ✅ SANITIZE INVALID DATE FIELDS BEFORE SAVE
+      const sanitizeDates = (obj: any) => {
+        Object.keys(obj).forEach(key => {
+          const value = obj[key];
+
+          // If it's a Date object
+          if (value instanceof Date) {
+            if (isNaN(value.getTime())) {
+              console.error(`❌ Invalid Date detected in field: ${key}`);
+              delete obj[key]; // Remove invalid date
+            }
+          }
+
+          // If it's a nested object (like parts array etc.)
+          if (value && typeof value === 'object' && !Array.isArray(value)) {
+            sanitizeDates(value);
+          }
+
+          // If it's an array
+          if (Array.isArray(value)) {
+            value.forEach((item) => {
+              if (typeof item === 'object') {
+                sanitizeDates(item);
+              }
+            });
+          }
+        });
+      };
+
+      sanitizeDates(data);
+
+      console.log("Final sanitized data:", data);
 
       const docRef = await addDoc(dbCollection, data);
       console.log("Document created with ID:", docRef.id);
@@ -1697,7 +1729,7 @@ export class BackendService {
       const docRef1 = doc(this.db, this.collectionPath, documentId);
       const docSnap = await getDoc(docRef1);//getting snap data for activity log data
       const docRef2 = doc(this.db, this.collectionPath, documentId);
-      await setDoc(docRef2, data);
+      await setDoc(docRef2, data, { merge: true });
       const updatedSnap = await getDoc(docRef2);///getting snap data for activity log data
       //for the system reports sample mode is both
       if (activityObj['type'] === 'system' && collectionName === 'systemReport') {
@@ -1813,7 +1845,7 @@ export class BackendService {
    * */
   updateActivityLogObj(oldData: any, newData: any, data: any) {
     // ✅ FIRESTORE SAFE SANITIZATION (NO LOGIC CHANGE)
-    oldData = JSON.parse(JSON.stringify(oldData));
+    oldData = JSON.parse(JSON.stringify(oldData || {}))
     newData = JSON.parse(JSON.stringify(newData));
     console.log("old Data", oldData);
     console.log("new Data", newData);
@@ -2372,7 +2404,7 @@ export class BackendService {
             q2 = query(
               dbCollectionRoleBasedAuth,
               where('roleId', 'in', roleIdValues),
-              where('featureName', '==', module),         
+              where('featureName', '==', module),
             );
           }
           const querySnapshotRoleBasedAuth = await getDocs(q2);

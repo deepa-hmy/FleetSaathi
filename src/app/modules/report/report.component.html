@@ -1,12 +1,24 @@
 <mat-card class="mb-25 tagus-card" *ngIf="!showLoader; else loader">
   <div class="d-flex align-items-center justify-content-space-between">
-    <div class="d-flex align-items-center mt-20 mb-20 reportTitle gap15">
-      <ng-container>
-        <img [src]="markAsFav ?'../../../assets/img/icon/icons8-fillstar-50.png'
-                  :
-                  '../../../assets/img/icon/icons8-star-50.png'" class="cursor-pointer" width="30px" height="30px"
-          alt="" (click)="markAsFav= !markAsFav; reportForm.patchValue({markAsFav: markAsFav})">
-      </ng-container>
+    <div class="d-flex gap-3 align-items-center mt-20 mb-20 reportTitle gap15">
+      <img src="../../../assets/img/icon/arrow-left.png" class="cursor-pointer"
+    width="28" height="28" alt="Back" (click)="goBack()" matTooltip = "Back"
+    />
+    <ng-container>
+      <img
+        [src]="reportService.markAsFav 
+          ? '../../../assets/img/icon/icons8-fillstar-50.png'
+          : '../../../assets/img/icon/icons8-star-50.png'"
+        class="cursor-pointer"
+        width="30px"
+        height="30px"
+        alt=""
+        (click)="toggleFavourite()"
+        matTooltip="Mark as Favourite"
+        matTooltipPosition="below"
+        matTooltipShowDelay="300"
+      />
+    </ng-container>
       <div>{{ reportService.selectedModuleName }}</div>
       <!-- <ng-container *ngIf="!this.markAsFav ">
         <img src="../../../assets/img/icon/icons8-star-50.png" class="cursor-pointer" width="30px" height="30px" alt=""

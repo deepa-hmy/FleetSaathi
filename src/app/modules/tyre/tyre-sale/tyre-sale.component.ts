@@ -29,7 +29,7 @@ import { Timestamp } from '@angular/fire/firestore';
 export class TyreSaleComponent {
 
   searchValue = '';
-  accessRoles: RolesBasedAuthorization;
+  accessRoles?: RolesBasedAuthorization;
   //set table columns
   displayedColumns: string[] = [];
   activeFilters: { column: string; values: string[] }[] = [];

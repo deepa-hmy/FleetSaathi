@@ -34,18 +34,19 @@ export type ChartOptions = {
 })
 export class IssueSeverityComponent implements OnChanges {
   @ViewChild('chart') chart: ChartComponent;
-  public chartOptions: Partial<ChartOptions>;
+  public chartOptions!: ChartOptions;
   @Input() dashboard: any;
   @Input() renewalCount: any;
   @Input() totalDocLength: any;
- @Input() lowSeverity: any = 0;
-@Input() mediumSeverity: any = 0;
-@Input() highSeverity: any = 0;
+  @Input() lowSeverity: any = 0;
+  @Input() mediumSeverity: any = 0;
+  @Input() highSeverity: any = 0;
   @Input() scheduleCount: any;
   @Input() unscheduleCount: any;
   @Input() height: any;
   @Input() categories: any;
   sum: any;
+  Array: any;
   constructor(private cdRef: ChangeDetectorRef) {
     this.chartOptions = {
       series: [0],
@@ -89,13 +90,43 @@ export class IssueSeverityComponent implements OnChanges {
       labels: [''],
     };
   }
+  get isChartReady(): boolean {
+    return (
+      !!this.dashboard &&
+      Array.isArray(this.chartOptions?.series) &&
+      this.chartOptions.series.length > 0 &&
+      Array.isArray(this.chartOptions?.labels) &&
+      this.chartOptions.labels.length > 0 &&
+      this.chartOptions.series.every(
+        (s: any) => s !== null && s !== undefined && !isNaN(s)
+      )
+    );
+  }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (!this.dashboard) return;
 
-  if (!this.chartOptions) {
-    this.chartOptions = { series: [0], labels: [''] };
-  }
+    if (!this.chartOptions) {
+      this.chartOptions = {
+        series: [0],
+        chart: {
+          height: 250,
+          type: 'pie',
+        },
+        stroke: {
+          width: 0,
+          show: true,
+        },
+        colors: ['#757FEF', '#90C6E0', '#E040FB', '#00b69b'],
+        dataLabels: {
+          enabled: false,
+        },
+        tooltip: {},
+        legend: { show: false },
+        labels: [''],
+      };
+    }
+
     console.log('changes', changes);
     if (
       changes &&
@@ -178,9 +209,9 @@ export class IssueSeverityComponent implements OnChanges {
       console.log("dashboard Input", this.dashboard);
 
     }
-if (!this.dashboard) {
-  return;
-}
+    if (!this.dashboard) {
+      return;
+    }
 
     if (
       this.dashboard === 'vehicleCategory' ||
@@ -192,39 +223,47 @@ if (!this.dashboard) {
       // const categoriesData = Array.isArray(this.categories)
       //   ? [...this.categories]
       //   : [];
-const categoriesData =
-  Array.isArray(this.categories) && this.categories.length
-    ? [...this.categories]
-    : [];
+      let categoriesData =
+        Array.isArray(this.categories) && this.categories.length
+          ? [...this.categories]
+          : [];
 
-if (!categoriesData.length) {
-  this.chartOptions = {
-    ...this.chartOptions,
-    series: [0],
-    labels: [''],
-  };
-  this.cdRef.detectChanges();
-  return;
-}
+      /* 🔥 FILTER ZERO VALUE CATEGORIES HERE */
+      categoriesData = categoriesData.filter(
+        (category: { [key: string]: number }) =>
+          Number(Object.values(category)[0]) > 0
+      );
 
-      const totalCategoryCount = categoriesData?.reduce(
+      if (!categoriesData.length) {
+        this.chartOptions = {
+          ...this.chartOptions,
+          series: [0],
+          labels: [''],
+        };
+        this.cdRef.detectChanges();
+        return;
+      }
+
+      const totalCategoryCount = categoriesData.reduce(
         (total: number, category: { [key: string]: number }) =>
-          total + Object.values(category)[0],
+          total + (Number(Object.values(category)[0]) || 0),
         0
       );
+
 
       if (totalCategoryCount > 0) {
         const categoryLabels = categoriesData?.map(
           (category: { [key: string]: number }) => Object.keys(category)[0]
         );
         const categorySeries = categoriesData?.map(
-          (category: { [key: string]: number }) =>
-            Number(
-              ((Object.values(category)[0] / totalCategoryCount) * 100).toFixed(
-                2
-              )
-            )
+          (category: { [key: string]: number }) => {
+            const rawValue = Number(Object.values(category)[0]) || 0;
+            return totalCategoryCount > 0
+              ? Number(((rawValue / totalCategoryCount) * 100).toFixed(2))
+              : 0;
+          }
         );
+
         console.log("categorySeries Input", categorySeries);
         console.log("categoryLabels Input", categoryLabels);
 
@@ -309,28 +348,28 @@ if (!categoriesData.length) {
       }
 
 
-   const categorySeries = fuelCategories.map((category: any) =>
-  Number(((category.fuelAmount / totalFuelAmount) * 100).toFixed(2))
-);
+      const categorySeries = fuelCategories.map((category: any) =>
+        Number(((category.fuelAmount / totalFuelAmount) * 100).toFixed(2))
+      );
 
-const categoryLabels = fuelCategories.map(
-  (category: any) => category.label || 'Unknown'
-);
+      const categoryLabels = fuelCategories.map(
+        (category: any) => category.label || 'Unknown'
+      );
 
-if (!categorySeries.length || categorySeries.length !== categoryLabels.length) {
-  this.chartOptions = {
-    ...this.chartOptions,
-    series: [0],
-    labels: [''],
-  };
-  this.cdRef.detectChanges();
-  return;
-}
+      if (!categorySeries.length || categorySeries.length !== categoryLabels.length) {
+        this.chartOptions = {
+          ...this.chartOptions,
+          series: [0],
+          labels: [''],
+        };
+        this.cdRef.detectChanges();
+        return;
+      }
 
 
       this.chartOptions = {
         ...this.chartOptions,
-       series: categorySeries && categorySeries.length ? categorySeries : [0],
+        series: categorySeries && categorySeries.length ? categorySeries : [0],
         labels: categoryLabels,
         tooltip: {
           y: {
@@ -418,23 +457,29 @@ if (!categorySeries.length || categorySeries.length !== categoryLabels.length) {
 
       this.cdRef.detectChanges();
     }
-    // 🔒 ApexCharts final safety guard
-    if (!Array.isArray(this.chartOptions.series) || this.chartOptions.series.length === 0) {
+    //  ApexCharts final safety guard
+    if (
+      !Array.isArray(this.chartOptions.series) ||
+      this.chartOptions.series.length === 0 ||
+      this.chartOptions.series.some(v => v === null || v === undefined || isNaN(v))
+    ) {
       this.chartOptions.series = [0];
     }
+    if (!this.chartOptions.chart || !this.chartOptions.chart.type) {
+      this.chartOptions.chart = {
+        height: 250,
+        type: 'pie',
+      };
+    }
 
-    if (!Array.isArray(this.chartOptions.labels) || this.chartOptions.labels.length === 0) {
+    if (
+      !Array.isArray(this.chartOptions.labels) ||
+      this.chartOptions.labels.length === 0
+    ) {
       this.chartOptions.labels = [''];
     }
- 
- if (!Array.isArray(this.chartOptions.series) || this.chartOptions.series.length === 0) {
-  this.chartOptions.series = [0];
-}
 
-if (!Array.isArray(this.chartOptions.labels) || this.chartOptions.labels.length === 0) {
-  this.chartOptions.labels = [''];
-}
- }
+  }
   truncateTitle(titleValue: string, maxLength: number = 16) {
     return titleValue?.length > maxLength ? titleValue?.substring(0, maxLength)?.toUpperCase() + '...' : titleValue?.toUpperCase();
   }

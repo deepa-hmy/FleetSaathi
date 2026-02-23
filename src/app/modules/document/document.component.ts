@@ -278,7 +278,7 @@ export class DocumentComponent implements AfterViewInit {
       }
       if (this.DocumentRenewalData) {
         this.processDataRenewal();
-
+        this.processData();
         // this.selectedPeriodCompleted = 'All';
         // this.getFilteredRenewalDocuments('All');
       }
@@ -663,7 +663,7 @@ export class DocumentComponent implements AfterViewInit {
     dialogConfig.disableClose = true;
     dialogConfig.data = {
       action: action,
-      moduleType: 'document', 
+      moduleType: 'document',
       vehicleId: document?.vehicleId,
       docMasterId: document?.docMasterId,
       documentData: document?.documentData ?? document,
@@ -1316,6 +1316,7 @@ export class DocumentComponent implements AfterViewInit {
 
             return {
               documentTitle: item.docMasterId,
+              docMasterId: item.docMasterId,
               documentType: item.type,
               numberPlate: vehicleInfo?.numberPlate,
               vehicleImg: vehicleInfo?.vehicleImg,
@@ -1367,6 +1368,7 @@ export class DocumentComponent implements AfterViewInit {
 
           return {
             documentTitle: item.docMasterId,
+            docMasterId: item.docMasterId,
             documentType: item.type,
             numberPlate: vehicleInfo?.numberPlate,
             vehicleImg: vehicleInfo?.vehicleImg,
@@ -1589,8 +1591,9 @@ export class DocumentComponent implements AfterViewInit {
         if (renewalData.vehicleId != null && renewalData.docMasterId !== null) {
           let scheduleData: any = data.filter((x: any) => x.vehicleId == renewalData.vehicleId && x.docMasterId == renewalData.docMasterId);
           this.renewalDocumentCardInfo.push({
-            documentTitle: renewalData.title,
+            documentTitle: renewalData.docMasterId,
             documentType: renewalData.type,
+
             vehicleImg: vehicleInfo.vehicleImg,
             numberPlate: vehicleInfo.numberPlate,
             dueDate: scheduleData[0]?.nextRenewal?.toDate(),

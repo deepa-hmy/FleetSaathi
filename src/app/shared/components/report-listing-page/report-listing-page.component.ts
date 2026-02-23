@@ -68,7 +68,7 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
         //     this.authService.userSubject.getValue()?.uid
         //   )??false
         // }`,
-        `${element.markAsFav ?? false}`,
+        element.markAsFav ? 'Yes' : 'No',
       sortable: true,
       filterable: true,
       width: '70px',
@@ -164,6 +164,14 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
   ) {
   }
   ngOnInit(): void {
+    // 🔴 FORCE RESET – DO NOT REMOVE
+    this.activeFilters = [];
+    this.columnFilteringEnabled = false;
+    this.searchValue = '';
+    
+    if (this.dataSource) {
+      this.dataSource.filter = '';
+    }
     console.log("this.reportService.loggedingUserId", this.reportService.loggedingUserId);
     this.reportService.getVehiclesDetails();
     this.reportService.getEmployeeDetails();
@@ -194,6 +202,25 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
     this.reportService.getServiceProviderData();
     // console.log('startDate',this.startDate );
     // console.log('endDate',this.endDate );
+    // 🔥 FORCE LIST PAGE TO RELOAD ALL REPORTS (VERY IMPORTANT)
+this.reportService.isCommonView = true;
+
+this.reportService.getTableDataForAllReports().then((data: any) => {
+  const userId = this.reportService.loggedingUserId;
+  console.log('ALL REPORTS FROM SERVICE 👉', data);
+  this.tableData = data.map((r: any) => ({
+    ...r,
+    markAsFav: r.specificLoggedingUser?.includes(userId) ?? false
+  }));
+
+  // 🔥 clear any leftover favourite-only filtering
+  this.activeFilters = [];
+  this.columnFilteringEnabled = false;
+  this.searchValue = '';
+  this.reportService.isCommonView = true;
+
+});
+
   }
   ngAfterViewInit() {
     this.getTableData();
@@ -226,13 +253,28 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
   // }
 
   getTableData() {
+    this.activeFilters = [];
+this.columnFilteringEnabled = false;
+
     this.dataSource.data = [];
     this.dataSource = new MatTableDataSource<any>([]);
     this.dataSource.paginator = this.paginator;
     this.dataSource.sort = this.sort;
-    this.dataSource.data = this.tableData;
+    const userId = this.reportService.loggedingUserId;
+
+    this.dataSource.data = this.tableData.map((r: any) => ({
+      ...r,
+      markAsFav: r.specificLoggedingUser?.includes(userId) ?? false
+    }));
+
     this.originalData = this.tableData;
-    console.log("this.dataSource.data", this.dataSource.data);
+    console.log(
+      'REPORTS IN TABLE 👉',
+      this.dataSource.data.map(r => ({
+        name: r.reportName,
+        fav: r.markAsFav
+      }))
+    );
   }
 
   deleteElement(element: any): void {
@@ -310,25 +352,31 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
     obj.externalActiveFilters = element.externalActiveFilters ?? [];
     obj.showUpComingDate = element.showUpComingDate ?? false;
     // obj.markAsFav = fav ? fav : [];
-    obj.markAsFav = type;
+    // obj.markAsFav = type;
+    obj.markAsFav = element.specificLoggedingUser.includes(userId);
     obj.id = element.id;
     console.log(obj);
 
     this.reportService
       .updateReport(element.id, obj, 'favorite')
       .then(async (success) => {
-        this.showLoader = false;
         if (success) {
           const data = await this.reportService.getTableDataForAllReports();
-          this.tableData = [];
-          this.tableData = data;
-          await this.reportService.triggerOnInit();
-          await this.getTableData();
+          const userId = this.reportService.loggedingUserId;
+      
+          this.tableData = data.map((r: any) => ({
+            ...r,
+            markAsFav: r.specificLoggedingUser?.includes(userId) ?? false
+          }));
+      
+          // 🔥 VERY IMPORTANT
+          this.dataSource.data = [...this.tableData];
+          this.originalData = [...this.tableData];
+      
+          this.dataSource._updateChangeSubscription();
         }
-      })
-      .catch(() => {
-        this.showLoader = false;
       });
+      
   }
 
   applySearch() {
@@ -391,16 +439,16 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
   }
 
   reportNavigate(data: any) {
-    console.log("data", data);
-    this.updateFields(data);
+    this.reportService.currentReport = data;    this.updateFields(data);
     this.backendService.hideHeader = false;
+  
     if (this.reportService.isCommonView === true) {
       this.route.navigateByUrl('report');
-    }
-    else {
+    } else {
       this.route.navigateByUrl(this.reportService.path);
     }
   }
+  
 
   exportReport(data: any, exportOption: ExportOption) {
     this.updateFields(data);
@@ -435,15 +483,33 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
       startDate = elements?.selectedDate?.startDate;
       endDate = elements?.selectedDate?.endDate;
     }
-
-    if (this.reportService.selectedModuleName === 'Upcoming Document Expiry' || this.reportService.selectedModuleName === 'Renewal Register') {
+    if (this.reportService.selectedModuleName === 'Renewal Register') {
+      const today = new Date();
+      const oneMonthBack = new Date();
+      oneMonthBack.setMonth(today.getMonth() - 1);
+    
+      startDate = oneMonthBack;
+      endDate = today;
+    }
+    
+    if (this.reportService.selectedModuleName === 'Upcoming Document Expiry' ) {
       startDate = formatDate(this.startDate, 'dd/MM/yyyy', "en-US");
       endDate = formatDate(this.endDate, 'dd/MM/yyyy', "en-US");
       startDate = new Date();
       endDate = new Date(startDate);
       endDate.setDate(startDate.getDate() + 30);
     }
-
+    if (this.reportService.selectedModuleName === 'Renewal Register') {
+      const today = new Date();
+      today.setHours(23, 59, 59, 999);
+    
+      const oneMonthBack = new Date();
+      oneMonthBack.setMonth(oneMonthBack.getMonth() - 1);
+      oneMonthBack.setHours(0, 0, 0, 0);
+    
+      startDate = oneMonthBack;
+      endDate = today;
+    }
     if (this.reportService.isCommonView !== true) {
       if (this.reportService.selectedModuleName === 'Document Expiration Analysis') {
         startDate = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
@@ -996,6 +1062,7 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
   }
 
   updateFields(data: any) {
+    this.reportService.currentReport = data;
     this.reportService.allColumnData = data.allColumns;
     this.reportService.groupbyColumn = data.groupbyColumn;
     this.reportService.markAsFav = data.markAsFav;

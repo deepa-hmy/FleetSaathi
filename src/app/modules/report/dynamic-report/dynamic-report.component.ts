@@ -5,8 +5,10 @@ import { Timestamp } from '@angular/fire/firestore';
 import { firstValueFrom } from 'rxjs';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ReportService } from 'src/app/shared/services/report.service';
+import { ToasterService } from 'src/app/shared/services/toaster.service';
 import { ValidationService } from 'src/app/shared/services/validation.service';
-
+import { Location } from '@angular/common'
+import { FormBuilder, FormGroup } from '@angular/forms';
 @Component({
   selector: 'app-dynamic-report',
   templateUrl: './dynamic-report.component.html',
@@ -62,8 +64,19 @@ export class DynamicReportComponent {
   stockInwardData: any = [];
   stockOutwardData: any = [];
   pdfBlobUrl: SafeResourceUrl;
+  markAsFav: boolean = false;
+  
+  reportForm: FormGroup
 
-  constructor(public reportService: ReportsService, public reportNewService: ReportService, public cdRef: ChangeDetectorRef, private sanitizer: DomSanitizer, private loaderService: ValidationService) {
+  constructor(
+    public reportService: ReportsService, 
+    public reportNewService: ReportService, 
+    public cdRef: ChangeDetectorRef, 
+    private sanitizer: DomSanitizer, 
+    private loaderService: ValidationService,
+    public toasterServices: ToasterService,
+    private location: Location,
+    ) {
     console.log('this.reportService.selectedModuleName', this.reportService.selectedModuleName);
     console.log("reportService.locationData", reportService.locationData);
     console.log("reportService.availableStockData", reportService.availableStockData);
@@ -79,7 +92,10 @@ export class DynamicReportComponent {
       this.generateReportById(this.locationName);
     }
   }
-
+  goBack(){
+    this.location.back()
+  }
+  
   async ngOnInit() {
     this.filteredLocationData = [...this.reportService.locationData]; // initialize full list
     if (this.reportService.selectedModuleName == 'Stock Balance Report') {
@@ -93,7 +109,52 @@ export class DynamicReportComponent {
       await this.generateLowStockReport();
     }
   }
-
+  async toggleFavourite() {
+    const userId = this.reportService.loggedingUserId;
+    const report = this.reportService.currentReport;
+  
+    if (!report || !report.id) {
+      this.toasterServices.error('Report not loaded');
+      return;
+    }
+  
+    // 🔐 GUARDED FIELDS (NEVER LOST AGAIN)
+    report.reportModuleName ??= report.selectedModuleName;
+    report.isCommonView ??= true;
+    report.type ??= 'system';
+  
+    report.specificLoggedingUser = report.specificLoggedingUser || [];
+  
+    const index = report.specificLoggedingUser.indexOf(userId);
+    if (index > -1) {
+      report.specificLoggedingUser.splice(index, 1);
+      report.markAsFav = false;
+    } else {
+      report.specificLoggedingUser.push(userId);
+      report.markAsFav = true;
+    }
+  
+    const success = await this.reportService.updateReport(
+      report.id,
+      report,        // 🔥 FULL OBJECT ONLY
+      'favorite'
+    );
+  
+    if (success) {
+      // 🔁 sync UI everywhere
+      this.reportService.markAsFav = report.markAsFav;
+      this.markAsFav = report.markAsFav;
+  
+      this.reportForm.patchValue(
+        { markAsFav: report.markAsFav },
+        { emitEvent: false }
+      );
+  
+      // 🔄 refresh list
+      await this.reportService.getTableDataForAllReports();
+      await this.reportService.triggerOnInit();
+    }
+  }
   onLocationChange(event: any) {
     const tempValue = event.option.value;
     console.log("tempValue", tempValue);

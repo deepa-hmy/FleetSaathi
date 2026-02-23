@@ -22,7 +22,9 @@ import { firstValueFrom } from 'rxjs';
 import { ReportIssueEntryService } from '../../report-issue-entry/report-issue-entry.service';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
 import { ValidationService } from 'src/app/shared/services/validation.service';
+import {Location} from '@angular/common';
 import { BackendService } from '@app/shared/services/backend.service';
+import { FormGroup } from '@angular/forms';
 
 @Component({
   selector: 'app-maintenance-history-report',
@@ -51,8 +53,9 @@ export class MaintenanceHistoryReportComponent implements OnInit {
   faultData: any = [];
   vehicleMake: any[] = [];
   vehicleModel: any[] = [];
-
+  reportForm: FormGroup;
   pdfBlobUrl: SafeResourceUrl;
+  markAsFav: boolean = false;
   constructor(
     private backendService: BackendService,
     public reportNewService: ReportsService,
@@ -65,7 +68,8 @@ export class MaintenanceHistoryReportComponent implements OnInit {
     public cdRef: ChangeDetectorRef,
     private sanitizer: DomSanitizer,
     public validationServices: ValidationService,
-    public toasterServices: ToasterService
+    public toasterServices: ToasterService,
+    private location: Location
   ) {
     // this.getVehicles();
     const endDate = new Date(
@@ -73,7 +77,7 @@ export class MaintenanceHistoryReportComponent implements OnInit {
     );
     this.startDate = endDate.toISOString().split('T')[0];
   }
-
+ 
   async ngOnInit() {
     this.reportService.getCompanyDetails();
     const [vehicles, itemMasterData, categoryMasterData, faultData, makeData, modelData] =
@@ -99,105 +103,86 @@ export class MaintenanceHistoryReportComponent implements OnInit {
     //===
   }
 
-  // getVehicles() {
-  //   this.vtmService.getAllVehicleTypeMaster().subscribe((data1: any) => {
-  //     this.vehicleRegisterService
-  //       .getAllVehicleMaster()
-  //       .subscribe((data2: any) => {
-  //         this.vehicleTypeMasterData = data1;
-  //         if (!data2) {
-  //           this.vehicleList = [];
-  //           this.tempVehicleList = [];
-  //           return;
-  //         }
-  //         this.vehicleList = data2.filter((vehicle: any) => {
-  //           return data1.some((vtm: any) => {
-  //             return (
-  //               vtm.id === vehicle.vehicleTypeMaster &&
-  //               vtm.fuelType !== 'Electric'
-  //             );
-  //           });
-  //         });
-  //       });
-  //   });
-  // }
-
-  getVehicles(): Promise<void> {
-    return new Promise((resolve, reject) => {
-      this.vtmService.getAllVehicleTypeMaster().subscribe({
-        next: (data1: any) => {
-    //this.vehicleRegisterService.getAllVehicleMaster().subscribe ==(use this if you want all vehicles here is total 46 you'll get)
-          this.backendService.getAllVehicleMasterOfLoggedInUser("Active").subscribe({
-            next: (data2: any) => {
-              this.vehicleTypeMasterData = data1;
-
-              if (!data2) {
-                this.vehicleList = [];
-                this.tempVehicleList = [];
-                resolve();
-                return;
-              }
-
-              // this.vehicleList = (data2 ?? []).filter((vehicle: any) => {
-              //   const isActive = vehicle?.status === 'Active';
-
-              //   const isValidType = (data1 ?? []).some((vtm: any) => {
-              //     return (
-              //       vtm.id === vehicle.vehicleTypeMaster &&
-              //       vtm.fuelType !== 'Electric'
-              //     );
-              //   });
-
-              //   return isActive && isValidType;
-              // });
-
-              this.vehicleList = (data2 ?? []);
-              this.tempVehicleList = [...this.vehicleList];
-              //=== enrich make & model
-              this.vehicleList = (this.vehicleList ?? []).map((v: any) => {
-                const makeObj = (this.vehicleMake ?? []).find((m: any) => m.id === v.makeListId);
-                const modelObj = (this.vehicleModel ?? []).find((m: any) => m.id === v.modelListId);
-
-                return {
-                  ...v,
-                  make: v?.make || makeObj?.value || '-',
-                  model: v?.model || modelObj?.value || '-',
-                };
-              });
-
-              this.tempVehicleList = [...this.vehicleList];
-
-
-
-              // this.tempVehicleList = this.vehicleList;
-              resolve();
-            },
-            error: (err) => reject(err),
-          });
-        },
-        error: (err) => reject(err),
-      });
-    });
+  goBack() {
+    this.location.back();
   }
 
-
-  // applyFilter(event: Event, flag: string) {
-  //   if (flag === 'filterValue1') {
-  //     const filterText = (
-  //       this.filterValue1.nativeElement as HTMLInputElement
-  //     ).value
-  //       .trim()
-  //       .toLowerCase();
-  //     this.tempVehicleList = this.vehicleList.filter((x: any) => {
-  //       return (
-  //         x?.numberPlate?.trim().toLowerCase().includes(filterText) ||
-  //         x?.make?.trim().toLowerCase().includes(filterText) ||
-  //         x?.model?.trim().toLowerCase().includes(filterText) ||
-  //         x?.yearOfManufacture?.toString().toLowerCase().includes(filterText)
-  //       );
-  //     });
-  //   }
-  // }
+  getVehicles() {
+    this.vtmService.getAllVehicleTypeMaster().subscribe((data1: any) => {
+      this.vehicleRegisterService
+        .getAllVehicleMaster()
+        .subscribe(
+          (data2: any) => {
+            this.vehicleTypeMasterData = data1;
+  
+            if (!data2) {
+              this.vehicleList = [];
+              this.tempVehicleList = [];
+              return;
+            }
+  
+            this.vehicleList = data2.filter((vehicle: any) => {
+              return data1.some((vtm: any) => {
+                return (
+                  vtm.id === vehicle.vehicleTypeMaster &&
+                  vtm.fuelType !== 'Electric'
+                );
+              });
+            });
+          },
+          (err) => {
+            console.error(err);
+          }
+        );
+    });
+  }
+  
+  async toggleFavourite() {
+    const userId = this.reportNewService.loggedingUserId;
+    const report = this.reportNewService.currentReport;
+  
+    if (!report || !report.id) {
+      this.toasterServices.error('Report not loaded');
+      return;
+    }
+  
+    // 🔐 GUARDED FIELDS (NEVER LOST AGAIN)
+    report.reportModuleName ??= report.selectedModuleName;
+    report.isCommonView ??= true;
+    report.type ??= 'system';
+  
+    report.specificLoggedingUser = report.specificLoggedingUser || [];
+  
+    const index = report.specificLoggedingUser.indexOf(userId);
+    if (index > -1) {
+      report.specificLoggedingUser.splice(index, 1);
+      report.markAsFav = false;
+    } else {
+      report.specificLoggedingUser.push(userId);
+      report.markAsFav = true;
+    }
+  
+    const success = await this.reportNewService.updateReport(
+      report.id,
+      report,        // 🔥 FULL OBJECT ONLY
+      'favorite'
+    );
+  
+    if (success) {
+      // 🔁 sync UI everywhere
+      this.reportNewService.markAsFav = report.markAsFav;
+      this.markAsFav = report.markAsFav;
+  
+      this.reportForm.patchValue(
+        { markAsFav: report.markAsFav },
+        { emitEvent: false }
+      );
+  
+      // 🔄 refresh list
+      await this.reportNewService.getTableDataForAllReports();
+      await this.reportNewService.triggerOnInit();
+    }
+  }
 
   applyFilter(event: Event, flag: string) {
     if (flag === 'filterValue1') {

@@ -49,6 +49,8 @@ export class OutWardDashboardComponent {
   totalStockValue: number = 0;
   outwardStockValue: number = 0;
   damageStockCount: number = 0;
+  partMap!: Map<string, string>;
+  unitPriceMap!: Map<string, number>;
   nearLowStockCount: number = 0;
   lowStockCount: number = 0;
   totalAvailableParts: number = 0;
@@ -205,15 +207,24 @@ export class OutWardDashboardComponent {
     }
   ]
 
-  displayedColumntopFiverInward: string[] = ['totalQty', 'totalValue'];
+  displayedColumntopFiverInward: string[] = ['partName', 'totalQty', 'totalValue'];
   dataSourcetopFiverInward = new MatTableDataSource<any>();
   // @ViewChild(MatPaginator) paginator3: MatPaginator;
   @ViewChild(MatSort) sort3: MatSort;
   columnConfigtopFiverInward: ColumnConfig[] = [
     {
+      columnDef: 'partName',
+      header: 'Part Name',
+      cell: (element: any) => `${element.partName}`,
+      sortable: true,
+      filterable: true,
+      width: '120px',
+    },
+    {
       columnDef: 'totalQty',
       header: 'Total Qty',
       cell: (element: any) => `${element.totalQty}`,
+
       sortable: true,
       filterable: true,
       width: '100px',
@@ -228,15 +239,24 @@ export class OutWardDashboardComponent {
     }
   ]
 
-  displayedColumntopFiveroutward: string[] = ['totalQty', 'totalValue'];
+  displayedColumntopFiveroutward: string[] = ['partName', 'totalQty', 'totalValue'];
   dataSourcetopFiverOutward = new MatTableDataSource<any>();
   // @ViewChild(MatPaginator) paginator4: MatPaginator;
   // @ViewChild(MatSort) sort4: MatSort;
   columnConfigtopFiverOutward: ColumnConfig[] = [
     {
+      columnDef: 'partName',
+      header: 'Part Name',
+      cell: (element: any) => `${element.partName}`,
+      sortable: true,
+      filterable: true,
+      width: '120px',
+    },
+    {
       columnDef: 'totalQty',
       header: 'Total Qty',
       cell: (element: any) => `${element.totalQty}`,
+
       sortable: true,
       filterable: true,
       width: '100px',
@@ -298,6 +318,7 @@ export class OutWardDashboardComponent {
 
 
   async setUpOfData() {
+    this.availableStockData = [];
     this.locationData = await firstValueFrom(this.outWardDashboardService.getAllLocationData());
 
     let locationIds = this.locationData.map((data: any) => data.id);
@@ -332,17 +353,51 @@ export class OutWardDashboardComponent {
 
 
   async getAllStatus() {
+    console.log("PART MASTER SAMPLE:", this.partData[0]);
+
+    // Build part name map
+    this.partMap = new Map(
+      this.partData.map((item: any) => [
+        String(item.id),
+        String(item.partName)
+      ])
+    );
+
+    // Build latest unit price map from inward data
+    this.unitPriceMap = new Map();
+
+    this.stockInwardData.forEach((entry: any) => {
+      entry.parts?.forEach((part: any) => {
+        this.unitPriceMap.set(
+          String(part.sid),
+          Number(part.unitPrice) || 0
+        );
+      });
+    });
+
     this.categoriesYear = this.getMonthDifference(this.startDate, this.endDate);
     this.yearCount = new Array(this.categoriesYear.length).fill(0);
 
     let filterOutwardData = this.stockOutwardData.filter((x: any) => {
-      const outwardDateDate = x?.outwardDate instanceof Timestamp
-        ? x.outwardDate?.toDate()
-        : x?.outwardDate;
 
-      const startDateOnly = this.startDate ? new Date(new Date(this.startDate).setHours(0, 0, 0, 0)) : null;
-      const endDateOnly = this.endDate ? new Date(new Date(this.endDate).setHours(0, 0, 0, 0)) : null;
-      const outwardDateOnly = outwardDateDate ? new Date(outwardDateDate.setHours(0, 0, 0, 0)) : null;
+      const outwardDateDate = x?.outwardDate instanceof Timestamp
+        ? x.outwardDate.toDate()
+        : new Date(x?.outwardDate);
+
+      let outwardDateOnly = outwardDateDate ? new Date(outwardDateDate) : null;
+      if (outwardDateOnly) outwardDateOnly.setHours(0, 0, 0, 0);
+
+      let startDateOnly = this.startDate
+        ? new Date(this.startDate.toString())
+        : null;
+
+      if (startDateOnly) startDateOnly.setHours(0, 0, 0, 0);
+
+      let endDateOnly = this.endDate
+        ? new Date(this.endDate.toString())
+        : null;
+
+      if (endDateOnly) endDateOnly.setHours(0, 0, 0, 0);
 
       return (
         outwardDateOnly &&
@@ -350,30 +405,46 @@ export class OutWardDashboardComponent {
         (!endDateOnly || outwardDateOnly <= endDateOnly)
       );
     });
-
     let filterInwardData = this.stockInwardData.filter((x: any) => {
-      const inwardDateDate = x?.inwardDate instanceof Timestamp
-        ? x.inwardDate?.toDate()
-        : x?.inwardDate;
 
-      const startDateOnly = this.startDate ? new Date(new Date(this.startDate).setHours(0, 0, 0, 0)) : null;
-      const endDateOnly = this.endDate ? new Date(new Date(this.endDate).setHours(0, 0, 0, 0)) : null;
-      const inwardDateOnly = inwardDateDate ? new Date(inwardDateDate.setHours(0, 0, 0, 0)) : null;
+      const inwardDateDate = x?.inwardDate instanceof Timestamp
+        ? x.inwardDate.toDate()
+        : new Date(x?.inwardDate);
+
+      let inwardDateOnly = inwardDateDate ? new Date(inwardDateDate) : null;
+      if (inwardDateOnly) inwardDateOnly.setHours(0, 0, 0, 0);
+
+      let startDateOnly = this.startDate
+        ? new Date(this.startDate.toString())
+        : null;
+      if (startDateOnly) startDateOnly.setHours(0, 0, 0, 0);
+
+      let endDateOnly = this.endDate
+        ? new Date(this.endDate.toString())
+        : null;
+
+      if (endDateOnly) endDateOnly.setHours(0, 0, 0, 0);
 
       return (
         inwardDateOnly &&
         (!startDateOnly || inwardDateOnly >= startDateOnly) &&
         (!endDateOnly || inwardDateOnly <= endDateOnly)
       );
+
     });
 
+    console.log("Outward Count:", filterOutwardData.length);
+    console.log("Inward Count:", filterInwardData.length);
     console.log("filterOutwardData", filterOutwardData);
     console.log("filterInwardData", filterInwardData);
     console.log("this.availableStockData", this.availableStockData);
 
     // await this.getTotalStockValue()
+    this.totalAvailableParts = this.availableStockData
+      .reduce((sum: number, item: any) => sum + (item.availableQty || 0), 0);
+
     await this.getTotalInwardStockValue(filterInwardData)
-    await this.getLowStockItemCount(filterInwardData)
+    await this.getLowStockItemCount()
     await this.getNearLowStockItemCount()
     // await this.damageStockCountAndValuation() // (not ready to use)
     await this.getTotalOutwardStockValue(filterOutwardData)
@@ -453,35 +524,32 @@ export class OutWardDashboardComponent {
   }
 
 
-  getLowStockItemCount(inwardData: any) {
+  getLowStockItemCount() {
     this.lowStockCount = 0;
-    console.log("---- VERIFY LOW STOCK ITEMS ----");
-    //  on part master have feild (Minimum Stock Quantatity) if stock is less then then its fall here
-    this.availableStockData.forEach((item: any) => {
-      this.partData.forEach((part: any) => {
-        if (part.id == item.part && part?.minStock && item?.availableQty <= part?.minStock) {
-          console.log(
-            "LOW STOCK →",
-            "Part:", part.partName,
-            "Available:", item.availableQty,
-            "MinStock:", part.minStock
-          );
-          this.lowStockCount++
-        }
-      });
-    });
 
-    // inwardData.forEach((item: any) => {
-    //   item.parts.forEach((partItem: any) => {
-    //       let partId = this.availableStockData.find((item:any) => item?.id == partItem?.sid)?.part;
-    //       this.partData.forEach((part: any) => {
-    //         if (part.id == partId && part?.minStock && partItem?.qtyReceived <= part?.minStock) {
-    //           this.lowStockCount++
-    //         }
-    //       })
-    //   })
-    // })
+    const partMinStockMap = new Map<string, number>(
+      this.partData.map((p: any) => [
+        String(p.id),
+        Number(p.minStock ?? 0)
+      ])
+    );
+
+
+    this.availableStockData.forEach((item: any) => {
+      const minStockRaw = partMinStockMap.get(String(item.part));
+
+      const minStock = Number(minStockRaw ?? 0);
+
+      if (minStock > 0 && item.availableQty <= minStock) {
+        this.lowStockCount++;
+      }
+
+    });
   }
+
+
+
+
 
   getNearLowStockItemCount() {
     this.nearLowStockCount = 0;
@@ -489,20 +557,21 @@ export class OutWardDashboardComponent {
     //on part master have feild (Minimum Stock Quantatity) if stock is less then then its fall here
     this.availableStockData.forEach((item: any) => {
       this.partData.forEach((part: any) => {
-        if (part.id == item.part && part?.minStock && item?.availableQty > part?.minStock) {
-          let minStock = part?.minStock * 1.2;
-          let nearLowStockCount = item?.availableQty;
-          if (nearLowStockCount < minStock) {
-            console.log(
-              "NEARING LOW STOCK →",
-              part.partName,
-              "Available:", item.availableQty,
-              "Min:", part.minStock,
-              "Threshold:", minStock
-            );
-            this.nearLowStockCount++
+        if (part.id == item.part) {
+
+          const minStockValue: number = Number(part.minStock ?? 0);
+
+          if (minStockValue > 0 && item.availableQty > minStockValue) {
+
+            const threshold = minStockValue * 1.2;
+
+            if (item.availableQty < threshold) {
+              this.nearLowStockCount++;
+            }
+
           }
         }
+
       })
     })
   }
@@ -512,25 +581,11 @@ export class OutWardDashboardComponent {
   // }
 
   getTotalOutwardStockValue(outwardData: any) {
-    console.log("getTotalOutwardStockValue");
+
     let totalOutwardStockValue = 0;
-    console.log("---- VERIFY OUTWARD STOCK VALUE ----");
-    let latestUnitPrice = 0;
 
     outwardData.forEach((item: any) => {
       item.parts.forEach((part: any) => {
-        console.log("part", part);
-        // Reverse iterate stockInwardData to find the latest match (assuming newer entries come last)
-        for (let i = this.stockInwardData.length - 1; i >= 0; i--) {
-          const data = this.stockInwardData[i];
-          const matchedPart = data.parts?.find((p: any) => {
-            // console.log(`${p.sid} === ${part.sid}`);
-            return p.sid === part.sid
-          });
-          if (matchedPart) {
-            latestUnitPrice = Number(matchedPart.unitPrice) || 0; break; // Latest found
-          }
-        }
 
         const issuedQty =
           part.usedIussedQty > 0
@@ -539,23 +594,18 @@ export class OutWardDashboardComponent {
               ? part.issuedQty
               : 0;
 
-        const itemTotal = issuedQty * (latestUnitPrice || 0);
+        const unitPrice = this.unitPriceMap.get(String(part.sid)) || 0;
 
-        console.log(
-          "Part:", part.sid,
-          "FinalIssuedQty:", issuedQty,
-          "UnitPrice:", latestUnitPrice,
-          "Total:", itemTotal
-        );
+        const itemTotal = issuedQty * unitPrice;
 
         totalOutwardStockValue += itemTotal;
 
       });
     });
+
     this.outwardStockValue = totalOutwardStockValue;
-    console.log("Outward Total:", totalOutwardStockValue);
-    // console.log('✅ Grand Total Outward Stock Value:', totalOutwardStockValue);
   }
+
 
 
   // displayedColumns: string[] = ['partName', 'availableQty', 'nearLowStockCount',];
@@ -564,23 +614,27 @@ export class OutWardDashboardComponent {
     this.minQtythresholdData = [];
     this.availableStockData.forEach((item: any) => {
       this.partData.forEach((part: any) => {
-        if (part.id == item.part && part?.minStock && item?.availableQty > part?.minStock) {
-          console.log("inside the condition item", item?.availableQty);
-          console.log("inside the condition part", part?.minStock);
-          let minStock = part?.minStock * 1.2;
-          let nearLowStockCount = item?.availableQty;
-          console.log("nearLowStockCount", nearLowStockCount);
-          if (nearLowStockCount < minStock) {
-            stockCount++;
-            let data = {
-              partName: part.partName,
-              availableQty: item.availableQty,
-              // minQtythreshold: stockCount,
-              minQtythreshold: part.minStock
+        if (part.id == item.part) {
+
+          const minStockValue: number = Number(part.minStock ?? 0);
+
+          if (minStockValue > 0 && item.availableQty > minStockValue) {
+
+            const threshold = minStockValue * 1.2;
+
+            if (item.availableQty < threshold) {
+
+              let data = {
+                partName: part.partName,
+                availableQty: item.availableQty,
+                minQtythreshold: minStockValue
+              };
+
+              this.minQtythresholdData.push(data);
             }
-            this.minQtythresholdData.push(data);
           }
         }
+
       })
     })
     this.dataSource.data = this.minQtythresholdData;
@@ -590,32 +644,56 @@ export class OutWardDashboardComponent {
   getRecentInwardStockSummary(inwardData: any) {
     // displayedColumnInwards: string[] = ['partName', 'qtyReceived', 'ftotalValue','supplierName','warehouse'];
     this.recentInwardStockSummary = [];
-    const oneWeekAgo = new Date();
-    oneWeekAgo.setDate(oneWeekAgo.getDate() - 7); // Go back 7 days
 
-    const partMap = new Map(this.partData?.map((item: any) => [item.id, item.partName]));
+    const partMap = this.partMap;
+
+
     const locationMap = new Map(this.locationData?.map((item: any) => [item.id, item.locationName]));
     const supplierMap = new Map(this.supplierData?.map((item: any) => [item.id, item.vendorName]));
     const employeeMap = new Map(this.employeeData?.map((item: any) => [item.id, item.name]));
 
-    let recentData = inwardData.filter((item: any) => {
-      const date = item?.inwardDate instanceof Timestamp ? item.inwardDate.toDate() : item?.inwardDate;
-      return date >= oneWeekAgo;
-    });
+    let recentData = inwardData;
+
     console.log("this.partData -->", partMap)
     console.log("Recent 1 Week Inward Stock Data:", recentData);
     console.log("availableStockData", this.availableStockData?.length);
 
     recentData.forEach((item: any) => {
+      console.log("INWARD FULL OBJECT:", item);
+      console.log(Object.keys(item))
+
       item.parts.forEach((part: any) => {
-        let partId = this.availableStockData.find((item: any) => item?.id == part?.sid)?.part;
+        const stockRecord = this.availableStockData.find(
+          (stock: any) => stock.id === part.sid
+        );
+
+        const masterPartId = stockRecord?.part;
+
         let data = {
-          partName: partMap.get(partId) || null,
+          partName:
+            partMap.get(String(masterPartId)) || 'Unknown Part',
+
+
           qtyReceived: part.qtyReceived,
           totalValue: part.totalValue,
           inwardDate: item?.inwardDate instanceof Timestamp ? item.inwardDate.toDate() : item?.inwardDate,
-          supplierName: supplierMap.get(item.supplierName) || null,
-          receivedBy: employeeMap.get(item.receivedBy) || null,
+          supplierName:
+            supplierMap.get(item.supplierName)
+            || supplierMap.get(item.partyRefId)
+            || supplierMap.get(item.party)
+            || item.supplierName
+            || item.partyRefId
+            || item.party
+            || '-',
+
+
+          receivedBy:
+            employeeMap.get(item.receivedBy)
+            || item.receivedBy
+            || '-',
+
+
+
           warehouse: locationMap.get(item.warehouse) || null,
         }
         this.recentInwardStockSummary.push(data);
@@ -628,19 +706,17 @@ export class OutWardDashboardComponent {
   getRecentOutwardStockSummary(outwardData: any) {
     // displayedColumnInwards: string[] = ['partName', 'qtyReceived', 'ftotalValue','supplierName','warehouse'];
     this.recentOutwardStockSummary = [];
-    const oneWeekAgo = new Date();
-    oneWeekAgo.setDate(oneWeekAgo.getDate() - 7); // Go back 7 days
+    // Go back 7 days
 
-    const partMap = new Map(this.partData?.map((item: any) => [item.id, item.partName]));
+    const partMap = this.partMap;
+
     const locationMap = new Map(this.locationData?.map((item: any) => [item.id, item.locationName]));
     const supplierMap = new Map(this.supplierData?.map((item: any) => [item.id, item.vendorName]));
     const employeeMap = new Map(this.employeeData?.map((item: any) => [item.id, item.name]));
     const vehicleMap = new Map(this.vehicleData?.map((item: any) => [item.id, item.numberPlate]));
 
-    let recentData = outwardData.filter((item: any) => {
-      const date = item?.outwardDate instanceof Timestamp ? item.outwardDate.toDate() : new Date(item?.outwardDate);
-      return date >= oneWeekAgo;
-    });
+    let recentData = outwardData;
+
 
     console.log("Recent 1 Week outward Stock Data:", recentData);
 
@@ -649,16 +725,17 @@ export class OutWardDashboardComponent {
 
       item.parts.forEach((part: any) => {
         console.log("PART OBJECT:", part);
+        const stockRecord = this.availableStockData.find(
+          (stock: any) => stock.id === part.sid
+        );
 
-        let partId = this.availableStockData.find((item: any) => item?.id == part?.sid)?.part;
-        console.log("MATCHED partId:", partId);
-
-        console.log("issuedQty field:", part.issuedQty);
-        console.log("qty field:", part.qty);
-        console.log("quantity field:", part.quantity);
+        const masterPartId = stockRecord?.part;
 
         let data = {
-          partName: partMap.get(partId) || null,
+          partName:
+            partMap.get(String(masterPartId)) || 'Unknown Part',
+
+
           issuedQty:
             part.usedIussedQty > 0
               ? part.usedIussedQty
@@ -804,7 +881,9 @@ export class OutWardDashboardComponent {
       return;
     }
 
-    const partMap = new Map(this.partData.map((item: any) => [item.id, item.partName]));
+    const partMap = this.partMap;
+
+
     const issuedPartMap = new Map();
 
     filteredOutwardData.forEach((outwardItem: any, i: number) => {
@@ -812,17 +891,15 @@ export class OutWardDashboardComponent {
 
       outwardItem.parts?.forEach((part: any, j: number) => {
         console.log(`Part #${j}:`, part);
-
-        let partId = this.availableStockData.find((x: any) => x.id == part.sid)?.part;
-        console.log(" partId:", partId);
-
-        let partName: any = partMap.get(partId);
-        console.log("partName from map:", partName);
-
-        if (typeof partName !== "string") {
-          partName = String(partName ?? "Unknown");
-        }
-
+        // Step 1: Find stock record using sid
+        const stockRecord = this.availableStockData.find(
+          (stock: any) => stock.id === part.sid
+        );
+        // Step 2: Get master part id
+        const masterPartId = stockRecord?.part;
+        // Step 3: Resolve name
+        const partName =
+          this.partMap.get(String(masterPartId)) || 'Unknown Part';
         const issuedQty =
           part.usedIussedQty > 0
             ? part.usedIussedQty
@@ -836,7 +913,7 @@ export class OutWardDashboardComponent {
           existing.partCount += issuedQty;
         } else {
           issuedPartMap.set(partName, {
-            partId,
+            part,
             partName,
             partCount: issuedQty
           });
@@ -869,15 +946,24 @@ export class OutWardDashboardComponent {
 
   getTopFiveInwardsItems(inwardData: any) {
 
-    const partMap = new Map(this.partData?.map((item: any) => [item.id, item.partName]));
-    const topFiveInwards = new Map<string, { partName: string; totalQty: string; totalValue: number }>();
+    const partMap = this.partMap;
+
+
+    const topFiveInwards = new Map<string, { partName: string; totalQty: number; totalValue: number }>();
 
     inwardData.forEach((item: any) => {
 
       item.parts.forEach((part: any) => {
-        let partId = this.availableStockData.find((item: any) => item?.id == part?.sid)?.part;
-        console.log("partId", partId);
-        let partName: any = partMap.get(partId) ?? "Unknown";
+        const stockRecord = this.availableStockData.find(
+          (stock: any) => stock.id === part.sid
+        );
+
+        const masterPartId = stockRecord?.part;
+
+        let partName =
+          partMap.get(String(masterPartId)) || 'Unknown Part';
+
+
         // const existing = topFiveInwards.get(partName);
 
         // if (existing) {
@@ -893,7 +979,7 @@ export class OutWardDashboardComponent {
         const existing = topFiveInwards.get(partName);
 
         if (existing) {
-          existing.totalQty += part.qtyReceived;
+        existing.totalQty += Number(part.qtyReceived) || 0;
           existing.totalValue += Number(part.totalValue) || 0;
         } else {
           topFiveInwards.set(partName, {
@@ -907,8 +993,15 @@ export class OutWardDashboardComponent {
     });
 
     let topFiveInwardsArray = Array.from(topFiveInwards.values());
-    let sortByQty = topFiveInwardsArray.sort((a: any, b: any) => b.totalQty - a.totalQty).slice(0, 5);
-    let sortByValue = topFiveInwardsArray.sort((a: any, b: any) => b.totalValue - a.totalValue).slice(0, 5);
+
+    let sortByQty = [...topFiveInwardsArray]
+      .sort((a: any, b: any) => b.totalQty - a.totalQty)
+      .slice(0, 5);
+
+    let sortByValue = [...topFiveInwardsArray]
+      .sort((a: any, b: any) => b.totalValue - a.totalValue)
+      .slice(0, 5);
+
     this.topFiveInwards = sortByQty;
     console.log("topFiveInwards", this.topFiveInwards);
     this.dataSourcetopFiverInward.data = this.topFiveInwards;
@@ -917,7 +1010,9 @@ export class OutWardDashboardComponent {
 
 
   getTopFiveOutwardsItems(outwardData: any) {
-    const partMap = new Map(this.partData?.map((item: any) => [item.id, item.partName]));
+    const partMap = this.partMap;
+
+
     const topFiveoutWard = new Map<string, { partName: string; totalQty: number; totalValue: number }>();
     let totalOutwardStockValue = 0;
 
@@ -925,13 +1020,7 @@ export class OutWardDashboardComponent {
       item.parts.forEach((part: any) => {
         // Get latest unit price from inward data
         let latestUnitPrice = 0;
-        for (let i = this.stockInwardData.length - 1; i >= 0; i--) {
-          const data = this.stockInwardData[i];
-          const matchedPart = data.parts?.find((p: any) => p.sid === part.sid);
-          if (matchedPart) {
-            latestUnitPrice = Number(matchedPart.unitPrice) || 0; break;
-          }
-        }
+        const unitPrice = this.unitPriceMap.get(String(part.sid)) || 0;
 
         const issuedQty =
           part.usedIussedQty > 0
@@ -940,21 +1029,29 @@ export class OutWardDashboardComponent {
               ? part.issuedQty
               : 0;
 
-        const itemTotal = issuedQty * (latestUnitPrice || 0);
+        const itemTotal = issuedQty * unitPrice;
+
+
 
         totalOutwardStockValue += itemTotal;
+        const stockRecord = this.availableStockData.find(
+          (stock: any) => stock.id === part.sid
+        );
 
-        const partId = this.availableStockData.find((item: any) => item?.id === part?.sid)?.part;
-        const partName = String(partMap.get(partId) ?? "Unknown");
+        const masterPartId = stockRecord?.part;
+
+        const partName =
+          partMap.get(String(masterPartId)) || 'Unknown Part';
+
         const existing = topFiveoutWard.get(partName);
 
         if (existing) {
-         existing.totalQty += issuedQty;
+          existing.totalQty += issuedQty;
           existing.totalValue += itemTotal;
         } else {
           topFiveoutWard.set(partName, {
             partName,
-           totalQty: issuedQty,
+            totalQty: issuedQty,
             totalValue: itemTotal
           });
 
@@ -963,11 +1060,13 @@ export class OutWardDashboardComponent {
     });
 
     // Sort and assign
-    this.topFiveoutWard = Array.from(topFiveoutWard.values())
-      .sort((a, b) => b.totalQty - a.totalQty)
-      .slice(0, 5); // Optional: only top 5
+    const topFiveOutwardArray = Array.from(topFiveoutWard.values());
 
-    let sortByValue = Array.from(topFiveoutWard.values())
+    this.topFiveoutWard = [...topFiveOutwardArray]
+      .sort((a, b) => b.totalQty - a.totalQty)
+      .slice(0, 5);
+
+    let sortByValue = [...topFiveOutwardArray]
       .sort((a, b) => b.totalValue - a.totalValue)
       .slice(0, 5);
 
@@ -979,7 +1078,8 @@ export class OutWardDashboardComponent {
   getNameById(id: any, type: string) {
     if (type == 'part') {
       let part = this.partData.find((item: any) => item.id == id);
-      return part.name;
+     return part?.partName || '-';
+
     }
   }
 

@@ -1,5 +1,23 @@
 <div class="create-dialog-box scrollable-dialog">
-    <div class="d-flex align-items-center justify-content-space-between mb-25">
+  <div class="d-flex gap-3 align-items-center mt-20 mb-20 reportTitle gap15">
+    <img src="../../../assets/img/icon/arrow-left.png" class="cursor-pointer"
+  width="28" height="28" alt="Back" (click)="goBack()" matTooltip="Back"
+  />
+  <ng-container>
+    <img
+      [src]="reportNewService.markAsFav 
+        ? '../../../assets/img/icon/icons8-fillstar-50.png'
+        : '../../../assets/img/icon/icons8-star-50.png'"
+      class="cursor-pointer"
+      width="30px"
+      height="30px"
+      alt=""
+      (click)="toggleFavourite()"
+      matTooltip="Mark as Favourite"
+      matTooltipPosition="below"
+      matTooltipShowDelay="300"
+    />
+  </ng-container>  
       <h4 class="mb-0">Trip Cost Analysis Report</h4>
     </div>
     <div class="row mb-25">
@@ -20,7 +38,8 @@
   
       <div class="col-lg-2 col-md-2 col-sm-1">
         <div class="d-flex align-items-center employe-create-btn">
-          <a mat-flat-button class="default-btn tagus small text-nowrap" (click)="exportAsPDF()">
+          <a mat-flat-button class="default-btn tagus small text-nowrap" (click)="exportAsPDF()"
+          matTooltip="Generate PDF report" matTooltipPosition="below" matTooltipShowDelay="300">
             Generate Report
           </a>
         </div>

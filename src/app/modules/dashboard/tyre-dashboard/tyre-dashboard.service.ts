@@ -11,8 +11,15 @@ export class TyreDashboardService {
 
 
   getAllTyreData() {
-    let queries = [where("isSampleMode", "in", [this.backendService.isSampleMode.value.isSampleMode, 'both']), where('tyreStatus', '==', 'Active')];
+    let queries = [where("isSampleMode", "in", [this.backendService.isSampleMode.value.isSampleMode, 'both']) ]
+    // ,where('tyreStatus', '==', 'Active')];
     return this.backendService.getCollection('tyreEntry', queries);
+  }
+  getAllTyreScrap() {
+    let queries = [
+      where("isSampleMode", "in", [this.backendService.isSampleMode.value.isSampleMode, 'both'])
+    ];
+    return this.backendService.getCollection('tyreScrap', queries);
   }
 
   getAllTyreBrands() {
