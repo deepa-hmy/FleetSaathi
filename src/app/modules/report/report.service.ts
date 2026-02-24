@@ -442,40 +442,26 @@ export class ReportsService {
           let filteredDocuments = documents;
           console.log("filteredDocuments", filteredDocuments);
           console.log("this.showDateFilter", this.showDateFilter, startDate, endDate);
-          // 🔥 ONLY for Renewal Register → last 1 month
-          if (
-            selectedModuleName === 'Renewal Register' &&
-            (!this.selectedDate?.startDate || !this.selectedDate?.endDate)
-          ) {
-            const today = new Date();
-            today.setHours(23, 59, 59, 999);
-          
-            const oneMonthBack = new Date(today);
-            oneMonthBack.setDate(oneMonthBack.getDate() - 30);
-            oneMonthBack.setHours(0, 0, 0, 0);
-          
-            startDate = oneMonthBack;
-            endDate = today;
-          
-            this.dateFilterField = 'receiptDate';
-            this.showDateFilter = true;
-          }
 
+          if (selectedModuleName === 'Upcoming Document Expiry') {
+            this.dateFilterField = 'nextRenewal';
+          }
+          if (selectedModuleName === 'Maintenance Register') {
+            filteredDocuments = this.prepareMaintenanceRegisterRows(filteredDocuments);
+            this.dateFilterField = 'serviceDate'
+          }
+           //==
+          if (selectedModuleName === 'Stock Outward Register') {
+            this.dateFilterField = 'outwardDate';
+          }
+          //==
           // Apply date range filtering if date filter is enabled
           if (this.showDateFilter && startDate && endDate) {
             console.log("inside the this.showDateFilter && startDate && endDate");
             filteredDocuments = this.getDataAsPerDateRange(filteredDocuments, selectedModuleName, collectionName, startDate, endDate);
           }
 
-          //==
-          
-          if (selectedModuleName === 'Stock Outward Register') {
-            this.dateFilterField = 'outwardDate';
-          }
-          if (selectedModuleName === 'Maintenance Register') {
-            filteredDocuments = this.prepareMaintenanceRegisterRows(filteredDocuments);
-          }
-          //==
+         
           console.log("Apply date range filteredDocuments", filteredDocuments);
 
           // Apply report-specific logic
@@ -2558,7 +2544,9 @@ export class ReportsService {
         {
           columnDef: 'Service Date',
           header: 'Service Date',
-          cell: (element: any) => `${this.formatDate((element.serviceDate as Timestamp).toDate())}`,
+          // cell: (element: any) => `${this.formatDate((element.serviceDate as Timestamp).toDate())}`,
+          cell: (element: any) =>
+            `${this.formatDate(element.serviceDate)}`,
           sortable: true,
           filterable: false,
           width: '100px',
@@ -3958,17 +3946,29 @@ export class ReportsService {
     return Number(total.toFixed(2));
   }
 
-
   prepareMaintenanceRegisterRows(rows: any[]): any[] {
-    return rows.map(row => {
+
+    const normalizedRows = rows.map(row => {
+
+      let safeServiceDate = null;
+
+      if (row.serviceDate?.toDate) {
+        safeServiceDate = row.serviceDate.toDate();
+      }
+      else if (row.serviceDate instanceof Date) {
+        safeServiceDate = row.serviceDate;
+      }
+      else if (row.serviceDate) {
+        safeServiceDate = new Date(row.serviceDate);
+      }
 
       let providerName = '-';
 
       if (Array.isArray(row.serviceList)) {
         for (const service of row.serviceList) {
 
-          // ✅ CORRECT PATH
           const spId = service?.serviceProvider;
+
           if (!spId) continue;
 
           const sp = this.serviceProviderData?.find(
@@ -3976,28 +3976,37 @@ export class ReportsService {
           );
 
           if (sp) {
-            providerName = sp.vendorName || sp.locationName || '-';
-            break; // first valid provider only
+            providerName =
+              sp.vendorName ||
+              sp.locationName ||
+              '-';
+
+            break;
           }
         }
       }
 
       return {
         ...row,
-
-        // costs (already correct)
+        serviceDate: safeServiceDate,
         __labourCost: this.calculateTotalForServiceEntryPure(row, 'labour'),
         __partCost: this.calculateTotalForServiceEntryPure(row, 'part'),
         __taxAmount: this.calculateTotalForServiceEntryPure(row, 'tax'),
         __totalAmount: this.calculateTotalForServiceEntryPure(row, 'total'),
-
-        // ✅ SERVICE PROVIDER FIXED
         __serviceProvider: providerName,
       };
 
     });
-  }
 
+    // ✅ SORT DESCENDING (LATEST FIRST)
+    normalizedRows.sort((a, b) => {
+      const timeA = a.serviceDate?.getTime?.() || 0;
+      const timeB = b.serviceDate?.getTime?.() || 0;
+      return timeB - timeA;
+    });
+
+    return normalizedRows;
+  }
 
 
 
@@ -4084,6 +4093,22 @@ export class ReportsService {
 
     const filteredData = data.map((item: any) => {
       //  Fuel Summary → filter itemList itself
+      if (reportName === 'Maintenance Register') {
+
+        if (!item.serviceDate) return null;
+
+        const date =
+          item.serviceDate instanceof Date
+            ? item.serviceDate
+            : item.serviceDate?.toDate?.()
+            || new Date(item.serviceDate);
+
+        return date >= start && date <= end
+          ? item
+          : null;
+      }
+
+
       if (reportName === 'Fuel Summary' || reportName === 'Fuel Register') {
         if (!Array.isArray(item.itemList)) return null;
 
@@ -5483,27 +5508,28 @@ export class ReportsService {
   //   });
   //   // return filterData ?? [];
   // }
-  getUpcomingDocumentExpiryReport(selectModuleName: any, collectioname: any, data: any, startDate?: any, endDate?: any){
+  getUpcomingDocumentExpiryReport(selectModuleName: any, collectioname: any, data: any, startDate?: any, endDate?: any) {
     if (!data || !data.length) return [];
 
-    const start = startDate? this.parseDDMMYYYY(startDate): null;
-    const end = endDate? this.parseDDMMYYYY(endDate): null;
+    const start = startDate ? this.parseDDMMYYYY(startDate) : null;
+    const end = endDate ? this.parseDDMMYYYY(endDate) : null;
 
     if (start) start.setHours(0, 0, 0, 0);
-    if(end) end.setHours(23, 59, 59, 999);
+    if (end) end.setHours(23, 59, 59, 999);
 
     return data.filter((item: any) => {
       if (!item?.nextRenewal) return false;
 
-      const expiryDate = 
-        item.nextRenewal instanceof Timestamp? item.nextRenewal.toDate():this.parseDDMMYYYY(item.nextRenewal);
-        console.log('UPCOMING EXPIRY CHECK',{expiryDate,start,end,pass:(!start || expiryDate>=start) && (!end || expiryDate <= end)
-        });
+      const expiryDate =
+        item.nextRenewal instanceof Timestamp ? item.nextRenewal.toDate() : this.parseDDMMYYYY(item.nextRenewal);
+      console.log('UPCOMING EXPIRY CHECK', {
+        expiryDate, start, end, pass: (!start || expiryDate >= start) && (!end || expiryDate <= end)
+      });
 
-        if (start && expiryDate < start) return false;
-        if (end && expiryDate > end) return false;
+      if (start && expiryDate < start) return false;
+      if (end && expiryDate > end) return false;
 
-        return true;
+      return true;
     });
   }
   parseDDMMYYYY(date: any): Date {

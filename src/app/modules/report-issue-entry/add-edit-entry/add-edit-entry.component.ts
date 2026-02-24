@@ -200,7 +200,7 @@ export class AddEditEntryComponent {
             this.reportIssueEntryService.faultTypes$
               .subscribe((data: any) => {
                 this.faultData = data.filter((x: { id: any; }) =>
-                  this.itemMasterForm.value.faultType.includes(x.id)
+                  this.itemMasterForm.value?.faultType?.includes?.(x.id)
                 );
                 console.log("this.faultData", this.faultData);
 
@@ -245,7 +245,7 @@ export class AddEditEntryComponent {
         this.reportIssueEntryService.faultTypes$
           .subscribe((data: any) => {
             this.faultData = data.filter((x: { id: any; }) =>
-              this.itemMasterForm.value.faultType.includes(x.id)
+              this.itemMasterForm.value?.faultType?.includes?.(x.id)
             );
             console.log("this.faultData", this.faultData);
 
@@ -522,33 +522,35 @@ export class AddEditEntryComponent {
   }
 
   saveItem() {
-    console.log("this.itemMasterForm.value", this.itemMasterForm.value);
-    const faultValue = this.itemMasterForm.value?.faultType ?? '';
-    this.faultData = this.faultData.filter((x: any) =>
-      faultValue.includes(x.faultType)
+    console.log("Form before save:", this.itemMasterForm.value);
+
+    const selectedFault = this.faultData.find(
+      (x: any) =>
+        x.faultType?.toLowerCase() ===
+        this.itemMasterForm.value.faultType?.toLowerCase()
     );
 
-    console.log("this.faultData", this.faultData);
-    this.itemMasterForm.patchValue({
-      faultType: this.faultData[0]?.id,
-    });
-    this.itemMasterForm.controls['faultType'].setValue(this.faultData[0]?.id);
-    this.faultType = this.itemMasterForm.controls['faultType'].value;
-    console.log('form value', this.itemMasterForm.value);
-    console.log('this.faultType', this.faultType);
-    console.log('this.itemMasterForm.value.issueType', this.itemMasterForm.value.issueType);
-    this.categoryMasterService.getAllCategoryMaster().subscribe(async data => {
-      console.log("data", data);
-      const selectedCategory: any = data.find((x: any) =>
-        this.itemMasterForm.value.issueType.includes(x.categoryName)
+    if (!selectedFault) {
+      this.toasterService.error("Please select valid fault");
+      return;
+    }
+
+    this.categoryMasterService.getAllCategoryMaster().subscribe(data => {
+
+      const selectedCategory: any = data.find(
+        (x: any) =>
+          x.categoryName === this.itemMasterForm.value.issueType
       );
-      console.log('selectedCategory', selectedCategory);
-      this.itemMasterForm.value.issueType = await selectedCategory.id;
-      this.itemMasterForm.value.faultType = this.faultType;
-      this.itemMasterForm.value.afterFix = this.afterFix;
-      this.itemMasterForm.value.beforeFix = this.beforeFix;
-      const obj = this.itemMasterForm.value;
-      console.log("itemMasterForm.value obj", obj);
+
+      const obj = {
+        ...this.itemMasterForm.value,
+        issueType: selectedCategory?.id,
+        faultType: selectedFault?.id,
+        beforeFix: this.beforeFix,
+        afterFix: this.afterFix,
+      };
+
+      console.log("Final Save Object:", obj);
 
       this.dialogRef.close(obj);
     });

@@ -78,7 +78,7 @@ export class InventoryComponent implements OnInit {
     this.dataSource.sort = this.sort;
 
 
-    // this.inventoryService.getAllStockInward().subscribe((data: any) => {
+    // this.inventoryService.getAllStockInward().getAllStockInward()subscribe((data: any) => {
     //   //   data.sort((a:any,b:any) => {
     //   //     return b.Referencedate - a.Referencedate
     //   //  });
@@ -107,9 +107,25 @@ export class InventoryComponent implements OnInit {
         header: 'Inward Date',
         cell: (element: any) => {
           const date: any = element.inwardDate;
-          if (date && date instanceof Timestamp) {
+
+          if (!date) return '-';
+
+          // If Firestore Timestamp
+          if (date?.toDate) {
             return this.formatDate(date.toDate());
-          } else return '-';
+          }
+
+          // If already JS Date
+          if (date instanceof Date) {
+            return this.formatDate(date);
+          }
+
+          // If stored as seconds object
+          if (date?.seconds) {
+            return this.formatDate(new Date(date.seconds * 1000));
+          }
+
+          return '-';
         },
         sortable: true,
         filterable: true,
@@ -166,16 +182,16 @@ export class InventoryComponent implements OnInit {
       const locationMap = new Map(this.warehouseList.map((m: any) => [m.id, m.locationName]));
       const vendorMap = new Map(this.supplierList.map((m: any) => [m.id, m.vendorName]));
       const employeeMap = new Map(this.empList.map((m: any) => [m.id, m.name]));
-   
-      
-    
+
+
+
       // Map over items and assign values
       itemArray.forEach((item: any) => {
         item.warehouseName = locationMap.get(item.warehouse) ?? null;
         item.suppName = vendorMap.get(item.supplierName) ?? null;
         item.receiverName = employeeMap.get(item.receivedBy) ?? null;
         // item.inwardTypeName = item.inwardType == 'supplierInward' ?  'Supplier Inward' : item.inwardType;        
-         item.inwardTypeName = this.inwardTypeMap[item.inwardType] || item.inwardType;
+        item.inwardTypeName = this.inwardTypeMap[item.inwardType] || item.inwardType;
       });
 
       const data2 = data.sort((a: any, b: any) => {

@@ -129,6 +129,7 @@ export class CommonModelComponent {
   labourDataSource: any = [];
   partDataSource: any = [];
   searchValue: any;
+  serviceItemSearch: string = '';
   categoryData: any[] = [];
   faultData: any[] = [];
   empList: any = [];
@@ -1410,7 +1411,29 @@ this.maintenanceServiceEntryData?.forEach((item: any) => {
       fields.some((field) => String(item?.[field] ?? '').toLowerCase().includes(searchTerm))
     );
   }
+applyServiceItemSearch() {
+  if (!this.serviceItemSearch?.trim()) {
+    this.itemData = JSON.parse(JSON.stringify(this.originalItemData));
+    this.serviceItemData = JSON.parse(JSON.stringify(this.originalServiceItemData));
+    return;
+  }
 
+  const searchTerm = this.serviceItemSearch.toLowerCase();
+
+  // For Scheduled Services
+  if (this.selectedRole === 'scheduled') {
+    this.itemData = this.originalItemData?.filter((item: any) =>
+      item?.itemValue?.toLowerCase()?.includes(searchTerm)
+    );
+  }
+
+  // For Unscheduled Services
+  if (this.selectedRole === 'unscheduled') {
+    this.serviceItemData = this.originalServiceItemData?.filter((item: any) =>
+      item?.itemName?.toLowerCase()?.includes(searchTerm)
+    );
+  }
+}
   toJsDate(date: any) {
     console.log("toJsDate date", date);
     if (date instanceof Timestamp) return date.toDate();

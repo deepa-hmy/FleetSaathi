@@ -79,7 +79,7 @@ export class MaintenanceHistoryReportComponent implements OnInit {
   }
  
   async ngOnInit() {
-    this.reportService.getCompanyDetails();
+   await this.reportService.getCompanyDetails();
     const [vehicles, itemMasterData, categoryMasterData, faultData, makeData, modelData] =
       await Promise.all([
         this.getVehicles(),
@@ -242,7 +242,7 @@ export class MaintenanceHistoryReportComponent implements OnInit {
       .then(data => {
         console.log('data', data);
         this.printReport(data);
-        this.validationServices.showLoader = false
+        // this.validationServices.showLoader = false
       })
       .catch(error => {
         console.log('error', error);
@@ -300,7 +300,7 @@ export class MaintenanceHistoryReportComponent implements OnInit {
     ];
     console.log("element", element);
     const serviceDataArray = await this.createServiceArray(element);
-    const company = this.reportService?.companyDetails[0];
+    const company = await this.reportService?.companyDetails[0];
     console.log("company Data", company);
     console.log("this.vehicleList", this.vehicleList);
     console.log("selectedVehicle from API:", element?.[0]?.selectedVehicle);
@@ -318,11 +318,6 @@ export class MaintenanceHistoryReportComponent implements OnInit {
     finalVehicle.make = finalVehicle.make || '-';
 
     finalVehicle.model = finalVehicle.model || '-';
-
-    if (!this.reportService?.companyDetails?.length) {
-      this.toasterServices.error("Company details still loading. Please wait 2 seconds and try again.");
-      return;
-    }
     //===
     const obj: any = {
       columns: columnArray,
@@ -342,6 +337,7 @@ export class MaintenanceHistoryReportComponent implements OnInit {
     console.log('serviceDataArray', serviceDataArray, columnArray, obj);
 
     if (!serviceDataArray || serviceDataArray.length === 0) {
+      this.validationServices.showLoader = false;
       this.toasterServices.error("No data available for selected vehicle/date range.");
       return;
     }
@@ -361,6 +357,7 @@ export class MaintenanceHistoryReportComponent implements OnInit {
           this.pdfBlobUrl =
             this.sanitizer.bypassSecurityTrustResourceUrl(pdfUrlWithScale);
           this.cdRef.detectChanges();
+          this.validationServices.showLoader = false;
           // const a = document.createElement('a');
           // a.href = url;
           // a.download = `maintenance.pdf`;
@@ -373,10 +370,12 @@ export class MaintenanceHistoryReportComponent implements OnInit {
           //   window.URL.revokeObjectURL(url);
           // }, 0);
         } catch (error) {
+          this.validationServices.showLoader = false;
           console.error('Error generating PDF:', error);
         }
       },
       error: error => {
+        this.validationServices.showLoader = false;
         console.log('this error form server message', error);
       },
     });

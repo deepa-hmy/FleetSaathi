@@ -380,24 +380,6 @@ onOptionSelectedOption(event: any) {
       dialogConfig
     );
 
-    dialogRef.afterClosed().subscribe(result => {
-      console.log(`Dialog result: value=${result?.value} - collectionName=${result?.collectionName} -result.id=${result?.id}`);
-      if (result != null || result != undefined) {
-        if (result?.id) {
-          this.control?.setValue(result?.value);
-        }
-        else {
-          // this.addOptionService.getDataByValue(result?.collectionName, result?.value).subscribe((data) => {
-          //   this.control?.setValue(data[0]['value']);   
-          // })
-          this.control?.setValue(result?.value);
-        }
-        this.cdr.markForCheck();
-        this.control?.updateValueAndValidity();
-        // let findValue =  data.find((itme: { value: any; })=> itme.value == result?.value)
-        // console.log("findValue",findValue);
-      }
-    });
 
     // dialogRef.afterClosed().subscribe(result => {
     //   if (!result?.value) return;
