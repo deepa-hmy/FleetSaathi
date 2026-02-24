@@ -138,6 +138,7 @@ export class ServiceIssuesDetailsComponent {
   partMake: any;
   partModel: any;
   isResolved:boolean=true ;
+  partSubTotal: any;
 
   constructor(
     public cdRef: ChangeDetectorRef,
@@ -231,6 +232,39 @@ export class ServiceIssuesDetailsComponent {
   }
 
 
+  getPartSubTotalValue(element: any, column: string, page?: number): any {
+    // console.log("element Labour Part", element, column, page);
+    this.totalPartTaxAmt = element.reduce((acc: number, curr: { [x: string]: number; taxPer: number; }) => {
+      const columnValue = Number(curr['rate']) ?? 0; // Get the value of the specified column, default to 0
+      const taxPercentage = Number(curr.taxPer) ?? 0; // Get the tax percentage, default to 0
+      const taxAmount = Number(columnValue * (taxPercentage / 100)); // Calculate the tax amount
+      // console.log("totalvalue1", acc + taxAmount);
+
+      return acc + taxAmount; // Accumulate the total tax amount
+    }, 0);
+
+    this.totalPartRate = element.reduce((acc: number, curr: any) => {
+      // console.log("totalvalue2", acc + (curr.rate ?? 0));
+      return acc + Number(curr.rate ?? 0);
+    }, 0);
+
+    // this.cdRef.detectChanges();
+
+    element.totalPartTaxAmt = Number(this.totalPartTaxAmt);
+    element.totalPartRate = Number(this.totalPartRate);
+  
+    // console.log("totalvalue3", element.reduce(
+    //   (acc: any, curr: any) => acc + (curr[column] ?? 0),
+    //   0
+    // ));
+    this.partSubTotal = element.reduce(
+      (acc: any, curr: any) => acc + Number(curr[column] ?? 0),
+      0
+    );
+  
+   
+    return this.partSubTotal
+  }
   getTotalLabourPartValue(element: any, column: string, page?: number): any {
     // console.log("element Labour Part", element, column, page);
     this.totalPartTaxAmt = element.reduce((acc: number, curr: { [x: string]: number; taxPer: number; }) => {
@@ -255,10 +289,12 @@ export class ServiceIssuesDetailsComponent {
     //   (acc: any, curr: any) => acc + (curr[column] ?? 0),
     //   0
     // ));
-    this.totalPartCost = element.reduce(
+    const totalPartCost = element.reduce(
       (acc: any, curr: any) => acc + Number(curr[column] ?? 0),
       0
     );
+  
+    this.totalPartCost=Number(totalPartCost)+Number(element.partRoundingOff??0);
     return this.totalPartCost
   }
   getTotalPartValue(element: any, column: string, page: any): any {
@@ -285,11 +321,44 @@ export class ServiceIssuesDetailsComponent {
       (acc: any, curr: any) => acc + Number(curr[column] ?? 0),
       0
     ));
-    this.totalPartCost = element.reduce(
+    const totalPartCost = element.reduce(
       (acc: any, curr: any) => acc + Number(curr[column] ?? 0),
       0
     );
+   
+    this.totalPartCost=Number(totalPartCost)+Number(page.partRoundingOff??0);   
     return Number(this.totalPartCost)
+  }
+
+  getPartSubTotal(element: any, column: string, page: any): any {
+    // console.log("getTotalPartValue", element, column, page);
+    this.totalPartTaxAmt = element.reduce((acc: number, curr: { [x: string]: number; taxPer: number; }) => {
+      const columnValue = Number(curr['rate']) ?? 0; // Get the value of the specified column, default to 0
+      const taxPercentage = Number(curr.taxPer) ?? 0; // Get the tax percentage, default to 0
+      const taxAmount = Number(columnValue * (taxPercentage / 100)); // Calculate the tax amount
+      console.log("totalvalue1", acc + taxAmount);
+
+      return acc + taxAmount; // Accumulate the total tax amount
+    }, 0);
+
+    this.totalPartRate = element.reduce((acc: number, curr: any) => {
+      console.log("totalvalue2", acc + Number(curr.rate ?? 0));
+      return acc + Number(curr.rate ?? 0);
+    }, 0);
+
+    // this.cdRef.detectChanges();
+
+    page['totalPartTaxAmt'] = Number(this.totalPartTaxAmt);
+    page['totalPartRate'] = Number(this.totalPartRate);
+    console.log("totalvalue3", element.reduce(
+      (acc: any, curr: any) => acc + Number(curr[column] ?? 0),
+      0
+    ));
+    this.partSubTotal = element.reduce(
+      (acc: any, curr: any) => acc + Number(curr[column] ?? 0),
+      0
+    );
+    return Number(this.partSubTotal)
   }
 
   getTotalValueByFlag(data: any, type: any = null, field: any = null) {
@@ -341,7 +410,7 @@ export class ServiceIssuesDetailsComponent {
       }, 0)
   }
 
-  // getTotalLabourTaxValue(subElement: any, column: string, element: any): any {
+  // getTotalLabourTaxWithRoundingOffValue(subElement: any, column: string, element: any): any {
   //   console.log("subElement",subElement);
   //   console.log("column",column);
   //   console.log("element",element);
@@ -401,7 +470,56 @@ export class ServiceIssuesDetailsComponent {
 
     const taxPercentage = element.taxPer ?? 0; // Get the tax percentage from the item
     const totalTax = (val + val * (taxPercentage / 100));
-    element.labour = totalTax;
+    element.labourSubTotal = totalTax;
+    element.totalLabourRate = rate;
+    element.totalTaxAmt = totalTaxAmt;
+    this.vehicleServiceEntryService.changeServiceData(this.dataSource.value);
+    return element.labourSubTotal; // Return the total labour cost including both taxes
+  }
+
+  getTotalLabourTaxWithRoundingOffValue(subElement: any, column: string, element: any): any {
+    // Log the input values for debugging purposes
+    // console.log("subElement", subElement);
+    // console.log("column", column);
+    // console.log("element", element);
+    element.isEdited = false;
+
+    // Calculate the total value from the specified column in subElement
+    const val = subElement.reduce(
+      (acc: any, curr: any) => {
+        const columnValue = curr[column] ?? 0;
+        const taxPercentage = curr.taxPer ?? 0;
+        return acc + columnValue + (columnValue * (taxPercentage / 100));
+      },
+      0
+    );
+
+    const rate = subElement.reduce(
+      (acc: any, curr: any) => acc + (curr[column] ?? 0),
+      0
+    );
+
+    const totalTaxAmt: any = subElement.reduce((acc: number, curr: { [x: string]: number; taxPer: number; }) => {
+      const columnValue = curr[column] ?? 0; // Get the value of the specified column, default to 0
+      const taxPercentage = curr.taxPer ?? 0; // Get the tax percentage, default to 0
+      const taxAmount = columnValue * (taxPercentage / 100); // Calculate the tax amount
+      return acc + taxAmount; // Accumulate the total tax amount
+    }, 0);
+
+
+    // console.log("val rate totalTaxAmt", val, rate, totalTaxAmt);
+
+    const taxInputElement =
+      this.labourCostTax?.nativeElement?.value ?? element.labourCostTaxValue;
+    console.log("taxInputElement", taxInputElement);
+    const tax = Number(taxInputElement) ?? 0;
+    console.log("tax", tax);
+    element.labourCostTaxValue = tax;
+
+    const taxPercentage = element.taxPer ?? 0; // Get the tax percentage from the item
+    const totalTax = (val + val * (taxPercentage / 100));
+    const labourRoundingOff=element.labourRoundingOff??0;
+    element.labour = Number(totalTax) + Number(labourRoundingOff);
     element.totalLabourRate = rate;
     element.totalTaxAmt = totalTaxAmt;
     this.vehicleServiceEntryService.changeServiceData(this.dataSource.value);
@@ -654,11 +772,21 @@ export class ServiceIssuesDetailsComponent {
         // element.labourCostTaxValue =
         //   element.labourCostTaxValue ??
         //   Number(this.labourCostTax?.nativeElement?.innerHTML);
-        element.labour = this.getTotalLabourTaxValue(
-          element.labourDetails,
-          'labourCost',
-          element
-        );
+      //  console.log(element.roundingOff,'roundingOff');
+      if(element.labourRoundingOff===undefined || element.labourRoundingOff===null||element.labourRoundingOff===0){
+        element.labourRoundingOff = 0; 
+      }
+    
+      element.labourSubTotal = this.getTotalLabourTaxValue(
+        element.labourDetails,
+        'labourCost',
+        element
+      );      
+      element.labour = this.getTotalLabourTaxWithRoundingOffValue(
+        element.labourDetails,
+        'labourCost',
+        element
+      );
         // this.labourMaster = [...this.labourMaster, element.labourDetails];
         // console.log('this.labourMaster', this.labourMaster);
         this.vehicleServiceEntryService.changeServiceData(
@@ -755,11 +883,23 @@ export class ServiceIssuesDetailsComponent {
           : [];
 
 
+          if(element.partRoundingOff===undefined || element.partRoundingOff===null||element.partRoundingOff===0){
+            element.partRoundingOff = 0; 
+          }
+
+        element.partSubTotal = this.getPartSubTotal(
+            element.partDetails,
+            'cost',
+            element
+          )
+          console.log(this.partSubTotal);
         element.parts = this.getTotalPartValue(
           element.partDetails,
           'cost',
           element
         )
+        
+      
         const partMap = new Map(this.partMaster.map((m: any) => [m.id, m.partName]));
         const makeMap = new Map(this.partMake.map((m: any) => [m.id, m.value]));
         const modelMap = new Map(this.partModel.map((m: any) => [m.id, m.value]));
@@ -937,6 +1077,16 @@ export class ServiceIssuesDetailsComponent {
 
         element.partDetails = updatedPartDetails; // reassign array
 
+        
+        if(element.partRoundingOff===undefined || element.partRoundingOff===null){
+          element.partRoundingOff = 0; 
+        }
+
+        element.partSubTotal = this.getPartSubTotal(
+          element.partDetails,
+          'cost',
+          element
+        );
         element.parts = this.getTotalPartValue(
           element.partDetails,
           'cost',
@@ -1445,23 +1595,37 @@ export class ServiceIssuesDetailsComponent {
       element.labourCostTaxValue =
         element.labourCostTaxValue ??
         Number(this.labourCostTax?.nativeElement?.value);
-      element.labour = this.getTotalLabourTaxValue(
+      element.labour = this.getTotalLabourTaxWithRoundingOffValue(
         element.labourDetails,
         'labourCost',
         element
       );
       this.vehicleServiceEntryService.changeServiceData(this.dataSource.value);
     } else if (flag === 'delete' && name === 'labourDetails') {
+      if(element.labourDetails.length===1){
+        element.labourRoundingOff = 0; 
+      }
       element.labourDetails = element.labourDetails.filter(
         (x: any) => item.id !== x.id
       );
-      element.labour = this.getTotalLabourTaxValue(
-        element.labourDetails,
-        'labourCost',
-        element
-      );
+ 
+        if(element.labourRoundingOff===undefined || element.labourRoundingOff===null||element.labourRoundingOff===0){
+          element.labourRoundingOff = 0; 
+        }
+      
+        element.labourSubTotal = this.getTotalLabourTaxValue(
+          element.labourDetails,
+          'labourCost',
+          element
+        );      
+        element.labour = this.getTotalLabourTaxWithRoundingOffValue(
+          element.labourDetails,
+          'labourCost',
+          element
+        );
+    
 
-      this.getTotalLabourTaxValue(element.labourDetails, 'labourCost', element)
+      this.getTotalLabourTaxWithRoundingOffValue(element.labourDetails, 'labourCost', element)
 
       this.vehicleServiceEntryService.changeServiceData(this.dataSource.value);
     } else if (flag === 'save' && name === 'partDetails') {
@@ -1471,6 +1635,10 @@ export class ServiceIssuesDetailsComponent {
       item.taxPer = Number(this.taxPer.nativeElement.value);
       item.taxAmount = item.rate * (item.taxPer / 100);
       item.cost = (item.rate + item.taxAmount) * item.quantity;
+      if(element.partRoundingOff===undefined || element.partRoundingOff===null){
+        element.partRoundingOff = 0; 
+      }
+      element.partSubTotal = this.getPartSubTotalValue(element.partDetails, 'cost');
       element.parts = this.getTotalLabourPartValue(element.partDetails, 'cost');
       this.vehicleServiceEntryService.changeServiceData(this.dataSource.value);
     } else if (flag === 'delete' && name === 'partDetails') {
@@ -1480,9 +1648,17 @@ export class ServiceIssuesDetailsComponent {
       }
       element.deletedParts.push(item);
 
+      if(element.partDetails.length===1){
+        element.partRoundingOff = 0; 
+      }
+    
       element.partDetails = element.partDetails.filter(
         (x: any) => item.id !== x.id
       );
+      if(element.partRoundingOff===undefined || element.partRoundingOff===null){
+        element.partRoundingOff = 0; 
+      }
+      element.partSubTotal = this.getPartSubTotalValue(element.partDetails, 'cost');
       element.parts = this.getTotalLabourPartValue(element.partDetails, 'cost');
       this.vehicleServiceEntryService.changeServiceData(this.dataSource.value);
       console.log("this.deletedParts", this.dataSource.value);
@@ -1568,7 +1744,11 @@ export class ServiceIssuesDetailsComponent {
     }
 
     // Update total part value
-    element.parts = this.getTotalLabourPartValue(element.partDetails, 'cost');
+    if(element.partRoundingOff===undefined || element.partRoundingOff===null){
+      element.partRoundingOff = 0; 
+    }
+    element.partSubTotal = this.getPartSubTotalValue(element.partDetails, 'cost');
+    element.parts = this.getTotalLabourPartValue(element.partDetails, 'cost');   
 
     this.vehicleServiceEntryService.changeServiceData(this.dataSource.value);
   }
@@ -1585,7 +1765,17 @@ export class ServiceIssuesDetailsComponent {
       element.labourCostTaxValue ?? (Number(this.labourCostTax?.nativeElement?.value) || 0);
 
     // Update total labour cost
-    element.labour = this.getTotalLabourTaxValue(
+  
+    if(element.labourRoundingOff===undefined || element.labourRoundingOff===null){
+      element.labourRoundingOff = 0; 
+    }
+  
+    element.labourSubTotal = this.getTotalLabourTaxValue(
+      element.labourDetails,
+      'labourCost',
+      element
+    );      
+    element.labour = this.getTotalLabourTaxWithRoundingOffValue(
       element.labourDetails,
       'labourCost',
       element
@@ -1638,6 +1828,21 @@ export class ServiceIssuesDetailsComponent {
   isResolvedCheck(element: any, event: MatCheckboxChange) {
 
     this.vehicleServiceEntryService.changeServiceData(this.dataSource.value);
+
+  }
+
+  updateLabourRoundingOff(obj:any){
+    const labourRoundingOff=obj.labourRoundingOff??0;
+    const labourSubTotal=obj.labourSubTotal ?? obj.labour;
+    obj.labourSubTotal=Number(labourSubTotal);
+    obj.labour= Number(labourRoundingOff) + Number(labourSubTotal);
+
+  }
+  updatePartRoundingOff (obj:any){ 
+    const partRoundingOff=obj.partRoundingOff??0;
+    const partSubTotal=obj.partSubTotal ?? obj.parts;  
+    obj.partSubTotal=Number(partSubTotal);
+    obj.parts= Number(partSubTotal) + Number(partRoundingOff);
 
   }
 
