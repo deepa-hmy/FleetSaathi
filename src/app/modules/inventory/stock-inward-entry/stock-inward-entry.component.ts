@@ -38,6 +38,7 @@ import { POService } from 'src/app/shared/services/po.service';
 import { MatTab } from '@angular/material/tabs';
 import { filter } from 'lodash';
 import { firstValueFrom } from 'rxjs';
+import { Timestamp } from 'firebase/firestore';
 
 @Component({
   selector: 'app-stock-inward-entry',
@@ -122,7 +123,7 @@ export class StockInwardEntryComponent implements OnInit {
       isPOChecked:[false],
       PO:[null]
     });
-
+  
     this.columnConfigs = [
       {
         columnDef: 'part',
@@ -677,6 +678,30 @@ if(this.action==='create'){
   }
 
   create() {
+ 
+    
+    if (
+      this.stockInwardForm.value.partyRefDate &&
+      !(this.stockInwardForm.value.partyRefDate instanceof Date)
+    )
+      this.stockInwardForm.value.partyRefDate = Timestamp.fromDate(
+        this.stockInwardForm.value.partyRefDate.toDate()
+      );
+    if (
+      this.stockInwardForm.value.refDate &&
+      !(this.stockInwardForm.value.refDate instanceof Date)
+    )
+      this.stockInwardForm.value.refDate = Timestamp.fromDate(
+        this.stockInwardForm.value.refDate.toDate()
+      );
+      if (
+        this.stockInwardForm.value.inwardDate &&
+        !(this.stockInwardForm.value.inwardDate instanceof Date)
+      )
+        this.stockInwardForm.value.inwardDate = Timestamp.fromDate(
+          this.stockInwardForm.value.inwardDate.toDate()
+        );
+          
     const data = this.stockInwardForm.value;
     // console.log("this.partData",this.partData);
     data['parts'] = this.partData;

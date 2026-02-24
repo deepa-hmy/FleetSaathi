@@ -92,6 +92,7 @@ export class DriverFormComponent {
   issuingAuthoritycontrol: FormControl;
   cityControl: FormControl;
   classOfVehiclecontrol: FormControl;
+  accessCode:any=null;
   constructor(
     private fb: FormBuilder,
     public toasterService: ToasterService,
@@ -226,7 +227,10 @@ export class DriverFormComponent {
       allowancePerDay: [null, Validators.compose([])],
       createLoginAccount: [false,],
       currentTripId:[null],
-      currentVehicleId:[null]
+      currentVehicleId:[null],
+      uid: [''],
+      accessCode:[null],
+      isGeneratedAccessCode:[false]
     });
 
     this.issuingAuthoritycontrol = this.driverForm.controls['issuingAuthorityId'] as FormControl;
@@ -252,7 +256,7 @@ export class DriverFormComponent {
   }
 
   // eslint-disable-next-line @angular-eslint/use-lifecycle-interface
-  ngOnInit(): void {
+  async ngOnInit(): Promise<void> {
     if (this.driverForm) {
       const cAddr = this.driverForm.get('correspondenceAddress');
       const pincode1 = this.driverForm.get('pincode1');
@@ -320,7 +324,7 @@ export class DriverFormComponent {
       this.action = 'edit';
       this.employeeMasterService
         .getEmployeeMaster(this.data.id)
-        .then((cm: DocumentData | null) => {
+        .then(async (cm: DocumentData | null) => {
           if (!cm) {
             this.toasterService.error('Driver data not found');
             return;
@@ -348,6 +352,15 @@ export class DriverFormComponent {
               this.driverForm.controls['classOfVehicleId'].setValue(classOfVehicleId); // Use setValue to update
             })
           }
+          this.driverForm.controls['isGeneratedAccessCode'].setValue(convertData.isGeneratedAccessCode??false);
+          this.driverForm.controls['accessCode'].setValue(convertData.accessCode??null);     
+          if(this.driverForm.controls['isGeneratedAccessCode']?.value===false ||
+          this.driverForm.controls['isGeneratedAccessCode']?.value===undefined){
+          this.accessCode=await this.employeeMasterService.getUniqueAccessCode();
+          this.driverForm.controls['accessCode'].setValue( this.accessCode);    
+        }else{
+          this.accessCode=this.driverForm.controls['accessCode'].value;
+        }   
           setTimeout(() => {
             this.currentactivityObjData = this.driverForm.value
             console.log("while patchValue getEmployeeMaster formatDates data", this.currentactivityObjData);
@@ -390,6 +403,17 @@ export class DriverFormComponent {
           }
         });
     }
+
+ if(this.data.action==='create'){
+  if(this.driverForm.controls['isGeneratedAccessCode']?.value===false ||
+  this.driverForm.controls['isGeneratedAccessCode']?.value===undefined){
+  this.accessCode=await this.employeeMasterService.getUniqueAccessCode();
+  this.driverForm.controls['accessCode'].setValue( this.accessCode);    
+}else{
+  this.accessCode=this.driverForm.controls['accessCode'].value;
+}
+ }
+
 
   }
 
@@ -1001,5 +1025,17 @@ export class DriverFormComponent {
       (x: any) => tempValue.toLowerCase() === x.city.toLowerCase()
     );
     this.driverForm.patchValue({ state1: obj.state, state2: obj.state });
+  }
+
+
+  generateAccessCode(event: MatCheckboxChange) {
+    if (event.checked === true) {
+       this.driverForm.controls['accessCode'].setValue(this.accessCode); 
+       this.driverForm.controls['isGeneratedAccessCode'].setValue(event.checked);      
+     
+    }else{
+      this.driverForm.controls['accessCode'].setValue(null); 
+      this.driverForm.controls['isGeneratedAccessCode'].setValue(false);         
+    }
   }
 }
