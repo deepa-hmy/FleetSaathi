@@ -49,7 +49,7 @@ import { DateAdapter, MAT_DATE_FORMATS, MAT_DATE_LOCALE } from '@angular/materia
 import { MY_FORMATS } from '../employee-master/employee-master.component';
 import { BackendService } from 'src/app/shared/services/backend.service';
 import { ValidationService } from 'src/app/shared/services/validation.service';
-
+import { Location } from '@angular/common';
 
 (pdfMake as any).vfs = pdfFonts.pdfMake.vfs;
 
@@ -147,6 +147,7 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
     public categoryMasterService: ServiceCategoryMasterService,
     public serviceItemMasterService: ServiceItemMasterService,
     public validationService: ValidationService,
+    private location: Location,
   ) {
     this.backendService.hideHeader = false;
     this.loginUserId = this.authService.userSubject.getValue()?.uid;
@@ -352,7 +353,61 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
       });
     }
   }
+  goBack() {
+    this.location.back();
+  }
+  async toggleFavourite() {
+    const userId = this.reportService.loggedingUserId;
+    const report = this.reportService.currentReport;
 
+    if (!report || !report.id) {
+      this.toasterService.error('Report not loaded');
+      return;
+    }
+
+    // 🔐 GUARDED FIELDS (NEVER LOST AGAIN)
+    report.reportModuleName ??= report.selectedModuleName;
+    report.isCommonView ??= true;
+    report.type ??= 'system';
+
+    report.specificLoggedingUser = report.specificLoggedingUser || [];
+
+    const index = report.specificLoggedingUser.indexOf(userId);
+    if (index > -1) {
+      report.specificLoggedingUser.splice(index, 1);
+      report.markAsFav = false;
+    } else {
+      report.specificLoggedingUser.push(userId);
+      report.markAsFav = true;
+    }
+
+    // update backend
+    const success = await this.reportService.updateReport(
+      report.id,
+      report,
+      'favorite'
+    );
+
+    if (success) {
+
+      // update local UI
+      this.markAsFav = report.markAsFav;
+      this.reportService.markAsFav = report.markAsFav;
+
+      // 🔥 HARD REFRESH LIST DATA FROM SERVICE
+      const data = await this.reportService.getTableDataForAllReports();
+
+      this.reportService.data = data.map((r: any) => ({
+        ...r,
+        markAsFav: r.specificLoggedingUser?.includes(
+          this.reportService.loggedingUserId
+        ) ?? false
+      }));
+
+      await this.reportService.triggerOnInit();
+    }
+
+  }
 
   ngOnDestroy() {
     if (this.triggerSubscription) {
@@ -941,7 +996,7 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
             reportData = data;
 
           }
-           if (this.reportService.selectedModuleName === 'Stock Outward Register') {
+          if (this.reportService.selectedModuleName === 'Stock Outward Register') {
 
             reportData = data;
 
