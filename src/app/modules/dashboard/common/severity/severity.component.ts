@@ -240,7 +240,7 @@ export class IssueSeverityComponent implements OnChanges {
           series: [0],
           labels: [''],
         };
-        this.cdRef.detectChanges();
+        // this.cdRef.detectChanges();
         return;
       }
 
@@ -272,7 +272,7 @@ export class IssueSeverityComponent implements OnChanges {
           series: categorySeries ?? [],
           labels: categoryLabels,
         };
-        this.cdRef.detectChanges();
+        // this.cdRef.detectChanges();
       } else {
         this.chartOptions = {
           ...this.chartOptions,
@@ -343,7 +343,7 @@ export class IssueSeverityComponent implements OnChanges {
           labels: fuelCategories.map((c: any) => c.label),
 
         };
-        this.cdRef.detectChanges();
+        // this.cdRef.detectChanges();
         return;
       }
 
@@ -362,7 +362,7 @@ export class IssueSeverityComponent implements OnChanges {
           series: [0],
           labels: [''],
         };
-        this.cdRef.detectChanges();
+        // this.cdRef.detectChanges();
         return;
       }
 
@@ -381,7 +381,7 @@ export class IssueSeverityComponent implements OnChanges {
           }
         }
       };
-      this.cdRef.detectChanges();
+      // this.cdRef.detectChanges();
     }
     else if (this.dashboard === 'docRenewalCount') {
       const percentage = this.renewalCount
@@ -399,7 +399,7 @@ export class IssueSeverityComponent implements OnChanges {
         }
       };
 
-      this.cdRef.detectChanges();
+      // this.cdRef.detectChanges();
     }
     else if (this.dashboard === 'issue') {
 
@@ -427,7 +427,7 @@ export class IssueSeverityComponent implements OnChanges {
         };
       }
 
-      this.cdRef.detectChanges();
+      // this.cdRef.detectChanges();
     }
     else {
       const totalCount =
@@ -455,7 +455,7 @@ export class IssueSeverityComponent implements OnChanges {
         };
       }
 
-      this.cdRef.detectChanges();
+       this.cdRef.detectChanges();
     }
     //  ApexCharts final safety guard
     if (

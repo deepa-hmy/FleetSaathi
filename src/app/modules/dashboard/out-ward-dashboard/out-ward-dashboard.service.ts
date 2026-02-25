@@ -25,13 +25,24 @@ export class OutWardDashboardService {
   }
 
   getAllStockOutwardEntry() {
-    return this.backendService.getCollection('stockOutwardEntry');
+    const sampleMode = this.backendService.isSampleMode.value.isSampleMode;
+
+    let queries = [
+      where("isSampleMode", "in", ["both", sampleMode])
+    ];
+
+    return this.backendService.getCollection('stockOutwardEntry', queries);
   }
 
   getAllStockInwardToSid() {
-    return this.backendService.getCollection('stockInwardEntry');
-  }
+    const sampleMode = this.backendService.isSampleMode.value.isSampleMode;
 
+    let queries = [
+      where("isSampleMode", "in", ["both", sampleMode])
+    ];
+
+    return this.backendService.getCollection('stockInwardEntry', queries);
+  }
   getAllPartMaterialData() {
     return this.backendService.getCollection('partMaterialMaster');
   }

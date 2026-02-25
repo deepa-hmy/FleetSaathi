@@ -118,8 +118,8 @@ export class IssueTrackerFormComponent {
     console.log("EMP DATA", this.empData);
 
     await this.getPartData();
-    this.fetchIssueProgressUpdate();
-    this.fetchData();
+    await this.fetchIssueProgressUpdate();
+    await this.fetchData();
   }
   async ngAfterViewInit() {
     const data1 = await this.locationMasterService.getGarageLocationMaster(
@@ -162,17 +162,17 @@ export class IssueTrackerFormComponent {
       //   const item = this.issueStatus.find(status =>
       //     this.steps[this.steps.length - 1]?.label.includes(status)
       //   );
-       if (!result) {
-    console.warn("Dialog closed without submitting.");
+      if (!result) {
+        console.warn("Dialog closed without submitting.");
 
-    // Restore previous step
-    let prevStep = this.steps[this.steps.length - 1];
-    this.selectedIssueType = prevStep.label.split(" - ")[0];
+        // Restore previous step
+        let prevStep = this.steps[this.steps.length - 1];
+        this.selectedIssueType = prevStep.label.split(" - ")[0];
 
-    // this.autoInput1.nativeElement.focus();
-    // this.autoInput1.nativeElement.select();
-    return;
-       }
+        // this.autoInput1.nativeElement.focus();
+        // this.autoInput1.nativeElement.select();
+        return;
+      }
       //   console.log('item', item);
       //   this.selectedIssueType = item;
       //   // this.selectedIssueType = this.activeStage;
@@ -253,7 +253,8 @@ export class IssueTrackerFormComponent {
 
         this.issueProgressId = scm && scm[0]?.id;
         this.steps = scm[0].progress;
-        this.activeStage = scm[0].progress.at(-1).label.split(" - ")[0]
+        const lastProgressStatus = scm[0].progress.at(-1).label.split(" - ")[0];
+        this.activeStage = this.issueData?.['faultStatus'] ?? lastProgressStatus;
         console.log("activeStage", this.activeStage)
         this.steps.forEach((item: any) => {
           if (item.content && typeof item.content === 'object') {
@@ -271,7 +272,9 @@ export class IssueTrackerFormComponent {
           this.steps[this.steps.length - 1]?.label.includes(status)
         );
         console.log('item', item);
-        this.selectedIssueType = item;
+
+        // ✅ FORCE DROPDOWN TO MATCH ACTUAL STATUS
+        this.selectedIssueType = this.activeStage;
       }
     } catch (error) {
       console.error('Error fetching data:', error);
@@ -288,6 +291,23 @@ export class IssueTrackerFormComponent {
       }
       console.log('scm,', scm);
       this.issueData = scm;
+      // ✅ ADD THIS LINE
+      this.activeStage = scm?.['faultStatus'] ?? this.activeStage;
+      // ✅ SYNC DROPDOWN
+      this.selectedIssueType = this.activeStage;
+      // ✅ ADD THIS BLOCK
+      if (this.activeStage === 'Resolved' && this.steps?.length) {
+        const lastStepName = this.steps[this.steps.length - 1].label.split(" - ")[0];
+
+        if (lastStepName !== 'Resolved') {
+          this.steps.push({
+            label: `Resolved - ${this.formatDate(new Date())}`,
+            content: {
+              resolvedDate: new Date()
+            }
+          });
+        }
+      }
       const images = [].concat(
         this.issueData.afterFix,
         this.issueData.beforeFix
@@ -600,7 +620,7 @@ export class IssueTrackerFormComponent {
       selectedIssueType: this.selectedIssueType,
       activeStage: this.activeStage,
       loggedInUserId: this.loggedInUserId,
-       loggedInUserName: this.loggedInUserName,
+      loggedInUserName: this.loggedInUserName,
       empData: this.empData
     };
     const dialogRef = this.dialog.open(IssueStatusComponent, dialogConfig);
@@ -615,17 +635,17 @@ export class IssueTrackerFormComponent {
       //   // this.autoInput1.nativeElement.select();
       //   return;
       // }
-       if (!result) {
-    console.warn("Dialog closed without submitting.");
+      if (!result) {
+        console.warn("Dialog closed without submitting.");
 
-    // Restore previous step
-    let prevStep = this.steps[this.steps.length - 1];
-    this.selectedIssueType = prevStep.label.split(" - ")[0];
+        // Restore previous step
+        let prevStep = this.steps[this.steps.length - 1];
+        this.selectedIssueType = prevStep.label.split(" - ")[0];
 
-    this.autoInput1.nativeElement.focus();
-    this.autoInput1.nativeElement.select();
-    return;
-  }
+        this.autoInput1.nativeElement.focus();
+        this.autoInput1.nativeElement.select();
+        return;
+      }
       if (result) {
         if (value === 'Assign')
           this.steps.push({
@@ -647,41 +667,41 @@ export class IssueTrackerFormComponent {
           this.steps.push({
             label: `${value} - ${this.formatDate(result.expectedDate)}`,
             content: {
-      ...result,
-      closedBy: result.closedByName || result.closedBy
-    }
+              ...result,
+              closedBy: result.closedByName || result.closedBy
+            }
           });
         else if (value === 'Inprogress')
           this.steps.push({
             label: `${value} - ${this.formatDate(result.expectedDate)}`,
             content: {
-      ...result,
-      closedBy: result.closedByName || result.closedBy
-    }
+              ...result,
+              closedBy: result.closedByName || result.closedBy
+            }
           });
         else if (value === 'Resolved')
           this.steps.push({
             label: `${value} - ${this.formatDate(result.resolvedDate)}`,
             content: {
-      ...result,
-      closedBy: result.closedByName || result.closedBy
-    }
+              ...result,
+              closedBy: result.closedByName || result.closedBy
+            }
           });
         else if (value === 'Closed')
           this.steps.push({
             label: `${value} - ${this.formatDate(result.date)}`,
             content: {
-      ...result,
-      closedBy: result.closedByName || result.closedBy
-    }
+              ...result,
+              closedBy: result.closedByName || result.closedBy
+            }
           });
         else
           this.steps.push({
             label: `${value} - ${this.formatDate(result.assignedDate)}`,
             content: {
-      ...result,
-      closedBy: result.closedByName || result.closedBy
-    }
+              ...result,
+              closedBy: result.closedByName || result.closedBy
+            }
           });
 
         this.save(value)
@@ -914,19 +934,19 @@ export class IssueTrackerFormComponent {
   }
 
   formatDate(date: any): string {
-    if (!date) return '';  
+    if (!date) return '';
     const d = new Date(date);
-  
+
     // check for Invalid Date
     if (isNaN(d.getTime())) return '';
-  
+
     let month = '' + (d.getMonth() + 1);
     let day = '' + d.getDate();
     const year = d.getFullYear();
-  
+
     if (month.length < 2) month = '0' + month;
     if (day.length < 2) day = '0' + day;
-  
+
     return `${day}/${month}/${year}`;
   }
 
@@ -988,11 +1008,11 @@ export class IssueTrackerFormComponent {
     this.dialogRef.close(status);
     this.selectedIssueType = this.activeStage
   }
-clean(data: any) {
-  return JSON.parse(
-    JSON.stringify(data, (key, value) => (value === undefined ? null : value))
-  );
-}
+  clean(data: any) {
+    return JSON.parse(
+      JSON.stringify(data, (key, value) => (value === undefined ? null : value))
+    );
+  }
 
   save(faultStatus: string) {
     // console.log('this.issueProgressId', this.issueProgressId);

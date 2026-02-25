@@ -45,8 +45,8 @@ export class ServiceDashboardComponent implements OnInit {
   totalScheduleServiceProvider: any;
   totalUnscheduleServiceProvider: any;
   currentDate = new Date();
-  startDate: any = new Date(this.currentDate);
-  endDate: any = this.currentDate.toISOString().split('T')[0];
+  startDate: Date = new Date();
+  endDate: Date = new Date();
   scheduleCount = 0;
   unscheduleCount = 0;
   upcomingCount = 0;
@@ -88,10 +88,11 @@ export class ServiceDashboardComponent implements OnInit {
     private vendorMasterService: VendorMasterService,
     private cdRef: ChangeDetectorRef
   ) {
-    const endDate = new Date(
+    const pastDate = new Date(
       this.currentDate.getTime() - 90 * 24 * 60 * 60 * 1000
     );
-    this.startDate = endDate.toISOString().split('T')[0];
+    this.startDate = pastDate;
+    this.endDate = this.currentDate;
     this.getServiceProvider();
   }
 
@@ -131,6 +132,15 @@ export class ServiceDashboardComponent implements OnInit {
   }
 
   async onDateChange(flag: string) {
+
+    if (this.startDate && (this.startDate as any)._isAMomentObject) {
+      this.startDate = (this.startDate as any).toDate();
+    }
+
+    if (this.endDate && (this.endDate as any)._isAMomentObject) {
+      this.endDate = (this.endDate as any).toDate();
+    }
+
     await this.getAllValues();
   }
 
@@ -160,6 +170,9 @@ export class ServiceDashboardComponent implements OnInit {
 
       // Assigning the resolved data to class properties as normal objects
       this.maintenanceEntryData = maintenanceEntryData;
+      console.log("Total maintenanceEntryData:", this.maintenanceEntryData?.length);
+      console.log("StartDate:", this.startDate);
+      console.log("EndDate:", this.endDate);
       this.serviceProviderData = serviceProviderData;
       this.serviceItemData = serviceItemData;
       this.serviceCategoryData = serviceCategoryData;
@@ -331,10 +344,14 @@ export class ServiceDashboardComponent implements OnInit {
         issueDate = new Date(issueDate);
         issueDate.setHours(0, 0, 0, 0);
 
-        if (
-          issueDate > new Date(this.startDate) &&
-          issueDate < new Date(this.endDate)
-        ) {
+        const start = new Date(this.startDate);
+        const end = new Date(this.endDate);
+
+        start.setHours(0, 0, 0, 0);
+        end.setHours(23, 59, 59, 999);
+        console.log("Filter Range Start:", start);
+        console.log("Filter Range End:", end);
+        if (issueDate >= start && issueDate <= end) {
 
           service.serviceList?.forEach((item: any) => {
             if (item.itemType === 'Schedule') {
@@ -476,20 +493,20 @@ export class ServiceDashboardComponent implements OnInit {
     //       ? 0
     //       : Number(((count / unscheduleServiceProviderCount) * 100).toFixed(2))
     //   );
-    serviceProviderCounts2 = [6, 9];
+    // serviceProviderCounts2 = [6, 9];
     this.totalUnscheduleServiceProvider =
       serviceProviderCounts2 &&
       Object.values(serviceProviderCounts2)?.map((count: any) =>
-        Number.isNaN((count / unscheduleServiceProviderCount) * 100)
+        unscheduleServiceProviderCount === 0
           ? 0
           : Number(((count / unscheduleServiceProviderCount) * 100).toFixed(2))
       );
 
-    serviceProviderCounts1 = [6, 9];
+    // serviceProviderCounts1 = [6, 9];
     this.totalScheduleServiceProvider =
       serviceProviderCounts1 &&
       Object.values(serviceProviderCounts1)?.map((count: any) =>
-        Number.isNaN((count / scheduleServiceProviderCount) * 100)
+        scheduleServiceProviderCount === 0
           ? 0
           : Number(((count / scheduleServiceProviderCount) * 100).toFixed(2))
       );
@@ -559,30 +576,40 @@ export class ServiceDashboardComponent implements OnInit {
 
   /******  1246ceca-2fd4-43ff-a76f-6b33bd3a2cb7  *******/
   getAllStatus() {
+
     this.scheduleCount = 0;
     this.unscheduleCount = 0;
     this.totalCategoryCounts = [];
 
-    // Check for data availability
-    if (
-      !this.maintenanceEntryData ||
-      !Array.isArray(this.maintenanceEntryData)
-    ) {
+    const start = new Date(this.startDate);
+    const end = new Date(this.endDate);
+
+    start.setHours(0, 0, 0, 0);
+    end.setHours(23, 59, 59, 999);
+
+    if (!this.maintenanceEntryData || !Array.isArray(this.maintenanceEntryData)) {
       return;
     }
 
-    // Service category
+    // =======================
+    // CATEGORY CALCULATION
+    // =======================
+
     const data: any[] = this.maintenanceEntryData.flatMap((entry: any) => {
-      const issueDate: any = entry?.serviceDate && entry.serviceDate.toDate();
+      const issueDate = entry?.serviceDate?.toDate?.();
       if (!issueDate) return [];
+
       issueDate.setHours(0, 0, 0, 0);
-      return entry.serviceList?.filter(
-        (item: any) =>
-          (item.itemType === 'Schedule' ||
-            item.itemType === 'Unschedule') &&
-          issueDate > new Date(this.startDate) &&
-          issueDate < new Date(this.endDate)
-      );
+
+      if (issueDate >= start && issueDate <= end) {
+        return entry.serviceList?.filter(
+          (item: any) =>
+            item.itemType === 'Schedule' ||
+            item.itemType === 'Unschedule'
+        ) || [];
+      }
+
+      return [];
     });
 
     const counts =
@@ -593,9 +620,9 @@ export class ServiceDashboardComponent implements OnInit {
         }, {})
         : {};
 
-    data?.forEach((item: any) => {
+    data.forEach((item: any) => {
       const serviceItem = this.serviceItemData?.find(
-        (x: any) => x?.id === item?.id || item?.itemName
+        (x: any) => x?.id === item?.id || x?.itemName === item?.itemName
       );
 
       if (serviceItem?.categoryId) {
@@ -603,77 +630,71 @@ export class ServiceDashboardComponent implements OnInit {
           (x: any) => x?.id === serviceItem?.categoryId
         );
         if (serviceCategory) {
-          counts[serviceCategory?.categoryName] =
-            (counts[serviceCategory?.categoryName] || 0) + 1;
+          counts[serviceCategory.categoryName] =
+            (counts[serviceCategory.categoryName] || 0) + 1;
         }
       }
     });
-    //console.log("serviceCategoryData", this.serviceCategoryData, this.categories);
-    // //console.log("counts", counts);
+
     this.categories =
       this.serviceCategoryData?.map((item: any) => item?.categoryName) || [];
-    //console.log("categories", this.categories);
-
-    // this.totalCategoryCounts = this.categories?.map(
-    //   (category: any) => counts[category] || 0
-    // );
-    // //console.log("this.totalCategoryCounts",this.totalCategoryCounts);
-
 
     if (this.categories) {
-      const filteredCategories = this.categories.filter((category: any) => counts[category] > 0);
+      const filteredCategories = this.categories.filter(
+        (category: any) => counts[category] > 0
+      );
 
-      // Update this.categories and calculate totalCategoryCounts
       this.categories = filteredCategories;
-      this.totalCategoryCounts = filteredCategories.map((category: any) => counts[category] || 0);
+      this.totalCategoryCounts = filteredCategories.map(
+        (category: any) => counts[category] || 0
+      );
     }
 
-    //console.log('Updated Categories:', this.categories);
-    //console.log('Updated TotalCategoryCounts:', this.totalCategoryCounts);
+    // =======================
+    // SCHEDULE COUNT
+    // =======================
 
-
-    // Services done by - Only Schedule Services / Only Unschedule Services
     this.scheduleCount = this.maintenanceEntryData.reduce(
       (sum: number, obj: any) => {
-        const issueDate: Date = obj?.serviceDate?.toDate();
+        const issueDate = obj?.serviceDate?.toDate?.();
         if (!issueDate) return sum;
-        issueDate.setHours(0, 0, 0, 0)
-        // //console.log("serviceData for Schedule", obj.serviceList);
 
-        if (
-          issueDate &&
-          issueDate >= new Date(this.startDate) &&
-          issueDate <= new Date(this.endDate)
-        ) {
+        issueDate.setHours(0, 0, 0, 0);
+
+        if (issueDate >= start && issueDate <= end) {
           return (
             sum +
-            obj.serviceList?.filter(
-              (obj1: any) => obj1.itemType === 'Schedule'
-            )?.length || 0
+            (obj.serviceList?.filter(
+              (item: any) => item.itemType === 'Schedule'
+            )?.length || 0)
           );
         }
+
         return sum;
       },
       0
     );
 
+    // =======================
+    // UNSCHEDULE COUNT
+    // =======================
+
     this.unscheduleCount = this.maintenanceEntryData.reduce(
       (sum: number, obj: any) => {
-        const issueDate: Date = obj?.serviceDate?.toDate();
-        issueDate.setHours(0, 0, 0, 0)
-        // //console.log("serviceData for Unschedule", obj.serviceList);
-        if (
-          issueDate &&
-          issueDate >= new Date(this.startDate) &&
-          issueDate <= new Date(this.endDate)
-        ) {
+        const issueDate = obj?.serviceDate?.toDate?.();
+        if (!issueDate) return sum;
+
+        issueDate.setHours(0, 0, 0, 0);
+
+        if (issueDate >= start && issueDate <= end) {
           return (
             sum +
-            obj.serviceList?.filter(
-              (obj1: any) => obj1.itemType === 'Unschedule'
-            )?.length || 0
+            (obj.serviceList?.filter(
+              (item: any) => item.itemType === 'Unschedule'
+            )?.length || 0)
           );
         }
+
         return sum;
       },
       0
@@ -682,6 +703,11 @@ export class ServiceDashboardComponent implements OnInit {
 
 
   filterCategoryData(event: any) {
+    const start = new Date(this.startDate);
+    const end = new Date(this.endDate);
+
+    start.setHours(0, 0, 0, 0);
+    end.setHours(23, 59, 59, 999);
     //console.log("filterCategoryData", event);
     //console.log("this.maintenanceEntryData", this.maintenanceEntryData);
     let data;
@@ -695,8 +721,7 @@ export class ServiceDashboardComponent implements OnInit {
           (item: any) =>
             (item.itemType === 'Schedule' ||
               item.itemType === 'Unschedule') &&
-            issueDate >= new Date(this.startDate) &&
-            issueDate <= new Date(this.endDate)
+            issueDate >= start && issueDate <= end
         );
       });
     }
@@ -708,8 +733,7 @@ export class ServiceDashboardComponent implements OnInit {
         return entry.serviceList?.filter(
           (item: any) =>
             item.itemType === event &&
-            issueDate >= new Date(this.startDate) &&
-            issueDate <= new Date(this.endDate)
+            issueDate >= start && issueDate <= end
         );
       });
     }
@@ -761,6 +785,11 @@ export class ServiceDashboardComponent implements OnInit {
 
 
   async filterCatogoryCostData(event: any) {
+    const start = new Date(this.startDate);
+    const end = new Date(this.endDate);
+
+    start.setHours(0, 0, 0, 0);
+    end.setHours(23, 59, 59, 999);
     //console.log("filterCategoryData", event);
     //console.log("this.yearCount", this.yearCount);
     //console.log("this.yearPartCost", this.yearPartCost);
@@ -784,7 +813,7 @@ export class ServiceDashboardComponent implements OnInit {
                   let issueDate: any = item?.serviceDate && item?.serviceDate?.toDate();
                   issueDate = new Date(issueDate);
                   issueDate.setHours(0, 0, 0, 0);
-                  if (issueDate >= this.startDate && issueDate <= this.endDate) {
+                  if (issueDate >= start && issueDate <= end) {
 
                     const startMonth = new Date(this.startDate).getMonth();
                     const reportMonth = issueDate.getMonth();
@@ -876,7 +905,7 @@ export class ServiceDashboardComponent implements OnInit {
                   let issueDate: any = item?.serviceDate && item?.serviceDate?.toDate();
                   issueDate = new Date(issueDate);
                   issueDate.setHours(0, 0, 0, 0);
-                  if (issueDate >= this.startDate && issueDate <= this.endDate) {
+                  if (issueDate >= start && issueDate <= end) {
 
                     const startMonth = new Date(this.startDate).getMonth();
                     const reportMonth = issueDate.getMonth();
@@ -904,6 +933,11 @@ export class ServiceDashboardComponent implements OnInit {
 
   }
   async filterCatogoryIssue(event: any) {
+    const start = new Date(this.startDate);
+    const end = new Date(this.endDate);
+
+    start.setHours(0, 0, 0, 0);
+    end.setHours(23, 59, 59, 999);
     //console.log("filterCategoryData", event);
     //console.log("this.yearCount", this.yearCount);
     //console.log("this.yearPartCost", this.yearPartCost);
@@ -925,7 +959,7 @@ export class ServiceDashboardComponent implements OnInit {
                     item?.serviceDate && item?.serviceDate.toDate();
                   issueDate = new Date(issueDate);
                   issueDate.setHours(0, 0, 0, 0);
-                  if (issueDate >= this.startDate && issueDate <= this.endDate) {
+                  if (issueDate >= start && issueDate <= end) {
 
                     const startMonth = new Date(this.startDate).getMonth();
                     const reportMonth = issueDate.getMonth();
@@ -956,7 +990,7 @@ export class ServiceDashboardComponent implements OnInit {
                     item?.serviceDate && item?.serviceDate.toDate();
                   issueDate = new Date(issueDate);
                   issueDate.setHours(0, 0, 0, 0);
-                  if (issueDate >= this.startDate && issueDate <= this.endDate) {
+                  if (issueDate >= start && issueDate <= end) {
                     const startMonth = new Date(this.startDate).getMonth();
                     const reportMonth = issueDate.getMonth();
                     const monthIndex = (reportMonth >= startMonth)
@@ -1064,8 +1098,11 @@ export class ServiceDashboardComponent implements OnInit {
     // this.startDate = new Date(this.startDate);
     // this.endDate = new Date(this.endDate);
 
-    const startDateOnly = this.startDate ? new Date(new Date(this?.startDate)?.setHours(0, 0, 0, 0)) : new Date();
-    const endDateOnly = this.endDate ? new Date(new Date(this?.endDate)?.setHours(0, 0, 0, 0)) : new Date();
+    const startDateOnly = new Date(this.startDate);
+    startDateOnly.setHours(0, 0, 0, 0);
+
+    const endDateOnly = new Date(this.endDate);
+    endDateOnly.setHours(23, 59, 59, 999);
 
     if (this.maintenanceEntryData && this.maintenanceEntryData?.length) {
       await Promise.all(
@@ -1076,13 +1113,15 @@ export class ServiceDashboardComponent implements OnInit {
                 data.itemType === 'Schedule' ||
                 data.itemType === 'Unschedule'
               ) {
-                let issueDate = item?.serviceDate?.toDate();
+                let issueDate = item?.serviceDate?.toDate
+                  ? item.serviceDate.toDate()
+                  : new Date(item?.serviceDate);
                 if (!issueDate) continue;
                 issueDate = new Date(issueDate);
                 issueDate.setHours(0, 0, 0, 0);
 
                 if (issueDate >= startDateOnly && issueDate <= endDateOnly) {
-
+                  console.log("Chart Matched:", issueDate);
                   const startMonth = new Date(this.startDate).getMonth();
                   const reportMonth = issueDate.getMonth();
 
@@ -1109,7 +1148,7 @@ export class ServiceDashboardComponent implements OnInit {
   }
 
 
-  getMonthDifference(startDate: string, endDate: string): string[] {
+  getMonthDifference(startDate: Date, endDate: Date): string[] {
     const start = new Date(startDate);
     const end = new Date(endDate);
 

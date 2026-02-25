@@ -435,17 +435,22 @@ export class BackendService {
       }
 
       // Default collection queries
-      const q = query(
-        dbCollection,
-        ...(queries && Array.isArray(queries)
-          ? queries
-          : [where("isSampleMode", "in", [this.isSampleMode.value.isSampleMode, 'both'])]
-        )
-      );
-      console.log('Executing default query...');
-      return collectionData(q, { idField: 'id' } as any).pipe(
+      console.log('Executing reactive default query...');
+
+      return this.isSampleMode$.pipe(
+        switchMap((mode) => {
+          const q = query(
+            dbCollection,
+            ...(queries && Array.isArray(queries)
+              ? queries
+              : [where("isSampleMode", "in", [mode.isSampleMode, 'both'])]
+            )
+          );
+
+          return collectionData(q, { idField: 'id' } as any);
+        }),
         tap((data) => {
-          console.log('Data fetched from default query:', data);
+          console.log('Data fetched from reactive default query:', data);
         })
       );
     } catch (error) {
@@ -3348,11 +3353,11 @@ export class BackendService {
 
   ) {
     try {
-      const AID = localStorage.getItem('AID');      
-      if (collectionName === 'users' ) {
+      const AID = localStorage.getItem('AID');
+      if (collectionName === 'users') {
         this.collectionPath = collectionName;
       } else {
-     
+
         this.collectionPath = 'accounts/' + AID + '/' + collectionName;
       }
 
