@@ -162,30 +162,37 @@ export class StockOutwardEntryService {
     return this.backendService.getDocument('stockOutwardEntry', id);
   }
 
-private removeUndefined(obj: any): any {
-  if (Array.isArray(obj)) {
-    return obj
-      .map(v => this.removeUndefined(v))
-      .filter(v => v !== undefined);
+  private removeUndefined(obj: any): any {
+    if (
+      obj instanceof Date ||
+      obj instanceof File ||
+      obj instanceof Blob
+    ) {
+      return obj;
+    }
+  
+    if (Array.isArray(obj)) {
+      return obj
+        .map(v => this.removeUndefined(v))
+        .filter(v => v !== undefined);
+    }
+  
+    if (obj !== null && typeof obj === 'object') {
+      const cleaned = Object.keys(obj).reduce((acc: any, key) => {
+        const value = this.removeUndefined(obj[key]);
+  
+        if (value !== undefined) {
+          acc[key] = value;
+        }
+  
+        return acc;
+      }, {});
+  
+      return Object.keys(cleaned).length ? cleaned : undefined;
+    }
+  
+    return obj === undefined ? undefined : obj;
   }
-
-  if (obj !== null && typeof obj === 'object') {
-    const cleaned = Object.keys(obj).reduce((acc: any, key) => {
-      const value = this.removeUndefined(obj[key]);
-
-      if (value !== undefined) {
-        acc[key] = value;
-      }
-
-      return acc;
-    }, {});
-
-    // 🔥 remove empty objects
-    return Object.keys(cleaned).length ? cleaned : undefined;
-  }
-
-  return obj === undefined ? undefined : obj;
-}
   async createOutwardEntry(formData: any) {
     this.toasterService.showLoader('Creating...');
     console.log("formData", formData);
