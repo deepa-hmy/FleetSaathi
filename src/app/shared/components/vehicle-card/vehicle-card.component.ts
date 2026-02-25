@@ -2,7 +2,6 @@ import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, EventEmitter, 
 import { Subject, take, takeUntil } from 'rxjs';
 import { VehicleTypeMasterService } from 'src/app/modules/vehicle-type-master/vehicle-type-master.service';
 import { BackendService } from '../../services/backend.service';
-import { ToasterService } from '@app/shared/services/toaster.service';
 
 @Component({
   selector: 'app-vehicle-card',
@@ -20,8 +19,8 @@ export class VehicleCardComponent implements AfterViewInit {
   constructor(
     private vtmService: VehicleTypeMasterService,
     private backendService: BackendService,
-    private cdref: ChangeDetectorRef,
-    private toasterService: ToasterService
+    private cdref: ChangeDetectorRef
+
   ) {
 
     // this.vtmService.getAllVehicleTypeMaster();
@@ -56,7 +55,6 @@ export class VehicleCardComponent implements AfterViewInit {
   @Input() selectedVehicle: any;
   @Input() vehicleList: any = null;
   @Input() moduleType: string;
-  @Input() enforceSelection: boolean = false;
 
 
   @Output() vehicleSelected = new EventEmitter<any>();
@@ -64,7 +62,6 @@ export class VehicleCardComponent implements AfterViewInit {
   @Output() filterApplied = new EventEmitter<string>();
   @Output() inputFocus = new EventEmitter<string>();
   @Output() inputBlur = new EventEmitter<string>();
-  @Output() invalidVehicle = new EventEmitter<void>();
 
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -264,25 +261,7 @@ export class VehicleCardComponent implements AfterViewInit {
   }
 
   onInputBlur(value: string) {
-    // Handle blur if neededz
-    const inputEl = this.filterValue1?.nativeElement;
-  const typedValue = inputEl?.value?.trim();
-
-  if (this.enforceSelection && typedValue && !this.selectedVehicle) {
-
-    if (inputEl) {
-      inputEl.value = '';
-    }
-
-    this.tempVehicleList = [...this.originalVehicleList];
-
-    this.invalidVehicle.emit();
-    return;
-  }
-    // const typedValue = this.filterValue1?.nativeElement?.value?.trim();
-    // if (typedValue && !this.selectedVehicle) {
-    //   this.invalidVehicle.emit(); 
-    // }
+    // Handle blur if needed
     if (this.inputBlur) {
       this.inputBlur?.emit(value)
     }
