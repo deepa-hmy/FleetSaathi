@@ -282,11 +282,13 @@ export class OutWardDashboardComponent {
   @ViewChild('paginatorTopOutwardValue') paginatorTopOutwardValue!: MatPaginator;
 
   constructor(private outWardDashboardService: OutWardDashboardService) {
-    const endDate = new Date(
-      this.currentDate.getTime() - 90 * 24 * 60 * 60 * 1000
-    );
-    this.startDate = endDate.toISOString().split('T')[0];
 
+    const today = new Date();
+    const ninetyDaysAgo = new Date();
+    ninetyDaysAgo.setDate(today.getDate() - 90);
+
+    this.startDate = ninetyDaysAgo.toISOString().split('T')[0];
+    this.endDate = today.toISOString().split('T')[0];
   }
 
   async ngOnInit() {
@@ -353,7 +355,26 @@ export class OutWardDashboardComponent {
 
 
   async getAllStatus() {
+
     console.log("PART MASTER SAMPLE:", this.partData[0]);
+
+    // 🔥 SAMPLE MODE NORMALIZATION FIX (ADD THIS BLOCK)
+    const currentMode = this.outWardDashboardService['backendService'].isSampleMode.value.isSampleMode;
+
+    const normalizeSample = (item: any) => {
+      if (item.isSampleMode) return item.isSampleMode;
+      if (item.isSample === true) return 'On';
+      if (item.isSample === false) return 'Off';
+      return 'Off';
+    };
+
+    this.stockInwardData = this.stockInwardData.filter(
+      (item: any) => ['both', currentMode].includes(normalizeSample(item))
+    );
+
+    this.stockOutwardData = this.stockOutwardData.filter(
+      (item: any) => ['both', currentMode].includes(normalizeSample(item))
+    );
 
     // Build part name map
     this.partMap = new Map(
@@ -388,16 +409,17 @@ export class OutWardDashboardComponent {
       if (outwardDateOnly) outwardDateOnly.setHours(0, 0, 0, 0);
 
       let startDateOnly = this.startDate
-        ? new Date(this.startDate.toString())
+        ? new Date(this.startDate)
+        : null;
+
+      let endDateOnly = this.endDate
+        ? new Date(this.endDate)
         : null;
 
       if (startDateOnly) startDateOnly.setHours(0, 0, 0, 0);
-
-      let endDateOnly = this.endDate
-        ? new Date(this.endDate.toString())
-        : null;
-
-      if (endDateOnly) endDateOnly.setHours(0, 0, 0, 0);
+      if (endDateOnly) {
+        endDateOnly.setHours(23, 59, 59, 999); // include full end day
+      }
 
       return (
         outwardDateOnly &&
@@ -405,34 +427,38 @@ export class OutWardDashboardComponent {
         (!endDateOnly || outwardDateOnly <= endDateOnly)
       );
     });
-    let filterInwardData = this.stockInwardData.filter((x: any) => {
+    let filterInwardData = this.stockInwardData
+      // .filter((x: any) => x.inwardType === 'supplierInward') // 👈 ADD THIS LINE
+      .filter((x: any) => {
 
-      const inwardDateDate = x?.inwardDate instanceof Timestamp
-        ? x.inwardDate.toDate()
-        : new Date(x?.inwardDate);
+        const inwardDateDate = x?.inwardDate instanceof Timestamp
+          ? x.inwardDate.toDate()
+          : new Date(x?.inwardDate);
 
-      let inwardDateOnly = inwardDateDate ? new Date(inwardDateDate) : null;
-      if (inwardDateOnly) inwardDateOnly.setHours(0, 0, 0, 0);
+        let inwardDateOnly = inwardDateDate ? new Date(inwardDateDate) : null;
+        if (inwardDateOnly) inwardDateOnly.setHours(0, 0, 0, 0);
+        let startDateOnly = this.startDate
+          ? new Date(this.startDate)
+          : null;
 
-      let startDateOnly = this.startDate
-        ? new Date(this.startDate.toString())
-        : null;
-      if (startDateOnly) startDateOnly.setHours(0, 0, 0, 0);
+        let endDateOnly = this.endDate
+          ? new Date(this.endDate)
+          : null;
 
-      let endDateOnly = this.endDate
-        ? new Date(this.endDate.toString())
-        : null;
+        if (startDateOnly) startDateOnly.setHours(0, 0, 0, 0);
+        if (endDateOnly) endDateOnly.setHours(23, 59, 59, 999);
 
-      if (endDateOnly) endDateOnly.setHours(0, 0, 0, 0);
+        return (
+          inwardDateOnly &&
+          (!startDateOnly || inwardDateOnly >= startDateOnly) &&
+          (!endDateOnly || inwardDateOnly <= endDateOnly)
+        );
 
-      return (
-        inwardDateOnly &&
-        (!startDateOnly || inwardDateOnly >= startDateOnly) &&
-        (!endDateOnly || inwardDateOnly <= endDateOnly)
-      );
-
-    });
-
+      });
+    console.log("Start Date:", this.startDate);
+    console.log("End Date:", this.endDate);
+    console.log("Filtered Inward Count:", filterInwardData.length);
+    console.log("Filtered Outward Count:", filterOutwardData.length);
     console.log("Outward Count:", filterOutwardData.length);
     console.log("Inward Count:", filterInwardData.length);
     console.log("filterOutwardData", filterOutwardData);
@@ -519,7 +545,7 @@ export class OutWardDashboardComponent {
     console.log("Computed Total:", totalInwardStockValue);
     console.log("---------------------------------------");
 
-    this.totalStockValue = totalInwardStockValue;
+    this.totalStockValue = Number(totalInwardStockValue.toFixed(2));
     console.log("Final Total:", this.totalStockValue);
   }
 
@@ -603,7 +629,7 @@ export class OutWardDashboardComponent {
       });
     });
 
-    this.outwardStockValue = totalOutwardStockValue;
+    this.outwardStockValue = Number(totalOutwardStockValue.toFixed(2));
   }
 
 
@@ -659,46 +685,62 @@ export class OutWardDashboardComponent {
     console.log("availableStockData", this.availableStockData?.length);
 
     recentData.forEach((item: any) => {
-      console.log("INWARD FULL OBJECT:", item);
-      console.log(Object.keys(item))
 
-      item.parts.forEach((part: any) => {
+      let totalQty = 0;
+      let totalValue = 0;
+      let validPartFound = false;
+
+      item.parts?.forEach((part: any) => {
+
         const stockRecord = this.availableStockData.find(
           (stock: any) => stock.id === part.sid
         );
 
         const masterPartId = stockRecord?.part;
+        const partName = partMap.get(String(masterPartId));
 
-        let data = {
-          partName:
-            partMap.get(String(masterPartId)) || 'Unknown Part',
+        // 🚫 If part name missing → skip
+        if (!partName) return;
 
+        validPartFound = true;
 
-          qtyReceived: part.qtyReceived,
-          totalValue: part.totalValue,
-          inwardDate: item?.inwardDate instanceof Timestamp ? item.inwardDate.toDate() : item?.inwardDate,
-          supplierName:
-            supplierMap.get(item.supplierName)
-            || supplierMap.get(item.partyRefId)
-            || supplierMap.get(item.party)
-            || item.supplierName
-            || item.partyRefId
-            || item.party
-            || '-',
+        totalQty += Number(part.qtyReceived) || 0;
+        totalValue += Number(part.totalValue) || 0;
+      });
 
+      // 🚫 If no valid part → do not push row
+      if (!validPartFound) return;
 
-          receivedBy:
-            employeeMap.get(item.receivedBy)
-            || item.receivedBy
-            || '-',
+      let data = {
+        partName: item.parts
+          ?.map((part: any) => {
+            const stockRecord = this.availableStockData.find(
+              (stock: any) => stock.id === part.sid
+            );
+            const masterPartId = stockRecord?.part;
+            return partMap.get(String(masterPartId));
+          })
+          .filter((name: any) => !!name)
+          .join(', '),
+        qtyReceived: totalQty,
+        totalValue: Number(totalValue.toFixed(2)),
+        inwardDate: item?.inwardDate instanceof Timestamp
+          ? item.inwardDate.toDate()
+          : item?.inwardDate,
+        supplierName:
+          supplierMap.get(item.supplierName)
+          || item.supplierName
+          || '-',
+        receivedBy:
+          employeeMap.get(item.receivedBy)
+          || item.receivedBy
+          || '-',
+        warehouse: locationMap.get(item.warehouse) || null,
+      };
 
+      this.recentInwardStockSummary.push(data);
 
-
-          warehouse: locationMap.get(item.warehouse) || null,
-        }
-        this.recentInwardStockSummary.push(data);
-      })
-    })
+    });
     this.dataSourceInwards.data = this.recentInwardStockSummary;
     // console.log("recentInwardStockSummary", this.recentInwardStockSummary);
   }
@@ -719,38 +761,61 @@ export class OutWardDashboardComponent {
 
 
     console.log("Recent 1 Week outward Stock Data:", recentData);
-
     recentData.forEach((item: any) => {
-      console.log("OUTWARD ITEM:", item);
 
-      item.parts.forEach((part: any) => {
-        console.log("PART OBJECT:", part);
+      let totalIssuedQty = 0;
+      let validPartFound = false;
+
+      item.parts?.forEach((part: any) => {
+
         const stockRecord = this.availableStockData.find(
           (stock: any) => stock.id === part.sid
         );
 
         const masterPartId = stockRecord?.part;
+        const partName = partMap.get(String(masterPartId));
 
-        let data = {
-          partName:
-            partMap.get(String(masterPartId)) || 'Unknown Part',
+        // 🚫 Skip if part missing
+        if (!partName) return;
 
+        validPartFound = true;
 
-          issuedQty:
-            part.usedIussedQty > 0
-              ? part.usedIussedQty
-              : part.issuedQty > 0
-                ? part.issuedQty
-                : part.qty ?? part.quantity ?? 0,
+        const issuedQty =
+          part.usedIussedQty > 0
+            ? part.usedIussedQty
+            : part.issuedQty > 0
+              ? part.issuedQty
+              : 0;
 
-          outwardDate: item?.outwardDate instanceof Timestamp ? item.outwardDate.toDate() : item?.outwardDate,
-          vehicle: vehicleMap.get(item.vehicle) || null,
-          issuedBy: employeeMap.get(item?.issuedBy) || item?.issuedBy || '-',
-          warehouse: locationMap.get(item.warehouse) || null,
-        }
-        this.recentOutwardStockSummary.push(data);
-      })
-    })
+        totalIssuedQty += issuedQty;
+      });
+
+      // 🚫 If no valid part → skip row
+      if (!validPartFound) return;
+
+      let data = {
+        partName: item.parts
+          ?.map((part: any) => {
+            const stockRecord = this.availableStockData.find(
+              (stock: any) => stock.id === part.sid
+            );
+            const masterPartId = stockRecord?.part;
+            return partMap.get(String(masterPartId));
+          })
+          .filter((name: any) => !!name)
+          .join(', '),
+        issuedQty: totalIssuedQty,
+        outwardDate: item?.outwardDate instanceof Timestamp
+          ? item.outwardDate.toDate()
+          : item?.outwardDate,
+        vehicle: vehicleMap.get(item.vehicle) || null,
+        issuedBy: employeeMap.get(item?.issuedBy) || '-',
+        warehouse: locationMap.get(item.warehouse) || null,
+      };
+
+      this.recentOutwardStockSummary.push(data);
+
+    });
     this.dataSourceOutward.data = this.recentOutwardStockSummary;
     console.log("recentOutwardStockSummary", this.recentOutwardStockSummary);
   }
@@ -979,13 +1044,13 @@ export class OutWardDashboardComponent {
         const existing = topFiveInwards.get(partName);
 
         if (existing) {
-        existing.totalQty += Number(part.qtyReceived) || 0;
+          existing.totalQty += Number(part.qtyReceived) || 0;
           existing.totalValue += Number(part.totalValue) || 0;
         } else {
           topFiveInwards.set(partName, {
             partName,
             totalQty: part.qtyReceived,
-            totalValue: Number(part.totalValue) || 0
+            totalValue: Number((Number(part.totalValue) || 0).toFixed(2))
           });
         }
 
@@ -994,6 +1059,11 @@ export class OutWardDashboardComponent {
 
     let topFiveInwardsArray = Array.from(topFiveInwards.values());
 
+    // ✅ ROUND HERE (VERY IMPORTANT)
+    topFiveInwardsArray.forEach((item) => {
+      item.totalValue = Number(item.totalValue.toFixed(2));
+    });
+
     let sortByQty = [...topFiveInwardsArray]
       .sort((a: any, b: any) => b.totalQty - a.totalQty)
       .slice(0, 5);
@@ -1001,7 +1071,6 @@ export class OutWardDashboardComponent {
     let sortByValue = [...topFiveInwardsArray]
       .sort((a: any, b: any) => b.totalValue - a.totalValue)
       .slice(0, 5);
-
     this.topFiveInwards = sortByQty;
     console.log("topFiveInwards", this.topFiveInwards);
     this.dataSourcetopFiverInward.data = this.topFiveInwards;
@@ -1052,7 +1121,7 @@ export class OutWardDashboardComponent {
           topFiveoutWard.set(partName, {
             partName,
             totalQty: issuedQty,
-            totalValue: itemTotal
+            totalValue: Number(itemTotal.toFixed(2))
           });
 
         }
@@ -1061,6 +1130,11 @@ export class OutWardDashboardComponent {
 
     // Sort and assign
     const topFiveOutwardArray = Array.from(topFiveoutWard.values());
+
+    // ✅ ROUND HERE
+    topFiveOutwardArray.forEach((item) => {
+      item.totalValue = Number(item.totalValue.toFixed(2));
+    });
 
     this.topFiveoutWard = [...topFiveOutwardArray]
       .sort((a, b) => b.totalQty - a.totalQty)
@@ -1078,7 +1152,7 @@ export class OutWardDashboardComponent {
   getNameById(id: any, type: string) {
     if (type == 'part') {
       let part = this.partData.find((item: any) => item.id == id);
-     return part?.partName || '-';
+      return part?.partName || '-';
 
     }
   }
