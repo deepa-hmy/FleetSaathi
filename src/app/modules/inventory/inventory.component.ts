@@ -19,6 +19,7 @@ import { Timestamp } from '@angular/fire/firestore';
 import { EmployeeMasterService } from '../employee-master/employee-master.service';
 import { VendorMasterService } from '../vendor-master/vendor-master.service';
 import { LocationMasterService } from '../location-master/location-master.service';
+import { PartMasterService } from '../part-master/part-master.service';
 
 @Component({
   selector: 'app-inventory',
@@ -38,6 +39,7 @@ export class InventoryComponent implements OnInit {
   columnConfigs: ColumnConfig[] = [];
   displayedColumns: string[] = [];
   partList: any
+  partMap = new Map<string, string>();
   //set table default columns
   defaultColumns: string[] = [
     'refId',
@@ -46,6 +48,8 @@ export class InventoryComponent implements OnInit {
     'wareHouse',
     'receivedBy',
     'supplierName',
+    'parts',
+    'receivedQty',
     'action',
   ];
   @ViewChild(MatPaginator) paginator: MatPaginator;
@@ -67,7 +71,8 @@ export class InventoryComponent implements OnInit {
     public inventoryService: StockInwardEntryService,
     public locationMasterService: LocationMasterService,
     public employeeMasterService: EmployeeMasterService,
-    public vendorMasterService: VendorMasterService
+    public vendorMasterService: VendorMasterService,
+    public partMasterService: PartMasterService
   ) {
     this.scrollStrategy = this.scrollStrategyOptions.noop();
   }
@@ -165,13 +170,45 @@ export class InventoryComponent implements OnInit {
         filterable: true,
         width: '100px',
       },
+      {
+        columnDef: 'parts',
+        header: 'Parts',
+        cell: (element: any) => {
+          if (!element.parts?.length) return '-';
+
+          return element.parts
+            .map((p: any) => this.partMap.get(p.partId) || p.partId)
+            .join(', ');
+        },
+        sortable: false,
+        filterable: true,
+        width: '150px',
+      },
+      {
+        columnDef: 'receivedQty',
+        header: 'Received Qty',
+        cell: (element: any) => {
+          if (!element.parts?.length) return '-';
+
+          const totalQty = element.parts.reduce(
+            (sum: number, p: any) => sum + (Number(p.qtyReceived) || 0),
+            0
+          );
+
+          return totalQty;
+        },
+        sortable: false,
+        filterable: true,
+        width: '120px',
+      },
     ];
     await Promise.all([
       this.geWarehousetLocation(),
       this.getEmployees(),
       this.getVendorData(),
     ]);
-    this.getDataSource();
+    // this.getDataSource();
+    this.getPartMaster();
   }
 
   getDataSource() {
@@ -184,9 +221,14 @@ export class InventoryComponent implements OnInit {
       const employeeMap = new Map(this.empList.map((m: any) => [m.id, m.name]));
 
 
-
-      // Map over items and assign values
+      this.partMap = new Map(
+        (this.partList || []).map((p: any) => [p.id, p.partName])
+      );
+      
       itemArray.forEach((item: any) => {
+        
+        
+        item.parts = item.parts ?? [];
         item.warehouseName = locationMap.get(item.warehouse) ?? null;
         item.suppName = vendorMap.get(item.supplierName) ?? null;
         item.receiverName = employeeMap.get(item.receivedBy) ?? null;
@@ -351,6 +393,16 @@ export class InventoryComponent implements OnInit {
     } else if (cellValue === 'Schedule') {
       return 'text-soft-success';
     } else return;
+  }
+
+  getPartMaster() {
+    this.partMasterService
+      .getAllPartMaterialMaster('both')
+      .subscribe((data: any) => {
+
+        this.partList = data;
+        this.getDataSource();
+      });
   }
 
   getPageSizeOptions(): number[] {

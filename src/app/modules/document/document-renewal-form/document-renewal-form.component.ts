@@ -60,7 +60,7 @@ export class DocumentRenewalFormComponent implements OnInit, OnDestroy {
   selectedVehicle: any;
   tempVehicleList: any = [];
   vehicleList: any = [];
-  @ViewChild(MatInput, { static: false }) firstInput: MatInput;
+  // @ViewChild(MatInput, { static: false }) firstInput: MatInput;
 
   // Subscriptions
   destroy$: Subject<boolean> = new Subject<boolean>();
@@ -106,7 +106,7 @@ export class DocumentRenewalFormComponent implements OnInit, OnDestroy {
     this.docRenewalForm = this.fb.group({
       vehicleId: [null, Validators.required],
       // docMasterId: [null, this.data.action === 'create' ? Validators.required : []],
-      docMasterId: [null, Validators.required],
+      docMasterId: [{ value: null, disabled: true }, Validators.required],
       title: [null],
       // type: fb.control({ value: null, disabled: true }),
       type: [null, Validators.required],
@@ -148,14 +148,14 @@ export class DocumentRenewalFormComponent implements OnInit, OnDestroy {
     console.log("new Date().getTime()", new Date().getTime());
 
     if (this.action !== 'view' && this.action !== 'edit')
-      setTimeout(() => {
-        this.firstInput.focus({ preventScroll: true });
-      }, 200);
-    this.docRenewalForm.valueChanges.pipe(takeUntil(this.destroy$)).subscribe({
-      next: () => {
-        this.hasChange = true;
-      },
-    });
+      // setTimeout(() => {
+      //   this.firstInput.focus({ preventScroll: true });
+      // }, 200);
+      this.docRenewalForm.valueChanges.pipe(takeUntil(this.destroy$)).subscribe({
+        next: () => {
+          this.hasChange = true;
+        },
+      });
 
     // Check If Form is in edit mode
     if (this.data.action === 'edit' && this.data.type == null) {
@@ -488,7 +488,12 @@ export class DocumentRenewalFormComponent implements OnInit, OnDestroy {
     this.selectedVehicle = undefined;
     this.docRenewalForm.patchValue({
       vehicleId: null,
+      docMasterId: null,
+      title: null,
+      type: null
     });
+    this.docRenewalForm.get('docMasterId')?.disable();
+    this.allDocumentTitles = [...this.copyDocumentTitls];
     this.tempVehicleList = this.vehicleList;
   }
 
@@ -521,6 +526,7 @@ export class DocumentRenewalFormComponent implements OnInit, OnDestroy {
     this.docRenewalForm.patchValue({
       vehicleId: this.selectedVehicle.id,
     });
+    this.docRenewalForm.get('docMasterId')?.enable();
     this.tempVehicleList = [];
     // this.filterValue1.nativeElement.value = '';
     this.updateDocumentData();
@@ -1379,9 +1385,13 @@ export class DocumentRenewalFormComponent implements OnInit, OnDestroy {
     this.docRenewalForm.valueChanges.subscribe(value => {
       this.hasChange = true;
     });
-    if (this.firstInput) {
-      this.firstInput.focus();
-    }
+    setTimeout(() => {
+      this.cdref.detectChanges();
+
+      // if (this.firstInput) {
+      //   // this.firstInput.focus({ preventScroll: true });
+      // }
+    }, 200);
 
 
     console.log("this.allllll", this.allDocumentTitles);
