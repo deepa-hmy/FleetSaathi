@@ -99,33 +99,11 @@ export class InventoryComponent implements OnInit {
       {
         columnDef: 'outwardDate',
         header: 'Outward Date',
-        // cell: (element: any) => {
-        //   const date: any = element.outwardDate;
-        //   if (date && date instanceof Timestamp) {
-        //     return this.formatDate(date.toDate());
-        //   } else return '-';
-        // },
         cell: (element: any) => {
-          const date = element?.outwardDate;
-
-          if (!date) return '-';
-
-          // Case 1: Proper Timestamp
-          if (date?.toDate) {
+          const date: any = element.outwardDate;
+          if (date && date instanceof Timestamp) {
             return this.formatDate(date.toDate());
-          }
-
-          // Case 2: Plain Firestore object {seconds,nanoseconds}
-          if (date?.seconds) {
-            return this.formatDate(new Date(date.seconds * 1000));
-          }
-
-          // Case 3: JS Date
-          if (date instanceof Date) {
-            return this.formatDate(date);
-          }
-
-          return '-';
+          } else return '-';
         },
         sortable: true,
         filterable: true,
@@ -193,7 +171,6 @@ export class InventoryComponent implements OnInit {
       console.log("vehicleMap", vehicleMap)
       // Map over items and assign values
       itemArray.forEach((item: any) => {
-        console.log("DATE RAW:", item.outwardDate);
         item.warehouseName = locationMap.get(item.warehouse) ?? null;
         item.warehouseVehicleName = (
           item.outwardType == 'stockIssue'
@@ -202,22 +179,11 @@ export class InventoryComponent implements OnInit {
         ) ?? null;
         item.outwardTypeName = item.outwardType == 'stockIssue' ? 'Stock Issue' : item.outwardType == 'stockTransfer' ? 'Stock Transfer' : item.outwardType;
       });
+
       const data2 = data.sort((a: any, b: any) => {
-        const getTime = (item: any) => {
-          const d = item?.outwardDate;
-          if (!d) return 0;
-          if (typeof d.seconds === 'number') {
-            return d.seconds * 1000;
-          }
-          if (d?.toDate) {
-            return d.toDate().getTime();
-          }
-          if (d instanceof Date) {
-            return d.getTime();
-          }
-          return 0;
-        };
-        return getTime(b) - getTime(a); // Descending
+        const dateA = a.outwardDate instanceof Timestamp ? a.outwardDate?.toDate() : a.outwardDate;
+        const dateB = b.outwardDate instanceof Timestamp ? b.outwardDate?.toDate() : b.outwardDate;
+        return dateB - dateA; // Descending
       });
 
       console.log("getAllVehicleTypeMaster outward", data);

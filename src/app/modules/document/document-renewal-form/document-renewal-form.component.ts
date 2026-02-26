@@ -526,11 +526,6 @@ export class DocumentRenewalFormComponent implements OnInit, OnDestroy {
     this.updateDocumentData();
   }
 
-  handleInvalidVehicle() {
-    this.toasterService.showToaster('Vehicle not found');
-    this.docRenewalForm.patchValue({ vehicleId: null });
-  }
-
   // Select Document
   async onInputFocusDocument(flag: string) {
     if (flag === 'filterValue2') {

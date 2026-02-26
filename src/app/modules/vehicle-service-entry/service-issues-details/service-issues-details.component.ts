@@ -195,11 +195,7 @@ export class ServiceIssuesDetailsComponent {
     this.partMake = await firstValueFrom(this.vehicleServiceEntryService.getPartMake())
     this.partModel = await firstValueFrom(this.vehicleServiceEntryService.getPartModel())
   }
-getTotalCost(part: any): number {
-  const rate = Number(part?.rate ?? 0);
-  const qty = Number(part?.quantity ?? 0);
-  return rate * qty;
-}
+
   async maintenanceScheduleData() {
     let data: any = {
       id: this.setDocumentData.id,
