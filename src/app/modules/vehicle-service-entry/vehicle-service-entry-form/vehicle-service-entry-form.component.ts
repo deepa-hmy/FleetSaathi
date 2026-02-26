@@ -164,6 +164,10 @@ export class VehicleServiceEntryFormComponent {
     });
 
   }
+    handleInvalidVehicle() {
+    this.toasterService.showToaster('Vehicle not found');
+    this.itemMasterForm.patchValue({ vehicleId: null });
+  }
 
   ngOnInit(): void {
     // this.action = 'create';

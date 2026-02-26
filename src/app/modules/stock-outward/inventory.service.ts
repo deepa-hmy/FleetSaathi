@@ -10,7 +10,8 @@ import {
   limit,
   orderBy,
   query,
-  getFirestore
+  getFirestore,
+  Timestamp
 } from '@angular/fire/firestore';
 import { BackendService } from 'src/app/shared/services/backend.service';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
@@ -162,7 +163,7 @@ export class StockOutwardEntryService {
     return this.backendService.getDocument('stockOutwardEntry', id);
   }
 
-  private removeUndefined(obj: any): any {
+    private removeUndefined(obj: any): any {
     if (
       obj instanceof Date ||
       obj instanceof File ||
@@ -171,28 +172,28 @@ export class StockOutwardEntryService {
       return obj;
     }
   
-    if (Array.isArray(obj)) {
-      return obj
-        .map(v => this.removeUndefined(v))
-        .filter(v => v !== undefined);
+      if (Array.isArray(obj)) {
+        return obj
+          .map(v => this.removeUndefined(v))
+          .filter(v => v !== undefined);
+      }
+  
+      if (obj !== null && typeof obj === 'object') {
+        const cleaned = Object.keys(obj).reduce((acc: any, key) => {
+          const value = this.removeUndefined(obj[key]);
+  
+          if (value !== undefined) {
+            acc[key] = value;
+          }
+  
+          return acc;
+        }, {});
+  
+          return Object.keys(cleaned).length ? cleaned : undefined;
+      }
+  
+      return obj === undefined ? undefined : obj;
     }
-  
-    if (obj !== null && typeof obj === 'object') {
-      const cleaned = Object.keys(obj).reduce((acc: any, key) => {
-        const value = this.removeUndefined(obj[key]);
-  
-        if (value !== undefined) {
-          acc[key] = value;
-        }
-  
-        return acc;
-      }, {});
-  
-      return Object.keys(cleaned).length ? cleaned : undefined;
-    }
-  
-    return obj === undefined ? undefined : obj;
-  }
   async createOutwardEntry(formData: any) {
     this.toasterService.showLoader('Creating...');
     console.log("formData", formData);
@@ -229,7 +230,9 @@ export class StockOutwardEntryService {
           partSerialNumberIds: part?.partSerialNumberIds ?? [],
         }));
       }
-
+      if (formData.outwardDate instanceof Date) {
+        formData.outwardDate = Timestamp.fromDate(formData.outwardDate);
+      }
       // 🔥 REMOVE UNDEFINED FIELDS BEFORE SAVE
       formData = this.removeUndefined(formData);
 
@@ -308,6 +311,9 @@ export class StockOutwardEntryService {
       }));
     }
 
+    if (formData.outwardDate instanceof Date) {
+      formData.outwardDate = Timestamp.fromDate(formData.outwardDate);
+    }
     // 🔥 REMOVE UNDEFINED FIELDS
     formData = this.removeUndefined(formData);
 

@@ -118,7 +118,7 @@
                     <app-vehicle-card [action]="action" [moduleType]="'document'" [selectedVehicle]="selectedVehicle"
                         (vehicleSelected)="selectVehicle($event)" (vehicleDeselected)="deSelectVehicle($event)"
                         (filterApplied)="onFilterApplied($event)" (inputFocus)="onInputFocus($event)"
-                        (inputBlur)="onInputBlur($event)">
+                        (inputBlur)="onInputBlur($event)" (invalidVehicle)="handleInvalidVehicle()" [enforceSelection]="true">
                     </app-vehicle-card>
                 </div>
             </div>

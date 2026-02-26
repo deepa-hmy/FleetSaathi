@@ -22,7 +22,7 @@ import { firstValueFrom } from 'rxjs';
 import { ReportIssueEntryService } from '../../report-issue-entry/report-issue-entry.service';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
 import { ValidationService } from 'src/app/shared/services/validation.service';
-import {Location} from '@angular/common';
+import { Location } from '@angular/common';
 import { BackendService } from '@app/shared/services/backend.service';
 import { FormGroup } from '@angular/forms';
 
@@ -77,9 +77,9 @@ export class MaintenanceHistoryReportComponent implements OnInit {
     );
     this.startDate = endDate.toISOString().split('T')[0];
   }
- 
+
   async ngOnInit() {
-   await this.reportService.getCompanyDetails();
+    await this.reportService.getCompanyDetails();
     const [vehicles, itemMasterData, categoryMasterData, faultData, makeData, modelData] =
       await Promise.all([
         this.getVehicles(),
@@ -107,52 +107,83 @@ export class MaintenanceHistoryReportComponent implements OnInit {
     this.location.back();
   }
 
-  getVehicles() {
-    this.vtmService.getAllVehicleTypeMaster().subscribe((data1: any) => {
-      this.vehicleRegisterService
-        .getAllVehicleMaster()
-        .subscribe(
-          (data2: any) => {
-            this.vehicleTypeMasterData = data1;
-  
-            if (!data2) {
-              this.vehicleList = [];
-              this.tempVehicleList = [];
-              return;
-            }
-  
-            this.vehicleList = data2.filter((vehicle: any) => {
-              return data1.some((vtm: any) => {
-                return (
-                  vtm.id === vehicle.vehicleTypeMaster &&
-                  vtm.fuelType !== 'Electric'
-                );
-              });
-            });
-          },
-          (err) => {
-            console.error(err);
-          }
-        );
+  // getVehicles() {
+  //   this.vtmService.getAllVehicleTypeMaster().subscribe((data1: any) => {
+  //     this.vehicleRegisterService
+  //       .getAllVehicleMaster()
+  //       .subscribe(
+  //         (data2: any) => {
+  //           this.vehicleTypeMasterData = data1;
+
+  //           if (!data2) {
+  //             this.vehicleList = [];
+  //             this.tempVehicleList = [];
+  //             return;
+  //           }
+
+  //           this.vehicleList = data2.filter((vehicle: any) => {
+  //             return data1.some((vtm: any) => {
+  //               return (
+  //                 vtm.id === vehicle.vehicleTypeMaster &&
+  //                 vtm.fuelType !== 'Electric'
+  //               );
+  //             });
+  //           });
+  //         },
+  //         (err) => {
+  //           console.error(err);
+  //         }
+  //       );
+  //   });
+  // }
+  async getVehicles() {
+
+    const vehicles = await firstValueFrom(
+      this.backendService.getAllVehicleMasterOfLoggedInUser('Active')
+    );
+
+    // Only OWNED vehicles (same as dashboard)
+    const ownedVehicles = vehicles.filter(v =>
+      v?.['ownershipType']?.toLowerCase()?.trim() === 'owned'
+    );
+    this.vehicleList = ownedVehicles.map(v => {
+
+      const makeObj = this.vehicleMake?.find(
+        (m: any) => m.id === v['makeListId']
+      );
+
+      const modelObj = this.vehicleModel?.find(
+        (m: any) => m.id === v['modelListId']
+      );
+
+      return {
+        ...v,
+        make: makeObj?.value || makeObj?.make || '-',
+        model: modelObj?.value || modelObj?.model || '-'
+      };
     });
+    this.tempVehicleList = [...this.vehicleList];
+
+    console.log("Maintenance vehicles:", this.vehicleList.length);
   }
-  
+
+
   async toggleFavourite() {
     const userId = this.reportNewService.loggedingUserId;
     const report = this.reportNewService.currentReport;
-  
+
     if (!report || !report.id) {
       this.toasterServices.error('Report not loaded');
       return;
     }
-  
+
     // 🔐 GUARDED FIELDS (NEVER LOST AGAIN)
     report.reportModuleName ??= report.selectedModuleName;
     report.isCommonView ??= true;
     report.type ??= 'system';
-  
+
     report.specificLoggedingUser = report.specificLoggedingUser || [];
-  
+
     const index = report.specificLoggedingUser.indexOf(userId);
     if (index > -1) {
       report.specificLoggedingUser.splice(index, 1);
@@ -161,23 +192,23 @@ export class MaintenanceHistoryReportComponent implements OnInit {
       report.specificLoggedingUser.push(userId);
       report.markAsFav = true;
     }
-  
+
     const success = await this.reportNewService.updateReport(
       report.id,
       report,        // 🔥 FULL OBJECT ONLY
       'favorite'
     );
-  
+
     if (success) {
       // 🔁 sync UI everywhere
       this.reportNewService.markAsFav = report.markAsFav;
       this.markAsFav = report.markAsFav;
-  
+
       this.reportForm.patchValue(
         { markAsFav: report.markAsFav },
         { emitEvent: false }
       );
-  
+
       // 🔄 refresh list
       await this.reportNewService.getTableDataForAllReports();
       await this.reportNewService.triggerOnInit();
