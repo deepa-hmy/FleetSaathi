@@ -60,33 +60,6 @@
       <div class="col-lg-4 col-md-4 col-sm-1">
         <div class="form-field-wrap">
           <label class="employe-label">Issued By </label>
-          <!-- <div class="input-control">
-            <mat-select formControlName="issuedBy" placeholder="Select issued by" (openedChange)="onIssuedByOpened()">
-
-              <mat-option disabled>
-                <i><span class="material-symbols-outlined">search</span></i>
-                <input matInput placeholder="Search employee..." [(ngModel)]="issuedBySearch" (keyup)="filterIssuedBy($event)"
-                  (click)="$event.stopPropagation()" autocomplete="off" style="width: 100%; padding: 8px;" /> -->
-                <div class="input-control" appearance="fill"
-                  style="display:flex; align-items:center; padding:4px 8px; width: 100%; border: 1px solid black;">
-
-                  <i style="margin-right:6px;">
-                    <span class="material-symbols-outlined" style="color: black;">search</span>
-                  </i>
-
-                  <input matInput placeholder="Search employee..." [(ngModel)]="issuedBySearch"
-                    (keyup)="filterIssuedBy($event)" (click)="$event.stopPropagation()" autocomplete="off"
-                    style="border: 1px solid black; outline:none; width:100%; background:transparent; color: black;" />
-
-                </div>
-
-              </mat-option>
-
-              <mat-option *ngFor="let emp of filteredEmpList" [value]="emp?.id">{{
-                emp?.name
-                }}</mat-option>
-            </mat-select>
-          </div> -->
           <div class="input-control">
             <i><span class="material-symbols-outlined">search</span></i>
             <input matInput placeholder="Select Employee..." formControlName="issuedBy" [matAutocomplete]="auto"
