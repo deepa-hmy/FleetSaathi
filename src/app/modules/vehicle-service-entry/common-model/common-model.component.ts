@@ -139,11 +139,11 @@ export class CommonModelComponent {
   itemDataList: any
   latestData: any
   dialogConfig = new MatDialogConfig();
-  partTypesMaster: any = [{name:'New Purchased',type:'Purchased'}, {name:'From Alloted',type:'Issued'}];
-    //  {name:'From Inventory',type:'From Inventory'}];
+  partTypesMaster: any = [{ name: 'New Purchased', type: 'Purchased' }, { name: 'From Alloted', type: 'Issued' }];
+  //  {name:'From Inventory',type:'From Inventory'}];
   serviceInformation: FormGroup;
   @ViewChild('firstInput') firstInput!: ElementRef;
-  maintenanceServiceEntryData:any=[];
+  maintenanceServiceEntryData: any = [];
 
   constructor(
     public partMasterService: PartMasterService,
@@ -195,15 +195,13 @@ export class CommonModelComponent {
     if (this.data && !this.data.vehicleId) {
       console.log('There is no vehicle selected');
     } else {
-    const maintenanceServiceEntryData= await this.vehicleServiceEntryService.getMaintenanceEntryByVehicleId(this.data.vehicleId )
-    console.log(maintenanceServiceEntryData); 
-    this.maintenanceServiceEntryData=maintenanceServiceEntryData;
-    if (this.data && this.data.module === 'maintenanceSchedule') {
+      const maintenanceServiceEntryData = await this.vehicleServiceEntryService.getMaintenanceEntryByVehicleId(this.data.vehicleId)
+      console.log(maintenanceServiceEntryData);
+      this.maintenanceServiceEntryData = maintenanceServiceEntryData;
+      if (this.data && this.data.module === 'maintenanceSchedule') {
         await this.getMaintenanceScheduleData();
         await this.getServiceItemData();
-        
-
-        if (this.maintenanceServiceData?.serviceList?.length > 0) {
+        if (this.data?.data?.length && this.data?.action === 'edit' && this.maintenanceServiceData?.serviceList?.length > 0) {
           // Collect all itemNames from ALL serviceList[].selectedObjs[]
           const exclude = new Set(
             this.maintenanceServiceData.serviceList
@@ -248,6 +246,10 @@ export class CommonModelComponent {
   }
 
   async ngOnInit() {
+    this.selectedElements = [];
+    this.selectedElements2 = [];
+    this.selection.clear();
+    this.selection1.clear();
     this.itemDataList = await firstValueFrom(this.serviceItemMasterService.getAllItemMaster('Active'))
     console.log('itemDataList', this.itemDataList);
     await this.getData();
@@ -480,6 +482,9 @@ export class CommonModelComponent {
 
 
   async getMaintenanceScheduleData() {
+    this.itemData = [];
+    this.originalItemData = [];
+
     let data = await firstValueFrom(this.maintenanceScheduleService.getMaintenanceScheduleWithVehicleId(this.data.vehicleId, "Active"))
     console.log('Raw data from API:', data);
     // data?.map((item: any) => {
@@ -643,36 +648,36 @@ export class CommonModelComponent {
     let issueditemData = await firstValueFrom(this.partMasterService.getStockIssueByVehicle(this.data?.vehicleId));
     console.log("issueditemData", issueditemData);
 
-const serviceEntryDoneForStockOutward:any=[];
-this.maintenanceServiceEntryData?.forEach((item: any) => {
-    if (item?.serviceList?.length > 0) {
-      for (let i = 0; i < item.serviceList?.length; i++) {
-        const selectedObjs = item.serviceList[i]?.selectedObjs || [];
-        for (let j = 0; j < selectedObjs.length; j++) {
-          const partDetails = selectedObjs[j]?.partDetails || [];
-          for( let k = 0; k < partDetails.length; k++){
-            const part=partDetails[k];
-            if (part.soeRefId !== null && part.soeRefId!==undefined) {
-              serviceEntryDoneForStockOutward.push(part.soeRefId);
+    const serviceEntryDoneForStockOutward: any = [];
+    this.maintenanceServiceEntryData?.forEach((item: any) => {
+      if (item?.serviceList?.length > 0) {
+        for (let i = 0; i < item.serviceList?.length; i++) {
+          const selectedObjs = item.serviceList[i]?.selectedObjs || [];
+          for (let j = 0; j < selectedObjs.length; j++) {
+            const partDetails = selectedObjs[j]?.partDetails || [];
+            for (let k = 0; k < partDetails.length; k++) {
+              const part = partDetails[k];
+              if (part.soeRefId !== null && part.soeRefId !== undefined) {
+                serviceEntryDoneForStockOutward.push(part.soeRefId);
+              }
             }
-          }
 
+          }
         }
+
       }
-  
-    }
-  });
-  
+    });
+
     let uniqueId = 0;
     const updateissueditemData = issueditemData.flatMap((item: any) => {
-       //check if stock owtward part alreasy assign in service if assign then dont allow to add again       
+      //check if stock owtward part alreasy assign in service if assign then dont allow to add again       
 
       return item?.parts
-        ?.filter((part: any) => part?.issuedQty > 0 && !serviceEntryDoneForStockOutward.includes(item.id) )
+        ?.filter((part: any) => part?.issuedQty > 0 && !serviceEntryDoneForStockOutward.includes(item.id))
         ?.map((part: any) => {
           const matchSidData = this.availableStockData?.find((x: any) => x.id === part?.sid);
           if (!matchSidData) return [];
-         
+
           const partName = partMaster?.find((x: any) => x.id === matchSidData?.part)?.['partName'] ?? null;
           const makeName = partMake?.find((x: any) => x.id === matchSidData?.make)?.['value'] ?? null;
           const modelName = partModel?.find((x: any) => x.id === matchSidData?.model)?.['value'] ?? null;
@@ -1411,29 +1416,29 @@ this.maintenanceServiceEntryData?.forEach((item: any) => {
       fields.some((field) => String(item?.[field] ?? '').toLowerCase().includes(searchTerm))
     );
   }
-applyServiceItemSearch() {
-  if (!this.serviceItemSearch?.trim()) {
-    this.itemData = JSON.parse(JSON.stringify(this.originalItemData));
-    this.serviceItemData = JSON.parse(JSON.stringify(this.originalServiceItemData));
-    return;
-  }
+  applyServiceItemSearch() {
+    if (!this.serviceItemSearch?.trim()) {
+      this.itemData = JSON.parse(JSON.stringify(this.originalItemData));
+      this.serviceItemData = JSON.parse(JSON.stringify(this.originalServiceItemData));
+      return;
+    }
 
-  const searchTerm = this.serviceItemSearch.toLowerCase();
+    const searchTerm = this.serviceItemSearch.toLowerCase();
 
-  // For Scheduled Services
-  if (this.selectedRole === 'scheduled') {
-    this.itemData = this.originalItemData?.filter((item: any) =>
-      item?.itemValue?.toLowerCase()?.includes(searchTerm)
-    );
-  }
+    // For Scheduled Services
+    if (this.selectedRole === 'scheduled') {
+      this.itemData = this.originalItemData?.filter((item: any) =>
+        item?.itemValue?.toLowerCase()?.includes(searchTerm)
+      );
+    }
 
-  // For Unscheduled Services
-  if (this.selectedRole === 'unscheduled') {
-    this.serviceItemData = this.originalServiceItemData?.filter((item: any) =>
-      item?.itemName?.toLowerCase()?.includes(searchTerm)
-    );
+    // For Unscheduled Services
+    if (this.selectedRole === 'unscheduled') {
+      this.serviceItemData = this.originalServiceItemData?.filter((item: any) =>
+        item?.itemName?.toLowerCase()?.includes(searchTerm)
+      );
+    }
   }
-}
   toJsDate(date: any) {
     console.log("toJsDate date", date);
     if (date instanceof Timestamp) return date.toDate();
