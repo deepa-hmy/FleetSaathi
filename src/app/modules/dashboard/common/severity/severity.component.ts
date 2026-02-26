@@ -169,19 +169,11 @@ export class IssueSeverityComponent implements OnChanges {
     // if (changes && changes['dashboard'] && changes['dashboard'].currentValue) {
     //   this.dashboard = changes['dashboard'].currentValue;
     // }
-    if (
-      changes &&
-      changes['scheduleCount'] &&
-      changes['scheduleCount'].currentValue
-    ) {
-      this.scheduleCount = Number(changes['scheduleCount'].currentValue);
+    if (changes['scheduleCount']) {
+      this.scheduleCount = Number(changes['scheduleCount'].currentValue) || 0;
     }
-    if (
-      changes &&
-      changes['unscheduleCount'] &&
-      changes['unscheduleCount'].currentValue
-    ) {
-      this.unscheduleCount = Number(changes['unscheduleCount'].currentValue);
+    if (changes['unscheduleCount']) {
+      this.unscheduleCount = Number(changes['unscheduleCount'].currentValue) || 0;
     }
     if (
       changes &&
@@ -191,13 +183,13 @@ export class IssueSeverityComponent implements OnChanges {
       this.categories = changes['categories'].currentValue;
       console.log("categories Input", this.categories);
       //sort in desc 
-      if (Array.isArray(this.categories)) {
-        this.categories.sort((a: any, b: any) => {
-          const valueA = Number(Object.values(a)[0]) || 0;
-          const valueB = Number(Object.values(b)[0]) || 0;
-          return valueB - valueA;
-        });
-      }
+      // if (Array.isArray(this.categories)) {
+      //   this.categories.sort((a: any, b: any) => {
+      //     const valueA = Number(Object.values(a)[0]) || 0;
+      //     const valueB = Number(Object.values(b)[0]) || 0;
+      //     return valueB - valueA;
+      //   });
+      // }
 
     }
     if (
@@ -455,7 +447,7 @@ export class IssueSeverityComponent implements OnChanges {
         };
       }
 
-       this.cdRef.detectChanges();
+      this.cdRef.detectChanges();
     }
     //  ApexCharts final safety guard
     if (

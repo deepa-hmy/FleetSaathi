@@ -263,7 +263,7 @@
           <h5>Inspection Checklist</h5>
         </div>
         <div class="col-lg-6 col-md-6 col-sm-1 text-end"
-          *ngIf="(action === 'create' || action === 'edit') && inspectionEntryForm?.get('formType')!.value === 'unschedule'">
+          *ngIf="(action === 'create' || action === 'edit') && inspectionEntryForm.get('formType')!.value === 'unschedule'">
           <button type="button" class="gray" (click)="addNewEntry()">
             <i class="ri-add-line"></i> Add inspection item
           </button>
