@@ -60,13 +60,13 @@
       <div class="col-lg-4 col-md-4 col-sm-1">
         <div class="form-field-wrap">
           <label class="employe-label">Issued By </label>
-          <div class="input-control">
+          <!-- <div class="input-control">
             <mat-select formControlName="issuedBy" placeholder="Select issued by" (openedChange)="onIssuedByOpened()">
 
               <mat-option disabled>
-                <!-- <i><span class="material-symbols-outlined">search</span></i>
+                <i><span class="material-symbols-outlined">search</span></i>
                 <input matInput placeholder="Search employee..." [(ngModel)]="issuedBySearch" (keyup)="filterIssuedBy($event)"
-                  (click)="$event.stopPropagation()" autocomplete="off" style="width: 100%; padding: 8px;" /> -->
+                  (click)="$event.stopPropagation()" autocomplete="off" style="width: 100%; padding: 8px;" />
                 <div class="input-control" appearance="fill" style="display:flex; align-items:center; padding:4px 8px; width: 100%; border: 1px solid black;">
 
                   <i style="margin-right:6px;">
@@ -85,7 +85,17 @@
                 emp?.name
                 }}</mat-option>
             </mat-select>
+          </div> -->
+          <div class="input-control">
+            <i><span class="material-symbols-outlined">search</span></i>
+            <input matInput placeholder="Select Employee..." formControlName="issuedBy" [matAutocomplete]="auto"
+              (input)="filterIssuedBy($event)" autocomplete="off" />
           </div>
+          <mat-autocomplete #auto="matAutocomplete" [displayWith]="displayIssuedBy" (opened)="onIssuedByOpened()">
+            <mat-option *ngFor="let emp of filteredEmpList" [value]="emp">
+              {{ emp?.name }}
+            </mat-option>
+          </mat-autocomplete>
         </div>
       </div>
       <div class="col-lg-4 col-md-4 col-sm-1">
@@ -120,7 +130,7 @@
           <div class="input-control">
             <i><span class="material-symbols-outlined">search</span></i>
             <input (keyup)="applyFilter($event, 'filterValue1')" #firstInput #filterValue1 type="text"
-              placeholder="Select vehicle" matInput formControlName="vehicle" (focus)="onInputFocus('filterValue1')"
+              placeholder="Select vehicle" matInput (focus)="onInputFocus('filterValue1')"
               (blur)="onInputBlur('filterValue1')" />
           </div>
         </div>

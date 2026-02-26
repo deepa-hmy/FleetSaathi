@@ -338,7 +338,7 @@ export class MaintenanceSummaryReportComponent {
           const costObj = service.selectedObjs?.[0] || {};
 
           const total = this.getServiceCost(service);
-          const parts = Number(costObj.totalPartRate || costObj.parts || 0);
+          const parts = Number(costObj.parts  || costObj.totalPartRate || 0);
           const labour = Number(costObj.totalLabourRate || costObj.labour || 0);
 
 

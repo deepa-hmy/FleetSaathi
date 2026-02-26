@@ -1370,7 +1370,7 @@ export class VehicleServiceEntryComponent {
     // filter by search bar
     if (this?.searchValue) {
       this.serviceCardInfo = this.serviceCardInfo.filter((x: any) =>
-        x.nextDueKms?.includes(this?.searchValue) ||
+        x.nextDueKms?.toString().includes(this?.searchValue) ||
         x?.numberPlate?.toLowerCase().includes(this?.searchValue?.toLowerCase()) ||
         x.serviceItemName?.toLowerCase().includes(this?.searchValue?.toLowerCase()));
     }
@@ -1455,7 +1455,7 @@ export class VehicleServiceEntryComponent {
       this.maintenanceServiceCard = this.maintenanceServiceCard.filter((x: any) =>
         x?.odometerReading == this?.searchValue ||
         x?.numberPlate.toLowerCase()?.includes(this?.searchValue?.toLowerCase()) ||
-        x?.serviceProvider.toLowerCase()?.includes(this?.searchValue?.toLowerCase()));
+        x?.serviceProvider?.toLowerCase()?.includes(this?.searchValue?.toLowerCase()));
     }
 
     if (this.maintenanceServiceCard) {
