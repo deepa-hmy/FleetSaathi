@@ -1619,7 +1619,8 @@ export class DocumentComponent implements AfterViewInit {
       //   x.numberPlate.toLowerCase().includes(this.searchValue.toLowerCase()));
     }
     this.getFilteredDocuments(this.selectedPeriodUpcomingDue, 'PENDING')
-    this.getFilteredDocuments(this.selectedPeriodUpcomingDue, 'EXPIRED')
+    this.getFilteredDocuments(this.selectedPeriodExpired, 'EXPIRED');
+    this.getFilteredRenewalDocuments(this.selectedPeriodCompleted);
   }
 
   processDataRenewal() {
@@ -1632,6 +1633,7 @@ export class DocumentComponent implements AfterViewInit {
     console.log("selectedVehicles2", this.selectedVehicle);
     let data = this.DocumentRenewalData;
     this.renewalDocumentCardInfo = [];
+    this.filterDocumentRenewalData = [];
 
     // let data = this.DocumentRenewalData.filter((document: { vehicleId: any; }) =>
     //   this.userVehicles.some(vehicle => vehicle['id'] === document.vehicleId)
