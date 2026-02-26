@@ -41,7 +41,7 @@ export class IssueResolvedByComponent implements OnChanges {
   }
 
   @ViewChild('chart') chart: ChartComponent;
-public chartOptions!: ChartOptions;
+  public chartOptions!: ChartOptions;
   @Input() totalServiceProvider: any;
   @Input() title: any;
   @Input() totalScheduleLabourCost: any;
@@ -213,9 +213,10 @@ public chartOptions!: ChartOptions;
 
       console.log('changes chartOptions------> step 4', this.chartOptions);
     }
-    else if (changes &&
+    else if (
       changes['totalServiceProvider'] &&
-      changes['totalServiceProvider']?.currentValue && this.title == 'Unschedule') {
+      this.title === 'Unschedule'
+    ) {
       // const total = changes?.['totalServiceProvider']?.currentValue || [0, 0];
       // console.log('changes------> step 2', total);
       // this.totalServiceProvider = total && total?.map((item: any) => (isNaN(Number(item)) ? 0 : Number(item)));

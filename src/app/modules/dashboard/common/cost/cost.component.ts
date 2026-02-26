@@ -61,7 +61,10 @@ export class IssueCostComponent implements OnChanges {
 
   constructor(public cdRef: ChangeDetectorRef) {
     this.chartOptions = {
-      series: [],
+      series: [
+        { name: 'Labour Cost:', data: [] },
+    { name: 'Part Cost:', data: [] }
+      ],
       chart: {
         type: 'bar',
         height: 250,
@@ -83,7 +86,7 @@ export class IssueCostComponent implements OnChanges {
         axisBorder: {
           show: false,
         },
-        categories:this.categories,
+        categories: this.categories || [],
         labels: {
           style: {
             colors: '#a9a9c8',
@@ -139,24 +142,16 @@ export class IssueCostComponent implements OnChanges {
 
   ngOnChanges(changes: SimpleChanges): void {
     console.log('changes', changes);
-    if (
-      changes &&
-      changes['yearLabourCost'] &&
-      changes['yearLabourCost'].currentValue
-    ) {
-      this.yearLabourCost = changes['yearLabourCost'].currentValue;
-      this.onMenuSelect('thisYear');
-      this.cdRef.detectChanges();
-    }
-    if (
-      changes &&
-      changes['yearPartCost'] &&
-      changes['yearPartCost'].currentValue
-    ) {
-      this.yearPartCost = changes['yearPartCost'].currentValue;
-      this.onMenuSelect('thisYear');
-      this.cdRef.detectChanges();
-    }
+ if (changes['yearLabourCost'] || changes['yearPartCost']) {
+  this.yearLabourCost = this.yearLabourCost || [];
+  this.yearPartCost = this.yearPartCost || [];
+  this.onMenuSelect('thisYear');
+}
+ {
+  this.yearLabourCost = this.yearLabourCost || [];
+  this.yearPartCost = this.yearPartCost || [];
+  this.onMenuSelect('thisYear');
+}
     // if (
     //   changes &&
     //   changes['monthLabourCost'] &&
@@ -222,11 +217,11 @@ export class IssueCostComponent implements OnChanges {
         series: [
           {
             name: 'Labour Cost:',
-            data: this.weekLabourCost,
+            data: this.weekLabourCost || [],
           },
           {
             name: 'Part Cost:',
-            data: this.weekPartCost,
+            data: this.weekPartCost || [],
           },
         ],
         xaxis: {
@@ -248,11 +243,11 @@ export class IssueCostComponent implements OnChanges {
         series: [
           {
             name: 'Labour Cost:',
-            data: this.monthLabourCost,
+            data: this.monthLabourCost || [],
           },
           {
             name: 'Part Cost:',
-            data: this.monthPartCost,
+            data: this.monthPartCost || [],
           },
         ],
         xaxis: {
@@ -274,16 +269,16 @@ export class IssueCostComponent implements OnChanges {
         series: [
           {
             name: 'Labour Cost:',
-            data: this.yearLabourCost,
+            data: this.yearLabourCost || [],
           },
           {
             name: 'Part Cost:',
-            data: this.yearPartCost,
+            data: this.yearPartCost || [],
           },
         ],
         xaxis: {
           ...this.chartOptions.xaxis,
-          categories:this.categories,
+          categories:this.categories || [],
         },
       };
     }

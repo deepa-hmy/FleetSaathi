@@ -39,7 +39,7 @@ import {
 } from '@angular/material/core';
 import { MY_FORMATS } from '../../employee-master/employee-master.component';
 import { FormControl } from '@angular/forms';
-
+import { ReportService } from 'src/app/shared/services/report.service';
 @Component({
   selector: 'app-stock-outward-entry',
   templateUrl: './stock-outward-entry.component.html',
@@ -91,6 +91,8 @@ export class StockOutwardEntryComponent implements OnInit {
   dataSource = new MatTableDataSource<any>();
   issuedBySearchControl = new FormGroup('');
   @ViewChild(MatInput, { static: false }) firstInput: MatInput;
+  stockOverview: any;
+  stockItemList: any[];
   constructor(
     private fb: FormBuilder,
     public toasterService: ToasterService,
@@ -104,6 +106,7 @@ export class StockOutwardEntryComponent implements OnInit {
     public partService: PartMasterService,
     public cdRef: ChangeDetectorRef,
     public dialog: MatDialog,
+    public reportService: ReportService,
     @Inject(MAT_DIALOG_DATA) public data: any
   ) {
     this.getVehicles();
@@ -338,11 +341,11 @@ export class StockOutwardEntryComponent implements OnInit {
 
   formatDates(element: any) {
     if (element?.['outwardDate']) {
-    element['outwardDate'] =
-      element['outwardDate'] instanceof Date
-        ? element['outwardDate']
-        : element['outwardDate']?.toDate?.() ?? new Date(element['outwardDate']);
-  }
+      element['outwardDate'] =
+        element['outwardDate'] instanceof Date
+          ? element['outwardDate']
+          : element['outwardDate']?.toDate?.() ?? new Date(element['outwardDate']);
+    }
     if (element!['refDate']) {
       element!['refDate'] = element!['refDate'].toDate();
     }
@@ -573,25 +576,25 @@ export class StockOutwardEntryComponent implements OnInit {
     }
   }
 
-create() {
-  const data = this.stockOutwardForm.getRawValue();  // IMPORTANT
+  create() {
+    const data = this.stockOutwardForm.getRawValue();  // IMPORTANT
 
-  if (data.refDate) {
-    data.refDate = new Date(data.refDate);
-  }
-if (data.outwardDate) {
-  if (data.outwardDate._isAMomentObject) {
-    data.outwardDate = data.outwardDate.toDate();
-  } else {
-    const parsed = new Date(data.outwardDate);
-    if (!isNaN(parsed.getTime())) {
-      data.outwardDate = parsed;
-    } else {
-      console.error('Invalid outwardDate:', data.outwardDate);
-      delete data.outwardDate;
+    if (data.refDate) {
+      data.refDate = new Date(data.refDate);
     }
-  }
-}
+    if (data.outwardDate) {
+      if (data.outwardDate._isAMomentObject) {
+        data.outwardDate = data.outwardDate.toDate();
+      } else {
+        const parsed = new Date(data.outwardDate);
+        if (!isNaN(parsed.getTime())) {
+          data.outwardDate = parsed;
+        } else {
+          console.error('Invalid outwardDate:', data.outwardDate);
+          delete data.outwardDate;
+        }
+      }
+    }
 
     data['parts'] = this.partData.map(p => ({
       ...p,
@@ -616,26 +619,26 @@ if (data.outwardDate) {
       });
   }
 
-update() {
-  const data = this.stockOutwardForm.getRawValue();  // IMPORTANT
+  update() {
+    const data = this.stockOutwardForm.getRawValue();  // IMPORTANT
 
-  if (data.refDate) {
-    data.refDate = new Date(data.refDate);
-  }
-
-if (data.outwardDate) {
-  if (data.outwardDate._isAMomentObject) {
-    data.outwardDate = data.outwardDate.toDate();
-  } else {
-    const parsed = new Date(data.outwardDate);
-    if (!isNaN(parsed.getTime())) {
-      data.outwardDate = parsed;
-    } else {
-      console.error('Invalid outwardDate:', data.outwardDate);
-      delete data.outwardDate;
+    if (data.refDate) {
+      data.refDate = new Date(data.refDate);
     }
-  }
-}
+
+    if (data.outwardDate) {
+      if (data.outwardDate._isAMomentObject) {
+        data.outwardDate = data.outwardDate.toDate();
+      } else {
+        const parsed = new Date(data.outwardDate);
+        if (!isNaN(parsed.getTime())) {
+          data.outwardDate = parsed;
+        } else {
+          console.error('Invalid outwardDate:', data.outwardDate);
+          delete data.outwardDate;
+        }
+      }
+    }
 
     data['parts'] = this.partData.map(p => ({
       ...p,
@@ -662,5 +665,106 @@ if (data.outwardDate) {
       .catch(() => {
         this.showLoader = false;
       });
+  }
+  // ===============================
+  // 🔽 PDF SECTION STARTS HERE
+  // ===============================
+
+  downloadAsPDF() {
+    const formData = this.stockOutwardForm.getRawValue();
+
+    this.prepareStockOutwardData(formData);
+
+    this.generatePDF();
+  }
+
+  prepareStockOutwardData(data: any) {
+
+    const vehicleObj = this.vehicleList.find(
+      (x: any) => x.id === data.vehicle
+    );
+
+    const vehicleName = vehicleObj
+      ? vehicleObj.numberPlate
+      : '-';
+
+    const warehouseName = this.warehouseList.find(
+      (x: any) => x.id === data.warehouse
+    )?.locationName ?? '-';
+
+    const issuedByName = this.empList.find(
+      (x: any) => x.id === data.issuedBy
+    )?.name ?? '-';
+
+    this.stockOverview = {
+      refId: data.refId ?? '-',
+      outwardDate: data.outwardDate
+        ? this.formatDisplayDate(data.outwardDate)
+        : '-',
+      warehouse: warehouseName,
+      outwardType: data.outwardType === 'stockIssue'
+        ? 'Stock Issue'
+        : 'Stock Transfer',
+      vehicle: vehicleName,
+      issuedBy: issuedByName,
+      remarks: data.remarks ?? '-',
+    };
+
+    this.stockItemList = this.partData.map((item: any) => ({
+      part: this.getPartName(item.part),
+      make: this.getMakeName(item.make),
+      model: this.getModelName(item.model),
+      quantity: item.issuedQty ?? 0,
+    }));
+  }
+
+  formatDisplayDate(date: any) {
+    const d = new Date(date);
+    let day = '' + d.getDate();
+    let month = '' + (d.getMonth() + 1);
+    const year = d.getFullYear();
+
+    if (day.length < 2) day = '0' + day;
+    if (month.length < 2) month = '0' + month;
+
+    return [day, month, year].join('/');
+  }
+
+  generatePDF() {
+
+    const company = this.reportService?.companyDetails?.[0];
+
+    const obj: any = {
+      header: 'Stock Outward',
+      layout: 'portrait',
+      companyName: company?.companyName ?? '',
+      companyLogo: company?.companyLogo ?? '',
+      tempalate: 'stock-outward-report',
+    };
+
+    obj['data'] = {
+      overview: this.stockOverview,
+      items: this.stockItemList,
+    };
+
+    this.reportService.exportAsPDF(obj).subscribe({
+      next: (data: any) => {
+        const dataArray: any = Object.values(data.data);
+        const uint8Array = new Uint8Array(dataArray);
+
+        const blob = new Blob([uint8Array], {
+          type: 'application/pdf',
+        });
+
+        const url = window.URL.createObjectURL(blob);
+
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `stock-outward-report.pdf`;
+        a.click();
+
+        window.URL.revokeObjectURL(url);
+      },
+    });
   }
 }

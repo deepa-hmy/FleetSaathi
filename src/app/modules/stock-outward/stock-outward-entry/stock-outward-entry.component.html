@@ -67,7 +67,8 @@
                 <!-- <i><span class="material-symbols-outlined">search</span></i>
                 <input matInput placeholder="Search employee..." [(ngModel)]="issuedBySearch" (keyup)="filterIssuedBy($event)"
                   (click)="$event.stopPropagation()" autocomplete="off" style="width: 100%; padding: 8px;" /> -->
-                <div class="input-control" appearance="fill" style="display:flex; align-items:center; padding:4px 8px; width: 100%; border: 1px solid black;">
+                <div class="input-control" appearance="fill"
+                  style="display:flex; align-items:center; padding:4px 8px; width: 100%; border: 1px solid black;">
 
                   <i style="margin-right:6px;">
                     <span class="material-symbols-outlined" style="color: black;">search</span>
@@ -282,6 +283,9 @@
       </button>
       <button type="submit" [disabled]="!stockOutwardForm.valid" *ngIf="action === 'create' && stockOutwardForm.valid">
         <i class="ri-add-fill"></i> Create
+      </button>
+      <button type="button" class="blue mx-2" (click)="downloadAsPDF()" *ngIf="stockOutwardForm.valid">
+        <i class="ri-printer-line"></i> Print
       </button>
       <button type="submit" [disabled]="!stockOutwardForm.valid" *ngIf="action === 'edit' && stockOutwardForm.valid">
         <i class="ri-edit-fill"></i> Update
