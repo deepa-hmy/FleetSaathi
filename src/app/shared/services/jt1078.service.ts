@@ -16,10 +16,12 @@ export interface JTDevice {
   providedIn: 'root',
 })
 export class Jt1078Service {
-  private API_BASE = environment?.hlsServer || 'http://173.212.240.245:9302';
+  // private API_BASE = environment?.hlsServer || 'http://173.212.240.245:9302';
+   private API_BASE = environment?.hlsServer || 'http://fs-dashcam.fleetsaathi.com';
   // Explicit external control host (used for start/stop video/audio calls)
   // During development we want these control calls to hit the real host directly
-  private readonly EXTERNAL_API_BASE = 'http://173.212.240.245:9302';
+  // private readonly EXTERNAL_API_BASE = 'http://173.212.240.245:9302';
+    private readonly EXTERNAL_API_BASE = 'http://fs-dashcam.fleetsaathi.com';
   // Default device id fallback (used when deviceId is not provided)
   private readonly DEFAULT_DEVICE_ID = '846062404842';
 

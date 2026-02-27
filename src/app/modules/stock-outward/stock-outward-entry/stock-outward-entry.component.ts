@@ -274,7 +274,8 @@ export class StockOutwardEntryComponent implements OnInit {
         this.stockOutwardForm.disable();
       }
 
-      this.getSidData(data.parts);
+     await this.getSidData(data.parts);
+     
       this.hasChange = false;
     }
     else {
@@ -646,6 +647,16 @@ export class StockOutwardEntryComponent implements OnInit {
         p.usedIussedQty ??
         0,
     }));
+    if (data.issuedBy) {
+      if (typeof data.issuedBy === 'object') {
+        // When form stores full employee object
+        data.issuedBy = data.issuedBy?.id ?? '-';
+      } else {
+        // When form stores only employee ID
+        data.issuedBy =
+          this.empList.find((x: any) => x.id === data.issuedBy)?.id ?? '-';
+      }
+    }
 
     data['stockIssueId'] = null;
     this.inventoryService
@@ -694,6 +705,16 @@ export class StockOutwardEntryComponent implements OnInit {
     data['deletedParts'] = this.deletedParts;
     data['warehouse'] = this.stockOutwardForm.get('warehouse')?.value;
     data['outwardType'] = this.stockOutwardForm.get('outwardType')?.value;
+    if (data.issuedBy) {
+      if (typeof data.issuedBy === 'object') {
+        // When form stores full employee object
+        data.issuedBy = data.issuedBy?.id ?? '-';
+      } else {
+        // When form stores only employee ID
+        data.issuedBy =
+          this.empList.find((x: any) => x.id === data.issuedBy)?.id ?? '-';
+      }
+    }
     // console.log("data", data);
     // console.log("currentDataFormValue", this.currentDataFormValue);
     this.inventoryService
@@ -764,11 +785,17 @@ export class StockOutwardEntryComponent implements OnInit {
     };
 
     this.stockItemList = this.partData.map((item: any) => ({
-      part: this.getPartName(item.part),
-      make: this.getMakeName(item.make),
-      model: this.getModelName(item.model),
-      quantity: item.issuedQty ?? 0,
+     
+      part: this.getPartName(item.data.part),
+      make: this.getMakeName(item.data.make),
+      model: this.getModelName(item.data.model),
+      quantity: item.data.issuedQty ?? 0,
     }));
+
+
+
+   
+   // console.log(this.stockItemList,'stockItemlist')
   }
 
   formatDisplayDate(date: any) {

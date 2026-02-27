@@ -1315,7 +1315,7 @@ public handleSelection(selection: any): void {
       name:
         element?.name || element?.fullName || element?.userName || 'Live Video',
       hlsUrl: streamUrl,
-      apiBase: this.jtService.getApiBase?.() ?? 'http://173.212.240.245:9302',
+      apiBase: this.jtService.getApiBase?.() ?? 'http://fs-dashcam.fleetsaathi.com',
       ...(simulateVideo ? { simulate: true } : {}),
     };
 

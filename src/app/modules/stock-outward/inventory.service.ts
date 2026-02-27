@@ -311,9 +311,9 @@ export class StockOutwardEntryService {
       }));
     }
 
-    if (formData.outwardDate instanceof Date) {
-      formData.outwardDate = Timestamp.fromDate(formData.outwardDate);
-    }
+    // if (formData.outwardDate instanceof Date) {
+    //   formData.outwardDate = Timestamp.fromDate(formData.outwardDate);
+    // }
     // 🔥 REMOVE UNDEFINED FIELDS
     formData = this.removeUndefined(formData);
 
