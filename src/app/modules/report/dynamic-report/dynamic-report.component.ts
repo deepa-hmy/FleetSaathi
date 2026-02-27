@@ -259,106 +259,86 @@ export class DynamicReportComponent {
   isGeneratingReport = false;
 
   exportAsPDF() {
-  if (this.isGeneratingReport) return;
-
-  this.isGeneratingReport = true;
-
-  // ✅ WAREHOUSE
-  if (this.selectedRole === 'warehouse') {
-
-    this.reportService.lastGeneratedReportData = [...this.finalData];
-    this.reportService.lastGeneratedReportType = 'warehouse';
-
-    this.exportPDF();
-    return;
-  }
-
-  // ✅ CONSOLIDATED
-  if (this.selectedRole === 'consolidated') {
-
-    let groupedMap = new Map<string, any>();
-
-    this.finalData.forEach((item: any) => {
-      const key = `${item.part}|${item.make}|${item.model}`;
-
-      if (!groupedMap.has(key)) {
-        groupedMap.set(key, {
-          part: item.part,
-          make: item.make,
-          model: item.model,
-          availableQty: 0,
-          unitPrice: item.unitPrice ?? 0,
-          totalCost: 0,
-          minStock: item.minStock ?? 0,
-          lastInwardDate: item.lastInwardDate,
-          lastOutwardDate: item.lastOutwardDate,
+    // prevent double click
+    if (this.loaderService.showLoader) {
+      return;
+    }
+  
+    // ✅ START LOADER
+    this.loaderService.showLoader = true;
+  
+    // allow UI to render loader
+    setTimeout(() => {
+  
+      // ===============================
+      // WAREHOUSE STOCK BALANCE REPORT
+      // ===============================
+      if (this.selectedRole === 'warehouse') {
+        this.reportService.lastGeneratedReportData = [...this.finalData];
+        this.reportService.lastGeneratedReportType = 'warehouse';
+        this.exportPDF();
+        return;
+      }
+  
+      // ===============================
+      // CONSOLIDATED STOCK BALANCE REPORT
+      // ===============================
+      if (this.selectedRole === 'consolidated') {
+  
+        const groupedMap = new Map<string, any>();
+  
+        this.finalData.forEach((item: any) => {
+          const key = `${item.part}|${item.make}|${item.model}`;
+  
+          if (!groupedMap.has(key)) {
+            groupedMap.set(key, {
+              part: item.part,
+              make: item.make,
+              model: item.model,
+              availableQty: 0,
+              unitPrice: item.unitPrice ?? 0,
+              totalCost: 0,
+              minStock: item.minStock ?? 0,
+              lastInwardDate: item.lastInwardDate,
+              lastOutwardDate: item.lastOutwardDate,
+            });
+          }
+  
+          const g = groupedMap.get(key);
+          g.availableQty += item.availableQty ?? 0;
+          g.totalCost += item.totalCost ?? 0;
         });
+  
+        const consolidatedData = Array.from(groupedMap.values());
+  
+        this.reportService.lastGeneratedReportData = [...consolidatedData];
+        this.reportService.lastGeneratedReportType = 'consolidated';
+  
+        this.exportConsolidatedPDF(consolidatedData);
       }
-
-      const g = groupedMap.get(key);
-      g.availableQty += item.availableQty ?? 0;
-      g.totalCost += item.totalCost ?? 0;
-    });
-
-    const consolidatedData = Array.from(groupedMap.values());
-
-    this.reportService.lastGeneratedReportData = [...consolidatedData];
-    this.reportService.lastGeneratedReportType = 'consolidated';
-
-    this.exportConsolidatedPDF(consolidatedData);
+  
+    }, 0);
   }
-}
 
 
 
 
-
-  async exportPDF() {
+  exportPDF() {
     const columnArray = [
-      {
-        columnDef: 'part',
-        header: 'Part Name',
-      },
-      {
-        columnDef: 'make',
-        header: 'Make',
-      },
-      {
-        columnDef: 'model',
-        header: 'Model',
-      },
-      {
-        columnDef: 'availableQty',
-        header: 'Available Quantity',
-      },
-      {
-        columnDef: 'unitPrice',
-        header: 'Unit Price',
-      },
-      {
-        columnDef: 'totalCost',
-        header: 'Total Cost',
-      },
-      {
-        columnDef: 'lastInwardDate',
-        header: 'Last Inward Date',
-      },
-      {
-        columnDef: 'lastOutwardDate',
-        header: 'Last Outward Date',
-      },
-      {
-        columnDef: 'minStock',
-        header: 'Min Stock Value',
-      },
-      {
-        columnDef: 'warehouse',
-        header: 'Warehouse',
-      }
+      { columnDef: 'part', header: 'Part Name' },
+      { columnDef: 'make', header: 'Make' },
+      { columnDef: 'model', header: 'Model' },
+      { columnDef: 'availableQty', header: 'Available Quantity' },
+      { columnDef: 'unitPrice', header: 'Unit Price' },
+      { columnDef: 'totalCost', header: 'Total Cost' },
+      { columnDef: 'lastInwardDate', header: 'Last Inward Date' },
+      { columnDef: 'lastOutwardDate', header: 'Last Outward Date' },
+      { columnDef: 'minStock', header: 'Min Stock Value' },
+      { columnDef: 'warehouse', header: 'Warehouse' }
     ];
+  
     const company = this.reportService?.companyDetails[0];
-    console.log("company Data", company);
-
+  
     const obj: any = {
       columns: columnArray,
       header: 'Stock Balance Report',
@@ -366,138 +346,80 @@ export class DynamicReportComponent {
       companyName: company?.companyName ?? '',
       companyLogo: company?.companyLogo ?? '',
       tempalate: '',
+      data: [...this.finalData],
+      showTotal: false
     };
-
-    obj['data'] = [...this.finalData];
-    obj['showTotal'] = false;
-    console.log("exportConsolidatedPDF", obj);
-
-
+  
     this.reportNewService.exportAsPDF(obj).subscribe({
       next: (data: any) => {
-        const dataArray: any = Object.values(data.data);
         try {
-          console.log('data', dataArray);
+          const dataArray: any = Object.values(data.data);
           const uint8Array = new Uint8Array(dataArray);
-          const blob = new Blob([uint8Array], {
-            type: 'application/pdf',
-          });
+          const blob = new Blob([uint8Array], { type: 'application/pdf' });
           const url = window.URL.createObjectURL(blob);
-          const scale = 1.3;
-          const pdfUrlWithScale = `${url}#zoom=${scale * 100}`;
           this.pdfBlobUrl =
-            this.sanitizer.bypassSecurityTrustResourceUrl(pdfUrlWithScale);
+            this.sanitizer.bypassSecurityTrustResourceUrl(`${url}#zoom=130`);
           this.cdRef.detectChanges();
-          this.isGeneratingReport = false;
-        } catch (error) {
-          console.error('Error generating PDF:', error);
+        } catch (e) {
+          console.error(e);
+        } finally {
+          // ✅ STOP LOADER
+          this.loaderService.showLoader = false;
         }
       },
-      error: (error: any) => {
-        console.log('this error form server message', error);
-        this.isGeneratingReport = false;
-      },
+      error: () => {
+        // ✅ STOP LOADER
+        this.loaderService.showLoader = false;
+      }
     });
   }
 
-  async exportConsolidatedPDF(finalData: any) {
+  exportConsolidatedPDF(finalData: any) {
     const columnArray = [
-      {
-        columnDef: 'part',
-        header: 'Part Name',
-      },
-      {
-        columnDef: 'make',
-        header: 'Make',
-      },
-      {
-        columnDef: 'model',
-        header: 'Model',
-      },
-      {
-        columnDef: 'availableQty',
-        header: 'Available Quantity',
-      },
-      {
-        columnDef: 'unitPrice',
-        header: 'Unit Price',
-      },
-      {
-        columnDef: 'totalCost',
-        header: 'Total Cost',
-      },
-      {
-        columnDef: 'minStock',
-        header: 'Min Stock Value',
-      }
+      { columnDef: 'part', header: 'Part Name' },
+      { columnDef: 'make', header: 'Make' },
+      { columnDef: 'model', header: 'Model' },
+      { columnDef: 'availableQty', header: 'Available Quantity' },
+      { columnDef: 'unitPrice', header: 'Unit Price' },
+      { columnDef: 'totalCost', header: 'Total Cost' },
+      { columnDef: 'minStock', header: 'Min Stock Value' }
     ];
-
+  
     const company = this.reportService?.companyDetails[0];
-    console.log("company Data", company);
-
+  
     const obj: any = {
       columns: columnArray,
       header: 'Consolidated Stock Balance Report',
       layout: 'landscape',
-      companyName: company?.companyName ?? '-',
+      companyName: company?.companyName ?? '',
       companyLogo: company?.companyLogo ?? '',
       tempalate: '',
+      data: [...finalData],
+      showTotal: false
     };
-
-    obj['data'] = [...finalData];
-    obj['showTotal'] = false;
-    console.log("exportConsolidatedPDF", obj);
+  
     this.reportNewService.exportAsPDF(obj).subscribe({
       next: (data: any) => {
-        const dataArray: any = Object.values(data.data);
         try {
-          console.log('data', dataArray);
+          const dataArray: any = Object.values(data.data);
           const uint8Array = new Uint8Array(dataArray);
-          const blob = new Blob([uint8Array], {
-            type: 'application/pdf',
-          });
+          const blob = new Blob([uint8Array], { type: 'application/pdf' });
           const url = window.URL.createObjectURL(blob);
-          const scale = 1.3;
-          const pdfUrlWithScale = `${url}#zoom=${scale * 100}`;
           this.pdfBlobUrl =
-            this.sanitizer.bypassSecurityTrustResourceUrl(pdfUrlWithScale);
+            this.sanitizer.bypassSecurityTrustResourceUrl(`${url}#zoom=130`);
           this.cdRef.detectChanges();
-          this.isGeneratingReport = false;
-        } catch (error) {
-          console.error('Error generating PDF:', error);
+        } catch (e) {
+          console.error(e);
+        } finally {
+          // ✅ STOP LOADER
+          this.loaderService.showLoader = false;
         }
       },
-      error: (error: any) => {
-        console.log('this error form server message', error);
-        this.isGeneratingReport = false;
-      },
+      error: () => {
+        // ✅ STOP LOADER
+        this.loaderService.showLoader = false;
+      }
     });
-
-
-
-    // try {
-    //   const data: any = await this.reportNewService.exportAsPDF(obj);
-    //   console.log('data', data);
-    //   if (!data || !data.data) {
-    //     console.error('No data received for PDF');
-    //     return;
-    //   }
-    //   const dataArray: any = Object.values(data.data);
-
-    //   console.log('data', dataArray);
-
-    //   const uint8Array = new Uint8Array(dataArray);
-    //   const blob = new Blob([uint8Array], { type: 'application/pdf' });
-    //   const url = window.URL.createObjectURL(blob);
-    //   const scale = 1.3;
-    //   const pdfUrlWithScale = `${url}#zoom=${scale * 100}`;
-
-    //   this.pdfBlobUrl = this.sanitizer.bypassSecurityTrustResourceUrl(pdfUrlWithScale);
-    //   this.cdRef.detectChanges();
-    // } catch (error) {
-    //   console.error('Error generating PDF:', error);
-    // }
-
   }
 
   // generate Low Stock Report

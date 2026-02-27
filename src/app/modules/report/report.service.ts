@@ -114,7 +114,7 @@ export class ReportsService {
   firestore: Firestore = inject(Firestore); // inject Cloud Firestore
   locationData: any;
   stockInwardData: any = [];
-
+  stockInwardRegisterData: any[] = [];
   isDirectPrint = false;
 
   // report.service.ts
@@ -164,7 +164,8 @@ export class ReportsService {
     private rolesBasedAuthService: RolesBasedAuthService,
     private toasterServices: ToasterService,
     private location: Location,
-    public reportService: ReportService
+    public reportService: ReportService,
+    
   ) {
     this.setUserInfo();
     // this.getCompanyDetails();
@@ -272,8 +273,8 @@ export class ReportsService {
   }
 
   async getStockInwardData() {
-    this.stockInwardData = await firstValueFrom(this.backendService.getCollection('stockInwardEntry'));
-  }
+  this.stockInwardData = await firstValueFrom(this.backendService.getCollection('stockInwardEntry'));
+}
 
   //===
   stockOutwardData: any[] = [];
@@ -461,7 +462,17 @@ export class ReportsService {
             filteredDocuments = this.getDataAsPerDateRange(filteredDocuments, selectedModuleName, collectionName, startDate, endDate);
           }
 
-         
+          //==
+          if (selectedModuleName === 'Stock Inward Register' || selectedModuleName ==='Stock Inward Register (Detailed)') {
+            this.dateFilterField = 'inwardDate';
+          }
+          if (selectedModuleName === 'Stock Outward Register') {
+            this.dateFilterField = 'outwardDate';
+          }
+          if (selectedModuleName === 'Maintenance Register') {
+            filteredDocuments = this.prepareMaintenanceRegisterRows(filteredDocuments);
+          }
+          //==
           console.log("Apply date range filteredDocuments", filteredDocuments);
 
           // Apply report-specific logic
@@ -510,7 +521,7 @@ export class ReportsService {
           //===
           else if (selectedModuleName === 'Stock Inward Register') {
             console.log("inside the stock inward register");
-
+            
             const result = filteredDocuments
               .map(doc =>
                 this.getStockInwardRegister(selectedModuleName, collectionName, doc)
@@ -852,7 +863,7 @@ export class ReportsService {
         //===
         if (this.selectedModuleName === "Low Stock Report") {
           reportData = reportData.map((x: any) => ({
-            part: x.part ?? '',
+            part:  x.part ?? '',
             warehouse: x.warehouse ?? '',
             availableQty: Number(x.availableQty ?? 0),
             minStock: Number(x.minStock ?? 0),

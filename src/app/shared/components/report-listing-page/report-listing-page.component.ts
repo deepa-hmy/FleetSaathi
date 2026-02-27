@@ -473,15 +473,23 @@ this.columnFilteringEnabled = false;
     this.loaderService.showLoader = true;
     this.reportService.isDirectPrint = true;
     this.updateFields(elements);
+    console.log("MODULE:", this.reportService.selectedModuleName);
+    console.log("COLLECTION:", this.reportService.selectModule);
+    console.log("DATE:", elements?.selectedDate);
+
     let data: any = []
     let startDate: any; let endDate: any; const currentDate = new Date();
     if (this.reportService.reportType === 'system') {
       startDate = formatDate(this.startDate, 'dd/MM/yyyy', "en-US");
       endDate = formatDate(this.endDate, 'dd/MM/yyyy', "en-US");
     }
-    else {
+    else {if (Array.isArray(elements?.selectedDate)) {
+      startDate = elements.selectedDate[0]?.startDate;
+      endDate = elements.selectedDate[0]?.endDate;
+    } else {
       startDate = elements?.selectedDate?.startDate;
       endDate = elements?.selectedDate?.endDate;
+    }
     }
     if (this.reportService.selectedModuleName === 'Renewal Register') {
       const today = new Date();
@@ -750,30 +758,40 @@ this.columnFilteringEnabled = false;
       }
 
     }
-    else {
-      await this.reportService.getReportData(this.exportOption.PDF, startDate ?? '', endDate ?? '').subscribe((res: any) => {
-        data = res;
-        let copy = JSON.parse(JSON.stringify(data))
-        console.log("before printpdf", copy);
-        if (data && data?.length > 0 && this.reportService.selectedModuleName !== 'Renewal Register') {
-          //print PDF
-          this.reportService.printPdf(data, startDate, endDate);
-          this.reportService.isDirectPrint = false;
-        }
-        else if (data && data?.documentRenewaData?.length > 0 && this.reportService.selectedModuleName == 'Renewal Register') {
-          this.reportService.printPdf(data, startDate, endDate);
-        }
-        else {
-          this.toasterServices.showToaster("No data available");
-          this.loaderService.showLoader = false;
-        }
-      });
+   else {
+  try {
+    const res: any = await firstValueFrom(
+      this.reportService.getReportData(
+        this.exportOption.PDF,
+        startDate ?? '',
+        endDate ?? ''
+      )
+    );
 
+    data = res;
+
+    if (data && data?.length > 0 && this.reportService.selectedModuleName !== 'Renewal Register') {
+      this.reportService.printPdf(data, startDate, endDate);
+      this.reportService.isDirectPrint = false;
     }
+    else if (data && data?.documentRenewaData?.length > 0 && this.reportService.selectedModuleName === 'Renewal Register') {
+      this.reportService.printPdf(data, startDate, endDate);
+    }
+    else {
+      this.toasterServices.showToaster("No data available");
+      this.loaderService.showLoader = false;
+    }
+
+  } catch (error) {
+    console.error("Error fetching report data:", error);
+    this.loaderService.showLoader = false;
+    this.toasterServices.showToaster("Error generating report");
+  }
+}
 
 
   }
-
+ 
 
   // exportAsPDF(obj: any) {
   //   this.sharedReportService.exportAsPDF(obj).subscribe({
@@ -1106,5 +1124,10 @@ this.columnFilteringEnabled = false;
     this.reportService.isShowSelectColumns = data.isShowSelectColumns ?? true;
     this.reportService.externalActiveFilters = data.externalActiveFilters ?? [];
     this.reportService.showUpComingDate = data.showUpComingDate ?? false;
+    if (data.selectedModuleName === 'Stock Inward Register (Detailed)' 
+    || data.selectedModuleName === 'Stock Inward Register') {
+
+  this.reportService.dateFilterField = 'inwardDate';
+}
   }
 }
