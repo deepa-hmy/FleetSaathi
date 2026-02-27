@@ -730,14 +730,23 @@ export class StockOutwardEntryComponent implements OnInit {
     const vehicleName = vehicleObj
       ? vehicleObj.numberPlate
       : '-';
-
+    const ownerName = vehicleObj?.ownerName ?? '-';
     const warehouseName = this.warehouseList.find(
       (x: any) => x.id === data.warehouse
     )?.locationName ?? '-';
 
-    const issuedByName = this.empList.find(
-      (x: any) => x.id === data.issuedBy
-    )?.name ?? '-';
+    let issuedByName = '-';
+
+    if (data.issuedBy) {
+      if (typeof data.issuedBy === 'object') {
+        // When form stores full employee object
+        issuedByName = data.issuedBy?.name ?? '-';
+      } else {
+        // When form stores only employee ID
+        issuedByName =
+          this.empList.find((x: any) => x.id === data.issuedBy)?.name ?? '-';
+      }
+    }
 
     this.stockOverview = {
       refId: data.refId ?? '-',
@@ -749,6 +758,7 @@ export class StockOutwardEntryComponent implements OnInit {
         ? 'Stock Issue'
         : 'Stock Transfer',
       vehicle: vehicleName,
+      ownerName: ownerName,
       issuedBy: issuedByName,
       remarks: data.remarks ?? '-',
     };
@@ -774,7 +784,7 @@ export class StockOutwardEntryComponent implements OnInit {
   }
 
   generatePDF() {
-
+console.log("STOCK OVERVIEW", this.stockOverview);
     const company = this.reportService?.companyDetails?.[0];
 
     const obj: any = {

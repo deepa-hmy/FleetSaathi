@@ -23,8 +23,8 @@ export class ReportService {
   exportAsPDF(data: any) {
     return new Observable<any>(observer => {
       return this.http
-        .put('https://fs-reportservice.hmydynamics.com/apis/export', data)
-        // .put('http://localhost:5010/apis/export', data)
+        // .put('https://fs-reportservice.hmydynamics.com/apis/export', data)
+        .put('http://localhost:5010/apis/export', data)
         .subscribe({
           next: res => {
             console.log("res", res);
