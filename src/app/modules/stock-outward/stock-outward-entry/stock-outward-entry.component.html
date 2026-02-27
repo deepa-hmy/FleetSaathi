@@ -267,7 +267,8 @@
       <button type="submit" [disabled]="!stockOutwardForm.valid" *ngIf="action === 'create' && stockOutwardForm.valid">
         <i class="ri-add-fill"></i> Create
       </button>
-      <button type="button" class="blue mx-2" (click)="downloadAsPDF()" *ngIf="stockOutwardForm.valid">
+      <button type="button" class="blue mx-2" (click)="downloadAsPDF()"
+        *ngIf="action !== 'create' || stockOutwardForm.valid">
         <i class="ri-printer-line"></i> Print
       </button>
       <button type="submit" [disabled]="!stockOutwardForm.valid" *ngIf="action === 'edit' && stockOutwardForm.valid">
