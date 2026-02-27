@@ -292,14 +292,11 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
       let endDate = new Date();
 
       if (
-        this.reportService.selectedModuleName === 'Renewal Register' ||
         this.reportService.showUpComingDate === true
       ) {
         startDate = new Date(today);
 
         endDate = new Date(today);
-        endDate.setDate(endDate.getDate() + 30);
-      } else {
         endDate.setMonth(endDate.getMonth() +1);
       } else if(
         this.reportService.selectedModuleName === 'Renewal Register')
@@ -452,25 +449,25 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
     this.backendService.hideHeader = true;
   }
 
-  async getAccessRoles() {
-    try {
-      const data: any =
-        await this.rolesBasedAuthService.getRolesBasedAuthorization(
-          this.authService.userSubject.getValue()?.uid as string,
-          'Report',
-          this.reportService?.selectedModuleName //Page Name
-        );
+  // async getAccessRoles() {
+  //   try {
+  //     const data: any =
+  //       await this.rolesBasedAuthService.getRolesBasedAuthorization(
+  //         this.authService.userSubject.getValue()?.uid as string,
+  //         'Report',
+  //         this.reportService?.selectedModuleName //Page Name
+  //       );
 
 
-      const flattenedArray = data.reduce((result: any, currentObject: any) => {
-        return { ...result, ...currentObject };
-      }, {});
+  //     const flattenedArray = data.reduce((result: any, currentObject: any) => {
+  //       return { ...result, ...currentObject };
+  //     }, {});
 
-      this.accessRoles = flattenedArray;
-    } catch (error) {
-      //console.log('Error while fetching data:', error);
-    }
-  }
+  //     this.accessRoles = flattenedArray;
+  //   } catch (error) {
+  //     //console.log('Error while fetching data:', error);
+  //   }
+  // }
 
   initializeComponent() {
 
