@@ -39,7 +39,7 @@ import {
 } from '@angular/material/core';
 import { MY_FORMATS } from '../../employee-master/employee-master.component';
 import { FormControl } from '@angular/forms';
-
+import { ReportService } from 'src/app/shared/services/report.service';
 @Component({
   selector: 'app-stock-outward-entry',
   templateUrl: './stock-outward-entry.component.html',
@@ -91,6 +91,8 @@ export class StockOutwardEntryComponent implements OnInit {
   dataSource = new MatTableDataSource<any>();
   issuedBySearchControl = new FormGroup('');
   @ViewChild(MatInput, { static: false }) firstInput: MatInput;
+  stockOverview: any;
+  stockItemList: any[];
   constructor(
     private fb: FormBuilder,
     public toasterService: ToasterService,
@@ -104,9 +106,10 @@ export class StockOutwardEntryComponent implements OnInit {
     public partService: PartMasterService,
     public cdRef: ChangeDetectorRef,
     public dialog: MatDialog,
+    public reportService: ReportService,
     @Inject(MAT_DIALOG_DATA) public data: any
   ) {
-    this.getVehicles();
+    // this.getVehicles();
     // if (this.data) {
     //   this.action = this.data.action;
     // } else {
@@ -198,6 +201,9 @@ export class StockOutwardEntryComponent implements OnInit {
     ];
   }
 
+  displayIssuedBy(emp: any): string {
+    return emp?.name || '';
+  }
   async ngOnInit(): Promise<void> {
     //=
     this.issuedBySearchControl.valueChanges.subscribe(value => {
@@ -215,56 +221,6 @@ export class StockOutwardEntryComponent implements OnInit {
 
     });
     //=
-    if (this.data.action === 'edit') {
-      this.action = 'edit';
-      this.inventoryService
-        .getSidPopulateDocument(this.data.id)
-        .then((data: any) => {
-          if (!data) {
-            this.toasterService.error('Record not found');
-            return;
-          }
-          console.log("data", data);
-          this.currentDataFormValue = structuredClone(data); // store current data
-          const val = data;
-          this.formatDates(val);
-          this.stockOutwardForm.patchValue({ ...val });
-          this.selectedVehicle = this.vehicleList.find(
-            (x: any) => x.id === val['vehicle']
-          );
-          this.stockOutwardForm.get('warehouse')?.setValidators(null);
-          this.stockOutwardForm.get('outwardType')?.setValidators(null);
-          this.stockOutwardForm.get('warehouse')?.clearAsyncValidators();
-          this.stockOutwardForm.get('outwardType')?.clearAsyncValidators();
-          this.stockOutwardForm.get('warehouse')?.disable();
-          this.stockOutwardForm.get('outwardType')?.disable();
-          this.getSidData(data.parts);
-          this.cdRef.detectChanges();
-          this.hasChange = false;
-        });
-    } else if (this.data.action === 'view') {
-      this.action = 'view';
-      this.inventoryService
-        .getSidPopulateDocument(this.data.id)
-        .then((data: any) => {
-          if (!data) {
-            this.toasterService.error('Record not found');
-            return;
-          }
-          const val = data;
-          this.formatDates(val);
-          this.stockOutwardForm.patchValue({ ...val });
-          this.stockOutwardForm.disable();
-          this.selectedVehicle = this.vehicleList.find(
-            (x: any) => x.id === val['vehicle']
-          );
-          this.getSidData(data.parts);
-          this.cdRef.detectChanges();
-          this.hasChange = false;
-        });
-    } else {
-      this.action = 'create';
-    }
     await Promise.all([
       this.geWarehousetLocation(),
       this.getEmployees(),
@@ -272,7 +228,59 @@ export class StockOutwardEntryComponent implements OnInit {
       this.getPartData(),
       this.getMakeData(),
       this.getModelData(),
+      this.getVehicles(),
     ]);
+    if (this.data.action === 'edit' || this.data.action === 'view') {
+
+      this.action = this.data.action;
+
+      const data = await this.inventoryService.getSidPopulateDocument(this.data.id);
+
+      if (!data) {
+        this.toasterService.error('Record not found');
+        return;
+      }
+
+      this.currentDataFormValue = structuredClone(data);
+      const val = data;
+
+      this.formatDates(val);
+      this.stockOutwardForm.patchValue({ ...val });
+      if (val.issuedBy) {
+        const employeeObj = this.empList.find(
+          emp => emp.id === val.issuedBy
+        );
+
+        if (employeeObj) {
+          this.stockOutwardForm.patchValue({
+            issuedBy: employeeObj
+          });
+          this.filteredEmpList = [...this.empList];
+        }
+      }
+      // 🔥 IMPORTANT PART
+      if (val.vehicle) {
+        this.selectedVehicle = this.vehicleList.find(
+          v => v.id === val.vehicle
+        );
+      }
+
+      if (this.action === 'edit') {
+        this.stockOutwardForm.get('warehouse')?.disable();
+        this.stockOutwardForm.get('outwardType')?.disable();
+      }
+
+      if (this.action === 'view') {
+        this.stockOutwardForm.disable();
+      }
+
+     await this.getSidData(data.parts);
+     
+      this.hasChange = false;
+    }
+    else {
+      this.action = 'create';
+    }
   }
 
   getSidData(data: any) {
@@ -288,27 +296,58 @@ export class StockOutwardEntryComponent implements OnInit {
     this.cdRef.detectChanges();
   }
 
-  getVehicles() {
-    this.vtmService.getAllVehicleTypeMaster().subscribe((data1: any) => {
-      this.vehicleRegisterService
-        .getAllVehicleMaster()
-        .subscribe((data2: any) => {
-          this.vehicleTypeMasterData = data1;
-          if (!data2) {
-            this.vehicleList = [];
-            this.tempVehicleList = [];
-            return;
-          }
-          this.vehicleList = data2.filter((vehicle: any) => {
-            return data1.some((vtm: any) => {
-              return (
-                vtm.id === vehicle.vehicleTypeMaster &&
-                vtm.fuelType !== 'Electric'
-              );
-            });
-          });
-        });
+  // getVehicles() {
+  //   this.vtmService.getAllVehicleTypeMaster().subscribe((data1: any) => {
+  //     this.vehicleRegisterService
+  //       .getAllVehicleMaster()
+  //       .subscribe((data2: any) => {
+  //         this.vehicleTypeMasterData = data1;
+  //         if (!data2) {
+  //           this.vehicleList = [];
+  //           this.tempVehicleList = [];
+  //           return;
+  //         }
+  //         this.vehicleList = data2.filter((vehicle: any) => {
+  //           return data1.some((vtm: any) => {
+  //             return (
+  //               vtm.id === vehicle.vehicleTypeMaster &&
+  //               vtm.fuelType !== 'Electric'
+  //             );
+  //           });
+  //         });
+  //       });
+  //   });
+  // }
+  async getVehicles(): Promise<void> {
+    const data1 = await new Promise<any[]>(resolve => {
+      this.vtmService.getAllVehicleTypeMaster().subscribe(d => resolve(d));
     });
+
+    const data2 = await new Promise<any[]>(resolve => {
+      this.vehicleRegisterService.getAllVehicleMaster().subscribe(d => resolve(d));
+    });
+
+    if (!data2) {
+      this.vehicleList = [];
+      return;
+    }
+
+    this.vehicleList = data2.filter((vehicle: any) => {
+      return data1.some((vtm: any) => {
+        return (
+          vtm.id === vehicle.vehicleTypeMaster &&
+          vtm.fuelType !== 'Electric'
+        );
+      });
+    });
+
+    // 🔥 NOW SET selectedVehicle AFTER vehicleList loads
+    if (this.data?.action !== 'create' && this.currentDataFormValue?.vehicle) {
+      this.selectedVehicle = this.vehicleList.find(
+        v => v.id === this.currentDataFormValue.vehicle
+      );
+      this.cdRef.detectChanges();
+    }
   }
 
   applyFilter(event: Event, flag: string) {
@@ -338,11 +377,11 @@ export class StockOutwardEntryComponent implements OnInit {
 
   formatDates(element: any) {
     if (element?.['outwardDate']) {
-    element['outwardDate'] =
-      element['outwardDate'] instanceof Date
-        ? element['outwardDate']
-        : element['outwardDate']?.toDate?.() ?? new Date(element['outwardDate']);
-  }
+      element['outwardDate'] =
+        element['outwardDate'] instanceof Date
+          ? element['outwardDate']
+          : element['outwardDate']?.toDate?.() ?? new Date(element['outwardDate']);
+    }
     if (element!['refDate']) {
       element!['refDate'] = element!['refDate'].toDate();
     }
@@ -392,11 +431,14 @@ export class StockOutwardEntryComponent implements OnInit {
       await this.locationMasterService.getGarageLocationMaster('Warehouse');
   }
 
-  getEmployees() {
-    this.employeeMasterService.getAllEmployeeMaster().subscribe(async data => {
-      this.empList = await data.filter(x => x['type'] === 'employee');
-      this.filteredEmpList = [...this.empList];
+  async getEmployees(): Promise<void> {
+    const data = await new Promise<any[]>(resolve => {
+      this.employeeMasterService.getAllEmployeeMaster()
+        .subscribe(d => resolve(d));
     });
+
+    this.empList = data.filter(x => x['type'] === 'employee');
+    this.filteredEmpList = [...this.empList];
   }
 
   async getVendorData() {
@@ -457,7 +499,6 @@ export class StockOutwardEntryComponent implements OnInit {
       this.filteredEmpList = [...this.empList];
       return;
     }
-
     this.filteredEmpList = this.empList.filter(emp =>
       emp.name?.toLowerCase().includes(search)
     );
@@ -465,10 +506,15 @@ export class StockOutwardEntryComponent implements OnInit {
   }
   onIssuedByOpened() {
 
-    this.issuedBySearch = '';
+    const selected = this.stockOutwardForm.get('issuedBy')?.value;
 
-    this.filteredEmpList = [...this.empList];
-
+    if (selected) {
+      // 🔥 if already selected → show only that
+      this.filteredEmpList = [selected];
+    } else {
+      // 🔥 if nothing selected → show all
+      this.filteredEmpList = [...this.empList];
+    }
   }
   //=
 
@@ -494,6 +540,7 @@ export class StockOutwardEntryComponent implements OnInit {
   deSelectVehicle(element: any) {
     this.selectedVehicle = undefined;
     this.tempVehicleList = this.vehicleList;
+    this.stockOutwardForm.get('vehicle')?.reset();
   }
 
   addEditParts(flag: string, index?: string, data?: any) {
@@ -573,25 +620,25 @@ export class StockOutwardEntryComponent implements OnInit {
     }
   }
 
-create() {
-  const data = this.stockOutwardForm.getRawValue();  // IMPORTANT
+  create() {
+    const data = this.stockOutwardForm.getRawValue();  // IMPORTANT
 
-  if (data.refDate) {
-    data.refDate = new Date(data.refDate);
-  }
-if (data.outwardDate) {
-  if (data.outwardDate._isAMomentObject) {
-    data.outwardDate = data.outwardDate.toDate();
-  } else {
-    const parsed = new Date(data.outwardDate);
-    if (!isNaN(parsed.getTime())) {
-      data.outwardDate = parsed;
-    } else {
-      console.error('Invalid outwardDate:', data.outwardDate);
-      delete data.outwardDate;
+    if (data.refDate) {
+      data.refDate = new Date(data.refDate);
     }
-  }
-}
+    if (data.outwardDate) {
+      if (data.outwardDate._isAMomentObject) {
+        data.outwardDate = data.outwardDate.toDate();
+      } else {
+        const parsed = new Date(data.outwardDate);
+        if (!isNaN(parsed.getTime())) {
+          data.outwardDate = parsed;
+        } else {
+          console.error('Invalid outwardDate:', data.outwardDate);
+          delete data.outwardDate;
+        }
+      }
+    }
 
     data['parts'] = this.partData.map(p => ({
       ...p,
@@ -600,6 +647,16 @@ if (data.outwardDate) {
         p.usedIussedQty ??
         0,
     }));
+    if (data.issuedBy) {
+      if (typeof data.issuedBy === 'object') {
+        // When form stores full employee object
+        data.issuedBy = data.issuedBy?.id ?? '-';
+      } else {
+        // When form stores only employee ID
+        data.issuedBy =
+          this.empList.find((x: any) => x.id === data.issuedBy)?.id ?? '-';
+      }
+    }
 
     data['stockIssueId'] = null;
     this.inventoryService
@@ -616,26 +673,26 @@ if (data.outwardDate) {
       });
   }
 
-update() {
-  const data = this.stockOutwardForm.getRawValue();  // IMPORTANT
+  update() {
+    const data = this.stockOutwardForm.getRawValue();  // IMPORTANT
 
-  if (data.refDate) {
-    data.refDate = new Date(data.refDate);
-  }
-
-if (data.outwardDate) {
-  if (data.outwardDate._isAMomentObject) {
-    data.outwardDate = data.outwardDate.toDate();
-  } else {
-    const parsed = new Date(data.outwardDate);
-    if (!isNaN(parsed.getTime())) {
-      data.outwardDate = parsed;
-    } else {
-      console.error('Invalid outwardDate:', data.outwardDate);
-      delete data.outwardDate;
+    if (data.refDate) {
+      data.refDate = new Date(data.refDate);
     }
-  }
-}
+
+    if (data.outwardDate) {
+      if (data.outwardDate._isAMomentObject) {
+        data.outwardDate = data.outwardDate.toDate();
+      } else {
+        const parsed = new Date(data.outwardDate);
+        if (!isNaN(parsed.getTime())) {
+          data.outwardDate = parsed;
+        } else {
+          console.error('Invalid outwardDate:', data.outwardDate);
+          delete data.outwardDate;
+        }
+      }
+    }
 
     data['parts'] = this.partData.map(p => ({
       ...p,
@@ -648,6 +705,16 @@ if (data.outwardDate) {
     data['deletedParts'] = this.deletedParts;
     data['warehouse'] = this.stockOutwardForm.get('warehouse')?.value;
     data['outwardType'] = this.stockOutwardForm.get('outwardType')?.value;
+    if (data.issuedBy) {
+      if (typeof data.issuedBy === 'object') {
+        // When form stores full employee object
+        data.issuedBy = data.issuedBy?.id ?? '-';
+      } else {
+        // When form stores only employee ID
+        data.issuedBy =
+          this.empList.find((x: any) => x.id === data.issuedBy)?.id ?? '-';
+      }
+    }
     // console.log("data", data);
     // console.log("currentDataFormValue", this.currentDataFormValue);
     this.inventoryService
@@ -662,5 +729,122 @@ if (data.outwardDate) {
       .catch(() => {
         this.showLoader = false;
       });
+  }
+  // ===============================
+  // 🔽 PDF SECTION STARTS HERE
+  // ===============================
+
+  downloadAsPDF() {
+    const formData = this.stockOutwardForm.getRawValue();
+
+    this.prepareStockOutwardData(formData);
+
+    this.generatePDF();
+  }
+
+  prepareStockOutwardData(data: any) {
+
+    const vehicleObj = this.vehicleList.find(
+      (x: any) => x.id === data.vehicle
+    );
+
+    const vehicleName = vehicleObj
+      ? vehicleObj.numberPlate
+      : '-';
+    const ownerName = vehicleObj?.ownerName ?? '-';
+    const warehouseName = this.warehouseList.find(
+      (x: any) => x.id === data.warehouse
+    )?.locationName ?? '-';
+
+    let issuedByName = '-';
+
+    if (data.issuedBy) {
+      if (typeof data.issuedBy === 'object') {
+        // When form stores full employee object
+        issuedByName = data.issuedBy?.name ?? '-';
+      } else {
+        // When form stores only employee ID
+        issuedByName =
+          this.empList.find((x: any) => x.id === data.issuedBy)?.name ?? '-';
+      }
+    }
+
+    this.stockOverview = {
+      refId: data.refId ?? '-',
+      outwardDate: data.outwardDate
+        ? this.formatDisplayDate(data.outwardDate)
+        : '-',
+      warehouse: warehouseName,
+      outwardType: data.outwardType === 'stockIssue'
+        ? 'Stock Issue'
+        : 'Stock Transfer',
+      vehicle: vehicleName,
+      ownerName: ownerName,
+      issuedBy: issuedByName,
+      remarks: data.remarks ?? '-',
+    };
+
+    this.stockItemList = this.partData.map((item: any) => ({
+     
+      part: this.getPartName(item.data.part),
+      make: this.getMakeName(item.data.make),
+      model: this.getModelName(item.data.model),
+      quantity: item.data.issuedQty ?? 0,
+    }));
+
+
+
+   
+   // console.log(this.stockItemList,'stockItemlist')
+  }
+
+  formatDisplayDate(date: any) {
+    const d = new Date(date);
+    let day = '' + d.getDate();
+    let month = '' + (d.getMonth() + 1);
+    const year = d.getFullYear();
+
+    if (day.length < 2) day = '0' + day;
+    if (month.length < 2) month = '0' + month;
+
+    return [day, month, year].join('/');
+  }
+
+  generatePDF() {
+console.log("STOCK OVERVIEW", this.stockOverview);
+    const company = this.reportService?.companyDetails?.[0];
+
+    const obj: any = {
+      header: 'Stock Outward',
+      layout: 'portrait',
+      companyName: company?.companyName ?? '',
+      companyLogo: company?.companyLogo ?? '',
+      tempalate: 'stock-outward-report',
+    };
+
+    obj['data'] = {
+      overview: this.stockOverview,
+      items: this.stockItemList,
+    };
+
+    this.reportService.exportAsPDF(obj).subscribe({
+      next: (data: any) => {
+        const dataArray: any = Object.values(data.data);
+        const uint8Array = new Uint8Array(dataArray);
+
+        const blob = new Blob([uint8Array], {
+          type: 'application/pdf',
+        });
+
+        const url = window.URL.createObjectURL(blob);
+
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `stock-outward-report.pdf`;
+        a.click();
+
+        window.URL.revokeObjectURL(url);
+      },
+    });
   }
 }

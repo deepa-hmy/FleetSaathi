@@ -70,7 +70,7 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
   ) {
     // Use deviceId from opener (data.id / data.deviceId) so correct device stream is used
     this.deviceId = (this.data?.deviceId ?? this.data?.id ?? this.DEFAULT_DEVICE_ID)?.toString() || this.DEFAULT_DEVICE_ID;
-    this.socketUrl = this.data?.apiBase ?? this.jtService.getApiBase?.() ?? 'http://173.212.240.245:9302';
+    this.socketUrl = this.data?.apiBase ?? this.jtService.getApiBase?.() ?? 'http://fs-dashcam.fleetsaathi.com';
     const sim = !!(this.data?.simulate === true || this.data?.simulate === 'true');
     console.log('VideoDialog: deviceId=', this.deviceId, 'socketUrl=', this.socketUrl, sim ? '(simulate=1 - test pattern)' : '');
 
@@ -1542,7 +1542,7 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
 
       // Send to server endpoint that will forward to device
       // Using the external API base URL
-      const apiBase = 'http://173.212.240.245:9302';
+      const apiBase = 'http://fs-dashcam.fleetsaathi.com';
       const response = await fetch(`${apiBase}/audio/${deviceId}/send`, {
         method: 'POST',
         headers: {

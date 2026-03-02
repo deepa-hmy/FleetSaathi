@@ -385,6 +385,7 @@ export class VehicleServiceEntryComponent {
         }));
         console.log("allServiceScheduleData", this.allServiceScheduleData)
         this.processData();
+        console.log("Total Scheduled Records:", this.allServiceScheduleData?.length || 0);
         // this.processDataRenewal()
       },
     });
@@ -519,6 +520,8 @@ export class VehicleServiceEntryComponent {
 
     if (documentListtype === 'PENDING') {
 
+
+
       // Determine the periodStart based on the selected period
       switch (selectedPeriod) {
         case 'Next Week':
@@ -536,14 +539,23 @@ export class VehicleServiceEntryComponent {
 
       this.filterServiceScheduleData = this.serviceCardInfo.filter((x: any) => {
 
+        const nextRenewal =
+          x?.dueDate instanceof Timestamp
+            ? x?.dueDate?.toDate()
+            : x?.dueDate;
 
-        const nextRenewal = x?.dueDate instanceof Timestamp ? x?.dueDate?.toDate() : x?.dueDate;
+        console.log("Record:", x);
+        console.log("Due Date:", nextRenewal);
+        console.log("Today:", currentDate);
+
         const nextRenewalOnly = new Date(nextRenewal?.setHours(0, 0, 0, 0));
         const currentDateOnly = new Date(currentDate?.setHours(0, 0, 0, 0));
-        // let nextRenewalDiff = (x?.nextDueKms ?? 0) - (x?.lateOdometerReading ?? 0);
-        // console.log("nextRenewalDiff", nextRenewalDiff)
-        return nextRenewalOnly && nextRenewalOnly >= currentDateOnly && nextRenewal <= futureDate;
-        // || nextRenewalDiff < 2000
+
+        return (
+          nextRenewalOnly &&
+          nextRenewalOnly >= currentDateOnly &&
+          nextRenewal <= futureDate
+        );
       })
 
         .sort((a: any, b: any) => {
@@ -560,6 +572,7 @@ export class VehicleServiceEntryComponent {
         });
 
       console.log("filterDocumentScheduleData", this.filterServiceScheduleData);
+      console.log("Upcoming Services Count:", this.filterServiceScheduleData?.length || 0);
       // this.filteredRenewalDocumentsLength = this.filterDocumentRenewalData.length;
       return this.filterServiceScheduleData;
     }
@@ -604,6 +617,7 @@ export class VehicleServiceEntryComponent {
       });
 
       console.log("filterDocumentScheduleDataForExpired", this.filterDocumentScheduleDataForExpired);
+      console.log("Expired Services Count:", this.filterDocumentScheduleDataForExpired?.length || 0);
       // this.filteredRenewalDocumentsLength = this.filterDocumentRenewalData.length;
       return this.filterDocumentScheduleDataForExpired;
     }
@@ -670,6 +684,7 @@ export class VehicleServiceEntryComponent {
       // Update the length of the filtered documents
       console.log("filterDocumentRenewalData", this.filterMaintenanceData);
       this.filteredRenewalDocumentsLength = this.filterMaintenanceData.length;
+      console.log("Completed Services Count:", this.filteredRenewalDocumentsLength);
       // Return the filtered and sorted data
       // return this.filterDocumentRenewalData;
     }
@@ -1138,11 +1153,11 @@ export class VehicleServiceEntryComponent {
         })
       );
       this.dataSource.data = filteredAndSearchedData;
-      
+
     } else {
       this.dataSource.data = this.originalData;
     }
-    
+
   }
 
   applyFilterOnEnter(event: KeyboardEvent, column: string) {
@@ -1370,7 +1385,7 @@ export class VehicleServiceEntryComponent {
     // filter by search bar
     if (this?.searchValue) {
       this.serviceCardInfo = this.serviceCardInfo.filter((x: any) =>
-        x.nextDueKms?.includes(this?.searchValue) ||
+        x.nextDueKms?.toString().includes(this?.searchValue) ||
         x?.numberPlate?.toLowerCase().includes(this?.searchValue?.toLowerCase()) ||
         x.serviceItemName?.toLowerCase().includes(this?.searchValue?.toLowerCase()));
     }
@@ -1391,6 +1406,8 @@ export class VehicleServiceEntryComponent {
 
   processDataRenewal() {
     let data = this.maintenanceServiceData;
+    // ===== BEFORE COUNT LOG =====
+    console.log("Total Maintenance Entries:", data?.length || 0);
     console.log("maintenanceServiceData", data);
 
     this.maintenanceServiceCard = [];
@@ -1438,6 +1455,28 @@ export class VehicleServiceEntryComponent {
     });
 
     console.log("maintenanceServiceCard", this.maintenanceServiceCard);
+    // Scheduled services = total records in maintenanceSchedule
+    const scheduledCount = this.allServiceScheduleData?.length || 0;
+
+    // Unscheduled = service entries minus scheduled vehicles
+    const unscheduledCount = this.maintenanceServiceData?.length - scheduledCount;
+
+    console.log("Scheduled Services Count (From maintenanceSchedule):", scheduledCount);
+    console.log("Unscheduled Services Count:", unscheduledCount);
+    // ===== AFTER COUNT LOG =====
+
+    // // Scheduled services (has Schedule itemType)
+    // const scheduledCount = data.filter((x: any) =>
+    //   x?.serviceList?.some((item: any) => item?.itemType === "Schedule")
+    // ).length;
+
+    // // Unscheduled services (no Schedule itemType)
+    // const unscheduledCount = data.filter((x: any) =>
+    //   !x?.serviceList?.some((item: any) => item?.itemType === "Schedule")
+    // ).length;
+
+    // console.log("Scheduled Services Count:", scheduledCount);
+    // console.log("Unscheduled Services Count:", unscheduledCount);
     console.log("this?.searchValue", this?.searchValue);
 
 
@@ -1455,7 +1494,7 @@ export class VehicleServiceEntryComponent {
       this.maintenanceServiceCard = this.maintenanceServiceCard.filter((x: any) =>
         x?.odometerReading == this?.searchValue ||
         x?.numberPlate.toLowerCase()?.includes(this?.searchValue?.toLowerCase()) ||
-        x?.serviceProvider.toLowerCase()?.includes(this?.searchValue?.toLowerCase()));
+        x?.serviceProvider?.toLowerCase()?.includes(this?.searchValue?.toLowerCase()));
     }
 
     if (this.maintenanceServiceCard) {

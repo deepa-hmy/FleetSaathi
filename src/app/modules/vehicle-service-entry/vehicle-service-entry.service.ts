@@ -108,7 +108,10 @@ export class VehicleServiceEntryService {
   }
 
   getAllMaintenanceSchedule() {
-    const queries = [where('status', '==', 'Active'), where("isSampleMode", "in", [this.backendService.isSampleMode.value.isSampleMode, 'both'])];
+    const queries = [
+      where('status', '==', 'Active')
+    ];
+
     return this.backendService.getCollection('maintenanceSchedule', queries);
   }
 

@@ -60,8 +60,9 @@ export class MaintenanceSummaryReportComponent {
   tempVehicleList: any[] = [];
   markAsFav: boolean = false;
   reportForm: FormGroup;
-  
-  
+  reportData: any;
+
+
   constructor(
     public reportNewService: ReportsService,
     public reportService: ReportService,
@@ -107,7 +108,7 @@ export class MaintenanceSummaryReportComponent {
   goBack() {
     this.location.back();
   }
-  
+
   getVehicles() {
     this.vtmService.getAllVehicleTypeMaster().subscribe((data1: any) => {
       this.vehicleRegisterService
@@ -115,62 +116,62 @@ export class MaintenanceSummaryReportComponent {
         .subscribe((data2: any) => {
           this.vehicleTypeMasterData = data1;
           this.vehicleList = data2.filter((vehicle: any) => {
-            return vehicle.status==='Active' && data1.some((vtm: any) => {
+            return vehicle.status === 'Active' && data1.some((vtm: any) => {
               return vtm.id === vehicle.vehicleTypeMaster;
             });
           });
         });
-      });
-    }
-  
-    async toggleFavourite() {
-      const userId = this.reportNewService.loggedingUserId;
-      const report = this.reportNewService.currentReport;
-    
-      if (!report || !report.id) {
-        this.toasterServices.error('Report not loaded');
-        return;
-      }
-    
-      // 🔐 GUARDED FIELDS (NEVER LOST AGAIN)
-      report.reportModuleName ??= report.selectedModuleName;
-      report.isCommonView ??= true;
-      report.type ??= 'system';
-    
-      report.specificLoggedingUser = report.specificLoggedingUser || [];
-    
-      const index = report.specificLoggedingUser.indexOf(userId);
-      if (index > -1) {
-        report.specificLoggedingUser.splice(index, 1);
-        report.markAsFav = false;
-      } else {
-        report.specificLoggedingUser.push(userId);
-        report.markAsFav = true;
-      }
-    
-      const success = await this.reportNewService.updateReport(
-        report.id,
-        report,        // 🔥 FULL OBJECT ONLY
-        'favorite'
-      );
-    
-      if (success) {
-        // 🔁 sync UI everywhere
-        this.reportNewService.markAsFav = report.markAsFav;
-        this.markAsFav = report.markAsFav;
-    
-        this.reportForm.patchValue(
-          { markAsFav: report.markAsFav },
-          { emitEvent: false }
-        );
-    
-        // 🔄 refresh list
-        await this.reportNewService.getTableDataForAllReports();
-        await this.reportNewService.triggerOnInit();
-      }
+    });
+  }
+
+  async toggleFavourite() {
+    const userId = this.reportNewService.loggedingUserId;
+    const report = this.reportNewService.currentReport;
+
+    if (!report || !report.id) {
+      this.toasterServices.error('Report not loaded');
+      return;
     }
 
-  exportAsPDF() {
+    // 🔐 GUARDED FIELDS (NEVER LOST AGAIN)
+    report.reportModuleName ??= report.selectedModuleName;
+    report.isCommonView ??= true;
+    report.type ??= 'system';
+
+    report.specificLoggedingUser = report.specificLoggedingUser || [];
+
+    const index = report.specificLoggedingUser.indexOf(userId);
+    if (index > -1) {
+      report.specificLoggedingUser.splice(index, 1);
+      report.markAsFav = false;
+    } else {
+      report.specificLoggedingUser.push(userId);
+      report.markAsFav = true;
+    }
+
+    const success = await this.reportNewService.updateReport(
+      report.id,
+      report,        // 🔥 FULL OBJECT ONLY
+      'favorite'
+    );
+
+    if (success) {
+      // 🔁 sync UI everywhere
+      this.reportNewService.markAsFav = report.markAsFav;
+      this.markAsFav = report.markAsFav;
+
+      this.reportForm.patchValue(
+        { markAsFav: report.markAsFav },
+        { emitEvent: false }
+      );
+
+      // 🔄 refresh list
+      await this.reportNewService.getTableDataForAllReports();
+      await this.reportNewService.triggerOnInit();
+    }
+  }
+
+  exportAsPDF(type:any) {
     this.validationServices.showLoader = true
     console.log('generate pdf', this.startDate, this.endDate);
     this.reportNewService
@@ -202,7 +203,7 @@ export class MaintenanceSummaryReportComponent {
         return Promise.all(promises);
       })
       .then(() => {
-        this.generatePDF();
+        this.generatePDF(type);
 
       })
       .catch(error => {
@@ -212,7 +213,7 @@ export class MaintenanceSummaryReportComponent {
       });
   }
 
-  generatePDF() {
+  generatePDF(type:any) {
     const company = this.reportService?.companyDetails[0];
     const obj: any = {
       header: 'Fleet Maintenance Summary Report',
@@ -238,7 +239,7 @@ export class MaintenanceSummaryReportComponent {
       obj.data.breakdown.map((activity: any) => activity.category)
     );
 
-
+if(type==="GeneratePDF"){
     this.reportService.exportAsPDF(obj).subscribe({
       next: data => {
         const dataArray: any = Object.values(data.data);
@@ -249,10 +250,13 @@ export class MaintenanceSummaryReportComponent {
             type: 'application/pdf',
           });
           const url = window.URL.createObjectURL(blob);
-          const scale = 1.2;
-          const pdfUrlWithScale = `${url}#zoom=${scale * 100}`;
-          this.pdfBlobUrl =
-            this.sanitizer.bypassSecurityTrustResourceUrl(pdfUrlWithScale);
+          // const scale = 1.2;
+          // const pdfUrlWithScale = `${url}#zoom=${scale * 100}`;
+          // this.pdfBlobUrl =
+          //   this.sanitizer.bypassSecurityTrustResourceUrl(pdfUrlWithScale);
+          window.open(url, '_blank');
+          const a = document.createElement('a');
+          a.href = url;
           this.cdRef.detectChanges();
           this.validationServices.showLoader = false
           // const a = document.createElement('a');
@@ -274,6 +278,10 @@ export class MaintenanceSummaryReportComponent {
         }
       },
     });
+  }else{
+this.reportData=obj;
+this.validationServices.showLoader = false
+    }
   }
 
   calculateTotal(data: any) {
@@ -321,75 +329,155 @@ export class MaintenanceSummaryReportComponent {
     };
   }
 
+  // async activityBreakdown(data: any) {
+  //   console.log("this.categoryItems All Data", this.categoryItems);
+
+  //   const breakdown = await data.reduce(async (accPromise: any, item: any) => {
+  //     const acc = await accPromise;
+  //     if (Array.isArray(item.serviceList)) {
+  //       console.log("item.serviceList", item.serviceList);
+  //       const servicePromises = item.serviceList.map(async (service: any) => {
+
+  //         // const { id, parts, labour, total } = service;
+
+  //         // const parts = Number(service?.parts || 0);
+  //         // const labour = Number(service?.labour || 0);
+  //         // const total = Number(service?.total || 0);
+  //         const costObj = service.selectedObjs?.[0] || {};
+
+  //         const total = this.getServiceCost(service);
+  //         const parts = Number(costObj.parts || costObj.totalPartRate || 0);
+  //         const labour = Number(costObj.labour || costObj.totalLabourRate || 0);
+
+
+
+  //         // const categoryItem = this.categoryItems?.find(
+  //         //   (item: any) => item.id === service.desc
+  //         // );
+
+  //         const serviceItemId = service.selectedObjs?.[0]?.id;
+
+  //         let cat = null;
+
+  //         // If Fault
+  //         if (service.selectedObjs?.[0]?.itemType?.toLowerCase().includes('fault')) {
+  //           const categoryFault = this.faultData?.find(
+  //             (item: any) => item.id === serviceItemId
+  //           );
+  //           cat = this.categoryData.find(
+  //             (c: any) => c.id === categoryFault?.issueType
+  //           );
+  //         }
+  //         // If Service
+  //         else {
+  //           const categoryItem = this.categoryItems?.find(
+  //             (item: any) => item.id === serviceItemId
+  //           );
+  //           cat = this.categoryData.find(
+  //             (c: any) => c.id === categoryItem?.categoryId
+  //           );
+  //         }
+  //         const category = cat?.categoryName ?? 'OTHER';
+  //         // if (!category) return;
+  //         const existingService = acc.find(
+  //           (entry: any) => entry?.category === category
+  //         );
+
+  //         if (existingService) {
+  //           existingService.totalPartCost += parts;
+  //           existingService.totalLabourCost += labour;
+  //           existingService.total += total;
+  //           existingService.count += 1;
+  //         } else {
+  //           acc.push({
+  //             category,
+  //             totalPartCost: parts,
+  //             totalLabourCost: labour,
+  //             total: total,
+  //             count: 1,
+  //           });
+  //         }
+  //       });
+  //       await Promise.all(servicePromises);
+  //     }
+  //     return acc;
+  //   }, Promise.resolve([]));
+  //   this.breakdown = breakdown;
+  //   console.log('Maintenance Activity Breakdown', breakdown);
+
+  // }
+
   async activityBreakdown(data: any) {
-    console.log("this.categoryItems All Data", this.categoryItems);
 
-    const breakdown = await data.reduce(async (accPromise: any, item: any) => {
-      const acc = await accPromise;
-      if (Array.isArray(item.serviceList)) {
-        console.log("item.serviceList", item.serviceList);
-        const servicePromises = item.serviceList.map(async (service: any) => {
+    const result: any = {};
 
-          // const { id, parts, labour, total } = service;
+    data.forEach((entry: any) => {
 
-          // const parts = Number(service?.parts || 0);
-          // const labour = Number(service?.labour || 0);
-          // const total = Number(service?.total || 0);
-          const costObj = service.selectedObjs?.[0] || {};
+      if (!Array.isArray(entry.serviceList)) return;
 
-          const total = this.getServiceCost(service);
-          const parts = Number(costObj.totalPartRate || costObj.parts || 0);
-          const labour = Number(costObj.totalLabourRate || costObj.labour || 0);
+      entry.serviceList.forEach((service: any) => {
 
+        const obj = service.selectedObjs?.[0];
+        if (!obj) return;
 
+        const itemType = (obj.itemType || '').toLowerCase();
 
-          // const categoryItem = this.categoryItems?.find(
-          //   (item: any) => item.id === service.desc
-          // );
+        let categoryName = '';
 
-          const serviceItemId = service.selectedObjs?.[0]?.id;
+        if (itemType === 'faults') {
 
-          const categoryItem = this.categoryItems?.find(
-            (item: any) => item.id === serviceItemId
-          );
-          const categoryFault = this.faultData?.find(
-            (item: any) => item.id === service.id
-          );
-          const cat = this.categoryData.find(
-            (item: any) =>
-              (categoryItem && item.id === categoryItem.categoryId) ||
-              (categoryFault && item.id === categoryFault.issueType)
-          );
-          console.log("this.categoryData find Name", cat);
-
-          const category = cat?.categoryName ?? 'OTHER';
-          // if (!category) return;
-          const existingService = acc.find(
-            (entry: any) => entry?.category === category
+          const fault = this.faultData.find(
+            (f: any) => f.id === obj.id
           );
 
-          if (existingService) {
-            existingService.totalPartCost += parts;
-            existingService.totalLabourCost += labour;
-            existingService.total += total;
-            existingService.count += 1;
-          } else {
-            acc.push({
-              category,
-              totalPartCost: parts,
-              totalLabourCost: labour,
-              total: total,
-              count: 1,
-            });
-          }
-        });
-        await Promise.all(servicePromises);
-      }
-      return acc;
-    }, Promise.resolve([]));
-    this.breakdown = breakdown;
-    console.log('Maintenance Activity Breakdown', breakdown);
+          const category = this.categoryData.find(
+            (c: any) => c.id === fault?.issueType
+          );
 
+          categoryName = category?.categoryName;
+        }
+
+        else if (itemType === 'schedule') {
+
+          const serviceItem = this.categoryItems.find(
+            (i: any) => i.id === obj.itemName
+          );
+
+          const category = this.categoryData.find(
+            (c: any) => c.id === serviceItem?.categoryId
+          );
+
+          categoryName = category?.categoryName;
+        }
+
+        if (!categoryName) return;
+
+        const cost = this.getServiceCost(service);
+        const parts = Number(obj.parts || obj.totalPartRate || 0);
+        const labour = Number(obj.labour || obj.totalLabourRate || 0);
+
+        if (!result[categoryName]) {
+          result[categoryName] = {
+            category: categoryName,
+            totalPartCost: 0,
+            totalLabourCost: 0,
+            total: 0,
+            count: 0
+          };
+        }
+
+        result[categoryName].totalPartCost += parts;
+        result[categoryName].totalLabourCost += labour;
+        result[categoryName].total += cost;
+        result[categoryName].count++;
+
+      });
+
+    });
+
+    this.breakdown = Object.values(result);
+
+    console.log("FINAL BREAKDOWN", this.breakdown);
   }
 
   private getServiceCost(service: any): number {
@@ -406,92 +494,211 @@ export class MaintenanceSummaryReportComponent {
   }
 
 
+  // calculateTrend(data: any) {
+  //   const serviceSummary: any = {};
+  //   data.forEach((service: any) => {
+  //     if (service.serviceList) {
+  //       service.serviceList.forEach((item: any) => {
+  //         // const categoryItem = this.categoryItems.find(
+  //         //   (catItem: any) => catItem.id === item.desc
+  //         // );
+
+  //         const serviceItemId = item.selectedObjs?.[0]?.id;
+
+  //         const categoryItem = this.categoryItems.find(
+  //           (catItem: any) => catItem.id === serviceItemId
+  //         );
+  //         const categoryFault = this.faultData?.find(
+  //           (item: any) => item.id === serviceItemId
+  //         );
+  //         if (categoryItem || categoryFault) {
+  //           const category = this.categoryData.find(
+  //             (item: any) =>
+  //               (categoryItem && item.id === categoryItem.categoryId) ||
+  //               (categoryFault && item.id === categoryFault.issueType)
+  //           );
+  //           const categoryName = category
+  //             ? category.categoryName
+  //             : categoryItem.categoryId;
+  //           if (!serviceSummary[categoryName]) {
+  //             serviceSummary[categoryName] = {
+  //               totalCost: 0,
+  //               serviceCount: 0,
+  //               typeCount: {},
+  //               highestCostingService: { type: null, cost: 0 },
+  //             };
+  //           }
+  //           // serviceSummary[categoryName].totalCost += item.total || 0;
+  //           const costObj = item.selectedObjs?.[0] || {};
+  //           serviceSummary[categoryName].totalCost += Number(costObj.total || costObj.labour || 0);
+
+  //           serviceSummary[categoryName].serviceCount++;
+  //           // const itemType = item.id;
+  //           const itemType = item.selectedObjs?.[0]?.id;
+
+  //           if (itemType) {
+  //             serviceSummary[categoryName].typeCount[itemType] =
+  //               (serviceSummary[categoryName].typeCount[itemType] || 0) + 1;
+  //           }
+  //           // if (
+  //           //   item.total >
+  //           //   serviceSummary[categoryName].highestCostingService.cost
+  //           // ) {
+  //           //   serviceSummary[categoryName].highestCostingService = {
+  //           //     type: item.desc,
+  //           //     cost: item.total,
+  //           //   };
+  //           // }
+
+  //           const currentCost = Number(costObj.total || costObj.labour || 0);
+
+  //           if (currentCost > serviceSummary[categoryName].highestCostingService.cost) {
+  //             serviceSummary[categoryName].highestCostingService = {
+  //               type: serviceItemId,
+  //               cost: currentCost,
+  //             };
+  //           }
+  //         }
+  //       });
+  //     }
+  //   });
+  //   const result = Object.keys(serviceSummary)?.map(category => {
+  //     const { totalCost, serviceCount, typeCount, highestCostingService } =
+  //       serviceSummary[category];
+  //     const averageCost = serviceCount > 0 ? totalCost / serviceCount : 0;
+  //     console.log('typeCount', totalCost, serviceCount, typeCount, highestCostingService);
+  //     const mostFrequentServiceType = Object.keys(typeCount).reduce((a, b) =>
+  //       typeCount[a] > typeCount[b] ? a : b
+  //     );
+  //     //  console.log(mostFrequentServiceType,this.getItemName(mostFrequentServiceType),category )
+  //     return {
+  //       category: category,
+  //       avgCost: `${averageCost}`,
+  //       frequentService: this.getItemName(mostFrequentServiceType),
+  //       highestCostingService: this.getItemName(highestCostingService.type),
+  //     };
+  //   });
+  //   // console.log(result);
+  //   this.trends = result;
+  // }
+
   calculateTrend(data: any) {
-    const serviceSummary: any = {};
-    data.forEach((service: any) => {
-      if (service.serviceList) {
-        service.serviceList.forEach((item: any) => {
-          // const categoryItem = this.categoryItems.find(
-          //   (catItem: any) => catItem.id === item.desc
-          // );
 
-          const serviceItemId = item.selectedObjs?.[0]?.id;
+    const summary: any = {};
 
-          const categoryItem = this.categoryItems.find(
-            (catItem: any) => catItem.id === serviceItemId
+    data.forEach((entry: any) => {
+
+      if (!Array.isArray(entry.serviceList)) return;
+
+      entry.serviceList.forEach((service: any) => {
+
+        const obj = service.selectedObjs?.[0];
+        if (!obj) return;
+
+        const itemType = (obj.itemType || '').toLowerCase();
+
+        let categoryName = '';
+        let typeName = '';
+        let serviceItemId = '';
+
+        // =========================
+        // 🔴 FAULT
+        // =========================
+        if (itemType === 'faults') {
+
+          serviceItemId = obj.id;
+
+          const fault = this.faultData.find(
+            (f: any) => f.id === serviceItemId
           );
-          const categoryFault = this.faultData?.find(
-            (item: any) => item.id === service.id
+          if (!fault) return;
+
+          const category = this.categoryData.find(
+            (c: any) => c.id === fault.issueType
           );
-          if (categoryItem || categoryFault) {
-            const category = this.categoryData.find(
-              (item: any) =>
-                (categoryItem && item.id === categoryItem.categoryId) ||
-                (categoryFault && item.id === categoryFault.issueType)
-            );
-            const categoryName = category
-              ? category.categoryName
-              : categoryItem.categoryId;
-            if (!serviceSummary[categoryName]) {
-              serviceSummary[categoryName] = {
-                totalCost: 0,
-                serviceCount: 0,
-                typeCount: {},
-                highestCostingService: { type: null, cost: 0 },
-              };
-            }
-            // serviceSummary[categoryName].totalCost += item.total || 0;
-            const costObj = item.selectedObjs?.[0] || {};
-            serviceSummary[categoryName].totalCost += Number(costObj.total || costObj.labour || 0);
+          if (!category) return;
 
-            serviceSummary[categoryName].serviceCount++;
-            // const itemType = item.id;
-            const itemType = item.selectedObjs?.[0]?.id;
+          categoryName = category.categoryName;
+          typeName = obj.desc?.trim();
+        }
 
-            if (itemType) {
-              serviceSummary[categoryName].typeCount[itemType] =
-                (serviceSummary[categoryName].typeCount[itemType] || 0) + 1;
-            }
-            // if (
-            //   item.total >
-            //   serviceSummary[categoryName].highestCostingService.cost
-            // ) {
-            //   serviceSummary[categoryName].highestCostingService = {
-            //     type: item.desc,
-            //     cost: item.total,
-            //   };
-            // }
+        // =========================
+        // 🔵 SCHEDULE SERVICE
+        // =========================
+        else if (itemType === 'schedule') {
 
-            const currentCost = Number(costObj.total || costObj.labour || 0);
+          serviceItemId = obj.itemName;
 
-            if (currentCost > serviceSummary[categoryName].highestCostingService.cost) {
-              serviceSummary[categoryName].highestCostingService = {
-                type: serviceItemId,
-                cost: currentCost,
-              };
-            }
-          }
-        });
+          const serviceItem = this.categoryItems.find(
+            (i: any) => i.id === serviceItemId
+          );
+          if (!serviceItem) return;
+
+          const category = this.categoryData.find(
+            (c: any) => c.id === serviceItem.categoryId
+          );
+          if (!category) return;
+
+          categoryName = category.categoryName;
+          typeName = serviceItem.itemName;
+        }
+
+        else {
+          return;
+        }
+
+        if (!summary[categoryName]) {
+          summary[categoryName] = {
+            totalCost: 0,
+            count: 0,
+            typeMap: {},
+            highest: { type: '', cost: 0 }
+          };
+        }
+
+        const cost = this.getServiceCost(service);
+
+        summary[categoryName].totalCost += cost;
+        summary[categoryName].count++;
+
+        summary[categoryName].typeMap[typeName] =
+          (summary[categoryName].typeMap[typeName] || 0) + 1;
+
+        if (cost > summary[categoryName].highest.cost) {
+          summary[categoryName].highest = {
+            type: typeName,
+            cost
+          };
+        }
+
+      });
+
+    });
+
+    this.trends = Object.keys(summary).map(category => {
+
+      const dataObj = summary[category];
+
+      let mostFrequent = '';
+
+      const keys = Object.keys(dataObj.typeMap);
+
+      if (keys.length > 0) {
+        mostFrequent = keys.reduce((a, b) =>
+          dataObj.typeMap[a] > dataObj.typeMap[b] ? a : b
+        );
       }
-    });
-    const result = Object.keys(serviceSummary)?.map(category => {
-      const { totalCost, serviceCount, typeCount, highestCostingService } =
-        serviceSummary[category];
-      const averageCost = serviceCount > 0 ? totalCost / serviceCount : 0;
-      console.log('typeCount', totalCost, serviceCount, typeCount, highestCostingService);
-      const mostFrequentServiceType = Object.keys(typeCount).reduce((a, b) =>
-        typeCount[a] > typeCount[b] ? a : b
-      );
-      //  console.log(mostFrequentServiceType,this.getItemName(mostFrequentServiceType),category )
+
       return {
-        category: category,
-        avgCost: `${averageCost}`,
-        frequentService: this.getItemName(mostFrequentServiceType),
-        highestCostingService: this.getItemName(highestCostingService.type),
+        category,
+        avgCost: (dataObj.totalCost / dataObj.count).toFixed(2),
+        frequentService: mostFrequent,
+        highestCostingService: dataObj.highest.type
       };
+
     });
-    // console.log(result);
-    this.trends = result;
+
+    console.log("FINAL TRENDS", this.trends);
   }
 
   vehicleBreakdown(data: any) {
@@ -641,4 +848,16 @@ export class MaintenanceSummaryReportComponent {
   getItemName(itemId: any) {
     return this.categoryItems.find((x: any) => x.id === itemId)?.itemName ?? '';
   }
+  formatCurrency(amount: number): string { if (!amount) return '₹0.00';
+       return new Intl.NumberFormat('en-IN', {
+       style: 'currency',
+       currency: 'INR',
+       minimumFractionDigits: 2
+       }).format(amount);
+       }
+      
+getBreakdownTotal(key: string): number {
+  if (!this.reportData?.data?.breakdown) return 0;
+       return this.reportData?.data.breakdown.reduce((sum:any, activity:any) => sum + (activity[key] || 0), 0);
+ }
 }

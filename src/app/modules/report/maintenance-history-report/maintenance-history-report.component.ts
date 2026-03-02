@@ -22,7 +22,7 @@ import { firstValueFrom } from 'rxjs';
 import { ReportIssueEntryService } from '../../report-issue-entry/report-issue-entry.service';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
 import { ValidationService } from 'src/app/shared/services/validation.service';
-import {Location} from '@angular/common';
+import { Location } from '@angular/common';
 import { BackendService } from '@app/shared/services/backend.service';
 import { FormGroup } from '@angular/forms';
 
@@ -56,6 +56,7 @@ export class MaintenanceHistoryReportComponent implements OnInit {
   reportForm: FormGroup;
   pdfBlobUrl: SafeResourceUrl;
   markAsFav: boolean = false;
+  reportData: any;
   constructor(
     private backendService: BackendService,
     public reportNewService: ReportsService,
@@ -77,9 +78,9 @@ export class MaintenanceHistoryReportComponent implements OnInit {
     );
     this.startDate = endDate.toISOString().split('T')[0];
   }
- 
+
   async ngOnInit() {
-   await this.reportService.getCompanyDetails();
+    await this.reportService.getCompanyDetails();
     const [vehicles, itemMasterData, categoryMasterData, faultData, makeData, modelData] =
       await Promise.all([
         this.getVehicles(),
@@ -107,52 +108,83 @@ export class MaintenanceHistoryReportComponent implements OnInit {
     this.location.back();
   }
 
-  getVehicles() {
-    this.vtmService.getAllVehicleTypeMaster().subscribe((data1: any) => {
-      this.vehicleRegisterService
-        .getAllVehicleMaster()
-        .subscribe(
-          (data2: any) => {
-            this.vehicleTypeMasterData = data1;
-  
-            if (!data2) {
-              this.vehicleList = [];
-              this.tempVehicleList = [];
-              return;
-            }
-  
-            this.vehicleList = data2.filter((vehicle: any) => {
-              return data1.some((vtm: any) => {
-                return (
-                  vtm.id === vehicle.vehicleTypeMaster &&
-                  vtm.fuelType !== 'Electric'
-                );
-              });
-            });
-          },
-          (err) => {
-            console.error(err);
-          }
-        );
+  // getVehicles() {
+  //   this.vtmService.getAllVehicleTypeMaster().subscribe((data1: any) => {
+  //     this.vehicleRegisterService
+  //       .getAllVehicleMaster()
+  //       .subscribe(
+  //         (data2: any) => {
+  //           this.vehicleTypeMasterData = data1;
+
+  //           if (!data2) {
+  //             this.vehicleList = [];
+  //             this.tempVehicleList = [];
+  //             return;
+  //           }
+
+  //           this.vehicleList = data2.filter((vehicle: any) => {
+  //             return data1.some((vtm: any) => {
+  //               return (
+  //                 vtm.id === vehicle.vehicleTypeMaster &&
+  //                 vtm.fuelType !== 'Electric'
+  //               );
+  //             });
+  //           });
+  //         },
+  //         (err) => {
+  //           console.error(err);
+  //         }
+  //       );
+  //   });
+  // }
+  async getVehicles() {
+
+    const vehicles = await firstValueFrom(
+      this.backendService.getAllVehicleMasterOfLoggedInUser('Active')
+    );
+
+    // Only OWNED vehicles (same as dashboard)
+    const ownedVehicles = vehicles.filter(v =>
+      v?.['ownershipType']?.toLowerCase()?.trim() === 'owned'
+    );
+    this.vehicleList = ownedVehicles.map(v => {
+
+      const makeObj = this.vehicleMake?.find(
+        (m: any) => m.id === v['makeListId']
+      );
+
+      const modelObj = this.vehicleModel?.find(
+        (m: any) => m.id === v['modelListId']
+      );
+
+      return {
+        ...v,
+        make: makeObj?.value || makeObj?.make || '-',
+        model: modelObj?.value || modelObj?.model || '-'
+      };
     });
+    this.tempVehicleList = [...this.vehicleList];
+
+    console.log("Maintenance vehicles:", this.vehicleList.length);
   }
-  
+
+
   async toggleFavourite() {
     const userId = this.reportNewService.loggedingUserId;
     const report = this.reportNewService.currentReport;
-  
+
     if (!report || !report.id) {
       this.toasterServices.error('Report not loaded');
       return;
     }
-  
+
     // 🔐 GUARDED FIELDS (NEVER LOST AGAIN)
     report.reportModuleName ??= report.selectedModuleName;
     report.isCommonView ??= true;
     report.type ??= 'system';
-  
+
     report.specificLoggedingUser = report.specificLoggedingUser || [];
-  
+
     const index = report.specificLoggedingUser.indexOf(userId);
     if (index > -1) {
       report.specificLoggedingUser.splice(index, 1);
@@ -161,23 +193,23 @@ export class MaintenanceHistoryReportComponent implements OnInit {
       report.specificLoggedingUser.push(userId);
       report.markAsFav = true;
     }
-  
+
     const success = await this.reportNewService.updateReport(
       report.id,
       report,        // 🔥 FULL OBJECT ONLY
       'favorite'
     );
-  
+
     if (success) {
       // 🔁 sync UI everywhere
       this.reportNewService.markAsFav = report.markAsFav;
       this.markAsFav = report.markAsFav;
-  
+
       this.reportForm.patchValue(
         { markAsFav: report.markAsFav },
         { emitEvent: false }
       );
-  
+
       // 🔄 refresh list
       await this.reportNewService.getTableDataForAllReports();
       await this.reportNewService.triggerOnInit();
@@ -225,7 +257,7 @@ export class MaintenanceHistoryReportComponent implements OnInit {
     this.tempVehicleList = this.vehicleList;
   }
 
-  exportAsPDF() {
+  exportAsPDF(type:any) {
     this.validationServices.showLoader = true
     console.log(
       'generate pdf',
@@ -241,7 +273,7 @@ export class MaintenanceHistoryReportComponent implements OnInit {
       )
       .then(data => {
         console.log('data', data);
-        this.printReport(data);
+        this.printReport(data,type);
         // this.validationServices.showLoader = false
       })
       .catch(error => {
@@ -251,7 +283,9 @@ export class MaintenanceHistoryReportComponent implements OnInit {
       });
   }
 
-  async printReport(element: any) {
+
+
+  async printReport(element: any,type:any) {
     console.log('element', element);
     console.log("API response element:", element);
     console.log("First record:", element?.[0]);
@@ -341,44 +375,52 @@ export class MaintenanceHistoryReportComponent implements OnInit {
       this.toasterServices.error("No data available for selected vehicle/date range.");
       return;
     }
-
-    this.reportService.exportAsPDF(obj).subscribe({
-      next: data => {
-        const dataArray: any = Object.values(data.data);
-        try {
-          console.log('data', dataArray);
-          const uint8Array = new Uint8Array(dataArray);
-          const blob = new Blob([uint8Array], {
-            type: 'application/pdf',
-          });
-          const url = window.URL.createObjectURL(blob);
-          const scale = 1.3;
-          const pdfUrlWithScale = `${url}#zoom=${scale * 100}`;
-          this.pdfBlobUrl =
-            this.sanitizer.bypassSecurityTrustResourceUrl(pdfUrlWithScale);
-          this.cdRef.detectChanges();
+    if (type === "GeneratePDF") {
+      this.reportService.exportAsPDF(obj).subscribe({
+        next: data => {
+          const dataArray: any = Object.values(data.data);
+          try {
+            console.log('data', dataArray);
+            const uint8Array = new Uint8Array(dataArray);
+            const blob = new Blob([uint8Array], {
+              type: 'application/pdf',
+            });
+            const url = window.URL.createObjectURL(blob);
+            window.open(url, '_blank');
+            const a = document.createElement('a');
+            a.href = url;
+            // const scale = 1.3;
+            // const pdfUrlWithScale = `${url}#zoom=${scale * 100}`;
+            // this.pdfBlobUrl =
+            //   this.sanitizer.bypassSecurityTrustResourceUrl(pdfUrlWithScale);
+            this.cdRef.detectChanges();
+            this.validationServices.showLoader = false;
+            // const a = document.createElement('a');
+            // a.href = url;
+            // a.download = `maintenance.pdf`;
+            // a.style.display = 'none';
+            // document.body.appendChild(a);
+            // a.click();
+            // setTimeout(() => {
+            //   window.open(url, '_blank');
+            //   document.body.removeChild(a);
+            //   window.URL.revokeObjectURL(url);
+            // }, 0);
+          } catch (error) {
+            this.validationServices.showLoader = false;
+            console.error('Error generating PDF:', error);
+          }
+        },
+        error: error => {
           this.validationServices.showLoader = false;
-          // const a = document.createElement('a');
-          // a.href = url;
-          // a.download = `maintenance.pdf`;
-          // a.style.display = 'none';
-          // document.body.appendChild(a);
-          // a.click();
-          // setTimeout(() => {
-          //   window.open(url, '_blank');
-          //   document.body.removeChild(a);
-          //   window.URL.revokeObjectURL(url);
-          // }, 0);
-        } catch (error) {
-          this.validationServices.showLoader = false;
-          console.error('Error generating PDF:', error);
-        }
-      },
-      error: error => {
-        this.validationServices.showLoader = false;
-        console.log('this error form server message', error);
-      },
-    });
+          console.log('this error form server message', error);
+        },
+      });
+    }else{
+      this.reportData=obj;
+      console.log(this.reportData)
+      this.validationServices.showLoader = false;
+    }
   }
 
   // createServiceArray(dataArray: any) {
@@ -621,6 +663,42 @@ export class MaintenanceHistoryReportComponent implements OnInit {
     return serviceArray.map(({ serviceDateField, ...rest }) => rest);
   }
 
+      
+ 
+  
+    // Right-align numeric columns
+    isRightAligned(key: string): boolean {
+      return ['labourHrs', 'labourCost', 'partCost', 'totalCost'].includes(key);
+    }
+  
+    // Format cell based on type
+    formatCell(value: any, key: string) {
+      if (['labourCost', 'partCost', 'totalCost'].includes(key)) {
+        return this.formatCurrency(value);
+      }
+      return value;
+    }
+  
+    // Format currency INR
+    formatCurrency(amount: number) {
+      return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 2 }).format(amount);
+    }
+  
+    // Get last 4 numeric columns for totals
+    lastColumns() {
+      return this.reportData?.columns.slice(-4) || [];
+    }
+  
+    // Calculate total for a column
+    calculateColumnTotal(key: string) {
+      const total = this.reportData?.data.reduce((sum: number, row: any) => {
+        const value = row[key];
+        return sum + (typeof value === 'string' ? parseFloat(value) || 0 : value || 0);
+      }, 0);
+      return ['labourCost', 'partCost', 'totalCost'].includes(key) ? this.formatCurrency(total) : total;
+    }
+  }
+ 
 
 
-}
+

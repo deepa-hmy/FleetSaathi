@@ -40,7 +40,7 @@ import { RolesBasedAuthService } from 'src/app/shared/components/roles-based-aut
 import { NavigationEnd, Router } from '@angular/router';
 import { ValidationService } from 'src/app/shared/services/validation.service';
 import { report } from 'process';
-import{ Location} from '@angular/common';
+import { Location } from '@angular/common';
 import { ReportService } from '@app/shared/services/report.service';
 var _ = require('lodash');
 
@@ -49,7 +49,7 @@ var _ = require('lodash');
 })
 export class ReportsService {
   [x: string]: any;
-  currentReport: any = null; 
+  currentReport: any = null;
   exportHtmlTemplate: string = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Report Filters and Info</title></head><body><header style="text-align:center;padding:10px;border-bottom:1px solid #000">{{ReportHeader}}</header><div style="display:flex;width:100%;padding:10px 0;border-top:1px solid #000;border-bottom:1px solid #000"><div style="width:60%;padding:20px;box-sizing:border-box">{{ActiveFilters}}</div><div style="width:40%;padding:20px;box-sizing:border-box;border-left:1px solid #ccc">{{ExportedByInformation}}</div></div><div style="width:100%;padding:20px;box-sizing:border-box">{{ReportBody}}</div><footer style="text-align:center;padding:10px;border-top:1px solid #000;border-bottom:none">{{ReportFooter}}</footer></body></html>`;
   private documents$: Observable<any[]>;
   private reportsData$: Observable<any[]>;
@@ -176,7 +176,7 @@ export class ReportsService {
 
   }
 
-  getBack(){
+  getBack() {
     this.location.back()
   }
   getLoggedingUserId() {
@@ -205,10 +205,10 @@ export class ReportsService {
 
   async getSingleReport(reportId: string): Promise<any> {
     if (!reportId) return null;
-  
+
     const AID = localStorage.getItem('AID');
     let collectionPath = '';
-  
+
     if (this.reportType === 'system') {
       // system reports are top-level
       collectionPath = 'systemReport';
@@ -216,15 +216,15 @@ export class ReportsService {
       // custom reports are under account
       collectionPath = `accounts/${AID}/customReport`;
     }
-  
+
     const docRef = doc(this.backendService.db, collectionPath, reportId);
     const snap = await getDoc(docRef);
-  
+
     if (!snap.exists()) return null;
-  
+
     return { id: snap.id, ...snap.data() };
   }
-  
+
   async getServiceProviderParts() {
     console.log("getServiceProviderParts Called");
     const data = await this.vendorMasterService.getServiceCenterVendorMaster(
@@ -451,7 +451,7 @@ export class ReportsService {
             filteredDocuments = this.prepareMaintenanceRegisterRows(filteredDocuments);
             this.dateFilterField = 'serviceDate'
           }
-           //==
+          //==
           if (selectedModuleName === 'Stock Outward Register') {
             this.dateFilterField = 'outwardDate';
           }
@@ -3924,14 +3924,64 @@ export class ReportsService {
   // }
   //==
 
+  // calculateTotalForServiceEntryPure(serviceEntryData: any, type: string): number {
+  //   let total = 0;
+
+  //   const services = serviceEntryData?.serviceList;
+  //   if (!Array.isArray(services)) return 0;
+
+  //   for (const serviceItem of services) {
+  //     const costObj = serviceItem?.selectedObjs?.[0];
+  //     if (!costObj) continue;
+
+  //     if (type === 'labour') {
+  //       total += Number(costObj.totalLabourRate ?? 0);
+  //     }
+
+  //     if (type === 'part') {
+  //       const parts = Number(costObj.parts ?? 0);
+  //       const partDetails = costObj.partDetails ?? [];
+  //       let tax = 0;
+  //       for (const part of partDetails) {
+  //         tax += Number(part.taxAmount ?? 0);
+  //       }
+  //       const partAmount = parts - tax;
+  //       total += partAmount;
+  //       // total += Number(costObj.parts ?? 0);
+  //     }
+
+  //     if (type === 'tax') {
+  //       const labourTax = Number(costObj.totalTaxAmt ?? 0);
+  //       const partDetails = costObj.partDetails ?? [];
+  //       let partTax = 0
+  //       for (const part of partDetails) {
+  //         partTax += Number(part.taxAmount ?? 0);
+  //       }
+  //       const totalTax = labourTax + partTax
+  //       total += totalTax;
+  //       // total += Number(costObj.taxAmount ?? 0);
+  //     }
+
+  //     if (type === 'total') {
+  //       total += Number(costObj.total ?? 0);
+  //     }
+  //   }
+
+  //   return Number(total.toFixed(2));
+  // }
+
   calculateTotalForServiceEntryPure(serviceEntryData: any, type: string): number {
-    let total = 0;
+  let total = 0;
 
-    const services = serviceEntryData?.serviceList;
-    if (!Array.isArray(services)) return 0;
+  const services = serviceEntryData?.serviceList;
+  if (!Array.isArray(services)) return 0;
 
-    for (const serviceItem of services) {
-      const costObj = serviceItem?.selectedObjs?.[0];
+  for (const serviceItem of services) {
+
+    const selectedObjs = serviceItem?.selectedObjs ?? [];
+
+    for (const costObj of selectedObjs) {
+
       if (!costObj) continue;
 
       if (type === 'labour') {
@@ -3939,20 +3989,35 @@ export class ReportsService {
       }
 
       if (type === 'part') {
-        total += Number(costObj.totalPartRate ?? 0);
+        const parts = Number(costObj.parts ?? 0);
+
+        const partTax = (costObj.partDetails ?? [])
+          .reduce((sum: number, part: any) => {
+            return sum + Number(part.taxAmount ?? 0);
+          }, 0);
+
+        total += parts - partTax;
       }
 
       if (type === 'tax') {
-        total += Number(costObj.totalTaxAmt ?? 0);
+        const labourTax = Number(costObj.totalTaxAmt ?? 0);
+
+        const partTax = (costObj.partDetails ?? [])
+          .reduce((sum: number, part: any) => {
+            return sum + Number(part.taxAmount ?? 0);
+          }, 0);
+
+        total += labourTax + partTax;
       }
 
       if (type === 'total') {
         total += Number(costObj.total ?? 0);
       }
     }
-
-    return Number(total.toFixed(2));
   }
+
+  return Number(total.toFixed(2));
+}
 
   prepareMaintenanceRegisterRows(rows: any[]): any[] {
 
@@ -4125,7 +4190,7 @@ export class ReportsService {
 
           let rawDate = item[dateField];
           let date: Date;
-          
+
           if (rawDate instanceof Date) {
             date = rawDate;
           } else if (rawDate?.seconds) {
@@ -4135,9 +4200,9 @@ export class ReportsService {
             // string or number
             date = new Date(rawDate);
           }
-          
+
           date.setHours(0, 0, 0, 0);
-          
+
 
           return date >= start && date <= end;
         });
@@ -4576,7 +4641,7 @@ export class ReportsService {
               'Part Replaced': partReplaced ?? '',
               'Labour Description': combinedLabourDesc ?? '',
               'Lbr Hrs': this.getFormatedAmount(totalLabourHours ?? 0),
-              'Part Cost': this.getFormatedAmount(partCost ?? 0),
+              'Part Cost': partCost,
               'Labour Cost': this.getFormatedAmount(totalLabourCost ?? 0),
               'Total Cost': this.getFormatedAmount(service.total ?? 0)
             });
@@ -6290,7 +6355,7 @@ return Array.from(map.values());
         });
       }
     });
-    
+
     this.data = data.filter((res: any) => {
       // console.log('Filtering:', res);
       // console.log('reportModuleName', this.reportModuleName);
@@ -6301,7 +6366,7 @@ return Array.from(map.values());
       //console.log('check',res.selectedModuleName,  res.type === 'system')
       //console.log( 'check',res.selectedModuleName,this.accessRoles[res.selectedModuleName]?.some((rights: any) => rights.canView === true || rights.all===true));
       return (
-        (res.type === 'system' || res.type ==='custom')
+        (res.type === 'system' || res.type === 'custom')
         && (
           this.reportModuleName === 'reports' ||
           (res.reportModuleName === this.reportModuleName || !res.reportModuleName)
@@ -6314,15 +6379,15 @@ return Array.from(map.values());
           )
         )
       );
-       })
+    })
       .map((item: any) => {
         console.log('Mapping Item:', item);
         const rights = this.accessRoles[item.selectedModuleName] || [];
 
         const isFav =
-        Array.isArray(item.specificLoggedingUser) &&
-        item.specificLoggedingUser.includes(this.loggedingUserId);
-      
+          Array.isArray(item.specificLoggedingUser) &&
+          item.specificLoggedingUser.includes(this.loggedingUserId);
+
 
         return {
           ...item,
@@ -6330,7 +6395,7 @@ return Array.from(map.values());
           isCommonView: item.isCommonView ?? true,
           rights,
           markAsFav: isFav,
-             };
+        };
       }).sort((a: any, b: any) => {
         if (a.markAsFav === b.markAsFav) return 0;
         return a.markAsFav ? -1 : 1;

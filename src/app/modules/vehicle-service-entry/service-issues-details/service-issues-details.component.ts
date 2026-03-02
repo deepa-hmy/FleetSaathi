@@ -196,7 +196,11 @@ export class ServiceIssuesDetailsComponent {
     this.partMake = await firstValueFrom(this.vehicleServiceEntryService.getPartMake())
     this.partModel = await firstValueFrom(this.vehicleServiceEntryService.getPartModel())
   }
-
+getTotalCost(part: any): number {
+  const rate = Number(part?.rate ?? 0);
+  const qty = Number(part?.quantity ?? 0);
+  return rate * qty;
+}
   async maintenanceScheduleData() {
     let data: any = {
       id: this.setDocumentData.id,
@@ -1580,7 +1584,8 @@ export class ServiceIssuesDetailsComponent {
     }
     element.deletedSelectedObjs.push(item);
 
-    element.selectedObjs = element?.selectedObjs?.filter((x: any) => item.id !== x.id)
+    element.selectedObjs = element?.selectedObjs?.filter((x: any) => x !== item)
+    this.dataSource.setValue([...this.dataSource.value]);
     console.log('delete dataSource', this.dataSource.value);
     this.vehicleServiceEntryService.changeServiceData(this.dataSource.value);
   }
@@ -1653,7 +1658,7 @@ export class ServiceIssuesDetailsComponent {
       }
     
       element.partDetails = element.partDetails.filter(
-        (x: any) => item.id !== x.id
+        (x: any) => x !== item
       );
       if(element.partRoundingOff===undefined || element.partRoundingOff===null){
         element.partRoundingOff = 0; 

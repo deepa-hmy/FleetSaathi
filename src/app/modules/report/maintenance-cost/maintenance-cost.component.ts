@@ -14,7 +14,7 @@ import { DateAdapter, MAT_DATE_LOCALE, MAT_DATE_FORMATS } from '@angular/materia
 import { MY_FORMATS } from '../../employee-master/employee-master.component';
 import { ValidationService } from 'src/app/shared/services/validation.service';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
-import {Location } from '@angular/common';
+import { Location } from '@angular/common';
 import { FormGroup } from '@angular/forms';
 @Component({
   selector: 'app-maintenance-cost',
@@ -45,6 +45,7 @@ export class MaintenanceCostComponent implements OnInit {
   breakdownByServicesFaults: any[] = [];
   markAsFav: boolean = false;
   reportForm: FormGroup;
+  reportData: any;
   constructor(
     public reportNewService: ReportsService,
     public reportService: ReportService,
@@ -65,7 +66,7 @@ export class MaintenanceCostComponent implements OnInit {
     );
     this.startDate = endDate.toISOString().split('T')[0];
   }
- 
+
   async ngOnInit() {
     try {
       const [vehicles, itemMasterData, categoryMasterData, faultData] =
@@ -132,19 +133,17 @@ export class MaintenanceCostComponent implements OnInit {
   async toggleFavourite() {
     const userId = this.reportNewService.loggedingUserId;
     const report = this.reportNewService.currentReport;
-  
+
     if (!report || !report.id) {
       this.toasterServices.error('Report not loaded');
       return;
     }
-  
-    // 🔐 GUARDED FIELDS (NEVER LOST AGAIN)
     report.reportModuleName ??= report.selectedModuleName;
     report.isCommonView ??= true;
     report.type ??= 'system';
-  
+
     report.specificLoggedingUser = report.specificLoggedingUser || [];
-  
+
     const index = report.specificLoggedingUser.indexOf(userId);
     if (index > -1) {
       report.specificLoggedingUser.splice(index, 1);
@@ -153,116 +152,222 @@ export class MaintenanceCostComponent implements OnInit {
       report.specificLoggedingUser.push(userId);
       report.markAsFav = true;
     }
-  
+
     const success = await this.reportNewService.updateReport(
       report.id,
-      report,        // 🔥 FULL OBJECT ONLY
+      report,        
       'favorite'
     );
-  
+
     if (success) {
-      // 🔁 sync UI everywhere
       this.reportNewService.markAsFav = report.markAsFav;
       this.markAsFav = report.markAsFav;
-  
+
       this.reportForm.patchValue(
         { markAsFav: report.markAsFav },
         { emitEvent: false }
       );
-  
-      // 🔄 refresh list
       await this.reportNewService.getTableDataForAllReports();
       await this.reportNewService.triggerOnInit();
     }
   }
 
-  async breakdownByServiceFault(data: any) {
-    const breakdown = await data.reduce((acc: any, item: any) => {
-      if (Array.isArray(item.serviceList)) {
-        item.serviceList?.forEach((service: any) => {
-          // const { total, itemType } = service;
-          // const total = Number(service?.total || 0);
-          const total = this.getServiceCost(service);
-          const itemType = service?.itemType;
-          const categoryItem = this.categoryItems?.find(
-            (item: any) => item.id === service.desc
-          );
-          const categoryFault = this.faultData?.find(
-            (item: any) => item.id === service.id
-          );
-          const cat = this.categoryData.find(
-            (item: any) =>
-              (categoryItem && item.id === categoryItem.categoryId) ||
-              (categoryFault && item.id === categoryFault.issueType)
-          );
-          console.log("filter Category ", cat, item.id);
-          // const category = cat ? cat.categoryName : '-';
-          if (!cat || !cat.categoryName) return;
-          const category = cat.categoryName;
-          const existingEntry = acc.find(
-            (entry: any) => entry.category === category
-          );
+  // async breakdownByServiceFault(data: any) {
+  //   const breakdown = await data.reduce((acc: any, item: any) => {
+  //     if (Array.isArray(item.serviceList)) {
+  //       item.serviceList?.forEach((service: any) => {
+  //         // const { total, itemType } = service;
+  //         // const total = Number(service?.total || 0);
+  //         const total = this.getServiceCost(service);
+  //         const itemType = service?.itemType;
+  //         const categoryItem = this.categoryItems?.find(
+  //           (item: any) => item.id === service.desc
+  //         );
+  //         const categoryFault = this.faultData?.find(
+  //           (item: any) => item.id === service.id
+  //         );
+  //         const cat = this.categoryData.find(
+  //           (item: any) =>
+  //             (categoryItem && item.id === categoryItem.categoryId) ||
+  //             (categoryFault && item.id === categoryFault.issueType)
+  //         );
+  //         console.log("filter Category ", cat, item.id);
+  //         // const category = cat ? cat.categoryName : '-';
+  //         if (!cat || !cat.categoryName) return;
+  //         const category = cat.categoryName;
+  //         const existingEntry = acc.find(
+  //           (entry: any) => entry.category === category
+  //         );
 
-          if (
-            itemType === 'Unschedule' ||
-            itemType === 'Schedule'
-          ) {
-            if (existingEntry) {
-              existingEntry.serviceTotal =
-                (existingEntry.serviceTotal || 0) + total;
-              existingEntry.serviceCount =
-                (existingEntry.serviceCount || 0) + 1;
-            } else {
-              acc.push({
-                category,
-                serviceTotal: total,
-                serviceCount: 1,
-                faultTotal: 0,
-                faultCount: 0,
-              });
-            }
-          } else if (itemType === 'Open Issue' || itemType === 'New Issue') {
-            if (existingEntry) {
-              existingEntry.faultTotal =
-                (existingEntry.faultTotal || 0) + total;
-              existingEntry.faultCount = (existingEntry.faultCount || 0) + 1;
-            } else {
-              acc.push({
-                category,
-                serviceTotal: 0,
-                serviceCount: 0,
-                faultTotal: total,
-                faultCount: 1,
-              });
-            }
-          }
-        });
+  //         if (
+  //           itemType === 'Unschedule' ||
+  //           itemType === 'Schedule'
+  //         ) {
+  //           if (existingEntry) {
+  //             existingEntry.serviceTotal =
+  //               (existingEntry.serviceTotal || 0) + total;
+  //             existingEntry.serviceCount =
+  //               (existingEntry.serviceCount || 0) + 1;
+  //           } else {
+  //             acc.push({
+  //               category,
+  //               serviceTotal: total,
+  //               serviceCount: 1,
+  //               faultTotal: 0,
+  //               faultCount: 0,
+  //             });
+  //           }
+  //         } else if (itemType === 'Open Issue' || itemType === 'New Issue') {
+  //           if (existingEntry) {
+  //             existingEntry.faultTotal =
+  //               (existingEntry.faultTotal || 0) + total;
+  //             existingEntry.faultCount = (existingEntry.faultCount || 0) + 1;
+  //           } else {
+  //             acc.push({
+  //               category,
+  //               serviceTotal: 0,
+  //               serviceCount: 0,
+  //               faultTotal: total,
+  //               faultCount: 1,
+  //             });
+  //           }
+  //         }
+  //       });
+  //     }
+  //     return acc;
+  //   }, []);
+  //   const totalCost = breakdown.reduce(
+  //     (sum: any, entry: any) => sum + entry.serviceTotal,
+  //     0
+  //   );
+  //   const totalFaultCost = breakdown.reduce(
+  //     (sum: number, entry: any) => sum + entry.faultTotal,
+  //     0
+  //   );
+  //   const cleanBreakdown = breakdown.filter(
+  //     (e: any) => e.serviceTotal > 0 || e.faultTotal > 0
+  //   );
+  //   const breakdownWithPercentage = cleanBreakdown.map((entry: any) => ({
+  //     ...entry,
+  //     serviceAvg: totalCost
+  //       ? ((entry.serviceTotal / totalCost) * 100).toFixed(2)
+  //       : '0.00',
+  //     faultAvg: totalFaultCost
+  //       ? ((entry.faultTotal / totalFaultCost) * 100).toFixed(2)
+  //       : '0.00',
+  //   }));
+  //   this.breakdownByServicesFaults = breakdownWithPercentage;
+  // }
+
+async breakdownByServiceFault(data: any) {
+
+  const result: any = {};
+
+  data.forEach((entry: any) => {
+
+    if (!Array.isArray(entry.serviceList)) return;
+
+    entry.serviceList.forEach((service: any) => {
+
+      const obj = service?.selectedObjs?.[0] || {};
+      const cost = this.getServiceCost(service);
+      const itemType = (obj.itemType || '').toLowerCase();
+
+      let category = 'UNKNOWN';
+      let typeName = '';
+      if (itemType.includes('schedule') || itemType.includes('service')) {
+
+        const serviceItemId = obj.itemName;
+
+        const serviceItem = this.categoryItems.find(
+          (i: any) => i.id === serviceItemId
+        );
+
+        typeName = serviceItem?.itemName || 'UNKNOWN SERVICE';
+
+        const cat = this.categoryData.find(
+          (c: any) => c.id === serviceItem?.categoryId
+        );
+
+        category = cat?.categoryName || 'UNKNOWN';
+
       }
-      return acc;
-    }, []);
-    const totalCost = breakdown.reduce(
-      (sum: any, entry: any) => sum + entry.serviceTotal,
-      0
-    );
-    const totalFaultCost = breakdown.reduce(
-      (sum: number, entry: any) => sum + entry.faultTotal,
-      0
-    );
-    const cleanBreakdown = breakdown.filter(
-      (e: any) => e.serviceTotal > 0 || e.faultTotal > 0
-    );
-    const breakdownWithPercentage = cleanBreakdown.map((entry: any) => ({
-      ...entry,
-      serviceAvg: totalCost
-        ? ((entry.serviceTotal / totalCost) * 100).toFixed(2)
-        : '0.00',
-      faultAvg: totalFaultCost
-        ? ((entry.faultTotal / totalFaultCost) * 100).toFixed(2)
-        : '0.00',
-    }));
-    this.breakdownByServicesFaults = breakdownWithPercentage;
-  }
-  
+      else if (itemType.includes('fault')) {
+
+        const faultId = obj.id;
+
+        typeName = (obj.desc || '').trim();
+
+        const fault = this.faultData.find(
+          (f: any) => f.id === faultId
+        );
+
+        const cat = this.categoryData.find(
+          (c: any) => c.id === fault?.issueType
+        );
+
+        category = cat?.categoryName || 'UNKNOWN';
+      }
+
+      const key = `${category}__${typeName}`;
+
+      if (!result[key]) {
+        result[key] = {
+          category,
+          typeName,
+          serviceCount: 0,
+          serviceTotal: 0,
+          faultCount: 0,
+          faultTotal: 0
+        };
+      }
+
+      if (itemType.includes('fault')) {
+        result[key].faultCount += 1;
+        result[key].faultTotal += cost;
+      } else {
+        result[key].serviceCount += 1;
+        result[key].serviceTotal += cost;
+      }
+
+    });
+
+  });
+
+  const finalArray = Object.values(result);
+
+  const totalServiceCost = finalArray.reduce(
+    (sum: number, row: any) => sum + row.serviceTotal,
+    0
+  );
+
+  const totalFaultCost = finalArray.reduce(
+    (sum: number, row: any) => sum + row.faultTotal,
+    0
+  );
+
+  this.breakdownByServicesFaults = finalArray.map((row: any) => ({
+    ...row,
+    serviceAvg: totalServiceCost
+      ? ((row.serviceTotal / totalServiceCost) * 100).toFixed(2)
+      : '0.00',
+    faultAvg: totalFaultCost
+      ? ((row.faultTotal / totalFaultCost) * 100).toFixed(2)
+      : '0.00'
+  }));
+
+
+  console.log("======= SERVICE TABLE =======");
+  console.table(
+    this.breakdownByServicesFaults.filter(r => r.serviceCount > 0)
+  );
+
+  console.log("======= FAULT TABLE =======");
+  console.table(
+    this.breakdownByServicesFaults.filter(r => r.faultCount > 0)
+  );
+}
+
   getItemName(itemId: any) {
     return this.categoryItems.find((x: any) => x.id === itemId)?.itemName ?? '';
   }
@@ -619,6 +724,51 @@ export class MaintenanceCostComponent implements OnInit {
     };
     console.log('totalSummary', this.totalSummary);
   }
+  generateReport(){
+      console.log('generate pdf', this.startDate, this.endDate);
+           this.reportNewService
+        .getIssueEntryData(this.startDate, this.endDate)
+        .then(data => {
+          console.log('data', data);
+          const promises = [
+            this.calculateSummary(data),
+            this.breakdownByCategory(data),
+            this.breakdownByVehicle(data),
+            this.breakdownByServiceFault(data),
+          ];
+          return Promise.all(promises);
+        })
+        .then(() => {
+        
+    const company = this.reportService?.companyDetails[0];
+    const obj: any = {
+      header: 'Fleet Maintenance Cost Report',
+      layout: 'portrait',
+      companyName: company?.companyName ?? '',
+      companyLogo: company?.companyLogo ?? '',
+      tempalate: 'maintenance-cost',
+      duration: {
+        startDate: moment(this.startDate).format('DD-MM-YYYY'),
+        endDate: moment(this.endDate).format('DD-MM-YYYY'),
+      },
+    };
+    obj['data'] = {
+      summary: this.totalSummary,
+      breakdownCategory: this.breakdownByCategories,
+      breakdownVehicle: this.breakdownByVehicles,
+      breakdownServiceFault: this.breakdownByServicesFaults,
+    };
+   this.reportData=obj;
+        })
+        .catch(error => {
+          console.log('error', error);
+          //this.validationServices.showLoader = false
+          //this.toasterServices.error('Error generating pdf...');
+  
+  
+        }); 
+   
+  }
 
   generatePDF() {
     console.log('generate pdf data');
@@ -651,10 +801,13 @@ export class MaintenanceCostComponent implements OnInit {
             type: 'application/pdf',
           });
           const url = window.URL.createObjectURL(blob);
-          const scale = 1.7;
-          const pdfUrlWithScale = `${url}#zoom=${scale * 100}`;
-          this.pdfBlobUrl =
-            this.sanitizer.bypassSecurityTrustResourceUrl(pdfUrlWithScale);
+          window.open(url, '_blank');
+          const a = document.createElement('a');
+          a.href = url;
+          // const scale = 1.7;
+          // const pdfUrlWithScale = `${url}#zoom=${scale * 100}`;
+          // this.pdfBlobUrl =
+          //   this.sanitizer.bypassSecurityTrustResourceUrl(pdfUrlWithScale);
           this.cdRef.detectChanges();
           this.validationServices.showLoader = false;
           // const a = document.createElement('a');
@@ -675,4 +828,38 @@ export class MaintenanceCostComponent implements OnInit {
       },
     });
   }
+
+
+
+
+formatCurrency(amount: any): string {
+  const num = parseFloat(amount);
+  if (isNaN(num)) return '';
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    minimumFractionDigits: 2
+  }).format(num);
+}
+
+getCategoryTotal() {
+  return this.reportData?.data?.breakdownCategory
+    ?.reduce((sum: number, item: any) => sum + item.total, 0);
+}
+
+getCategoryPartTotal() {
+  return this.reportData?.data?.breakdownCategory
+    ?.reduce((sum: number, item: any) => sum + item.totalPartCost, 0);
+}
+
+getCategoryLabourTotal() {
+  return this.reportData?.data?.breakdownCategory
+    ?.reduce((sum: number, item: any) => sum + item.totalLabourCost, 0);
+}
+
+getVehicleTotal() {
+  return this.reportData?.data?.breakdownVehicle
+    ?.reduce((sum: number, item: any) => sum + item.total, 0);
+}
+
 }

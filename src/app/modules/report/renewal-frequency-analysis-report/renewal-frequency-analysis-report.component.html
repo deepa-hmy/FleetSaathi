@@ -36,20 +36,135 @@
         <mat-date-range-picker #picker></mat-date-range-picker>
       </mat-form-field>
     </div>
-
-    <div class="col-lg-2 col-md-2 col-sm-1">
-      <div class="d-flex align-items-center employe-create-btn">
-        <a mat-flat-button class="default-btn tagus small text-nowrap" (click)="exportAsPDF()" 
-          matTooltip="Generate PDF report" matTooltipPosition="below" matTooltipShowDelay="300">
+    <div class="col-lg-2 col-md-2 col-sm-1" >
+      <div class="d-flex align-items-center employe-create-btn" style="margin-left:65px ;" >
+        <a
+          mat-flat-button class="default-btn tagus small text-nowrap"(click)="generateReport()"
+          matTooltip="Generate report" matTooltipPosition="below"  matTooltipShowDelay="300">
           Generate Report
         </a>
       </div>
     </div>
-  </div>
-  <div class="row">
-    <div class="pdf-viewer" *ngIf="pdfBlobUrl">
-      <iframe [src]="pdfBlobUrl" width="100%" height="100%" frameborder="0"></iframe>
+    <div class="col-lg-2 col-md-2 col-sm-1">
+      <div class="d-flex align-items-center employe-create-btn">
+        <a mat-flat-button class="default-btn tagus small text-nowrap" (click)="exportAsPDF()" 
+          matTooltip="Generate PDF report" matTooltipPosition="below" matTooltipShowDelay="300">
+          Print Report
+        </a>
+      </div>
     </div>
+  </div>
+  <hr>
+  <div class="row">
+    <!-- <div class="pdf-viewer" *ngIf="pdfBlobUrl">
+      <iframe [src]="pdfBlobUrl" width="100%" height="100%" frameborder="0"></iframe>
+    </div> -->
+
+    <div class="col-12 report-container" *ngIf="reportData">
+
+      <!-- Header Info -->
+      <div class="text-end mb-3">
+        <div>
+          Date Range:
+          {{ reportData?.duration?.startDate }}
+          -
+          {{ reportData?.duration?.endDate }}
+        </div>
+        <div>
+          Generated On:
+          {{  currentDate | date:'dd/MM/yyyy' }}
+        </div>
+      </div>
+    
+      <!-- SUMMARY -->
+      <h4>Summary</h4>
+      <ul>
+        <li>
+          Total Documents Analyzed:
+          <strong>{{ reportData?.data?.summary?.totalDocument }}</strong>
+        </li>
+        <li>
+          Most Frequently Renewed Document:
+          <strong>{{ reportData?.data?.summary?.documentType }}</strong>
+        </li>
+        <li>
+          Average Renewal Frequency:
+          <strong>{{ reportData?.data?.summary?.averageTimeInterval }}</strong>
+        </li>
+        <li>
+          Documents with Overdue Renewals:
+          <strong>{{ reportData?.data?.summary?.overdueRenewalsCount }}</strong>
+        </li>
+      </ul>
+    
+      <!-- Renewal Frequency by Document Type -->
+      <h4 class="mt-4">Renewal Frequency Analysis by Document Type</h4>
+    
+      <div class="table-wrapper">
+        <table class="report-table">
+          <thead>
+            <tr>
+              <th>Document Type</th>
+              <th>Total Renewals</th>
+              <th>Average Renewal Frequency</th>
+              <th>Most Recent Renewal Date</th>
+              <th>Overdue Renewals</th>
+            </tr>
+          </thead>
+    
+          <tbody>
+            <tr *ngFor="let activity of reportData?.data?.documentDetailsByDocumentType">
+              <td>{{ activity.documentType }}</td>
+              <td>{{ activity.totalRenewalsCount }}</td>
+              <td>{{ activity.averageRenewalFrequency }}</td>
+              <td>{{ activity.recentRenewalDate }}</td>
+              <td>{{ activity.overdueRenewalsCount }}</td>
+            </tr>
+    
+            <tr *ngIf="!reportData?.data?.documentDetailsByDocumentType?.length">
+              <td colspan="5" class="text-center">No data available</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    
+      <!-- Renewal Frequency by Document Name -->
+      <h4 class="mt-4">Renewal Frequency by Document</h4>
+    
+      <div class="table-wrapper">
+        <table class="report-table">
+          <thead>
+            <tr>
+              <th>Document Name</th>
+              <th>Document Type</th>
+              <th>Total Renewals</th>
+              <th>Last Renewal Date</th>
+              <th>Next Renewal Date</th>
+              <th>Frequency</th>
+            </tr>
+          </thead>
+    
+          <tbody>
+            <tr *ngFor="let activity of reportData?.data?.documentDetailsByDocumentName">
+              <td>{{ activity.documentName }}</td>
+              <td>{{ activity.documentType }}</td>
+              <td>{{ activity.totalRenewalsCount }}</td>
+              <td>{{ activity.lastRenewalDate }}</td>
+              <td>{{ activity.nextRenewalDate }}</td>
+              <td>{{ activity.frequency }}</td>
+            </tr>
+    
+            <tr *ngIf="!reportData?.data?.documentDetailsByDocumentName?.length">
+              <td colspan="6" class="text-center">No data available</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    
+    </div>
+    
+    
+    
   </div>
 </div>
 

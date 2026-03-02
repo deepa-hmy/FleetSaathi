@@ -7,3 +7,40 @@
   .create-dialog-box iframe {
     height: 100dvh !important;
   }
+
+
+
+
+
+
+.report-container {
+  font-family: sans-serif;
+  padding: 10px;
+}
+
+.table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.report-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.report-table th,
+.report-table td {
+  border: 1px solid #ddd;
+  padding: 8px;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.report-table th {
+  background-color: #f2f2f2;
+}
+
+.text-end {
+  text-align: right;
+}
