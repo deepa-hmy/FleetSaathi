@@ -6,5 +6,53 @@
   .create-dialog-box iframe {
     height: 100dvh !important;
   }
+
+
+  body {
+    font-family: sans-serif;
+    padding: 20px;
+  }
+  table {
+    // width: 95vw;
+    border-collapse: collapse;
+  }
+  th,
+  td {
+    border: 1px solid #ddd;
+    padding: 8px;
+    text-align: left;
+    word-wrap: break-word !important;
+    overflow-wrap: anywhere !important;
+  }
+  th {
+    background-color: #f2f2f2;
+  }
+  .makeModel{
+    max-width: 30%;
+
+  }
+  // .inactive {
+  //   background-color: #ffdddd;
+  // }
+  // .active {
+  //   background-color: #ddffdd;
+  // }
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px;
+    font-size: 20px;
+    page-break-before: always;
+    page-break-inside: avoid;
+  }
+  /* .generated-info {
+    text-align: right;
+  } */
+  .header-row {
+    background-color: #ffffff;
+    font-size: 18px;
+    border: none;
+  }
   
   

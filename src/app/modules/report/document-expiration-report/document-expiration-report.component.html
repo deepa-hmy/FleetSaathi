@@ -36,6 +36,19 @@
         </mat-form-field>
       </div>
       <div class="col-lg-2 col-md-2 col-sm-1">
+        <div class="d-flex align-items-center employe-create-btn"  style="margin-left:65px ;">
+          <a
+            mat-flat-button
+            class="default-btn tagus small text-nowrap"
+            (click)="generateReport()"
+            matTooltip="Generate report" 
+            matTooltipPosition="below" 
+            matTooltipShowDelay="300">
+            Generate Report
+          </a>
+        </div>
+      </div>
+      <div class="col-lg-2 col-md-2 col-sm-1">
         <div class="d-flex align-items-center employe-create-btn">
           <a
             mat-flat-button
@@ -44,19 +57,114 @@
             matTooltip="Generate PDF report" 
             matTooltipPosition="below" 
             matTooltipShowDelay="300">
-            Generate Report
+            Print Report
           </a>
         </div>
       </div>
     </div>
+    <hr>
     <div class="row">
-      <div class="pdf-viewer" *ngIf="pdfBlobUrl">
+      <!-- <div class="pdf-viewer" *ngIf="pdfBlobUrl">
         <iframe
           [src]="pdfBlobUrl"
           width="100%"
           height="100%"
           frameborder="0"></iframe>
+      </div> -->
+      <div class="col-12" *ngIf="reportData">
+
+        <!-- Generated Info -->
+        <div class="text-end mb-3">
+          <div>Generated On: {{ currentDate | date:'dd/MM/yyyy' }}</div>
+          <div>Prepared By: {{ reportData?.preparedBy }}</div>
+        </div>
+      
+        <!-- SUMMARY -->
+        <h4>Summary</h4>
+        <ul>
+          <li>
+            Total Documents Monitored:
+            <strong>{{ reportData?.data?.summary?.totalDocument }}</strong>
+          </li>
+      
+          <li>
+            <strong>Documents Expiring Soon</strong>
+            <ul>
+              <li>within 07 days:
+                <strong>{{ reportData?.data?.summary?.expiredPending?.within07Days }}</strong>
+              </li>
+              <li>within 30 days:
+                <strong>{{ reportData?.data?.summary?.expiredPending?.within30Days }}</strong>
+              </li>
+              <li>within 60 days:
+                <strong>{{ reportData?.data?.summary?.expiredPending?.within60Days }}</strong>
+              </li>
+              <li>within 90 days:
+                <strong>{{ reportData?.data?.summary?.expiredPending?.within90Days }}</strong>
+              </li>
+            </ul>
+          </li>
+      
+          <li>
+            Expired Documents:
+            <strong>{{ reportData?.data?.summary?.expired }}</strong>
+          </li>
+        </ul>
+      
+        <!-- DOCUMENT DETAILS -->
+        <h4 class="mt-4">Document Details</h4>
+      
+        <table class="table table-bordered">
+          <thead>
+            <tr>
+              <th>Vehicle No</th>
+              <th>Make / Model</th>
+              <th>Document Name</th>
+              <th>Document Number</th>
+              <th>Estimated Cost</th>
+              <th>Expiry Date</th>
+              <th>Days to Expiry</th>
+              <th>Action Required</th>
+            </tr>
+          </thead>
+      
+          <tbody>
+            <tr *ngFor="let activity of reportData?.data?.documentDetails">
+              <td>{{ activity.vehicleNo }}</td>
+              <td class="makeModel">{{ activity.makemodel }}</td>
+              <td>{{ activity.documentName }}</td>
+              <td>{{ activity.documentNumber }}</td>
+              <td class="text-end">{{ activity.estimatedCost || '' }}</td>
+              <td>{{ activity.expiryDate }}</td>
+              <td>{{ activity.daystoExpiry }}</td>
+              <td>{{ activity.actionRequired }}</td>
+            </tr>
+      
+            <tr *ngIf="!reportData?.data?.documentDetails?.length">
+              <td colspan="8" class="text-center">No data available</td>
+            </tr>
+          </tbody>
+        </table>
+      
+        <!-- KEY INSIGHTS -->
+        <h4 class="mt-4">Key Insights</h4>
+        <ul>
+          <li>
+            Immediate Renewal:
+            <strong>{{ reportData?.data?.keyInsights?.expired }}</strong>
+          </li>
+          <li>
+            Critical Expirations (≤7 Days):
+            <strong>{{ reportData?.data?.keyInsights?.criticalExpired }}</strong>
+          </li>
+          <li>
+            Upcoming Expirations (7–30 Days):
+            <strong>{{ reportData?.data?.keyInsights?.upcomingExpired }}</strong>
+          </li>
+        </ul>
+      
       </div>
+      
     </div>
   </div>
   

@@ -165,3 +165,36 @@ mat-card-content.mat-mdc-card-content {
 .create-dialog-box iframe {
   height: 100dvh !important;
 }
+
+.report-container {
+  width: 100%;
+  }
+  
+  .table-wrapper {
+  overflow-x: auto;
+  max-height: 70vh;
+  }
+  
+  .report-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  }
+  
+  .report-table th,
+  .report-table td {
+  border: 1px solid #ddd;
+  padding: 8px;
+  word-break: break-word;
+  word-wrap: break-word !important;
+  overflow-wrap: anywhere !important;
+  }
+  
+  .report-table th {
+  background-color: #f2f2f2;
+  text-align: center;
+  }
+  
+  .text-end { text-align: right; }
+  .text-center { text-align: center; }
+  .fw-bold { font-weight: bold; }

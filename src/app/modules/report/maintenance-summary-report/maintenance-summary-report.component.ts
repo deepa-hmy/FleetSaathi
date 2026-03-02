@@ -60,6 +60,7 @@ export class MaintenanceSummaryReportComponent {
   tempVehicleList: any[] = [];
   markAsFav: boolean = false;
   reportForm: FormGroup;
+  reportData: any;
 
 
   constructor(
@@ -170,7 +171,7 @@ export class MaintenanceSummaryReportComponent {
     }
   }
 
-  exportAsPDF() {
+  exportAsPDF(type:any) {
     this.validationServices.showLoader = true
     console.log('generate pdf', this.startDate, this.endDate);
     this.reportNewService
@@ -202,7 +203,7 @@ export class MaintenanceSummaryReportComponent {
         return Promise.all(promises);
       })
       .then(() => {
-        this.generatePDF();
+        this.generatePDF(type);
 
       })
       .catch(error => {
@@ -212,7 +213,7 @@ export class MaintenanceSummaryReportComponent {
       });
   }
 
-  generatePDF() {
+  generatePDF(type:any) {
     const company = this.reportService?.companyDetails[0];
     const obj: any = {
       header: 'Fleet Maintenance Summary Report',
@@ -238,7 +239,7 @@ export class MaintenanceSummaryReportComponent {
       obj.data.breakdown.map((activity: any) => activity.category)
     );
 
-
+if(type==="GeneratePDF"){
     this.reportService.exportAsPDF(obj).subscribe({
       next: data => {
         const dataArray: any = Object.values(data.data);
@@ -249,10 +250,13 @@ export class MaintenanceSummaryReportComponent {
             type: 'application/pdf',
           });
           const url = window.URL.createObjectURL(blob);
-          const scale = 1.2;
-          const pdfUrlWithScale = `${url}#zoom=${scale * 100}`;
-          this.pdfBlobUrl =
-            this.sanitizer.bypassSecurityTrustResourceUrl(pdfUrlWithScale);
+          // const scale = 1.2;
+          // const pdfUrlWithScale = `${url}#zoom=${scale * 100}`;
+          // this.pdfBlobUrl =
+          //   this.sanitizer.bypassSecurityTrustResourceUrl(pdfUrlWithScale);
+          window.open(url, '_blank');
+          const a = document.createElement('a');
+          a.href = url;
           this.cdRef.detectChanges();
           this.validationServices.showLoader = false
           // const a = document.createElement('a');
@@ -274,6 +278,10 @@ export class MaintenanceSummaryReportComponent {
         }
       },
     });
+  }else{
+this.reportData=obj;
+this.validationServices.showLoader = false
+    }
   }
 
   calculateTotal(data: any) {
@@ -840,4 +848,16 @@ export class MaintenanceSummaryReportComponent {
   getItemName(itemId: any) {
     return this.categoryItems.find((x: any) => x.id === itemId)?.itemName ?? '';
   }
+  formatCurrency(amount: number): string { if (!amount) return '₹0.00';
+       return new Intl.NumberFormat('en-IN', {
+       style: 'currency',
+       currency: 'INR',
+       minimumFractionDigits: 2
+       }).format(amount);
+       }
+      
+getBreakdownTotal(key: string): number {
+  if (!this.reportData?.breakdown) return 0;
+       return this.reportData.breakdown.reduce((sum:any, activity:any) => sum + (activity[key] || 0), 0);
+ }
 }

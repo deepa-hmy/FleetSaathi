@@ -145,6 +145,44 @@ export class DocumentRenewalcostAnalysisReportComponent {
       await this.reportService.triggerOnInit();
     }
   }
+ 
+  async generateReport(){
+    const reportData = await this.documentReportService.getDocumentRenewalCostAnalysisDataReport();
+    console.log('reportData', reportData);
+    const company = this.sharedReportService?.companyDetails[0];
+    const obj: any = {
+      header: 'Renewal Cost Analysis',
+      layout: 'portrait',
+      companyName: company?.companyName ?? null,
+      companyLogo: company?.companyLogo ?? 'test',
+      tempalate: 'document-renewal-cost-analysis',
+      duration: {
+        startDate: moment(this.startDate).format('DD-MM-YYYY'),
+        endDate: moment(this.endDate).format('DD-MM-YYYY'),
+      },
+      preparedBy: localStorage.getItem('loginUserName'),
+      Timeframe: this.documentReportService.getFinancialYear()
+    };
+    obj['data'] = reportData;
+    this.reportData=obj;
+  }
+
+
+  
+formatCurrency(amount: any): string {
+  const numberAmount = parseFloat(amount);
+
+  if (isNaN(numberAmount)) {
+    return '';
+  }
+
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  }).format(numberAmount);
+}
   async generatePDF() {
     const reportData = await this.documentReportService.getDocumentRenewalCostAnalysisDataReport();
     console.log('reportData', reportData);
@@ -174,10 +212,13 @@ export class DocumentRenewalcostAnalysisReportComponent {
             type: 'application/pdf',
           });
           const url = window.URL.createObjectURL(blob);
-          const scale = 1.2;
-          const pdfUrlWithScale = `${url}#zoom=${scale * 100}`;
-          this.pdfBlobUrl =
-            this.sanitizer.bypassSecurityTrustResourceUrl(pdfUrlWithScale);
+          // const scale = 1.2;
+          // const pdfUrlWithScale = `${url}#zoom=${scale * 100}`;
+          // this.pdfBlobUrl =
+          //   this.sanitizer.bypassSecurityTrustResourceUrl(pdfUrlWithScale);       
+          window.open(url, '_blank');
+          const a = document.createElement('a');
+          a.href = url;
           this.cdRef.detectChanges();
           this.validationServices.showLoader = false;
           this.toasterServices.error('PDF Generating Successfull...');

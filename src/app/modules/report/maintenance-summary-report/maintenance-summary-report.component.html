@@ -33,19 +33,138 @@
         <mat-date-range-picker #picker></mat-date-range-picker>
       </mat-form-field>
     </div>
-    <div class="col-lg-2 col-md-2 col-sm-1">
-      <div class="d-flex align-items-center employe-create-btn">
-        <a mat-flat-button class="default-btn tagus small text-nowrap" (click)="exportAsPDF()"
-        matTooltip="Generate PDF report" matTooltipPosition="below" matTooltipShowDelay="300">
+    <div class="col-lg-2 col-md-2 col-sm-1" >
+      <div class="d-flex align-items-center employe-create-btn" style="margin-left:65px ;" >
+        <a
+          mat-flat-button class="default-btn tagus small text-nowrap"(click)="exportAsPDF('GenerateReport')"
+          matTooltip="Generate report" matTooltipPosition="below"  matTooltipShowDelay="300">
           Generate Report
         </a>
       </div>
     </div>
-  </div>
-  <div class="row">
-    <div class="pdf-viewer" *ngIf="pdfBlobUrl">
-      <iframe [src]="pdfBlobUrl" width="100%" height="100%" frameborder="0"></iframe>
+    <div class="col-lg-2 col-md-2 col-sm-1">
+      <div class="d-flex align-items-center employe-create-btn">
+        <a mat-flat-button class="default-btn tagus small text-nowrap" (click)="exportAsPDF('GeneratePDF')" 
+          matTooltip="Generate PDF report" matTooltipPosition="below" matTooltipShowDelay="300">
+          Print Report
+        </a>
+      </div>
     </div>
+    </div>
+  <div class="row">
+    <div class="col-12 report-container" *ngIf="reportData">
+
+       <!-- Fleet Overview -->
+       <h3>Fleet Overview</h3>
+       <div class="d-flex justify-content-between mb-3">
+        <ul>
+         <li>Total Number of Vehicles: <strong>{{ reportData?.data?.overview?.totalVehicles }}</strong></li>
+         <li>Total Number of Vehicles Serviced: <strong>{{ reportData?.data?.overview?.totalUniqueVehicless }}</strong></li>
+         <li>Total Number of Services Performed: <strong>{{ reportData?.data?.overview?.totalServicesCount }}</strong></li>
+         <li>Total Maintenance Cost: <strong>{{ formatCurrency(reportData?.data?.overview?.totalMaintenanceCost) }}</strong></li>
+        </ul>
+        <div class="text-end">
+         Report Date: {{ currentDate | date:'dd/MM/yyyy' }}<br>
+         Maintenance Period: {{ reportData?.duration?.startDate }} - {{ reportData?.duration?.endDate }}
+        </div>
+       </div>
+      
+       <!-- Maintenance Activity Breakdown -->
+       <h3>Maintenance Activity Breakdown</h3>
+       <div class="table-wrapper">
+        <table class="report-table">
+         <thead>
+          <tr>
+           <th>Service Category</th>
+           <th>Number of Services</th>
+           <th>Total Parts Cost</th>
+           <th>Total Labour Cost</th>
+           <th>Total Cost</th>
+          </tr>
+         </thead>
+         <tbody>
+          <tr *ngFor="let activity of reportData?.data?.breakdown">
+           <td>{{ activity.category }}</td>
+           <td class="text-end">{{ activity.count }}</td>
+           <td class="text-end">{{ formatCurrency(activity.totalPartCost) }}</td>
+           <td class="text-end">{{ formatCurrency(activity.totalLabourCost) }}</td>
+           <td class="text-end">{{ formatCurrency(activity.total) }}</td>
+          </tr>
+         </tbody>
+         <tfoot>
+          <tr class="fw-bold">
+           <td class="text-center">Total</td>
+           <td class="text-end">{{ getBreakdownTotal('count') }}</td>
+           <td class="text-end">{{ getBreakdownTotal('totalPartCost') | currency:'INR':'symbol':'1.2-2' }}</td>
+           <td class="text-end">{{ getBreakdownTotal('totalLabourCost') | currency:'INR':'symbol':'1.2-2' }}</td>
+           <td class="text-end">{{ getBreakdownTotal('total') | currency:'INR':'symbol':'1.2-2' }}</td>
+          </tr>
+         </tfoot>
+        </table>
+       </div>
+      
+       <!-- Fleet Maintenance Trends -->
+       <h3 class="mt-4">Fleet Maintenance Trends</h3>
+       <div class="table-wrapper">
+        <table class="report-table">
+         <thead>
+          <tr>
+           <th>Service Category</th>
+           <th>Average Cost per Service</th>
+           <th>Most Frequent Service Type</th>
+           <th>Highest Costing Service</th>
+          </tr>
+         </thead>
+         <tbody>
+          <tr *ngFor="let trend of reportData?.data?.trends">
+           <td>{{ trend.category }}</td>
+           <td class="text-end">{{ formatCurrency(trend.avgCost) }}</td>
+           <td>{{ trend.frequentService }}</td>
+           <td>{{ trend.highestCostingService }}</td>
+          </tr>
+         </tbody>
+        </table>
+       </div>
+      
+       <!-- Cost Breakdown by Vehicle Type -->
+       <h3 class="mt-4">Cost Breakdown by Vehicle Type</h3>
+       <div class="table-wrapper">
+        <table class="report-table">
+         <thead>
+          <tr>
+           <th>Vehicle Type</th>
+           <th>Total Cost</th>
+          </tr>
+         </thead>
+         <tbody>
+          <tr *ngFor="let vehicle of reportData?.data?.vehicleBreakDown">
+           <td>{{ vehicle.category }}</td>
+           <td class="text-end">{{ formatCurrency(vehicle.totalCost) }}</td>
+          </tr>
+         </tbody>
+        </table>
+       </div>
+      
+       <!-- Key Performance Indicators (KPIs) -->
+       <h3 class="mt-4">Key Performance Indicators (KPIs)</h3>
+       <ul>
+        <li>
+         Average Maintenance Cost per Vehicle: <strong>{{ formatCurrency(reportData?.data?.kpi?.avgCost) }}</strong>
+        </li>
+        <li>
+         Average Time Between Maintenance Events: <strong>-</strong>
+        </li>
+        <li>
+         Percentage of Planned vs. Unplanned Maintenance:
+         <strong>{{ reportData?.data?.kpi?.plannedPercentage }}% v/s {{ reportData?.data?.kpi?.unplannedPercentage }}%</strong>
+        </li>
+       </ul>
+      
+      </div>
+    
+    <!-- <div class="pdf-viewer" *ngIf="pdfBlobUrl">
+      <iframe [src]="pdfBlobUrl" width="100%" height="100%" frameborder="0"></iframe>
+    </div> -->
   </div>
 </div>
 

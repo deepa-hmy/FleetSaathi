@@ -56,6 +56,7 @@ export class MaintenanceHistoryReportComponent implements OnInit {
   reportForm: FormGroup;
   pdfBlobUrl: SafeResourceUrl;
   markAsFav: boolean = false;
+  reportData: any;
   constructor(
     private backendService: BackendService,
     public reportNewService: ReportsService,
@@ -256,7 +257,7 @@ export class MaintenanceHistoryReportComponent implements OnInit {
     this.tempVehicleList = this.vehicleList;
   }
 
-  exportAsPDF() {
+  exportAsPDF(type:any) {
     this.validationServices.showLoader = true
     console.log(
       'generate pdf',
@@ -272,7 +273,7 @@ export class MaintenanceHistoryReportComponent implements OnInit {
       )
       .then(data => {
         console.log('data', data);
-        this.printReport(data);
+        this.printReport(data,type);
         // this.validationServices.showLoader = false
       })
       .catch(error => {
@@ -282,7 +283,9 @@ export class MaintenanceHistoryReportComponent implements OnInit {
       });
   }
 
-  async printReport(element: any) {
+
+
+  async printReport(element: any,type:any) {
     console.log('element', element);
     console.log("API response element:", element);
     console.log("First record:", element?.[0]);
@@ -372,44 +375,52 @@ export class MaintenanceHistoryReportComponent implements OnInit {
       this.toasterServices.error("No data available for selected vehicle/date range.");
       return;
     }
-
-    this.reportService.exportAsPDF(obj).subscribe({
-      next: data => {
-        const dataArray: any = Object.values(data.data);
-        try {
-          console.log('data', dataArray);
-          const uint8Array = new Uint8Array(dataArray);
-          const blob = new Blob([uint8Array], {
-            type: 'application/pdf',
-          });
-          const url = window.URL.createObjectURL(blob);
-          const scale = 1.3;
-          const pdfUrlWithScale = `${url}#zoom=${scale * 100}`;
-          this.pdfBlobUrl =
-            this.sanitizer.bypassSecurityTrustResourceUrl(pdfUrlWithScale);
-          this.cdRef.detectChanges();
+    if (type === "GeneratePDF") {
+      this.reportService.exportAsPDF(obj).subscribe({
+        next: data => {
+          const dataArray: any = Object.values(data.data);
+          try {
+            console.log('data', dataArray);
+            const uint8Array = new Uint8Array(dataArray);
+            const blob = new Blob([uint8Array], {
+              type: 'application/pdf',
+            });
+            const url = window.URL.createObjectURL(blob);
+            window.open(url, '_blank');
+            const a = document.createElement('a');
+            a.href = url;
+            // const scale = 1.3;
+            // const pdfUrlWithScale = `${url}#zoom=${scale * 100}`;
+            // this.pdfBlobUrl =
+            //   this.sanitizer.bypassSecurityTrustResourceUrl(pdfUrlWithScale);
+            this.cdRef.detectChanges();
+            this.validationServices.showLoader = false;
+            // const a = document.createElement('a');
+            // a.href = url;
+            // a.download = `maintenance.pdf`;
+            // a.style.display = 'none';
+            // document.body.appendChild(a);
+            // a.click();
+            // setTimeout(() => {
+            //   window.open(url, '_blank');
+            //   document.body.removeChild(a);
+            //   window.URL.revokeObjectURL(url);
+            // }, 0);
+          } catch (error) {
+            this.validationServices.showLoader = false;
+            console.error('Error generating PDF:', error);
+          }
+        },
+        error: error => {
           this.validationServices.showLoader = false;
-          // const a = document.createElement('a');
-          // a.href = url;
-          // a.download = `maintenance.pdf`;
-          // a.style.display = 'none';
-          // document.body.appendChild(a);
-          // a.click();
-          // setTimeout(() => {
-          //   window.open(url, '_blank');
-          //   document.body.removeChild(a);
-          //   window.URL.revokeObjectURL(url);
-          // }, 0);
-        } catch (error) {
-          this.validationServices.showLoader = false;
-          console.error('Error generating PDF:', error);
-        }
-      },
-      error: error => {
-        this.validationServices.showLoader = false;
-        console.log('this error form server message', error);
-      },
-    });
+          console.log('this error form server message', error);
+        },
+      });
+    }else{
+      this.reportData=obj;
+      console.log(this.reportData)
+      this.validationServices.showLoader = false;
+    }
   }
 
   // createServiceArray(dataArray: any) {
@@ -652,6 +663,42 @@ export class MaintenanceHistoryReportComponent implements OnInit {
     return serviceArray.map(({ serviceDateField, ...rest }) => rest);
   }
 
+      
+ 
+  
+    // Right-align numeric columns
+    isRightAligned(key: string): boolean {
+      return ['labourHrs', 'labourCost', 'partCost', 'totalCost'].includes(key);
+    }
+  
+    // Format cell based on type
+    formatCell(value: any, key: string) {
+      if (['labourCost', 'partCost', 'totalCost'].includes(key)) {
+        return this.formatCurrency(value);
+      }
+      return value;
+    }
+  
+    // Format currency INR
+    formatCurrency(amount: number) {
+      return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 2 }).format(amount);
+    }
+  
+    // Get last 4 numeric columns for totals
+    lastColumns() {
+      return this.reportData?.columns.slice(-4) || [];
+    }
+  
+    // Calculate total for a column
+    calculateColumnTotal(key: string) {
+      const total = this.reportData?.data.reduce((sum: number, row: any) => {
+        const value = row[key];
+        return sum + (typeof value === 'string' ? parseFloat(value) || 0 : value || 0);
+      }, 0);
+      return ['labourCost', 'partCost', 'totalCost'].includes(key) ? this.formatCurrency(total) : total;
+    }
+  }
+ 
 
 
-}
+

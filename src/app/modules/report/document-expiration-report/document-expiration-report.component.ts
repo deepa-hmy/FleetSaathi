@@ -58,6 +58,7 @@ export class DocumentExpirationReportComponent {
   documentType: any = [];
   markAsFav: boolean = false;
   reportForm: FormGroup
+  reportData1: any;
 
   constructor(
     public reportService: ReportsService,
@@ -145,6 +146,27 @@ export class DocumentExpirationReportComponent {
     this.generatePDF();
 
   }
+  generateReport(){
+    const reportData = this.documentReportService.getDocumentExpiryReportData(this.startDate, this.endDate);
+    console.log('reportData', reportData);
+    const company = this.sharedReportService?.companyDetails[0];
+    const obj: any = {
+      header: 'Document Expiration Analysis',
+      layout: 'portrait',
+      companyName: company?.companyName ?? null,
+      companyLogo: company?.companyLogo ?? 'test',
+      tempalate: 'document-expiry',
+      duration: {
+        startDate: moment(this.startDate).format('DD-MM-YYYY'),
+        endDate: moment(this.endDate).format('DD-MM-YYYY'),
+      },
+      preparedBy: localStorage.getItem('loginUserName') != "undefined" ? localStorage.getItem('loginUserName') : '',
+    };
+    obj['data'] = reportData;
+    console.log('obj', obj);
+    obj.markAsFav = this.reportService.markAsFav;
+    this.reportData=obj;
+  }
 
   generatePDF() {
     const reportData = this.documentReportService.getDocumentExpiryReportData(this.startDate, this.endDate);
@@ -181,10 +203,13 @@ export class DocumentExpirationReportComponent {
             type: 'application/pdf',
           });
           const url = window.URL.createObjectURL(blob);
-          const scale = 1.2;
-          const pdfUrlWithScale = `${url}#zoom=${scale * 100}`;
-          this.pdfBlobUrl =
-            this.sanitizer.bypassSecurityTrustResourceUrl(pdfUrlWithScale);
+          // const scale = 1.2;
+          // const pdfUrlWithScale = `${url}#zoom=${scale * 100}`;
+          // this.pdfBlobUrl =
+          //   this.sanitizer.bypassSecurityTrustResourceUrl(pdfUrlWithScale);
+          window.open(url, '_blank');
+          const a = document.createElement('a');
+          a.href = url;
           this.cdRef.detectChanges();
           this.validationServices.showLoader = false
         } catch (error) {

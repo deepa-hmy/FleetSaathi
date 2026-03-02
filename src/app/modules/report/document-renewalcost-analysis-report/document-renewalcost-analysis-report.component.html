@@ -36,6 +36,19 @@
         </mat-form-field>
       </div> -->
       <div class="col-lg-2 col-md-2 col-sm-1">
+        <div class="d-flex align-items-center employe-create-btn"  style="margin-left:65px ;">
+          <a
+            mat-flat-button
+            class="default-btn tagus small text-nowrap"
+            (click)="generateReport()"
+            matTooltip="Generate report" 
+            matTooltipPosition="below" 
+            matTooltipShowDelay="300">
+            Generate Report
+          </a>
+        </div>
+      </div>
+      <div class="col-lg-2 col-md-2 col-sm-1">
         <div class="d-flex align-items-center employe-create-btn">
           <a
             mat-flat-button
@@ -43,19 +56,100 @@
             (click)="exportAsPDF()" 
             matTooltip="Generate PDF report" 
             matTooltipPosition="below" matTooltipShowDelay="300">
-            Generate Report
+             Print Report
           </a>
         </div>
       </div>
     </div>
+    <hr>
     <div class="row">
-      <div class="pdf-viewer" *ngIf="pdfBlobUrl">
+      <div class="col-12 report-container" *ngIf="reportData">
+
+       <h3>Historical Cost Analysis</h3>
+        
+       <h4>
+         Timeframe: {{ reportData?.Timeframe }}
+       </h4>
+        
+       <h4 class="mt-3">Key Metrics:</h4>
+        
+       <div class="table-wrapper">
+         <table class="report-table">
+           <thead>
+             <tr>
+               <th>Month-Year</th>
+               <th>Total Renewal Costs</th>
+               <th>Average Cost per Renewal</th>
+               <th>Highest Cost Category</th>
+             </tr>
+           </thead>
+        
+           <tbody>
+             <tr *ngFor="let activity of reportData?.data?.keymetrics">
+               <td>{{ activity.monthyear }}</td>
+        
+               <td class="text-end">
+                 {{ formatCurrency(activity.totalRenewalCosts) }}
+               </td>
+        
+               <td class="text-end">
+                 {{ formatCurrency(activity.averageCostperRenewal) }}
+               </td>
+        
+               <td>
+                 {{ activity.highestCategory }}
+                 ({{ formatCurrency(activity.highestCostCategory) }})
+               </td>
+             </tr>
+        
+             <tr *ngIf="!reportData?.data?.keymetrics?.length">
+               <td colspan="4" class="text-center">No data available</td>
+             </tr>
+           </tbody>
+         </table>
+       </div>
+        
+       <!-- Forecast Section -->
+        
+       <h3 class="mt-4">Forecast of Future Costs</h3>
+        
+       <h4>Key Projections:</h4>
+        
+       <div class="table-wrapper">
+         <table class="report-table">
+           <thead>
+             <tr>
+               <th>Month-Year</th>
+               <th>Projected Renewal Costs</th>
+             </tr>
+           </thead>
+        
+           <tbody>
+             <tr *ngFor="let activity of reportData?.data?.forecastOfFutureCosts">
+               <td>{{ activity.monthyear }}</td>
+        
+               <td class="text-end">
+                 {{ formatCurrency(activity.projectedRenewalCosts) }}
+               </td>
+             </tr>
+        
+             <tr *ngIf="!reportData?.data?.forecastOfFutureCosts?.length">
+               <td colspan="2" class="text-center">No data available</td>
+             </tr>
+           </tbody>
+         </table>
+       </div>
+        
+        </div>
+        
+        
+      <!-- <div class="pdf-viewer" *ngIf="pdfBlobUrl">
         <iframe
           [src]="pdfBlobUrl"
           width="100%"
           height="100%"
           frameborder="0"></iframe>
-      </div>
+      </div> -->
     </div>
   </div>
 

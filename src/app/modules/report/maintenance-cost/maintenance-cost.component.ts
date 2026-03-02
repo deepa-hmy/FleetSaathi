@@ -45,6 +45,7 @@ export class MaintenanceCostComponent implements OnInit {
   breakdownByServicesFaults: any[] = [];
   markAsFav: boolean = false;
   reportForm: FormGroup;
+  reportData: any;
   constructor(
     public reportNewService: ReportsService,
     public reportService: ReportService,
@@ -723,6 +724,51 @@ async breakdownByServiceFault(data: any) {
     };
     console.log('totalSummary', this.totalSummary);
   }
+  generateReport(){
+      console.log('generate pdf', this.startDate, this.endDate);
+           this.reportNewService
+        .getIssueEntryData(this.startDate, this.endDate)
+        .then(data => {
+          console.log('data', data);
+          const promises = [
+            this.calculateSummary(data),
+            this.breakdownByCategory(data),
+            this.breakdownByVehicle(data),
+            this.breakdownByServiceFault(data),
+          ];
+          return Promise.all(promises);
+        })
+        .then(() => {
+        
+    const company = this.reportService?.companyDetails[0];
+    const obj: any = {
+      header: 'Fleet Maintenance Cost Report',
+      layout: 'portrait',
+      companyName: company?.companyName ?? '',
+      companyLogo: company?.companyLogo ?? '',
+      tempalate: 'maintenance-cost',
+      duration: {
+        startDate: moment(this.startDate).format('DD-MM-YYYY'),
+        endDate: moment(this.endDate).format('DD-MM-YYYY'),
+      },
+    };
+    obj['data'] = {
+      summary: this.totalSummary,
+      breakdownCategory: this.breakdownByCategories,
+      breakdownVehicle: this.breakdownByVehicles,
+      breakdownServiceFault: this.breakdownByServicesFaults,
+    };
+   this.reportData=obj;
+        })
+        .catch(error => {
+          console.log('error', error);
+          //this.validationServices.showLoader = false
+          //this.toasterServices.error('Error generating pdf...');
+  
+  
+        }); 
+   
+  }
 
   generatePDF() {
     console.log('generate pdf data');
@@ -755,10 +801,13 @@ async breakdownByServiceFault(data: any) {
             type: 'application/pdf',
           });
           const url = window.URL.createObjectURL(blob);
-          const scale = 1.7;
-          const pdfUrlWithScale = `${url}#zoom=${scale * 100}`;
-          this.pdfBlobUrl =
-            this.sanitizer.bypassSecurityTrustResourceUrl(pdfUrlWithScale);
+          window.open(url, '_blank');
+          const a = document.createElement('a');
+          a.href = url;
+          // const scale = 1.7;
+          // const pdfUrlWithScale = `${url}#zoom=${scale * 100}`;
+          // this.pdfBlobUrl =
+          //   this.sanitizer.bypassSecurityTrustResourceUrl(pdfUrlWithScale);
           this.cdRef.detectChanges();
           this.validationServices.showLoader = false;
           // const a = document.createElement('a');
@@ -779,4 +828,38 @@ async breakdownByServiceFault(data: any) {
       },
     });
   }
+
+
+
+
+formatCurrency(amount: any): string {
+  const num = parseFloat(amount);
+  if (isNaN(num)) return '';
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    minimumFractionDigits: 2
+  }).format(num);
+}
+
+getCategoryTotal() {
+  return this.reportData?.data?.breakdownCategory
+    ?.reduce((sum: number, item: any) => sum + item.total, 0);
+}
+
+getCategoryPartTotal() {
+  return this.reportData?.data?.breakdownCategory
+    ?.reduce((sum: number, item: any) => sum + item.totalPartCost, 0);
+}
+
+getCategoryLabourTotal() {
+  return this.reportData?.data?.breakdownCategory
+    ?.reduce((sum: number, item: any) => sum + item.totalLabourCost, 0);
+}
+
+getVehicleTotal() {
+  return this.reportData?.data?.breakdownVehicle
+    ?.reduce((sum: number, item: any) => sum + item.total, 0);
+}
+
 }
