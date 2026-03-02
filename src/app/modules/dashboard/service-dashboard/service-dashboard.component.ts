@@ -337,75 +337,71 @@ export class ServiceDashboardComponent implements OnInit {
     //console.log("serviceProviderCopyData", this.serviceProviderCopyData);
 
     if (data && Array.isArray(data)) {
-      data?.forEach((service: any) => {
-        let issueDate =
-          service?.serviceDate ? service?.serviceDate.toDate() : null;
-        if (!issueDate) return;
-        issueDate = new Date(issueDate);
-        issueDate.setHours(0, 0, 0, 0);
+      data.forEach((service: any) => {
+        console.log("Service Provider Value:", service?.serviceProvider);
 
-        const start = new Date(this.startDate);
-        const end = new Date(this.endDate);
+        service.serviceList?.forEach((listItem: any) => {
+          listItem.selectedObjs?.forEach((item: any) => {
 
-        start.setHours(0, 0, 0, 0);
-        end.setHours(23, 59, 59, 999);
-        console.log("Filter Range Start:", start);
-        console.log("Filter Range End:", end);
-        if (issueDate >= start && issueDate <= end) {
-
-          service.serviceList?.forEach((item: any) => {
             if (item.itemType === 'Schedule') {
               this.totalScheduleLabourCost += item?.labour || 0;
               this.totalSchedulePartCost += item?.parts || 0;
               scheduleServiceProviderCount++;
             }
+
             if (item.itemType === 'Unschedule') {
               this.totalUnscheduleLabourCost += item?.labour || 0;
               this.totalUnschedulePartCost += item?.parts || 0;
               unscheduleServiceProviderCount++;
             }
+
           });
+        });
 
-          // service?.forEach((item: any) => {
-          //console.log("service.foreach", service);
+        // INHOUSE
+        const providerType = this.getNameById(service?.serviceProvider);
 
-          if (this.getNameById(service?.serviceProvider) == 'Garage') {
-            service.serviceList?.forEach((item: any) => {
+        if (providerType?.toLowerCase().includes('garage')) {
+          service.serviceList?.forEach((listItem: any) => {
+            listItem.selectedObjs?.forEach((item: any) => {
+
               if (item.itemType === 'Schedule') {
                 this.inHouseScheduleLabourCost += item?.labour || 0;
                 this.inHouseSchedulePartCost += item?.parts || 0;
               }
+
               if (item.itemType === 'Unschedule') {
                 this.inHouseUnScheduleLabourCost += item?.labour || 0;
                 this.inHouseUnSchedulePartCost += item?.parts || 0;
               }
+
             });
-          }
-          if (this.getNameByIdService(service?.serviceProvider) === 'serviceCenter') {
-            service.serviceList?.forEach((item: any) => {
+          });
+        }
+
+        // OUTSIDE
+        const providerService = this.getNameByIdService(service?.serviceProvider);
+
+        if (providerService?.toLowerCase().includes('servicecenter')) {
+          service.serviceList?.forEach((listItem: any) => {
+            listItem.selectedObjs?.forEach((item: any) => {
+
               if (item.itemType === 'Schedule') {
                 this.outSideScheduleLabourCost += item?.labour || 0;
                 this.outSideSchedulePartCost += item?.parts || 0;
               }
+
               if (item.itemType === 'Unschedule') {
                 this.outSideUnScheduleLabourCost += item?.labour || 0;
                 this.outSideUnSchedulePartCost += item?.parts || 0;
               }
+
             });
-          }
-          // })
-
+          });
         }
+        console.log("ProviderType:", providerType);
+        console.log("ProviderService:", providerService);
       });
-      //console.log("inHouseScheduleLabourCost", this.inHouseScheduleLabourCost);
-      //console.log("inHouseSchedulePartCost", this.inHouseSchedulePartCost);
-      //console.log("inHouseUnScheduleLabourCost", this.inHouseUnScheduleLabourCost);
-      //console.log("inHouseUnSchedulePartCost", this.inHouseUnSchedulePartCost);
-      //console.log("outSideScheduleLabourCost", this.outSideScheduleLabourCost);
-      //console.log("outSideSchedulePartCost", this.outSideSchedulePartCost);
-      //console.log("outSideUnScheduleLabourCost", this.outSideUnScheduleLabourCost);
-      //console.log("outSideUnSchedulePartCost", this.outSideUnSchedulePartCost);
-
     }
     // await this.getServiceProvider();
 
@@ -429,16 +425,12 @@ export class ServiceDashboardComponent implements OnInit {
           //   ? 'Inhouse Garage'
           //   : 'Outside Service Center'
           // ];
-          serviceProviderCounts1[
-          serviceProvider.locationType.includes('Garage')
-            ? 'Inhouse Garage'
-            : 'Outside Service Center'
-          ];
-        serviceProviderCounts1[
-          serviceProvider.locationType.includes('Garage')
-            ? 'Inhouse Garage'
-            : 'Outside Service Center'
-        ] = serviceProviderCount1 + scheduleServiceProviderCount;
+          // serviceProviderCounts1[
+          serviceProviderCounts1['Inhouse Garage'] = this.inHouseScheduleLabourCost + this.inHouseSchedulePartCost;
+        serviceProviderCounts1['Outside Service Center'] = this.outSideScheduleLabourCost + this.outSideSchedulePartCost;
+
+        serviceProviderCounts2['Inhouse Garage'] = this.inHouseUnScheduleLabourCost + this.inHouseUnSchedulePartCost;
+        serviceProviderCounts2['Outside Service Center'] = this.outSideUnScheduleLabourCost + this.outSideUnSchedulePartCost;
         // serviceProviderCounts1[
         //   serviceProvider.locationType === 'Garage'
         //     ? 'Inhouse Garage'
@@ -514,7 +506,7 @@ export class ServiceDashboardComponent implements OnInit {
     //console.log("totalScheduleServiceProvider", this.totalScheduleServiceProvider);
   }
 
-  getNameById(id: any) {
+ 
     //console.log("this.serviceProviderData 425", this.serviceProviderCopyData)
     // //console.log("getNameById",id);
 
@@ -526,27 +518,33 @@ export class ServiceDashboardComponent implements OnInit {
     //     return null;
     //   }
     // })
-    if (id) {
-      let filterDataValue = this.serviceProviderCopyData?.find((item: any) => item?.id == id)
-      //console.log("filterDataValue", filterDataValue);
-      return filterDataValue?.locationType;
-    }
-    else {
-      return null;
-    }
-  }
+   getNameById(id: any) {
+  if (!id) return null;
 
-  getNameByIdService(id: any) {
-    if (id) {
-      //console.log("getNameByIdService", id);
-      let filterDataValue = this.serviceProviderCopyData?.find((item: any) => item?.id == id)
-      //console.log("filterDataValue service", filterDataValue?.vendorService?.includes('serviceCenter'));
-      return filterDataValue?.vendorService?.includes('serviceCenter') ? 'serviceCenter' : 'null';
-    }
-    else {
-      return null;
-    }
-  }
+  console.log("Checking Provider ID:", id);
+  console.log("Available Providers:", this.serviceProviderCopyData);
+
+  const filterDataValue = this.serviceProviderCopyData?.find(
+    (item: any) => String(item?.id) === String(id)
+  );
+
+  console.log("Matched Provider:", filterDataValue);
+
+  return filterDataValue?.locationType || null;
+}
+getNameByIdService(id: any) {
+  if (!id) return null;
+
+  const filterDataValue = this.serviceProviderCopyData?.find(
+    (item: any) => String(item?.id) === String(id)
+  );
+
+  console.log("Matched Service Provider:", filterDataValue);
+
+  return filterDataValue?.vendorService?.includes('serviceCenter')
+    ? 'serviceCenter'
+    : null;
+}
 
   /*************  ✨ Codeium Command ⭐  *************/
   /**
@@ -602,10 +600,12 @@ export class ServiceDashboardComponent implements OnInit {
       issueDate.setHours(0, 0, 0, 0);
 
       if (issueDate >= start && issueDate <= end) {
-        return entry.serviceList?.filter(
-          (item: any) =>
-            item.itemType === 'Schedule' ||
-            item.itemType === 'Unschedule'
+        return entry.serviceList?.flatMap((listItem: any) =>
+          listItem.selectedObjs?.filter(
+            (item: any) =>
+              item.itemType === 'Schedule' ||
+              item.itemType === 'Unschedule'
+          ) || []
         ) || [];
       }
 
@@ -664,12 +664,14 @@ export class ServiceDashboardComponent implements OnInit {
         if (issueDate >= start && issueDate <= end) {
           return (
             sum +
-            (obj.serviceList?.filter(
-              (item: any) => item.itemType === 'Schedule'
-            )?.length || 0)
+            (obj.serviceList?.reduce((sum: number, listItem: any) =>
+              sum + (listItem.selectedObjs?.filter(
+                (item: any) => item.itemType === 'Schedule'
+              )?.length || 0)
+              , 0) || 0)
           );
         }
-
+        console.log("Schedule Count (Date Filtered):", this.scheduleCount);
         return sum;
       },
       0
@@ -689,12 +691,14 @@ export class ServiceDashboardComponent implements OnInit {
         if (issueDate >= start && issueDate <= end) {
           return (
             sum +
-            (obj.serviceList?.filter(
-              (item: any) => item.itemType === 'Unschedule'
-            )?.length || 0)
+            (obj.serviceList?.reduce((sum: number, listItem: any) =>
+              sum + (listItem.selectedObjs?.filter(
+                (item: any) => item.itemType === 'Unschedule'
+              )?.length || 0)
+              , 0) || 0)
           );
         }
-
+        console.log("Unschedule Count (Date Filtered):", this.unscheduleCount);
         return sum;
       },
       0
@@ -730,11 +734,12 @@ export class ServiceDashboardComponent implements OnInit {
         const issueDate: any = entry?.serviceDate && entry.serviceDate.toDate();
         if (!issueDate) return [];
         issueDate.setHours(0, 0, 0, 0);
-        return entry.serviceList?.filter(
-          (item: any) =>
-            item.itemType === event &&
-            issueDate >= start && issueDate <= end
-        );
+        return entry.serviceList?.flatMap((listItem: any) =>
+          listItem.selectedObjs?.filter(
+            (item: any) =>
+              item.itemType === event
+          ) || []
+        ) || [];
       });
     }
 
@@ -1108,32 +1113,34 @@ export class ServiceDashboardComponent implements OnInit {
       await Promise.all(
         this.maintenanceEntryData.map(async (item: any) => {
           if (item && item.serviceList && item?.serviceDate) {
-            for (const data of item.serviceList) {
-              if (
-                data.itemType === 'Schedule' ||
-                data.itemType === 'Unschedule'
-              ) {
-                let issueDate = item?.serviceDate?.toDate
-                  ? item.serviceDate.toDate()
-                  : new Date(item?.serviceDate);
-                if (!issueDate) continue;
-                issueDate = new Date(issueDate);
-                issueDate.setHours(0, 0, 0, 0);
+            for (const listItem of item.serviceList) {
+              for (const data of (listItem.selectedObjs || [])) {
+                if (
+                  data.itemType === 'Schedule' ||
+                  data.itemType === 'Unschedule'
+                ) {
+                  let issueDate = item?.serviceDate?.toDate
+                    ? item.serviceDate.toDate()
+                    : new Date(item?.serviceDate);
+                  if (!issueDate) continue;
+                  issueDate = new Date(issueDate);
+                  issueDate.setHours(0, 0, 0, 0);
 
-                if (issueDate >= startDateOnly && issueDate <= endDateOnly) {
-                  console.log("Chart Matched:", issueDate);
-                  const startMonth = new Date(this.startDate).getMonth();
-                  const reportMonth = issueDate.getMonth();
+                  if (issueDate >= startDateOnly && issueDate <= endDateOnly) {
+                    console.log("Chart Matched:", issueDate);
+                    const startMonth = new Date(this.startDate).getMonth();
+                    const reportMonth = issueDate.getMonth();
 
-                  // Calculate correct month index
-                  const monthIndex = (reportMonth >= startMonth)
-                    ? reportMonth - startMonth
-                    : 12 - startMonth + reportMonth;
+                    // Calculate correct month index
+                    const monthIndex = (reportMonth >= startMonth)
+                      ? reportMonth - startMonth
+                      : 12 - startMonth + reportMonth;
 
-                  if (monthIndex >= 0 && monthIndex < this.yearCount.length) {
-                    this.yearCount[monthIndex]++;
-                    this.yearLabourCost[monthIndex] += data.labour;
-                    this.yearPartCost[monthIndex] -= data.parts;
+                    if (monthIndex >= 0 && monthIndex < this.yearCount.length) {
+                      this.yearCount[monthIndex]++;
+                      this.yearLabourCost[monthIndex] += data.labour;
+                      this.yearPartCost[monthIndex] -= data.parts;
+                    }
                   }
                 }
               }

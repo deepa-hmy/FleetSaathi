@@ -3,13 +3,18 @@
     <h5 class="mb-0">{{ title }}</h5>
   </mat-card-header>
   <mat-card-content>
-    <div class="chart liveVisitsChart">
-      <apx-chart *ngIf="chartOptions.series.length === 2" [series]="chartOptions.series" [chart]="chartOptions.chart"
-        [labels]="chartOptions.labels" [tooltip]="chartOptions.tooltip" [colors]="chartOptions.colors"
-        [legend]="chartOptions.legend" [stroke]="chartOptions.stroke">
-      </apx-chart>
-
-    </div>
+   <div class="chart liveVisitsChart">
+  <apx-chart
+    *ngIf="chartOptions"
+    [series]="chartOptions.series"
+    [chart]="chartOptions.chart"
+    [labels]="chartOptions.labels"
+    [tooltip]="chartOptions.tooltip"
+    [colors]="chartOptions.colors"
+    [legend]="chartOptions.legend"
+    [stroke]="chartOptions.stroke">
+  </apx-chart>
+</div>
   </mat-card-content>
 
   <div class="d-flex justify-content-between align-items-center" *ngIf="title === 'Schedule' || title === 'Unschedule'">

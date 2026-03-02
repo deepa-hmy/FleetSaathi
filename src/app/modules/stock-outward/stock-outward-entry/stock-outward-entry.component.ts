@@ -274,8 +274,8 @@ export class StockOutwardEntryComponent implements OnInit {
         this.stockOutwardForm.disable();
       }
 
-     await this.getSidData(data.parts);
-     
+      await this.getSidData(data.parts);
+
       this.hasChange = false;
     }
     else {
@@ -785,17 +785,16 @@ export class StockOutwardEntryComponent implements OnInit {
     };
 
     this.stockItemList = this.partData.map((item: any) => ({
-     
-      part: this.getPartName(item.data.part),
-      make: this.getMakeName(item.data.make),
-      model: this.getModelName(item.data.model),
-      quantity: item.data.issuedQty ?? 0,
+      part: this.getPartName(item.part),
+      make: this.getMakeName(item.make),
+      model: this.getModelName(item.model),
+      quantity: item.issuedQty ?? 0,
     }));
 
 
 
-   
-   // console.log(this.stockItemList,'stockItemlist')
+
+    // console.log(this.stockItemList,'stockItemlist')
   }
 
   formatDisplayDate(date: any) {
@@ -811,7 +810,7 @@ export class StockOutwardEntryComponent implements OnInit {
   }
 
   generatePDF() {
-console.log("STOCK OVERVIEW", this.stockOverview);
+    console.log("STOCK OVERVIEW", this.stockOverview);
     const company = this.reportService?.companyDetails?.[0];
 
     const obj: any = {

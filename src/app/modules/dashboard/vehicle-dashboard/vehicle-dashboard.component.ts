@@ -371,11 +371,22 @@ export class VehicleDashboardComponent {
       //   return total + vehicles.filter(vehicle => vehicle.id === trip.vehicleId && trip.tripType === 'tripActual').length;
       // }, 0);
       // console.log("vehicles",vehicles)
-      this.onTripVehicle = vehicles?.filter((x) => x?.vehicleStatus?.toLowerCase()?.trim() === 'ontrip')?.length;
+      this.onTripVehicle = vehicles
+        ?.filter((x) =>
+          x?.vehicleStatus?.toLowerCase()?.trim() === 'ontrip'
+        )?.length;
 
-      // console.log("Total Vehicles on Ongoing Trips:", this.onTripVehicle);
-      this.idleVehicle = vehicles?.filter((x) => x?.vehicleStatus?.toLowerCase()?.trim() === 'idle')?.length;
-      this.inMaintenanceVehicles = vehicles?.filter((x) => x?.vehicleStatus?.toLowerCase()?.trim() === "in-service")?.length;
+      this.inMaintenanceVehicles = vehicles
+        ?.filter((x) =>
+          x?.vehicleStatus?.toLowerCase()?.trim() === 'in-service'
+        )?.length;
+
+      // ✅ NEW IDLE LOGIC
+      this.idleVehicle = vehicles
+        ?.filter((x) => {
+          const status = x?.vehicleStatus?.toLowerCase()?.trim();
+          return status !== 'ontrip' && status !== 'in-service';
+        })?.length;
 
       this.vehicleUpTime = ((this.idleVehicle + this.inMaintenanceVehicles) / this.totalVehicles);
       this.fleetUtilisation = (this.onTripVehicle / this.totalVehicles);

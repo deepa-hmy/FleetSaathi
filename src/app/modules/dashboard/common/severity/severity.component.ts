@@ -33,7 +33,7 @@ export type ChartOptions = {
   styleUrls: ['./severity.component.scss'],
 })
 export class IssueSeverityComponent implements OnChanges {
-  @ViewChild('chart') chart: ChartComponent;
+  @ViewChild('chart', { static: false }) chart?: ChartComponent;
   public chartOptions!: ChartOptions;
   @Input() dashboard: any;
   @Input() renewalCount: any;

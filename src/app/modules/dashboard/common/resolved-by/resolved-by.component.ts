@@ -42,7 +42,7 @@ export class IssueResolvedByComponent implements OnChanges {
 
   @ViewChild('chart') chart: ChartComponent;
   public chartOptions!: ChartOptions;
-  @Input() totalServiceProvider: any;
+  // @Input() totalServiceProvider: any;
   @Input() title: any;
   @Input() totalScheduleLabourCost: any;
   @Input() totalSchedulePartCost: any;
@@ -61,7 +61,7 @@ export class IssueResolvedByComponent implements OnChanges {
 
   constructor() {
     this.chartOptions = {
-      series: [],
+      series: [0, 0],
       colors: ['#ee368c', '#757fef'],
       chart: {
         height: 250,
@@ -86,348 +86,90 @@ export class IssueResolvedByComponent implements OnChanges {
         position: 'bottom',
         horizontalAlign: 'center',
       },
-      labels: [],
+      labels: ['Inhouse', 'Outside'],
       // labels: ['Inhouse Garage', 'Outside Service Center'],
     };
   }
 
 
   ngOnChanges(changes: SimpleChanges): void {
-    // 🔒 HARD GUARD – do NOT render chart until title exists
-    if (!this.title) {
+
+    
+    // STEP 1: UPDATE INPUT VALUES
+   
+
+    Object.keys(changes).forEach(key => {
+      if (changes[key] && changes[key].currentValue !== undefined) {
+        (this as any)[key] = changes[key].currentValue;
+      }
+    });
+
+    // Guard
+    if (!this.title) return;
+
+   
+    // STEP 2: CALCULATE TOTALS
+   
+    let inhouseTotal = 0;
+    let outsideTotal = 0;
+
+    if (this.title === 'Schedule') {
+
+      inhouseTotal =
+        this.safeNumber(this.inHouseScheduleLabourCost) +
+        this.safeNumber(this.inHouseSchedulePartCost);
+
+      outsideTotal =
+        this.safeNumber(this.outSideScheduleLabourCost) +
+        this.safeNumber(this.outSideSchedulePartCost);
+
+    }
+
+    if (this.title === 'Unschedule') {
+
+      inhouseTotal =
+        this.safeNumber(this.inHouseUnScheduleLabourCost) +
+        this.safeNumber(this.inHouseUnSchedulePartCost);
+
+      outsideTotal =
+        this.safeNumber(this.outSideUnScheduleLabourCost) +
+        this.safeNumber(this.outSideUnSchedulePartCost);
+    }
+
+    const grandTotal = inhouseTotal + outsideTotal;
+    // 🔒 If no data, do not render blank chart
+    if (grandTotal === 0) {
+      this.chartOptions = {
+        ...this.chartOptions,
+        series: [0, 0]
+      };
       return;
     }
-    if (
-      changes &&
-      changes['totalServiceProvider'] &&
-      changes['totalServiceProvider']?.currentValue && this.title == 'Schedule'
-    ) {
-      console.log("totalServiceProvider resolve", this.totalServiceProvider);
 
-      // const total = changes?.['totalServiceProvider']?.currentValue || [0, 0];
-      // console.log('changes------> step 2', total);
-      // this.totalServiceProvider = total && total?.map((item: any) => (isNaN(Number(item)) ? 0 : Number(item)));
-      // console.log('changes------> step 3', this.totalServiceProvider);
+    const inhousePercent =
+      grandTotal > 0 ? Number(((inhouseTotal / grandTotal) * 100).toFixed(2)) : 0;
 
-      const total =
-        (this.inHouseScheduleLabourCost || 0) +
-        (this.inHouseSchedulePartCost || 0) +
-        (this.outSideScheduleLabourCost || 0) +
-        (this.outSideSchedulePartCost || 0);
+    const outsidePercent =
+      grandTotal > 0 ? Number(((outsideTotal / grandTotal) * 100).toFixed(2)) : 0;
 
-      // Calculate percentages
-      const inhouseTotal =
-        (this.inHouseScheduleLabourCost || 0) +
-        (this.inHouseSchedulePartCost || 0);
-      const outsideTotal =
-        (this.outSideScheduleLabourCost || 0) +
-        (this.outSideSchedulePartCost || 0);
+ 
+    // STEP 3: UPDATE CHART
+ 
 
-      const inhousePercent = Number(total ? ((inhouseTotal / total) * 100).toFixed(2) : 0);
-      const outsidePercent = Number(total ? ((outsideTotal / total) * 100).toFixed(2) : 0);
+    this.chartOptions = {
+      ...this.chartOptions,
+      series: [
+        this.safeNumber(inhousePercent) || 0,
+        this.safeNumber(outsidePercent) || 0
+      ],
+      labels:
+        this.title === 'Schedule'
+          ? ['Inhouse Schedule Cost', 'Outside Schedule Cost']
+          : ['Inhouse UnSchedule Cost', 'Outside UnSchedule Cost'],
+    };
 
-      // this.chartOptions = {
-      //   ...this.chartOptions,
-      //   series: [inhousePercent, outsidePercent],
-      //   labels: [`Inhouse Schedule Labour Cost ${this.inHouseScheduleLabourCost || 0} <br> Inhouse Schedule Part Cost ${this.inHouseSchedulePartCost || 0} <br> `,
-      //   `Outside Schedule Labour Cost ${this.outSideScheduleLabourCost || 0} <br> Outside Schedule Part Cost ${this.outSideSchedulePartCost || 0} <br>`
-      //   ],
-      //   // labels: ['Inhouse Garage', 'Outside Service Center']
-      // };
-
-      // this.chartOptions = {
-      //   ...this.chartOptions,
-      //   series: [inhousePercent, outsidePercent], // Numeric series values
-      //   labels: ['Inhouse Schedule Cost', 'Outside Schedule Cost'],
-      //   tooltip: {
-      //     enabled: true, // Ensure tooltips are enabled
-      //     custom: ({ series, seriesIndex }) => {
-      //       const inhousePercent = `${(series[0] || 0).toFixed(2)}%`;
-      //       const outsidePercent = `${(series[1] || 0).toFixed(2)}%`;
-      //       return `
-      //         <div style="padding: 10px;">
-      //           <strong>Details:</strong><br>
-      //           Inhouse Schedule Labour Cost: ${this.inHouseScheduleLabourCost || 0}<br>
-      //           Inhouse Schedule Part Cost: ${this.inHouseSchedulePartCost || 0}<br>
-      //           ${inhousePercent}<br>
-      //           Outside Schedule Labour Cost: ${this.outSideScheduleLabourCost || 0}<br>
-      //           Outside Schedule Part Cost: ${this.outSideSchedulePartCost || 0}<br>
-      //           ${outsidePercent}
-      //         </div>`;
-      //     },
-      //   } as ApexTooltip, // Cast to ApexTooltip to prevent TypeScript errors
-      // };
-
-      this.chartOptions = {
-        ...this.chartOptions,
-        series: this.safeSeries(inhouseTotal, outsideTotal),
-        labels: ['Inhouse Schedule Cost', 'Outside Schedule Cost'],
-        colors: ['#ee368c', '#757fef'], // Customize label colors (Inhouse: Blue, Outside: Red)
-        tooltip: {
-          enabled: true,
-          custom: ({ series, seriesIndex }) => {
-            if (seriesIndex === 0) {
-              // Inhouse data
-              return `
-                <div style="
-                  background-color: #ee368c;
-                  color: #fff;
-                  padding: 10px;
-                  border-radius: 5px;
-                  box-shadow: 0px 2px 10px rgba(0, 0, 0, 0.1);
-                  font-family: Arial, sans-serif;
-                ">
-                  <strong>Inhouse Schedule Details:</strong><br>
-                  Labour Cost: ${Math.round(this.inHouseScheduleLabourCost) || 0}<br>
-                  Part Cost: ${Math.round(this.inHouseSchedulePartCost) || 0}<br>
-                 Total: ${Math.round(this.safeNumber(series?.[0]))}
-                </div>`;
-            } else if (seriesIndex === 1) {
-              // Outside data
-              return `
-                <div style="
-                  background-color:#757fef;
-                  color: #fff;
-                  padding: 10px;
-                  border-radius: 5px;
-                  box-shadow: 0px 2px 10px rgba(0, 0, 0, 0.1);
-                  font-family: Arial, sans-serif;
-                ">
-                  <strong>Outside Schedule Details:</strong><br>
-                  Labour Cost: ${Math.round(this.outSideScheduleLabourCost) || 0}<br>
-                  Part Cost: ${Math.round(this.outSideSchedulePartCost) || 0}<br>
-                 Total: ${Math.round(this.safeNumber(series?.[1]))}
-
-                </div>`;
-            }
-            // Default return to avoid "Not all code paths return a value" error
-            return `
-              <div style="padding: 10px; font-family: Arial, sans-serif;">
-                No data available.
-              </div>`;
-          },
-        } as ApexTooltip,
-      };
-
-
-
-      console.log('changes chartOptions------> step 4', this.chartOptions);
-    }
-    else if (
-      changes['totalServiceProvider'] &&
-      this.title === 'Unschedule'
-    ) {
-      // const total = changes?.['totalServiceProvider']?.currentValue || [0, 0];
-      // console.log('changes------> step 2', total);
-      // this.totalServiceProvider = total && total?.map((item: any) => (isNaN(Number(item)) ? 0 : Number(item)));
-      const total =
-        (this.inHouseUnScheduleLabourCost || 0) +
-        (this.inHouseUnSchedulePartCost || 0) +
-        (this.outSideUnScheduleLabourCost || 0) +
-        (this.outSideUnSchedulePartCost || 0);
-
-      // Calculate percentages
-      const inhouseTotal =
-        (this.inHouseUnScheduleLabourCost || 0) +
-        (this.inHouseUnSchedulePartCost || 0);
-      const outsideTotal =
-        (this.outSideUnScheduleLabourCost || 0) +
-        (this.outSideUnSchedulePartCost || 0);
-
-      const inhousePercent = Number(total ? ((inhouseTotal / total) * 100).toFixed(2) : 0);
-      const outsidePercent = Number(total ? ((outsideTotal / total) * 100).toFixed(2) : 0);
-
-      // this.chartOptions = {
-      //   ...this.chartOptions,
-      //    series: [inhousePercent, outsidePercent],
-      //   labels: [`Inhouse UnSchedule Labour Cost ${this.inHouseUnScheduleLabourCost || 0} <br> Inhouse UnSchedule Part Cost ${this.inHouseUnSchedulePartCost || 0} <br>`,
-      //   `Outside UnSchedule Labour Cost ${this.outSideUnScheduleLabourCost || 0} <br> Outside UnSchedule Part Cost ${this.outSideUnSchedulePartCost || 0} <br>`
-      //   ],
-      // };
-
-
-      this.chartOptions = {
-        ...this.chartOptions,
-        series: this.safeSeries(inhouseTotal, outsideTotal),
-        labels: ['Inhouse UnSchedule Cost', 'Outside UnSchedule Cost'],
-        colors: ['#ee368c', '#757fef'], // Customize label colors (Inhouse: Blue, Outside: Red)
-        tooltip: {
-          enabled: true,
-          custom: ({ series, seriesIndex }) => {
-            if (seriesIndex === 0) {
-              // Inhouse data
-              return `
-                <div style="
-                  background-color: #ee368c;
-                  color: #fff;
-                  padding: 10px;
-                  border-radius: 5px;
-                  box-shadow: 0px 2px 10px rgba(0, 0, 0, 0.1);
-                  font-family: Arial, sans-serif;
-                ">
-                  <strong>Inhouse UnSchedule Details:</strong><br>
-                  Labour Cost: ${Math.round(this.inHouseUnScheduleLabourCost) || 0}<br>
-                  Part Cost: ${Math.round(this.inHouseUnSchedulePartCost) || 0}<br>
-                 Total: ${Math.round(this.safeNumber(series?.[0]))}
-                </div>`;
-            } else if (seriesIndex === 1) {
-              // Outside data
-              return `
-                <div style="
-                  background-color: #757fef;
-                  color: #fff;
-                  padding: 10px;
-                  border-radius: 5px;
-                  box-shadow: 0px 2px 10px rgba(0, 0, 0, 0.1);
-                  font-family: Arial, sans-serif;
-                ">
-                  <strong>Outside UnSchedule Details:</strong><br>
-                  Labour Cost: ${Math.round(this.outSideUnScheduleLabourCost) || 0}<br>
-                  Part Cost: ${Math.round(this.outSideUnSchedulePartCost) || 0}<br>
-                Total: ${Math.round(this.safeNumber(series?.[1]))}
-
-                </div>`;
-            }
-            // Default return to avoid "Not all code paths return a value" error
-            return `
-              <div style="padding: 10px; font-family: Arial, sans-serif;">
-                No data available.
-              </div>`;
-          },
-        } as ApexTooltip,
-      };
-
-
-    }
-    else {
-      const total = changes?.['totalServiceProvider']?.currentValue || [0, 0];
-      if (total && total?.length > 0) {
-        console.log('changes------> step 2', total);
-        this.totalServiceProvider = total && total?.map((item: any) => (isNaN(Number(item)) ? 0 : Number(item)));
-
-        this.chartOptions = {
-          ...this.chartOptions,
-          series: this.safeSeries(
-            this.totalServiceProvider?.[0],
-            this.totalServiceProvider?.[1]
-          ),
-
-          labels: ['Inhouse Garage', 'Outside Service Center']
-        }
-      }
-    }
-
-    if (
-      changes &&
-      changes['totalScheduleLabourCost'] &&
-      changes['totalScheduleLabourCost']?.currentValue
-    ) {
-      this.totalScheduleLabourCost =
-        changes['totalScheduleLabourCost']?.currentValue;
-      // console.log("totalScheduleLabourCost resolve",this.totalScheduleLabourCost);
-      // console.log("totalScheduleLabourCost resolve",this.totalScheduleLabourCost);
-
-    }
-    if (
-      changes &&
-      changes['totalSchedulePartCost'] &&
-      changes['totalSchedulePartCost']?.currentValue
-    ) {
-      this.totalSchedulePartCost =
-        changes['totalSchedulePartCost']?.currentValue;
-    }
-    if (
-      changes &&
-      changes['totalUnscheduleLabourCost'] &&
-      changes['totalUnscheduleLabourCost']?.currentValue
-    ) {
-      this.totalUnscheduleLabourCost =
-        changes['totalUnscheduleLabourCost']?.currentValue;
-    }
-    if (
-      changes &&
-      changes['totalUnschedulePartCost'] &&
-      changes['totalUnschedulePartCost']?.currentValue
-    ) {
-      this.totalUnschedulePartCost =
-        changes['totalUnschedulePartCost']?.currentValue;
-    }
-
-    if (
-      changes &&
-      changes['inHouseScheduleLabourCost'] &&
-      changes['inHouseScheduleLabourCost']?.currentValue
-    ) {
-      this.inHouseScheduleLabourCost =
-        changes['inHouseScheduleLabourCost']?.currentValue;
-    }
-
-    if (
-      changes &&
-      changes['inHouseSchedulePartCost'] &&
-      changes['inHouseSchedulePartCost']?.currentValue
-    ) {
-      this.inHouseSchedulePartCost =
-        changes['inHouseSchedulePartCost']?.currentValue;
-    }
-
-    if (
-      changes &&
-      changes['inHouseUnScheduleLabourCost'] &&
-      changes['inHouseUnScheduleLabourCost']?.currentValue
-    ) {
-      this.inHouseUnScheduleLabourCost =
-        changes['inHouseUnScheduleLabourCost']?.currentValue;
-    }
-
-    if (
-      changes &&
-      changes['inHouseUnSchedulePartCost'] &&
-      changes['inHouseUnSchedulePartCost']?.currentValue
-    ) {
-      this.inHouseUnSchedulePartCost =
-        changes['inHouseUnSchedulePartCost']?.currentValue;
-    }
-
-    if (
-      changes &&
-      changes['outSideScheduleLabourCost'] &&
-      changes['outSideScheduleLabourCost']?.currentValue
-    ) {
-      this.outSideScheduleLabourCost =
-        changes['outSideScheduleLabourCost']?.currentValue;
-    }
-
-    if (
-      changes &&
-      changes['outSideSchedulePartCost'] &&
-      changes['outSideSchedulePartCost']?.currentValue
-    ) {
-      this.outSideSchedulePartCost =
-        changes['outSideSchedulePartCost']?.currentValue;
-    }
-
-    if (
-      changes &&
-      changes['inHouseUnSchedulePartCost'] &&
-      changes['inHouseUnSchedulePartCost']?.currentValue
-    ) {
-      this.inHouseUnSchedulePartCost =
-        changes['inHouseUnSchedulePartCost']?.currentValue;
-    }
-
-    if (
-      changes &&
-      changes['outSideUnSchedulePartCost'] &&
-      changes['outSideUnSchedulePartCost']?.currentValue
-    ) {
-      this.outSideUnSchedulePartCost =
-        changes['outSideUnSchedulePartCost']?.currentValue;
-    }
-
-    if (changes && changes['title'] && changes['title'].currentValue) {
-      this.title = changes['title'].currentValue;
-    }
+    console.log("Inhouse %:", inhousePercent);
+    console.log("Outside %:", outsidePercent);
   }
 
 
