@@ -891,6 +891,21 @@ export class VehicleRegisterComponent implements OnInit, AfterViewInit {
         // this.applyFilters();
         this.allVehicles = itemArray as VehicleMaster[];   // store master data
 
+        // 🔥 ADD THIS BLOCK (Idle logic)
+        this.allVehicles.forEach(vehicle => {
+
+          if (vehicle.vehicleStatus === 'onTrip') {
+            // do nothing
+          }
+          else if (vehicle.vehicleStatus === 'In-service') {
+            // do nothing
+          }
+          else {
+            vehicle.vehicleStatus = 'Idle';
+          }
+
+        });
+
         this.applyOwnershipTabFilter();
       });
     }

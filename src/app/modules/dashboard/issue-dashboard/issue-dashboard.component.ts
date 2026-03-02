@@ -590,20 +590,24 @@ export class IssueDashboardComponent {
             //   this.categoryCounts.push(matchedCategory.categoryName);
             // }
           }
-          const faultStatus = data?.faultStatus?.trim();
+          const faultStatus = (data?.faultStatus || '').trim().toLowerCase();
 
-          if (faultStatus === 'Open') {
+          if (faultStatus === 'open') {
             this.openCount++;
-          } else if (
-            faultStatus === 'Assign' ||
-            faultStatus === 'Awaiting Approval' ||
-            faultStatus === 'Awaiting Parts' ||
-            faultStatus === 'Inprogress' ||
-            faultStatus === 'Resolved'
+          }
+          else if (
+            faultStatus === 'assign' ||
+            faultStatus === 'awaiting approval' ||
+            faultStatus === 'awaiting parts' ||
+            faultStatus === 'inprogress' ||
+            faultStatus === 'inrepair'
           ) {
             this.inprogressCount++;
           }
-          else if (faultStatus === 'Closed') {
+          else if (
+            faultStatus === 'closed' ||
+            faultStatus === 'resolved'
+          ) {
             this.closedCount++;
 
             if (!this.issueProgressData || !Array.isArray(this.issueProgressData)) {
