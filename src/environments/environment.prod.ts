@@ -43,6 +43,9 @@ export const environment = {
   //   messagingSenderId: "401036926997",
   //   appId: "1:401036926997:web:eac7dc9a5ded8650c7ae1c"
   // },
-  hlsServer: '/jt1078',
-  production: false,
+  /** JT1078/dashcam: domain (Apache proxies 443 → Node 9302). */
+  hlsServer: 'https://fs-dashcam.fleetsaathi.com',
+  hlsServerPort: 0,
+  hlsServerFallback: 'http://173.212.240.245:9302',
+  production: true,
 };

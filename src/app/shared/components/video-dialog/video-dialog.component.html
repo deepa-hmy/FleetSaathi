@@ -1,19 +1,29 @@
 <div class="video-dialog">
   <h3>{{ data?.name || 'Live Video' }}</h3>
 
-  <div class="mode-controls">
-    <button mat-stroked-button [color]="channelMode === 'cabin' ? 'primary' : undefined" (click)="setChannelMode('cabin')">
-      Cabin (Ch2)
-    </button>
-    <button mat-stroked-button [color]="channelMode === 'road' ? 'primary' : undefined" (click)="setChannelMode('road')">
-      Road (Ch1)
-    </button>
-    <button mat-stroked-button [color]="channelMode === 'both' ? 'primary' : undefined" (click)="setChannelMode('both')">
-      Both
-    </button>
+  <div class="server-unreachable-banner" *ngIf="serverUnreachableMessage" role="alert">
+    {{ serverUnreachableMessage }}
   </div>
 
-  <div class="dual-video-container" [class.single]="channelMode !== 'both'">
+  <div class="mode-controls">
+    <label class="mode-label" for="channelSelect">Channel</label>
+    <select
+      id="channelSelect"
+      class="mode-select"
+      [ngModel]="channelMode"
+      (ngModelChange)="setChannelMode($event)">
+      <option value="road">Channel 1 – Road</option>
+      <option value="cabin">Channel 2 – Cabin</option>
+      <option value="both">Both</option>
+    </select>
+  </div>
+
+  <!-- Hint when video is playing but muted (like reference sites: sound one tap away) -->
+  <div class="sound-hint" *ngIf="audioMuted && !isLoadingCh1 && !isLoadingCh2 && !isErrorCh1 && !isErrorCh2">
+    <span class="sound-hint-text">🔊 Tap &quot;Sound on&quot; below to hear audio</span>
+  </div>
+
+  <div class="dual-video-container" #videoContainer [class.single]="channelMode !== 'both'">
     <!-- Road Camera (Channel 1) -->
     <div class="video-wrapper" [class.hidden]="!(channelMode === 'road' || channelMode === 'both')">
       <div class="video-label">Road Camera</div>
@@ -21,10 +31,10 @@
         <div class="centered">
           <mat-spinner diameter="40" *ngIf="isLoadingCh1"></mat-spinner>
           <div *ngIf="isLoadingCh1">Waiting for stream...</div>
-          <div *ngIf="isErrorCh1" class="text-danger">Stream error</div>
+          <div *ngIf="isErrorCh1" class="text-danger">Road camera unavailable</div>
         </div>
       </div>
-      <video #videoPlayerCh1 controls playsinline autoplay muted></video>
+      <video #videoPlayerCh1 controls playsinline autoplay [muted]="audioMuted"></video>
     </div>
 
     <!-- Cabin Camera (Channel 2) -->
@@ -34,14 +44,25 @@
         <div class="centered">
           <mat-spinner diameter="40" *ngIf="isLoadingCh2"></mat-spinner>
           <div *ngIf="isLoadingCh2">Waiting for stream...</div>
-          <div *ngIf="isErrorCh2" class="text-danger">Stream error</div>
+          <div *ngIf="isErrorCh2" class="text-danger">Cabin camera unavailable</div>
         </div>
       </div>
-      <video #videoPlayerCh2 controls playsinline autoplay muted></video>
+      <video #videoPlayerCh2 controls playsinline autoplay [muted]="audioMuted"></video>
     </div>
   </div>
 
   <div class="controls">
+    <button
+      mat-stroked-button
+      type="button"
+      (click)="toggleMute()"
+      [attr.aria-label]="audioMuted ? 'Turn sound on' : 'Turn sound off'"
+      [title]="audioMuted ? 'Turn sound on (volume was muted for playback)' : 'Turn sound off'">
+      {{ audioMuted ? 'Sound off — tap to turn on' : 'Sound on — tap to mute' }}
+    </button>
+    <button mat-stroked-button type="button" (click)="toggleFullscreen()" title="Fullscreen">
+      {{ isFullscreen ? 'Exit fullscreen' : 'Fullscreen' }}
+    </button>
     <button
       mat-raised-button
       [color]="talking ? 'warn' : 'accent'"
