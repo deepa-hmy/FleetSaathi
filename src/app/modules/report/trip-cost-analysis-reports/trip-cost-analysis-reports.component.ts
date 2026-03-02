@@ -123,14 +123,14 @@ export class TripCostAnalysisReportsComponent {
   }
 
 
-  exportAsPDF() {
+  exportAsPDF(type:any) {
     this.validationServices.showLoader = true
     console.log('generate pdf', this.startDate, this.endDate);
-    this.generatePDF();
+    this.generatePDF(type);
 
   }
 
-  async generatePDF() {
+  async generatePDF(type:any) {
     const reportData =  await this.tripReportService.getTripCostAnalysisReport(this.startDate, this.endDate);
     console.log('reportData', reportData);
     if(!reportData){
@@ -151,7 +151,7 @@ export class TripCostAnalysisReportsComponent {
       preparedBy: localStorage.getItem('loginUserName'),
     };
     obj['data'] = reportData;
-  
+  if(type==="GeneratePDF"){
     // console.log('obj', obj);   
     this.sharedReportService.exportAsPDF(obj).subscribe({
       next: data => {
@@ -163,10 +163,13 @@ export class TripCostAnalysisReportsComponent {
             type: 'application/pdf',
           });
           const url = window.URL.createObjectURL(blob);
-          const scale = 1.2;
-          const pdfUrlWithScale = `${url}#zoom=${scale * 100}`;
-          this.pdfBlobUrl =
-            this.sanitizer.bypassSecurityTrustResourceUrl(pdfUrlWithScale);
+          window.open(url, '_blank');
+          const a = document.createElement('a');
+          a.href = url;
+          // const scale = 1.2;
+          // const pdfUrlWithScale = `${url}#zoom=${scale * 100}`;
+          // this.pdfBlobUrl =
+          //   this.sanitizer.bypassSecurityTrustResourceUrl(pdfUrlWithScale);
           this.cdRef.detectChanges();
           this.validationServices.showLoader = false
         } catch (error) {
@@ -176,6 +179,12 @@ export class TripCostAnalysisReportsComponent {
         }
       },
     });
+  }else{
+
+    this.reportData=obj;
+    this.validationServices.showLoader=false;
+   
+  }
   }
 
   
@@ -192,6 +201,33 @@ export class TripCostAnalysisReportsComponent {
 
     }
 
+  }
+
+  formatCurrency(amount: number): string {
+    return new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency: "INR"
+    }).format(amount);
+  }
+
+  getTotalDistance() {
+    return this.reportData?.data?.tripDetails.reduce((sum:any, t:any) => sum + t.distance, 0);
+  }
+
+  getTotalFuel() {
+    return this.reportData?.data?.tripDetails.reduce((sum:any, t:any) => sum + t.fuelCost, 0);
+  }
+
+  getTotalToll() {
+    return this.reportData?.data?.tripDetails.reduce((sum:any, t:any) => sum + t.tollCost, 0);
+  }
+
+  getTotalOtherExpenses() {
+    return this.reportData?.data?.tripDetails.reduce((sum:any, t:any) => sum + t.otherExpenses, 0);
+  }
+
+  getTotalCost() {
+    return this.reportData?.data?.tripDetails.reduce((sum:any, t:any) => sum + t.totalCost, 0);
   }
 
 }

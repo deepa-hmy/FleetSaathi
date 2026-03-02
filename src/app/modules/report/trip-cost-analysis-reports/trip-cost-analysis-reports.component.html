@@ -35,20 +35,105 @@
           <mat-date-range-picker #picker></mat-date-range-picker>
         </mat-form-field>
       </div>
-  
+      <div class="col-lg-2 col-md-2 col-sm-1" >
+        <div class="d-flex align-items-center employe-create-btn" style="margin-left:65px ;" >
+          <a
+            mat-flat-button class="default-btn tagus small text-nowrap"(click)="exportAsPDF('GenerateReport')"
+            matTooltip="Generate report" matTooltipPosition="below"  matTooltipShowDelay="300">
+            Generate Report
+          </a>
+        </div>
+      </div>
       <div class="col-lg-2 col-md-2 col-sm-1">
+        <div class="d-flex align-items-center employe-create-btn">
+          <a mat-flat-button class="default-btn tagus small text-nowrap" (click)="exportAsPDF('GeneratePDF')" 
+            matTooltip="Generate PDF report" matTooltipPosition="below" matTooltipShowDelay="300">
+            Print Report
+          </a>
+        </div>
+      </div>
+      <!-- <div class="col-lg-2 col-md-2 col-sm-1">
         <div class="d-flex align-items-center employe-create-btn">
           <a mat-flat-button class="default-btn tagus small text-nowrap" (click)="exportAsPDF()"
           matTooltip="Generate PDF report" matTooltipPosition="below" matTooltipShowDelay="300">
             Generate Report
           </a>
         </div>
-      </div>
+      </div> -->
     </div>
+    <hr>
     <div class="row">
-      <div class="pdf-viewer" *ngIf="pdfBlobUrl">
+      <!-- <div class="pdf-viewer" *ngIf="pdfBlobUrl">
         <iframe [src]="pdfBlobUrl" width="100%" height="100%" frameborder="0"></iframe>
+      </div> -->
+      <div class="report-container" *ngIf="reportData">
+   <!-- Generated Info -->
+   <div class="text-end mb-3"> 
+      <div>
+      Date Range:
+      {{reportData.duration.startDate}} -
+      {{reportData.duration.endDate}}
       </div>
+      <div>
+      Generated On: {{currentDate | date:'dd/MM/yyyy'}}
+      </div>
+    
+  
+  </div>
+      
+        
+        <h3>Overview</h3>
+        <ul>
+        <li>Total Trips: <strong>{{reportData?.data?.tripOverview.totalTrips}}</strong></li>
+        <li>Total Cost: <strong>{{formatCurrency(reportData?.data?.tripOverview.totalCost)}}</strong></li>
+        <li>Average Cost per Trip: <strong>{{formatCurrency(reportData.data?.tripOverview?.averageCostPerTrip)}}</strong></li>
+        <li>Total Distance Covered: <strong>{{reportData?.data?.tripOverview?.totalDistanceCovered}} Km</strong></li>
+        <li>Average Cost per Kilometer: <strong>{{formatCurrency(reportData?.data?.tripOverview?.averageCostPerKm)}}</strong></li>
+        </ul>
+        
+        <h3>Trip Details</h3>
+        <table border="1" width="100%">
+        <thead>
+        <tr>
+        <th>SR No.</th>
+        <th>Vehicle No</th>
+        <th>Start Location</th>
+        <th>End Location</th>
+        <th>Distance</th>
+        <th>Fuel Cost</th>
+        <th>Toll Cost</th>
+        <th>Other Expenses</th>
+        <th>Total Cost</th>
+        <th>Cost per km</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr *ngFor="let trip of reportData?.data?.tripDetails; let i = index">
+        <td>{{i + 1}}</td>
+        <td>{{trip.vehicleNo}}</td>
+        <td>{{trip.startLocation}}</td>
+        <td>{{trip.endLocation}}</td>
+        <td>{{trip.distance}}</td>
+        <td>{{formatCurrency(trip.fuelCost)}}</td>
+        <td>{{formatCurrency(trip.tollCost)}}</td>
+        <td>{{formatCurrency(trip.otherExpenses)}}</td>
+        <td>{{formatCurrency(trip.totalCost)}}</td>
+        <td>{{formatCurrency(trip.costperkm)}}</td>
+        </tr>
+        
+        <tr>
+        <td colspan="4"><b>Total</b></td>
+        <td>{{getTotalDistance()}}</td>
+        <td>{{formatCurrency(getTotalFuel())}}</td>
+        <td>{{formatCurrency(getTotalToll())}}</td>
+        <td>{{formatCurrency(getTotalOtherExpenses())}}</td>
+        <td>{{formatCurrency(getTotalCost())}}</td>
+        <td>{{formatCurrency(reportData?.data?.totalCostPerKm)}}</td>
+        </tr>
+        </tbody>
+        </table>
+        
+        </div>
     </div>
   </div>
   

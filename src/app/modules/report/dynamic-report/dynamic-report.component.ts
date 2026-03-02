@@ -56,6 +56,7 @@ export class DynamicReportComponent {
   // this.reportService.selectedDate = data.selectedDate ?? [];//for start date ,end date
   // this.reportService.isShowSelectColumns = data.isShowSelectColumns ?? true;
   // this.reportService.externalActiveFilters = data.externalActiveFilters ?? [];
+  currentDate=new Date();
   selectedRole: 'warehouse' | 'consolidated' = 'warehouse';
   locationName: string = 'All';
   allStockBalanceReport: any = [];
@@ -67,6 +68,7 @@ export class DynamicReportComponent {
   markAsFav: boolean = false;
   currentModule: string = '';
   reportForm: FormGroup
+  reportData: any;
 
   constructor(
     public reportService: ReportsService, 
@@ -83,6 +85,7 @@ export class DynamicReportComponent {
   }
   onReportTypeChange() {
     console.log('Selected Report Type:', this.selectedRole);
+    this.reportData=[];
 
     // Reset location when switching to consolidated
     if (this.selectedRole === 'consolidated') {
@@ -280,7 +283,7 @@ export class DynamicReportComponent {
   }
   isGeneratingReport = false;
 
-  exportAsPDF() {
+  exportAsPDF(type:any) {
     // prevent double click
     if (this.loaderService.showLoader) {
       return;
@@ -298,7 +301,7 @@ export class DynamicReportComponent {
       if (this.selectedRole === 'warehouse') {
         this.reportService.lastGeneratedReportData = [...this.finalData];
         this.reportService.lastGeneratedReportType = 'warehouse';
-        this.exportPDF();
+        this.exportPDF(type);
         return;
       }
   
@@ -336,7 +339,7 @@ export class DynamicReportComponent {
         this.reportService.lastGeneratedReportData = [...consolidatedData];
         this.reportService.lastGeneratedReportType = 'consolidated';
   
-        this.exportConsolidatedPDF(consolidatedData);
+        this.exportConsolidatedPDF(consolidatedData,type);
       }
   
     }, 0);
@@ -345,7 +348,7 @@ export class DynamicReportComponent {
 
 
 
-  exportPDF() {
+  exportPDF(type:any) {
     const columnArray = [
       { columnDef: 'part', header: 'Part Name' },
       { columnDef: 'make', header: 'Make' },
@@ -371,7 +374,7 @@ export class DynamicReportComponent {
       data: [...this.finalData],
       showTotal: false
     };
-  
+  if(type==="GeneratePDF"){
     this.reportNewService.exportAsPDF(obj).subscribe({
       next: (data: any) => {
         try {
@@ -379,8 +382,11 @@ export class DynamicReportComponent {
           const uint8Array = new Uint8Array(dataArray);
           const blob = new Blob([uint8Array], { type: 'application/pdf' });
           const url = window.URL.createObjectURL(blob);
-          this.pdfBlobUrl =
-            this.sanitizer.bypassSecurityTrustResourceUrl(`${url}#zoom=130`);
+          window.open(url, '_blank');
+          const a = document.createElement('a');
+          a.href = url;
+          // this.pdfBlobUrl =
+          //   this.sanitizer.bypassSecurityTrustResourceUrl(`${url}#zoom=130`);
           this.cdRef.detectChanges();
         } catch (e) {
           console.error(e);
@@ -393,10 +399,14 @@ export class DynamicReportComponent {
         // ✅ STOP LOADER
         this.loaderService.showLoader = false;
       }
-    });
+    });}
+    else{
+      this.reportData=obj;
+      this.loaderService.showLoader = false;
+    }
   }
 
-  exportConsolidatedPDF(finalData: any) {
+  exportConsolidatedPDF(finalData: any,type:any) {
     const columnArray = [
       { columnDef: 'part', header: 'Part Name' },
       { columnDef: 'make', header: 'Make' },
@@ -419,7 +429,7 @@ export class DynamicReportComponent {
       data: [...finalData],
       showTotal: false
     };
-  
+  if(type==="GeneratePDF"){
     this.reportNewService.exportAsPDF(obj).subscribe({
       next: (data: any) => {
         try {
@@ -427,8 +437,11 @@ export class DynamicReportComponent {
           const uint8Array = new Uint8Array(dataArray);
           const blob = new Blob([uint8Array], { type: 'application/pdf' });
           const url = window.URL.createObjectURL(blob);
-          this.pdfBlobUrl =
-            this.sanitizer.bypassSecurityTrustResourceUrl(`${url}#zoom=130`);
+          window.open(url, '_blank');
+          const a = document.createElement('a');
+          a.href = url;
+          // this.pdfBlobUrl =
+          //   this.sanitizer.bypassSecurityTrustResourceUrl(`${url}#zoom=130`);
           this.cdRef.detectChanges();
         } catch (e) {
           console.error(e);
@@ -442,6 +455,10 @@ export class DynamicReportComponent {
         this.loaderService.showLoader = false;
       }
     });
+  }else{
+    this.reportData=obj;
+    this.loaderService.showLoader = false;
+  }
   }
 
   // generate Low Stock Report
@@ -551,5 +568,64 @@ export class DynamicReportComponent {
       },
     });
   }
+
+  
+              
+              
+                // 🔹 Get column keys dynamically
+                getColumnKeys() {
+                  return this.reportData?.data?.length
+                    ? Object.keys(this.reportData.data[0])
+                    : [];
+                }
+              
+                // 🔹 Get column header
+                getColumnHeader(key: string) {
+                  const column = this.reportData.columns.find((c: any) => c.columnDef === key);
+                  return column ? column.header : key;
+                }
+              
+                // 🔹 Format currency
+                formatCurrency(amount: number): string {
+                  return new Intl.NumberFormat("en-IN", {
+                    style: "currency",
+                    currency: "INR"
+                  }).format(amount);
+                }
+              
+                // 🔹 Calculate column total
+                getColumnTotal(key: string): number {
+                  return this.reportData.data.reduce((sum: number, row: any) => {
+                    const value = row[key];
+                    return sum + (parseFloat(value) || 0);
+                  }, 0);
+                }
+              
+                // 🔹 Convert Firestore timestamp
+                formatDateField(cell: any): string {
+                  if (cell?.seconds) {
+                    const date = new Date(cell.seconds * 1000);
+                    return `${date.getDate()}/${date.getMonth() + 1}/${date.getFullYear()}`;
+                  }
+                  return cell;
+                }
+              
+                // 🔹 Filter string display
+                getFilterDisplay(): string {
+                  if (!this.reportData.filter) return "";
+              
+                  return this.reportData.filter.map((filter: any) => {
+                    const column = this.reportData.columns.find(
+                      (c: any) => c.columnDef === filter.column
+                    );
+              
+                    const value = filter.values
+                      .map((v: string) => v.charAt(0).toUpperCase() + v.slice(1))
+                      .join(", ");
+              
+                    return `${column?.header} : ${value}`;
+                  }).join(", ");
+                }
+             
 
 }
