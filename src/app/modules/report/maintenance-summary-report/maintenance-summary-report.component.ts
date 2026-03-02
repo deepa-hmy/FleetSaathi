@@ -857,7 +857,7 @@ this.validationServices.showLoader = false
        }
       
 getBreakdownTotal(key: string): number {
-  if (!this.reportData?.breakdown) return 0;
-       return this.reportData.breakdown.reduce((sum:any, activity:any) => sum + (activity[key] || 0), 0);
+  if (!this.reportData?.data?.breakdown) return 0;
+       return this.reportData?.data.breakdown.reduce((sum:any, activity:any) => sum + (activity[key] || 0), 0);
  }
 }
