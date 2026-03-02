@@ -72,7 +72,31 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('autoInput2') autoInput2: ElementRef;
   @ViewChild('autoInput3') autoInput3: ElementRef;
   private triggerSubscription: Subscription;
-
+  private getStandardDate(item: any): number {
+    const possibleDates = [
+      item?.receiptDate,
+      item?.nextRenewal,
+      item?.outwardDate,
+      item?.inwardDate,
+      item?.fromPeriod,
+      item?.toPeriod
+    ];
+  
+    for (let date of possibleDates) {
+      if (!date) continue;
+  
+      if (date instanceof Timestamp) {
+        return date.toDate().getTime();
+      }
+  
+      const parsed = new Date(date);
+      if (!isNaN(parsed.getTime())) {
+        return parsed.getTime();
+      }
+    }
+  
+    return 0;
+  }
   columnConfigs: any = [];
   // allColumnData: any = this.moduleList[0].allColumns;
   searchValue = '';
@@ -129,7 +153,7 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
   categoryItems: any = [];
   categoryData: any = [];
   faultData: any = [];
-
+currentModule: string = '';
 
   constructor(
     public dialog: MatDialog,
@@ -250,7 +274,7 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
       this.reportService.fuelStationList?.filter(
         (f: any) => f.vendorName !== 'All'
       ) || [];
-
+    this.currentModule = this.reportService.selectedModuleName;
     // 2️⃣ Set default UI value
     // this.selectedFuelStation = 'All';
 
@@ -1017,11 +1041,13 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
 
 
   async getTableData(): Promise<void> {
+
     this.dataSource = new MatTableDataSource<any>([]);
     this.dataSource.paginator = this.paginator;
     this.dataSource.sort = this.sort;
   
     try {
+  
       const data: any = await firstValueFrom(
         this.reportService.getReportsData(
           this.reportService.selectModule,
@@ -1031,74 +1057,33 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
         )
       );
   
-      let reportData: any[] = [];
+      // ✅ Assign actual data
+      let reportData: any[] = data || [];
   
       // ================================
-      // 🔹 SPECIAL REPORT HANDLING
+      // 🔹 STANDARD SORT (Oldest → Newest)
       // ================================
-  
-      if (this.reportService.selectedModuleName === 'Upcoming Document Expiry') {
-        reportData = this.reportService.getUpcomingDocumentExpiryReport(
-          this.reportService.selectedModuleName,
-          this.reportService.selectModule,
-          data
-        );
-      } else {
-        reportData = data;
-      }
-  
-      // ================================
-      // 🔹 SORTING CONDITIONS
-      // ================================
-  
-      if (
-        this.reportService.selectedModuleName === 'Missing / Expired Document' ||
-        this.reportService.selectedModuleName === 'Vehicle Document'
-      ) {
-        reportData = reportData.sort((a: any, b: any) => {
-          const dateA =
-            a?.nextRenewal instanceof Timestamp
-              ? a.nextRenewal.toDate()
-              : new Date(a?.nextRenewal);
-          const dateB =
-            b?.nextRenewal instanceof Timestamp
-              ? b.nextRenewal.toDate()
-              : new Date(b?.nextRenewal);
-          return dateA.getTime() - dateB.getTime();
-        });
-      }
-  
-      if (this.reportService.selectedModuleName === 'Renewal Register') {
-        reportData = reportData.sort((a: any, b: any) => {
-          const dateA =
-            a?.receiptDate instanceof Timestamp
-              ? a.receiptDate.toDate()
-              : new Date(a?.receiptDate);
-          const dateB =
-            b?.receiptDate instanceof Timestamp
-              ? b.receiptDate.toDate()
-              : new Date(b?.receiptDate);
-          return dateA.getTime() - dateB.getTime();
-        });
-      }
+      reportData = reportData.sort((a: any, b: any) => {
+        return this.getStandardDate(a) - this.getStandardDate(b);
+      });
   
       // ================================
       // 🔹 ASSIGN DATA
       // ================================
-  
       this.originalData = reportData;
       this.dataSource.data = reportData;
   
-      if (reportData?.length) {
+      if (reportData.length) {
         this.reportService.preloadCellValues(reportData);
       }
   
       // ================================
       // 🔹 APPLY ACTIVE FILTERS
       // ================================
-  
       if (this.reportService.activeFilters.length > 0) {
+  
         this.dataSource.filterPredicate = (data: any, filter: string) => {
+  
           const filters = JSON.parse(filter) as {
             column: string;
             values: string[];
@@ -1135,28 +1120,30 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
       // ================================
       // 🔹 GROUPING
       // ================================
-  
       if (this.reportService.groupbyColumn) {
         this.filterGroup(this.reportService.groupbyColumn);
       }
   
       // ================================
-      // 🔹 SORT ACCESSOR
+      // 🔹 SORT ACCESSOR (For Header Click Sort)
       // ================================
+      this.dataSource.sortingDataAccessor = (item: any, property: string) => {
   
-      this.dataSource.sortingDataAccessor = (item, property) => {
-        switch (property) {
-          case 'Expiry Date':
-            return new Date(item?.['nextRenewal']);
-          case 'Receipt Date':
-            return new Date(item?.['Receipt Date']);
-          case 'From Period':
-            return new Date(item?.['From Period']);
-          case 'To Period':
-            return new Date(item?.['To Period']);
-          default:
-            return item[property];
+        const value = item[property];
+  
+        if (value instanceof Timestamp) {
+          return value.toDate().getTime();
         }
+  
+        if (value instanceof Date) {
+          return value.getTime();
+        }
+  
+        if (!isNaN(Date.parse(value))) {
+          return new Date(value).getTime();
+        }
+  
+        return value;
       };
   
     } catch (error) {

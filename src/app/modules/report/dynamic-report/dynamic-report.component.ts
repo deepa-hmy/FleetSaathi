@@ -65,7 +65,7 @@ export class DynamicReportComponent {
   stockOutwardData: any = [];
   pdfBlobUrl: SafeResourceUrl;
   markAsFav: boolean = false;
-  
+  currentModule: string = '';
   reportForm: FormGroup
 
   constructor(
@@ -97,6 +97,7 @@ export class DynamicReportComponent {
   }
   
   async ngOnInit() {
+    this.currentModule = this.reportService.selectedModuleName;
     this.filteredLocationData = [...this.reportService.locationData]; // initialize full list
     if (this.reportService.selectedModuleName == 'Stock Balance Report') {
       this.stockInwardData = await firstValueFrom(this.reportService.getDataFromCollection('stockInwardEntry'));
@@ -171,6 +172,7 @@ export class DynamicReportComponent {
 
 
   generateReport(warehouseId: any = null) {
+    console.log("generateReport CALLED");
     const data = this.reportService.availableStockData;
     const dataArray: any = [];
 
@@ -210,10 +212,27 @@ export class DynamicReportComponent {
             break;
           }
         }
-        const itemTotal = (item.availableQty || 0) * (latestUnitPrice || 0);
+        const itemTotal = ((item.availableQty || 0) * (latestUnitPrice || 0)).toFixed(2);
         // console.log("itemTotal", itemTotal)
         // console.log("latestUnitPrice", latestUnitPrice)
 
+        const formattedInward = this.formatDate(
+          lastInwardDate instanceof Timestamp
+            ? lastInwardDate?.toDate()
+            : lastInwardDate
+        );
+        
+        const formattedOutward = this.formatDate(
+          lastOutwardDate instanceof Timestamp
+            ? lastOutwardDate?.toDate()
+            : lastOutwardDate
+        );
+        
+        // ❌ Skip if BOTH are "-"
+        if (formattedInward === '-' && formattedOutward === '-') {
+          return; // skip this item
+        }
+        
         dataArray.push({
           part: partName,
           make: makeName,
@@ -222,8 +241,8 @@ export class DynamicReportComponent {
           availableQty: item.availableQty,
           unitPrice: latestUnitPrice ?? 0,
           totalCost: itemTotal ?? 0,
-          lastInwardDate: this.formatDate(lastInwardDate instanceof Timestamp ? lastInwardDate?.toDate() : lastInwardDate) ?? '',
-          lastOutwardDate: this.formatDate(lastOutwardDate instanceof Timestamp ? lastOutwardDate?.toDate() : lastOutwardDate) ?? '',
+          lastInwardDate: formattedInward,
+          lastOutwardDate: formattedOutward,
           minStock: minStock
         });
       });
@@ -245,16 +264,19 @@ export class DynamicReportComponent {
 
   }
 
-  formatDate(date: Date) {
+  formatDate(date: any): string {
+
+    if (!date) return '-';
+  
     const d = new Date(date);
-    let month = '' + (d.getMonth() + 1);
-    let day = '' + d.getDate();
+  
+    if (isNaN(d.getTime())) return '-';
+  
+    const day = String(d.getDate()).padStart(2, '0');
+    const month = String(d.getMonth() + 1).padStart(2, '0');
     const year = d.getFullYear();
-
-    if (month.length < 2) month = '0' + month;
-    if (day.length < 2) day = '0' + day;
-
-    return [day, month, year].join('/');
+  
+    return `${day}/${month}/${year}`;
   }
   isGeneratingReport = false;
 

@@ -833,18 +833,19 @@ export class ReportsService {
     }
   }
 
-  formatDate(date: Date) {
+  formatDate(date: any): string {
+
+    if (!date) return '';
+  
     const d = new Date(date);
-    // const d = date instanceof Timestamp ? date.toDate() : moment.isMoment(date) ? new Date(date) : date;
-    // console.log("in format DAte", d)
-    let month = '' + (d.getMonth() + 1);
-    let day = '' + d.getDate();
+  
+    if (isNaN(d.getTime())) return '-';
+  
+    const day = String(d.getDate()).padStart(2, '0');
+    const month = String(d.getMonth() + 1).padStart(2, '0');
     const year = d.getFullYear();
-
-    if (month.length < 2) month = '0' + month;
-    if (day.length < 2) day = '0' + day;
-
-    return [day, month, year].join('/');
+  
+    return `${day}/${month}/${year}`;
   }
 
   getTableData(exportOption: ExportOption, startDate: any, endDate: any) {
@@ -858,8 +859,7 @@ export class ReportsService {
         // else{
         //   reportData=data;
         // }
-
-        this.preloadCellValues(reportData);
+        reportData = this.preloadCellValues(reportData);
         //===
         if (this.selectedModuleName === "Low Stock Report") {
           reportData = reportData.map((x: any) => ({
@@ -953,7 +953,8 @@ export class ReportsService {
           //   reportData=data;
           // }
 
-          this.preloadCellValues(reportData);
+          reportData = this.preloadCellValues(reportData);
+
           if (this.activeFilters && this.activeFilters.length > 0) {
             reportData = this.applyActiveFilters(reportData);
           }
@@ -3744,35 +3745,31 @@ export class ReportsService {
   // ];
 
 
-  preloadCellValues(data: any) {
-    return [data]?.map((activityData: any) => {
-      const reportData = { ...activityData };
-      const allRows = [...data]; // Make a shallow copy to avoid modifying the original data
-      const columns = this.moduleList.find(
-        (res: any) => res.name == this.selectedModuleName
-      );
+  preloadCellValues(data: any[]) {
 
-      console.log('columns', columns);
-      console.log('this.selectedColumns', this.selectedColumns);
-      if (columns) {
-        const columnConfigs = columns?.allColumns.filter((res: any) =>
-          this.selectedColumns.includes(res?.columnDef)
-        );
-        console.log('columnConfigs', columnConfigs);
-        console.log('allRows', allRows);
-
-        allRows.forEach((row: any, rowIndex: number) => {
-          //  console.log(`Processing row ${rowIndex}`, row);
-          columnConfigs.forEach((column: any) => {
-            console.log('column,row,data', column, row, data);
-            this.getCellValue(column, row, data);
-          });
-          // console.log(`after Processing row ${rowIndex}`, row);
-        });
-      }
-      console.log('preloadData', reportData);
-      return reportData;
+    if (!Array.isArray(data)) return [];
+  
+    const columns = this.moduleList.find(
+      (res: any) => res.name == this.selectedModuleName
+    );
+  
+    if (!columns) return data;
+  
+    const columnConfigs = columns?.allColumns.filter((res: any) =>
+      this.selectedColumns.includes(res?.columnDef)
+    );
+  
+    const allRows = [...data];
+  
+    allRows.forEach((row: any) => {
+  
+      columnConfigs.forEach((column: any) => {
+        this.getCellValue(column, row, data);
+      });
+  
     });
+  
+    return allRows; // ✅ return proper processed rows
   }
 
 
@@ -5036,8 +5033,7 @@ export class ReportsService {
       remarks: data.remarks ?? '',
       issuedQty: qty,
       unitPrice: unitPrice,
-      totalCost: qty * unitPrice,
-
+      totalCost: +(qty * unitPrice).toFixed(2),
     }];
   }
 
@@ -5114,7 +5110,7 @@ export class ReportsService {
   //===
 
   getStockBalanceReport(data: any[], isConsolidated: boolean) {
-
+    console.log('Stock Balance Function Called');
     console.log('RAW DATA', data);
 
     // 🛡️ SAFETY GUARDS
@@ -5126,59 +5122,77 @@ export class ReportsService {
       ? this['stockOutwardData']
       : [];
 
-    const transformed = data.map(item => {
-
-      const part = this.partData?.find((p: any) => p.id === item.part);
-      const make = this.partMake?.find((m: any) => m.id === item.make);
-      const model = this.partModel?.find((m: any) => m.id === item.model);
-      const warehouse = this.locationMastereData?.find(
-        (w: any) => w.id === item.warehouseId
-      );
-
-      let latestUnitPrice = 0;
-      let lastInwardDate = '';
-      let lastOutwardDate = '';
-
-      // ✅ latest inward
-      for (let i = inwardList.length - 1; i >= 0; i--) {
-        const inward = inwardList[i];
-        const matchedPart = inward?.parts?.find((p: any) => p.sid === item.id);
-        if (matchedPart) {
-          latestUnitPrice = matchedPart.unitPrice ?? 0;
-          lastInwardDate =
-            inward.inwardDate instanceof Timestamp
-              ? this.formatDate(inward.inwardDate.toDate())
-              : '';
-          break;
+      const transformed = data
+      .map(item => {
+    
+        const part = this.partData?.find((p: any) => p.id === item.part);
+        const make = this.partMake?.find((m: any) => m.id === item.make);
+        const model = this.partModel?.find((m: any) => m.id === item.model);
+        const warehouse = this.locationMastereData?.find(
+          (w: any) => w.id === item.warehouseId
+        );
+    
+        let latestUnitPrice = 0;
+        let lastInwardDate = '';
+        let lastOutwardDate = '';
+    
+        // ✅ latest inward
+        for (let i = inwardList.length - 1; i >= 0; i--) {
+          const inward = inwardList[i];
+          const matchedPart = inward?.parts?.find((p: any) => p.sid === item.id);
+        
+          if (matchedPart) {
+        
+            latestUnitPrice = Number(matchedPart.unitPrice) || 0;
+        
+            if (inward?.inwardDate instanceof Timestamp) {
+              const dateObj = inward.inwardDate.toDate();
+              if (!isNaN(dateObj.getTime())) {
+                lastInwardDate = this.formatDate(dateObj);
+              }
+            }
+        
+            break; // 🔥 always break after first match
+          }
         }
-      }
+    
+        // ✅ latest outward
+        for (let i = outwardList.length - 1; i >= 0; i--) {
+          const outward = outwardList[i];
+          const matchedPart = outward?.parts?.find((p: any) => p.sid === item.id);
+          if (matchedPart && outward?.outwardDate) {
 
-      // ✅ latest outward
-      for (let i = outwardList.length - 1; i >= 0; i--) {
-        const outward = outwardList[i];
-        const matchedPart = outward?.parts?.find((p: any) => p.sid === item.id);
-        if (matchedPart) {
-          lastOutwardDate =
-            outward.outwardDate instanceof Timestamp
-              ? this.formatDate(outward.outwardDate.toDate())
-              : '';
-          break;
+            if (outward.outwardDate instanceof Timestamp) {
+              const dateObj = outward.outwardDate.toDate();
+              if (!isNaN(dateObj.getTime())) {
+                lastOutwardDate = this.formatDate(dateObj);
+                break;
+              }
+            }
+          
+          }
         }
-      }
-
-      return {
-        'Part Name': part?.partName ?? '',
-        'Make': make?.value ?? '',
-        'Model': model?.value ?? '',
-        'Warehouse': warehouse?.locationName ?? '',
-        'Available Quantity': item.availableQty ?? 0,
-        'Unit Price': latestUnitPrice,
-        'Total Value': (item.availableQty ?? 0) * latestUnitPrice,
-        'Last Inward Date': lastInwardDate,
-        'Last Outward Date': lastOutwardDate,
-        'Min Stock Level': part?.minStockLevel ?? 0
-      };
-    });
+    
+        // ❌ SKIP if BOTH dates are empty
+        if (!lastInwardDate && !lastOutwardDate) {
+          return null;
+        }
+    
+        return {
+          'Part Name': part?.partName ?? '',
+          'Make': make?.value ?? '',
+          'Model': model?.value ?? '',
+          'Warehouse': warehouse?.locationName ?? '',
+          'Available Quantity': item.availableQty ?? 0,
+          'Unit Price': latestUnitPrice,
+          'Total Value': Math.round((item.availableQty ?? 0) * latestUnitPrice * 100) / 100,
+          'Last Inward Date': lastInwardDate,
+          'Last Outward Date': lastOutwardDate,
+          'Min Stock Level': part?.minStockLevel ?? 0
+        };
+    
+      })
+      .filter((row): row is any => row !== null); // 🔥 removes null rows
 
     // 🟢 WAREHOUSE REPORT
     if (!isConsolidated) {
@@ -5186,22 +5200,49 @@ export class ReportsService {
     }
 
     // 🔥 CONSOLIDATED REPORT
-    const map = new Map<string, any>();
+  const map = new Map<string, any>();
 
-    transformed.forEach(row => {
-      const key = `${row['Part Name']}|${row['Make']}|${row['Model']}`;
+  transformed.forEach(row => {
 
-      if (!map.has(key)) {
-        map.set(key, { ...row, Warehouse: 'ALL' });
-      } else {
-        const existing = map.get(key);
-        existing['Available Quantity'] += row['Available Quantity'];
-        existing['Total Value'] += row['Total Value'];
+  // ❌ Extra safety: skip if both dates missing
+  if (
+    (row['Last Inward Date'] === '-' || !row['Last Inward Date']) &&
+    (row['Last Outward Date'] === '-' || !row['Last Outward Date'])
+  ) {
+    return;
+  }
 
-      }
+  const key = `${row['Part Name']}|${row['Make']}|${row['Model']}`;
+
+  if (!map.has(key)) {
+    map.set(key, { 
+      ...row, 
+      Warehouse: 'ALL'
     });
+  } else {
+    const existing = map.get(key);
 
-    return Array.from(map.values());
+    existing['Available Quantity'] += row['Available Quantity'];
+    existing['Total Value'] += row['Total Value'];
+
+    // ✅ Keep latest inward date
+    if (
+      row['Last Inward Date'] &&
+      existing['Last Inward Date'] &&
+      new Date(row['Last Inward Date'].split('/').reverse().join('-')) >
+      new Date(existing['Last Inward Date'].split('/').reverse().join('-'))
+    ) {
+      existing['Last Inward Date'] = row['Last Inward Date'];
+    }
+
+    // ✅ Keep latest outward date
+    if (row['Last Outward Date'] > existing['Last Outward Date']) {
+      existing['Last Outward Date'] = row['Last Outward Date'];
+    }
+  }
+});
+
+return Array.from(map.values());
   }
 
 
@@ -6048,7 +6089,9 @@ export class ReportsService {
         return filters.some(filterItem => {
           const { column, values } = filterItem;
           return values.some(value =>
-            data[column]?.toLowerCase().includes(value.trim().toLowerCase())
+            String(data[column] ?? '')
+              .toLowerCase()
+              .includes(value.trim().toLowerCase())
           );
         });
       } else {
@@ -6058,7 +6101,9 @@ export class ReportsService {
 
           for (const value of values) {
             if (
-              data[column]?.toLowerCase().includes(value.trim().toLowerCase())
+              String(data[column] ?? '')
+                .toLowerCase()
+                .includes(value.trim().toLowerCase())
             ) {
               found = true;
               break;

@@ -1,5 +1,5 @@
 <!-- && selectedRole == 'warehouse' -->
-<ng-container *ngIf="this.reportService.selectedModuleName == 'Stock Balance Report'">
+<ng-container *ngIf="currentModule == 'Stock Balance Report'">
     <div class="d-flex radio-btn justify-content-end">
         <label>
             <input type="radio" name="service" value="warehouse" [(ngModel)]="selectedRole"
