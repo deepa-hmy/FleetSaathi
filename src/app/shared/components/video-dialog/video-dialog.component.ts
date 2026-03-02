@@ -23,6 +23,9 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
   videoRefCh1!: ElementRef<HTMLVideoElement>;
   @ViewChild('videoPlayerCh2', { static: true })
   videoRefCh2!: ElementRef<HTMLVideoElement>;
+  @ViewChild('videoContainer') videoContainerRef!: ElementRef<HTMLElement>;
+  /** Fullscreen state for the video container (aligned with reference player options). */
+  isFullscreen = false;
   hlsInstanceCh1: any;
   hlsInstanceCh2: any;
   playing = false;
@@ -44,11 +47,19 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
   private streamReadyTimeouts: NodeJS.Timeout[] = [];
   private audioContext: AudioContext | null = null;
   private audioChunks: Blob[] = [];
+  /** Intercom: ScriptProcessor for PCM capture; device expects G.711 A-law (alaw), not Opus. */
+  private intercomScriptProcessor: ScriptProcessorNode | null = null;
+  private intercomAlawBuffer: number[] = [];
+  private intercomSourceNode: MediaStreamAudioSourceNode | null = null;
+  /** Resample ratio when context is not 8kHz (e.g. 48000/8000 = 6). */
+  private intercomResampleStep = 1;
   private lastFragTimeoutWarning: { [channel: number]: number } = {}; // Throttle fragment timeout warnings
   private lastBufferStallWarning: { [channel: number]: number } = {}; // Throttle buffer stall warnings
 
-  // Channel mode (default Cabin ch2)
-  channelMode: 'cabin' | 'road' | 'both' = 'cabin';
+  // Channel mode (default Road ch1 — most devices have it; Cabin ch2 often 503 until device sends dual channel)
+  channelMode: 'cabin' | 'road' | 'both' = 'road';
+  /** Reflects mute state for the Unmute/Mute button (videos start muted for autoplay). */
+  audioMuted = true;
 
   // WebRTC
   private socket!: Socket;
@@ -61,6 +72,14 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
   private _noVideoRetriedCh2 = false;
   private hasPlayed: { [channel: number]: boolean } = {};
   private lastStallRecoverAt: { [channel: number]: number } = {}; // throttle retries per channel
+  /** Limit retries for 503/manifestLoadError so we don't spin forever when a channel is unavailable */
+  private _manifestLoadErrorRetries: { [channel: number]: number } = {};
+  /** After this many consecutive /ready failures (e.g. 502, CORS), try loading stream anyway (optimistic load). */
+  private readonly OPTIMISTIC_LOAD_AFTER_FAILURES = 15;
+  /** Set when startTalk was used this session; only then do we call stopTalk on destroy (avoids 404 if server has no/audio or device disconnected). */
+  private _intercomStarted = false;
+  /** Shown when the app cannot reach the dashcam server (timeout, CORS, connection refused). */
+  serverUnreachableMessage: string | null = null;
 
   constructor(
     public dialogRef: MatDialogRef<VideoDialogComponent>,
@@ -72,32 +91,68 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
     this.deviceId = (this.data?.deviceId ?? this.data?.id ?? this.DEFAULT_DEVICE_ID)?.toString() || this.DEFAULT_DEVICE_ID;
     this.socketUrl = this.data?.apiBase ?? this.jtService.getApiBase?.() ?? 'http://173.212.240.245:9302';
     const sim = !!(this.data?.simulate === true || this.data?.simulate === 'true');
-    console.log('VideoDialog: deviceId=', this.deviceId, 'socketUrl=', this.socketUrl, sim ? '(simulate=1 - test pattern)' : '');
+    console.log('VideoDialog: deviceId=', this.deviceId, 'apiBase=', this.socketUrl, '(HLS only, no WebSocket)', sim ? '(simulate=1)' : '');
 
-    // Default channel selection: Cabin only (ch2)
+    // Default channel selection: prefer Road (ch1) so dialog shows video when Ch2 returns 503
     const def = this.data?.defaultChannels;
     if (Array.isArray(def) && def.includes(1) && def.includes(2)) this.channelMode = 'both';
-    else if (Array.isArray(def) && def.includes(1)) this.channelMode = 'road';
-    else this.channelMode = 'cabin';
+    else if (Array.isArray(def) && def.includes(2)) this.channelMode = 'cabin';
+    else this.channelMode = 'road';
   }
 
   async ngAfterViewInit() {
-    console.log('VideoDialog: ngAfterViewInit - Starting WebRTC flow');
+    console.log('VideoDialog: ngAfterViewInit - Starting HLS flow (no WebRTC/Socket)');
     this.loadingStream = true;
     this.isLoadingCh1 = true;
     this.isLoadingCh2 = true;
+    this.serverUnreachableMessage = null;
 
     try {
-      // Initialize WebRTC (Socket + Mediasoup Device)
-      await this.initWebRtc();
-
-      // Load streams sequentially to avoid "Duplicate a=mid value" race condition in Mediasoup Client
-      // Cabin (ch2) first by default
+      // Start video on server (REST) so HLS playlists are created
       const channels = this.getActiveChannels();
-      if (channels.includes(2)) await this.loadWebRtcStream(2);
-      if (channels.includes(1)) await this.loadWebRtcStream(1);
+      try {
+        await firstValueFrom(this.jtService.startVideo(this.deviceId, channels));
+      } catch (e: any) {
+        console.warn('VideoDialog: startVideo failed (stream may already be running):', e);
+        if (this.isNetworkError(e)) {
+          this.serverUnreachableMessage = 'Cannot reach dashcam server. Check that it is running and port 9302 is open.';
+        }
+      }
+      // Brief wait for FFmpeg to create playlists
+      await new Promise((r) => setTimeout(r, 1500));
+
+      // Load each active channel via HLS (wait for ready then loadStream)
+      if (channels.includes(1)) {
+        this.waitForStreamReady(200, 1000, 1)
+          .then(() => new Promise((r) => setTimeout(r, 500)))
+          .then(() => this.loadStream(1))
+          .then(() => this.videoRefCh1.nativeElement.play().catch(() => {}))
+          .catch((err) => {
+            console.warn('VideoDialog: Channel 1 failed:', err);
+            this.isErrorCh1 = true;
+            this.isLoadingCh1 = false;
+          });
+      } else {
+        this.isLoadingCh1 = false;
+      }
+      if (channels.includes(2)) {
+        Promise.race([
+          this.waitForStreamReady(50, 1000, 2),
+          new Promise((r) => setTimeout(r, 10000)),
+        ])
+          .then(() => new Promise((r) => setTimeout(r, 500)))
+          .then(() => this.loadStream(2))
+          .then(() => this.videoRefCh2.nativeElement.play().catch(() => {}))
+          .catch((err) => {
+            console.warn('VideoDialog: Channel 2 failed:', err);
+            this.isErrorCh2 = true;
+            this.isLoadingCh2 = false;
+          });
+      } else {
+        this.isLoadingCh2 = false;
+      }
     } catch (e) {
-      console.error('Error while loading WebRTC streams', e);
+      console.error('Error while loading HLS streams', e);
       this.isErrorCh1 = true;
       this.isErrorCh2 = true;
       this.isLoadingCh1 = false;
@@ -105,6 +160,18 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
     } finally {
       this.loadingStream = false;
     }
+
+    document.addEventListener('fullscreenchange', this.onFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', this.onFullscreenChange);
+  }
+
+  /** True if error indicates server unreachable (timeout, CORS, connection refused). */
+  private isNetworkError(err: any): boolean {
+    if (!err) return false;
+    const status = err?.status ?? err?.statusCode;
+    if (status === 0 || status === 408) return true;
+    const msg = (err?.message || err?.error?.message || '').toLowerCase();
+    return /timeout|cors|failed to fetch|connection refused|connection timed out|network error/i.test(msg);
   }
 
   async waitForStreamReady(
@@ -116,6 +183,7 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
     let retryDelay = initialDelay;
     const maxDelay = 10000; // Maximum 10 seconds between retries
     let attemptCount = 0;
+    let consecutiveFailures = 0; // network/502 errors; after OPTIMISTIC_LOAD_AFTER_FAILURES we try loadStream anyway
 
     while (attemptCount < maxRetries && !this.isDestroyed) {
       attemptCount++;
@@ -129,6 +197,8 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
         const result = await firstValueFrom(
           this.jtService.checkStreamReady(deviceId, channel)
         );
+
+        consecutiveFailures = 0; // got a response; reset so we don't optimistic-load on transient errors
 
         // Check again after async operation
         if (this.isDestroyed) {
@@ -185,6 +255,19 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
           throw err;
         }
 
+        if (this.isNetworkError(err)) {
+          this.serverUnreachableMessage = 'Cannot reach dashcam server. Check that it is running and port 9302 is open.';
+        }
+
+        consecutiveFailures++;
+        // After many consecutive /ready failures (502, CORS, network), try loading stream anyway
+        if (consecutiveFailures >= this.OPTIMISTIC_LOAD_AFTER_FAILURES) {
+          console.warn(
+            `VideoDialog: Channel ${channel} /ready failed ${consecutiveFailures} times (e.g. 502/CORS) - trying to load stream anyway`
+          );
+          return;
+        }
+
         // If it's a 404 or the stream doesn't exist, we might need to wait longer
         // or the channel might not be available
         if (attemptCount < maxRetries && !this.isDestroyed) {
@@ -224,13 +307,13 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
     }
   }
 
-  async loadStream(channel = 1) {
+  async loadStream(channel = 1, useFallback = false) {
     const video =
       channel === 1
         ? this.videoRefCh1.nativeElement
         : this.videoRefCh2.nativeElement;
     const deviceId = this.deviceId;
-    let url = this.jtService.getStreamUrl(deviceId, channel);
+    let url = this.jtService.getStreamUrl(deviceId, channel, useFallback);
 
     if (channel === 1) {
       this.isLoadingCh1 = true;
@@ -481,10 +564,44 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
 
           switch (data.type) {
             case HlsLib.ErrorTypes.NETWORK_ERROR:
-              // For manifest parsing errors, wait a bit longer before retrying
-              if (data.details === 'manifestParsingError') {
+              // 503 / manifest load error: retry once, then show "channel unavailable"
+              if (data.details === 'manifestLoadError' || data.details === 'manifestParsingError') {
+                const retries = (this._manifestLoadErrorRetries[channel] || 0) + 1;
+                this._manifestLoadErrorRetries[channel] = retries;
+                if (retries >= 2) {
+                  // Before giving up, try fallback IP if configured and not yet tried
+                  const fallbackBase = this.jtService.getFallbackBase?.() || '';
+                  const hasFallback = !!fallbackBase;
+                  if (hasFallback && !url?.includes(fallbackBase)) {
+                    console.warn(`VideoDialog: Channel ${channel} primary failed, retrying with fallback IP...`);
+                    this._manifestLoadErrorRetries[channel] = 0; // reset so we get one more retry
+                    try {
+                      newHlsInstance.destroy();
+                    } catch (e) {}
+                    if (channel === 1) this.hlsInstanceCh1 = null; else this.hlsInstanceCh2 = null;
+                    setTimeout(() => {
+                      if (!this.isDestroyed) this.loadStream(channel, true);
+                    }, 500);
+                    break;
+                  }
+                  console.warn(`VideoDialog: Channel ${channel} unavailable after ${retries} attempts (e.g. 503), giving up`);
+                  this.ngZone.run(() => {
+                    if (channel === 1) {
+                      this.isErrorCh1 = true;
+                      this.isLoadingCh1 = false;
+                    } else {
+                      this.isErrorCh2 = true;
+                      this.isLoadingCh2 = false;
+                    }
+                  });
+                  try {
+                    newHlsInstance.destroy();
+                  } catch (e) {}
+                  if (channel === 1) this.hlsInstanceCh1 = null; else this.hlsInstanceCh2 = null;
+                  break;
+                }
                 console.log(
-                  `VideoDialog: Channel ${channel} manifest parsing error, waiting 2s before retry...`
+                  `VideoDialog: Channel ${channel} manifest load error (attempt ${retries}/2), retrying in 2s...`
                 );
                 setTimeout(() => {
                   if (!this.isDestroyed && newHlsInstance) {
@@ -745,6 +862,13 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
   ngOnDestroy() {
     this.isDestroyed = true; // Mark as destroyed to stop all operations
 
+    document.removeEventListener('fullscreenchange', this.onFullscreenChange);
+    document.removeEventListener('webkitfullscreenchange', this.onFullscreenChange);
+    const doc = document as Document & { fullscreenElement?: Element; webkitFullscreenElement?: Element; exitFullscreen?: () => Promise<void>; webkitExitFullscreen?: () => Promise<void> };
+    if (doc.fullscreenElement ?? doc.webkitFullscreenElement) {
+      (doc.exitFullscreen ?? doc.webkitExitFullscreen)?.call(doc);
+    }
+
     // Clear all pending stream ready timeouts
     this.streamReadyTimeouts.forEach(timeout => {
       try {
@@ -813,15 +937,18 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
       } catch (e) {}
     }
 
-    // Stop video stream and intercom for this device (fire and forget)
+    // Stop video stream (fire and forget)
     this.jtService.stopVideo(this.deviceId).subscribe({
       next: () => {},
       error: () => {},
     });
-    this.jtService.stopTalk(this.deviceId).subscribe({
-      next: () => {},
-      error: () => {},
-    });
+    // Only call stop-audio if we started intercom this session (avoids 404 when server has no /audio route or device disconnected)
+    if (this._intercomStarted) {
+      this.jtService.stopTalk(this.deviceId).subscribe({
+        next: () => {},
+        error: () => {},
+      });
+    }
   }
 
   togglePlay() {
@@ -841,13 +968,41 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
   }
 
   toggleMute() {
-    // Toggle mute for both videos
-    const videoCh1 = this.videoRefCh1.nativeElement;
-    const videoCh2 = this.videoRefCh2.nativeElement;
-    const muted = !videoCh1.muted;
-    videoCh1.muted = muted;
-    videoCh2.muted = muted;
+    this.audioMuted = !this.audioMuted;
+    const v1 = this.videoRefCh1?.nativeElement as HTMLVideoElement | undefined;
+    const v2 = this.videoRefCh2?.nativeElement as HTMLVideoElement | undefined;
+    const videos = [v1, v2].filter(Boolean) as HTMLVideoElement[];
+    for (const v of videos) {
+      v.muted = this.audioMuted;
+      v.volume = 1;
+      // Sync DOM attribute so native volume control can re-enable (browsers often grey it out when muted)
+      if (this.audioMuted) {
+        v.setAttribute('muted', '');
+      } else {
+        v.removeAttribute('muted');
+      }
+    }
   }
+
+  /** Toggle fullscreen on the video container (like reference site options). */
+  toggleFullscreen(): void {
+    const el = this.videoContainerRef?.nativeElement;
+    if (!el) return;
+    const doc = document as Document & { fullscreenElement?: Element; webkitFullscreenElement?: Element; exitFullscreen?: () => Promise<void>; webkitExitFullscreen?: () => Promise<void> };
+    const isCurrentlyFull = !!(doc.fullscreenElement ?? doc.webkitFullscreenElement);
+    if (isCurrentlyFull) {
+      (doc.exitFullscreen ?? doc.webkitExitFullscreen)?.call(doc);
+      this.isFullscreen = false;
+    } else {
+      (el.requestFullscreen ?? (el as any).webkitRequestFullscreen)?.call(el);
+      this.isFullscreen = true;
+    }
+  }
+
+  private onFullscreenChange = (): void => {
+    const doc = document as Document & { fullscreenElement?: Element; webkitFullscreenElement?: Element };
+    this.isFullscreen = !!(doc.fullscreenElement ?? doc.webkitFullscreenElement);
+  };
 
   // ---------------- WebRTC Implementation ----------------
 
@@ -868,11 +1023,9 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
           this.socketUrl.includes('localhost') ||
           this.socketUrl.includes('127.0.0.1')
         ) {
-          console.warn('Ensure your local server is running on port 9302.');
+          console.warn('Ensure the dashcam server (IP:9302 or proxy) is reachable.');
         } else {
-          console.warn(
-            'You are connecting to a remote server. Ensure the server is running and port 9302 is open.'
-          );
+          console.warn('You are connecting to the dashcam server. Ensure the server at the configured API base is reachable.');
         }
       });
 
@@ -961,32 +1114,40 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
       if (prev.has(ch) && !next.has(ch)) toStop.push(ch);
     }
 
-    // Start newly enabled channels on server (and consume them)
+    // Start newly enabled channels on server and load HLS
     if (toStart.length) {
       try {
         await firstValueFrom(this.jtService.startVideo(this.deviceId, Array.from(next)));
       } catch (e) {
         // ignore start errors
       }
-      // consume newly started channels (cabin first)
+      await new Promise((r) => setTimeout(r, 1500));
       const ordered = toStart.includes(2) ? [2, ...(toStart.filter(x => x !== 2))] : toStart;
       for (const ch of ordered) {
         if (ch === 1) this.isLoadingCh1 = true;
         if (ch === 2) this.isLoadingCh2 = true;
-        await this.loadWebRtcStream(ch);
+        try {
+          await this.waitForStreamReady(50, 1000, ch);
+          await new Promise((r) => setTimeout(r, 500));
+          await this.loadStream(ch);
+          const video = ch === 1 ? this.videoRefCh1.nativeElement : this.videoRefCh2.nativeElement;
+          video.play().catch(() => {});
+        } catch (e) {
+          if (ch === 1) { this.isErrorCh1 = true; this.isLoadingCh1 = false; }
+          else { this.isErrorCh2 = true; this.isLoadingCh2 = false; }
+        }
       }
     }
 
-    // Stop disabled channels on server (bandwidth saving)
+    // Stop disabled channels on server and clear HLS
     if (toStop.length) {
       try {
         await firstValueFrom(this.jtService.stopVideo(this.deviceId, toStop));
       } catch (e) {
         // ignore stop errors
       }
-      // Close consumers for that channel and clear video
       for (const ch of toStop) {
-        await this.closeChannelConsumers(ch);
+        this.clearChannelHls(ch);
       }
     }
   }
@@ -1006,6 +1167,21 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
     video.srcObject = null;
     if (channel === 1) { this.isLoadingCh1 = false; this.isErrorCh1 = false; }
     if (channel === 2) { this.isLoadingCh2 = false; this.isErrorCh2 = false; }
+  }
+
+  /** Clear HLS and video element for a channel (used when switching channel mode). */
+  private clearChannelHls(channel: number): void {
+    const video = channel === 1 ? this.videoRefCh1.nativeElement : this.videoRefCh2.nativeElement;
+    const hlsInstance = channel === 1 ? this.hlsInstanceCh1 : this.hlsInstanceCh2;
+    if (hlsInstance) {
+      try { hlsInstance.destroy(); } catch (e) {}
+      if (channel === 1) this.hlsInstanceCh1 = null; else this.hlsInstanceCh2 = null;
+    }
+    video.pause();
+    video.removeAttribute('src');
+    video.load();
+    if (channel === 1) { this.isLoadingCh1 = false; this.isErrorCh1 = false; }
+    else { this.isLoadingCh2 = false; this.isErrorCh2 = false; }
   }
 
   private async loadWebRtcStream(channel: number) {
@@ -1202,7 +1378,9 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
                 if (kind === 'video') {
                   const stream = new MediaStream([track]);
                   video.srcObject = stream;
-                  video.muted = true; // Required for autoplay when data arrives; user can unmute via controls
+                  video.muted = true; // Required for autoplay when data arrives; user can unmute via button
+                  video.setAttribute('muted', '');
+                  this.ngZone.run(() => { this.audioMuted = true; });
 
                   const INITIAL_WAITING_TIMEOUT_MS = 50000; // first start can take long
                   const STALL_RECOVER_TIMEOUT_MS = 8000; // after it played once, recover fast if stalled
@@ -1326,6 +1504,8 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
                         e
                       );
                       video.muted = true;
+                      video.setAttribute('muted', '');
+                      this.ngZone.run(() => { this.audioMuted = true; });
                       video
                         .play()
                         .catch(e2 => {
@@ -1438,6 +1618,7 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
     try {
       // 1. Start intercom stream on device
       await firstValueFrom(this.jtService.startTalk(deviceId));
+      this._intercomStarted = true;
       console.log('Intercom: Device intercom stream started');
 
       // 2. Wait a moment for device to connect to TCP media server
@@ -1445,40 +1626,47 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
       await new Promise(resolve => setTimeout(resolve, 2000)); // 2 second delay
       console.log('Intercom: Waiting period complete, starting microphone');
 
-      // 3. Request microphone access and start recording
+      // 3. Request microphone access and capture as G.711 A-law (device expects this; Opus is not supported)
       try {
         this.mediaStream = await navigator.mediaDevices.getUserMedia({
           audio: {
             channelCount: 1,
-            sampleRate: 8000, // Common for JT1078
+            sampleRate: 8000,
             echoCancellation: true,
             noiseSuppression: true,
           },
         });
 
-        // Create MediaRecorder to capture audio
-        const options = { mimeType: 'audio/webm;codecs=opus' };
-        if (MediaRecorder.isTypeSupported('audio/webm')) {
-          this.mediaRecorder = new MediaRecorder(this.mediaStream, options);
-        } else {
-          this.mediaRecorder = new MediaRecorder(this.mediaStream);
+        const sampleRate = 8000;
+        try {
+          this.audioContext = new (window.AudioContext || (window as any).webkitAudioContext)({ sampleRate });
+        } catch {
+          this.audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
         }
+        const ctx = this.audioContext;
+        if (ctx.state === 'suspended') await ctx.resume();
+        const inputRate = ctx.sampleRate;
+        this.intercomResampleStep = inputRate / sampleRate; // e.g. 48000/8000 = 6
+        this.intercomAlawBuffer = [];
 
-        this.audioChunks = [];
-
-        this.mediaRecorder.ondataavailable = async event => {
-          // Don't send audio if component is destroyed or not talking
-          if (this.isDestroyed || !this.talking || event.data.size === 0) {
-            return;
+        this.intercomSourceNode = ctx.createMediaStreamSource(this.mediaStream);
+        const bufferSize = 2048;
+        this.intercomScriptProcessor = ctx.createScriptProcessor(bufferSize, 1, 1);
+        this.intercomScriptProcessor.onaudioprocess = (e: AudioProcessingEvent) => {
+          if (this.isDestroyed || !this.talking) return;
+          const input = e.inputBuffer.getChannelData(0);
+          for (let i = 0; i < input.length; i += this.intercomResampleStep) {
+            const s = Math.max(-1, Math.min(1, input[i]));
+            const linear = Math.floor(s * 32767);
+            this.intercomAlawBuffer.push(this.linearToAlaw(linear));
           }
-          // Send audio chunk to server
-          await this.sendAudioToDevice(event.data, deviceId);
+          this.flushIntercomAlaw(deviceId);
         };
+        this.intercomSourceNode.connect(this.intercomScriptProcessor);
+        this.intercomScriptProcessor.connect(ctx.destination);
 
-        // Start recording with small chunks for low latency
-        this.mediaRecorder.start(100); // 100ms chunks
         this.talking = true;
-        console.log('Intercom: Microphone recording started');
+        console.log('Intercom: Microphone started (G.711 A-law 8kHz for device)');
       } catch (micError) {
         console.error('Intercom: Failed to access microphone:', micError);
         // Still mark as talking even if mic fails (device side is active)
@@ -1500,7 +1688,20 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
       deviceId
     );
 
-    // Stop microphone recording
+    if (this.intercomScriptProcessor) {
+      this.intercomScriptProcessor.disconnect();
+      this.intercomScriptProcessor = null;
+    }
+    if (this.intercomSourceNode) {
+      this.intercomSourceNode.disconnect();
+      this.intercomSourceNode = null;
+    }
+    if (this.audioContext && this.audioContext.state !== 'closed') {
+      this.audioContext.close();
+    }
+    this.audioContext = null;
+    this.intercomAlawBuffer = [];
+
     if (this.mediaRecorder && this.mediaRecorder.state !== 'inactive') {
       this.mediaRecorder.stop();
       this.mediaRecorder = null;
@@ -1522,27 +1723,94 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
     }
   }
 
+  /** G.711 A-law encode one 16-bit linear sample. Device expects G.711A (alaw). */
+  private linearToAlaw(linear: number): number {
+    const ALAW_MAX = 0x7fff;
+    const ALAW_BIAS = 0x84;
+    let sign = ((~linear) >> 8) & 0x80;
+    if (sign) linear = -linear;
+    if (linear > ALAW_MAX) linear = ALAW_MAX;
+    linear += ALAW_BIAS;
+    let exponent = 7;
+    for (let expMask = 0x4000; (linear & expMask) === 0 && exponent > 0; exponent--, expMask >>= 1) {}
+    const mantissa = (linear >> (exponent + 3)) & 0x0f;
+    const alawByte = (sign | (exponent << 4) | mantissa) ^ 0x55;
+    return alawByte & 0xff;
+  }
+
+  /** Send accumulated alaw bytes in 160-byte (20ms) frames. */
+  private flushIntercomAlaw(deviceId: string): void {
+    const frameSize = 160;
+    while (this.intercomAlawBuffer.length >= frameSize && !this.isDestroyed && this.talking) {
+      const frame = this.intercomAlawBuffer.splice(0, frameSize);
+      const buf = new Uint8Array(frame);
+      this.sendG711ToDevice(buf.buffer, deviceId);
+    }
+  }
+
+  private async sendG711ToDevice(
+    arrayBuffer: ArrayBuffer,
+    deviceId: string,
+    retryCount = 0
+  ): Promise<void> {
+    if (this.isDestroyed || !this.talking || arrayBuffer.byteLength === 0) return;
+    try {
+      const apiBase = this.socketUrl;
+      const response = await fetch(`${apiBase}/audio/${deviceId}/send`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/octet-stream',
+          'Content-Length': arrayBuffer.byteLength.toString(),
+        },
+        body: arrayBuffer,
+      });
+      if (!response.ok) {
+        const errorText = await response.text();
+        let errorData: any;
+        try {
+          errorData = JSON.parse(errorText);
+        } catch {
+          errorData = { error: errorText };
+        }
+        if (
+          (response.status === 503 || response.status === 404) &&
+          retryCount < 3 &&
+          !this.isDestroyed &&
+          this.talking
+        ) {
+          await new Promise((r) => setTimeout(r, 500 * (retryCount + 1)));
+          if (!this.isDestroyed && this.talking) {
+            return this.sendG711ToDevice(arrayBuffer, deviceId, retryCount + 1);
+          }
+          return;
+        }
+        if (!this.isDestroyed && (retryCount >= 3 || (response.status !== 503 && response.status !== 404))) {
+          console.warn('Intercom: Failed to send audio', response.status, errorData?.error || errorData?.message);
+        }
+      }
+    } catch (err) {
+      if (retryCount < 3 && !this.isDestroyed && this.talking) {
+        await new Promise((r) => setTimeout(r, 500 * (retryCount + 1)));
+        if (!this.isDestroyed && this.talking) {
+          return this.sendG711ToDevice(arrayBuffer, deviceId, retryCount + 1);
+        }
+        return;
+      }
+      if (!this.isDestroyed) console.error('Intercom: Error sending audio', err);
+    }
+  }
+
   private async sendAudioToDevice(
     audioBlob: Blob,
     deviceId: string,
     retryCount = 0
   ): Promise<void> {
-    // Don't send if component is destroyed or not talking
-    if (this.isDestroyed || !this.talking) {
-      return;
-    }
-
+    // Legacy: blob (e.g. Opus) — device expects G.711 A-law; use startIntercom G.711 path instead
+    if (this.isDestroyed || !this.talking) return;
     try {
-      // Convert blob to array buffer
       const arrayBuffer = await audioBlob.arrayBuffer();
-
-      if (arrayBuffer.byteLength === 0) {
-        return; // Silent - empty chunks are normal
-      }
-
-      // Send to server endpoint that will forward to device
-      // Using the external API base URL
-      const apiBase = 'http://173.212.240.245:9302';
+      if (arrayBuffer.byteLength === 0) return;
+      const apiBase = this.socketUrl;
       const response = await fetch(`${apiBase}/audio/${deviceId}/send`, {
         method: 'POST',
         headers: {

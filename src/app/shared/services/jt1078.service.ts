@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, of } from 'rxjs';
+import { catchError, switchMap, timeout } from 'rxjs/operators';
 import { environment } from 'src/environments/environment';
 
 export interface JTDevice {
@@ -16,10 +17,16 @@ export interface JTDevice {
   providedIn: 'root',
 })
 export class Jt1078Service {
-  private API_BASE = environment?.hlsServer || 'http://173.212.240.245:9302';
-  // Explicit external control host (used for start/stop video/audio calls)
-  // During development we want these control calls to hit the real host directly
-  private readonly EXTERNAL_API_BASE = 'http://173.212.240.245:9302';
+  /** Base URL only (no port) – ports have different significance; port comes from hlsServerPort when set. */
+  private static effectiveBase(base: string, port?: number): string {
+    if (!base) return 'http://173.212.240.245';
+    if (port && port > 0 && !/:\d+(\/|$)/.test(base)) return `${base.replace(/\/$/, '')}:${port}`;
+    return base.replace(/\/$/, '');
+  }
+  private API_BASE = Jt1078Service.effectiveBase(environment?.hlsServer || 'http://173.212.240.245', (environment as any)?.hlsServerPort);
+  private EXTERNAL_API_BASE = Jt1078Service.effectiveBase(environment?.hlsServer || 'http://173.212.240.245', (environment as any)?.hlsServerPort);
+  /** Fallback when primary fails. May include port (e.g. :9302) if needed. */
+  private readonly FALLBACK_BASE = (environment as any)?.hlsServerFallback || '';
   // Default device id fallback (used when deviceId is not provided)
   private readonly DEFAULT_DEVICE_ID = '846062404842';
 
@@ -28,6 +35,44 @@ export class Jt1078Service {
   /** API/Socket base URL for video server (used by video dialog for WebRTC and start/stop). */
   getApiBase(): string {
     return this.EXTERNAL_API_BASE;
+  }
+
+  /** Fallback base (direct IP) when domain fails. Empty if not configured. */
+  getFallbackBase(): string {
+    return this.FALLBACK_BASE;
+  }
+
+  /** True if request error warrants retry with fallback (503, 502, CORS, network, timeout). */
+  private shouldRetryWithFallback(err: any): boolean {
+    if (!this.FALLBACK_BASE) return false;
+    const status = err?.status;
+    const message = (err?.message || err?.error?.message || '').toLowerCase();
+    return (
+      status === 502 ||
+      status === 503 ||
+      status === 408 ||
+      status === 0 ||
+      message.includes('failed to fetch') ||
+      message.includes('network') ||
+      message.includes('cors') ||
+      message.includes('timeout')
+    );
+  }
+
+  /** Try primary request; on retryable failure, retry with fallback base. */
+  private tryWithFallback<T>(
+    primary: () => Observable<T>,
+    fallback: () => Observable<T>
+  ): Observable<T> {
+    return primary().pipe(
+      catchError((err) => {
+        if (this.shouldRetryWithFallback(err)) {
+          console.warn('Jt1078Service: Primary failed, retrying with fallback IP:', err?.status || err?.message);
+          return fallback();
+        }
+        throw err;
+      })
+    );
   }
 
   constructorLog() {
@@ -43,43 +88,48 @@ export class Jt1078Service {
   /**
    * Start video for a device (multi-device: use passed deviceId).
    * Server expects JT808 device ID (e.g. phone 846062404842).
+   * Retries with fallback IP if primary (domain) fails with 502/503/CORS.
    */
   startVideo(deviceId?: string, channels: number[] = [2]): Observable<any> {
     const id = this.getEffectiveDeviceId(deviceId);
-    return this.http.post(`${this.EXTERNAL_API_BASE}/video/${id}/start`, {
-      dataType: 0, // 0 = audio+video, 1 = video only
-      streamType: 0, // 0 = main stream, 1 = sub stream
-      channels: channels,
-    });
+    const body = { dataType: 0, streamType: 0, channels };
+    const primary = () => this.http.post(`${this.EXTERNAL_API_BASE}/video/${id}/start`, body);
+    const fallback = () => this.http.post(`${this.FALLBACK_BASE}/video/${id}/start`, body);
+    return this.tryWithFallback(primary, fallback);
   }
 
   /**
    * Stop video for a device (multi-device).
+   * Retries with fallback IP if primary fails.
    */
   stopVideo(deviceId?: string, channels?: number[]): Observable<any> {
     const id = this.getEffectiveDeviceId(deviceId);
-    return this.http.post(`${this.EXTERNAL_API_BASE}/video/${id}/stop`, {
-      closeType: 0, // 0 = both, 1 = audio only, 2 = video only
-      ...(channels && channels.length ? { channels } : {}),
-    });
+    const body = { closeType: 0, ...(channels?.length ? { channels } : {}) };
+    const primary = () => this.http.post(`${this.EXTERNAL_API_BASE}/video/${id}/stop`, body);
+    const fallback = () => this.http.post(`${this.FALLBACK_BASE}/video/${id}/stop`, body);
+    return this.tryWithFallback(primary, fallback);
   }
 
   /**
    * Get HLS stream URL for a device (multi-device: use passed deviceId).
    * @param deviceId JT808 device ID (e.g. phone); falls back to default if invalid.
    * @param channel Channel number (1 for road, 2 for cabin). Defaults to 1.
+   * @param useFallback If true, use fallback IP base when configured.
    */
-  getStreamUrl(deviceId?: string, channel = 1) {
+  getStreamUrl(deviceId?: string, channel = 1, useFallback = false) {
     const id = this.getEffectiveDeviceId(deviceId);
     const m3u8File = channel === 1 ? 'stream_ch1.m3u8' : 'stream_ch2.m3u8';
-    return `${this.EXTERNAL_API_BASE}/streams/${id}/${m3u8File}`;
+    const base = useFallback && this.FALLBACK_BASE ? this.FALLBACK_BASE : this.EXTERNAL_API_BASE;
+    return `${base}/streams/${id}/${m3u8File}`;
   }
 
   /**
    * Check if stream is ready (m3u8 exists and valid) for a device (multi-device).
-   * @param deviceId JT808 device ID; falls back to default if invalid.
-   * @param channel Channel number (1 for road, 2 for cabin). Defaults to 1.
+   * Retries with fallback IP if primary fails with 502/503/CORS.
    */
+  /** Request timeout for ready/stream checks (ms); avoids long hangs when server is unreachable. */
+  private readonly READY_TIMEOUT_MS = 15000;
+
   checkStreamReady(
     deviceId?: string,
     channel = 1
@@ -93,15 +143,10 @@ export class Jt1078Service {
     contentLength?: number;
   }> {
     const id = this.getEffectiveDeviceId(deviceId);
-    return this.http.get<{
-      ready: boolean;
-      exists?: boolean;
-      size?: number;
-      channel?: number;
-      hasExtM3U?: boolean;
-      hasSegments?: boolean;
-      contentLength?: number;
-    }>(`${this.EXTERNAL_API_BASE}/streams/${id}/ready?channel=${channel}`);
+    const path = `/streams/${id}/ready?channel=${channel}`;
+    const primary = () => this.http.get<any>(`${this.EXTERNAL_API_BASE}${path}`).pipe(timeout(this.READY_TIMEOUT_MS));
+    const fallback = () => this.http.get<any>(`${this.FALLBACK_BASE}${path}`).pipe(timeout(this.READY_TIMEOUT_MS));
+    return this.tryWithFallback(primary, fallback);
   }
 
   /**
@@ -109,10 +154,11 @@ export class Jt1078Service {
    */
   startTalk(deviceId?: string): Observable<any> {
     const id = this.getEffectiveDeviceId(deviceId);
-    return this.http.post(
-      `${this.EXTERNAL_API_BASE}/audio/${id}/start-intercom`,
-      {}
-    );
+    const primary = () =>
+      this.http.post(`${this.EXTERNAL_API_BASE}/audio/${id}/start-intercom`, {});
+    const fallback = () =>
+      this.http.post(`${this.FALLBACK_BASE}/audio/${id}/start-intercom`, {});
+    return this.tryWithFallback(primary, fallback);
   }
 
   /**
@@ -120,10 +166,11 @@ export class Jt1078Service {
    */
   stopTalk(deviceId?: string): Observable<any> {
     const id = this.getEffectiveDeviceId(deviceId);
-    return this.http.post(
-      `${this.EXTERNAL_API_BASE}/audio/${id}/stop-audio`,
-      {}
-    );
+    const primary = () =>
+      this.http.post(`${this.EXTERNAL_API_BASE}/audio/${id}/stop-audio`, {});
+    const fallback = () =>
+      this.http.post(`${this.FALLBACK_BASE}/audio/${id}/stop-audio`, {});
+    return this.tryWithFallback(primary, fallback);
   }
 
   /**
