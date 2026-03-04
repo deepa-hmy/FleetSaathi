@@ -14,7 +14,7 @@ export interface ChatMessage {
 }
 
 /** Gradio Space API: POST returns event_id, GET event_id returns SSE with "data: [...]" */
-const GRADIO_TIMEOUT_MS = 15000;
+const GRADIO_TIMEOUT_MS = 45000;
 
 @Injectable({ providedIn: 'root' })
 export class AiChatbotService {
