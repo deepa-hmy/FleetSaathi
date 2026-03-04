@@ -44,6 +44,17 @@ export const environment = {
   //   messagingSenderId: "401036926997",
   //   appId: "1:401036926997:web:eac7dc9a5ded8650c7ae1c"
   // },
-  hlsServer: '/jt1078',
+  /** JT1078/dashcam: domain (Apache proxies 443 → Node 9302). */
+  hlsServer: 'https://fs-dashcam.fleetsaathi.com',
+  hlsServerPort: 0,
+  hlsServerFallback: 'http://173.212.240.245:9302',
   production: false,
+
+  /** AI chatbot: use proxy path so ng serve proxies to Cloud Function (no CORS on localhost). */
+  aiChatHttpUrl: '/api/aiChat',
+
+  /** AI chatbot: your FleetSaathi Navigator Space. Gradio 6 uses /gradio_api prefix; endpoint from Space is fleet_saathi_bot. */
+  gradioSpaceUrl: 'https://viditshah36-fleetsaathi.hf.space/gradio_api',
+  /** Gradio API name — must match Space (e.g. fleet_saathi_bot for Gradio 6, or "navigate" if you set api_name in app.py). */
+  gradioApiName: 'fleet_saathi_bot',
 };

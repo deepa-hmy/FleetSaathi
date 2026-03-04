@@ -1,3 +1,18 @@
+/**
+ * Single JT1078 video server for FleetSaathi (HTTP 9302, UDP/TCP 1078).
+ * This is the only server file to update. control-center/server.js delegates here.
+ *
+ * Protocol stack (H20P / JT1078 compliant):
+ * - JT808: device auth, location, registration (ports 9300/59828/9301).
+ * - JT1078: RTP media (0x9101 start / 0x9102 stop), TCP+UDP on MEDIA_UDP_PORT (1078). Prefer TCP for stability. See H20P_CONFIG.md for device SMS settings.
+ * - Video: H.264 (device → server); server passes through or re-encodes for HLS/WebRTC.
+ * - Audio: G.711A (alaw) per JT/T 1078-2016 Table 12; server transcodes to AAC (HLS) or Opus (WebRTC).
+ * - HLS: hybrid delivery — H.264 + G.711A → FFmpeg → HLS (H.264 + AAC), 1s segments.
+ * - WebRTC: hybrid delivery — H.264 + G.711A → FFmpeg → RTP → Mediasoup (Opus audio).
+ *
+ * HTTPS: This process listens on HTTP (9302). For https://your-domain use a reverse proxy
+ * (e.g. Apache/Nginx) to proxy to 9302; set client env (e.g. hlsServer) to the same domain.
+ */
 const net   = require('net');
 const fs    = require('fs');
 const path  = require('path');
@@ -24,6 +39,36 @@ const PUBLIC_IP      = '173.212.240.245'; // Production IP
 const MEDIA_UDP_PORT = 1078; // Must match videoServer.bind and 0x9101
 // Completed-frame SPS/PPS strategy: 'parse' (use slice refs) | 'first' | 'last' | 'all'. Try different values if video fails.
 const JT1078_SPS_PPS_STRATEGY = (process.env.JT1078_SPS_PPS_STRATEGY || 'all').toLowerCase();
+// JT/T 1078-2016 Table 12: audio codec 6 = G.711A (alaw). H20P and platform use G.711A for sound.
+// Default off: only real device audio; set JT1078_AUDIO_SILENCE_ENABLED=1 to inject silence when device sends none
+const JT1078_AUDIO_SILENCE_ENABLED = (process.env.JT1078_AUDIO_SILENCE_ENABLED === '1' || process.env.JT1078_AUDIO_SILENCE_ENABLED === 'true');
+const JT1078_AUDIO_SILENCE_GATE = Math.min(1, Math.max(0, parseFloat(process.env.JT1078_AUDIO_SILENCE_GATE || '0.9', 10) || 0.9));
+const JT1078_AUDIO_FRAME_SIZE = Math.max(0, parseInt(process.env.JT1078_AUDIO_FRAME_SIZE || '160', 10) || 160);
+const JT1078_AUDIO_RX_GAIN = Math.max(0.1, Math.min(10, parseFloat(process.env.JT1078_AUDIO_RX_GAIN || '2', 10) || 2));
+const JT1078_INTERCOM_SHORT_LAYOUT = (process.env.JT1078_INTERCOM_SHORT_LAYOUT !== '0' && process.env.JT1078_INTERCOM_SHORT_LAYOUT !== 'false');
+// Segment duration in seconds. 1s = stream ready sooner (first segment after ~1s); 2s = fewer segment boundaries. Set JT1078_HLS_TIME=2 for smoother if ready delay is acceptable.
+const JT1078_HLS_TIME = Math.max(1, Math.min(10, parseFloat(process.env.JT1078_HLS_TIME || '1', 10) || 1));
+const JT1078_HLS_FPS = Math.max(1, Math.min(30, parseInt(process.env.JT1078_HLS_FPS || '10', 10) || 10));
+// Default ON: re-encode HLS video (libx264) so every segment starts with a keyframe — avoids black video when device/copy fails. Set JT1078_HLS_RECODE=0 to use -c:v copy (less CPU, can give black video on some devices).
+const JT1078_HLS_RECODE = (process.env.JT1078_HLS_RECODE !== '0' && process.env.JT1078_HLS_RECODE !== 'false');
+// x264 preset when recode is on: veryfast (default), ultrafast (lowest CPU), fast, medium, etc. Set JT1078_X264_PRESET for pm2.
+const JT1078_X264_PRESET = (process.env.JT1078_X264_PRESET || 'veryfast').toLowerCase();
+// HLS recode video bitrate (better clarity). Default 1.5M; set JT1078_HLS_VIDEO_BITRATE (e.g. 2000k) and JT1078_HLS_VIDEO_MAXRATE for higher quality.
+const JT1078_HLS_VIDEO_BITRATE = (process.env.JT1078_HLS_VIDEO_BITRATE || '1500k').replace(/\s/g, '');
+const JT1078_HLS_VIDEO_MAXRATE = (process.env.JT1078_HLS_VIDEO_MAXRATE || '2500k').replace(/\s/g, '');
+const JT1078_HLS_VIDEO_BUFSIZE = (process.env.JT1078_HLS_VIDEO_BUFSIZE || '750k').replace(/\s/g, '');
+// When 1/true: HLS video-only (like ddeccdc/git working version). No audio in HLS — video loads reliably under packet loss. Sound unchanged for WebRTC.
+const JT1078_HLS_VIDEO_ONLY = (process.env.JT1078_HLS_VIDEO_ONLY === '1' || process.env.JT1078_HLS_VIDEO_ONLY === 'true');
+// When true (default): use smaller probesize/analyzeduration so first HLS segment can start faster under packet loss.
+const JT1078_FAST_PROBE = (process.env.JT1078_FAST_PROBE !== '0' && process.env.JT1078_FAST_PROBE !== 'false');
+// When true (default): inject silence to HLS audio pipe when device sends no audio for 200ms — prevents FFmpeg muxer from blocking (fixes "waiting for stream").
+const JT1078_HLS_SILENCE_IF_NO_AUDIO = (process.env.JT1078_HLS_SILENCE_IF_NO_AUDIO !== '0' && process.env.JT1078_HLS_SILENCE_IF_NO_AUDIO !== 'false');
+// Default ON: add -fflags +discardcorrupt so FFmpeg drops corrupt frames instead of decoding them — reduces blur and bad segments (fragParsingError). Set JT1078_HLS_DISCARD_CORRUPT=0 to disable.
+const JT1078_HLS_DISCARD_CORRUPT = (process.env.JT1078_HLS_DISCARD_CORRUPT !== '0' && process.env.JT1078_HLS_DISCARD_CORRUPT !== 'false');
+// Periodic I-frame request (0x9102) interval in ms — 3s default so device sends keyframes often (reduces freeze). Set JT1078_IFRAME_INTERVAL_MS to override.
+const JT1078_IFRAME_INTERVAL_MS = typeof process.env.JT1078_IFRAME_INTERVAL_MS === 'string' ? Math.max(2000, parseInt(process.env.JT1078_IFRAME_INTERVAL_MS, 10) || 3000) : 3000;
+// When true (default): send UDP port 0 in 0x9101 so device uses TCP only for media — reliable, in-order, avoids packet loss and stuck video. Set JT1078_PREFER_TCP=0 to allow UDP.
+const JT1078_PREFER_TCP = (process.env.JT1078_PREFER_TCP !== '0' && process.env.JT1078_PREFER_TCP !== 'false');
 const { Server: SocketIOServer } = require('socket.io');
 
 // -------------------- H.264 NAL HELPERS (inlined; used by JitterBuffer and by --test-jt1078-strategies) --------------------
@@ -986,7 +1031,9 @@ function parseJt808Location(header) {
 const deviceContext = new Map();   // deviceId -> context
 // Video stream processes (FFmpeg) per device and channel
 // Structure: deviceId -> Map<channel, ffmpeg process>
-const videoStreams  = new Map();   // deviceId -> Map<channel, ffmpeg process>
+const videoStreams  = new Map();   // deviceId -> Map<channel, ffmpeg process> (WebRTC)
+const hlsStreams    = new Map();   // deviceId -> Map<channel, ffmpeg process> (HLS)
+const hlsRestartCount = new Map(); // `${deviceId}:${channel}` -> number of restarts (max 1 auto-restart on crash)
 // When /video/start is called before device is connected, store request and send 0x9101 when device connects
 const pendingVideoStart = new Map(); // deviceId -> { channelList, dataType, streamType }
 // Packet loss tracking per device for 0x9105 (JT/T 1078: packet serial is global - "increased by 1 for every RTP data packet delivered")
@@ -995,6 +1042,8 @@ const packetLossTrackers = new Map(); // deviceId -> { global: { expected, recei
 const tcpMediaSockets = new Map(); // deviceId -> net.Socket
 // Video stream start time per device (for summary log on stop)
 const videoStreamStartedAt = new Map(); // deviceId -> timestamp
+// Stream type per device for periodic I-frame requests (0x9102) while HLS is active — helps recover from freeze under packet loss
+const activeVideoStreamType = new Map(); // deviceId -> { streamType: number }
 // Log "Media connected" once per device (TCP-MEDIA)
 const tcpMediaDeviceLogged = new Set(); // deviceId
 // Log "Device connected" once per device (JT808 auth)
@@ -1007,6 +1056,9 @@ const lastLogTime = new Map(); // deviceId -> { auth: timestamp, location: times
 const highPacketLossLogged = new Map(); // deviceId -> Set<channel>
 // Track first JT1078 media received per device per protocol (to verify device sends after 0x9101)
 const firstJt1078MediaLogged = new Map(); // deviceId -> Set<'TCP'|'UDP'>
+// Per-device/channel JT1078 media counters (quick view: are we getting any packets?)
+// key: `${deviceId}_ch${logicalChannel}` -> { videoPackets: number, audioPackets: number, firstAt: number }
+const jt1078MediaStats = new Map();
 // Log each JT1078 drop reason once per device (or per key for unknown) to diagnose "0 bytes"
 const jt1078DropReasonLogged = new Map(); // key (deviceId or sourceInfo) -> Set<reason>
 function logJt1078DropOnce(key, reason, detail) {
@@ -1030,10 +1082,20 @@ function setDeviceContext(deviceId, context) {
   deviceContext.set(deviceId, context);
 }
 
+// Prefer control port 9300 for 0x9101; many devices accept video commands only on that connection
+const JT808_CONTROL_PORT = 9300;
+
 function attachSocketToDevice(deviceId, socket) {
   const ctx = getDeviceContext(deviceId) || {};
   ctx.deviceId = deviceId;
-  ctx.socket   = socket;
+  const existing = ctx.socket;
+  const newPort = socket.localPort;
+  const existingOk = existing && !existing.destroyed;
+  const existingPort = existingOk ? existing.localPort : null;
+  // Use new socket if: none/destroyed, or new is 9300 (prefer control port), or existing is not 9300
+  if (!existingOk || newPort === JT808_CONTROL_PORT || existingPort !== JT808_CONTROL_PORT) {
+    ctx.socket = socket;
+  }
   setDeviceContext(deviceId, ctx);
 }
 
@@ -1619,11 +1681,11 @@ async function startWebRtcStreamer(deviceId, channel, opts = {}) {
     '-fflags', '+nobuffer+discardcorrupt',
     '-err_detect', 'ignore_err',
     '-use_wallclock_as_timestamps', '1',
-    '-r', '15',
+    '-r', String(JT1078_HLS_FPS),
     '-thread_queue_size', '512',
     '-avioflags', 'direct',
     '-i', 'pipe:0',
-    '-f', 'alaw', '-ar', '8000', '-ac', '1', '-thread_queue_size', '1024', '-i', 'pipe:3',
+    '-f', 'alaw', '-ar', '8000', '-ac', '1', '-thread_queue_size', '8192', '-i', 'pipe:3', // G.711A; 8192 avoids "Thread message queue blocking"
     '-map', '0:v',
     '-c:v', 'copy',                    // Passthrough H.264 — no decode, no "sps_id 0 out of range"; just packetize NALs to RTP
     '-bsf:v', 'dump_extra',           // Injects SPS/PPS into every keyframe so RTP/Mediasoup consumers can decode each keyframe independently
@@ -1638,7 +1700,7 @@ async function startWebRtcStreamer(deviceId, channel, opts = {}) {
         '-c:a', 'libopus',
         '-ar', '48000',
         '-ac', '2',
-        '-af', 'aresample=async=1', // Handle sparse audio / drift
+        '-af', `volume=${JT1078_AUDIO_RX_GAIN},aresample=async=1`, // Gain for clear playback; aresample handles sparse audio / drift
         '-f', 'rtp',
         '-payload_type', '111',
         '-ssrc', audioSsrc.toString(),
@@ -1677,6 +1739,14 @@ async function startWebRtcStreamer(deviceId, channel, opts = {}) {
     if (ffmpeg._jitterBuffer) {
         ffmpeg._jitterBuffer.destroy();
     }
+    // Per-channel summary: how many JT1078 packets made it through while FFmpeg was running
+    const videoPkts = ffmpeg._debugPacketCount || 0;
+    const audioPkts = ffmpeg._audioPacketCount || 0;
+    const fillerWrites = ffmpeg._audioFillerWriteCount || 0;
+    console.log(
+      `[${deviceId}] ch${logicalChannel} FFmpeg exited (code=${code}). ` +
+      `VideoPackets=${videoPkts}, AudioPackets=${audioPkts}, AudioSilenceFrames=${fillerWrites}`
+    );
   });
 
   // Prevent ECONNRESET when FFmpeg exits from crashing Node (e.g. client closes dialog → SIGTERM)
@@ -1689,6 +1759,7 @@ async function startWebRtcStreamer(deviceId, channel, opts = {}) {
   // Store the transport info on the process object for later reference if needed
   ffmpeg._mediasoupPort = videoPort;
   ffmpeg._audioInput = ffmpeg.stdio[3];
+  ffmpeg._audioSilenceByte = 0xD5; // G.711A silence
   if (ffmpeg._audioInput) {
     ffmpeg._audioInput.on('error', (err) => {
       if (err.code !== 'EPIPE' && err.code !== 'ECONNRESET') console.error(`[FFmpeg-WebRTC:${deviceId}:ch${logicalChannel}] audio pipe error:`, err.message);
@@ -1698,43 +1769,39 @@ async function startWebRtcStreamer(deviceId, channel, opts = {}) {
   // Store process and start time for summary (only set once per device when first channel starts)
   if (!videoStreamStartedAt.has(deviceId)) videoStreamStartedAt.set(deviceId, Date.now());
   deviceStreams.set(logicalChannel, ffmpeg);
+  ffmpeg._audioDeviceId = deviceId;
+  ffmpeg._audioChannel = logicalChannel;
 
   // Producer/audio stats: no per-channel logs (summary is Video ON/OFF)
 
-  // SILENCE GENERATOR: Keep audio pipe alive when device sends no audio.
-  // Devices often don't send audio when no one is speaking; we inject silence
-  // so the WebRTC/player pipeline always has an audio track and doesn't error out.
-  // Also prevents FFmpeg from blocking on the audio input pipe.
+  // SILENCE FILLER: When JT1078_AUDIO_SILENCE_ENABLED=1 (default), inject G.711 silence when no device audio
+  // so the pipeline stays alive. Use 20ms (160-byte) chunks every 20ms when silent to avoid "stuck CD" discrete noise.
   ffmpeg._lastAudioTime = Date.now();
   ffmpeg._audioPacketCount = 0;
+  ffmpeg._audioBuffer = Buffer.alloc(0); // for frame-aligned writes when JT1078_AUDIO_FRAME_SIZE > 0
 
-  // If no real audio packet in 200ms, write A-law silence to pipe so FFmpeg
-  // and the player keep running (no stall, no "missing track" errors).
+  const frameSize = JT1078_AUDIO_FRAME_SIZE > 0 ? JT1078_AUDIO_FRAME_SIZE : 160;
   const silenceInterval = setInterval(() => {
       if (ffmpeg.killed || ffmpeg.exitCode !== null) {
           clearInterval(silenceInterval);
           return;
       }
-      
+      if (!JT1078_AUDIO_SILENCE_ENABLED) return; // No filler: true silence when no device audio
       const now = Date.now();
-      // If no REAL audio packet received in last 200ms, write silence.
-              if (now - ffmpeg._lastAudioTime > 200) {
-                  // 8kHz A-law silence (0xD5) for 100ms = 800 bytes
-                  const silenceFrame = Buffer.alloc(800, 0xD5);
-                  try {
-                      if (ffmpeg._audioInput && !ffmpeg._audioInput.destroyed && ffmpeg._audioInput.writable) {
-                          ffmpeg._audioInput.write(silenceFrame);
-                          // Log occasionally (expected when device sends no audio, e.g. no one speaking)
-                          if (Math.random() < 0.01) { // 1% chance (approx every 10s)
-                             // Silence generator active (no log)
-                          }
-                          // Do NOT update _lastAudioTime here (it tracks REAL packets)
-                      }
-                  } catch (e) {
-                      // Ignore write errors
-                  }
+      if (now - ffmpeg._lastAudioTime > 200) {
+          // 8kHz G.711: 20ms = 160 bytes per frame; inject one frame per tick for smooth silence (no big bursts)
+          const silenceByte = ffmpeg._audioSilenceByte != null ? ffmpeg._audioSilenceByte : 0xFF;
+          const silenceFrame = Buffer.alloc(frameSize, silenceByte);
+          try {
+              if (ffmpeg._audioInput && !ffmpeg._audioInput.destroyed && ffmpeg._audioInput.writable) {
+                  ffmpeg._audioInput.write(silenceFrame);
+                  if (ffmpeg._audioDeviceId) ffmpeg._audioFillerWriteCount = (ffmpeg._audioFillerWriteCount || 0) + 1;
               }
-  }, 100);
+          } catch (e) {
+              // Ignore write errors
+          }
+      }
+  }, 20); // 20ms cadence = smooth stream, avoids discrete "stuck" pattern
 
   ffmpeg.on('close', () => {
       clearInterval(silenceInterval);
@@ -1742,29 +1809,23 @@ async function startWebRtcStreamer(deviceId, channel, opts = {}) {
 }
 
 // -------------------- HLS STREAMER (Per Channel) --------------------
+// Hybrid HLS: H.264 + G.711A (alaw) in → HLS (H.264 + AAC) out. 1s segments.
+// Note: In git commit ddeccdc only WebRTC was started from /video/start; HLS was video-only and unused. We now start both; HLS is video+audio unless JT1078_HLS_VIDEO_ONLY=1.
 function startHlsStreamer(deviceId, channel) {
-  // Initialize device map if needed
-  if (!videoStreams.has(deviceId)) {
-    videoStreams.set(deviceId, new Map());
+  if (!hlsStreams.has(deviceId)) {
+    hlsStreams.set(deviceId, new Map());
   }
-  
-  const deviceStreams = videoStreams.get(deviceId);
-  
-  // Check if stream already exists for this channel
-  if (deviceStreams.has(channel)) {
-    const existing = deviceStreams.get(channel);
-    if (existing && !existing.killed) {
-      return; // Stream already running
-    }
-    // If stream exists but is killed, clean up old files before starting new one
+  const deviceHls = hlsStreams.get(deviceId);
+  if (deviceHls.has(channel)) {
+    const existing = deviceHls.get(channel);
+    if (existing && !existing.killed) return;
     cleanupStreamFiles(deviceId, channel);
   }
 
   const streamDir = path.join(__dirname, 'streams', deviceId);
   fs.mkdirSync(streamDir, { recursive: true });
-  
-  // Clean up any existing files for this channel before starting
   cleanupStreamFiles(deviceId, channel);
+  fs.mkdirSync(streamDir, { recursive: true }); // cleanupStreamFiles may remove dir when empty; ensure it exists for FFmpeg output
 
   // Create separate m3u8 file for each channel
   const m3u8File = channel === 1 ? 'stream_ch1.m3u8' : 'stream_ch2.m3u8';
@@ -1772,76 +1833,147 @@ function startHlsStreamer(deviceId, channel) {
 
   const cameraName = channel === 1 ? 'Road' : 'Cabin';
   
-  const ffmpeg = spawn('ffmpeg', [
+  // HLS: JT1078_HLS_VIDEO_ONLY=1 uses video-only (like ddeccdc) — video loads under packet loss, no HLS audio.
+  // Otherwise: video+audio muxed. JT1078_HLS_RECODE=1: decode+re-encode to fix black video.
+  const videoOnly = JT1078_HLS_VIDEO_ONLY;
+  // Fast probe (smaller buffers) so first segment starts sooner under packet loss; set JT1078_FAST_PROBE=0 for slow/probe-heavy links
+  const probesize = JT1078_FAST_PROBE ? 128000 : 2097152;
+  const analyzeduration = JT1078_FAST_PROBE ? 500000 : 5000000;
+  const videoInput = [
+    '-loglevel', 'warning',
     '-f', 'h264',
-    '-use_wallclock_as_timestamps', '1',  // Use wallclock for timestamps (better for raw H.264)
-    '-r', '15',                      // Set frame rate (15 fps as detected by FFmpeg)
-    '-i', 'pipe:0',
-    '-c:v', 'copy',
-    '-bsf:v', 'dump_extra',          // Injects SPS/PPS into every keyframe so every HLS segment is independently decodable by the browser
-    '-vsync', '0',                   // Passthrough timestamps as-is
-    '-an',  // No audio - audio comes in separate packets (dataType 3)
-    '-f', 'hls',
-    '-hls_time', '1',              // 1 second segments (balance between speed and quality)
-    '-hls_list_size', '0',          // 0 = unlimited segments for true live streaming
-    '-hls_flags', 'delete_segments+independent_segments+append_list+program_date_time+omit_endlist',  // Delete old segments, independent segments, append to playlist, add program date time, omit endlist for live
-    '-hls_delete_threshold', '3',   // Keep at least 3 segments before deleting
-    '-hls_wrap', '0',               // Don't wrap segment numbering
-    '-strftime', '0',               // Don't use strftime for segment names
+    '-probesize', String(probesize),
+    '-analyzeduration', String(analyzeduration),
+    '-fflags', JT1078_HLS_DISCARD_CORRUPT ? '+nobuffer+genpts+discardcorrupt' : '+nobuffer+genpts',
+    '-err_detect', 'ignore_err',
+    '-use_wallclock_as_timestamps', '1',
+    '-avoid_negative_ts', 'make_zero',
+    '-r', String(JT1078_HLS_FPS),
+    '-thread_queue_size', '512',
+  ];
+  if (JT1078_HLS_RECODE) {
+    videoInput.push('-ec', '1');  // Error concealment when decoding corrupted H.264 (helps black video)
+  }
+  videoInput.push('-i', 'pipe:0');
+  // With recode: keyframe every ~1s so HLS segments cut cleanly. Align keyframes to segment boundaries to avoid corrupt segment edges (fragParsingError).
+  const keyframeInterval = Math.max(10, JT1078_HLS_FPS * Math.ceil(JT1078_HLS_TIME));
+  const hlsTimeSec = Math.max(1, JT1078_HLS_TIME);
+  const videoOut = JT1078_HLS_RECODE
+    ? [
+        '-c:v', 'libx264', '-preset', JT1078_X264_PRESET, '-tune', 'zerolatency', '-profile:v', 'baseline', '-pix_fmt', 'yuv420p',
+        '-threads', '0',
+        '-g', String(keyframeInterval), '-keyint_min', String(keyframeInterval),
+        '-force_key_frames', `expr:gte(t,n_forced*${hlsTimeSec})`,
+        '-b:v', JT1078_HLS_VIDEO_BITRATE, '-maxrate', JT1078_HLS_VIDEO_MAXRATE, '-bufsize', JT1078_HLS_VIDEO_BUFSIZE
+      ]
+    : ['-c:v', 'copy', '-bsf:v', 'dump_extra'];
+  const hlsCommon = [
+    '-hls_time', String(JT1078_HLS_TIME),
+    '-hls_list_size', '0',
+    '-hls_flags', 'delete_segments+independent_segments+append_list+program_date_time+omit_endlist',
+    '-hls_delete_threshold', '3',
+    '-hls_wrap', '0',
+    '-strftime', '0',
     '-hls_segment_type', 'mpegts',
-    '-hls_segment_filename', path.join(streamDir, segmentPattern),  // Channel-specific segment naming
-    '-start_number', '0',           // Start segment numbering from 0
-    '-hls_allow_cache', '0',         // Disable caching for live streams
+    '-hls_segment_filename', path.join(streamDir, segmentPattern),
+    '-start_number', '0',
+    '-hls_allow_cache', '0',
     path.join(streamDir, m3u8File)
-  ], {
-    stdio: ['pipe', 'pipe', 'pipe']  // Explicitly set stdout to pipe for channel 2 debugging
+  ];
+  const ffmpegArgs = videoOnly
+    ? [...videoInput, ...videoOut, '-vsync', '0', '-an', '-f', 'hls', ...hlsCommon]
+    : [
+        ...videoInput,
+        '-f', 'alaw', '-ar', '8000', '-ac', '1', '-thread_queue_size', '8192', '-i', 'pipe:3',
+        '-map', '0:v', '-map', '1:a',
+        ...videoOut,
+        '-c:a', 'aac', '-b:a', '64k', '-ar', '48000', '-ac', '1',
+        '-af', `volume=${JT1078_AUDIO_RX_GAIN},aresample=async=1`,
+        '-max_muxing_queue_size', '1024',
+        '-vsync', '0',
+        '-f', 'hls',
+        ...hlsCommon
+      ];
+  const ffmpeg = spawn('ffmpeg', ffmpegArgs, {
+    stdio: videoOnly ? ['pipe', 'pipe', 'pipe'] : ['pipe', 'pipe', 'pipe', 'pipe']
   });
-  
+
+  ffmpeg._audioInput = videoOnly ? null : ffmpeg.stdio[3];
+  ffmpeg._audioSilenceByte = 0xD5;
+  ffmpeg._audioDeviceId = deviceId;
+  ffmpeg._audioChannel = channel;
+  ffmpeg._lastAudioTime = 0;
+  ffmpeg._audioPacketCount = 0;
+  ffmpeg._audioBuffer = Buffer.alloc(0);
+  ffmpeg._videoBytesWritten = 0;
+  ffmpeg._videoOnly = videoOnly;
+  console.log(`[${deviceId}] ch${channel} HLS: started ${videoOnly ? 'video-only (like ddeccdc)' : 'with audio+video'}`);
+  if (ffmpeg._audioInput) {
+    ffmpeg._audioInput.on('error', (err) => {
+      if (err.code !== 'EPIPE' && err.code !== 'ECONNRESET') console.error(`[FFmpeg-HLS:${deviceId}:ch${channel}] audio pipe error:`, err.message);
+    });
+  }
+  const frameSize = JT1078_AUDIO_FRAME_SIZE > 0 ? JT1078_AUDIO_FRAME_SIZE : 160;
+  // Inject silence when no device audio for 200ms so FFmpeg muxer does not block (fixes "waiting for stream"). Use JT1078_HLS_SILENCE_IF_NO_AUDIO=0 to disable.
+  const hlsSilenceInterval = videoOnly ? null : setInterval(() => {
+    if (ffmpeg.killed || ffmpeg.exitCode !== null) { clearInterval(hlsSilenceInterval); return; }
+    if (!JT1078_HLS_SILENCE_IF_NO_AUDIO && !JT1078_AUDIO_SILENCE_ENABLED) return;
+    if (Date.now() - ffmpeg._lastAudioTime > 200) {
+      try {
+        if (ffmpeg._audioInput && !ffmpeg._audioInput.destroyed && ffmpeg._audioInput.writable)
+          ffmpeg._audioInput.write(Buffer.alloc(frameSize, ffmpeg._audioSilenceByte != null ? ffmpeg._audioSilenceByte : 0xD5));
+      } catch (e) { /* ignore */ }
+    }
+  }, 20);
+
   ffmpeg.on('error', (err) => {
     if (err.code === 'ENOENT') {
       console.error(`❌ FFmpeg not found! Install with: sudo apt-get install ffmpeg`);
     } else {
       console.error(`[${deviceId}] ${cameraName} camera FFmpeg error (channel ${channel}): ${err.message}`);
     }
-    // Clean up stream files on error
     cleanupStreamFiles(deviceId, channel);
-    deviceStreams.delete(channel);
-    if (deviceStreams.size === 0) {
-      videoStreams.delete(deviceId);
-    }
+    deviceHls.delete(channel);
+    if (deviceHls.size === 0) hlsStreams.delete(deviceId);
   });
   
-  // Track bytes written to FFmpeg (reduced logging)
+  // Track bytes written to FFmpeg (reduced logging); also for A/V diagnostic
   let ffmpegBytesWritten = 0;
+  ffmpeg._videoBytesWritten = 0;
   let ffmpegFirstWriteLogged = false;
   const originalStdinWrite = ffmpeg.stdin.write.bind(ffmpeg.stdin);
   ffmpeg.stdin.write = function(chunk) {
     ffmpegBytesWritten += chunk.length;
+    ffmpeg._videoBytesWritten = ffmpegBytesWritten;
     if (!ffmpegFirstWriteLogged && chunk.length > 0) {
       ffmpegFirstWriteLogged = true;
-      console.log(`[${deviceId}] ch${channel} HLS FFmpeg: first stdin write ${chunk.length} bytes`);
-    }
-    if (ffmpegBytesWritten <= 1000 || (ffmpegBytesWritten % 500000) === 0) {
-      // Silent - too verbose
+      console.log(`[${deviceId}] ch${channel} HLS FFmpeg: first video write ${chunk.length} bytes (audio will be fed separately)`);
     }
     return originalStdinWrite(chunk);
   };
+  // Periodic A/V diagnostic: HLS player needs both streams in sync to play; log every 20s to verify both are fed
+  const avLogInterval = setInterval(() => {
+    if (ffmpeg.killed || ffmpeg.exitCode !== null) { clearInterval(avLogInterval); return; }
+    const vBytes = ffmpeg._videoBytesWritten || 0;
+    const aPkts = typeof ffmpeg._audioPacketCount === 'number' ? ffmpeg._audioPacketCount : 0;
+    console.log(`[${deviceId}] ch${channel} HLS A/V: videoBytes=${vBytes} audioPkts=${aPkts} (both must be >0 for playback)`);
+  }, 20000);
   
   ffmpeg.stderr.on('data', (data) => {
     const log = data.toString();
-    console.log(`[FFmpeg:${deviceId}:ch${channel}] ${log.trim()}`); // Log everything for debug
-    
     const lines = log.split('\n').filter(l => l.trim());
     lines.forEach(line => {
       const lower = line.toLowerCase();
-      // Check for specific errors
-      if (lower.includes('invalid data') || lower.includes('could not find codec')) {
-        console.error(`CRITICAL FFmpeg[${deviceId}:ch${channel}] ${line.trim()}`);
-      }
+      const isCritical = lower.includes('invalid data') || lower.includes('could not find codec') || lower.includes('could not write header');
+      // Suppress decode/cabac spam (TCP can still have device-side gaps → decode errors; skip so logs stay clean)
+      if (lower.includes('error while decoding mb') || lower.includes('corrupt decoded frame') || lower.includes('cabac decode')) return;
+      if (isCritical) console.error(`CRITICAL FFmpeg[${deviceId}:ch${channel}] ${line.trim()}`);
     });
   });
 
   ffmpeg.on('close', (code, signal) => {
+    clearInterval(hlsSilenceInterval);
+    clearInterval(avLogInterval);
     if (code !== 0) {
       console.error(`[${deviceId}] ${cameraName} camera FFmpeg (channel ${channel}) stopped with code ${code}, signal=${signal}`);
     }
@@ -1850,20 +1982,60 @@ function startHlsStreamer(deviceId, channel) {
       clearInterval(checkInterval);
       checkInterval = null;
     }
-    // Clean up stream files when FFmpeg closes
-    cleanupStreamFiles(deviceId, channel);
-    deviceStreams.delete(channel);
-    if (deviceStreams.size === 0) {
-      videoStreams.delete(deviceId);
+    deviceHls.delete(channel);
+    if (deviceHls.size === 0) hlsStreams.delete(deviceId);
+    // Delay cleanup so clients can still fetch last segments (avoids instant 404 on segment requests)
+    const CLEANUP_DELAY_MS = 25000;
+    setTimeout(() => {
+      const current = hlsStreams.get(deviceId)?.get(channel);
+      if (!current || current.killed) cleanupStreamFiles(deviceId, channel);
+    }, CLEANUP_DELAY_MS);
+    // Single auto-restart on crash (e.g. decode errors from packet loss) so stream can recover
+    if (code !== 0 && !ffmpeg._exiting) {
+      const key = `${deviceId}:${channel}`;
+      const restarts = hlsRestartCount.get(key) || 0;
+      if (restarts < 1) {
+        hlsRestartCount.set(key, restarts + 1);
+        console.log(`[${deviceId}] ${cameraName} camera HLS will auto-restart once in 2s (channel ${channel})`);
+        setTimeout(() => startHlsStreamer(deviceId, channel), 2000);
+      }
     }
   });
-  
+
   ffmpeg.stdin.on('error', (err) => {
     console.error(`[${deviceId}] ${cameraName} camera FFmpeg stdin error:`, err.message);
   });
 
-  deviceStreams.set(channel, ffmpeg);
+  ffmpeg._jitterBuffer = new JitterBuffer(ffmpeg, deviceId, channel);
+  deviceHls.set(channel, ffmpeg);
   
+  // Min size to list a segment (avoids corrupt/tiny first segment → black video). Adaptive: after 20s allow 8KB so we can go live under packet loss.
+  const MIN_SEGMENT_BYTES = 16 * 1024; // 16KB normal
+  const MIN_SEGMENT_BYTES_FALLBACK = 8 * 1024; // 8KB after 20s without ready
+  const FALLBACK_AFTER_MS = 20000;
+  const streamStartTime = Date.now();
+  function filterSegmentsBySize(segments, minBytes) {
+    const threshold = minBytes ?? MIN_SEGMENT_BYTES;
+    return segments.filter(seg => {
+      try {
+        return fs.statSync(path.join(streamDir, seg)).size >= threshold;
+      } catch (e) {
+        return false;
+      }
+    });
+  }
+  // Never start playlist without segment 000 (contains keyframe). Listing 001 first → P-frames only → black video.
+  function canPublishPlaylist(sortedSegments, validSegments) {
+    if (!sortedSegments.length || !validSegments.length) return false;
+    const firstName = sortedSegments[0];
+    const firstNum = parseInt(firstName.match(/\d+/)?.[0] || '0');
+    return firstNum === 0 && validSegments.includes(firstName);
+  }
+  const hlsTargetDuration = Math.max(2, Math.ceil(JT1078_HLS_TIME));
+  const hlsExtInfDuration = Math.min(10, JT1078_HLS_TIME).toFixed(1);
+  // More segments in playlist = more for client to buffer (reduces stalling under packet loss)
+  const HLS_PLAYLIST_SEGMENTS = 20;
+
   // Monitor for first segment creation and continuously update playlist for channel 2
   const m3u8Path = path.join(streamDir, m3u8File);
   let checkCount = 0;
@@ -1881,6 +2053,8 @@ function startHlsStreamer(deviceId, channel) {
     
     checkCount++;
     (function () {
+      const elapsed = Date.now() - streamStartTime;
+      const effectiveMinBytes = elapsed >= FALLBACK_AFTER_MS ? MIN_SEGMENT_BYTES_FALLBACK : MIN_SEGMENT_BYTES;
       let content = '';
       let stats = { size: 0 };
       if (fs.existsSync(m3u8Path)) {
@@ -1893,6 +2067,47 @@ function startHlsStreamer(deviceId, channel) {
         if (tmpStats.size > 0) {
           content = fs.readFileSync(m3u8Path + '.tmp', 'utf8');
           stats = tmpStats;
+        }
+      }
+      // When m3u8 doesn't exist yet, create it from segment files if any (FFmpeg may delay first write under packet loss)
+      // Only list segments >= MIN_SEGMENT_BYTES so we don't advertise a tiny/corrupt first segment (black video + fragParsingError)
+      if (!content && (channel === 1 || channel === 2)) {
+        try {
+          const segmentPattern = channel === 1 ? 'segment_ch1_*.ts' : 'segment_ch2_*.ts';
+          const segmentFiles = fs.readdirSync(streamDir).filter(f => f.match(new RegExp(segmentPattern.replace('*', '\\d+'))));
+          if (segmentFiles.length > 0) {
+            const sortedSegments = segmentFiles.sort((a, b) => {
+              const numA = parseInt(a.match(/\d+/)?.[0] || '0');
+              const numB = parseInt(b.match(/\d+/)?.[0] || '0');
+              return numA - numB;
+            });
+            const validSegments = filterSegmentsBySize(sortedSegments, effectiveMinBytes);
+            if (canPublishPlaylist(sortedSegments, validSegments)) {
+              const segmentsToInclude = validSegments.slice(-HLS_PLAYLIST_SEGMENTS);
+              const firstSegmentNum = parseInt(segmentsToInclude[0].match(/\d+/)?.[0] || '0');
+              let playlist = '#EXTM3U\n';
+              playlist += '#EXT-X-VERSION:3\n';
+              playlist += `#EXT-X-TARGETDURATION:${hlsTargetDuration}\n`;
+              playlist += `#EXT-X-MEDIA-SEQUENCE:${firstSegmentNum}\n`;
+              segmentsToInclude.forEach(seg => {
+                playlist += `#EXTINF:${hlsExtInfDuration},\n`;
+                playlist += `${seg}\n`;
+              });
+              fs.writeFileSync(m3u8Path, playlist, 'utf8');
+              lastSegmentCount = sortedSegments.length;
+              content = playlist;
+              if (!streamReadyLogged) {
+                if (effectiveMinBytes === MIN_SEGMENT_BYTES_FALLBACK) {
+                  console.log(`[${deviceId}] ${cameraName} camera HLS stream ready (adaptive 8KB min after ${Math.round(elapsed / 1000)}s)`);
+                } else {
+                  console.log(`[${deviceId}] ${cameraName} camera HLS stream ready: ${m3u8File} (playlist from ${validSegments.length} segments, 000 valid — muxed A+V)`);
+                }
+                streamReadyLogged = true;
+              }
+            }
+          }
+        } catch (err) {
+          // Silent - dir might not exist yet
         }
       }
       if (!content) return;
@@ -1916,24 +2131,22 @@ function startHlsStreamer(deviceId, channel) {
                   const numB = parseInt(b.match(/\d+/)?.[0] || '0');
                   return numA - numB;
                 });
-                
-                const segmentsToInclude = sortedSegments.slice(-10);
-                const firstSegmentNum = segmentsToInclude[0] ? parseInt(segmentsToInclude[0].match(/\d+/)?.[0] || '0') : 0;
-                
-                // Update playlist if segment count changed
-                if (sortedSegments.length !== lastSegmentCount || !content.includes(sortedSegments[sortedSegments.length - 1])) {
-                  let playlist = '#EXTM3U\n';
-                  playlist += '#EXT-X-VERSION:3\n';
-                  playlist += '#EXT-X-TARGETDURATION:2\n';
-                  playlist += `#EXT-X-MEDIA-SEQUENCE:${firstSegmentNum}\n`;
-                  
-                  segmentsToInclude.forEach(seg => {
-                    playlist += `#EXTINF:1.0,\n`;
-                    playlist += `${seg}\n`;
-                  });
-                  
-                  fs.writeFileSync(m3u8Path, playlist, 'utf8');
-                  lastSegmentCount = sortedSegments.length;
+                const validSegments = filterSegmentsBySize(sortedSegments, effectiveMinBytes);
+                if (canPublishPlaylist(sortedSegments, validSegments)) {
+                  const segmentsToInclude = validSegments.slice(-HLS_PLAYLIST_SEGMENTS);
+                  const firstSegmentNum = parseInt(segmentsToInclude[0].match(/\d+/)?.[0] || '0');
+                  if (sortedSegments.length !== lastSegmentCount || !content.includes(segmentsToInclude[segmentsToInclude.length - 1])) {
+                    let playlist = '#EXTM3U\n';
+                    playlist += '#EXT-X-VERSION:3\n';
+                    playlist += `#EXT-X-TARGETDURATION:${hlsTargetDuration}\n`;
+                    playlist += `#EXT-X-MEDIA-SEQUENCE:${firstSegmentNum}\n`;
+                    segmentsToInclude.forEach(seg => {
+                      playlist += `#EXTINF:${hlsExtInfDuration},\n`;
+                      playlist += `${seg}\n`;
+                    });
+                    fs.writeFileSync(m3u8Path, playlist, 'utf8');
+                    lastSegmentCount = sortedSegments.length;
+                  }
                 }
               } catch (err) {
                 // Silent - minor errors during update
@@ -1953,22 +2166,21 @@ function startHlsStreamer(deviceId, channel) {
                   const numB = parseInt(b.match(/\d+/)?.[0] || '0');
                   return numA - numB;
                 });
-                
-                const segmentsToInclude = sortedSegments.slice(-10);
-                const firstSegmentNum = segmentsToInclude[0] ? parseInt(segmentsToInclude[0].match(/\d+/)?.[0] || '0') : 0;
-                
-                let playlist = '#EXTM3U\n';
-                playlist += '#EXT-X-VERSION:3\n';
-                playlist += '#EXT-X-TARGETDURATION:2\n';
-                playlist += `#EXT-X-MEDIA-SEQUENCE:${firstSegmentNum}\n`;
-                
-                segmentsToInclude.forEach(seg => {
-                  playlist += `#EXTINF:1.0,\n`;
-                  playlist += `${seg}\n`;
-                });
-                
-                fs.writeFileSync(m3u8Path, playlist, 'utf8');
-                lastSegmentCount = sortedSegments.length;
+                const validSegments = filterSegmentsBySize(sortedSegments, effectiveMinBytes);
+                if (canPublishPlaylist(sortedSegments, validSegments)) {
+                  const segmentsToInclude = validSegments.slice(-HLS_PLAYLIST_SEGMENTS);
+                  const firstSegmentNum = parseInt(segmentsToInclude[0].match(/\d+/)?.[0] || '0');
+                  let playlist = '#EXTM3U\n';
+                  playlist += '#EXT-X-VERSION:3\n';
+                  playlist += `#EXT-X-TARGETDURATION:${hlsTargetDuration}\n`;
+                  playlist += `#EXT-X-MEDIA-SEQUENCE:${firstSegmentNum}\n`;
+                  segmentsToInclude.forEach(seg => {
+                    playlist += `#EXTINF:${hlsExtInfDuration},\n`;
+                    playlist += `${seg}\n`;
+                  });
+                  fs.writeFileSync(m3u8Path, playlist, 'utf8');
+                  lastSegmentCount = sortedSegments.length;
+                }
               } catch (err) {
                 // Silent - minor errors during update
               }
@@ -1985,11 +2197,15 @@ function startHlsStreamer(deviceId, channel) {
     }
   }, checkIntervalMs);
   
-  // Timeout after 60 seconds if stream doesn't become ready
+  // Log after 60s if still not ready; do not clear interval so we keep checking and can create m3u8 when first segment appears
   setTimeout(() => {
-    clearInterval(checkInterval);
-    if (!fs.existsSync(m3u8Path) && ffmpeg && !ffmpeg.killed) {
-      console.error(`[${deviceId}] ${cameraName} camera HLS stream not ready after 60s: ${m3u8File} does not exist`);
+    if (!fs.existsSync(m3u8Path) && ffmpeg && !ffmpeg.killed && !streamReadyLogged) {
+      const vBytes = ffmpeg._videoBytesWritten || 0;
+      const aPkts = typeof ffmpeg._audioPacketCount === 'number' ? ffmpeg._audioPacketCount : 0;
+      console.warn(
+        `[${deviceId}] ${cameraName} camera HLS stream not ready after 60s: ${m3u8File} does not exist ` +
+        `(videoBytes=${vBytes} audioPkts=${aPkts}; need keyframe + audio for first segment — will keep checking)`
+      );
     }
   }, 60000);
 }
@@ -2138,7 +2354,7 @@ const tcpMediaServer = net.createServer((socket) => {
 tcpMediaServer.listen(MEDIA_UDP_PORT, '0.0.0.0', () => {
   console.log(`[TCP-MEDIA:${MEDIA_UDP_PORT}] Listening for JT1078 media over TCP on port ${MEDIA_UDP_PORT}`);
 });
-console.log(`[JT1078] Completed-frame SPS/PPS strategy: ${JT1078_SPS_PPS_STRATEGY} (env JT1078_SPS_PPS_STRATEGY=all|parse|first|last)`);
+console.log(`[JT1078] SPS/PPS strategy: ${JT1078_SPS_PPS_STRATEGY}; Audio: G.711A (alaw); HLS: ${JT1078_HLS_TIME}s segments, ${JT1078_HLS_FPS} FPS, fastProbe=${JT1078_FAST_PROBE}, silenceIfNoAudio=${JT1078_HLS_SILENCE_IF_NO_AUDIO}${JT1078_HLS_VIDEO_ONLY ? '; video-only' : '; video+audio'}, video=${JT1078_HLS_RECODE ? `recode (${JT1078_X264_PRESET}, ${JT1078_HLS_VIDEO_BITRATE})` : 'copy (stable)'}${JT1078_HLS_DISCARD_CORRUPT ? ', discardCorrupt=on' : ''}; media: TCP only; I-frame every ${JT1078_IFRAME_INTERVAL_MS}ms`);
 
 // -------------------- JITTER BUFFER CLASS --------------------
 class JitterBuffer {
@@ -2149,7 +2365,7 @@ class JitterBuffer {
     this.buffer = new Map(); // seq -> { payload, subcontract }
     this.expectedSeq = -1;
     this.maxBufferSize = 250; // Max packets to buffer (approx 5-10 seconds)
-    this.maxWaitTime = 12000; // Lenient: wait up to 12s for Last packet before flushing
+    this.maxWaitTime = typeof process.env.JT1078_FRAME_TIMEOUT_MS === 'string' ? Math.max(2000, parseInt(process.env.JT1078_FRAME_TIMEOUT_MS, 10) || 5000) : 5000; // Flush incomplete frame after 5s so we resync to next I-frame (helps under packet loss)
     this.lastProcessTime = Date.now();
     this.currentFrame = null; // { data: [], startSeq: number, createdAt: timestamp }
     this.lastFrameActivityTime = Date.now();
@@ -2197,8 +2413,8 @@ class JitterBuffer {
          const off = firstChunk[2] === 1 ? 3 : 4;
          discardNal = firstChunk[off] & 0x1F;
        }
-       // Only inject keyframe on Sequence Reset / New Frame / Buffer Overflow — not on Gap Detected (sending a second keyframe confuses decoder → "sps_id 0 out of range")
-       const injectKeyframe = reason.startsWith('Sequence Reset') || reason.startsWith('New Frame') || reason.startsWith('Buffer Overflow') || reason.startsWith('Large Gap') || reason.startsWith('Atomic') || reason.startsWith('Frame Assembly Timeout');
+       // Only inject keyframe when we're discarding a complete or well-defined frame. Do NOT inject for Frame Assembly Timeout or Buffer Overflow — that frame is incomplete and would send corrupt NALs → "error while decoding MB" and freeze.
+       const injectKeyframe = reason.startsWith('Sequence Reset') || reason.startsWith('New Frame') || reason.startsWith('Large Gap') || reason.startsWith('Atomic') || reason.startsWith('Stream Restart');
        if (!injectKeyframe) {
          this.currentFrame = null;
          return;
@@ -2495,9 +2711,10 @@ class JitterBuffer {
 }
 
 // -------------------- SHARED JT1078 PACKET PROCESSOR --------------------
-// Processes JT1078 RTP packets from either TCP or UDP
+// JT/T 1078-2016 §5.5.3 Table 19: payload packet format. Byte 28-29 = Data body length (WORD), byte 30+ = Data body.
+// Data type (byte 15 high nibble): 0000=I, 0001=P, 0010=B, 0011=Audio frame, 0100=transparent.
 function processJt1078Packet(videoPacket, protocol, sourceInfo) {
-  const PAYLOAD_OFFSET = 30;
+  const PAYLOAD_OFFSET = 30; // Table 19: data body starts at byte 30
   const isUDP = protocol === 'UDP';
   const packetSource = isUDP ? sourceInfo : `${sourceInfo}`;
 
@@ -2617,6 +2834,22 @@ function processJt1078Packet(videoPacket, protocol, sourceInfo) {
     g.lastSerial = packetSerial;
 
     // Process video frames (dataType 0, 1, 2) and audio frames (dataType 3)
+    // Lightweight media stats: confirm whether we are actually receiving JT1078 packets per device/channel
+    const statsKey = `${deviceId}_ch${logicalChannel}`;
+    let stats = jt1078MediaStats.get(statsKey);
+    if (!stats) {
+      stats = { videoPackets: 0, audioPackets: 0, firstAt: Date.now() };
+      jt1078MediaStats.set(statsKey, stats);
+    }
+    if (dataType === 3) stats.audioPackets++; else stats.videoPackets++;
+    const totalPkts = stats.videoPackets + stats.audioPackets;
+    // Log first packet and then every 500 packets to avoid log spam
+    if (totalPkts === 1 || totalPkts % 500 === 0) {
+      console.log(
+        `[${deviceId}] ch${logicalChannel} JT1078 media via ${protocol}: ` +
+        `videoPkts=${stats.videoPackets} audioPkts=${stats.audioPackets} (len=${dataBodyLength})`
+      );
+    }
     
     // Process both channels 1 and 2 separately
     // Channel 1 = Road camera, Channel 2 = Cabin camera
@@ -2625,76 +2858,94 @@ function processJt1078Packet(videoPacket, protocol, sourceInfo) {
       return;
     }
 
-    // Get the FFmpeg process for this specific channel
-    const deviceStreams = videoStreams.get(deviceId);
+    const webrtcStreams = videoStreams.get(deviceId);
+    const hlsDevice = hlsStreams.get(deviceId);
+    const webrtcFfmpeg = webrtcStreams?.get(logicalChannel);
+    const hlsFfmpeg = hlsDevice?.get(logicalChannel);
+    const ffmpegs = [webrtcFfmpeg, hlsFfmpeg].filter(f => f && !f.killed);
 
-    if (!deviceStreams) {
-      logJt1078DropOnce(deviceId, 'no_video_stream', `deviceId=${deviceId} ch${logicalChannel} — call POST /video/:deviceId/start first`);
+    if (ffmpegs.length === 0) {
+      logJt1078DropOnce(`${deviceId}_ch${logicalChannel}`, 'no_ffmpeg_for_channel', `deviceId=${deviceId} ch${logicalChannel} — call POST /video/:deviceId/start first`);
       return;
     }
 
-    const ffmpeg = deviceStreams.get(logicalChannel);
-    if (!ffmpeg || ffmpeg.killed) {
-      logJt1078DropOnce(`${deviceId}_ch${logicalChannel}`, 'no_ffmpeg_for_channel', `deviceId=${deviceId} ch${logicalChannel} (FFmpeg not started or already exited)`);
-      return;
-    }
-    
-    if (ffmpeg && !ffmpeg.killed) {
-      // ---------------- AUDIO PROCESSING ----------------
+    const firstFfmpeg = ffmpegs[0];
+    const ffmpeg = firstFfmpeg;
+
+    {
+      // ---------------- AUDIO PROCESSING (JT/T 1078-2016 Table 19 dataType 0011 = Audio frame) ----------------
+      // Data body: raw G.711. Table 19 fixed layout: length at 28-29, body at 30. Some devices use short layout for audio: length at 24-25, body at 26 (no video fields 24-27).
       if (dataType === 3) {
-          if (ffmpeg._audioInput && !ffmpeg._audioInput.destroyed && ffmpeg._audioInput.writable) {
-             try {
-                 const es = videoPacket.subarray(PAYLOAD_OFFSET, PAYLOAD_OFFSET + dataBodyLength);
-                 if (es.length > 0) {
-                    ffmpeg._audioInput.write(es);
-                    ffmpeg._lastAudioTime = Date.now(); // Update timestamp for silence generator
-                    if (typeof ffmpeg._audioPacketCount === 'number') ffmpeg._audioPacketCount++;
-
-                    if (!ffmpeg._hasLoggedAudio) {
-                        // Audio path OK — no per-packet log (event: 30s one-time log in streamer)
-                        ffmpeg._hasLoggedAudio = true;
-                    }
-                 }
-             } catch(err) {
-                 if (err.code !== 'EPIPE') console.error(`[${deviceId}] Audio write error: ${err.message}`);
-             }
+          const maxAudioBody = 950;
+          let audioPayloadOffset = PAYLOAD_OFFSET; // 30
+          let audioBodyLength = dataBodyLength;
+          // Try alternate audio layout: length at 24-25, payload at 26 (Table 19 omits 24-27 for non-video)
+          if (videoPacket.length >= 26) {
+              const lenAt24 = videoPacket.readUInt16BE(24);
+              if (lenAt24 >= 1 && lenAt24 <= maxAudioBody && videoPacket.length >= 26 + lenAt24) {
+                  audioPayloadOffset = 26;
+                  audioBodyLength = lenAt24;
+                  if (!firstFfmpeg._audioAltLayoutLogged) {
+                      firstFfmpeg._audioAltLayoutLogged = true;
+                      console.log(`[${deviceId}] ch${logicalChannel} audio using short layout: length at 24-25=${lenAt24}, payload at 26`);
+                  }
+              }
           }
-          return; // Stop here, do not pass to Video JitterBuffer
+          if (audioBodyLength > maxAudioBody) {
+              audioBodyLength = Math.min(audioBodyLength, videoPacket.length - audioPayloadOffset, maxAudioBody);
+          } else {
+              audioBodyLength = Math.min(audioBodyLength, videoPacket.length - audioPayloadOffset);
+          }
+          let es = videoPacket.subarray(audioPayloadOffset, audioPayloadOffset + audioBodyLength);
+          if (es.length > 0) {
+            const silenceByte = firstFfmpeg._audioSilenceByte != null ? firstFfmpeg._audioSilenceByte : 0xD5;
+            let silenceCount = 0;
+            for (let i = 0; i < es.length; i++) if (es[i] === silenceByte) silenceCount++;
+            const silenceFrac = silenceCount / es.length;
+            if (JT1078_AUDIO_SILENCE_GATE > 0 && silenceFrac >= JT1078_AUDIO_SILENCE_GATE) {
+              es = Buffer.alloc(es.length, silenceByte);
+            }
+            for (const f of ffmpegs) {
+              if (f._videoOnly) continue; // HLS video-only: no audio pipe
+              if (!f._audioInput || f._audioInput.destroyed || !f._audioInput.writable) {
+                if (!f._audioPipeWarnLogged) { f._audioPipeWarnLogged = true; console.warn(`[${deviceId}] ch${logicalChannel} audio dropped: no pipe`); }
+                continue;
+              }
+              try {
+                const align = JT1078_AUDIO_FRAME_SIZE > 0 ? JT1078_AUDIO_FRAME_SIZE : 0;
+                if (align > 0) {
+                  if (!f._audioBuffer) f._audioBuffer = Buffer.alloc(0);
+                  f._audioBuffer = Buffer.concat([f._audioBuffer, es]);
+                  while (f._audioBuffer.length >= align) {
+                    const chunk = f._audioBuffer.subarray(0, align);
+                    f._audioInput.write(chunk);
+                    f._audioBuffer = f._audioBuffer.subarray(align);
+                  }
+                } else {
+                  f._audioInput.write(es);
+                }
+                f._lastAudioTime = Date.now();
+                if (typeof f._audioPacketCount === 'number') f._audioPacketCount++;
+                if (!f._hasLoggedAudio) { f._hasLoggedAudio = true; console.log(`[${deviceId}] ch${logicalChannel} first audio to HLS: len=${es.length} (G.711A) — HLS needs both audio and video in sync to play`); }
+              } catch (err) {
+                if (err.code !== 'EPIPE') console.error(`[${deviceId}] Audio write error: ${err.message}`);
+              }
+            }
+          }
+          return;
       }
-      
-      // Skip other non-video types
+
       if (dataType > 3) return;
 
-      // ---------------- VIDEO PROCESSING ----------------
-      // Initialize Jitter Buffer if needed
-      if (!ffmpeg._jitterBuffer) {
-          ffmpeg._jitterBuffer = new JitterBuffer(ffmpeg, deviceId, logicalChannel);
-          // JitterBuffer created
-      }
-
-      // Extract H.264 payload starting at byte 30 - Table 19
-      // CRITICAL FIX: Use dataBodyLength to slice exactly, ignoring any padding/buffer garbage
       const es = videoPacket.subarray(PAYLOAD_OFFSET, PAYLOAD_OFFSET + dataBodyLength);
-      
-      // Sanity Check
-      if (es.length !== dataBodyLength) {
-          // console.warn(`[${deviceId}] Warning: Payload length mismatch! Header says ${dataBodyLength}, got ${es.length}`);
-      }
-      
-      // JT1078 Subcontract field (Byte 15 low nibble)
       const subcontract = videoPacket[15] & 0x0f;
-      
-      // Packet count for throttled logging (major events only)
-      if (!ffmpeg._debugPacketCount) ffmpeg._debugPacketCount = 0;
-      ffmpeg._debugPacketCount++;
 
-      // Event-only: first video packet per channel (confirms JT1078 video path)
-      if (ffmpeg._debugPacketCount === 1) {
-        // First video packet
+      for (const f of ffmpegs) {
+        if (!f._jitterBuffer) f._jitterBuffer = new JitterBuffer(f, deviceId, logicalChannel);
+        if (!f._debugPacketCount) f._debugPacketCount = 0;
+        f._debugPacketCount++;
+        f._jitterBuffer.push(packetSerial, es, dataType, subcontract, timestamp);
       }
-
-      // Push to Jitter Buffer instead of direct write
-      ffmpeg._jitterBuffer.push(packetSerial, es, dataType, subcontract, timestamp);
     }
   }
 }
@@ -2711,11 +2962,10 @@ function getNalTypeName(type) {
   }
 }
 
-// -------------------- UDP VIDEO SERVER --------------------
+// -------------------- UDP VIDEO SERVER (optional; when JT1078_PREFER_TCP=1 only TCP is used for seamless video) --------------------
 const videoServer = dgram.createSocket('udp4');
 
 videoServer.on('message', (videoPacket, rinfo) => {
-  // Process the UDP packet
   processJt1078Packet(videoPacket, 'UDP', `${rinfo.address}:${rinfo.port}`);
 });
 
@@ -2728,13 +2978,13 @@ videoServer.on('error', (err) => {
   console.error(`JT1078 Video Server error: ${err.message}`);
 });
 
-// Bind AFTER constants
-//videoServer.bind(MEDIA_UDP_PORT, '0.0.0.0');
-videoServer.bind(MEDIA_UDP_PORT,(err)=>{
-  if(err){
-    console.error(`Error binding video server on port ${MEDIA_UDP_PORT}:`, err);
-  }
-})
+if (!JT1078_PREFER_TCP) {
+  videoServer.bind(MEDIA_UDP_PORT, (err) => {
+    if (err) console.error(`Error binding video server on port ${MEDIA_UDP_PORT}:`, err);
+  });
+} else {
+  // TCP only: do not bind UDP so all JT1078 media must come over TCP — reliable, in-order, seamless video
+}
 
 // -------------------- JVT1440 HANDLER --------------------
 function handleJvt1440Message(socket, buf, deviceName, logStream, remoteAddress) {
@@ -2835,6 +3085,10 @@ function handleJvt1440Message(socket, buf, deviceName, logStream, remoteAddress)
 
 
 // -------------------- TCP DEVICE SERVERS --------------------
+// Throttle ECONNRESET/EPIPE logs (device reconnects cause many; log at most once per 60s per server)
+const lastDeviceSocketErrorLog = new Map();
+const DEVICE_SOCKET_ERROR_THROTTLE_MS = 60000;
+
 function createDeviceServer(port, deviceName, logStream) {
   const server = net.createServer((socket) => {
     const remoteAddress = `${socket.remoteAddress}:${socket.remotePort}`;
@@ -2865,9 +3119,25 @@ function createDeviceServer(port, deviceName, logStream) {
 
     socket.on('close', () => {
       logToFile(logStream, `Connection closed from ${remoteAddress}`);
+      // Clear this socket from device context so we don't send 0x9101 on a dead connection
+      for (const [deviceId, ctx] of deviceContext) {
+        if (ctx && ctx.socket === socket) {
+          ctx.socket = null;
+          break;
+        }
+      }
     });
 
     socket.on('error', (err) => {
+      const isReset = err.code === 'ECONNRESET' || err.code === 'EPIPE';
+      const now = Date.now();
+      const last = lastDeviceSocketErrorLog.get(deviceName) || 0;
+      if (isReset && (now - last) < DEVICE_SOCKET_ERROR_THROTTLE_MS) {
+        // Throttle: log to file only, no console spam
+        logToFile(logStream, `Error from ${remoteAddress}: ${err.message}`);
+        return;
+      }
+      if (isReset) lastDeviceSocketErrorLog.set(deviceName, now);
       console.error(`[${deviceName}] Error: ${err.message}`);
       logToFile(logStream, `Error from ${remoteAddress}: ${err.message}`);
     });
@@ -2885,6 +3155,9 @@ const servers = [
 
 // -------------------- EXPRESS API --------------------
 const app = express();
+
+// Trust first proxy (Apache/Nginx) so X-Forwarded-* headers are used; required when behind reverse proxy
+app.set('trust proxy', 1);
 
 // Basic CORS middleware to allow Angular app (different origin) to call this API
 app.use((req, res, next) => {
@@ -2912,7 +3185,7 @@ app.get('/devices', (req, res) => {
       platformId:    jt.platformId || null,
       version:       jt.version || null,
       hlsUrl:        baseHlsUrl ? `${baseHlsUrl}/stream.m3u8` : null,
-      activeStream:  videoStreams.has(deviceId),
+      activeStream:  videoStreams.has(deviceId) || hlsStreams.has(deviceId),
       remoteAddress: jt.remoteAddress || null
     };
   });
@@ -2933,11 +3206,11 @@ function sendStartAvForChannel(deviceId, ctx, logicalChannel, dataType, streamTy
   const serialNo = nextSerial();
   const cameraName = logicalChannel === 1 ? 'Road' : logicalChannel === 2 ? 'Cabin' : `Channel ${logicalChannel}`;
   
-  // Send MEDIA_UDP_PORT for BOTH TCP and UDP (device may use either protocol)
+  // Prefer TCP: send UDP port 0 so device uses TCP only (reliable, no packet loss → seamless video). Server still listens on both.
   const packet = build9101StartAvPacket(deviceId, serialNo, {
     serverIp: PUBLIC_IP,
-    tcpPort: MEDIA_UDP_PORT,  // Device may use TCP for media
-    udpPort: MEDIA_UDP_PORT,  // Device may use UDP for media
+    tcpPort: MEDIA_UDP_PORT,
+    udpPort: JT1078_PREFER_TCP ? 0 : MEDIA_UDP_PORT,  // 0 = use TCP only
     logicalChannel,
     dataType,    // 0=AV, 1=video, 2=intercom, 3=listening, 4=broadcast, 5=transparent
     streamType   // 0=main, 1=sub
@@ -2952,6 +3225,21 @@ function sendStartAvForChannel(deviceId, ctx, logicalChannel, dataType, streamTy
   }
 }
 
+// Send 0x9102 "switch code stream" to same stream type — many devices respond with an I-frame (fixes black video under packet loss)
+// Set quiet=true for periodic requests to avoid log spam (initial 300ms/1s/2s are logged).
+function sendSwitchForIframe(deviceId, ctx, logicalChannel, streamType, quiet) {
+  if (!ctx || !ctx.socket) return;
+  const serialNo = nextSerial();
+  const packet = build9102ControlAvPacket(deviceId, serialNo, {
+    logicalChannel,
+    controlInstr: 0x01,  // 1 = switch code stream
+    closeType: 0x00,
+    newStreamType: streamType & 0xff  // same stream (main/sub) so device may just send I-frame
+  });
+  ctx.socket.write(packet);
+  if (!quiet) console.log(`[${deviceId}] ch${logicalChannel} 0x9102 switch (request I-frame)`);
+}
+
 // When device connects after /video/start was called without a socket, send 0x9101 for pending channels
 function flushPendingVideoStart(deviceId) {
   const pending = pendingVideoStart.get(deviceId);
@@ -2960,9 +3248,19 @@ function flushPendingVideoStart(deviceId) {
   if (!ctx || !ctx.socket) return;
   pendingVideoStart.delete(deviceId);
   const { channelList, dataType, streamType } = pending;
-  // Sending pending 0x9101
   channelList.forEach(ch => {
     sendStartAvForChannel(deviceId, ctx, Number(ch) || 1, dataType, streamType);
+  });
+  const streamTypeNum = Number(streamType) || 0;
+  [300, 1000, 2000].forEach((delayMs) => {
+    setTimeout(() => {
+      const c = getDeviceContext(deviceId);
+      if (c && c.socket) {
+        channelList.forEach(ch => {
+          sendSwitchForIframe(deviceId, c, Number(ch) || 1, streamTypeNum);
+        });
+      }
+    }, delayMs);
   });
 }
 
@@ -2974,8 +3272,11 @@ app.post('/video/:deviceId/start', async (req, res) => {
   const { dataType = 1, streamType = 1, channels, simulate } = req.body || {};
   // Video start (main event: Video ON logged after streamers start)
 
-  // Clean old HLS/stream files before starting so no leftover segments or playlists
-  cleanupStreamFiles(deviceId, null);
+  // Full cleanup only when no HLS streams are running (avoids duplicate /video/start wiping live streams)
+  const existingHls = hlsStreams.get(deviceId);
+  if (!existingHls || existingHls.size === 0) {
+    cleanupStreamFiles(deviceId, null);
+  }
 
   const queryChannels = req.query?.channels ?? req.query?.channel;
   const simulateQuery = req.query?.simulate === '1' || req.query?.simulate === 'true';
@@ -3055,11 +3356,28 @@ app.post('/video/:deviceId/start', async (req, res) => {
     sendStartAvForChannel(deviceId, ctx, chNum, dataType, streamType);
   });
 
+  // Request I-frame so first HLS segment can be written sooner (FFmpeg needs keyframe to start). Send 0x9102 at 0.3s, 1s, 2s, 4s, 6s, 8s, 10s so we get a keyframe even under decode errors.
+  const streamTypeNum = Number(streamType) || 0;
+  if (ctx && ctx.socket) {
+    [300, 1000, 2000, 4000, 6000, 8000, 10000].forEach((delayMs) => {
+      setTimeout(() => {
+        const c = getDeviceContext(deviceId);
+        if (c && c.socket) {
+          channelList.forEach(ch => {
+            sendSwitchForIframe(deviceId, c, Number(ch) || 1, streamTypeNum);
+          });
+        }
+      }, delayMs);
+    });
+  }
+
   // Clear drop-reason cache for this device so we see fresh reasons if packets are dropped
   jt1078DropReasonLogged.delete(deviceId);
   jt1078DropReasonLogged.delete(`${deviceId}_ch`);
   jt1078DropReasonLogged.delete(`${deviceId}_ch1`);
   jt1078DropReasonLogged.delete(`${deviceId}_ch2`);
+  // Reset HLS auto-restart count so this session gets one restart per channel on crash
+  [1, 2].forEach(ch => hlsRestartCount.delete(`${deviceId}:${ch}`));
 
   // Always ensure FFmpeg is running for this device
   // Ensure FFmpeg streams are running for requested channels
@@ -3072,14 +3390,15 @@ app.post('/video/:deviceId/start', async (req, res) => {
 
   if (needsChannel1) {
     const ch1Stream = deviceStreamsForStart?.get(1);
-    if (!ch1Stream || ch1Stream.killed) {
-      await startWebRtcStreamer(deviceId, 1, startOpts);
-    }
+    if (!ch1Stream || ch1Stream.killed) await startWebRtcStreamer(deviceId, 1, startOpts);
+    startHlsStreamer(deviceId, 1);
   }
   if (needsChannel2) {
     const ch2Stream = deviceStreamsForStart?.get(2);
     if (!ch2Stream || ch2Stream.killed) await startWebRtcStreamer(deviceId, 2, startOpts);
+    startHlsStreamer(deviceId, 2);
   }
+  activeVideoStreamType.set(deviceId, { streamType: streamTypeNum });
   console.log(`[${deviceId}] Video ON ch[${channelList.join(',')}]`);
   return res.json({ success: true, deviceId, dataType, streamType, channels: channelList, simulate: isSimulate });
   } catch (err) {
@@ -3122,38 +3441,43 @@ app.post('/video/:deviceId/stop', (req, res) => {
     });
   }
 
-  // Always clean up packet loss tracking and stop FFmpeg when closeType is 0 (both)
   if (closeType === 0) {
     packetLossTrackers.delete(deviceId);
     highPacketLossLogged.delete(deviceId);
+    activeVideoStreamType.delete(deviceId);
+    [1, 2].forEach(ch => hlsRestartCount.delete(`${deviceId}:${ch}`));
 
     const deviceStreams = videoStreams.get(deviceId);
     const startedAt = videoStreamStartedAt.get(deviceId);
     if (startedAt) {
-      const durationSec = Math.round((Date.now() - startedAt) / 1000);
-      console.log(`[${deviceId}] Video OFF — duration ${durationSec}s`);
+      console.log(`[${deviceId}] Video OFF — duration ${Math.round((Date.now() - startedAt) / 1000)}s`);
       videoStreamStartedAt.delete(deviceId);
     }
-    if (!deviceStreams) {
-      cleanupAllStreamFiles(deviceId);
-    } else {
-      deviceStreams.forEach((ffmpeg, channel) => {
-        if (ffmpeg && !ffmpeg.killed) {
-          try {
-            ffmpeg._exiting = true;
-            if (ffmpeg._jitterBuffer) ffmpeg._jitterBuffer.destroy();
-            ffmpeg.kill('SIGTERM');
-            setTimeout(() => cleanupStreamFiles(deviceId, channel), 500);
-          } catch (e) { /* ignore */ }
-        } else {
-          cleanupStreamFiles(deviceId, channel);
-        }
-      });
+
+    const killFfmpeg = (ffmpeg, channel) => {
+      if (ffmpeg && !ffmpeg.killed) {
+        try {
+          ffmpeg._exiting = true;
+          if (ffmpeg._jitterBuffer) ffmpeg._jitterBuffer.destroy();
+          ffmpeg.kill('SIGTERM');
+          setTimeout(() => cleanupStreamFiles(deviceId, channel), 500);
+        } catch (e) { /* ignore */ }
+      } else {
+        cleanupStreamFiles(deviceId, channel);
+      }
+    };
+
+    if (deviceStreams) {
+      deviceStreams.forEach((ffmpeg, ch) => killFfmpeg(ffmpeg, ch));
       videoStreams.delete(deviceId);
-      setTimeout(() => cleanupAllStreamFiles(deviceId), 1000);
     }
+    const hlsDevice = hlsStreams.get(deviceId);
+    if (hlsDevice) {
+      hlsDevice.forEach((ffmpeg, ch) => killFfmpeg(ffmpeg, ch));
+      hlsStreams.delete(deviceId);
+    }
+    setTimeout(() => cleanupAllStreamFiles(deviceId), 1000);
   } else {
-    // If closing specific channels, clean up only those channels
     channelList.forEach(channel => {
       const deviceStreams = videoStreams.get(deviceId);
       if (deviceStreams) {
@@ -3163,15 +3487,22 @@ app.post('/video/:deviceId/stop', (req, res) => {
             ffmpeg._exiting = true;
             if (ffmpeg._jitterBuffer) ffmpeg._jitterBuffer.destroy();
             ffmpeg.kill('SIGTERM');
-            setTimeout(() => {
-              cleanupStreamFiles(deviceId, channel);
-            }, 500);
-          } catch (e) {
-            // Ignore errors
-          }
-        } else {
-          cleanupStreamFiles(deviceId, channel);
+          } catch (e) { /* ignore */ }
         }
+        setTimeout(() => cleanupStreamFiles(deviceId, channel), 500);
+      }
+      const hlsDevice = hlsStreams.get(deviceId);
+      if (hlsDevice && hlsDevice.has(channel)) {
+        const hlsFfmpeg = hlsDevice.get(channel);
+        if (hlsFfmpeg && !hlsFfmpeg.killed) {
+          try {
+            hlsFfmpeg._exiting = true;
+            if (hlsFfmpeg._jitterBuffer) hlsFfmpeg._jitterBuffer.destroy();
+            hlsFfmpeg.kill('SIGTERM');
+          } catch (e) { /* ignore */ }
+        }
+        hlsDevice.delete(channel);
+        setTimeout(() => cleanupStreamFiles(deviceId, channel), 500);
       }
     });
   }
@@ -3210,8 +3541,7 @@ app.post('/audio/:deviceId/send', express.raw({ type: '*/*', limit: '1mb' }), (r
   if (!mediaSocket || mediaSocket.destroyed) {
     // Check if device has an active video stream - if so, the TCP media connection should exist
       // It might take a moment for the device to connect after starting intercom
-      const hasVideoStream = videoStreams.has(deviceId);
-      
+      const hasVideoStream = videoStreams.has(deviceId) || hlsStreams.has(deviceId);
       if (hasVideoStream) {
         return res.status(503).json({ 
           error: 'Device media connection establishing',
@@ -3241,58 +3571,56 @@ app.post('/audio/:deviceId/send', express.raw({ type: '*/*', limit: '1mb' }), (r
   res.json({ success: true, received: audioSize, sent: true });
 });
 
-// Build JT1078 audio packet (Table 19 format)
-// audioData: Buffer containing audio payload (should be G.711 PCM, but accepting any for now)
+// Build JT1078 audio packet for intercom (Table 19 format). Aligns with downlink: short layout + G.711 frame size.
+// audioData: Buffer containing audio payload (G.711 mulaw/alaw preferred; aligned to 160-byte frames when short layout).
 function buildJt1078AudioPacket(deviceId, audioData) {
-  const PAYLOAD_OFFSET = 30;
-  const bodyLength = audioData.length;
-  const packet = Buffer.alloc(PAYLOAD_OFFSET + bodyLength);
-  
-  // Bytes 0-3: Magic number (0x30 0x31 0x63 0x64)
-  packet.writeUInt32BE(0x30316364, 0);
-  
-  // Byte 4: RTP version (0x80 = version 2, no padding, no extension, no CSRC count)
-  packet[4] = 0x80;
-  
-  // Bytes 5-6: Packet serial number (increment per device)
-  if (!audioPacketSerials.has(deviceId)) {
-    audioPacketSerials.set(deviceId, 0);
+  const INTERCOM_FRAME = 160; // 20ms at 8kHz G.711 — align intercom payload like downlink
+  const silenceByte = 0xD5; // G.711A
+  let body = Buffer.isBuffer(audioData) ? audioData : Buffer.from(audioData);
+  // Align payload to 160-byte frames so device decoder gets clean boundaries (same as downlink)
+  if (body.length % INTERCOM_FRAME !== 0) {
+    const padded = Buffer.alloc(Math.ceil(body.length / INTERCOM_FRAME) * INTERCOM_FRAME, silenceByte);
+    body.copy(padded, 0);
+    body = padded;
   }
+  const bodyLength = body.length;
+
+  const useShort = JT1078_INTERCOM_SHORT_LAYOUT;
+  const PAYLOAD_OFFSET = useShort ? 26 : 30;
+  const packet = Buffer.alloc(PAYLOAD_OFFSET + bodyLength);
+
+  packet.writeUInt32BE(0x30316364, 0);
+  packet[4] = 0x80;
+  if (!audioPacketSerials.has(deviceId)) audioPacketSerials.set(deviceId, 0);
   const serial = (audioPacketSerials.get(deviceId) + 1) & 0xffff;
   audioPacketSerials.set(deviceId, serial);
   packet.writeUInt16BE(serial, 5);
-  
-  // Byte 7: Reserved (0x00)
   packet[7] = 0x00;
-  
-  // Bytes 8-13: SIM card number (BCD, 6 bytes)
-  // Convert deviceId to BCD format
+
   const deviceIdPadded = deviceId.padStart(12, '0').substring(0, 12);
   for (let i = 0; i < 6; i++) {
     const digit1 = parseInt(deviceIdPadded[i * 2] || '0', 10);
     const digit2 = parseInt(deviceIdPadded[i * 2 + 1] || '0', 10);
     packet[8 + i] = ((digit1 << 4) | digit2) & 0xff;
   }
-  
-  // Byte 14: Logical channel number (1 for intercom)
-  packet[14] = 1;
-  
-  // Byte 15: Data type (upper 4 bits = 3 for audio) and subpacket mark (lower 4 bits = 0 for single packet)
-  packet[15] = (3 << 4) | 0x00; // dataType=3 (audio), subpacket=0
-  
-  // Bytes 16-19: Timestamp (4 bytes, milliseconds since epoch)
-  const timestamp = Date.now();
-  packet.writeUInt32BE(timestamp & 0xffffffff, 16);
-  
-  // Bytes 20-27: Reserved/other fields (set to 0)
-  packet.fill(0, 20, 28);
-  
-  // Bytes 28-29: Data body length
-  packet.writeUInt16BE(bodyLength, 28);
-  
-  // Bytes 30+: Audio payload
-  audioData.copy(packet, PAYLOAD_OFFSET);
-  
+
+  packet[14] = 1;   // Logical channel (intercom)
+  packet[15] = (3 << 4) | 0x00; // dataType=3 (audio)
+
+  // Table 19: Timestamp BYTE[8] at offset 16 (ms). Use 64-bit ms for JT/T 1078-2016 compliance.
+  const timestamp = BigInt(Date.now());
+  packet.writeBigUInt64BE(timestamp, 16);
+  if (!useShort) packet.fill(0, 24, 28);
+
+  if (useShort) {
+    packet.writeUInt16BE(bodyLength, 24);
+    body.copy(packet, 26);
+    // No bytes 28-29 in short layout (payload starts at 26; Table 19 omits 24-27 for non-video)
+  } else {
+    packet.writeUInt16BE(bodyLength, 28);
+    body.copy(packet, 30);
+  }
+
   return packet;
 }
 
@@ -3311,8 +3639,8 @@ app.post('/audio/:deviceId/:command', (req, res) => {
   if (cmd === 'start-listen') {
     const packet = build9101StartAvPacket(deviceId, serialNo, {
       serverIp: PUBLIC_IP,
-      tcpPort: MEDIA_UDP_PORT,  // Device may use TCP for media
-      udpPort: MEDIA_UDP_PORT,
+      tcpPort: MEDIA_UDP_PORT,
+      udpPort: JT1078_PREFER_TCP ? 0 : MEDIA_UDP_PORT,
       logicalChannel: 1,
       dataType: 3,  // listening (audio only from terminal) [file:202]
       streamType: 0
@@ -3322,8 +3650,8 @@ app.post('/audio/:deviceId/:command', (req, res) => {
   } else if (cmd === 'start-intercom') {
     const packet = build9101StartAvPacket(deviceId, serialNo, {
       serverIp: PUBLIC_IP,
-      tcpPort: MEDIA_UDP_PORT,  // Device may use TCP for media
-      udpPort: MEDIA_UDP_PORT,
+      tcpPort: MEDIA_UDP_PORT,
+      udpPort: JT1078_PREFER_TCP ? 0 : MEDIA_UDP_PORT,
       logicalChannel: 1,
       dataType: 2,  // two-way intercom [file:202]
       streamType: 0
@@ -3362,8 +3690,12 @@ function readM3u8Content(m3u8Path) {
   return { content, stats };
 }
 
-// Check if stream is ready endpoint
+// Check if stream is ready endpoint (CORS set explicitly so proxy/timeout responses still allow client to read)
 app.get('/streams/:deviceId/ready', (req, res) => {
+  res.header('Access-Control-Allow-Origin', '*');
+  res.header('Access-Control-Allow-Methods', 'GET,OPTIONS');
+  res.header('Access-Control-Allow-Headers', 'Content-Type');
+
   const { deviceId } = req.params;
   const { channel } = req.query;
   const channelNum = channel ? parseInt(channel) : 1;
@@ -3379,7 +3711,10 @@ app.get('/streams/:deviceId/ready', (req, res) => {
       const hasExtM3U = content.includes('#EXTM3U');
       const hasSegments = content.includes('.ts') || content.includes('#EXTINF');
       const isReady = hasExtM3U && stats.size > 0 && content.length > 10;
-      
+      // Log so client "waiting for stream" can be diagnosed (confirm requests hit this server and what we return)
+      if (isReady) {
+        console.log(`[${deviceId}] /ready?channel=${channelNum} → ready=true (size=${stats.size})`);
+      }
       return res.json({ 
         ready: isReady, 
         size: stats.size, 
@@ -3391,8 +3726,9 @@ app.get('/streams/:deviceId/ready', (req, res) => {
       });
     }
     
-    if (fs.existsSync(path.join(__dirname, 'streams', deviceId))) {
-      return res.json({ ready: false, exists: false, size: 0, channel: channelNum });
+    const streamDir = path.join(__dirname, 'streams', deviceId);
+    if (fs.existsSync(streamDir)) {
+      return res.json({ ready: false, exists: true, size: 0, channel: channelNum, hasExtM3U: false, hasSegments: false });
     }
     return res.json({ ready: false, exists: false, channel: channelNum });
   } catch (err) {
@@ -3412,8 +3748,10 @@ app.use('/streams', (req, res, next) => {
   }
   
   // For .m3u8 files, check if they exist and are valid before serving (use .tmp if main is empty)
+  // req.path is relative to mount /streams and may have leading slash; normalize so path.join does not treat as absolute
   if (req.path.endsWith('.m3u8')) {
-    const filePath = path.join(__dirname, 'streams', req.path);
+    const subPath = (req.path && req.path.startsWith('/')) ? req.path.slice(1) : req.path;
+    const filePath = path.join(__dirname, 'streams', subPath);
     try {
       const { content, stats } = readM3u8Content(filePath);
       if (!content || stats.size === 0) {
@@ -3454,6 +3792,18 @@ app.use('/streams', (req, res, next) => {
 // Serve video player page
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'player.html'));
+});
+
+// Ensure CORS on all error responses (e.g. 404, 500) so browser does not hide body
+app.use((err, req, res, next) => {
+  res.header('Access-Control-Allow-Origin', '*');
+  res.header('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
+  res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  if (!res.headersSent) {
+    res.status(err.status || 500).json({ error: err.message || 'Internal server error' });
+  } else {
+    next(err);
+  }
 });
 
 const httpServer = app.listen(HTTP_PORT, () => {
@@ -3610,24 +3960,40 @@ setInterval(() => {
   });
 }, 5000); // Send every 5 seconds
 
+// Periodic I-frame request (0x9102) for active HLS streams — helps recover from freeze under packet loss (device sends fresh keyframe). Quiet to avoid log spam.
+setInterval(() => {
+  hlsStreams.forEach((deviceChannels, deviceId) => {
+    const meta = activeVideoStreamType.get(deviceId);
+    if (!meta || meta.streamType == null) return;
+    const ctx = getDeviceContext(deviceId);
+    if (!ctx || !ctx.socket) return;
+    const streamTypeNum = Number(meta.streamType) || 0;
+    [1, 2].forEach((ch) => {
+      const proc = deviceChannels.get(ch);
+      if (proc && !proc.killed) sendSwitchForIframe(deviceId, ctx, ch, streamTypeNum, true);
+    });
+  });
+}, JT1078_IFRAME_INTERVAL_MS);
+
 // -------------------- GRACEFUL SHUTDOWN --------------------
 process.on('SIGINT', () => {
   console.log('Shutting down...');
   servers.forEach(server => server.close());
   [port9300Log, port59828Log, port9301Log].forEach(stream => stream.end());
-  videoServer.close();
+  try { videoServer.close(); } catch (e) { /* may not be bound when JT1078_PREFER_TCP=1 */ }
   // Kill all FFmpeg processes for all devices and channels
-  videoStreams.forEach((deviceStreams) => {
-    deviceStreams.forEach((proc) => {
-      try {
-        proc._exiting = true;
-        if (proc._jitterBuffer) proc._jitterBuffer.destroy();
-        proc.kill('SIGTERM');
-      } catch (e) {
-        // Ignore errors
-      }
+  const killAll = (streamMap) => {
+    streamMap.forEach((deviceStreams) => {
+      deviceStreams.forEach((proc) => {
+        try {
+          proc._exiting = true;
+          if (proc._jitterBuffer) proc._jitterBuffer.destroy();
+          proc.kill('SIGTERM');
+        } catch (e) { /* ignore */ }
+      });
     });
-  });
+  };
+  killAll(videoStreams);
+  killAll(hlsStreams);
   process.exit();
 });
-;

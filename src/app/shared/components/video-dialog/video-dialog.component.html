@@ -1,55 +1,94 @@
 <div class="video-dialog">
   <h3>{{ data?.name || 'Live Video' }}</h3>
 
-  <div class="mode-controls">
-    <button mat-stroked-button [color]="channelMode === 'cabin' ? 'primary' : undefined" (click)="setChannelMode('cabin')">
-      Cabin (Ch2)
-    </button>
-    <button mat-stroked-button [color]="channelMode === 'road' ? 'primary' : undefined" (click)="setChannelMode('road')">
-      Road (Ch1)
-    </button>
-    <button mat-stroked-button [color]="channelMode === 'both' ? 'primary' : undefined" (click)="setChannelMode('both')">
-      Both
-    </button>
+  <div class="server-unreachable-banner" *ngIf="serverUnreachableMessage" role="alert">
+    {{ serverUnreachableMessage }}
   </div>
 
-  <div class="dual-video-container" [class.single]="channelMode !== 'both'">
+  <div class="mode-controls">
+    <label class="mode-label" for="channelSelect">Channel</label>
+    <select
+      id="channelSelect"
+      class="mode-select"
+      [ngModel]="channelMode"
+      (ngModelChange)="setChannelMode($event)">
+      <option value="road">Channel 1 – Road</option>
+      <option value="cabin">Channel 2 – Cabin</option>
+      <option value="both">Both</option>
+    </select>
+  </div>
+
+  <!-- Hint when video is playing but muted (autoplay requires mute; user taps to hear) -->
+  <div class="sound-hint" *ngIf="audioMuted && !isLoadingCh1 && !isLoadingCh2 && !isErrorCh1 && !isErrorCh2">
+    <span class="sound-hint-text">🔊 Sound is off for autoplay — tap <strong>&quot;Sound on&quot;</strong> (button below or speaker on video) to hear live audio</span>
+  </div>
+  <!-- If stream is "ready" but picture is black (e.g. high packet loss), suggest switching channel -->
+  <div class="black-screen-hint" *ngIf="!isLoadingCh1 && !isLoadingCh2 && !isErrorCh1 && !isErrorCh2 && (channelMode === 'road' || channelMode === 'both')">
+    <span class="black-screen-hint-text">If the picture is black, try <strong>Cabin</strong> camera or check your connection.</span>
+  </div>
+
+  <div class="dual-video-container" #videoContainer [class.single]="channelMode !== 'both'">
     <!-- Road Camera (Channel 1) -->
-    <div class="video-wrapper" [class.hidden]="!(channelMode === 'road' || channelMode === 'both')">
+    <div class="video-wrapper" [class.hidden]="!(channelMode === 'road' || channelMode === 'both')" (click)="onVideoTap(1)">
       <div class="video-label">Road Camera</div>
       <div class="video-overlay" *ngIf="isLoadingCh1 || isErrorCh1">
         <div class="centered">
           <mat-spinner diameter="40" *ngIf="isLoadingCh1"></mat-spinner>
           <div *ngIf="isLoadingCh1">Waiting for stream...</div>
-          <div *ngIf="isErrorCh1" class="text-danger">Stream error</div>
+          <div *ngIf="isErrorCh1" class="text-danger">Road camera unavailable</div>
         </div>
       </div>
-      <video #videoPlayerCh1 controls playsinline autoplay muted></video>
+      <!-- No native controls: live stream — only play/pause and volume (no progress bar) -->
+      <video #videoPlayerCh1 playsinline autoplay [muted]="audioMuted" title="Live" disablePictureInPicture></video>
+      <div class="player-controls-overlay" *ngIf="!isLoadingCh1 && !isErrorCh1">
+        <button type="button" class="overlay-btn" (click)="togglePlay(); $event.stopPropagation()" [attr.aria-label]="playing ? 'Pause' : 'Play'" title="{{ playing ? 'Pause' : 'Play' }}">{{ playing ? '⏸' : '▶' }}</button>
+        <button type="button" class="overlay-btn" (click)="toggleMute(); $event.stopPropagation()" [attr.aria-label]="audioMuted ? 'Sound on' : 'Sound off'" title="{{ audioMuted ? 'Sound on' : 'Sound off' }}">{{ audioMuted ? '🔇' : '🔊' }}</button>
+      </div>
     </div>
 
     <!-- Cabin Camera (Channel 2) -->
-    <div class="video-wrapper" [class.hidden]="!(channelMode === 'cabin' || channelMode === 'both')">
+    <div class="video-wrapper" [class.hidden]="!(channelMode === 'cabin' || channelMode === 'both')" (click)="onVideoTap(2)">
       <div class="video-label">Cabin Camera</div>
       <div class="video-overlay" *ngIf="isLoadingCh2 || isErrorCh2">
         <div class="centered">
           <mat-spinner diameter="40" *ngIf="isLoadingCh2"></mat-spinner>
           <div *ngIf="isLoadingCh2">Waiting for stream...</div>
-          <div *ngIf="isErrorCh2" class="text-danger">Stream error</div>
+          <div *ngIf="isErrorCh2" class="text-danger">Cabin camera unavailable</div>
         </div>
       </div>
-      <video #videoPlayerCh2 controls playsinline autoplay muted></video>
+      <!-- No native controls: live stream — only play/pause and volume (no progress bar) -->
+      <video #videoPlayerCh2 playsinline autoplay [muted]="audioMuted" title="Live" disablePictureInPicture></video>
+      <div class="player-controls-overlay" *ngIf="!isLoadingCh2 && !isErrorCh2">
+        <button type="button" class="overlay-btn" (click)="togglePlay(); $event.stopPropagation()" [attr.aria-label]="playing ? 'Pause' : 'Play'" title="{{ playing ? 'Pause' : 'Play' }}">{{ playing ? '⏸' : '▶' }}</button>
+        <button type="button" class="overlay-btn" (click)="toggleMute(); $event.stopPropagation()" [attr.aria-label]="audioMuted ? 'Sound on' : 'Sound off'" title="{{ audioMuted ? 'Sound on' : 'Sound off' }}">{{ audioMuted ? '🔇' : '🔊' }}</button>
+      </div>
     </div>
   </div>
 
-  <div class="controls">
+  <!-- Fixed control bar: Sound (unmute), Fullscreen, Intercom, Close — always visible at bottom -->
+  <div class="controls-bar">
     <button
       mat-raised-button
+      [color]="audioMuted ? 'primary' : ''"
+      type="button"
+      (click)="toggleMute()"
+      [attr.aria-label]="audioMuted ? 'Turn sound on' : 'Turn sound off'"
+      [title]="audioMuted ? 'Tap to hear live audio' : 'Tap to mute'"
+      class="sound-btn">
+      {{ audioMuted ? '🔊 Sound off — tap to hear audio' : '🔇 Sound on — tap to mute' }}
+    </button>
+    <button mat-stroked-button type="button" (click)="toggleFullscreen()" title="Fullscreen">
+      {{ isFullscreen ? 'Exit fullscreen' : 'Fullscreen' }}
+    </button>
+    <button
+      mat-raised-button
+      type="button"
       [color]="talking ? 'warn' : 'accent'"
       [class.intercom-active]="talking"
-      (mousedown)="onIntercomPress()"
+      (mousedown)="onIntercomPress(); $event.preventDefault()"
       (mouseup)="onIntercomRelease()"
       (mouseleave)="onIntercomRelease()"
-      (touchstart)="onIntercomPress()"
+      (touchstart)="onIntercomPress(); $event.preventDefault()"
       (touchend)="onIntercomRelease()"
       (touchcancel)="onIntercomRelease()">
       {{ talking ? 'Intercom (Release to Stop)' : 'Intercom (Hold to Talk)' }}
