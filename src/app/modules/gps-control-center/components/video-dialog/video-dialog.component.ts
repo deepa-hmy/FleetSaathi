@@ -826,7 +826,7 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
       
       // Send to server endpoint that will forward to device
       // Using the external API base URL
-      const apiBase = 'http://173.212.240.245:9302';
+      const apiBase = this.jtService?.getApiBase?.() || 'https://fs-dashcam.fleetsaathi.com';
       const response = await fetch(`${apiBase}/audio/${deviceId}/send`, {
         method: 'POST',
         headers: { 

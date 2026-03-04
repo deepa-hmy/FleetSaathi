@@ -4,7 +4,7 @@
   </mat-card-header>
   <mat-card-content>
     <div class="chart liveVisitsChart">
-      <apx-chart *ngIf="chartOptions.series.length === 2" [series]="chartOptions.series" [chart]="chartOptions.chart"
+      <apx-chart *ngIf="chartOptions?.chart?.type && chartOptions?.series?.length === 2" [series]="chartOptions.series" [chart]="chartOptions.chart"
         [labels]="chartOptions.labels" [tooltip]="chartOptions.tooltip" [colors]="chartOptions.colors"
         [legend]="chartOptions.legend" [stroke]="chartOptions.stroke">
       </apx-chart>

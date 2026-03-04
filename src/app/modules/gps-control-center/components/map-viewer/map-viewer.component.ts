@@ -1275,9 +1275,11 @@ public handleSelection(selection: any): void {
 
     // Open video dialog with correct stream URL
     const dialogConfig = new MatDialogConfig();
-    dialogConfig.width = '900px'; 
-    dialogConfig.maxWidth = '100vw'; 
-    dialogConfig.height = '550px';
+    dialogConfig.width = '98vw';
+    dialogConfig.maxWidth = '1400px';
+    dialogConfig.height = '98vh';
+    dialogConfig.maxHeight = '98vh';
+    dialogConfig.panelClass = 'video-dialog-panel';
     const simulateVideo = typeof window !== 'undefined' && window.location?.search?.includes('simulateVideo=1');
     dialogConfig.data = {
       id: effectiveId,
@@ -1285,7 +1287,8 @@ public handleSelection(selection: any): void {
       name:
         element?.name || element?.fullName || element?.userName || 'Live Video',
       hlsUrl: streamUrl,
-      apiBase: this.jtService.getApiBase?.() ?? 'http://173.212.240.245:9302',
+      apiBase: this.jtService.getApiBase?.() ?? 'https://fs-dashcam.fleetsaathi.com',
+      defaultChannels: [2],
       ...(simulateVideo ? { simulate: true } : {}),
     };
 

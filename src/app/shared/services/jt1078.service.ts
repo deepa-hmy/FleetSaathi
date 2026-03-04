@@ -18,14 +18,15 @@ export interface JTDevice {
 })
 export class Jt1078Service {
   /** Base URL only (no port) – ports have different significance; port comes from hlsServerPort when set. */
+  private static readonly DEFAULT_HLS_BASE = 'https://fs-dashcam.fleetsaathi.com';
   private static effectiveBase(base: string, port?: number): string {
-    if (!base) return 'http://173.212.240.245';
+    if (!base) return Jt1078Service.DEFAULT_HLS_BASE;
     if (port && port > 0 && !/:\d+(\/|$)/.test(base)) return `${base.replace(/\/$/, '')}:${port}`;
     return base.replace(/\/$/, '');
   }
-  private API_BASE = Jt1078Service.effectiveBase(environment?.hlsServer || 'http://173.212.240.245', (environment as any)?.hlsServerPort);
-  private EXTERNAL_API_BASE = Jt1078Service.effectiveBase(environment?.hlsServer || 'http://173.212.240.245', (environment as any)?.hlsServerPort);
-  /** Fallback when primary fails. May include port (e.g. :9302) if needed. */
+  private API_BASE = Jt1078Service.effectiveBase(environment?.hlsServer || Jt1078Service.DEFAULT_HLS_BASE, (environment as any)?.hlsServerPort);
+  private EXTERNAL_API_BASE = Jt1078Service.effectiveBase(environment?.hlsServer || Jt1078Service.DEFAULT_HLS_BASE, (environment as any)?.hlsServerPort);
+  /** Fallback when primary fails (e.g. direct IP). Prefer HTTPS; set in env. */
   private readonly FALLBACK_BASE = (environment as any)?.hlsServerFallback || '';
   // Default device id fallback (used when deviceId is not provided)
   private readonly DEFAULT_DEVICE_ID = '846062404842';

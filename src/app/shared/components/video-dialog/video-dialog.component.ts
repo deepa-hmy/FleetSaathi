@@ -45,6 +45,8 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
   private mediaRecorder: MediaRecorder | null = null;
   private isDestroyed = false; // Track if component is destroyed
   private streamReadyTimeouts: NodeJS.Timeout[] = [];
+  /** Cleanup for live stall recovery listeners (waiting/playing) per channel */
+  private _liveStallCleanup: { 1?: () => void; 2?: () => void } = {};
   private audioContext: AudioContext | null = null;
   private audioChunks: Blob[] = [];
   /** Intercom: ScriptProcessor for PCM capture; device expects G.711 A-law (alaw), not Opus. */
@@ -55,9 +57,15 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
   private intercomResampleStep = 1;
   private lastFragTimeoutWarning: { [channel: number]: number } = {}; // Throttle fragment timeout warnings
   private lastBufferStallWarning: { [channel: number]: number } = {}; // Throttle buffer stall warnings
+  /** Throttle actual skip-to-live on buffer stall (avoid pause/load loop): max once per 15s per channel */
+  private lastBufferStallRecovery: { [channel: number]: number } = {};
+  /** Throttle live-edge seek from periodic recovery interval (same as stall recovery to avoid double-trigger) */
+  private lastLiveEdgeSeek: { [channel: number]: number } = {};
+  private lastNonFatalFragParsingSkip: { [channel: number]: number } = {}; // Throttle skip-to-live on non-fatal fragParsingError
+  private static readonly BUFFER_STALL_RECOVERY_MIN_MS = 15000;
 
-  // Channel mode (default Road ch1 — most devices have it; Cabin ch2 often 503 until device sends dual channel)
-  channelMode: 'cabin' | 'road' | 'both' = 'road';
+  // Channel mode (default Cabin ch2 only to reduce load and avoid black road camera under high packet loss)
+  channelMode: 'cabin' | 'road' | 'both' = 'cabin';
   /** Reflects mute state for the Unmute/Mute button (videos start muted for autoplay). */
   audioMuted = true;
 
@@ -74,8 +82,54 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
   private lastStallRecoverAt: { [channel: number]: number } = {}; // throttle retries per channel
   /** Limit retries for 503/manifestLoadError so we don't spin forever when a channel is unavailable */
   private _manifestLoadErrorRetries: { [channel: number]: number } = {};
+  /** Throttle fragParsingError reloads: max count per channel in a 45s window (avoid loop on bad segments). */
+  private _fragParsingReloadCount: { [channel: number]: number } = {};
+  private _fragParsingReloadWindowStart: { [channel: number]: number } = {};
+  /** For fragParsingError on first segment (_000.ts): retry once without skip-to-live so playlist can catch up. */
+  private _fragParsingFirstSegmentRetry: { [channel: number]: boolean } = {};
+  /** Throttle other media-error reloads (bufferAppendError, recover failure): max 4 per channel per 45s. */
+  private _mediaErrorReloadCount: { [channel: number]: number } = {};
+  private _mediaErrorReloadWindowStart: { [channel: number]: number } = {};
+  /** Throttle default-fatal reload: one retry per channel per 45s before showing error. */
+  private _defaultErrorReloadCount: { [channel: number]: number } = {};
+  private _defaultErrorReloadWindowStart: { [channel: number]: number } = {};
   /** After this many consecutive /ready failures (e.g. 502, CORS), try loading stream anyway (optimistic load). */
   private readonly OPTIMISTIC_LOAD_AFTER_FAILURES = 15;
+  /** Returns true if we're allowed one more media-error reload (max 4 per channel per 45s); increments count. */
+  private allowMediaErrorReload(channel: number): boolean {
+    const now = Date.now();
+    let start = this._mediaErrorReloadWindowStart[channel] ?? 0;
+    if (now - start > 45000) {
+      start = now;
+      this._mediaErrorReloadWindowStart[channel] = now;
+      this._mediaErrorReloadCount[channel] = 0;
+    }
+    const count = (this._mediaErrorReloadCount[channel] ?? 0) + 1;
+    this._mediaErrorReloadCount[channel] = count;
+    return count <= 4;
+  }
+
+  /** Returns true if we're allowed one more default-fatal reload (max 1 per channel per 45s); increments count. */
+  private allowDefaultErrorReload(channel: number): boolean {
+    const now = Date.now();
+    let start = this._defaultErrorReloadWindowStart[channel] ?? 0;
+    if (now - start > 45000) {
+      start = now;
+      this._defaultErrorReloadWindowStart[channel] = now;
+      this._defaultErrorReloadCount[channel] = 0;
+    }
+    const count = (this._defaultErrorReloadCount[channel] ?? 0) + 1;
+    this._defaultErrorReloadCount[channel] = count;
+    return count <= 1;
+  }
+
+  /** Safe play: catch AbortError when play() is interrupted by pause() so it doesn't surface as uncaught. */
+  private safePlay(video: HTMLVideoElement): void {
+    video.play().then(() => { this.ngZone.run(() => { this.playing = true; }); }).catch((e: unknown) => {
+      if (e && typeof e === 'object' && (e as { name?: string }).name === 'AbortError') return;
+      if (!this.isDestroyed) console.warn('VideoDialog: play failed', e);
+    });
+  }
   /** Set when startTalk was used this session; only then do we call stopTalk on destroy (avoids 404 if server has no/audio or device disconnected). */
   private _intercomStarted = false;
   /** Shown when the app cannot reach the dashcam server (timeout, CORS, connection refused). */
@@ -89,15 +143,16 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
   ) {
     // Use deviceId from opener (data.id / data.deviceId) so correct device stream is used
     this.deviceId = (this.data?.deviceId ?? this.data?.id ?? this.DEFAULT_DEVICE_ID)?.toString() || this.DEFAULT_DEVICE_ID;
-    this.socketUrl = this.data?.apiBase ?? this.jtService.getApiBase?.() ?? 'http://173.212.240.245:9302';
+    const rawBase = this.data?.apiBase ?? this.jtService.getApiBase?.() ?? 'https://fs-dashcam.fleetsaathi.com';
+    this.socketUrl = this.preferHttpsDashcamUrl(rawBase);
     const sim = !!(this.data?.simulate === true || this.data?.simulate === 'true');
     console.log('VideoDialog: deviceId=', this.deviceId, 'apiBase=', this.socketUrl, '(HLS only, no WebSocket)', sim ? '(simulate=1)' : '');
 
-    // Default channel selection: prefer Road (ch1) so dialog shows video when Ch2 returns 503
+    // Default channel: Cabin (ch2) only. Override via data.defaultChannels.
     const def = this.data?.defaultChannels;
     if (Array.isArray(def) && def.includes(1) && def.includes(2)) this.channelMode = 'both';
-    else if (Array.isArray(def) && def.includes(2)) this.channelMode = 'cabin';
-    else this.channelMode = 'road';
+    else if (Array.isArray(def) && def.includes(1)) this.channelMode = 'road';
+    else this.channelMode = 'cabin';
   }
 
   async ngAfterViewInit() {
@@ -126,7 +181,7 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
         this.waitForStreamReady(200, 1000, 1)
           .then(() => new Promise((r) => setTimeout(r, 500)))
           .then(() => this.loadStream(1))
-          .then(() => this.videoRefCh1.nativeElement.play().catch(() => {}))
+          .then(() => this.safePlay(this.videoRefCh1.nativeElement))
           .catch((err) => {
             console.warn('VideoDialog: Channel 1 failed:', err);
             this.isErrorCh1 = true;
@@ -136,13 +191,17 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
         this.isLoadingCh1 = false;
       }
       if (channels.includes(2)) {
-        Promise.race([
-          this.waitForStreamReady(50, 1000, 2),
-          new Promise((r) => setTimeout(r, 10000)),
-        ])
+        // Wait for /ready or 90s — server may need 60s+ to produce first segment under packet loss
+        const readyOrTimeout = Promise.race([
+          this.waitForStreamReady(150, 800, 2),
+          new Promise<void>((r) => setTimeout(r, 90000)).then(() => {
+            console.log('VideoDialog: Channel 2 — 90s reached, trying to load stream anyway');
+          }),
+        ]);
+        readyOrTimeout
           .then(() => new Promise((r) => setTimeout(r, 500)))
           .then(() => this.loadStream(2))
-          .then(() => this.videoRefCh2.nativeElement.play().catch(() => {}))
+          .then(() => this.safePlay(this.videoRefCh2.nativeElement))
           .catch((err) => {
             console.warn('VideoDialog: Channel 2 failed:', err);
             this.isErrorCh2 = true;
@@ -307,13 +366,16 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
     }
   }
 
-  async loadStream(channel = 1, useFallback = false) {
+  async loadStream(channel = 1, useFallback = false, skipToLiveEdge = false) {
     const video =
       channel === 1
         ? this.videoRefCh1.nativeElement
         : this.videoRefCh2.nativeElement;
     const deviceId = this.deviceId;
-    let url = this.jtService.getStreamUrl(deviceId, channel, useFallback);
+    const id = this.jtService.getEffectiveDeviceId?.(deviceId) || deviceId || this.DEFAULT_DEVICE_ID;
+    const m3u8File = channel === 1 ? 'stream_ch1.m3u8' : 'stream_ch2.m3u8';
+    const base = useFallback && this.jtService.getFallbackBase?.() ? this.jtService.getFallbackBase() : this.socketUrl;
+    let url = `${base.replace(/\/$/, '')}/streams/${id}/${m3u8File}`;
 
     if (channel === 1) {
       this.isLoadingCh1 = true;
@@ -337,9 +399,6 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
     }
 
     console.log('VideoDialog: Loading stream with URL:', url);
-    console.log('VideoDialog: Resolved full URL:', url);
-    console.log('VideoDialog: Device ID:', deviceId);
-    console.log('VideoDialog: Data object:', this.data);
 
     if (!url) {
       console.error(
@@ -355,8 +414,28 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
       return;
     }
 
+    // Wait for m3u8 to be available (server may need 60s+ under packet loss) — poll up to 30s
+    const m3u8PollMs = 2000;
+    const m3u8MaxWaitMs = 30000;
+    let m3u8Ready = false;
+    for (let elapsed = 0; elapsed < m3u8MaxWaitMs && !this.isDestroyed; elapsed += m3u8PollMs) {
+      try {
+        const res = await fetch(url, { method: 'GET', cache: 'no-store' });
+        if (res.ok) {
+          m3u8Ready = true;
+          if (elapsed > 0) {
+            console.log(`VideoDialog: Channel ${channel} m3u8 available after ${elapsed}ms`);
+          }
+          break;
+        }
+      } catch (_) {}
+      await new Promise((r) => setTimeout(r, m3u8PollMs));
+    }
+    if (!m3u8Ready && !this.isDestroyed) {
+      console.warn(`VideoDialog: Channel ${channel} m3u8 not available after ${m3u8MaxWaitMs}ms, loading anyway (HLS will retry)`);
+    }
+
     // Always use HLS.js for better error handling and cross-browser compatibility
-    // Even if browser has native HLS support, HLS.js gives us better control
     try {
       const HlsLib = (await import('hls.js')).default;
 
@@ -396,6 +475,8 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
       const hlsInstance =
         channel === 1 ? this.hlsInstanceCh1 : this.hlsInstanceCh2;
       if (hlsInstance) {
+        this._liveStallCleanup[channel as 1 | 2]?.();
+        this._liveStallCleanup[channel as 1 | 2] = undefined;
         try {
           hlsInstance.destroy();
         } catch (e) {}
@@ -406,22 +487,29 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
           // Ensure CORS is handled for HLS segments
           xhr.withCredentials = false;
         },
-        // Low latency configuration for live streaming
-        lowLatencyMode: true,
-        maxBufferLength: 10, // Maximum buffer length in seconds
-        maxMaxBufferLength: 20, // Maximum max buffer length
-        maxBufferSize: 60 * 1000 * 1000, // 60MB max buffer size
-        maxBufferHole: 0.5, // Max buffer hole tolerance
-        highBufferWatchdogPeriod: 2, // Check buffer every 2 seconds
-        nudgeOffset: 0.1, // Nudge offset for live streams
-        nudgeMaxRetry: 3, // Max retries for nudging
-        fragLoadingTimeOut: 10000, // Fragment loading timeout (increased for slow networks)
-        manifestLoadingTimeOut: 5000, // Manifest loading timeout (increased)
-        levelLoadingTimeOut: 5000, // Level loading timeout (increased)
-        // Live sync: channel 2 (cabin) uses 2 segments so it stays closer to live and updates more frequently
-        liveSyncDurationCount: channel === 2 ? 2 : 3,
-        liveMaxLatencyDurationCount: Infinity, // Max latency segments
-        liveDurationInfinity: true, // Use infinite duration for live
+        // Prefer smooth playback: buffer heavily, stay well behind live edge, no skip-to-live on stall/timeout
+        lowLatencyMode: false,
+        maxBufferLength: 90,
+        maxMaxBufferLength: 120,
+        maxBufferSize: 80 * 1000 * 1000, // 80MB
+        backBufferLength: 30, // Keep 30s of back buffer so nudge/recovery doesn't drop buffer
+        maxBufferHole: 0.5,
+        highBufferWatchdogPeriod: 4, // Check less often to reduce false stall triggers
+        nudgeOffset: 0.2, // Larger nudge so small gaps recover in one step (reduces repeated stalls)
+        nudgeMaxRetry: 10,
+        fragLoadingTimeOut: 18000, // 18s for high packet-loss links
+        fragLoadingMaxRetry: 4,
+        fragLoadingRetryDelay: 1200,
+        manifestLoadingTimeOut: 15000,
+        manifestLoadingMaxRetry: 24,
+        manifestLoadingRetryDelay: 2500,
+        levelLoadingTimeOut: 15000,
+        levelLoadingMaxRetry: 12,
+        levelLoadingRetryDelay: 2500,
+        // Stay 8 segments behind live = large cushion (8s with 1s segments)
+        liveSyncDurationCount: 8,
+        liveMaxLatencyDurationCount: 15,
+        liveDurationInfinity: true,
         // Enable live playlist refresh
         enableWorker: false, // Disable worker for better compatibility
         startLevel: -1, // Auto-select best level
@@ -437,102 +525,183 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
           this.isLoadingCh2 = false;
           this.hlsInstanceCh2 = newHlsInstance;
         }
-        // Wait a bit for segments to be available, then try to play
-        setTimeout(() => {
-          if (!this.isDestroyed && video.readyState >= 2) {
-            // HAVE_CURRENT_DATA
-            video
-              .play()
-              .then(() => {
-                console.log(
-                  `VideoDialog: Channel ${channel} video started playing`
-                );
-                this.playing = true;
-              })
-              .catch(err => {
-                console.warn(
-                  `VideoDialog: Channel ${channel} autoplay blocked or failed:`,
-                  err
-                );
-                // Autoplay may be blocked - user will need to click play button
-                // The video element has controls, so user can manually play
-              });
+      });
+
+      // When level is loaded, start playback (do NOT startLoad(liveSyncPosition) here — it can prevent first segment from playing)
+      let levelLoadedOnce = false;
+      newHlsInstance.on(HlsLib.Events.LEVEL_LOADED, () => {
+        if (this.isDestroyed || levelLoadedOnce) return;
+        levelLoadedOnce = true;
+        const tryPlay = () => {
+          if (this.isDestroyed) return;
+          if (video.readyState >= 2 && video.paused) {
+            this.safePlay(video);
           }
-        }, 500);
+        };
+        setTimeout(tryPlay, 400);
+        setTimeout(tryPlay, 1500);
+      });
+
+      // Safety: also start play after manifest is parsed (in case LEVEL_LOADED is delayed)
+      newHlsInstance.on(HlsLib.Events.MANIFEST_PARSED, () => {
+        setTimeout(() => {
+          if (this.isDestroyed) return;
+          if (video.readyState >= 2 && video.paused) {
+            this.safePlay(video);
+          }
+        }, 600);
       });
 
       // Listen for when enough data is loaded to start playing
       video.onloadeddata = () => {
         console.log(`VideoDialog: Channel ${channel} video data loaded`);
-        if (!this.isDestroyed && video.paused) {
-          video
-            .play()
-            .then(() => {
-              console.log(
-                `VideoDialog: Channel ${channel} video started playing (onloadeddata)`
-              );
-              this.playing = true;
-            })
-            .catch(err => {
-              console.warn(
-                `VideoDialog: Channel ${channel} play failed (onloadeddata):`,
-                err
-              );
-            });
-        }
+        if (!this.isDestroyed && video.paused) this.safePlay(video);
       };
 
       // Also listen for when video can start playing
       video.oncanplay = () => {
         console.log(`VideoDialog: Channel ${channel} video can play`);
-        if (!this.isDestroyed && video.paused && !this.playing) {
-          video
-            .play()
-            .then(() => {
-              console.log(
-                `VideoDialog: Channel ${channel} video started playing (oncanplay)`
-              );
-              this.playing = true;
-            })
-            .catch(err => {
-              console.warn(
-                `VideoDialog: Channel ${channel} play failed (oncanplay):`,
-                err
-              );
-            });
-        }
+        if (!this.isDestroyed && video.paused) this.safePlay(video);
       };
 
-      // Listen for segment loading
+      // When a fragment is loaded, try to start playback if not already
       newHlsInstance.on(HlsLib.Events.FRAG_LOADED, () => {
-        // First segment loaded - try to play if not already playing
         if (!this.isDestroyed && video.paused && !this.playing) {
           setTimeout(() => {
-            if (!this.isDestroyed && video.paused) {
-              video
-                .play()
-                .then(() => {
-                  console.log(
-                    `VideoDialog: Channel ${channel} video started playing (after FRAG_LOADED)`
-                  );
-                  this.playing = true;
-                })
-                .catch(err => {
-                  // Silent - autoplay may be blocked
-                });
-            }
+            if (!this.isDestroyed && video.paused) this.safePlay(video);
           }, 100);
         }
       });
 
+      // When a new fragment is buffered, keep live stream playing (resume if it paused between segments)
+      newHlsInstance.on(HlsLib.Events.FRAG_BUFFERED, () => {
+        if (this.isDestroyed) return;
+        if (video.paused && video.readyState >= 2) {
+          video
+            .play()
+            .then(() => {
+              this.playing = true;
+            })
+            .catch(() => {});
+        }
+      });
+
+      // When live playlist is updated (new segments), ensure we keep playing
+      newHlsInstance.on(HlsLib.Events.LEVEL_UPDATED, () => {
+        if (this.isDestroyed) return;
+        if (video.paused && video.readyState >= 2) {
+          this.safePlay(video);
+        }
+      });
+
+      // If live stream stalls (e.g. waiting for next segment), retry play when we have data again
+      let stallPlayTimeout: ReturnType<typeof setTimeout> | null = null;
+      const tryPlayAfterStall = () => {
+        if (this.isDestroyed || !video.paused) return;
+        stallPlayTimeout = setTimeout(() => {
+          stallPlayTimeout = null;
+          if (this.isDestroyed || !video.paused) return;
+          if (video.readyState >= 2) {
+            this.safePlay(video);
+          }
+        }, 800);
+      };
+      const onPlaying = () => {
+        if (stallPlayTimeout) {
+          clearTimeout(stallPlayTimeout);
+          stallPlayTimeout = null;
+        }
+      };
+      video.addEventListener('waiting', tryPlayAfterStall);
+      video.addEventListener('playing', onPlaying);
+
+      // Live-edge recovery: only when really stuck, and throttle seeks to avoid pause/load loop
+      let lastCurrentTime = 0;
+      let lastStuckCheck = 0;
+      const liveRecoveryInterval = setInterval(() => {
+        if (this.isDestroyed) return;
+        const hls = channel === 1 ? this.hlsInstanceCh1 : this.hlsInstanceCh2;
+        if (!hls || video.readyState < 2) return;
+        const now = Date.now();
+        const ct = video.currentTime;
+        const bufferedEnd = video.buffered.length > 0 ? video.buffered.end(0) : 0;
+        const atEndOfBuffer = bufferedEnd > 0 && ct >= bufferedEnd - 1.5; // 1.5s from end
+        const stuck = !video.paused && ct === lastCurrentTime && (now - lastStuckCheck) > 6000; // 6s no progress
+        if (video.paused) {
+          lastStuckCheck = now;
+        } else {
+          if (ct !== lastCurrentTime) lastStuckCheck = now;
+          lastCurrentTime = ct;
+        }
+        const lastSeek = this.lastLiveEdgeSeek[channel] || 0;
+        const allowSeek = (now - lastSeek) >= VideoDialogComponent.BUFFER_STALL_RECOVERY_MIN_MS;
+        const livePos = (hls as any).liveSyncPosition;
+        const seekToLive = typeof livePos === 'number' && livePos >= 0 ? livePos : null;
+        if (stuck && allowSeek) {
+          try {
+            if (seekToLive !== null) {
+              this.lastLiveEdgeSeek[channel] = now;
+              hls.startLoad(seekToLive);
+            }
+            this.safePlay(video);
+          } catch (e) {}
+        } else if (atEndOfBuffer && allowSeek) {
+          try {
+            if (seekToLive !== null) {
+              this.lastLiveEdgeSeek[channel] = now;
+              hls.startLoad(seekToLive);
+            }
+            this.safePlay(video);
+          } catch (e) {}
+        } else if (video.paused && (now - lastStuckCheck) > 5000) {
+          lastStuckCheck = now;
+          this.safePlay(video);
+        }
+      }, 5000); // Check every 5s (less aggressive = smoother)
+      const onEnded = () => {
+        if (this.isDestroyed) return;
+        const hls = channel === 1 ? this.hlsInstanceCh1 : this.hlsInstanceCh2;
+        if (!hls) return;
+        try {
+          const livePos = (hls as any).liveSyncPosition;
+          if (typeof livePos === 'number' && livePos >= 0) hls.startLoad(livePos);
+          this.safePlay(video);
+        } catch (e) {}
+      };
+      video.addEventListener('ended', onEnded);
+      const onTimeUpdate = () => { lastCurrentTime = video.currentTime; };
+      video.addEventListener('timeupdate', onTimeUpdate);
+      const onVideoPlay = () => this.ngZone.run(() => { this.playing = true; });
+      const onVideoPause = () => this.ngZone.run(() => { this.playing = false; });
+      video.addEventListener('play', onVideoPlay);
+      video.addEventListener('pause', onVideoPause);
+
+      this._liveStallCleanup[channel as 1 | 2] = () => {
+        clearInterval(liveRecoveryInterval);
+        video.removeEventListener('waiting', tryPlayAfterStall);
+        video.removeEventListener('playing', onPlaying);
+        video.removeEventListener('ended', onEnded);
+        video.removeEventListener('timeupdate', onTimeUpdate);
+        video.removeEventListener('play', onVideoPlay);
+        video.removeEventListener('pause', onVideoPause);
+        if (stallPlayTimeout) {
+          clearTimeout(stallPlayTimeout);
+          stallPlayTimeout = null;
+        }
+      };
+
       newHlsInstance.on(HlsLib.Events.ERROR, (_event: any, data: any) => {
         if (data.fatal) {
-          console.error(
-            `VideoDialog: Channel ${channel} HLS fatal error:`,
-            data.type,
-            data.details,
-            data.url
-          );
+          const fragUrl = data.url || data.frag?.url || '';
+          if (data.type === HlsLib.ErrorTypes.MEDIA_ERROR && data.details === 'fragParsingError') {
+            console.warn(
+              `VideoDialog: Channel ${channel} corrupt segment (fragParsingError)${fragUrl ? ` — skipping and recovering: ${fragUrl.split('/').pop()}` : ' — recovering by skipping to live edge'}`
+            );
+          } else {
+            console.error(
+              `VideoDialog: Channel ${channel} HLS fatal error: ${data.type} ${data.details}${fragUrl ? ` ${fragUrl}` : ''}`
+            );
+          }
 
           // For manifest parsing errors, fetch and log the actual content
           if (
@@ -630,133 +799,168 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
               }
               break;
             case HlsLib.ErrorTypes.MEDIA_ERROR:
-              console.log(
-                `VideoDialog: Channel ${channel} media error (${data.details}), trying to recover...`
-              );
+              if (data.details !== 'fragParsingError') {
+                console.log(`VideoDialog: Channel ${channel} media error (${data.details}), trying to recover...`);
+              }
+              // fragParsingError = corrupt/invalid segment (e.g. from server decode errors). recoverMediaError() often fails; reload skips bad fragment.
+              const isFragParsingError = data.details === 'fragParsingError';
+              if (isFragParsingError) {
+                const now = Date.now();
+                let windowStart = this._fragParsingReloadWindowStart[channel] ?? 0;
+                if (now - windowStart > 45000) {
+                  windowStart = now;
+                  this._fragParsingReloadWindowStart[channel] = now;
+                  this._fragParsingReloadCount[channel] = 0;
+                  this._fragParsingFirstSegmentRetry[channel] = false;
+                }
+                const count = (this._fragParsingReloadCount[channel] ?? 0) + 1;
+                this._fragParsingReloadCount[channel] = count;
+                if (count <= 4) {
+                  const isFirstSegment = /_0*0\.ts$/i.test(fragUrl) || fragUrl.includes('_000.ts');
+                  const tryFromStart = isFirstSegment && !this._fragParsingFirstSegmentRetry[channel];
+                  if (tryFromStart) this._fragParsingFirstSegmentRetry[channel] = true;
+                  console.log(
+                    tryFromStart
+                      ? `VideoDialog: Channel ${channel} fragParsingError on first segment — reloading from start (${count}/4)...`
+                      : `VideoDialog: Channel ${channel} fragParsingError — reloading and skipping to live edge (${count}/4 in window)...`
+                  );
+                  try {
+                    newHlsInstance.destroy();
+                  } catch (e) {}
+                  if (channel === 1) this.hlsInstanceCh1 = null; else this.hlsInstanceCh2 = null;
+                  this._liveStallCleanup[channel as 1 | 2]?.();
+                  const skipToLiveEdge = !tryFromStart;
+                  setTimeout(() => {
+                    if (!this.isDestroyed) {
+                      this.loadStream(channel, false, skipToLiveEdge).catch(err => {
+                        console.error(`VideoDialog: Channel ${channel} reload after fragParsingError failed:`, err);
+                      });
+                    }
+                  }, 800);
+                  break;
+                }
+              }
               try {
                 // For bufferAppendError, try a more aggressive recovery
                 if (data.details === 'bufferAppendError') {
                   console.log(
                     `VideoDialog: Channel ${channel} buffer append error - attempting recovery...`
                   );
-                  // Try standard recovery first
                   try {
                     newHlsInstance.recoverMediaError();
-                    // If that doesn't work, reload after a delay
                     setTimeout(() => {
-                      if (!this.isDestroyed) {
-                        const currentInstance =
-                          channel === 1
-                            ? this.hlsInstanceCh1
-                            : this.hlsInstanceCh2;
-                        if (currentInstance && currentInstance.media) {
-                          // Check if video is still having issues
-                          const video =
-                            channel === 1
-                              ? this.videoRefCh1.nativeElement
-                              : this.videoRefCh2.nativeElement;
-                          if (video.error && video.error.code === 3) {
-                            console.log(
-                              `VideoDialog: Channel ${channel} decode error persists - reloading stream...`
-                            );
-                            try {
-                              currentInstance.destroy();
-                            } catch (e) {}
-                            // Reload the stream
-                            this.loadStream(channel).catch(err => {
-                              console.error(
-                                `VideoDialog: Channel ${channel} failed to reload after error:`,
-                                err
-                              );
-                            });
-                          }
+                      if (this.isDestroyed) return;
+                      const currentInstance =
+                        channel === 1 ? this.hlsInstanceCh1 : this.hlsInstanceCh2;
+                      if (currentInstance?.media) {
+                        const videoEl =
+                          channel === 1 ? this.videoRefCh1.nativeElement : this.videoRefCh2.nativeElement;
+                        if (videoEl.error?.code === 3 && this.allowMediaErrorReload(channel)) {
+                          console.log(
+                            `VideoDialog: Channel ${channel} decode error persists - reloading and skipping to live (windowed)...`
+                          );
+                          try {
+                            currentInstance.destroy();
+                          } catch (e) {}
+                          if (channel === 1) this.hlsInstanceCh1 = null; else this.hlsInstanceCh2 = null;
+                          this._liveStallCleanup[channel as 1 | 2]?.();
+                          this.loadStream(channel, false, true).catch(err => {
+                            console.error(`VideoDialog: Channel ${channel} reload after bufferAppendError failed:`, err);
+                          });
                         }
                       }
                     }, 2000);
                   } catch (e) {
-                    console.error(
-                      `VideoDialog: Channel ${channel} recovery failed:`,
-                      e
-                    );
+                    console.error(`VideoDialog: Channel ${channel} bufferAppendError recovery failed:`, e);
+                    if (this.allowMediaErrorReload(channel)) {
+                      try {
+                        newHlsInstance.destroy();
+                      } catch (e2) {}
+                      if (channel === 1) this.hlsInstanceCh1 = null; else this.hlsInstanceCh2 = null;
+                      this._liveStallCleanup[channel as 1 | 2]?.();
+                      setTimeout(() => {
+                        if (!this.isDestroyed) this.loadStream(channel, false, true).catch(() => {});
+                      }, 800);
+                    }
                   }
                 } else {
                   // Standard recovery for other media errors
                   newHlsInstance.recoverMediaError();
                 }
               } catch (e) {
-                console.error(
-                  `VideoDialog: Channel ${channel} failed to recover:`,
-                  e
-                );
-                // Last resort: try to reload the stream
-                if (!this.isDestroyed) {
+                console.error(`VideoDialog: Channel ${channel} failed to recover:`, e);
+                if (!this.isDestroyed && this.allowMediaErrorReload(channel)) {
+                  try {
+                    newHlsInstance.destroy();
+                  } catch (e2) {}
+                  if (channel === 1) this.hlsInstanceCh1 = null; else this.hlsInstanceCh2 = null;
+                  this._liveStallCleanup[channel as 1 | 2]?.();
                   setTimeout(() => {
-                    this.loadStream(channel).catch(err => {
-                      console.error(
-                        `VideoDialog: Channel ${channel} reload failed:`,
-                        err
-                      );
-                    });
-                  }, 2000);
+                    if (!this.isDestroyed) {
+                      this.loadStream(channel, false, true).catch(err => {
+                        console.error(`VideoDialog: Channel ${channel} reload failed:`, err);
+                      });
+                    }
+                  }, 800);
                 }
               }
               break;
             default:
-              console.error(
-                `VideoDialog: Channel ${channel} unrecoverable error`
-              );
-              if (channel === 1) {
-                this.isLoadingCh1 = false;
-                this.isErrorCh1 = true;
+              console.warn(`VideoDialog: Channel ${channel} fatal error (${data.details}), attempting one reload...`);
+              if (this.allowDefaultErrorReload(channel)) {
+                try {
+                  newHlsInstance.destroy();
+                } catch (e) {}
+                if (channel === 1) this.hlsInstanceCh1 = null; else this.hlsInstanceCh2 = null;
+                this._liveStallCleanup[channel as 1 | 2]?.();
+                setTimeout(() => {
+                  if (!this.isDestroyed) this.loadStream(channel, false, true).catch(() => {});
+                }, 800);
               } else {
-                this.isLoadingCh2 = false;
-                this.isErrorCh2 = true;
+                if (channel === 1) {
+                  this.isLoadingCh1 = false;
+                  this.isErrorCh1 = true;
+                } else {
+                  this.isLoadingCh2 = false;
+                  this.isErrorCh2 = true;
+                }
               }
               break;
           }
         } else {
           // Non-fatal errors - handle buffer stalls for live streaming
           if (data.details === 'bufferStalledError') {
-            // Buffer stalled - try to recover by seeking to live edge
-            // Throttle warnings to once every 10 seconds per channel
+            // Do NOT call startLoad(-1) here — HLS.js uses bufferNudgeOnStall to nudge playhead; our skip-to-live
+            // was causing play 1–2s then stall loop. Recovery is handled by HLS nudge + our throttled liveRecoveryInterval.
             const now = Date.now();
             const lastWarning = this.lastBufferStallWarning[channel] || 0;
-            if (now - lastWarning > 10000) {
-              console.warn(
-                `VideoDialog: Channel ${channel} buffer stalled, attempting recovery...`
-              );
+            if (now - lastWarning > 20000) {
+              console.warn(`VideoDialog: Channel ${channel} buffer stalled (HLS nudge + interval will recover)`);
               this.lastBufferStallWarning[channel] = now;
             }
-            try {
-              // Small delay before retry to avoid rapid retries
-              setTimeout(() => {
-                if (!this.isDestroyed && newHlsInstance) {
-                  newHlsInstance.startLoad();
-                }
-              }, 500);
-            } catch (e) {
-              // Silent - recovery attempt
-            }
           } else if (data.details === 'fragLoadTimeOut') {
-            // Fragment load timeout - common in live streams, try to recover
-            // Throttle warnings to once every 10 seconds per channel
+            // Do NOT call startLoad(-1) here — same as bufferStalledError; let HLS retry + interval recover to avoid stall loop
             const now = Date.now();
             const lastWarning = this.lastFragTimeoutWarning[channel] || 0;
-            if (now - lastWarning > 10000) {
-              console.warn(
-                `VideoDialog: Channel ${channel} fragment load timeout, attempting recovery...`
-              );
+            if (now - lastWarning > 20000) {
+              console.warn(`VideoDialog: Channel ${channel} fragment load timeout (HLS retry + interval will recover)`);
               this.lastFragTimeoutWarning[channel] = now;
             }
-            try {
-              // Small delay before retry to avoid rapid retries
-              setTimeout(() => {
-                if (!this.isDestroyed && newHlsInstance) {
-                  newHlsInstance.startLoad();
-                }
-              }, 500);
-            } catch (e) {
-              // Silent - recovery attempt
+          } else if (data.details === 'fragParsingError') {
+            // Non-fatal: corrupt segment (e.g. segment_ch2_002.ts). Skip to live edge so we don't retry the same bad fragment.
+            const now = Date.now();
+            const lastSkip = this.lastNonFatalFragParsingSkip[channel] || 0;
+            if (now - lastSkip > 12000) {
+              this.lastNonFatalFragParsingSkip[channel] = now;
+              try {
+                setTimeout(() => {
+                  if (!this.isDestroyed && newHlsInstance) {
+                    try {
+                      (newHlsInstance as any).startLoad(-1);
+                    } catch (e) {}
+                  }
+                }, 300);
+              } catch (e) {}
             }
           } else {
             // Only log other non-fatal errors occasionally to reduce spam
@@ -806,38 +1010,20 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
         url
       );
 
-      // Add detailed event logging for channel 2 debugging
-      if (channel === 2) {
-        newHlsInstance.on(HlsLib.Events.LEVEL_LOADED, (event, data) => {
-          console.log(`VideoDialog: Channel 2 level loaded:`, data);
-        });
-        newHlsInstance.on(HlsLib.Events.FRAG_LOADED, (event, data) => {
-          console.log(
-            `VideoDialog: Channel 2 fragment loaded:`,
-            data.frag?.url
-          );
-        });
-        newHlsInstance.on(HlsLib.Events.FRAG_LOADING, (event, data) => {
-          console.log(
-            `VideoDialog: Channel 2 fragment loading:`,
-            data.frag?.url
-          );
-        });
-        newHlsInstance.on(HlsLib.Events.ERROR, (event, data) => {
-          if (data.fatal) {
-            console.error(`VideoDialog: Channel 2 fatal error:`, data);
-          } else {
-            console.warn(
-              `VideoDialog: Channel 2 non-fatal error:`,
-              data.type,
-              data.details
-            );
-          }
-        });
-      }
-
       newHlsInstance.loadSource(url);
       newHlsInstance.attachMedia(video);
+      // After fragParsingError reload, start from live edge to skip corrupt segment (e.g. segment_ch2_002.ts)
+      if (skipToLiveEdge) {
+        newHlsInstance.once(HlsLib.Events.LEVEL_LOADED, () => {
+          if (this.isDestroyed || !newHlsInstance) return;
+          setTimeout(() => {
+            if (this.isDestroyed || !newHlsInstance) return;
+            try {
+              (newHlsInstance as any).startLoad(-1); // -1 = start from end (live edge) for live streams
+            } catch (e) {}
+          }, 150);
+        });
+      }
 
       if (channel === 1) {
         this.hlsInstanceCh1 = newHlsInstance;
@@ -903,7 +1089,10 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
 
     this.talking = false;
 
-    // Cleanup HLS instances
+    // Cleanup live stall recovery listeners and HLS instances
+    this._liveStallCleanup[1]?.();
+    this._liveStallCleanup[2]?.();
+    this._liveStallCleanup = {};
     if (this.hlsInstanceCh1) {
       try {
         this.hlsInstanceCh1.destroy();
@@ -957,13 +1146,21 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
     const videoCh2 = this.videoRefCh2.nativeElement;
 
     if (videoCh1.paused) {
-      videoCh1.play();
-      videoCh2.play();
-      this.playing = true;
+      this.safePlay(videoCh1);
+      this.safePlay(videoCh2);
     } else {
       videoCh1.pause();
       videoCh2.pause();
       this.playing = false;
+    }
+  }
+
+  /** Tap on video to start playback if autoplay was blocked (no native controls for live look). */
+  onVideoTap(channel: 1 | 2): void {
+    const video =
+      channel === 1 ? this.videoRefCh1?.nativeElement : this.videoRefCh2?.nativeElement;
+    if (video && video.paused && video.readyState >= 2) {
+      this.safePlay(video);
     }
   }
 
@@ -1093,6 +1290,15 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
 
   private _streamStartRequested = false;
 
+  /** Prefer HTTPS dashcam domain over raw IP so stream and API use the same origin (CORS/proxy). */
+  private preferHttpsDashcamUrl(url: string): string {
+    const domain = 'https://fs-dashcam.fleetsaathi.com';
+    if (!url || url.startsWith('https://')) return url || domain;
+    if (url.startsWith('http://') && (/:9302(\/|$)/.test(url) || /\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}/.test(url)))
+      return domain;
+    return url;
+  }
+
   private getActiveChannels(): number[] {
     if (this.channelMode === 'both') return [1, 2];
     if (this.channelMode === 'road') return [1];
@@ -1131,7 +1337,7 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
           await new Promise((r) => setTimeout(r, 500));
           await this.loadStream(ch);
           const video = ch === 1 ? this.videoRefCh1.nativeElement : this.videoRefCh2.nativeElement;
-          video.play().catch(() => {});
+          this.safePlay(video);
         } catch (e) {
           if (ch === 1) { this.isErrorCh1 = true; this.isLoadingCh1 = false; }
           else { this.isErrorCh2 = true; this.isLoadingCh2 = false; }
@@ -1484,7 +1690,7 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
                       if (channel === 1) this.isLoadingCh1 = false;
                       else this.isLoadingCh2 = false;
                     });
-                    if (!this.isDestroyed && video.paused) video.play().catch(() => {});
+                    if (!this.isDestroyed && video.paused) this.safePlay(video);
                   };
                   video.onloadeddata = clearLoadingAndPlay;
                   video.oncanplay = clearLoadingAndPlay;
@@ -1506,19 +1712,11 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
                       video.muted = true;
                       video.setAttribute('muted', '');
                       this.ngZone.run(() => { this.audioMuted = true; });
-                      video
-                        .play()
-                        .catch(e2 => {
-                          if (this.isDestroyed || e2?.name === 'AbortError') return;
-                          console.error(
-                            `VideoDialog: Retry play error ch${channel}:`,
-                            e2
-                          );
-                        });
+                      this.safePlay(video);
                     });
 
                   video.onloadedmetadata = () => {
-                    if (!this.isDestroyed && video.paused) video.play().catch(() => {});
+                    if (!this.isDestroyed && video.paused) this.safePlay(video);
                   };
                 } else {
                   // Audio Handling
@@ -1665,19 +1863,19 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
         this.intercomSourceNode.connect(this.intercomScriptProcessor);
         this.intercomScriptProcessor.connect(ctx.destination);
 
-        this.talking = true;
+        this.ngZone.run(() => { this.talking = true; });
         console.log('Intercom: Microphone started (G.711 A-law 8kHz for device)');
       } catch (micError) {
         console.error('Intercom: Failed to access microphone:', micError);
         // Still mark as talking even if mic fails (device side is active)
-        this.talking = true;
+        this.ngZone.run(() => { this.talking = true; });
         alert(
           'Microphone access denied. Please allow microphone access for intercom to work.'
         );
       }
     } catch (err) {
       console.error('Intercom: Failed to start intercom:', err);
-      this.talking = false;
+      this.ngZone.run(() => { this.talking = false; });
     }
   }
 
@@ -1712,7 +1910,7 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
       this.mediaStream = null;
     }
 
-    this.talking = false;
+    this.ngZone.run(() => { this.talking = false; });
 
     // Stop intercom on device
     try {
