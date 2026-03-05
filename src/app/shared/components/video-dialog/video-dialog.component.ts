@@ -203,9 +203,15 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
       // Brief wait for FFmpeg to create playlists
       await new Promise((r) => setTimeout(r, 1500));
 
-      // Load each active channel via HLS (wait for ready then loadStream)
+      // Load each active channel via HLS (wait for ready then loadStream). If /ready never returns true,
+      // try loading anyway after a timeout so we don't wait forever.
+      const READY_MAX_WAIT_MS = 90000; // 90s then try load anyway
       if (channels.includes(1)) {
-        this.waitForStreamReady(200, 1000, 1)
+        const ch1Done = Promise.race([
+          this.waitForStreamReady(200, 1000, 1),
+          new Promise<void>((r) => setTimeout(r, READY_MAX_WAIT_MS)),
+        ]);
+        ch1Done
           .then(() => new Promise((r) => setTimeout(r, 500)))
           .then(() => this.loadStream(1))
           .then(() => this.safePlay(this.videoRefCh1.nativeElement))
@@ -218,14 +224,11 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
         this.isLoadingCh1 = false;
       }
       if (channels.includes(2)) {
-        // Wait for /ready or 90s — server may need 60s+ to produce first segment under packet loss
-        const readyOrTimeout = Promise.race([
+        const ch2Done = Promise.race([
           this.waitForStreamReady(150, 800, 2),
-          new Promise<void>((r) => setTimeout(r, 90000)).then(() => {
-            console.log('VideoDialog: Channel 2 — 90s reached, trying to load stream anyway');
-          }),
+          new Promise<void>((r) => setTimeout(r, READY_MAX_WAIT_MS)),
         ]);
-        readyOrTimeout
+        ch2Done
           .then(() => new Promise((r) => setTimeout(r, 500)))
           .then(() => this.loadStream(2))
           .then(() => this.safePlay(this.videoRefCh2.nativeElement))
@@ -542,9 +545,9 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
       }
       this._startBufferCheckStarted[ch] = undefined;
 
+      // Config compatible with hls.js 1.4.x (no 1.6-only options)
       const newHlsInstance = new HlsLib({
         xhrSetup: (xhr: XMLHttpRequest, url: string) => {
-          // Ensure CORS is handled for HLS segments
           xhr.withCredentials = false;
         },
         lowLatencyMode: false,
@@ -567,10 +570,6 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
         levelLoadingRetryDelay: 2500,
         liveSyncDuration: 30,
         liveMaxLatencyDuration: 50,
-        liveSyncDurationCount: 30,
-        liveMaxLatencyDurationCount: 45,
-        liveSyncOnStallIncrease: 5,
-        liveDurationInfinity: true,
         enableWorker: false,
         startLevel: -1,
       });

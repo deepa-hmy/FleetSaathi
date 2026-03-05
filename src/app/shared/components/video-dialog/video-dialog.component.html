@@ -36,6 +36,7 @@
           <mat-spinner diameter="40" *ngIf="isLoadingCh1"></mat-spinner>
           <div *ngIf="isLoadingCh1">Waiting for stream...</div>
           <div *ngIf="isErrorCh1" class="text-danger">Road camera unavailable</div>
+          <button *ngIf="isErrorCh1" type="button" class="retry-btn" (click)="retryChannel(1)">Retry</button>
         </div>
       </div>
       <!-- No native controls: live stream — only play/pause and volume (no progress bar) -->
@@ -54,6 +55,7 @@
           <mat-spinner diameter="40" *ngIf="isLoadingCh2"></mat-spinner>
           <div *ngIf="isLoadingCh2">Waiting for stream...</div>
           <div *ngIf="isErrorCh2" class="text-danger">Cabin camera unavailable</div>
+          <button *ngIf="isErrorCh2" type="button" class="retry-btn" (click)="retryChannel(2)">Retry</button>
         </div>
       </div>
       <!-- No native controls: live stream — only play/pause and volume (no progress bar) -->
