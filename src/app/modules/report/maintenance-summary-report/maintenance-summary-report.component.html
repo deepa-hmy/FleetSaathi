@@ -149,16 +149,21 @@
        <!-- Key Performance Indicators (KPIs) -->
        <h3 class="mt-4">Key Performance Indicators (KPIs)</h3>
        <ul>
-        <li>
-         Average Maintenance Cost per Vehicle: <strong>{{ formatCurrency(reportData?.data?.kpi?.avgCost) }}</strong>
-        </li>
-        <li>
-         Average Time Between Maintenance Events: <strong>-</strong>
-        </li>
-        <li>
-         Percentage of Planned vs. Unplanned Maintenance:
-         <strong>{{ reportData?.data?.kpi?.plannedPercentage }}% v/s {{ reportData?.data?.kpi?.unplannedPercentage }}%</strong>
-        </li>
+            <li>
+              Average Maintenance Cost per Vehicle:
+              <strong>₹{{ kpi?.avgCost }}</strong>
+            </li>
+            
+            <li>
+              Average Time Between Maintenance Events:
+              <strong>-</strong>
+              <!-- {{ kpi?.avgTime }} days -->
+            </li>
+            
+            <li>
+              Percentage of Planned vs Unplanned Maintenance:
+              <strong>{{ kpi?.plannedPercentage }}% vs {{ kpi?.unplannedPercentage }}%</strong>
+            </li>
        </ul>
       
       </div>

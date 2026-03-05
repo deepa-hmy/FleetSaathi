@@ -408,11 +408,12 @@ export class MaintenanceCostComponent implements OnInit {
         //     (categoryFault && item.id === categoryFault.issueType)
         // );
         //==
-        const serviceItemId = service.selectedObjs?.[0]?.id;
+        const obj = service.selectedObjs?.[0] || {};
+const serviceItemId = obj.itemName;
 
-        const categoryItem = this.categoryItems.find(
-          (item: any) => item.id === serviceItemId
-        );
+const categoryItem = this.categoryItems.find(
+  (item: any) => item.id === serviceItemId
+);
 
         const categoryFault = this.faultData.find(
           (f: any) => f.id === service.id
@@ -424,10 +425,12 @@ export class MaintenanceCostComponent implements OnInit {
             (categoryFault && c.id === categoryFault.issueType)
         );
         //==
-        const category = cat?.categoryName;
-        if (!category) return;
-        serviceFrequency[vehicleId][category] =
-          (serviceFrequency[vehicleId][category] || 0) + 1;
+        const serviceName = categoryItem?.itemName;
+
+if (!serviceName) return;
+
+serviceFrequency[vehicleId][serviceName] =
+  (serviceFrequency[vehicleId][serviceName] || 0) + 1;
       });
       console.log(serviceFrequency);
       if (!totals[vehicleId]) {
