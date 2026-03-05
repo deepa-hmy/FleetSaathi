@@ -70,6 +70,7 @@ export class StockOutwardEntryComponent implements OnInit {
   currentDataFormValue: any;
   issuedBySearch: string = '';
   filteredEmpList: any[] = [];
+  isOdometerMatch = false;
   @ViewChild('filterValue1') filterValue1: any;
   displayedColumns: string[] = [
     'part',
@@ -94,6 +95,7 @@ export class StockOutwardEntryComponent implements OnInit {
   @ViewChild(MatInput, { static: false }) firstInput: MatInput;
   stockOverview: any;
   stockItemList: any[];
+  odometerReadingControl: FormControl = new FormControl();
   constructor(
     private fb: FormBuilder,
     public toasterService: ToasterService,
@@ -126,6 +128,7 @@ export class StockOutwardEntryComponent implements OnInit {
       warehouse: [null, Validators.compose([Validators.required])],
       outwardType: ['stockIssue', Validators.compose([Validators.required])],
       vehicle: [null, Validators.compose([Validators.required])],
+      odometerReading: [null, Validators.required],
       destinationWarehouse: [null, Validators.compose([])],
       issuedBy: [null, Validators.compose([])],
       remarks: [null, Validators.compose([])],
@@ -207,6 +210,8 @@ export class StockOutwardEntryComponent implements OnInit {
   }
   async ngOnInit(): Promise<void> {
     //=
+    this.odometerReadingControl =
+      this.stockOutwardForm.controls['odometerReading'] as FormControl;
     this.issuedBySearchControl.valueChanges.subscribe(value => {
 
       const search = (value || '').toLowerCase().trim();
@@ -246,16 +251,17 @@ export class StockOutwardEntryComponent implements OnInit {
       const val = data;
 
       this.formatDates(val);
-
       this.stockOutwardForm.patchValue({
-        ...val,
-        outwardDate: val.outwardDate
-          ? moment(
-            val.outwardDate.toDate
-              ? val.outwardDate.toDate()
-              : val.outwardDate
-          )
-          : null
+        refId: val.refId,
+        refDate: val.refDate,
+        outwardDate: val.outwardDate,
+        warehouse: val.warehouse,
+        outwardType: val.outwardType,
+        vehicle: val.vehicle,
+        odometerReading: val.odometerReading,
+        destinationWarehouse: val.destinationWarehouse,
+        issuedBy: val.issuedBy,
+        remarks: val.remarks
       });
       if (val.issuedBy) {
         const employeeObj = this.empList.find(
@@ -387,18 +393,39 @@ export class StockOutwardEntryComponent implements OnInit {
   }
 
   formatDates(element: any) {
-    if (element?.['outwardDate']) {
-      element['outwardDate'] =
-        element['outwardDate'] instanceof Date
-          ? element['outwardDate']
-          : element['outwardDate']?.toDate?.() ?? new Date(element['outwardDate']);
+
+    if (element?.outwardDate) {
+
+      const d = element.outwardDate;
+
+      if (d?.toDate) {
+        element.outwardDate = d.toDate();  // Firestore Timestamp
+      }
+      else if (d?.seconds) {
+        element.outwardDate = new Date(d.seconds * 1000); // Firestore object
+      }
+      else if (!(d instanceof Date)) {
+        element.outwardDate = new Date(d); // string
+      }
+
     }
-    if (element!['refDate']) {
-      element!['refDate'] = element!['refDate'].toDate();
+
+    if (element?.refDate) {
+
+      const r = element.refDate;
+
+      if (r?.toDate) {
+        element.refDate = r.toDate();
+      }
+      else if (r?.seconds) {
+        element.refDate = new Date(r.seconds * 1000);
+      }
+      else if (!(r instanceof Date)) {
+        element.refDate = new Date(r);
+      }
+
     }
-    // if (element!['partyRefDate']) {
-    //   element!['partyRefDate'] = element!['partyRefDate'].toDate();
-    // }
+
   }
 
   getMakeName(id: any) {
@@ -547,6 +574,7 @@ export class StockOutwardEntryComponent implements OnInit {
     this.stockOutwardForm.patchValue({
       vehicle: this.selectedVehicle.id,
     });
+    this.stockOutwardForm.get('odometerReading')?.reset();
   }
 
   deSelectVehicle(element: any) {
