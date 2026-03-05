@@ -49,6 +49,7 @@ export class InventoryComponent implements OnInit {
     'destination',
     'parts',
     'receivedQty',
+    'odometerReading',
     // 'receivedBy',
     // 'supplierName',
     'action',
@@ -205,6 +206,17 @@ export class InventoryComponent implements OnInit {
         filterable: true,
         width: '120px',
       },
+      {
+        columnDef: 'odometerReading',
+        header: 'Odometer Reading',
+        cell: (element: any) =>
+          element?.odometerReading
+            ? `${element.odometerReading} km`
+            : '',
+        sortable: true,
+        filterable: true,
+        width: '120px',
+      },
       // {
       //   columnDef: 'receivedBy',
       //   header: 'Received By',
@@ -291,6 +303,11 @@ export class InventoryComponent implements OnInit {
             : locationMap.get(item.destinationWarehouse)
         ) ?? null;
         item.outwardTypeName = item.outwardType == 'stockIssue' ? 'Stock Issue' : item.outwardType == 'stockTransfer' ? 'Stock Transfer' : item.outwardType;
+        item.odometerReading =
+          item?.odometerReading ??
+          item?.vehicleOdometer ??
+          item?.data?.odometerReading ??
+          null;
       });
       const data2 = itemArray.sort((a: any, b: any) => {
         const getTime = (item: any) => {
