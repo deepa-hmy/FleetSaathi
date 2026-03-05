@@ -61,8 +61,8 @@
 
     <!-- Service Cost Analysis -->
     <div class="col-lg-6 col-md-6 col-sm-1">
-      <app-cost [yearLabourCost]="yearLabourCost" [yearPartCost]="yearPartCost" [monthLabourCost]="monthLabourCost"
-        [monthPartCost]="monthPartCost" [weekPartCost]="weekPartCost" [weekLabourCost]="weekLabourCost" [categories]="categoriesYear" (catogoryCostData)="filterCatogoryCostData($event)"></app-cost>
+      <app-cost title="Service Cost Analysis" [yearLabourCost]="yearLabourCost" [yearPartCost]="yearPartCost" [monthLabourCost]="monthLabourCost"
+        [monthPartCost]="monthPartCost" [weekPartCost]="weekPartCost" [weekLabourCost]="weekLabourCost" [categories]="categoriesYear || []" (catogoryCostData)="filterCatogoryCostData($event)"></app-cost>
     </div>
     
   </div>

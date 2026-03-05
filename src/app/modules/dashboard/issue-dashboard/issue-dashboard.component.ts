@@ -54,6 +54,11 @@ export class IssueDashboardComponent {
   yearCount: any = new Array(12).fill(0);
   monthCount: any = new Array(5).fill(0);
   weekCount = new Array(7).fill(0);
+  faultYearLabourCost: number[] = [];
+  maintenanceServiceEntryData: any[] = [];
+  faultYearPartCost: number[] = [];
+  totalFaultLabourCost: number = 0;
+  totalFaultPartCost: number = 0;
   yearCloseCount: any = new Array(12).fill(0);
   monthCloseCount: any = new Array(5).fill(0);
   weekCloseCount = new Array(7).fill(0);
@@ -87,9 +92,8 @@ export class IssueDashboardComponent {
     Promise.all([
       this.getServiceProvider(),
       this.getVehicleIssueEntryDataPromise(),
-      // this.getIssueProgressUpdates(),
       this.getCategoryDataPromise(),
-      // getVehicleIssueEntryData
+      this.getMaintenanceServiceEntries()
     ])
       .then(() => {
         // All promises resolved
@@ -165,7 +169,13 @@ export class IssueDashboardComponent {
     );
     console.log('serviceProviderData', this.serviceProviderData);
   }
+  async getMaintenanceServiceEntries() {
 
+    const data = await this.issueDashboardService.getAllMaintenanceServiceEntry();
+    this.maintenanceServiceEntryData = Array.isArray(data) ? data : [];
+    console.log("maintenanceServiceEntryData", this.maintenanceServiceEntryData);
+
+  }
   getCategoryData() {
     this.categoryMasterService.getAllCategoryMaster().subscribe(async data => {
       this.categoryData = data;
@@ -693,6 +703,7 @@ export class IssueDashboardComponent {
         console.log('Filtered TotalCategoryCounts:', this.totalCategoryCounts);
 
         this.getChangeCountEvent();
+        this.calculateFaultCost();
 
         // console.log(
         //   'openCount',
@@ -1042,7 +1053,64 @@ export class IssueDashboardComponent {
 
     return months;
   }
+  calculateFaultCost() {
 
+    this.faultYearLabourCost = new Array(this.categoriesYear.length).fill(0);
+    this.faultYearPartCost = new Array(this.categoriesYear.length).fill(0);
+
+    const startDateOnly = new Date(this.startDate);
+    const endDateOnly = new Date(this.endDate);
+
+    startDateOnly.setHours(0, 0, 0, 0);
+    endDateOnly.setHours(23, 59, 59, 999);
+
+    (this.maintenanceServiceEntryData || []).forEach((service: any) => {
+
+      let serviceDate = this.parseDateSafe(service?.serviceDate);
+      if (!serviceDate) return;
+
+      if (serviceDate >= startDateOnly && serviceDate <= endDateOnly) {
+
+        const startMonth = new Date(this.startDate).getMonth();
+        const reportMonth = serviceDate.getMonth();
+
+        const monthIndex =
+          reportMonth >= startMonth
+            ? reportMonth - startMonth
+            : 12 - startMonth + reportMonth;
+
+        if (monthIndex >= 0 && monthIndex < this.categoriesYear.length) {
+
+          (service.serviceList || []).forEach((listItem: any) => {
+
+            (listItem.selectedObjs || []).forEach((item: any) => {
+
+              const labour = Number(item?.labour || item?.totalLabourRate || 0);
+              const part = Number(item?.parts || item?.totalPartRate || 0);
+
+              this.faultYearLabourCost[monthIndex] += labour;
+              this.faultYearPartCost[monthIndex] += part;
+
+            });
+
+          });
+
+        }
+
+      }
+
+    });
+
+    this.totalFaultLabourCost = this.faultYearLabourCost.reduce((a, b) => a + b, 0);
+    this.totalFaultPartCost = this.faultYearPartCost.reduce((a, b) => a + b, 0);
+
+    console.log("maintenanceServiceEntryData", this.maintenanceServiceEntryData);
+    console.log("Fault Labour Cost:", this.faultYearLabourCost);
+    console.log("Fault Part Cost:", this.faultYearPartCost);
+    console.log("Total Labour Cost:", this.totalFaultLabourCost);
+    console.log("Total Part Cost:", this.totalFaultPartCost);
+
+  }
   // getAllStatus() {
   //   // let lastItem: any;
   //   // console.log('startDate', this.startDate, this.endDate);

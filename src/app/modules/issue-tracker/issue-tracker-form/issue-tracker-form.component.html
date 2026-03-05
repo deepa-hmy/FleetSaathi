@@ -783,7 +783,7 @@
                       <p>
                         Resolved against:
                         <span class="model-values">
-                          {{ getVendor(step.content.against) }}
+                          {{ step.content?.against || '-' }}
                         </span>
                       </p>
                     </div>

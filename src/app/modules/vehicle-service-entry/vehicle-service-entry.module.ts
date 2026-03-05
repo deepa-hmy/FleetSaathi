@@ -8,6 +8,7 @@ import { ServiceIssuesDetailsComponent } from './service-issues-details/service-
 import { CommonModelComponent } from './common-model/common-model.component';
 import { ServiceCalendarComponent } from './service-calendar/service-calendar.component';
 import { FullCalendarModule } from '@fullcalendar/angular';
+import { NgApexchartsModule } from "ng-apexcharts";
 import { EditPartLabourComponent } from './edit-part-labour/edit-part-labour.component';
 
 @NgModule({

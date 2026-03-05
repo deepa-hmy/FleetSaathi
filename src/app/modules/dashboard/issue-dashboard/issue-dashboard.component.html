@@ -17,8 +17,8 @@
 
   <div class="row">
     <!-- row 1 -->
-    <app-counts   *ngIf="vehicleIssueEntryTotal?.length" [dashboard]="'issue'" [openCount]="openCount" [inprogressCount]="inprogressCount"
-      [closedCount]="closedCount"></app-counts>
+    <app-counts *ngIf="vehicleIssueEntryTotal?.length" [dashboard]="'issue'" [openCount]="openCount"
+      [inprogressCount]="inprogressCount" [closedCount]="closedCount"></app-counts>
 
     <!-- row 2  -->
     <div class="col-lg-6 col-md-6 col-sm-1">
@@ -28,8 +28,10 @@
     <!-- <ng-container *ngIf="totalServiceProvider && serviceProviderData?.length > 0 "> -->
     <ng-container *ngIf="totalServiceProvider && totalServiceProvider?.length > 0 ">
       <div class="col-lg-6 col-md-6 col-sm-1">
-        <app-resolved-by [title]="'Faults - Resolved by'"
-          [totalServiceProvider]="totalServiceProvider"></app-resolved-by>
+        <app-resolved-by [title]="'Faults - Resolved by'" [totalServiceProvider]="totalServiceProvider"
+          [totalScheduleLabourCost]="totalFaultLabourCost" [totalSchedulePartCost]="totalFaultPartCost"
+          [totalUnscheduleLabourCost]="totalFaultLabourCost" [totalUnschedulePartCost]="totalFaultPartCost">
+        </app-resolved-by>
       </div>
     </ng-container>
     <div class="col-lg-6 col-md-6 col-sm-1">
@@ -43,28 +45,31 @@
         [totalCategoryCounts]="totalCategoryCounts"></app-categories>
     </div>
     <div class="col-lg-12 col-md-6 col-sm-1">
-     <app-new-resolved
-  *ngIf="categoriesYear?.length > 0"
-  [yearCloseCount]="yearCloseCount"
-  [monthCloseCount]="monthCloseCount"
-  [weekCloseCount]="weekCloseCount"
-  [yearCount]="yearCount"
-  [monthCount]="monthCount"
-  [weekCount]="weekCount"
-  [categories]="categoriesYear">
-</app-new-resolved>
+      <app-new-resolved *ngIf="categoriesYear?.length > 0" [yearCloseCount]="yearCloseCount"
+        [monthCloseCount]="monthCloseCount" [weekCloseCount]="weekCloseCount" [yearCount]="yearCount"
+        [monthCount]="monthCount" [weekCount]="weekCount" [categories]="categoriesYear">
+      </app-new-resolved>
 
     </div>
-    <div class="col-lg-6 col-md-6 col-sm-1">
-      <app-total-issue  *ngIf="categoriesYear?.length > 0" [title]="'Total Faults'" [yearCount]="yearCount" [monthCount]="monthCount"
-        [weekCount]="weekCount" [categories]="categoriesYear" ></app-total-issue>
+    <!-- Row: Total Faults + Fault Cost -->
+    <div class="col-lg-6 col-md-6 col-sm-12">
+      <app-total-issue *ngIf="categoriesYear?.length > 0" [title]="'Total Faults'" [yearCount]="yearCount"
+        [monthCount]="monthCount" [weekCount]="weekCount" [categories]="categoriesYear">
+      </app-total-issue>
     </div>
-    <div class="col-lg-3 col-md-3 col-sm-1">
-      <app-resolution-time [resolutionCount]="resolutionCount"
-        [resolutionAvgCount]="resolutionAvgCount"></app-resolution-time>
+
+    <div class="col-lg-6 col-md-6 col-sm-12">
+      <app-cost title="Fault Cost Analysis" [yearLabourCost]="faultYearLabourCost" [yearPartCost]="faultYearPartCost"
+        [totalLabourCost]="totalFaultLabourCost" [totalPartCost]="totalFaultPartCost" [categories]="categoriesYear">
+      </app-cost>
+    </div>
+
+    <!-- Row: Average Resolution Time -->
+    <div class="col-lg-3 col-md-3 col-sm-12 mt-3">
+      <app-resolution-time [resolutionCount]="resolutionCount" [resolutionAvgCount]="resolutionAvgCount">
+      </app-resolution-time>
     </div>
 
 
-   
   </div>
 </div>
