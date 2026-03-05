@@ -53,8 +53,11 @@ const JT1078_HLS_FPS = Math.max(1, Math.min(30, parseInt(process.env.JT1078_HLS_
 const JT1078_HLS_RECODE = (process.env.JT1078_HLS_RECODE !== '0' && process.env.JT1078_HLS_RECODE !== 'false');
 // x264 preset when recode is on: veryfast (default), ultrafast (lowest CPU), fast, medium, etc. Set JT1078_X264_PRESET for pm2.
 const JT1078_X264_PRESET = (process.env.JT1078_X264_PRESET || 'veryfast').toLowerCase();
-// HLS recode video bitrate (better clarity). Default 1.5M; set JT1078_HLS_VIDEO_BITRATE (e.g. 2000k) and JT1078_HLS_VIDEO_MAXRATE for higher quality.
-const JT1078_HLS_VIDEO_BITRATE = (process.env.JT1078_HLS_VIDEO_BITRATE || '1500k').replace(/\s/g, '');
+// HLS recode video bitrate. Default 1000k (good for 480p, less stalling); set JT1078_HLS_VIDEO_BITRATE=1200k or 1500k for higher quality.
+const JT1078_HLS_VIDEO_BITRATE = (process.env.JT1078_HLS_VIDEO_BITRATE || '1000k').replace(/\s/g, '');
+// Per-channel overrides: reduce road (ch1) bitrate to reduce stalling. e.g. JT1078_HLS_VIDEO_BITRATE_CH1=800k JT1078_HLS_VIDEO_BITRATE_CH2=1200k
+const JT1078_HLS_VIDEO_BITRATE_CH1 = (process.env.JT1078_HLS_VIDEO_BITRATE_CH1 || '').replace(/\s/g, '') || JT1078_HLS_VIDEO_BITRATE;
+const JT1078_HLS_VIDEO_BITRATE_CH2 = (process.env.JT1078_HLS_VIDEO_BITRATE_CH2 || '').replace(/\s/g, '') || JT1078_HLS_VIDEO_BITRATE;
 const JT1078_HLS_VIDEO_MAXRATE = (process.env.JT1078_HLS_VIDEO_MAXRATE || '2500k').replace(/\s/g, '');
 const JT1078_HLS_VIDEO_BUFSIZE = (process.env.JT1078_HLS_VIDEO_BUFSIZE || '750k').replace(/\s/g, '');
 // When 1/true: HLS video-only (like ddeccdc/git working version). No audio in HLS — video loads reliably under packet loss. Sound unchanged for WebRTC.
@@ -65,8 +68,11 @@ const JT1078_FAST_PROBE = (process.env.JT1078_FAST_PROBE !== '0' && process.env.
 const JT1078_HLS_SILENCE_IF_NO_AUDIO = (process.env.JT1078_HLS_SILENCE_IF_NO_AUDIO !== '0' && process.env.JT1078_HLS_SILENCE_IF_NO_AUDIO !== 'false');
 // Default ON: add -fflags +discardcorrupt so FFmpeg drops corrupt frames instead of decoding them — reduces blur and bad segments (fragParsingError). Set JT1078_HLS_DISCARD_CORRUPT=0 to disable.
 const JT1078_HLS_DISCARD_CORRUPT = (process.env.JT1078_HLS_DISCARD_CORRUPT !== '0' && process.env.JT1078_HLS_DISCARD_CORRUPT !== 'false');
-// Periodic I-frame request (0x9102) interval in ms — 3s default so device sends keyframes often (reduces freeze). Set JT1078_IFRAME_INTERVAL_MS to override.
-const JT1078_IFRAME_INTERVAL_MS = typeof process.env.JT1078_IFRAME_INTERVAL_MS === 'string' ? Math.max(2000, parseInt(process.env.JT1078_IFRAME_INTERVAL_MS, 10) || 3000) : 3000;
+// Periodic I-frame request (0x9102) interval in ms — 3s default. When HLS segment is 1s or 2s, align to segment duration so each segment gets a keyframe (player has something to play).
+const JT1078_IFRAME_INTERVAL_MS_RAW = typeof process.env.JT1078_IFRAME_INTERVAL_MS === 'string' ? Math.max(1000, parseInt(process.env.JT1078_IFRAME_INTERVAL_MS, 10) || 3000) : 3000;
+const JT1078_IFRAME_INTERVAL_MS = JT1078_HLS_TIME <= 2
+  ? Math.min(JT1078_IFRAME_INTERVAL_MS_RAW, Math.round(JT1078_HLS_TIME * 1000))
+  : JT1078_IFRAME_INTERVAL_MS_RAW;
 // When true (default): send UDP port 0 in 0x9101 so device uses TCP only for media — reliable, in-order, avoids packet loss and stuck video. Set JT1078_PREFER_TCP=0 to allow UDP.
 const JT1078_PREFER_TCP = (process.env.JT1078_PREFER_TCP !== '0' && process.env.JT1078_PREFER_TCP !== 'false');
 const { Server: SocketIOServer } = require('socket.io');
@@ -1832,7 +1838,10 @@ function startHlsStreamer(deviceId, channel) {
   const segmentPattern = channel === 1 ? 'segment_ch1_%03d.ts' : 'segment_ch2_%03d.ts';
 
   const cameraName = channel === 1 ? 'Road' : 'Cabin';
-  
+  const channelBitrate = channel === 1 ? JT1078_HLS_VIDEO_BITRATE_CH1 : JT1078_HLS_VIDEO_BITRATE_CH2;
+  const channelMaxrate = JT1078_HLS_VIDEO_MAXRATE;
+  const channelBufsize = JT1078_HLS_VIDEO_BUFSIZE;
+
   // HLS: JT1078_HLS_VIDEO_ONLY=1 uses video-only (like ddeccdc) — video loads under packet loss, no HLS audio.
   // Otherwise: video+audio muxed. JT1078_HLS_RECODE=1: decode+re-encode to fix black video.
   const videoOnly = JT1078_HLS_VIDEO_ONLY;
@@ -1864,7 +1873,7 @@ function startHlsStreamer(deviceId, channel) {
         '-threads', '0',
         '-g', String(keyframeInterval), '-keyint_min', String(keyframeInterval),
         '-force_key_frames', `expr:gte(t,n_forced*${hlsTimeSec})`,
-        '-b:v', JT1078_HLS_VIDEO_BITRATE, '-maxrate', JT1078_HLS_VIDEO_MAXRATE, '-bufsize', JT1078_HLS_VIDEO_BUFSIZE
+        '-b:v', channelBitrate, '-maxrate', channelMaxrate, '-bufsize', channelBufsize
       ]
     : ['-c:v', 'copy', '-bsf:v', 'dump_extra'];
   const hlsCommon = [
@@ -2031,10 +2040,23 @@ function startHlsStreamer(deviceId, channel) {
     const firstNum = parseInt(firstName.match(/\d+/)?.[0] || '0');
     return firstNum === 0 && validSegments.includes(firstName);
   }
+  // Only list segments that are "stable" (closed by FFmpeg). Drop the last segment if modified within SEGMENT_STABLE_MS so client never gets a partial file.
+  const SEGMENT_STABLE_MS = Math.max(600, Math.round(JT1078_HLS_TIME * 0.8 * 1000)); // ~0.8 segment duration
+  function getStableSegments(validSegments) {
+    if (!validSegments.length) return validSegments;
+    const lastSeg = validSegments[validSegments.length - 1];
+    try {
+      const segPath = path.join(streamDir, lastSeg);
+      const stat = fs.statSync(segPath);
+      const mtime = stat.mtimeMs != null ? stat.mtimeMs : stat.mtime.getTime();
+      if (Date.now() - mtime < SEGMENT_STABLE_MS) return validSegments.slice(0, -1);
+    } catch (e) { /* ignore */ }
+    return validSegments;
+  }
   const hlsTargetDuration = Math.max(2, Math.ceil(JT1078_HLS_TIME));
   const hlsExtInfDuration = Math.min(10, JT1078_HLS_TIME).toFixed(1);
   // More segments in playlist = more for client to buffer (reduces stalling under packet loss)
-  const HLS_PLAYLIST_SEGMENTS = 20;
+  const HLS_PLAYLIST_SEGMENTS = 35;
 
   // Monitor for first segment creation and continuously update playlist for channel 2
   const m3u8Path = path.join(streamDir, m3u8File);
@@ -2083,7 +2105,8 @@ function startHlsStreamer(deviceId, channel) {
             });
             const validSegments = filterSegmentsBySize(sortedSegments, effectiveMinBytes);
             if (canPublishPlaylist(sortedSegments, validSegments)) {
-              const segmentsToInclude = validSegments.slice(-HLS_PLAYLIST_SEGMENTS);
+              const stableSegments = getStableSegments(validSegments);
+              const segmentsToInclude = (stableSegments.length > 0 ? stableSegments : validSegments).slice(-HLS_PLAYLIST_SEGMENTS);
               const firstSegmentNum = parseInt(segmentsToInclude[0].match(/\d+/)?.[0] || '0');
               let playlist = '#EXTM3U\n';
               playlist += '#EXT-X-VERSION:3\n';
@@ -2133,7 +2156,8 @@ function startHlsStreamer(deviceId, channel) {
                 });
                 const validSegments = filterSegmentsBySize(sortedSegments, effectiveMinBytes);
                 if (canPublishPlaylist(sortedSegments, validSegments)) {
-                  const segmentsToInclude = validSegments.slice(-HLS_PLAYLIST_SEGMENTS);
+                  const stableSegments = getStableSegments(validSegments);
+                  const segmentsToInclude = (stableSegments.length > 0 ? stableSegments : validSegments).slice(-HLS_PLAYLIST_SEGMENTS);
                   const firstSegmentNum = parseInt(segmentsToInclude[0].match(/\d+/)?.[0] || '0');
                   if (sortedSegments.length !== lastSegmentCount || !content.includes(segmentsToInclude[segmentsToInclude.length - 1])) {
                     let playlist = '#EXTM3U\n';
@@ -2168,7 +2192,8 @@ function startHlsStreamer(deviceId, channel) {
                 });
                 const validSegments = filterSegmentsBySize(sortedSegments, effectiveMinBytes);
                 if (canPublishPlaylist(sortedSegments, validSegments)) {
-                  const segmentsToInclude = validSegments.slice(-HLS_PLAYLIST_SEGMENTS);
+                  const stableSegments = getStableSegments(validSegments);
+                  const segmentsToInclude = (stableSegments.length > 0 ? stableSegments : validSegments).slice(-HLS_PLAYLIST_SEGMENTS);
                   const firstSegmentNum = parseInt(segmentsToInclude[0].match(/\d+/)?.[0] || '0');
                   let playlist = '#EXTM3U\n';
                   playlist += '#EXT-X-VERSION:3\n';
@@ -2354,7 +2379,12 @@ const tcpMediaServer = net.createServer((socket) => {
 tcpMediaServer.listen(MEDIA_UDP_PORT, '0.0.0.0', () => {
   console.log(`[TCP-MEDIA:${MEDIA_UDP_PORT}] Listening for JT1078 media over TCP on port ${MEDIA_UDP_PORT}`);
 });
-console.log(`[JT1078] SPS/PPS strategy: ${JT1078_SPS_PPS_STRATEGY}; Audio: G.711A (alaw); HLS: ${JT1078_HLS_TIME}s segments, ${JT1078_HLS_FPS} FPS, fastProbe=${JT1078_FAST_PROBE}, silenceIfNoAudio=${JT1078_HLS_SILENCE_IF_NO_AUDIO}${JT1078_HLS_VIDEO_ONLY ? '; video-only' : '; video+audio'}, video=${JT1078_HLS_RECODE ? `recode (${JT1078_X264_PRESET}, ${JT1078_HLS_VIDEO_BITRATE})` : 'copy (stable)'}${JT1078_HLS_DISCARD_CORRUPT ? ', discardCorrupt=on' : ''}; media: TCP only; I-frame every ${JT1078_IFRAME_INTERVAL_MS}ms`);
+const bitrateLog = JT1078_HLS_RECODE
+  ? (JT1078_HLS_VIDEO_BITRATE_CH1 !== JT1078_HLS_VIDEO_BITRATE_CH2
+    ? `recode (${JT1078_X264_PRESET}, ch1=${JT1078_HLS_VIDEO_BITRATE_CH1} ch2=${JT1078_HLS_VIDEO_BITRATE_CH2})`
+    : `recode (${JT1078_X264_PRESET}, ${JT1078_HLS_VIDEO_BITRATE})`)
+  : 'copy (stable)';
+console.log(`[JT1078] SPS/PPS strategy: ${JT1078_SPS_PPS_STRATEGY}; Audio: G.711A (alaw); HLS: ${JT1078_HLS_TIME}s segments, ${JT1078_HLS_FPS} FPS, fastProbe=${JT1078_FAST_PROBE}, silenceIfNoAudio=${JT1078_HLS_SILENCE_IF_NO_AUDIO}${JT1078_HLS_VIDEO_ONLY ? '; video-only' : '; video+audio'}, video=${bitrateLog}${JT1078_HLS_DISCARD_CORRUPT ? ', discardCorrupt=on' : ''}; media: TCP only; I-frame every ${JT1078_IFRAME_INTERVAL_MS}ms`);
 
 // -------------------- JITTER BUFFER CLASS --------------------
 class JitterBuffer {
