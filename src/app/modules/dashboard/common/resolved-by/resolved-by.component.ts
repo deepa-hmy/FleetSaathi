@@ -40,7 +40,7 @@ export class IssueResolvedByComponent implements OnChanges {
     return [this.safeNumber(a), this.safeNumber(b)];
   }
 
-  @ViewChild('chart') chart: ChartComponent;
+  @ViewChild('chart', { static: false }) chart?: ChartComponent;
   public chartOptions!: ChartOptions;
   // @Input() totalServiceProvider: any;
   @Input() title: any;
@@ -94,22 +94,13 @@ export class IssueResolvedByComponent implements OnChanges {
 
   ngOnChanges(changes: SimpleChanges): void {
 
-    
-    // STEP 1: UPDATE INPUT VALUES
-   
-
     Object.keys(changes).forEach(key => {
       if (changes[key] && changes[key].currentValue !== undefined) {
         (this as any)[key] = changes[key].currentValue;
       }
     });
 
-    // Guard
     if (!this.title) return;
-
-   
-    // STEP 2: CALCULATE TOTALS
-   
     let inhouseTotal = 0;
     let outsideTotal = 0;
 
@@ -135,27 +126,30 @@ export class IssueResolvedByComponent implements OnChanges {
         this.safeNumber(this.outSideUnScheduleLabourCost) +
         this.safeNumber(this.outSideUnSchedulePartCost);
     }
-
     const grandTotal = inhouseTotal + outsideTotal;
-    // 🔒 If no data, do not render blank chart
+    //  If no data, do not render blank chart
     if (grandTotal === 0) {
       this.chartOptions = {
         ...this.chartOptions,
-        series: [0, 0]
+        series: [0.01, 0.01]
       };
+      setTimeout(() => {
+        if (this.chart) {
+          this.chart.updateOptions(this.chartOptions, true, true);
+        }
+      });
+
       return;
     }
-
     const inhousePercent =
-      grandTotal > 0 ? Number(((inhouseTotal / grandTotal) * 100).toFixed(2)) : 0;
+      grandTotal > 0
+        ? Number(((inhouseTotal / grandTotal) * 100).toFixed(2))
+        : 0;
 
     const outsidePercent =
-      grandTotal > 0 ? Number(((outsideTotal / grandTotal) * 100).toFixed(2)) : 0;
-
- 
-    // STEP 3: UPDATE CHART
- 
-
+      grandTotal > 0
+        ? Number(((outsideTotal / grandTotal) * 100).toFixed(2))
+        : 0;
     this.chartOptions = {
       ...this.chartOptions,
       series: [
@@ -167,7 +161,11 @@ export class IssueResolvedByComponent implements OnChanges {
           ? ['Inhouse Schedule Cost', 'Outside Schedule Cost']
           : ['Inhouse UnSchedule Cost', 'Outside UnSchedule Cost'],
     };
-
+    setTimeout(() => {
+      if (this.chart) {
+        this.chart.updateOptions(this.chartOptions, true, true);
+      }
+    });
     console.log("Inhouse %:", inhousePercent);
     console.log("Outside %:", outsidePercent);
   }

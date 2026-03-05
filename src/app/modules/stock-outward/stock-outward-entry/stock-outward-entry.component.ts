@@ -39,6 +39,7 @@ import {
 } from '@angular/material/core';
 import { MY_FORMATS } from '../../employee-master/employee-master.component';
 import { FormControl } from '@angular/forms';
+import * as moment from 'moment';
 import { ReportService } from 'src/app/shared/services/report.service';
 @Component({
   selector: 'app-stock-outward-entry',
@@ -121,7 +122,7 @@ export class StockOutwardEntryComponent implements OnInit {
       refId: [null, Validators.compose([])],
       // refDate: [new Date(), Validators.compose([Validators.required])],
       refDate: [{ value: new Date(), disabled: true }, Validators.required],
-      outwardDate: [new Date(), Validators.compose([Validators.required])],
+      outwardDate: [moment(), Validators.compose([Validators.required])],
       warehouse: [null, Validators.compose([Validators.required])],
       outwardType: ['stockIssue', Validators.compose([Validators.required])],
       vehicle: [null, Validators.compose([Validators.required])],
@@ -245,7 +246,17 @@ export class StockOutwardEntryComponent implements OnInit {
       const val = data;
 
       this.formatDates(val);
-      this.stockOutwardForm.patchValue({ ...val });
+
+      this.stockOutwardForm.patchValue({
+        ...val,
+        outwardDate: val.outwardDate
+          ? moment(
+            val.outwardDate.toDate
+              ? val.outwardDate.toDate()
+              : val.outwardDate
+          )
+          : null
+      });
       if (val.issuedBy) {
         const employeeObj = this.empList.find(
           emp => emp.id === val.issuedBy
@@ -405,7 +416,8 @@ export class StockOutwardEntryComponent implements OnInit {
   }
 
   getPartName(id: any) {
-    return this.partList?.find((x: any) => x.id === id)?.partName;
+    if (!id) return '-';
+    return this.partList?.find((x: any) => x.id === id)?.partName || '-';
   }
 
   getPartData() {
@@ -759,21 +771,32 @@ export class StockOutwardEntryComponent implements OnInit {
     let issuedByName = '-';
 
     if (data.issuedBy) {
-      if (typeof data.issuedBy === 'object') {
-        // When form stores full employee object
-        issuedByName = data.issuedBy?.name ?? '-';
-      } else {
-        // When form stores only employee ID
-        issuedByName =
-          this.empList.find((x: any) => x.id === data.issuedBy)?.name ?? '-';
+
+      // when form contains full employee object
+      if (data.issuedBy?.name) {
+        issuedByName = data.issuedBy.name;
       }
+
+      // when form contains employee id
+      else {
+        const emp = this.empList.find((x: any) => x.id === data.issuedBy);
+        issuedByName = emp ? emp.name : '-';
+      }
+
     }
+
+    const formattedDate = data.outwardDate
+      ? this.formatDisplayDate(
+        data.outwardDate?._isAMomentObject
+          ? data.outwardDate.toDate()
+          : data.outwardDate
+      )
+      : '-';
 
     this.stockOverview = {
       refId: data.refId ?? '-',
-      outwardDate: data.outwardDate
-        ? this.formatDisplayDate(data.outwardDate)
-        : '-',
+      outwardDate: formattedDate,
+      issueDate: formattedDate,
       warehouse: warehouseName,
       outwardType: data.outwardType === 'stockIssue'
         ? 'Stock Issue'
@@ -785,7 +808,7 @@ export class StockOutwardEntryComponent implements OnInit {
     };
 
     this.stockItemList = this.partData.map((item: any) => ({
-      part: this.getPartName(item.part),
+      part: this.getPartName(item?.part ?? item?.data?.part),
       make: this.getMakeName(item.make),
       model: this.getModelName(item.model),
       quantity: item.issuedQty ?? 0,
