@@ -644,6 +644,15 @@ export class StockOutwardEntryComponent implements OnInit {
   // this.stockOutwardForm.controls['vehicle'].clearValidators();
 
   submitForm() {
+
+    const formData = this.stockOutwardForm.getRawValue();
+
+    // 🔥 if already created via PRINT do not create again
+    if (formData.refId) {
+      this.dialogRef.close();
+      return;
+    }
+
     let outwardType = this.stockOutwardForm.controls['outwardType'].value;
     if (outwardType == 'stockTransfer') {
       this.stockOutwardForm.value['stockTransferStatus'] = 'stockTransfer';
@@ -701,9 +710,16 @@ export class StockOutwardEntryComponent implements OnInit {
     data['stockIssueId'] = null;
     this.inventoryService
       .createOutwardEntry(data)
-      .then(success => {
+      .then((response: any) => {
         this.showLoader = false;
-        if (success) {
+
+        if (response?.refId) {
+          this.stockOutwardForm.patchValue({
+            refId: response.refId
+          });
+        }
+
+        if (response?.success) {
           this.resetForm();
           this.dialogRef.close();
         }
@@ -770,14 +786,49 @@ export class StockOutwardEntryComponent implements OnInit {
         this.showLoader = false;
       });
   }
-  // ===============================
-  // 🔽 PDF SECTION STARTS HERE
-  // ===============================
 
-  downloadAsPDF() {
+  // PDF SECTION STARTS HERE
+  async downloadAsPDF() {
     const formData = this.stockOutwardForm.getRawValue();
+    if (!formData.refId) {
 
-    this.prepareStockOutwardData(formData);
+      const data = { ...formData };
+
+      if (data.refDate) {
+        data.refDate = new Date(data.refDate);
+      }
+
+      if (data.outwardDate?._isAMomentObject) {
+        data.outwardDate = data.outwardDate.toDate();
+      }
+
+      data['parts'] = this.partData.map(p => ({
+        ...p,
+        issuedQty: p.issuedQty ?? p.usedIussedQty ?? 0,
+      }));
+
+      if (data.issuedBy && typeof data.issuedBy === 'object') {
+        data.issuedBy = data.issuedBy.id;
+      }
+
+      data['stockIssueId'] = null;
+
+      const response: any = await this.inventoryService.createOutwardEntry(data);
+
+      if (response?.refId) {
+
+        this.stockOutwardForm.patchValue({
+          refId: response.refId
+        });
+
+        // update local variable also
+        data.refId = response.refId;
+      }
+
+    }
+    const updatedData = this.stockOutwardForm.getRawValue();
+
+    this.prepareStockOutwardData(updatedData);
 
     this.generatePDF();
   }

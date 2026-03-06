@@ -1130,6 +1130,7 @@ updateStatusOfFaults(faultStatus: string) {
   const latestMaintenance = this.maintenanceData?.[this.maintenanceData.length - 1];
 
   let resolvedDate = null;
+  let resolvedAgainst = null;
 
   if (latestMaintenance?.serviceDate) {
     resolvedDate = latestMaintenance?.serviceDate?.toDate
@@ -1137,19 +1138,17 @@ updateStatusOfFaults(faultStatus: string) {
       : latestMaintenance?.serviceDate;
   }
 
+  if (faultStatus === 'Resolved' && latestMaintenance?.refId) {
+    resolvedAgainst = latestMaintenance.refId;
+  }
+
   let data = {
     faultStatus: faultStatus,
-    resolvedAgainst: latestMaintenance?.refId || null,
+    resolvedAgainst: resolvedAgainst,
     resolvedDate: resolvedDate
   };
 
-  console.log("faultStatus data", data);
-
-  this.issueTrackerService.updateStatusOfFaults(this.data.id, data).then((success: any) => {
-    if (success) {
-      this.activeStage = faultStatus ?? '';
-    }
-  });
+  this.issueTrackerService.updateStatusOfFaults(this.data.id, data);
 }
 
 truncateTitle(title: string, maxLength: number = 12) {

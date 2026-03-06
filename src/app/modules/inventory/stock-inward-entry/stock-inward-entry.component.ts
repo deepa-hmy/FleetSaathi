@@ -210,7 +210,7 @@ export class StockInwardEntryComponent implements OnInit {
       {
         columnDef: 'totalValue',
         header: 'Total',
-        cell: (element: any) => `${element.totalValue}`,
+        cell: (element: any) => `${Number(element.totalValue).toFixed(2)}`,
         sortable: true,
         filterable: true,
         width: '100px',

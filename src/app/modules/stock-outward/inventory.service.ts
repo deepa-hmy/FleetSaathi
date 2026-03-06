@@ -163,7 +163,7 @@ export class StockOutwardEntryService {
     return this.backendService.getDocument('stockOutwardEntry', id);
   }
 
-    private removeUndefined(obj: any): any {
+  private removeUndefined(obj: any): any {
     if (
       obj instanceof Date ||
       obj instanceof File ||
@@ -171,29 +171,29 @@ export class StockOutwardEntryService {
     ) {
       return obj;
     }
-  
-      if (Array.isArray(obj)) {
-        return obj
-          .map(v => this.removeUndefined(v))
-          .filter(v => v !== undefined);
-      }
-  
-      if (obj !== null && typeof obj === 'object') {
-        const cleaned = Object.keys(obj).reduce((acc: any, key) => {
-          const value = this.removeUndefined(obj[key]);
-  
-          if (value !== undefined) {
-            acc[key] = value;
-          }
-  
-          return acc;
-        }, {});
-  
-          return Object.keys(cleaned).length ? cleaned : undefined;
-      }
-  
-      return obj === undefined ? undefined : obj;
+
+    if (Array.isArray(obj)) {
+      return obj
+        .map(v => this.removeUndefined(v))
+        .filter(v => v !== undefined);
     }
+
+    if (obj !== null && typeof obj === 'object') {
+      const cleaned = Object.keys(obj).reduce((acc: any, key) => {
+        const value = this.removeUndefined(obj[key]);
+
+        if (value !== undefined) {
+          acc[key] = value;
+        }
+
+        return acc;
+      }, {});
+
+      return Object.keys(cleaned).length ? cleaned : undefined;
+    }
+
+    return obj === undefined ? undefined : obj;
+  }
   async createOutwardEntry(formData: any) {
     this.toasterService.showLoader('Creating...');
     console.log("formData", formData);
@@ -233,7 +233,7 @@ export class StockOutwardEntryService {
       if (formData.outwardDate instanceof Date) {
         formData.outwardDate = Timestamp.fromDate(formData.outwardDate);
       }
-      // 🔥 REMOVE UNDEFINED FIELDS BEFORE SAVE
+      //  REMOVE UNDEFINED FIELDS BEFORE SAVE
       formData = this.removeUndefined(formData);
 
       const activityObj = {
@@ -271,7 +271,11 @@ export class StockOutwardEntryService {
               this.addPartLedger(dataWithId, 'create');
             }
           });
-          return true;
+          return {
+            success: true,
+            refId: formData.refId,
+            id: documentReference.id
+          };
         })
         .catch(error => {
           console.error('stockOutwardEntry error', error);
@@ -652,52 +656,52 @@ export class StockOutwardEntryService {
   //   }
   // }
   async getSidPopulateDocument(id: string): Promise<any | null> {
-  try {
-    const AID = localStorage.getItem('AID');
+    try {
+      const AID = localStorage.getItem('AID');
 
-    const docRef = doc(
-      this.db,
-      `accounts/${AID}/stockOutwardEntry`,
-      id
-    );
-
-    const snapshot = await getDoc(docRef);
-
-    if (!snapshot.exists()) return null;
-
-    const data: any = {
-      id: snapshot.id,
-      ...snapshot.data(),
-    };
-
-    const observables = data.parts.map((item: any) => {
-      const sid = item.sid;
-
-      const sidRef = doc(
+      const docRef = doc(
         this.db,
-        `accounts/${AID}/availableStock/${data.warehouse}/stockItems`,
-        sid
+        `accounts/${AID}/stockOutwardEntry`,
+        id
       );
 
-      return getDoc(sidRef);
-    });
+      const snapshot = await getDoc(docRef);
 
-    const resolved = await Promise.all(observables);
+      if (!snapshot.exists()) return null;
 
-    resolved.forEach((issueDoc, index) => {
-      data.parts[index] = {
-        ...data.parts[index],
-        data: issueDoc.exists() ? issueDoc.data() : null,
+      const data: any = {
+        id: snapshot.id,
+        ...snapshot.data(),
       };
-    });
 
-    return data;
+      const observables = data.parts.map((item: any) => {
+        const sid = item.sid;
 
-  } catch (error) {
-    console.log('Error fetching documents:', error);
-    return null;
+        const sidRef = doc(
+          this.db,
+          `accounts/${AID}/availableStock/${data.warehouse}/stockItems`,
+          sid
+        );
+
+        return getDoc(sidRef);
+      });
+
+      const resolved = await Promise.all(observables);
+
+      resolved.forEach((issueDoc, index) => {
+        data.parts[index] = {
+          ...data.parts[index],
+          data: issueDoc.exists() ? issueDoc.data() : null,
+        };
+      });
+
+      return data;
+
+    } catch (error) {
+      console.log('Error fetching documents:', error);
+      return null;
+    }
   }
-}
 
   // deleteStockOutwardEntry(id: string, element: any) {
   //   this.toasterService.showLoader('Deleting...');
