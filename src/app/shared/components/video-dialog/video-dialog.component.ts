@@ -57,12 +57,12 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
   private intercomResampleStep = 1;
   private lastFragTimeoutWarning: { [channel: number]: number } = {}; // Throttle fragment timeout warnings
   private lastBufferStallWarning: { [channel: number]: number } = {}; // Throttle buffer stall warnings
-  /** Throttle actual skip-to-live on buffer stall (avoid pause/load loop): max once per 15s per channel */
+  /** Throttle actual skip-to-live on buffer stall (avoid pause/load loop): max once per 8s per channel */
   private lastBufferStallRecovery: { [channel: number]: number } = {};
   /** Throttle live-edge seek from periodic recovery interval (same as stall recovery to avoid double-trigger) */
   private lastLiveEdgeSeek: { [channel: number]: number } = {};
   private lastNonFatalFragParsingSkip: { [channel: number]: number } = {}; // Throttle skip-to-live on non-fatal fragParsingError
-  private static readonly BUFFER_STALL_RECOVERY_MIN_MS = 15000;
+  private static readonly BUFFER_STALL_RECOVERY_MIN_MS = 8000;
   /** Wait for this much buffer ahead before first play (avoids play 1–2s then stall loop). */
   private static readonly MIN_BUFFER_AHEAD_BEFORE_PLAY_S = 6;
   private static readonly MAX_WAIT_FOR_BUFFER_MS = 10000;
@@ -99,7 +99,7 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
   private _defaultErrorReloadCount: { [channel: number]: number } = {};
   private _defaultErrorReloadWindowStart: { [channel: number]: number } = {};
   /** After this many consecutive /ready failures (e.g. 502, CORS), try loading stream anyway (optimistic load). */
-  private readonly OPTIMISTIC_LOAD_AFTER_FAILURES = 15;
+  private readonly OPTIMISTIC_LOAD_AFTER_FAILURES = 50;
   /** Returns true if we're allowed one more media-error reload (max 4 per channel per 45s); increments count. */
   private allowMediaErrorReload(channel: number): boolean {
     const now = Date.now();
@@ -470,9 +470,9 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
       return;
     }
 
-    // Wait for m3u8 to be available (server may need 60s+ under packet loss) — poll up to 30s
+    // Wait for m3u8 to be available (server may need 60s+ under packet loss) — poll up to 60s
     const m3u8PollMs = 2000;
-    const m3u8MaxWaitMs = 30000;
+    const m3u8MaxWaitMs = 60000;
     let m3u8Ready = false;
     for (let elapsed = 0; elapsed < m3u8MaxWaitMs && !this.isDestroyed; elapsed += m3u8PollMs) {
       try {
@@ -546,19 +546,20 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
       this._startBufferCheckStarted[ch] = undefined;
 
       // Config compatible with hls.js 1.4.x (no 1.6-only options)
+      // Buffer: target 10s ahead so 5–6s can play while next segments load; allow up to 60s so we build cushion when network allows.
       const newHlsInstance = new HlsLib({
         xhrSetup: (xhr: XMLHttpRequest, url: string) => {
           xhr.withCredentials = false;
         },
         lowLatencyMode: false,
-        maxBufferLength: 120,
-        maxMaxBufferLength: 150,
-        maxBufferSize: 80 * 1000 * 1000, // 80MB
+        maxBufferLength: 60,
+        maxMaxBufferLength: 90,
+        maxBufferSize: 60 * 1000 * 1000, // ~60MB for 60s at ~1Mbps
         backBufferLength: Infinity,
         maxBufferHole: 0.5,
         highBufferWatchdogPeriod: 5,
-        nudgeOffset: 0.25,
-        nudgeMaxRetry: 10,
+        nudgeOffset: 0.5,
+        nudgeMaxRetry: 12,
         fragLoadingTimeOut: 18000,
         fragLoadingMaxRetry: 4,
         fragLoadingRetryDelay: 1200,
@@ -568,8 +569,8 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
         levelLoadingTimeOut: 15000,
         levelLoadingMaxRetry: 12,
         levelLoadingRetryDelay: 2500,
-        liveSyncDuration: 30,
-        liveMaxLatencyDuration: 50,
+        liveSyncDuration: 10,
+        liveMaxLatencyDuration: 25,
         enableWorker: false,
         startLevel: -1,
       });
@@ -655,7 +656,7 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
           if (video.readyState >= 2) {
             this.safePlay(video);
           }
-        }, 800);
+        }, 400);
       };
       const onPlaying = () => {
         if (stallPlayTimeout) {
@@ -676,8 +677,8 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
         const now = Date.now();
         const ct = video.currentTime;
         const bufferedEnd = video.buffered.length > 0 ? video.buffered.end(0) : 0;
-        const atEndOfBuffer = bufferedEnd > 0 && ct >= bufferedEnd - 4; // 4s from end — recover earlier
-        const stuck = !video.paused && ct === lastCurrentTime && (now - lastStuckCheck) > 6000; // 6s no progress
+        const atEndOfBuffer = bufferedEnd > 0 && ct >= bufferedEnd - 6; // 6s from end — recover earlier to reduce stall
+        const stuck = !video.paused && ct === lastCurrentTime && (now - lastStuckCheck) > 4000; // 4s no progress
         if (video.paused) {
           lastStuckCheck = now;
         } else {
@@ -704,11 +705,11 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
             }
             this.safePlay(video);
           } catch (e) {}
-        } else if (video.paused && (now - lastStuckCheck) > 5000) {
+        } else if (video.paused && (now - lastStuckCheck) > 3000) {
           lastStuckCheck = now;
           this.safePlay(video);
         }
-      }, 4000); // Check every 4s so we recover sooner when at end of buffer
+      }, 2000); // Check every 2s so we recover sooner when at end of buffer
       const onEnded = () => {
         if (this.isDestroyed) return;
         const hls = channel === 1 ? this.hlsInstanceCh1 : this.hlsInstanceCh2;
@@ -790,7 +791,7 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
           switch (data.type) {
             case HlsLib.ErrorTypes.NETWORK_ERROR:
               // 503 / manifest load error: retry several times (helps after server restart), then show "channel unavailable"
-              const MANIFEST_LOAD_MAX_RETRIES = 5;
+              const MANIFEST_LOAD_MAX_RETRIES = 12;
               if (data.details === 'manifestLoadError' || data.details === 'manifestParsingError') {
                 const retries = (this._manifestLoadErrorRetries[channel] || 0) + 1;
                 this._manifestLoadErrorRetries[channel] = retries;
@@ -988,13 +989,29 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
         } else {
           // Non-fatal errors - handle buffer stalls for live streaming
           if (data.details === 'bufferStalledError') {
-            // Do NOT call startLoad(-1) here — HLS.js uses bufferNudgeOnStall to nudge playhead; our skip-to-live
-            // was causing play 1–2s then stall loop. Recovery is handled by HLS nudge + our throttled liveRecoveryInterval.
             const now = Date.now();
             const lastWarning = this.lastBufferStallWarning[channel] || 0;
             if (now - lastWarning > 30000) {
               console.warn(`VideoDialog: Channel ${channel} buffer stalled (HLS nudge + interval will recover)`);
               this.lastBufferStallWarning[channel] = now;
+            }
+            // Proactive jump to live (throttled) so we recover sooner than waiting for the 2s interval
+            const lastRecovery = this.lastBufferStallRecovery[channel] || 0;
+            if ((now - lastRecovery) >= VideoDialogComponent.BUFFER_STALL_RECOVERY_MIN_MS) {
+              this.lastBufferStallRecovery[channel] = now;
+              this.lastLiveEdgeSeek[channel] = now;
+              setTimeout(() => {
+                if (this.isDestroyed || !newHlsInstance) return;
+                try {
+                  const livePos = (newHlsInstance as any).liveSyncPosition;
+                  if (typeof livePos === 'number' && livePos >= 0) {
+                    newHlsInstance.startLoad(livePos);
+                  } else {
+                    newHlsInstance.startLoad(-1);
+                  }
+                  this.safePlay(video);
+                } catch (e) {}
+              }, 300);
             }
           } else if (data.details === 'fragLoadTimeOut') {
             // Do NOT call startLoad(-1) here — same as bufferStalledError; let HLS retry + interval recover to avoid stall loop
