@@ -26,7 +26,7 @@
     <ng-container *ngIf="dashboard === 'vehicleCategory'">
       <div class="row">
         <div class="col-12 col-sm-12 col-md-6 col-lg-6">
-          <apx-chart *ngIf="isChartReady && chartOptions && chartOptions.chart" [series]="chartOptions.series!"
+          <apx-chart *ngIf="isChartReady && chartOptions?.chart?.type && chartOptions.series?.length && chartOptions.labels?.length" [series]="chartOptions.series!"
             [chart]="chartOptions.chart!" [colors]="chartOptions.colors!" [tooltip]="chartOptions.tooltip!"
             [stroke]="chartOptions.stroke!" [dataLabels]="chartOptions.dataLabels!" [legend]="chartOptions.legend!"
             [labels]="chartOptions.labels!">
@@ -67,7 +67,7 @@
 
     <ng-container *ngIf="dashboard !== 'vehicleCategory'">
       <div class="chart">
-        <apx-chart *ngIf="isChartReady && chartOptions && chartOptions.chart" [series]="chartOptions.series!"
+        <apx-chart *ngIf="isChartReady && chartOptions?.chart?.type && chartOptions.series?.length && chartOptions.labels?.length" [series]="chartOptions.series!"
           [chart]="chartOptions.chart!" [colors]="chartOptions.colors!" [tooltip]="chartOptions.tooltip!"
           [stroke]="chartOptions.stroke!" [dataLabels]="chartOptions.dataLabels!" [legend]="chartOptions.legend!"
           [labels]="chartOptions.labels!">

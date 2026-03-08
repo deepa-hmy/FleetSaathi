@@ -57,15 +57,15 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
   private intercomResampleStep = 1;
   private lastFragTimeoutWarning: { [channel: number]: number } = {}; // Throttle fragment timeout warnings
   private lastBufferStallWarning: { [channel: number]: number } = {}; // Throttle buffer stall warnings
-  /** Throttle actual skip-to-live on buffer stall (avoid pause/load loop): max once per 8s per channel */
+  /** Throttle actual skip-to-live on buffer stall (avoid pause/load loop): max once per 2.5s per channel for faster recovery */
   private lastBufferStallRecovery: { [channel: number]: number } = {};
   /** Throttle live-edge seek from periodic recovery interval (same as stall recovery to avoid double-trigger) */
   private lastLiveEdgeSeek: { [channel: number]: number } = {};
   private lastNonFatalFragParsingSkip: { [channel: number]: number } = {}; // Throttle skip-to-live on non-fatal fragParsingError
-  private static readonly BUFFER_STALL_RECOVERY_MIN_MS = 8000;
+  private static readonly BUFFER_STALL_RECOVERY_MIN_MS = 2500;
   /** Wait for this much buffer ahead before first play (avoids play 1–2s then stall loop). */
-  private static readonly MIN_BUFFER_AHEAD_BEFORE_PLAY_S = 6;
-  private static readonly MAX_WAIT_FOR_BUFFER_MS = 10000;
+  private static readonly MIN_BUFFER_AHEAD_BEFORE_PLAY_S = 12;
+  private static readonly MAX_WAIT_FOR_BUFFER_MS = 18000;
   private _startBufferCheckTimeout: { 1?: ReturnType<typeof setTimeout>; 2?: ReturnType<typeof setTimeout> } = {};
   private _startBufferCheckStarted: { 1?: number; 2?: number } = {};
 
@@ -545,34 +545,60 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
       }
       this._startBufferCheckStarted[ch] = undefined;
 
-      // Config compatible with hls.js 1.4.x (no 1.6-only options)
-      // Buffer: target 10s ahead so 5–6s can play while next segments load; allow up to 60s so we build cushion when network allows.
+      // HLS.js 1.6: LoadPolicies (replacing deprecated x-LoadingTimeOut/MaxRetry/RetryDelay) + low-bandwidth / stall-reduction options
+      const ErrorDetails = (HlsLib as any).ErrorDetails || {};
+      const manifestLoadError = ErrorDetails.MANIFEST_LOAD_ERROR || 'manifestLoadError';
+      const manifestParsingError = ErrorDetails.MANIFEST_PARSING_ERROR || 'manifestParsingError';
+      const bufferStalledError = ErrorDetails.BUFFER_STALLED_ERROR || 'bufferStalledError';
+      const fragLoadTimeOut = ErrorDetails.FRAG_LOAD_TIMEOUT || 'fragLoadTimeOut';
+      const fragParsingError = ErrorDetails.FRAG_PARSING_ERROR || 'fragParsingError';
+      const bufferAppendError = ErrorDetails.BUFFER_APPEND_ERROR || 'bufferAppendError';
+
       const newHlsInstance = new HlsLib({
         xhrSetup: (xhr: XMLHttpRequest, url: string) => {
           xhr.withCredentials = false;
         },
         lowLatencyMode: false,
-        maxBufferLength: 60,
-        maxMaxBufferLength: 90,
-        maxBufferSize: 60 * 1000 * 1000, // ~60MB for 60s at ~1Mbps
+        maxBufferLength: 90,
+        maxMaxBufferLength: 140,
+        maxBufferSize: 90 * 1000 * 1000, // ~90MB for 90s at ~1Mbps (high packet loss / stall resilience)
         backBufferLength: Infinity,
         maxBufferHole: 0.5,
-        highBufferWatchdogPeriod: 5,
+        highBufferWatchdogPeriod: 3,
         nudgeOffset: 0.5,
-        nudgeMaxRetry: 12,
-        fragLoadingTimeOut: 18000,
-        fragLoadingMaxRetry: 4,
-        fragLoadingRetryDelay: 1200,
-        manifestLoadingTimeOut: 15000,
-        manifestLoadingMaxRetry: 24,
-        manifestLoadingRetryDelay: 2500,
-        levelLoadingTimeOut: 15000,
-        levelLoadingMaxRetry: 12,
-        levelLoadingRetryDelay: 2500,
-        liveSyncDuration: 10,
-        liveMaxLatencyDuration: 25,
+        nudgeMaxRetry: 16,
+        liveSyncDuration: 14,
+        liveMaxLatencyDuration: 30,
+        liveSyncOnStallIncrease: 2.5,
+        maxLiveSyncPlaybackRate: 1.1,
+        startOnSegmentBoundary: true,
+        detectStallWithCurrentTimeMs: 1000,
         enableWorker: false,
         startLevel: -1,
+        manifestLoadPolicy: {
+          default: {
+            maxTimeToFirstByteMs: 15000,
+            maxLoadTimeMs: 25000,
+            timeoutRetry: { maxNumRetry: 3, retryDelayMs: 1000, maxRetryDelayMs: 5000 },
+            errorRetry: { maxNumRetry: 10, retryDelayMs: 2000, maxRetryDelayMs: 15000, backoff: 'linear' },
+          },
+        },
+        playlistLoadPolicy: {
+          default: {
+            maxTimeToFirstByteMs: 10000,
+            maxLoadTimeMs: 20000,
+            timeoutRetry: { maxNumRetry: 2, retryDelayMs: 1000, maxRetryDelayMs: 5000 },
+            errorRetry: { maxNumRetry: 8, retryDelayMs: 1500, maxRetryDelayMs: 12000, backoff: 'linear' },
+          },
+        },
+        fragLoadPolicy: {
+          default: {
+            maxTimeToFirstByteMs: 18000,
+            maxLoadTimeMs: 70000,
+            timeoutRetry: { maxNumRetry: 6, retryDelayMs: 1800, maxRetryDelayMs: 12000 },
+            errorRetry: { maxNumRetry: 10, retryDelayMs: 2200, maxRetryDelayMs: 15000, backoff: 'linear' },
+          },
+        },
       });
       newHlsInstance.on(HlsLib.Events.MANIFEST_PARSED, () => {
         console.log(
@@ -750,7 +776,7 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
       newHlsInstance.on(HlsLib.Events.ERROR, (_event: any, data: any) => {
         if (data.fatal) {
           const fragUrl = data.url || data.frag?.url || '';
-          if (data.type === HlsLib.ErrorTypes.MEDIA_ERROR && data.details === 'fragParsingError') {
+          if (data.type === HlsLib.ErrorTypes.MEDIA_ERROR && data.details === fragParsingError) {
             console.warn(
               `VideoDialog: Channel ${channel} corrupt segment (fragParsingError)${fragUrl ? ` — skipping and recovering: ${fragUrl.split('/').pop()}` : ' — recovering by skipping to live edge'}`
             );
@@ -763,7 +789,7 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
           // For manifest parsing errors, fetch and log the actual content
           if (
             data.type === HlsLib.ErrorTypes.NETWORK_ERROR &&
-            data.details === 'manifestParsingError'
+            data.details === manifestParsingError
           ) {
             console.error(
               `VideoDialog: Channel ${channel} manifest parsing error - fetching m3u8 content to debug...`
@@ -792,7 +818,7 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
             case HlsLib.ErrorTypes.NETWORK_ERROR:
               // 503 / manifest load error: retry several times (helps after server restart), then show "channel unavailable"
               const MANIFEST_LOAD_MAX_RETRIES = 12;
-              if (data.details === 'manifestLoadError' || data.details === 'manifestParsingError') {
+              if (data.details === manifestLoadError || data.details === manifestParsingError) {
                 const retries = (this._manifestLoadErrorRetries[channel] || 0) + 1;
                 this._manifestLoadErrorRetries[channel] = retries;
                 if (retries >= MANIFEST_LOAD_MAX_RETRIES) {
@@ -858,11 +884,11 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
               }
               break;
             case HlsLib.ErrorTypes.MEDIA_ERROR:
-              if (data.details !== 'fragParsingError') {
+              if (data.details !== fragParsingError) {
                 console.log(`VideoDialog: Channel ${channel} media error (${data.details}), trying to recover...`);
               }
               // fragParsingError = corrupt/invalid segment (e.g. from server decode errors). recoverMediaError() often fails; reload skips bad fragment.
-              const isFragParsingError = data.details === 'fragParsingError';
+              const isFragParsingError = data.details === fragParsingError;
               if (isFragParsingError) {
                 const now = Date.now();
                 let windowStart = this._fragParsingReloadWindowStart[channel] ?? 0;
@@ -901,7 +927,7 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
               }
               try {
                 // For bufferAppendError, try a more aggressive recovery
-                if (data.details === 'bufferAppendError') {
+                if (data.details === bufferAppendError) {
                   console.log(
                     `VideoDialog: Channel ${channel} buffer append error - attempting recovery...`
                   );
@@ -988,7 +1014,7 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
           }
         } else {
           // Non-fatal errors - handle buffer stalls for live streaming
-          if (data.details === 'bufferStalledError') {
+          if (data.details === bufferStalledError) {
             const now = Date.now();
             const lastWarning = this.lastBufferStallWarning[channel] || 0;
             if (now - lastWarning > 30000) {
@@ -1011,9 +1037,9 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
                   }
                   this.safePlay(video);
                 } catch (e) {}
-              }, 300);
+              }, 200);
             }
-          } else if (data.details === 'fragLoadTimeOut') {
+          } else if (data.details === fragLoadTimeOut) {
             // Do NOT call startLoad(-1) here — same as bufferStalledError; let HLS retry + interval recover to avoid stall loop
             const now = Date.now();
             const lastWarning = this.lastFragTimeoutWarning[channel] || 0;
@@ -1021,7 +1047,7 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
               console.warn(`VideoDialog: Channel ${channel} fragment load timeout (HLS retry + interval will recover)`);
               this.lastFragTimeoutWarning[channel] = now;
             }
-          } else if (data.details === 'fragParsingError') {
+          } else if (data.details === fragParsingError) {
             // Non-fatal: corrupt segment (e.g. segment_ch2_002.ts). Skip to live edge so we don't retry the same bad fragment.
             const now = Date.now();
             const lastSkip = this.lastNonFatalFragParsingSkip[channel] || 0;
