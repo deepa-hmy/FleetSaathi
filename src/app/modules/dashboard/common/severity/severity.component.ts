@@ -220,7 +220,7 @@ if (!categoriesData.length) {
     ...this.chartOptions,
     series: [0],
     labels: [''],
-    chart: this.chartOptions.chart || { type: 'pie', height: 250 },
+    chart: { type: 'pie', height: 250, ...this.chartOptions?.chart },
   };
   this.cdRef.detectChanges();
   return;
@@ -251,6 +251,7 @@ if (!categoriesData.length) {
           ...this.chartOptions,
           series: categorySeries ?? [],
           labels: categoryLabels,
+          chart: this.chartOptions?.chart ?? { type: 'pie', height: 250 },
         };
         this.cdRef.detectChanges();
       } else {
@@ -260,6 +261,7 @@ if (!categoriesData.length) {
           labels: this.categories?.map(
             (category: { [key: string]: number }) => Object.keys(category)[0]
           ),
+          chart: this.chartOptions?.chart ?? { type: 'pie', height: 250 },
         };
       }
     }
@@ -321,7 +323,7 @@ if (!categoriesData.length) {
           ...this.chartOptions,
           series: fuelCategories.map(() => 0),
           labels: fuelCategories.map((c: any) => c.label),
-
+          chart: this.chartOptions?.chart ?? { type: 'pie', height: 250 },
         };
         this.cdRef.detectChanges();
         return;
@@ -341,6 +343,7 @@ if (!categorySeries.length || categorySeries.length !== categoryLabels.length) {
     ...this.chartOptions,
     series: [0],
     labels: [''],
+    chart: this.chartOptions?.chart ?? { type: 'pie', height: 250 },
   };
   this.cdRef.detectChanges();
   return;
@@ -351,6 +354,7 @@ if (!categorySeries.length || categorySeries.length !== categoryLabels.length) {
         ...this.chartOptions,
        series: categorySeries && categorySeries.length ? categorySeries : [0],
         labels: categoryLabels,
+        chart: this.chartOptions?.chart ?? { type: 'pie', height: 250 },
         tooltip: {
           y: {
             formatter: (val, { seriesIndex }) => {
@@ -372,6 +376,7 @@ if (!categorySeries.length || categorySeries.length !== categoryLabels.length) {
         ...this.chartOptions,
         series: [Number(percentage.toFixed(2))],
         labels: ['Total Renewals'],
+        chart: this.chartOptions?.chart ?? { type: 'pie', height: 250 },
         tooltip: {
           y: {
             formatter: (value) => `${value}%`
@@ -398,12 +403,14 @@ if (!categorySeries.length || categorySeries.length !== categoryLabels.length) {
           ...this.chartOptions,
           series: [low || 0, medium || 0, high || 0],
           labels: ['Low', 'Medium', 'High'],
+          chart: this.chartOptions?.chart ?? { type: 'pie', height: 250 },
         };
       } else {
         this.chartOptions = {
           ...this.chartOptions,
           series: [0, 0, 0],
           labels: ['Low', 'Medium', 'High'],
+          chart: this.chartOptions?.chart ?? { type: 'pie', height: 250 },
         };
       }
 
@@ -426,12 +433,14 @@ if (!categorySeries.length || categorySeries.length !== categoryLabels.length) {
           ...this.chartOptions,
           series: [schedule, unschedule],
           labels: ['Schedule', 'Unschedule'],
+          chart: this.chartOptions?.chart ?? { type: 'pie', height: 250 },
         };
       } else {
         this.chartOptions = {
           ...this.chartOptions,
           series: [0, 0],
           labels: ['Schedule', 'Unschedule'],
+          chart: this.chartOptions?.chart ?? { type: 'pie', height: 250 },
         };
       }
 

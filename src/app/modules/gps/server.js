@@ -62,6 +62,8 @@ const JT1078_HLS_VIDEO_MAXRATE = (process.env.JT1078_HLS_VIDEO_MAXRATE || '2500k
 const JT1078_HLS_VIDEO_BUFSIZE = (process.env.JT1078_HLS_VIDEO_BUFSIZE || '750k').replace(/\s/g, '');
 // When set (e.g. 360), HLS recode scales video to this height (width -2 keeps aspect). Use 360 + lower bitrate to reduce stalling when vehicle is in motion.
 const JT1078_HLS_SCALE_HEIGHT = (process.env.JT1078_HLS_SCALE_HEIGHT || '').trim();
+// Effective HLS segment duration: 2s when 360p and JT1078_HLS_TIME not set (smoother); otherwise JT1078_HLS_TIME. Used for startup log and I-frame interval.
+const JT1078_HLS_TIME_EFFECTIVE = (JT1078_HLS_SCALE_HEIGHT && String(JT1078_HLS_SCALE_HEIGHT).replace(/\s/g, '') === '360' && process.env.JT1078_HLS_TIME == null) ? 2 : JT1078_HLS_TIME;
 // When 1/true: HLS video-only (like ddeccdc/git working version). No audio in HLS — video loads reliably under packet loss. Sound unchanged for WebRTC.
 const JT1078_HLS_VIDEO_ONLY = (process.env.JT1078_HLS_VIDEO_ONLY === '1' || process.env.JT1078_HLS_VIDEO_ONLY === 'true');
 // When true (default): use smaller probesize/analyzeduration so first HLS segment can start faster under packet loss.
@@ -72,8 +74,8 @@ const JT1078_HLS_SILENCE_IF_NO_AUDIO = (process.env.JT1078_HLS_SILENCE_IF_NO_AUD
 const JT1078_HLS_DISCARD_CORRUPT = (process.env.JT1078_HLS_DISCARD_CORRUPT !== '0' && process.env.JT1078_HLS_DISCARD_CORRUPT !== 'false');
 // Periodic I-frame request (0x9102) interval in ms — 3s default. When HLS segment is 1s or 2s, align to segment duration so each segment gets a keyframe (player has something to play).
 const JT1078_IFRAME_INTERVAL_MS_RAW = typeof process.env.JT1078_IFRAME_INTERVAL_MS === 'string' ? Math.max(1000, parseInt(process.env.JT1078_IFRAME_INTERVAL_MS, 10) || 3000) : 3000;
-const JT1078_IFRAME_INTERVAL_MS = JT1078_HLS_TIME <= 2
-  ? Math.min(JT1078_IFRAME_INTERVAL_MS_RAW, Math.round(JT1078_HLS_TIME * 1000))
+const JT1078_IFRAME_INTERVAL_MS = JT1078_HLS_TIME_EFFECTIVE <= 2
+  ? Math.min(JT1078_IFRAME_INTERVAL_MS_RAW, Math.round(JT1078_HLS_TIME_EFFECTIVE * 1000))
   : JT1078_IFRAME_INTERVAL_MS_RAW;
 // When true (default): send UDP port 0 in 0x9101 so device uses TCP only for media — reliable, in-order, avoids packet loss and stuck video. Set JT1078_PREFER_TCP=0 to allow UDP.
 const JT1078_PREFER_TCP = (process.env.JT1078_PREFER_TCP !== '0' && process.env.JT1078_PREFER_TCP !== 'false');
@@ -1067,6 +1069,95 @@ const firstJt1078MediaLogged = new Map(); // deviceId -> Set<'TCP'|'UDP'>
 // Per-device/channel JT1078 media counters (quick view: are we getting any packets?)
 // key: `${deviceId}_ch${logicalChannel}` -> { videoPackets: number, audioPackets: number, firstAt: number }
 const jt1078MediaStats = new Map();
+// Adaptive HLS: quality state and last I-frame send time per device (basis for dynamic bitrate, segment size, iframe timing)
+const adaptiveQualityState = new Map(); // deviceId -> { quality: 'good'|'medium'|'poor'|'veryPoor', updatedAt }
+const lastIframeSendByDevice = new Map(); // deviceId -> { 1: timestamp, 2: timestamp }
+
+/**
+ * Compute adaptive quality from incoming packet speed and loss. Used to pick bitrate, segment duration, iframe interval.
+ * Tiers: veryPoor (3s) -> poor (2s) -> medium (2s) -> good (1s). Stricter "good" + hysteresis to reduce stalling.
+ * @returns 'veryPoor' | 'poor' | 'medium' | 'good'
+ */
+function getAdaptiveQuality(deviceId) {
+  const tracker = packetLossTrackers.get(deviceId);
+  let packetLossRate = 0.5; // default assume medium
+  let totalExpected = 0;
+  let totalReceived = 0;
+  if (tracker && tracker.global) {
+    const g = tracker.global;
+    totalExpected = g.expected || 0;
+    totalReceived = g.received || 0;
+    if (totalExpected > 0) packetLossRate = Math.max(0, Math.min(1, (totalExpected - totalReceived) / totalExpected));
+  }
+  let totalPackets = 0;
+  let oldestFirstAt = Date.now();
+  for (const ch of [1, 2]) {
+    const stats = jt1078MediaStats.get(`${deviceId}_ch${ch}`);
+    if (stats) {
+      totalPackets += (stats.videoPackets || 0) + (stats.audioPackets || 0);
+      if (stats.firstAt && stats.firstAt < oldestFirstAt) oldestFirstAt = stats.firstAt;
+    }
+  }
+  const elapsedSec = Math.max(0.1, (Date.now() - oldestFirstAt) / 1000);
+  const packetsPerSec = totalPackets / elapsedSec;
+
+  // Very poor: extreme loss -> 3s segments for maximum continuity
+  if (packetLossRate > 0.52 || packetsPerSec < 10) return 'veryPoor';
+  // Poor: high loss or low rate -> 2s segments
+  if (packetLossRate > 0.28 || packetsPerSec < 22) return 'poor';
+  // Good only with strong evidence: low loss, high rate, and enough sample (hysteresis)
+  const ADAPTIVE_MIN_EXPECTED_FOR_GOOD = 600;
+  const ADAPTIVE_MIN_ELAPSED_SEC_FOR_GOOD = 25;
+  const enoughSample = totalExpected >= ADAPTIVE_MIN_EXPECTED_FOR_GOOD && elapsedSec >= ADAPTIVE_MIN_ELAPSED_SEC_FOR_GOOD;
+  if (enoughSample && packetLossRate < 0.12 && packetsPerSec > 48) return 'good';
+  // Default: medium -> 2s segments
+  return 'medium';
+}
+
+/**
+ * Adaptive HLS params from current quality: bitrate, segment duration, I-frame interval. Env defaults still apply as base.
+ * veryPoor: 3s segments; poor/medium: 2s; good: 1s (only when loss low and enough sample).
+ */
+function getAdaptiveHlsParams(deviceId, channel) {
+  const quality = getAdaptiveQuality(deviceId);
+  const scaleHeight = JT1078_HLS_SCALE_HEIGHT ? String(JT1078_HLS_SCALE_HEIGHT).replace(/\s/g, '') : '';
+  let bitrate = channel === 1 ? JT1078_HLS_VIDEO_BITRATE_CH1 : JT1078_HLS_VIDEO_BITRATE_CH2;
+  let maxrate = JT1078_HLS_VIDEO_MAXRATE;
+  let bufsize = JT1078_HLS_VIDEO_BUFSIZE;
+  let hlsTimeSec = (scaleHeight === '360' && process.env.JT1078_HLS_TIME == null) ? 2 : JT1078_HLS_TIME;
+  let iframeIntervalMs = JT1078_IFRAME_INTERVAL_MS;
+
+  if (quality === 'veryPoor') {
+    bitrate = '400k';
+    maxrate = '800k';
+    bufsize = '350k';
+    hlsTimeSec = 3;
+    iframeIntervalMs = 3000;
+  } else if (quality === 'poor') {
+    bitrate = '500k';
+    maxrate = '1000k';
+    bufsize = '400k';
+    hlsTimeSec = 2;
+    iframeIntervalMs = 2000;
+  } else if (quality === 'medium') {
+    if (bitrate === '1000k' || !/^\d+/.test(bitrate)) bitrate = '750k';
+    if (maxrate === '2500k' || !/^\d+/.test(maxrate)) maxrate = '1500k';
+    if (bufsize === '750k' || !/^\d+/.test(bufsize)) bufsize = '500k';
+    hlsTimeSec = 2;
+    iframeIntervalMs = 2000;
+  } else {
+    // good: use env or defaults, 1s segments
+    if (scaleHeight === '360') {
+      if (bitrate === '1000k') bitrate = '500k';
+      if (maxrate === '2500k') maxrate = '1000k';
+      if (bufsize === '750k') bufsize = '400k';
+    }
+    iframeIntervalMs = JT1078_IFRAME_INTERVAL_MS;
+  }
+  hlsTimeSec = Math.max(1, Math.min(10, hlsTimeSec));
+  return { bitrate, maxrate, bufsize, hlsTimeSec, iframeIntervalMs };
+}
+
 // Log each JT1078 drop reason once per device (or per key for unknown) to diagnose "0 bytes"
 const jt1078DropReasonLogged = new Map(); // key (deviceId or sourceInfo) -> Set<reason>
 function logJt1078DropOnce(key, reason, detail) {
@@ -1840,15 +1931,15 @@ function startHlsStreamer(deviceId, channel) {
   const segmentPattern = channel === 1 ? 'segment_ch1_%03d.ts' : 'segment_ch2_%03d.ts';
 
   const cameraName = channel === 1 ? 'Road' : 'Cabin';
-  let channelBitrate = channel === 1 ? JT1078_HLS_VIDEO_BITRATE_CH1 : JT1078_HLS_VIDEO_BITRATE_CH2;
-  let channelMaxrate = JT1078_HLS_VIDEO_MAXRATE;
-  let channelBufsize = JT1078_HLS_VIDEO_BUFSIZE;
   const scaleHeight = JT1078_HLS_SCALE_HEIGHT ? String(JT1078_HLS_SCALE_HEIGHT).replace(/\s/g, '') : '';
-  if (scaleHeight === '360') {
-    if (channelBitrate === '1000k') channelBitrate = '500k';
-    if (channelMaxrate === '2500k') channelMaxrate = '1000k';
-    if (channelBufsize === '750k') channelBufsize = '400k'; // ~5–6s encoder buffer at 500k for smoother segments
-  }
+  // Adaptive: bitrate, segment duration from incoming packet speed and quality (getAdaptiveHlsParams)
+  const adaptive = getAdaptiveHlsParams(deviceId, channel);
+  let channelBitrate = adaptive.bitrate;
+  let channelMaxrate = adaptive.maxrate;
+  let channelBufsize = adaptive.bufsize;
+  const hlsTimeSec = adaptive.hlsTimeSec;
+  const qualityLabel = getAdaptiveQuality(deviceId);
+  console.log(`[${deviceId}] ch${channel} HLS adaptive: ${qualityLabel} → ${channelBitrate}, ${hlsTimeSec}s segments, I-frame ${adaptive.iframeIntervalMs}ms`);
 
   // HLS: JT1078_HLS_VIDEO_ONLY=1 uses video-only (like ddeccdc) — video loads under packet loss, no HLS audio.
   // Otherwise: video+audio muxed. JT1078_HLS_RECODE=1: decode+re-encode to fix black video.
@@ -1872,9 +1963,6 @@ function startHlsStreamer(deviceId, channel) {
     videoInput.push('-ec', '1');  // Error concealment when decoding corrupted H.264 (helps black video)
   }
   videoInput.push('-i', 'pipe:0');
-  // When 360p and JT1078_HLS_TIME not set: use 2s segments so 3 segments = ~6s buffer; fewer requests, smoother under motion.
-  const effectiveHlsTime = (scaleHeight === '360' && process.env.JT1078_HLS_TIME == null) ? 2 : JT1078_HLS_TIME;
-  const hlsTimeSec = Math.max(1, effectiveHlsTime);
   // With recode: keyframe every segment so HLS segments cut cleanly. Align keyframes to segment boundaries to avoid corrupt segment edges (fragParsingError).
   const keyframeInterval = Math.max(10, JT1078_HLS_FPS * Math.ceil(hlsTimeSec));
   const videoOut = JT1078_HLS_RECODE
@@ -2030,8 +2118,9 @@ function startHlsStreamer(deviceId, channel) {
   deviceHls.set(channel, ffmpeg);
   
   // Min size to list a segment (avoids corrupt/tiny first segment → black video). Adaptive: after 20s allow 8KB so we can go live under packet loss.
-  const MIN_SEGMENT_BYTES = 16 * 1024; // 16KB normal
-  const MIN_SEGMENT_BYTES_FALLBACK = 8 * 1024; // 8KB after 20s without ready
+  const MIN_SEGMENT_BYTES = 16 * 1024; // 16KB normal (Road ch1)
+  const MIN_SEGMENT_BYTES_FALLBACK = 8 * 1024; // 8KB after 20s without ready (ch1)
+  const MIN_SEGMENT_BYTES_CH2 = 8 * 1024; // 8KB from start for Cabin (ch2) so stream ready sooner under packet loss
   const FALLBACK_AFTER_MS = 20000;
   const streamStartTime = Date.now();
   function filterSegmentsBySize(segments, minBytes) {
@@ -2052,7 +2141,7 @@ function startHlsStreamer(deviceId, channel) {
     return firstNum === 0 && validSegments.includes(firstName);
   }
   // Only list segments that are "stable" (closed by FFmpeg). Drop the last segment if modified within SEGMENT_STABLE_MS so client never gets a partial file.
-  const SEGMENT_STABLE_MS = Math.max(600, Math.round(JT1078_HLS_TIME * 0.8 * 1000)); // ~0.8 segment duration
+  const SEGMENT_STABLE_MS = Math.max(600, Math.round(hlsTimeSec * 0.8 * 1000)); // ~0.8 segment duration
   function getStableSegments(validSegments) {
     if (!validSegments.length) return validSegments;
     const lastSeg = validSegments[validSegments.length - 1];
@@ -2064,8 +2153,8 @@ function startHlsStreamer(deviceId, channel) {
     } catch (e) { /* ignore */ }
     return validSegments;
   }
-  const hlsTargetDuration = Math.max(2, Math.ceil(JT1078_HLS_TIME));
-  const hlsExtInfDuration = Math.min(10, JT1078_HLS_TIME).toFixed(1);
+  const hlsTargetDuration = Math.max(2, Math.ceil(hlsTimeSec));
+  const hlsExtInfDuration = Math.min(10, hlsTimeSec).toFixed(1);
   // More segments in playlist = more for client to buffer (reduces stalling under packet loss)
   const HLS_PLAYLIST_SEGMENTS = 35;
 
@@ -2087,7 +2176,10 @@ function startHlsStreamer(deviceId, channel) {
     checkCount++;
     (function () {
       const elapsed = Date.now() - streamStartTime;
-      const effectiveMinBytes = elapsed >= FALLBACK_AFTER_MS ? MIN_SEGMENT_BYTES_FALLBACK : MIN_SEGMENT_BYTES;
+      // Cabin (ch2): 8KB from start so stream ready sooner under packet loss; Road (ch1): 16KB then 8KB after 20s
+      const effectiveMinBytes = channel === 2
+        ? MIN_SEGMENT_BYTES_CH2
+        : (elapsed >= FALLBACK_AFTER_MS ? MIN_SEGMENT_BYTES_FALLBACK : MIN_SEGMENT_BYTES);
       let content = '';
       let stats = { size: 0 };
       if (fs.existsSync(m3u8Path)) {
@@ -2395,7 +2487,7 @@ const bitrateLog = JT1078_HLS_RECODE
     ? `recode (${JT1078_X264_PRESET}, ch1=${JT1078_HLS_VIDEO_BITRATE_CH1} ch2=${JT1078_HLS_VIDEO_BITRATE_CH2})`
     : `recode (${JT1078_X264_PRESET}, ${JT1078_HLS_VIDEO_BITRATE})`)
   : 'copy (stable)';
-console.log(`[JT1078] SPS/PPS strategy: ${JT1078_SPS_PPS_STRATEGY}; Audio: G.711A (alaw); HLS: ${JT1078_HLS_TIME}s segments, ${JT1078_HLS_FPS} FPS, fastProbe=${JT1078_FAST_PROBE}, silenceIfNoAudio=${JT1078_HLS_SILENCE_IF_NO_AUDIO}${JT1078_HLS_VIDEO_ONLY ? '; video-only' : '; video+audio'}, video=${bitrateLog}${JT1078_HLS_SCALE_HEIGHT ? `, scale=${JT1078_HLS_SCALE_HEIGHT}p` : ''}${JT1078_HLS_DISCARD_CORRUPT ? ', discardCorrupt=on' : ''}; media: TCP only; I-frame every ${JT1078_IFRAME_INTERVAL_MS}ms`);
+console.log(`[JT1078] SPS/PPS strategy: ${JT1078_SPS_PPS_STRATEGY}; Audio: G.711A (alaw); HLS: ${JT1078_HLS_TIME_EFFECTIVE}s segments, ${JT1078_HLS_FPS} FPS, fastProbe=${JT1078_FAST_PROBE}, silenceIfNoAudio=${JT1078_HLS_SILENCE_IF_NO_AUDIO}${JT1078_HLS_VIDEO_ONLY ? '; video-only' : '; video+audio'}, video=${bitrateLog}${JT1078_HLS_SCALE_HEIGHT ? `, scale=${JT1078_HLS_SCALE_HEIGHT}p` : ''}${JT1078_HLS_DISCARD_CORRUPT ? ', discardCorrupt=on' : ''}; media: TCP only; I-frame every ${JT1078_IFRAME_INTERVAL_MS}ms`);
 
 // -------------------- JITTER BUFFER CLASS --------------------
 class JitterBuffer {
@@ -3410,6 +3502,17 @@ app.post('/video/:deviceId/start', async (req, res) => {
         }
       }, delayMs);
     });
+    // After stop/start some devices do not resume until they receive 0x9101 again. Retry start (0x9101) at 3s and 7s so stream recovers without "waiting for stream".
+    [3000, 7000].forEach((delayMs) => {
+      setTimeout(() => {
+        const c = getDeviceContext(deviceId);
+        if (c && c.socket) {
+          channelList.forEach(ch => {
+            sendStartAvForChannel(deviceId, c, Number(ch) || 1, dataType, streamType);
+          });
+        }
+      }, delayMs);
+    });
   }
 
   // Clear drop-reason cache for this device so we see fresh reasons if packets are dropped
@@ -3486,6 +3589,8 @@ app.post('/video/:deviceId/stop', (req, res) => {
     packetLossTrackers.delete(deviceId);
     highPacketLossLogged.delete(deviceId);
     activeVideoStreamType.delete(deviceId);
+    lastIframeSendByDevice.delete(deviceId);
+    adaptiveQualityState.delete(deviceId);
     [1, 2].forEach(ch => hlsRestartCount.delete(`${deviceId}:${ch}`));
 
     const deviceStreams = videoStreams.get(deviceId);
@@ -4001,20 +4106,30 @@ setInterval(() => {
   });
 }, 5000); // Send every 5 seconds
 
-// Periodic I-frame request (0x9102) for active HLS streams — helps recover from freeze under packet loss (device sends fresh keyframe). Quiet to avoid log spam.
+// Periodic I-frame request (0x9102) for active HLS streams — adaptive: interval per device from packet speed/quality (getAdaptiveHlsParams). Quiet to avoid log spam.
+const ADAPTIVE_IFRAME_TICK_MS = 1000; // check every 1s whether to send 0x9102 per device/channel
 setInterval(() => {
+  const now = Date.now();
   hlsStreams.forEach((deviceChannels, deviceId) => {
     const meta = activeVideoStreamType.get(deviceId);
     if (!meta || meta.streamType == null) return;
     const ctx = getDeviceContext(deviceId);
     if (!ctx || !ctx.socket) return;
     const streamTypeNum = Number(meta.streamType) || 0;
+    if (!lastIframeSendByDevice.has(deviceId)) lastIframeSendByDevice.set(deviceId, { 1: 0, 2: 0 });
+    const lastSend = lastIframeSendByDevice.get(deviceId);
     [1, 2].forEach((ch) => {
       const proc = deviceChannels.get(ch);
-      if (proc && !proc.killed) sendSwitchForIframe(deviceId, ctx, ch, streamTypeNum, true);
+      if (!proc || proc.killed) return;
+      const params = getAdaptiveHlsParams(deviceId, ch);
+      const intervalMs = params.iframeIntervalMs || JT1078_IFRAME_INTERVAL_MS;
+      if (now - (lastSend[ch] || 0) >= intervalMs) {
+        sendSwitchForIframe(deviceId, ctx, ch, streamTypeNum, true);
+        lastSend[ch] = now;
+      }
     });
   });
-}, JT1078_IFRAME_INTERVAL_MS);
+}, ADAPTIVE_IFRAME_TICK_MS);
 
 // -------------------- GRACEFUL SHUTDOWN --------------------
 process.on('SIGINT', () => {
