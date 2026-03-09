@@ -493,7 +493,7 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
 
     // Always use HLS.js for better error handling and cross-browser compatibility
     try {
-      const HlsLib = (await import('hls.js')).default;
+      const HlsLib:any = (await import('hls.js')).default;
 
       // Check if HLS.js is supported
       if (!HlsLib.isSupported()) {

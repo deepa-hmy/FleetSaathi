@@ -119,7 +119,7 @@ export class IssueSeverityComponent implements OnChanges {
       return;
     }
     if (!this.chartOptions.chart || typeof this.chartOptions.chart.type !== 'string') {
-      this.chartOptions = { ...this.chartOptions, chart: { type: 'pie', height: 250, ...this.chartOptions.chart } };
+      this.chartOptions = { ...this.chartOptions, chart: {  height: 250, ...this.chartOptions.chart, type: 'pie',} };
     }
   }
 
@@ -252,7 +252,7 @@ export class IssueSeverityComponent implements OnChanges {
           ...this.chartOptions,
           series: [0],
           labels: [''],
-          chart: { type: 'pie', height: 250, ...this.chartOptions?.chart },
+          chart: { height: 250, ...this.chartOptions?.chart,type: 'pie' },
         };
         this.cdRef.detectChanges();
         return;
