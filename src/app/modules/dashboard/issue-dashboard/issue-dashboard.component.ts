@@ -54,6 +54,11 @@ export class IssueDashboardComponent {
   yearCount: any = new Array(12).fill(0);
   monthCount: any = new Array(5).fill(0);
   weekCount = new Array(7).fill(0);
+  faultYearLabourCost: number[] = [];
+  maintenanceServiceEntryData: any[] = [];
+  faultYearPartCost: number[] = [];
+  totalFaultLabourCost: number = 0;
+  totalFaultPartCost: number = 0;
   yearCloseCount: any = new Array(12).fill(0);
   monthCloseCount: any = new Array(5).fill(0);
   weekCloseCount = new Array(7).fill(0);
@@ -87,9 +92,8 @@ export class IssueDashboardComponent {
     Promise.all([
       this.getServiceProvider(),
       this.getVehicleIssueEntryDataPromise(),
-      // this.getIssueProgressUpdates(),
       this.getCategoryDataPromise(),
-      // getVehicleIssueEntryData
+      this.getMaintenanceServiceEntries()
     ])
       .then(() => {
         // All promises resolved
@@ -165,7 +169,13 @@ export class IssueDashboardComponent {
     );
     console.log('serviceProviderData', this.serviceProviderData);
   }
+  async getMaintenanceServiceEntries() {
 
+    const data = await this.issueDashboardService.getAllMaintenanceServiceEntry();
+    this.maintenanceServiceEntryData = Array.isArray(data) ? data : [];
+    console.log("maintenanceServiceEntryData", this.maintenanceServiceEntryData);
+
+  }
   getCategoryData() {
     this.categoryMasterService.getAllCategoryMaster().subscribe(async data => {
       this.categoryData = data;
@@ -368,9 +378,8 @@ export class IssueDashboardComponent {
     this.categoriesYear = Array.isArray(this.categoriesYear)
       ? this.categoriesYear
       : [];
-
-    this.startDate = new Date(this.startDate);
-    this.endDate = new Date(this.endDate);
+    this.startDate = new Date(this.startDate || new Date());
+    this.endDate = new Date(this.endDate || new Date());
 
     this.startDate.setHours(0, 0, 0, 0);
     this.endDate.setHours(23, 59, 59, 999);
@@ -546,26 +555,27 @@ export class IssueDashboardComponent {
                 this.categoryCounts.push(matchedCategory.categoryName);
               }
 
-              this.serviceProviderData &&
-                this.serviceProviderData.map((x: any) => {
+              if (data?.serviceProviderId) {
+                const provider = this.serviceProviderData.find(
+                  (x: any) => x.id === data.serviceProviderId
+                );
 
-                  // console.log("testing testing",x);
-
-                  // data?.progress?.map((progress: any) => {
-                  // if (progress?.content?.against === x.id) {
+                if (provider) {
                   serviceProvider.push(
-                    x.locationType && x.locationType.includes('Garage')
+                    provider.locationType && provider.locationType.includes('Garage')
                       ? 'Inhouse Garage'
                       : 'Outside Service Center'
                   );
-                  // serviceProvider.push(
-                  //   x.locationType && x.locationType === 'Garage'
-                  //     ? 'Inhouse Garage'
-                  //     : 'Outside Service Center'
-                  // );
-                  // }
-                  // });
-                });
+                }
+              }
+              // serviceProvider.push(
+              //   x.locationType && x.locationType === 'Garage'
+              //     ? 'Inhouse Garage'
+              //     : 'Outside Service Center'
+              // );
+              // }
+              // });
+
               // console.log("serviceProvider map new data", serviceProvider)
             } else tempLabel = '';
             // } 
@@ -590,20 +600,24 @@ export class IssueDashboardComponent {
             //   this.categoryCounts.push(matchedCategory.categoryName);
             // }
           }
-          const faultStatus = data?.faultStatus?.trim();
+          const faultStatus = (data?.faultStatus || '').trim().toLowerCase();
 
-          if (faultStatus === 'Open') {
+          if (faultStatus === 'open') {
             this.openCount++;
-          } else if (
-            faultStatus === 'Assign' ||
-            faultStatus === 'Awaiting Approval' ||
-            faultStatus === 'Awaiting Parts' ||
-            faultStatus === 'Inprogress' ||
-            faultStatus === 'Resolved'
+          }
+          else if (
+            faultStatus === 'assign' ||
+            faultStatus === 'awaiting approval' ||
+            faultStatus === 'awaiting parts' ||
+            faultStatus === 'inprogress' ||
+            faultStatus === 'inrepair'
           ) {
             this.inprogressCount++;
           }
-          else if (faultStatus === 'Closed') {
+          else if (
+            faultStatus === 'closed' ||
+            faultStatus === 'resolved'
+          ) {
             this.closedCount++;
 
             if (!this.issueProgressData || !Array.isArray(this.issueProgressData)) {
@@ -689,6 +703,7 @@ export class IssueDashboardComponent {
         console.log('Filtered TotalCategoryCounts:', this.totalCategoryCounts);
 
         this.getChangeCountEvent();
+        this.calculateFaultCost();
 
         // console.log(
         //   'openCount',
@@ -1038,7 +1053,131 @@ export class IssueDashboardComponent {
 
     return months;
   }
+  calculateFaultCost() {
 
+    this.faultYearLabourCost = new Array(this.categoriesYear.length).fill(0);
+    this.faultYearPartCost = new Array(this.categoriesYear.length).fill(0);
+
+    const startDateOnly = new Date(this.startDate);
+    const endDateOnly = new Date(this.endDate);
+
+    startDateOnly.setHours(0, 0, 0, 0);
+    endDateOnly.setHours(23, 59, 59, 999);
+
+    (this.vehicleIssueEntryTotal || []).forEach((fault: any) => {
+
+      console.log("CHECKING FAULT:", fault.refId);
+
+      const status = (fault?.faultStatus || '').trim().toLowerCase();
+
+      if (status !== 'resolved' && status !== 'closed') {
+        console.log("❌ SKIPPED STATUS:", fault.refId);
+        return;
+      }
+
+      const faultDate =
+        this.parseDateSafe(fault?.dateReported) ||
+        this.parseDateSafe(fault?.refDate);
+
+      if (!faultDate) {
+        console.log("❌ NO FAULT DATE:", fault.refId);
+        return;
+      }
+
+      if (!(faultDate >= startDateOnly && faultDate <= endDateOnly)) {
+        console.log("❌ FAULT DATE OUTSIDE RANGE:", fault.refId, faultDate);
+        return;
+      }
+
+      const diffMonths =
+        (faultDate.getFullYear() - this.startDate.getFullYear()) * 12 +
+        (faultDate.getMonth() - this.startDate.getMonth());
+
+      const monthIndex = diffMonths;
+
+      if (monthIndex < 0 || monthIndex >= this.categoriesYear.length) {
+        return;
+      }
+
+      let labourTotal = 0;
+      let partTotal = 0;
+
+      //------------------------------------------------
+      // FIND ALL SERVICES FOR THIS VEHICLE
+      //------------------------------------------------
+
+      const vehicleId = fault?.selectedVehicle;
+
+      const relatedServices =
+        (this.maintenanceServiceEntryData || []).filter(
+          (s: any) => s.selectedVehicle === vehicleId
+        );
+
+      relatedServices.forEach((service: any) => {
+
+        const serviceDate = this.parseDateSafe(service?.serviceDate);
+
+        if (!serviceDate) return;
+
+        if (!(serviceDate >= startDateOnly && serviceDate <= endDateOnly)) {
+          return;
+        }
+
+        (service.serviceList || []).forEach((listItem: any) => {
+
+          (listItem.selectedObjs || []).forEach((item: any) => {
+
+            if (
+              String(item?.issueId).trim() === String(fault?.id).trim() ||
+              String(item?.issueId).trim() === String(fault?.refId).trim() ||
+              String(item?.itemName).trim() === String(fault?.faultType).trim()
+            ) {
+
+              const labour =
+                Number(item?.labour) ||
+                Number(item?.totalLabourRate) || 0;
+
+              const part =
+                Number(item?.parts) ||
+                Number(item?.totalPartRate) || 0;
+
+              labourTotal += labour;
+              partTotal += part;
+
+              console.log(
+                "✅ COUNTED SERVICE:",
+                service.refId,
+                labour,
+                part
+              );
+
+            }
+
+          });
+
+        });
+
+      });
+
+      //------------------------------------------------
+      // ADD COST
+      //------------------------------------------------
+
+      this.faultYearLabourCost[monthIndex] += labourTotal;
+      this.faultYearPartCost[monthIndex] += partTotal;
+
+    });
+
+    this.totalFaultLabourCost =
+      this.faultYearLabourCost.reduce((a, b) => a + b, 0);
+
+    this.totalFaultPartCost =
+      this.faultYearPartCost.reduce((a, b) => a + b, 0);
+
+    console.log("TOTAL LABOUR:", this.totalFaultLabourCost);
+    console.log("TOTAL PART:", this.totalFaultPartCost);
+
+  }
   // getAllStatus() {
   //   // let lastItem: any;
   //   // console.log('startDate', this.startDate, this.endDate);

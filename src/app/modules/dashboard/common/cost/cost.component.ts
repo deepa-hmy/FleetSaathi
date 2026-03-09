@@ -44,18 +44,18 @@ export type ChartOptions = {
   styleUrls: ['./cost.component.scss'],
 })
 export class IssueCostComponent implements OnChanges {
-  @ViewChild('chart') chart: ChartComponent;
-  public chartOptions: Partial<ChartOptions>;
+  @ViewChild('chart', { static: false }) chart?: ChartComponent;
+  public chartOptions: ChartOptions | any = {};
   buttonText = 'This Year';
   @Input() title: any;
   selectedOption = 'thisYear';
-  @Input() yearLabourCost: any;
-  @Input() yearPartCost: any;
-  @Input() monthLabourCost: any;
-  @Input() monthPartCost: any;
-  @Input() weekPartCost: any;
-  @Input() weekLabourCost: any;
-  @Input() categories: any;
+  @Input() yearLabourCost: any[] = [];
+  @Input() yearPartCost: any[] = [];
+  @Input() monthLabourCost: any[] = [];
+  @Input() monthPartCost: any[] = [];
+  @Input() weekPartCost: any[] = [];
+  @Input() weekLabourCost: any[] = [];
+  @Input() categories: any[] = [];
   @Output() catogoryCostData = new EventEmitter<any>();
   selectedValue: string = 'All'; // Default value
 
@@ -63,7 +63,7 @@ export class IssueCostComponent implements OnChanges {
     this.chartOptions = {
       series: [
         { name: 'Labour Cost:', data: [] },
-    { name: 'Part Cost:', data: [] }
+        { name: 'Part Cost:', data: [] }
       ],
       chart: {
         type: 'bar',
@@ -86,7 +86,7 @@ export class IssueCostComponent implements OnChanges {
         axisBorder: {
           show: false,
         },
-        categories: this.categories || [],
+        categories: Array.isArray(this.categories) ? this.categories : [],
         labels: {
           style: {
             colors: '#a9a9c8',
@@ -104,21 +104,10 @@ export class IssueCostComponent implements OnChanges {
           colors: '#5B5B98',
         },
       },
-      // yaxis: {
-      //   labels: {
-      //     style: {
-      //       colors: '#a9a9c8',
-      //       fontSize: '14px',
-      //     },
-      //   },
-      //   axisBorder: {
-      //     show: false,
-      //   },
-      // },
       yaxis: {
         labels: {
-          formatter: function (val) {
-            return Math.abs(Math.round(val)).toString(); // Formats values to 2 decimal places
+          formatter: function (val: number) {
+            return Math.abs(Math.round(val)).toString();
           },
           style: {
             colors: '#a9a9c8',
@@ -128,7 +117,7 @@ export class IssueCostComponent implements OnChanges {
         axisBorder: {
           show: false,
         },
-      },      
+      },
       fill: {
         opacity: 1,
       },
@@ -137,56 +126,50 @@ export class IssueCostComponent implements OnChanges {
         strokeDashArray: 5,
         borderColor: '#EDEFF5',
       },
+
+      tooltip: {},
+      responsive: []
     };
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    console.log('changes', changes);
- if (changes['yearLabourCost'] || changes['yearPartCost']) {
-  this.yearLabourCost = this.yearLabourCost || [];
-  this.yearPartCost = this.yearPartCost || [];
-  this.onMenuSelect('thisYear');
-}
- {
-  this.yearLabourCost = this.yearLabourCost || [];
-  this.yearPartCost = this.yearPartCost || [];
-  this.onMenuSelect('thisYear');
-}
-    // if (
-    //   changes &&
-    //   changes['monthLabourCost'] &&
-    //   changes['monthLabourCost'].currentValue
-    // ) {
-    //   this.monthLabourCost = changes['monthLabourCost'].currentValue;
-    //   this.cdRef.detectChanges();
-    // }
-    // if (
-    //   changes &&
-    //   changes['monthPartCost'] &&
-    //   changes['monthPartCost'].currentValue
-    // ) {
-    //   this.monthPartCost = changes['monthPartCost'].currentValue;
-    //   this.cdRef.detectChanges();
-    // }
-    // if (
-    //   changes &&
-    //   changes['weekLabourCost'] &&
-    //   changes['weekLabourCost'].currentValue
-    // ) {
-    //   this.weekLabourCost = changes['weekLabourCost'].currentValue;
-    //   this.cdRef.detectChanges();
-    // }
-    // if (
-    //   changes &&
-    //   changes['weekPartCost'] &&
-    //   changes['weekPartCost'].currentValue
-    // ) {
-    //   this.weekPartCost = changes['weekPartCost'].currentValue;
-    //   this.cdRef.detectChanges();
-    // }
+    // console.log('changes', changes);
+
+    // Always ensure arrays exist
+    this.yearLabourCost = Array.isArray(this.yearLabourCost) ? this.yearLabourCost : [];
+    this.yearPartCost = Array.isArray(this.yearPartCost) ? this.yearPartCost : [];
+    this.monthLabourCost = Array.isArray(this.monthLabourCost) ? this.monthLabourCost : [];
+    this.monthPartCost = Array.isArray(this.monthPartCost) ? this.monthPartCost : [];
+    this.weekLabourCost = Array.isArray(this.weekLabourCost) ? this.weekLabourCost : [];
+    this.weekPartCost = Array.isArray(this.weekPartCost) ? this.weekPartCost : [];
+    this.categories = Array.isArray(this.categories) ? this.categories : [];
+
+    // Only update chart if data actually changed
+    if (
+      changes['yearLabourCost'] ||
+      changes['yearPartCost'] ||
+      changes['categories']
+    ) {
+      if (
+        Array.isArray(this.yearLabourCost) &&
+        Array.isArray(this.yearPartCost) &&
+        Array.isArray(this.categories)
+      ) {
+        this.onMenuSelect(this.selectedOption);
+      }
+    }
   }
 
   onMenuSelect(option: string) {
+
+    if (
+      !Array.isArray(this.yearLabourCost) ||
+      !Array.isArray(this.yearPartCost) ||
+      !Array.isArray(this.categories) ||
+      this.categories.length === 0
+    ) {
+      return;
+    }
     this.selectedOption = option;
     console.log('Selected option:', option, this.selectedOption);
 
@@ -205,58 +188,94 @@ export class IssueCostComponent implements OnChanges {
         this.buttonText = 'This Year';
     }
     if (this.selectedOption === 'thisWeek') {
+
+      const labour = (this.weekLabourCost || []).map(v => Number(v) || 0);
+      const part = (this.weekPartCost || []).map(v => Number(v) || 0);
+
+      const safeLength = Math.min(labour.length, part.length);
+      if (
+        safeLength === 0 ||
+        !labour.length ||
+        !part.length ||
+        !Array.isArray(this.categories) ||
+        this.categories.length === 0
+      ) {
+        return;
+      }
       this.chartOptions = {
         ...this.chartOptions,
         tooltip: {
           y: {
             formatter: (val: number) => {
-              return Math.abs(val).toString(); // Show positive value in tooltip
+              return Math.abs(val).toString();
             },
           },
         },
         series: [
           {
             name: 'Labour Cost:',
-            data: this.weekLabourCost || [],
+            data: labour.slice(0, safeLength),
           },
           {
             name: 'Part Cost:',
-            data: this.weekPartCost || [],
+            data: part.slice(0, safeLength),
           },
         ],
         xaxis: {
           ...this.chartOptions.xaxis,
-          categories: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+          categories: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].slice(0, safeLength),
         },
       };
     }
     if (this.selectedOption === 'thisMonth') {
+      const labour = (this.monthLabourCost || []).map(v => Number(v) || 0);
+      const part = (this.monthPartCost || []).map(v => Number(v) || 0);
+      const safeLength = Math.min(labour.length, part.length);
+      if (safeLength === 0 || !labour.length || !part.length) {
+        return;
+      }
       this.chartOptions = {
         ...this.chartOptions,
         tooltip: {
           y: {
             formatter: (val: number) => {
-              return Math.abs(val).toString(); // Show positive value in tooltip
+              return Math.abs(val).toString();
             },
           },
         },
         series: [
           {
             name: 'Labour Cost:',
-            data: this.monthLabourCost || [],
+            data: labour.slice(0, safeLength),
           },
           {
             name: 'Part Cost:',
-            data: this.monthPartCost || [],
+            data: part.slice(0, safeLength),
           },
         ],
         xaxis: {
           ...this.chartOptions.xaxis,
-          categories: ['Week-1', 'Week-2', 'Week-3', 'Week-4', 'Week-5'],
+          categories: ['Week-1', 'Week-2', 'Week-3', 'Week-4', 'Week-5'].slice(0, safeLength),
         },
       };
     }
     if (this.selectedOption === 'thisYear') {
+
+      const labour = (this.yearLabourCost || []).map(v => Number(v) || 0);
+      const part = (this.yearPartCost || []).map(v => Number(v) || 0);
+      const cats = this.categories || [];
+      console.log("Year Labour Cost:", labour);
+      console.log("Year Part Cost:", part);
+      console.log("Categories:", cats);
+      const safeLength = Math.min(
+        labour.length || 0,
+        part.length || 0,
+        cats.length || 0
+      );
+      if (safeLength === 0 || !labour.length || !part.length) {
+        return;
+      }
+
       this.chartOptions = {
         ...this.chartOptions,
         tooltip: {
@@ -269,25 +288,34 @@ export class IssueCostComponent implements OnChanges {
         series: [
           {
             name: 'Labour Cost:',
-            data: this.yearLabourCost || [],
+            data: labour.slice(0, safeLength),
           },
           {
             name: 'Part Cost:',
-            data: this.yearPartCost || [],
+            data: part.slice(0, safeLength),
           },
         ],
         xaxis: {
           ...this.chartOptions.xaxis,
-          categories:this.categories || [],
+          categories: cats.slice(0, safeLength),
         },
       };
     }
+    setTimeout(() => {
+      if (
+        this.chart &&
+        this.chartOptions &&
+        Array.isArray(this.chartOptions.series) &&
+        this.chartOptions.series.length > 0
+      ) {
+        this.chart.updateOptions(this.chartOptions, true, true);
+      }
+    }, 0);
   }
 
 
-  onMenuSelectCategory(val:string)
-  {
-    console.log("valllllllll",val);
+  onMenuSelectCategory(val: string) {
+    // console.log("valllllllll", val);
     this.selectedValue = val;
     this.catogoryCostData.emit(val);
   }

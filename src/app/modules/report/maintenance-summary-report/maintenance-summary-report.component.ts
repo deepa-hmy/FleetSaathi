@@ -171,7 +171,7 @@ export class MaintenanceSummaryReportComponent {
     }
   }
 
-  exportAsPDF(type:any) {
+  exportAsPDF(type: any) {
     this.validationServices.showLoader = true
     console.log('generate pdf', this.startDate, this.endDate);
     this.reportNewService
@@ -213,7 +213,7 @@ export class MaintenanceSummaryReportComponent {
       });
   }
 
-  generatePDF(type:any) {
+  generatePDF(type: any) {
     const company = this.reportService?.companyDetails[0];
     const obj: any = {
       header: 'Fleet Maintenance Summary Report',
@@ -239,48 +239,48 @@ export class MaintenanceSummaryReportComponent {
       obj.data.breakdown.map((activity: any) => activity.category)
     );
 
-if(type==="GeneratePDF"){
-    this.reportService.exportAsPDF(obj).subscribe({
-      next: data => {
-        const dataArray: any = Object.values(data.data);
-        try {
-          console.log('data', dataArray);
-          const uint8Array = new Uint8Array(dataArray);
-          const blob = new Blob([uint8Array], {
-            type: 'application/pdf',
-          });
-          const url = window.URL.createObjectURL(blob);
-          // const scale = 1.2;
-          // const pdfUrlWithScale = `${url}#zoom=${scale * 100}`;
-          // this.pdfBlobUrl =
-          //   this.sanitizer.bypassSecurityTrustResourceUrl(pdfUrlWithScale);
-          window.open(url, '_blank');
-          const a = document.createElement('a');
-          a.href = url;
-          this.cdRef.detectChanges();
-          this.validationServices.showLoader = false
-          // const a = document.createElement('a');
-          // a.href = url;
-          // a.download = `maintenance.pdf`;
-          // a.style.display = 'none';
-          // document.body.appendChild(a);
-          // a.click();
-          // setTimeout(() => {
-          //   window.open(url, '_blank');
-          //   document.body.removeChild(a);
-          //   window.URL.revokeObjectURL(url);
-          // }, 0);
-        } catch (error) {
-          console.error('Error generating PDF:', error);
+    if (type === "GeneratePDF") {
+      this.reportService.exportAsPDF(obj).subscribe({
+        next: data => {
+          const dataArray: any = Object.values(data.data);
+          try {
+            console.log('data', dataArray);
+            const uint8Array = new Uint8Array(dataArray);
+            const blob = new Blob([uint8Array], {
+              type: 'application/pdf',
+            });
+            const url = window.URL.createObjectURL(blob);
+            // const scale = 1.2;
+            // const pdfUrlWithScale = `${url}#zoom=${scale * 100}`;
+            // this.pdfBlobUrl =
+            //   this.sanitizer.bypassSecurityTrustResourceUrl(pdfUrlWithScale);
+            window.open(url, '_blank');
+            const a = document.createElement('a');
+            a.href = url;
+            this.cdRef.detectChanges();
+            this.validationServices.showLoader = false
+            // const a = document.createElement('a');
+            // a.href = url;
+            // a.download = `maintenance.pdf`;
+            // a.style.display = 'none';
+            // document.body.appendChild(a);
+            // a.click();
+            // setTimeout(() => {
+            //   window.open(url, '_blank');
+            //   document.body.removeChild(a);
+            //   window.URL.revokeObjectURL(url);
+            // }, 0);
+          } catch (error) {
+            console.error('Error generating PDF:', error);
 
-          this.validationServices.showLoader = false
-          this.toasterServices.error('Error generating pdf...');
-        }
-      },
-    });
-  }else{
-this.reportData=obj;
-this.validationServices.showLoader = false
+            this.validationServices.showLoader = false
+            this.toasterServices.error('Error generating pdf...');
+          }
+        },
+      });
+    } else {
+      this.reportData = obj;
+      this.validationServices.showLoader = false
     }
   }
 
@@ -424,7 +424,7 @@ this.validationServices.showLoader = false
 
         let categoryName = '';
 
-        if (itemType === 'faults') {
+        if (itemType.includes('fault') || itemType.includes('issue')) {
 
           const fault = this.faultData.find(
             (f: any) => f.id === obj.id
@@ -437,7 +437,7 @@ this.validationServices.showLoader = false
           categoryName = category?.categoryName;
         }
 
-        else if (itemType === 'schedule') {
+        else if (itemType.includes('schedule') || itemType.includes('service')) {
 
           const serviceItem = this.categoryItems.find(
             (i: any) => i.id === obj.itemName
@@ -600,11 +600,7 @@ this.validationServices.showLoader = false
         let categoryName = '';
         let typeName = '';
         let serviceItemId = '';
-
-        // =========================
-        // 🔴 FAULT
-        // =========================
-        if (itemType === 'faults') {
+        if (itemType.includes('fault') || itemType.includes('issue')) {
 
           serviceItemId = obj.id;
 
@@ -621,11 +617,7 @@ this.validationServices.showLoader = false
           categoryName = category.categoryName;
           typeName = obj.desc?.trim();
         }
-
-        // =========================
-        // 🔵 SCHEDULE SERVICE
-        // =========================
-        else if (itemType === 'schedule') {
+        else if (itemType.includes('schedule') || itemType.includes('service')) {
 
           serviceItemId = obj.itemName;
 
@@ -759,59 +751,61 @@ this.validationServices.showLoader = false
 
 
   calculateKPI(data: any) {
+    console.log("Maintenance Data", data);
     const result = data.reduce((acc: any, element: any) => {
+
       const vehicle = this.vehicleList.find(
         (x: any) => x.id === element?.selectedVehicle
       );
-      if (!acc[vehicle?.numberPlate]) {
-        acc[vehicle?.numberPlate] = {
+
+      if (!vehicle) return acc;
+
+      if (!acc[vehicle.numberPlate]) {
+        acc[vehicle.numberPlate] = {
           totalCost: 0,
           count: 0,
         };
       }
-      // acc[vehicle?.numberPlate].totalCost +=
-      //   element.serviceList &&
-      //   element.serviceList?.reduce(
-      //     (sum: any, service: any) => {
-      //       const costObj = service.selectedObjs?.[0] || {};
-      //       sum + Number(costObj.total || costObj.labour || 0), 0
-      //     } //sum + (service.total || 0),
 
-      //   );
       acc[vehicle.numberPlate].totalCost +=
         element.serviceList.reduce(
           (sum: number, service: any) => sum + this.getServiceCost(service),
           0
         );
 
+      acc[vehicle.numberPlate].count++;
 
-      acc[vehicle?.numberPlate].count++;
       return acc;
+
     }, {});
+
+
+
     const results: any = Object.entries(result).map(
       ([key, value]: [string, any]) => ({
         vehicleNumber: key,
         averageCost: value.totalCost.toFixed(2),
-        // averageCost: (value.totalCost / value.count).toFixed(2),
       })
     );
+
+
+
     const totalVehicles = Object.keys(result).length;
-    const totalCost = results
-      .reduce((sum: any, item: any) => sum + parseFloat(item.averageCost), 0)
-      .toString();
+
+    const totalCost = results.reduce(
+      (sum: any, item: any) => sum + parseFloat(item.averageCost),
+      0
+    );
+
     let plannedCount = 0;
     let unplannedCount = 0;
-    data.forEach((entry: any) => {
-      if (entry.serviceList) {
-        entry.serviceList.forEach((service: any) => {
-          // const type = service.selectedObjs?.[0]?.itemType;
 
-          // if (type === 'Schedule') { //service.itemType
-          //   plannedCount++;
-          // } else {
-          //   // } else if (service.itemType === 'Unschedule Service') {
-          //   unplannedCount++;
-          // }
+    data.forEach((entry: any) => {
+
+      if (entry.serviceList) {
+
+        entry.serviceList.forEach((service: any) => {
+
           const type =
             service.itemType ||
             service.selectedObjs?.[0]?.itemType ||
@@ -830,16 +824,71 @@ this.validationServices.showLoader = false
           }
 
         });
+
       }
+
     });
+
     const totalCount = plannedCount + unplannedCount;
+
     const plannedPercentage =
       totalCount > 0 ? ((plannedCount / totalCount) * 100).toFixed(2) : 0;
+
     const unplannedPercentage =
       totalCount > 0 ? ((unplannedCount / totalCount) * 100).toFixed(2) : 0;
+
+
+
+    const vehicleDates: any = {};
+
+    data.forEach((entry: any) => {
+
+      const vehicleId = entry.selectedVehicle;
+
+      if (!entry.serviceDate?.seconds) return;
+
+      // Firestore timestamp → JS date
+      const date = new Date(entry.serviceDate.seconds * 1000);
+
+      if (!vehicleDates[vehicleId]) {
+        vehicleDates[vehicleId] = [];
+      }
+
+      vehicleDates[vehicleId].push(date);
+
+    });
+
+
+    let totalDays = 0;
+    let intervalCount = 0;
+
+    Object.values(vehicleDates).forEach((dates: any) => {
+
+      if (dates.length < 2) return;
+
+      dates.sort((a: any, b: any) => a.getTime() - b.getTime());
+
+      for (let i = 1; i < dates.length; i++) {
+
+        const diff =
+          (dates[i].getTime() - dates[i - 1].getTime()) /
+          (1000 * 60 * 60 * 24);
+
+        totalDays += diff;
+        intervalCount++;
+
+      }
+
+    });
+
+    const avgTime =
+      intervalCount > 0 ? (totalDays / intervalCount).toFixed(2) : "0";
+
     this.kpi['plannedPercentage'] = plannedPercentage;
     this.kpi['unplannedPercentage'] = unplannedPercentage;
-    this.kpi['avgCost'] = totalCost / totalVehicles;
+    this.kpi['avgCost'] = (totalCost / totalVehicles).toFixed(2);
+    this.kpi['avgTime'] = avgTime;
+
   }
 
   // getItemName(item: any) {
@@ -848,16 +897,17 @@ this.validationServices.showLoader = false
   getItemName(itemId: any) {
     return this.categoryItems.find((x: any) => x.id === itemId)?.itemName ?? '';
   }
-  formatCurrency(amount: number): string { if (!amount) return '₹0.00';
-       return new Intl.NumberFormat('en-IN', {
-       style: 'currency',
-       currency: 'INR',
-       minimumFractionDigits: 2
-       }).format(amount);
-       }
-      
-getBreakdownTotal(key: string): number {
-  if (!this.reportData?.data?.breakdown) return 0;
-       return this.reportData?.data.breakdown.reduce((sum:any, activity:any) => sum + (activity[key] || 0), 0);
- }
+  formatCurrency(amount: number): string {
+    if (!amount) return '₹0.00';
+    return new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      minimumFractionDigits: 2
+    }).format(amount);
+  }
+
+  getBreakdownTotal(key: string): number {
+    if (!this.reportData?.data?.breakdown) return 0;
+    return this.reportData?.data.breakdown.reduce((sum: any, activity: any) => sum + (activity[key] || 0), 0);
+  }
 }

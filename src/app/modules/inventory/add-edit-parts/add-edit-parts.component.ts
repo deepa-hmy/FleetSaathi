@@ -4,6 +4,7 @@ import {
   FormGroup,
   Validators,
   FormControl,
+  AbstractControl
 } from '@angular/forms';
 import {
   MAT_DIALOG_DATA,
@@ -35,6 +36,7 @@ import {
 } from '@angular/material/core';
 import { MY_FORMATS } from '../../employee-master/employee-master.component';
 import * as moment from 'moment';
+
 
 @Component({
   selector: 'app-add-edit-parts',
@@ -99,7 +101,7 @@ export class AddEditPartsComponent implements OnInit {
     this.hasChange = false;
     this.type = this.data?.type;
     this.partsForm = this.fb.group({   
-      part: [null, Validators.compose([Validators.required])],
+      part: [null, Validators.compose([Validators.required, (control: AbstractControl) => this.validatePartSelection(control),])],
       make: [null],
       model: [null],
       availableQty: [null],
@@ -280,7 +282,16 @@ export class AddEditPartsComponent implements OnInit {
       await this.getSidData(val);
     }
   }
+  validatePartSelection(control: AbstractControl) {
+  if (!control.value) return null;
 
+  const exists = this.copyPartList.some(
+    (part: any) =>
+      part.partName?.toLowerCase() === control.value?.toLowerCase()
+  );
+
+  return exists ? null : { invalidPart: true };
+}
   formatDates(element: any) {
     if (element!['warrantyStartDate']) {
       element!['warrantyStartDate'] =

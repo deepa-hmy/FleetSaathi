@@ -224,7 +224,7 @@
           </td>
           <td mat-footer-cell *matFooterCellDef>
             <div *ngIf="column.columnDef === 'totalValue'">
-              {{ numberWithCommas(getTotalValue(column.columnDef)) }}
+              {{ numberWithCommas(getTotalValue(column.columnDef).toFixed(2)) }}
             </div>
             <div *ngIf="column.columnDef === 'qty'">
               Total: {{ getTotalValue('qtyReceived') }}

@@ -7,7 +7,7 @@
     </div>
     <div class="input-control">
         <input type="number" (input)="getOdometer($event)" [formControl]="control" placeholder="Enter odometer reading"
-            #odometerReading required formControlName="odometerReading" (blur)="checkOdometerReading($event)" />
+            #odometerReading required  (blur)="checkOdometerReading($event)" />
         <span class="material-symbols-outlined" mat-button (click)="showVehRunnHistory()">history</span>
     </div>
     <span class="text-red">{{errorMessage}}</span>

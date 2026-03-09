@@ -229,8 +229,8 @@ export class MaintenanceHistoryReportComponent implements OnInit {
           x?.numberPlate?.toLowerCase().includes(filterText) ||
           x?.vehicleTypeMasterCategory?.toLowerCase().includes(filterText) ||
           x?.yearOfManufacture?.toString().toLowerCase().includes(filterText) ||
-          x?.engineNum?.toLowerCase().includes(filterText) ||
-          x?.chasisNum?.toLowerCase().includes(filterText)
+          String(x?.engineNum || '').toLowerCase().includes(filterText) ||
+          String(x?.chasisNum || '').toLowerCase().includes(filterText)
         );
       });
     }

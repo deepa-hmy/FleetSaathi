@@ -22,6 +22,7 @@ import { LocationMasterService } from '../location-master/location-master.servic
 import { VehicleTypeMasterService } from '../vehicle-type-master/vehicle-type-master.service';
 import { VehicleRegisterService } from '../vehicle-register/vehicle-register.service';
 import { firstValueFrom } from 'rxjs';
+import { PartMasterService } from '../part-master/part-master.service';
 
 @Component({
   selector: 'app-inventory',
@@ -46,6 +47,9 @@ export class InventoryComponent implements OnInit {
     'outwardType',
     'wareHouse',
     'destination',
+    'parts',
+    'receivedQty',
+    'odometerReading',
     // 'receivedBy',
     // 'supplierName',
     'action',
@@ -57,6 +61,8 @@ export class InventoryComponent implements OnInit {
   vehicleList: any = [];
   empList: any = [];
   supplierList: any = [];
+  partList: any
+  partMap = new Map<string, string>();
   constructor(
     public dialog: MatDialog,
     private readonly scrollStrategyOptions: ScrollStrategyOptions,
@@ -66,7 +72,8 @@ export class InventoryComponent implements OnInit {
     public employeeMasterService: EmployeeMasterService,
     public vtmService: VehicleTypeMasterService,
     public vehicleRegisterService: VehicleRegisterService,
-    public vendorMasterService: VendorMasterService
+    public vendorMasterService: VendorMasterService,
+    public partMasterService: PartMasterService
   ) {
     this.scrollStrategy = this.scrollStrategyOptions.noop();
   }
@@ -157,6 +164,59 @@ export class InventoryComponent implements OnInit {
         filterable: true,
         width: '100px',
       },
+      {
+        columnDef: 'parts',
+        header: 'Parts',
+        cell: (element: any) => {
+          if (!element.parts?.length) return '';
+
+          const names = element.parts
+            .map((p: any) => {
+              const id = this.getOutwardPartId(p);
+              return this.partMap.get(id);
+            })
+            .filter(Boolean);
+
+          return [...new Set(names)].join(', ');
+        },
+        sortable: false,
+        filterable: true,
+        width: '150px',
+      },
+      {
+        columnDef: 'receivedQty',
+        header: 'Outward Qty',
+        cell: (element: any) => {
+          if (!element.parts?.length) return '';
+
+          const totalQty = element.parts.reduce(
+            (sum: number, p: any) =>
+              sum +
+              Number(
+                p?.issuedQty ??
+                p?.data?.issuedQty ??
+                0
+              ),
+            0
+          );
+
+          return totalQty;
+        },
+        sortable: false,
+        filterable: true,
+        width: '120px',
+      },
+      {
+        columnDef: 'odometerReading',
+        header: 'Odometer Reading',
+        cell: (element: any) =>
+          element?.odometerReading
+            ? `${element.odometerReading} km`
+            : '',
+        sortable: true,
+        filterable: true,
+        width: '120px',
+      },
       // {
       //   columnDef: 'receivedBy',
       //   header: 'Received By',
@@ -180,19 +240,61 @@ export class InventoryComponent implements OnInit {
       // this.getEmployees(),
       // this.getVendorData(),
     ]);
-    this.getDataSource()
+    // this.getDataSource()
+    this.getPartMaster()
   }
+  getPartMaster() {
+    this.partMasterService
+      .getAllPartMaterialMaster('both')
+      .subscribe((data: any) => {
 
+        this.partList = data;
+        this.getDataSource();
+      });
+  }
+  getOutwardPartId(p: any): string {
+
+    return (
+      p?.part ||           // newest
+      p?.data?.part ||     // nested structure
+      p?.partId ||         // old
+      p?.sid ||            // ✅ VERY IMPORTANT (your missing case)
+      ''
+    );
+  }
+  async populatePartsFromSid(items: any[]) {
+
+    const populated = await Promise.all(
+      items.map(async (entry: any) => {
+
+        if (!entry.parts?.length) return entry;
+
+        const populatedEntry =
+          await this.inventoryService.getSidPopulateDocument(entry.id);
+
+        return populatedEntry || entry;
+      })
+    );
+
+    return populated;
+  }
   getDataSource() {
-    this.inventoryService.getAllStockOutward().subscribe((data: any) => {
-      const itemArray = data;
+    this.inventoryService.getAllStockOutward().subscribe(async (data: any) => {
+      console.log("======================outward ata", data);
+      // const itemArray = data;
+      const populatedData = await this.populatePartsFromSid(data);
+      const itemArray = populatedData;
 
       // Convert lists to Maps for faster lookup
       const locationMap = new Map(this.warehouseList.map((m: any) => [m.id, m.locationName]));
       const vehicleMap = new Map(this.vehicleList.map((m: any) => [m.id, m.numberPlate]));
       console.log("vehicleMap", vehicleMap)
+      this.partMap = new Map(
+        (this.partList || []).map((p: any) => [p.id, p.partName])
+      );
       // Map over items and assign values
       itemArray.forEach((item: any) => {
+        item.parts = item.parts ?? [];
         console.log("DATE RAW:", item.outwardDate);
         item.warehouseName = locationMap.get(item.warehouse) ?? null;
         item.warehouseVehicleName = (
@@ -201,8 +303,13 @@ export class InventoryComponent implements OnInit {
             : locationMap.get(item.destinationWarehouse)
         ) ?? null;
         item.outwardTypeName = item.outwardType == 'stockIssue' ? 'Stock Issue' : item.outwardType == 'stockTransfer' ? 'Stock Transfer' : item.outwardType;
+        item.odometerReading =
+          item?.odometerReading ??
+          item?.vehicleOdometer ??
+          item?.data?.odometerReading ??
+          null;
       });
-      const data2 = data.sort((a: any, b: any) => {
+      const data2 = itemArray.sort((a: any, b: any) => {
         const getTime = (item: any) => {
           const d = item?.outwardDate;
           if (!d) return 0;
