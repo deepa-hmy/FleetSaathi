@@ -354,6 +354,18 @@
 .create-dialog-box .title {
   background-color: #f4f5fa !important;
 }
+.create-dialog-box {
+  min-height: 75vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.loader-container {
+  min-height: 60vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
 
 .title {
   margin-left: 12px;

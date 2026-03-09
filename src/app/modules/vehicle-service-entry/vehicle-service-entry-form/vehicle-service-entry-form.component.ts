@@ -110,7 +110,7 @@ export class VehicleServiceEntryFormComponent {
     public dialog: MatDialog,
     public cdRef: ChangeDetectorRef,
     public vehicleServiceEntryService: VehicleServiceEntryService,
-    private validationService: ValidationService,
+    public validationService: ValidationService,
     private maintenanceScheduleService: MaintenanceScheduleService,
     private issueTrackerService:IssueTrackerService,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -186,6 +186,7 @@ export class VehicleServiceEntryFormComponent {
     // }
 
     if (this.data.action === 'edit') {
+      this.validationService.showLoader = true;
       this.action = 'edit';
       this.vehicleServiceEntryService
         .getVehicleServiceEntry(this.data.id)
@@ -250,8 +251,10 @@ export class VehicleServiceEntryFormComponent {
 
 
           this.hasChange = false;
+          this.validationService.showLoader = false;
         });
     } else if (this.data.action === 'view') {
+      this.validationService.showLoader = true;
       this.action = 'view';
       this.vehicleServiceEntryService
         .getVehicleServiceEntry(this.data.id)
@@ -281,6 +284,7 @@ export class VehicleServiceEntryFormComponent {
               }
             });
           this.hasChange = false;
+          this.validationService.showLoader = false;
         });
     } else {
       this.tempListData = [];

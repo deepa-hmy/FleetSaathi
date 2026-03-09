@@ -12,7 +12,7 @@
         td {
           border-bottom: 1px solid #f7faff;
           vertical-align: middle;
-          white-space: nowrap;
+          white-space: normal;
 
           .product-info {
             font-size: 14px;
@@ -178,7 +178,7 @@ mat-card-content.mat-mdc-card-content {
   .report-table {
   width: 100%;
   border-collapse: collapse;
-  table-layout: fixed;
+  // table-layout: fixed;
   }
   
   .report-table th,

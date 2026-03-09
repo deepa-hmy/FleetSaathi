@@ -47,7 +47,7 @@ import { ActivityLogDetailComponent } from 'src/app/shared/components/activitylo
 import { CopyTyreDataComponent } from '../../copy-tyre-data/copy-tyre-data.component';
 import { ValidationService } from 'src/app/shared/services/validation.service';
 import { preventDefault } from '@fullcalendar/core/internal';
-import { COMMA, ENTER } from '@angular/cdk/keycodes';
+import { COMMA, E, ENTER } from '@angular/cdk/keycodes';
 import { MatChipEditedEvent, MatChipInputEvent } from '@angular/material/chips';
 import { TyreAxleConfigurationComponent } from '../../tyre-mount-unmount/tyre-axle-configuration/tyre-axle-configuration.component';
 import { TyreMountUnmount, vehicleAxleConfiguration } from 'src/app/shared/interfaces/tyre/tyre-mount-unmount';
@@ -206,13 +206,13 @@ export class TyreEntryFormComponent {
     @Inject(MAT_DIALOG_DATA) public data: any,
     private cdRef: ChangeDetectorRef,
     private tyreEntryService: TyreEntryService,
-    private validationService: ValidationService,
+    public validationService: ValidationService,
     private backendService: BackendService,
     private tyreMountUnmountservice: TyreMountUnmountService,
     public vtmService: VehicleTypeMasterService,
     private odometerService: OdometerService,
   ) {
-    this.action = 'create';
+    this.action = data?.action || 'create';
     this.hasChange = false;
     console.log("this.data", data);
     this.fiftyYearsAgo.setFullYear(this.today.getFullYear() - 50);
@@ -248,7 +248,7 @@ export class TyreEntryFormComponent {
       otherPhoto: [[], Validators.compose([])],
       entryType: ['single', Validators.compose([Validators.required])],
       axleTyresPosition: [[],],
-      isRFIDAssign:[false],
+      isRFIDAssign: [false],
     }, { validator: this.compareValues('estimatedLife', 'treadWarning') });
 
     this.entryType = 'single';
@@ -258,6 +258,7 @@ export class TyreEntryFormComponent {
     this.tyreEntryService.getAllTyreEntry().subscribe(data => {
       console.log("data", data);
       this.tyreEntryData = data as TyreEntry[];
+       this.tyreEntryForm.get('tyreId')?.updateValueAndValidity({ emitEvent: false });
 
     });
 
@@ -308,7 +309,10 @@ export class TyreEntryFormComponent {
   // }
   // }
 
-  customValidator(control: FormGroup): { [key: string]: boolean } | null {
+  customValidator(control: FormControl): { [key: string]: boolean } | null {
+     if (!this.tyreEntryData || this.tyreEntryData.length === 0) {
+    return null; // skip validation until data loads
+  }
     if (control.value?.trim() != undefined) {
       if (this.action === 'create') {
         // console.log(control.value);
@@ -397,6 +401,9 @@ export class TyreEntryFormComponent {
   }
 
   ngOnInit(): void {
+    if (this.data?.action !== 'create') {
+      this.validationService.showLoader = true;
+    }
 
     //this.copyData = [...this.data];
     //this.tyreIdsForBulk = [...this.copyData];
@@ -449,7 +456,7 @@ export class TyreEntryFormComponent {
       setTimeout(() => {
         this.currentactivityObjData = this.tyreEntryForm.value
       }, 500);
-      this.action = 'edit';
+      // this.action = 'edit';
       this.tyreEntryService.getTyreEntry(this.data.id).then((tyreEntry: DocumentData | null) => {
         if (!tyreEntry) {
           this.toasterService.error('Vehicle Type Master not found');
@@ -470,11 +477,18 @@ export class TyreEntryFormComponent {
         const size = this.tyreSizeData?.find((x: any) => x.id == tyreEntry!['size'])?.sizeCode as string;
         const supplier = this.data.vendorMaster?.find((x: any) => x.id == tyreEntry!['supplier'])?.vendorName as string;
         // const model = this.tyreSizeData.find((x: any) => x.id == tyreEntry!['mode'])?.sizeCode as string;
-        this.tyreEntryForm.patchValue(tyreEntry as any);
-        this.tyreEntryForm.patchValue({ tyreLocation: tyreLocation });
-        this.tyreEntryForm.patchValue({ supplier: supplier });
-        this.tyreEntryForm.patchValue({ size: size });
-         this.tyreEntryForm.patchValue({axleTyresPosition: tyreEntry?.['axleTyresPosition'] ?? []});
+        // this.tyreEntryForm.patchValue(tyreEntry as any);
+        // this.tyreEntryForm.patchValue({ tyreLocation: tyreLocation });
+        // this.tyreEntryForm.patchValue({ supplier: supplier });
+        // this.tyreEntryForm.patchValue({ size: size });
+        // this.tyreEntryForm.patchValue({ axleTyresPosition: tyreEntry?.['axleTyresPosition'] ?? [] });
+        this.tyreEntryForm.patchValue({
+          ...tyreEntry,
+          tyreLocation: tyreLocation,
+          supplier: supplier,
+          size: size,
+          axleTyresPosition: tyreEntry?.['axleTyresPosition'] ?? []
+        });
         let brandIdValue = this.tyreEntryForm.controls['brandId'].value;
         let modelValue = this.tyreEntryForm.controls['modelId'].value || tyreEntry!['model'];
 
@@ -484,7 +498,7 @@ export class TyreEntryFormComponent {
           this.tyreEntryService.tyreBrands$.subscribe(data => {
             let tyreBrands = data?.filter((item: any) => item['id'] === brandIdValue);
             const brandIdId = tyreBrands[0]?.['value'];
-            this.tyreEntryForm.controls['brandId'].setValue(brandIdId); // Use setValue to update
+            this.tyreEntryForm.controls['brandId'].setValue(brandIdId, { emitEvent: false }); // Use setValue to update
           })
         }
         if (modelValue) {
@@ -493,13 +507,14 @@ export class TyreEntryFormComponent {
             let modelData = data?.filter((item: any) => item['id'] === modelValue);
             this.tyreModals = modelData;
             const modelId = modelData[0]?.['value'];
-            this.tyreEntryForm.controls['modelId'].setValue(modelId); // Use setValue to update
+            this.tyreEntryForm.controls['modelId'].setValue(modelId, { emitEvent: false }); // Use setValue to update
           })
         }
         this.hasChange = false;
+        this.validationService.showLoader = false;
       });
     } else if (this.data.action === 'view') {
-      this.action = 'view';
+      // this.action = 'view';
       this.tyreEntryService
         .getTyreEntry(this.data.id)
         .then((tyreEntry: DocumentData | null) => {
@@ -507,7 +522,7 @@ export class TyreEntryFormComponent {
             this.toasterService.error('Vehicle Type Master not found');
           }
           this.formatDates(tyreEntry);
-        this.UnmountTyreData = tyreEntry?.['axleTyresPosition'] ?? [];
+          this.UnmountTyreData = tyreEntry?.['axleTyresPosition'] ?? [];
           this.locationType = tyreEntry!['locationType'];
           this.filterLocationWarehouse(tyreEntry!['tyreLocation']);
           let tyreLocation;
@@ -520,10 +535,16 @@ export class TyreEntryFormComponent {
           const size = this.data?.tyreSizeData?.find((x: any) => x.id == tyreEntry!['size'])?.sizeCode as string;
           const supplier = this.data.vendorMaster?.find((x: any) => x.id == tyreEntry!['supplier'])?.vendorName as string;
 
-          this.tyreEntryForm.patchValue(tyreEntry as any);
-          this.tyreEntryForm.patchValue({ tyreLocation: tyreLocation });
-          this.tyreEntryForm.patchValue({ supplier: supplier });
-          this.tyreEntryForm.patchValue({ size: size });
+          // this.tyreEntryForm.patchValue(tyreEntry as any);
+          // this.tyreEntryForm.patchValue({ tyreLocation: tyreLocation });
+          // this.tyreEntryForm.patchValue({ supplier: supplier });
+          // this.tyreEntryForm.patchValue({ size: size });
+          this.tyreEntryForm.patchValue({
+            ...tyreEntry,
+            tyreLocation: tyreLocation,
+            supplier: supplier,
+            size: size
+          });
           let brandIdValue = this.tyreEntryForm.controls['brandId'].value;
           let modelValue = this.tyreEntryForm.controls['modelId'].value || tyreEntry!['model'];
 
@@ -533,7 +554,7 @@ export class TyreEntryFormComponent {
             this.tyreEntryService.tyreBrands$.subscribe(data => {
               let tyreBrands = data?.filter((item: any) => item['id'] === brandIdValue);
               const brandIdId = tyreBrands[0]?.['value'];
-              this.tyreEntryForm.controls['brandId'].setValue(brandIdId); // Use setValue to update
+              this.tyreEntryForm.controls['brandId'].setValue(brandIdId, { emitEvent: false }); // Use setValue to update
             })
           }
           if (modelValue) {
@@ -542,11 +563,18 @@ export class TyreEntryFormComponent {
               let modelData = data?.filter((item: any) => item['id'] === modelValue);
               this.tyreModals = modelData;
               const modelId = modelData[0]?.['value'];
-              this.tyreEntryForm.controls['modelId'].setValue(modelId); // Use setValue to update
+              this.tyreEntryForm.controls['modelId'].setValue(modelId, { emitEvent: false }); // Use setValue to update
             })
           }
           this.tyreEntryForm.disable();
-          this.hasChange = false;
+          setTimeout(() => {
+  this.tyreEntryForm.markAsPristine();
+  this.tyreEntryForm.markAsUntouched();
+  this.tyreEntryForm.updateValueAndValidity();
+
+  this.hasChange = false;
+  this.validationService.showLoader = false;
+});
         });
       // } else if (this.data.action === 'create') {
       //   this.tyreMountUnmountservice
@@ -593,6 +621,9 @@ export class TyreEntryFormComponent {
       //       // console.log(this.currentTyreMountUnmountData)
       //       // console.log(this.tyreMountUnmountForm.value);
       //     });
+    }
+    else {
+      this.validationService.showLoader = false;
     }
 
 
@@ -1434,22 +1465,22 @@ export class TyreEntryFormComponent {
     }
   }
 
-onOptionSelectedData(event: any, controlName: string) {
-  if (controlName === 'brandId') {
+  onOptionSelectedData(event: any, controlName: string) {
+    if (controlName === 'brandId') {
 
-    const brandId = typeof event === 'string' ? event : event?.id;
+      const brandId = typeof event === 'string' ? event : event?.id;
 
-    this.tyreBrandId = brandId;          // ✅ ALWAYS ID
-    this.fetchModels(brandId);           // ✅ ALWAYS ID
+      this.tyreBrandId = brandId;          // ✅ ALWAYS ID
+      this.fetchModels(brandId);           // ✅ ALWAYS ID
 
-    const selectedBrand = this.tyreBrands.find(
-      (item: any) => item.id === brandId
-    );
+      const selectedBrand = this.tyreBrands.find(
+        (item: any) => item.id === brandId
+      );
 
-    this.tyreEntryForm.controls['brandId'].setValue(selectedBrand?.value);
-    this.tyreEntryForm.controls['modelId'].reset();   // clear model safely
+      this.tyreEntryForm.controls['brandId'].setValue(selectedBrand?.value);
+      this.tyreEntryForm.controls['modelId'].reset();   // clear model safely
+    }
   }
-}
 
   changePurchaseTyre(selectedItem: MatSelectChange) {
     if (selectedItem.value == "used") {
@@ -1549,20 +1580,20 @@ onOptionSelectedData(event: any, controlName: string) {
     });
   }
 
-fetchModels(tyreBrandId: string) {
+  fetchModels(tyreBrandId: string) {
 
-  if (!tyreBrandId || typeof tyreBrandId !== 'string') {
-    console.warn('Invalid tyreBrandId:', tyreBrandId);
-    return;
+    if (!tyreBrandId || typeof tyreBrandId !== 'string') {
+      console.warn('Invalid tyreBrandId:', tyreBrandId);
+      return;
+    }
+
+    this.tyreEntryService
+      .getModelsFromTyreEntry(tyreBrandId)
+      .subscribe(data => {
+        this.tyreModals = data as TyreEntry[];
+        this.copyTyreModals = this.tyreModals;
+      });
   }
-
-  this.tyreEntryService
-    .getModelsFromTyreEntry(tyreBrandId)
-    .subscribe(data => {
-      this.tyreModals = data as TyreEntry[];
-      this.copyTyreModals = this.tyreModals;
-    });
-}
 
 
   onlyNumericInput(event: any): void {
@@ -1577,23 +1608,35 @@ fetchModels(tyreBrandId: string) {
   }
 
 
+  // checkInvalidCategory(value: any, data: any) {
+  //   // console.log("value",value);
+  //   // console.log("data123",data);
+
+  //   if (value && data) {
+  //     const isInvalid = this.validationService.checkInvalidData(value, data);
+  //     // console.log("isInvalid", isInvalid);
+
+  //     if (isInvalid) {
+  //       return true;
+  //     } else {
+  //       return false;
+  //     }
+  //   } else {
+  //     return false;
+  //   }
+  // }
   checkInvalidCategory(value: any, data: any) {
-    // console.log("value",value);
-    // console.log("data123",data);
 
-    if (value && data) {
-      const isInvalid = this.validationService.checkInvalidData(value, data);
-      // console.log("isInvalid", isInvalid);
+  if (!value) return false;
 
-      if (isInvalid) {
-        return true;
-      } else {
-        return false;
-      }
-    } else {
-      return false;
-    }
+  // skip validation until dropdown data loads
+  if (!data || data.length === 0) {
+    return false;
   }
+
+  const isInvalid = this.validationService.checkInvalidData(value, data);
+  return isInvalid;
+}
 
   // on change of  entry type
   changeEntryType(event: any) {

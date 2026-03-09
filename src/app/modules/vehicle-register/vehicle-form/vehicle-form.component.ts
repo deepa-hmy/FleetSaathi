@@ -202,7 +202,7 @@ export class VehicleFormComponent implements OnInit, AfterViewInit, OnDestroy {
     public dialog: MatDialog,
     private cdRef: ChangeDetectorRef,
     private authService: AuthService,
-    private validationService: ValidationService,
+    public validationService: ValidationService,
     private locationMasterService: LocationMasterService,
     public storage: Storage,
     @Inject(MAT_DIALOG_DATA) public data: any
@@ -269,8 +269,8 @@ export class VehicleFormComponent implements OnInit, AfterViewInit, OnDestroy {
       insuranceFile: [],
       rcBook: [],
       hypothicationFile: [],
-      currentTripId:[null],
-      currentDriverId:[null]
+      currentTripId: [null],
+      currentDriverId: [null]
     },
       {
         validators: dateRangeValidator('policyStartDate', 'policyEndDate')
@@ -283,6 +283,9 @@ export class VehicleFormComponent implements OnInit, AfterViewInit, OnDestroy {
 
 
   async ngOnInit() {
+    if (this.data?.action !== 'create') {
+      this.validationService.showLoader = true;
+    }
     // this.vehicleForm.valueChanges.subscribe(() => {
     //   console.log("Form Status:", this.vehicleForm.status);
     //   console.log("Form Errors:", this.vehicleForm.errors);
@@ -667,6 +670,7 @@ export class VehicleFormComponent implements OnInit, AfterViewInit, OnDestroy {
               setTimeout(() => {
                 this.currentactivityObjData = structuredClone(this.vehicleForm.value)
               }, 500);
+              this.validationService.showLoader = false
             });
         } else if (this.data.action === 'view') {
           this.action = 'view';
@@ -740,12 +744,16 @@ export class VehicleFormComponent implements OnInit, AfterViewInit, OnDestroy {
               this.selectedModel(vtm);
               this.vehicleForm.disable();
               this.hasChange = false;
+              this.validationService.showLoader = false
             });
+        } else {
+          this.validationService.showLoader = false
         }
 
       },
       (error) => {
         console.error('Error initializing data:', error);
+        this.validationService.showLoader = false
       }
     );
   }
@@ -1415,14 +1423,14 @@ export class VehicleFormComponent implements OnInit, AfterViewInit, OnDestroy {
       this.vehicleService
         .updateVehicleMaster(this.data.id, <VehicleMaster>this.vehicleForm.value, formValue, this.currentactivityObjData)
         .then(success => {
-          this.showLoader = false;
+          this.validationService.showLoader = false;
           if (success) {
             this.resetvehicleForm();
             this.dialogRef.close();
           }
         })
         .catch(() => {
-          this.showLoader = false;
+          this.validationService.showLoader = false;
         });
       // // }
       // // } else {
@@ -1643,14 +1651,14 @@ export class VehicleFormComponent implements OnInit, AfterViewInit, OnDestroy {
     this.vehicleService
       .createVehicleMaster(<VehicleMaster>this.vehicleForm.value)
       .then(success => {
-        this.showLoader = false;
+        this.validationService.showLoader = false;
         if (success) {
           this.resetvehicleForm();
           this.dialogRef.close();
         }
       })
       .catch(() => {
-        this.showLoader = false;
+        this.validationService.showLoader = false;
       });
   }
 

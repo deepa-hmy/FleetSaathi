@@ -131,7 +131,7 @@ export class ReportIssueEntryFormComponent {
     public issueTrackerService: IssueTrackerService,
     public authService: AuthService,
     private vtmService: VehicleTypeMasterService,
-    private validationService: ValidationService,
+    public validationService: ValidationService,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     @Inject(MAT_DIALOG_DATA) public data: any
   ) {
@@ -322,6 +322,7 @@ export class ReportIssueEntryFormComponent {
     }
 
     if (this.data.action === 'edit') {
+      this.validationService.showLoader = true;
       setTimeout(() => {
         this.currentactivityObjData = this.itemMasterForm.value
       }, 500);
@@ -393,7 +394,7 @@ export class ReportIssueEntryFormComponent {
 
           // Reset hasChange flag
           this.hasChange = false;
-
+          this.validationService.showLoader = false;
           // this.categoryMasterService
           //   .getAllCategoryMaster()
           //   .subscribe(async data => {
@@ -435,6 +436,7 @@ export class ReportIssueEntryFormComponent {
       //   this.hasChange = false;
       // });
     } else if (this.data.action === 'view') {
+      this.validationService.showLoader = true;
       this.action = 'view';
       this.reportIssueEntryService
         .getReportIssueEntryByRefId(this.data.refId)
@@ -485,6 +487,7 @@ export class ReportIssueEntryFormComponent {
           //     this.cdRef.markForCheck();
           //   });
           this.hasChange = false;
+          this.validationService.showLoader = false;
         });
     } else {
       this.tempListData = [];

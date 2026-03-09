@@ -9,7 +9,10 @@
       <i class="flaticon-close"></i>
     </button>
   </div>
-  <form *ngIf="!showLoader; else loader" [formGroup]="itemMasterForm" (ngSubmit)="submitForm()">
+  <div *ngIf="validationService.showLoader" class="loader-container no print">
+    <app-progress-loader-bar [loaderMessage]="'Loading...'"></app-progress-loader-bar>
+  </div>
+  <form *ngIf="!validationService.showLoader" [formGroup]="itemMasterForm" (ngSubmit)="submitForm()">
     <div class="row">
       <div class="col-lg-12 col-md-4 col-sm-1">
         <h5>Vehicle Information</h5>
