@@ -31,7 +31,7 @@ import { MatPaginator } from '@angular/material/paginator';
 import { MatTableDataSource } from '@angular/material/table';
 import { ActivityLogDetailComponent } from 'src/app/shared/components/activitylog/activitylog-detail/activitylog-detail.component';
 import { CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
-
+import { EmployeeMasterService } from '../employee-master/employee-master.service';
 @Component({
   selector: 'app-document',
   templateUrl: './document.component.html',
@@ -64,6 +64,8 @@ export class DocumentComponent implements AfterViewInit {
   DocumentRenewalData: any = [];
   documentCardInfo: DocumentCardInfo[] = [];
   searchValue: string = '';
+  vehicleDocuments: any[] = [];
+  driverDocuments: any[] = [];
 
   // Card Filter
   timePeriodsExpired = ['All', 'Last Week', 'Last Month', 'Last Quater'];
@@ -86,6 +88,8 @@ export class DocumentComponent implements AfterViewInit {
   vehicleList: any = [];
   empList: any = [];
 
+  expiredDriverLicences: any[] = [];
+  upcomingDriverLicences: any[] = [];
   @ViewChild(MatPaginator) paginator: MatPaginator;
   @ViewChild(MatSort) sort: MatSort;
   @ViewChild('dataTable', { read: ElementRef }) table: ElementRef;
@@ -102,6 +106,8 @@ export class DocumentComponent implements AfterViewInit {
     private documentScheduleService: DocumentScheduleService,
     private documentMasterService: DocumentMasterService,
     private backendService: BackendService,
+    private employeeMasterService: EmployeeMasterService
+
   ) {
 
     this.getAccessRoles();
@@ -288,7 +294,7 @@ export class DocumentComponent implements AfterViewInit {
     this.tempDocumentTypes = [...this.documentTypes]
     console.log("documentTypes", this.documentTypes);
 
-
+    this.loadDriverLicences();
 
     // this.documentService
     //   .getVehicles()
@@ -361,6 +367,79 @@ export class DocumentComponent implements AfterViewInit {
     'renewalCost',
     'action',
   ];
+
+  loadDriverLicences() {
+    console.log("DOCUMENT MASTER DATA:", this.documentMasterData);
+    this.employeeMasterService
+      .getAllEmployeeMaster('both', 'driver')
+      .subscribe((data: any[]) => {
+  
+        const drivers = data.filter(d => d.type === 'driver');
+        const today = new Date();
+  
+        this.expiredDriverLicences = [];
+        this.upcomingDriverLicences = [];
+  
+        drivers.forEach(driver => {
+  
+          if (!driver.validTill) return;
+  
+          const expiryDate =
+            driver.validTill instanceof Timestamp
+              ? driver.validTill.toDate()
+              : new Date(driver.validTill);
+              const drivingLicenseDoc = this.documentMasterData
+              ?.find(doc => doc['title']?.toLowerCase().includes('license'));
+            
+            console.log("FOUND DL DOC:", drivingLicenseDoc);
+            
+            const driverCard = {
+              documentTitle: drivingLicenseDoc?.['id'],
+              docMasterId: drivingLicenseDoc?.['id'],
+              documentType: drivingLicenseDoc?.['type'],
+            
+              vehicleImg: null,
+              driverImg: driver.profileImg,
+            
+              numberPlate: driver.name,
+            
+              dueDate: expiryDate,
+              cost: 0,
+            
+              vehicleId: null,
+              status: expiryDate < today ? 'EXPIRED' : 'PENDING',
+            
+              isDriver: true,
+            
+              licenceNo: driver.licenceNo,
+              documentData: driver
+            };
+  
+          if (expiryDate < today) {
+            this.expiredDriverLicences.push(driverCard);
+          } else {
+            this.upcomingDriverLicences.push(driverCard);
+          }
+
+  
+        });
+      this.processData();
+        // this.mergeDriverWithDocuments();
+      });
+  }
+
+  // mergeDriverWithDocuments() {
+
+  //   this.filterDocumentScheduleDataForExpired = [
+  //     ...this.filterDocumentScheduleDataForExpired,
+  //     ...this.expiredDriverLicences
+  //   ];
+  
+  //   this.filterDocumentScheduleData = [
+  //     ...this.filterDocumentScheduleData,
+  //     ...this.upcomingDriverLicences
+  //   ];
+  // }
 
   restoreDefaultColumns() {
     this.displayedColumns = this.defaultColumns.slice();
@@ -461,15 +540,13 @@ export class DocumentComponent implements AfterViewInit {
   applySearch() {
     console.log("this.activeFilters", this.activeFilters);
     const searchValue = this.searchValue.trim().toLowerCase();
+  
     if (searchValue !== '') {
       const filteredData =
         this.columnFilteringEnabled && this.activeFilters.length > 0
           ? this.dataSource.filteredData
           : this.originalData;
-
-      console.log("filteredData", filteredData);
-
-
+  
       const filteredAndSearchedData = filteredData.filter(data =>
         Object.values(data).some((value: any) => {
           if (value) {
@@ -477,11 +554,19 @@ export class DocumentComponent implements AfterViewInit {
           }
         })
       );
+  
       this.dataSource.data = filteredAndSearchedData;
       this.paginator.length = this.dataSource.data.length;
       this.paginator.firstPage();
+  
+      // 🔹 also filter card data (vehicles + drivers)
+      this.processData();
+  
     } else {
       this.dataSource.data = this.originalData;
+  
+      // 🔹 rebuild cards so License respects empty search
+      this.processData();
     }
   }
 
@@ -1299,161 +1384,103 @@ export class DocumentComponent implements AfterViewInit {
 
 
 
-  // getFilteredRenewalDocuments(selectedPeriod: string) {
-  //   console.log("renewalDocumentCardInfo", this.renewalDocumentCardInfo);
-  //   console.log("selectedPeriod", selectedPeriod);
-
-  //   if (this.DocumentRenewalData && this.DocumentRenewalData.length > 0) {
-  //     const currentDate = new Date();
-  //     let pastDate = new Date();
-
-  //     switch (selectedPeriod) {
-  //       case 'All':
-  //         console.log('✅ USING DocumentRenewalData FOR ALL');
-
-  //         this.filterDocumentRenewalData = this.DocumentRenewalData.map((item: any) => {
-  //           const vehicleInfo = this.allVehicles.find(v => v.id === item.vehicleId);
-
-  //           return {
-  //             documentTitle: item.docMasterId,
-  //             docMasterId: item.docMasterId,
-  //             documentType: item.type,
-  //             numberPlate: vehicleInfo?.numberPlate,
-  //             vehicleImg: vehicleInfo?.vehicleImg,
-  //             receiptDate: item.receiptDate instanceof Timestamp
-  //               ? item.receiptDate.toDate()
-  //               : item.receiptDate,
-  //             cost: item.otherCharges
-  //               ? item.renewalCost + item.otherCharges
-  //               : item.renewalCost,
-  //             vehicleId: item.vehicleId,
-  //             documentData: item
-  //           };
-  //         }).sort((a: any, b: any) =>
-  //           new Date(b.receiptDate).getTime() - new Date(a.receiptDate).getTime()
-  //         );
-
-  //         this.filteredRenewalDocumentsLength =
-  //           this.filterDocumentRenewalData?.length || 0;
-  //         this.cdRef.detectChanges();
-  //         console.log(
-  //           'COMPLETED ALL COUNT:',
-  //           this.filteredRenewalDocumentsLength
-  //         );
-
-  //         return;
-
-
-
-  //       case 'Last Week':
-  //         pastDate.setDate(currentDate.getDate() - 7);
-  //         break;
-  //       case 'Last Month':
-  //         pastDate.setDate(currentDate.getDate() - 30);
-  //         break;
-  //       case 'Last Quater':
-  //         pastDate.setDate(currentDate.getDate() - 90);
-  //         break;
-  //     }
-
-  //     // Normalize dates (set time to beginning of the day)
-  //     pastDate.setHours(0, 0, 0, 0);
-  //     currentDate.setHours(23, 59, 59, 999); // Set to end of the day
-
-  //     console.log("pastDate", pastDate)
-  //     console.log("currentDate", currentDate)
-  //     this.filterDocumentRenewalData = this.DocumentRenewalData
-  //       .map((item: any) => {
-  //         const vehicleInfo = this.allVehicles.find(v => v.id === item.vehicleId);
-
-  //         return {
-  //           documentTitle: item.docMasterId,
-  //           docMasterId: item.docMasterId,
-  //           documentType: item.type,
-  //           numberPlate: vehicleInfo?.numberPlate,
-  //           vehicleImg: vehicleInfo?.vehicleImg,
-  //           receiptDate: item.receiptDate instanceof Timestamp
-  //             ? item.receiptDate.toDate()
-  //             : item.receiptDate,
-  //           cost: item.otherCharges
-  //             ? item.renewalCost + item.otherCharges
-  //             : item.renewalCost,
-  //           vehicleId: item.vehicleId,
-  //           documentData: item
-  //         };
-  //       })
-  //       .filter((x: any) => {
-  //         const receiptDateOnly = new Date(x.receiptDate);
-  //         receiptDateOnly.setHours(0, 0, 0, 0);
-  //         return receiptDateOnly >= pastDate && receiptDateOnly <= currentDate;
-  //       })
-  //       .sort((a: any, b: any) =>
-  //         new Date(b.receiptDate).getTime() - new Date(a.receiptDate).getTime()
-  //       );
-  //     // Update length
-  //     console.log("Filtered Data:", this.filterDocumentRenewalData);
-  //     this.filteredRenewalDocumentsLength =
-  //       this.filterDocumentRenewalData?.length || 0;
-  //   }
-  // }
-
   getFilteredRenewalDocuments(selectedPeriod: string) {
+    console.log("renewalDocumentCardInfo", this.renewalDocumentCardInfo);
+    console.log("selectedPeriod", selectedPeriod);
 
-  console.log("renewalDocumentCardInfo", this.renewalDocumentCardInfo);
+    if (this.DocumentRenewalData && this.DocumentRenewalData.length > 0) {
+      const currentDate = new Date();
+      let pastDate = new Date();
 
-  if (this.renewalDocumentCardInfo && this.renewalDocumentCardInfo.length > 0) {
+      switch (selectedPeriod) {
+        case 'All':
+          console.log('✅ USING DocumentRenewalData FOR ALL');
 
-    const currentDate = new Date();
-    let pastDate = new Date();
+          this.filterDocumentRenewalData = this.DocumentRenewalData.map((item: any) => {
+            const vehicleInfo = this.allVehicles.find(v => v.id === item.vehicleId);
 
-    switch (selectedPeriod) {
+            return {
+              documentTitle: item.docMasterId,
+              docMasterId: item.docMasterId,
+              documentType: item.type,
+              numberPlate: vehicleInfo?.numberPlate,
+              vehicleImg: vehicleInfo?.vehicleImg,
+              receiptDate: item.receiptDate instanceof Timestamp
+                ? item.receiptDate.toDate()
+                : item.receiptDate,
+              cost: item.otherCharges
+                ? item.renewalCost + item.otherCharges
+                : item.renewalCost,
+              vehicleId: item.vehicleId,
+              documentData: item
+            };
+          }).sort((a: any, b: any) =>
+            new Date(b.receiptDate).getTime() - new Date(a.receiptDate).getTime()
+          );
 
-      case 'All':
+          this.filteredRenewalDocumentsLength =
+            this.filterDocumentRenewalData?.length || 0;
+          this.cdRef.detectChanges();
+          console.log(
+            'COMPLETED ALL COUNT:',
+            this.filteredRenewalDocumentsLength
+          );
 
-        this.filterDocumentRenewalData =
-          [...this.renewalDocumentCardInfo]
-            .sort((a: any, b: any) =>
-              new Date(b.receiptDate).getTime() - new Date(a.receiptDate).getTime()
-            );
+          return;
 
-        this.filteredRenewalDocumentsLength =
-          this.filterDocumentRenewalData?.length || 0;
 
-        this.cdRef.detectChanges();
-        return;
 
-      case 'Last Week':
-        pastDate.setDate(currentDate.getDate() - 7);
-        break;
+        case 'Last Week':
+          pastDate.setDate(currentDate.getDate() - 7);
+          break;
+        case 'Last Month':
+          pastDate.setDate(currentDate.getDate() - 30);
+          break;
+        case 'Last Quater':
+          pastDate.setDate(currentDate.getDate() - 90);
+          break;
+      }
 
-      case 'Last Month':
-        pastDate.setDate(currentDate.getDate() - 30);
-        break;
+      // Normalize dates (set time to beginning of the day)
+      pastDate.setHours(0, 0, 0, 0);
+      currentDate.setHours(23, 59, 59, 999); // Set to end of the day
 
-      case 'Last Quater':
-        pastDate.setDate(currentDate.getDate() - 90);
-        break;
-    }
+      console.log("pastDate", pastDate)
+      console.log("currentDate", currentDate)
+      this.filterDocumentRenewalData = this.DocumentRenewalData
+        .map((item: any) => {
+          const vehicleInfo = this.allVehicles.find(v => v.id === item.vehicleId);
 
-    pastDate.setHours(0, 0, 0, 0);
-    currentDate.setHours(23, 59, 59, 999);
-
-    this.filterDocumentRenewalData =
-      this.renewalDocumentCardInfo
+          return {
+            documentTitle: item.docMasterId,
+            docMasterId: item.docMasterId,
+            documentType: item.type,
+            numberPlate: vehicleInfo?.numberPlate,
+            vehicleImg: vehicleInfo?.vehicleImg,
+            receiptDate: item.receiptDate instanceof Timestamp
+              ? item.receiptDate.toDate()
+              : item.receiptDate,
+            cost: item.otherCharges
+              ? item.renewalCost + item.otherCharges
+              : item.renewalCost,
+            vehicleId: item.vehicleId,
+            documentData: item
+          };
+        })
         .filter((x: any) => {
           const receiptDateOnly = new Date(x.receiptDate);
           receiptDateOnly.setHours(0, 0, 0, 0);
-          return receiptDateOnly >= pastDate &&
-                 receiptDateOnly <= currentDate;
+          return receiptDateOnly >= pastDate && receiptDateOnly <= currentDate;
         })
         .sort((a: any, b: any) =>
           new Date(b.receiptDate).getTime() - new Date(a.receiptDate).getTime()
         );
-
-    this.filteredRenewalDocumentsLength =
-      this.filterDocumentRenewalData?.length || 0;
+      // Update length
+      console.log("Filtered Data:", this.filterDocumentRenewalData);
+      this.filteredRenewalDocumentsLength =
+        this.filterDocumentRenewalData?.length || 0;
+    }
   }
-}
 
 
 
@@ -1618,9 +1645,19 @@ export class DocumentComponent implements AfterViewInit {
       //   x.documentType.toLowerCase().includes(this.searchValue.toLowerCase()) ||
       //   x.numberPlate.toLowerCase().includes(this.searchValue.toLowerCase()));
     }
-    this.getFilteredDocuments(this.selectedPeriodUpcomingDue, 'PENDING')
-    this.getFilteredDocuments(this.selectedPeriodExpired, 'EXPIRED');
-    this.getFilteredRenewalDocuments(this.selectedPeriodCompleted);
+    // Combine vehicles + drivers temporarily
+      const combinedDocuments = [
+        ...this.documentCardInfo,
+        ...this.expiredDriverLicences,
+        ...this.upcomingDriverLicences
+      ];
+
+      // Use combined list for filtering
+      this.documentCardInfo = combinedDocuments;
+
+      // Apply filters
+      this.getFilteredDocuments(this.selectedPeriodUpcomingDue, 'PENDING');
+      this.getFilteredDocuments(this.selectedPeriodExpired, 'EXPIRED');
   }
 
   processDataRenewal() {
@@ -1633,7 +1670,6 @@ export class DocumentComponent implements AfterViewInit {
     console.log("selectedVehicles2", this.selectedVehicle);
     let data = this.DocumentRenewalData;
     this.renewalDocumentCardInfo = [];
-    this.filterDocumentRenewalData = [];
 
     // let data = this.DocumentRenewalData.filter((document: { vehicleId: any; }) =>
     //   this.userVehicles.some(vehicle => vehicle['id'] === document.vehicleId)

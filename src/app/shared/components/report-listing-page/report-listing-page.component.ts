@@ -57,7 +57,6 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
   );
 
 
-
   columnConfigs: any = [
     {
       columnDef: 'favorite',
@@ -484,21 +483,24 @@ this.columnFilteringEnabled = false;
       endDate = formatDate(this.endDate, 'dd/MM/yyyy', "en-US");
     }
     else {if (Array.isArray(elements?.selectedDate)) {
-      startDate = elements.selectedDate[0]?.startDate;
-      endDate = elements.selectedDate[0]?.endDate;
-    } else {
-      startDate = elements?.selectedDate?.startDate;
-      endDate = elements?.selectedDate?.endDate;
-    }
-    }
-    if (this.reportService.selectedModuleName === 'Renewal Register') {
-      const today = new Date();
-      const oneMonthBack = new Date();
-      oneMonthBack.setMonth(today.getMonth() - 1);
+
+      startDate = moment(elements.selectedDate[0]?.startDate, "DD/MM/YYYY").startOf('day').toDate();
+      endDate = moment(elements.selectedDate[0]?.endDate, "DD/MM/YYYY").endOf('day').toDate();
     
-      startDate = oneMonthBack;
-      endDate = today;
+    } else {
+      startDate = moment(elements?.selectedDate?.startDate, "DD/MM/YYYY").toDate();
+    endDate = moment(elements?.selectedDate?.endDate, "DD/MM/YYYY").toDate();
+
     }
+    }
+    // if (this.reportService.selectedModuleName === 'Renewal Register') {
+    //   const today = new Date();
+    //   const oneMonthBack = new Date();
+    //   oneMonthBack.setMonth(today.getMonth() - 1);
+    
+    //   startDate = oneMonthBack;
+    //   endDate = today;
+    // }
     
     if (this.reportService.selectedModuleName === 'Upcoming Document Expiry' ) {
       startDate = formatDate(this.startDate, 'dd/MM/yyyy', "en-US");
@@ -508,19 +510,21 @@ this.columnFilteringEnabled = false;
       endDate.setDate(startDate.getDate() + 30);
     }
     if (this.reportService.selectedModuleName === 'Renewal Register') {
-      const today = new Date();
-      today.setHours(23, 59, 59, 999);
+
+      endDate = new Date();
+      endDate.setHours(23, 59, 59, 999);
     
-      const oneMonthBack = new Date();
-      oneMonthBack.setMonth(oneMonthBack.getMonth() - 1);
-      oneMonthBack.setHours(0, 0, 0, 0);
+      startDate = new Date(endDate);
+      startDate.setMonth(startDate.getMonth() - 1);
+      startDate.setHours(0, 0, 0, 0);
+
+    console.log("Renewal Register range:", startDate, endDate);
     
-      startDate = oneMonthBack;
-      endDate = today;
     }
     if (this.reportService.isCommonView !== true) {
       if (this.reportService.selectedModuleName === 'Document Expiration Analysis') {
-        startDate = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
+        startDate = new Date(currentDate.getFullYear(), 
+        currentDate.getMonth(), 1);
         endDate = new Date(startDate);
         endDate.setDate(startDate.getDate() + 90);
         data = await this.documentReportService.getDocumentExpiryReportData(startDate, endDate); ''
@@ -566,14 +570,12 @@ this.columnFilteringEnabled = false;
       }
       else if (this.reportService.selectedModuleName === 'Renewal Frequency Analysis') {
 
-        const reportEndDate = new Date(currentDate);
-        const reportStartDate = new Date(reportEndDate);
-        reportStartDate.setDate(reportStartDate.getDate() - 120);
-        // startDate = moment(reportStartDate).format('DD/MM/YYYY');
-        // endDate = moment(reportEndDate).format('DD/MM/YYYY');
-
-        data = await this.documentReportService.getDocumentRenewalFrequencyAnlysisReportData(reportStartDate, reportEndDate);
-        console.log('reportData', data);
+        endDate = new Date();
+        startDate = new Date();
+        startDate.setDate(startDate.getDate() - 120);
+        
+        data = await this.documentReportService
+          .getDocumentRenewalFrequencyAnlysisReportData(startDate, endDate);
         const company = await this.sharedReportService?.companyDetails[0];
         const obj: any = {
           header: 'Renewal Frequency Analysis',
@@ -582,8 +584,8 @@ this.columnFilteringEnabled = false;
           companyLogo: company?.companyLogo ?? 'test',
           tempalate: 'renewal-frequency-analysis',
           duration: {
-            startDate: moment(this.startDate).format('DD/MM/YYYY'),
-            endDate: moment(this.endDate).format('DD/MM/YYYY'),
+            startDate: moment(startDate).format('DD/MM/YYYY'),
+            endDate: moment(endDate).format('DD/MM/YYYY'),
           },
           preparedBy: localStorage.getItem('loginUserName'),
         };

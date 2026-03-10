@@ -42,6 +42,8 @@ import { ValidationService } from 'src/app/shared/services/validation.service';
 import { report } from 'process';
 import { Location } from '@angular/common';
 import { ReportService } from '@app/shared/services/report.service';
+import { EmployeeMasterService } from 'src/app/modules/employee-master/employee-master.service';
+
 var _ = require('lodash');
 
 @Injectable({
@@ -165,6 +167,7 @@ export class ReportsService {
     private toasterServices: ToasterService,
     private location: Location,
     public reportService: ReportService,
+    private employeeMasterService: EmployeeMasterService,
     
   ) {
     this.setUserInfo();
@@ -254,22 +257,33 @@ export class ReportsService {
   }
 
   async getAvailableStockData() {
-    this.availableStockData = []; // ✅ Ensure it's initialized
+
     this.locationData = await this.locationMasterService.getGarageLocationMaster('Warehouse');
     let locationIds = this.locationData.map((data: any) => data.id);
     console.log("locationIds", locationIds);
-
+  
+    const tempStockData: any[] = []; // 🔥 temporary storage
+  
     for (const warehouseId of locationIds) {
-      const availableStockData: any = await firstValueFrom(this.getAvailableStockDataFromId(warehouseId));
+      const availableStockData: any = await firstValueFrom(
+        this.getAvailableStockDataFromId(warehouseId)
+      );
+  
       console.log("availableStockData", availableStockData);
+  
       if (availableStockData?.length > 0) {
         const updatedStockData = availableStockData.map((item: any) => ({
           ...item,
           warehouseId: warehouseId
         }));
-        this.availableStockData?.push(...updatedStockData);
+  
+        tempStockData.push(...updatedStockData);
       }
     }
+  
+    // 🔥 Assign only once at the end
+    this.availableStockData = tempStockData;
+  
   }
 
   async getStockInwardData() {
@@ -377,36 +391,6 @@ export class ReportsService {
   }
 
 
-
-
-  // getReportsData(collectionName: string, selectedModuleName: any, startDate: Date, endDate: Date) {
-  //   this.reportsData$ = this.backendService.getCollection(collectionName);
-
-  //   return this.reportsData$.pipe(
-  //     map((documents: any[]) => {
-  //       let filteredDocuments = documents;
-
-  //       if (this.showDateFilter && startDate && endDate) {
-  //         // Apply date range filtering if date filter is enabled
-  //         filteredDocuments = this.getDataAsPerDateRange(filteredDocuments,selectedModuleName,collectionName, startDate, endDate);
-  //       }
-
-  //       // Apply report-specific logic 
-  //       if (selectedModuleName === 'Fuel Register') {
-  //         return filteredDocuments
-  //           .map(doc => this.getFuelRegisterReport(selectedModuleName, collectionName, doc)).flat()
-  //           .filter(report => report !== undefined);
-  //       } else if (selectedModuleName === 'Fuel Summary') {
-  //         return filteredDocuments
-  //           .map(doc => this.getFuelSummaryReport(selectedModuleName, collectionName, doc)).flat()
-  //           .filter(report => report !== undefined);
-  //       } else {
-  //         return filteredDocuments;
-  //       }
-  //     })
-  //   );
-  // }
-
   getReportsData(collectionName: string, selectedModuleName: any, startDate: Date, endDate: Date) {
     console.log("collectionName", collectionName);
     console.log("selectedModuleName", selectedModuleName);
@@ -440,8 +424,53 @@ export class ReportsService {
     return this.reportsData$.pipe(
       switchMap((documents: any[]) => {
         return from((async () => {
+          
           let filteredDocuments = documents;
+          const documentMaster = await firstValueFrom(
+            this.documentMasterService.getAllDocumentMaster()
+          );
+          
+          const licenseDoc = documentMaster.find(
+            (doc: any) => doc.title?.toLowerCase().trim() === 'license'
+          );
+          //console.log("LICENSE DOC", licenseDoc);
+          const drivers = await firstValueFrom(
+            this.employeeMasterService.getAllEmployeeMaster('both','driver')
+          );
+          
+          const driverRows = drivers.map((driver: any) => {
+
+            const expiry =
+              driver.validTill instanceof Timestamp
+                ? driver.validTill.toDate()
+                : new Date(driver.validTill); 
+          console.log("LICENSE DOC", licenseDoc);
+            return {
+              id: `${driver.id}_license`,
+          
+              docMasterId: licenseDoc?.['id'],   // ⭐ VERY IMPORTANT
+              type: licenseDoc?.['type'],
+          
+              nextRenewal: expiry,
+          
+              vehicleId: `driver_${driver.id}`,
+              vehicle: driver.name,
+              licenceNo: driver.licenceNo,
+          
+              status: 'COMPLETED',
+              docStatus: 'COMPLETED',
+          
+              isDriver: true
+            };
+          });
+          console.log("DRIVER ROWS CREATED", driverRows);
+          filteredDocuments = [
+            ...filteredDocuments,
+            ...driverRows
+          ];
+          console.log("DRIVER AFTER MERGE", filteredDocuments.filter(x => x.isDriver));
           console.log("filteredDocuments", filteredDocuments);
+          console.log("SAMPLE DOCUMENT", filteredDocuments[0]);
           console.log("this.showDateFilter", this.showDateFilter, startDate, endDate);
 
           if (selectedModuleName === 'Upcoming Document Expiry') {
@@ -454,6 +483,9 @@ export class ReportsService {
           //==
           if (selectedModuleName === 'Stock Outward Register') {
             this.dateFilterField = 'outwardDate';
+          }
+          if (selectedModuleName === 'Renewal Register') {
+            this.dateFilterField = 'receiptDate';
           }
           //==
           // Apply date range filtering if date filter is enabled
@@ -626,12 +658,18 @@ export class ReportsService {
             // return filteredDocuments;
           }
           else if (selectedModuleName === "Missing / Expired Document") {
-            let today = new Date();
-            const report = filteredDocuments.filter((date: any) => {
-              const nextRenewalDate = date?.nextRenewal instanceof Timestamp ? date?.nextRenewal.toDate() : date?.nextRenewal;
-              return nextRenewalDate < today;
-            })
-            console.log("Missing / Expired Document", report);
+
+            const today = new Date();
+          
+            const report = filteredDocuments.filter((doc: any) => {
+              const nextRenewalDate =
+                doc?.nextRenewal instanceof Timestamp
+                  ? doc.nextRenewal.toDate()
+                  : doc?.nextRenewal;
+          
+              return nextRenewalDate && nextRenewalDate < today;
+            });
+          
             return report;
           }
 
@@ -767,6 +805,7 @@ export class ReportsService {
         return false;
       });
   }
+
   shareReport(id: string, formData: any) {
     this.toasterService.showLoader('Updating...');
     return this.backendService
@@ -836,11 +875,11 @@ export class ReportsService {
   formatDate(date: any): string {
 
     if (!date) return '';
-  
+
     const d = new Date(date);
-  
+
     if (isNaN(d.getTime())) return '-';
-  
+
     const day = String(d.getDate()).padStart(2, '0');
     const month = String(d.getMonth() + 1).padStart(2, '0');
     const year = d.getFullYear();
@@ -946,13 +985,6 @@ export class ReportsService {
             return;
 
           }
-          // if(this.showDateFilter && startDate && endDate){
-          //   reportData=this.getDataAsPerDateRange( data, this.selectedModuleName, this.selectModule, startDate,endDate)
-          // }
-          // else{
-          //   reportData=data;
-          // }
-
           reportData = this.preloadCellValues(reportData);
 
           if (this.activeFilters && this.activeFilters.length > 0) {
@@ -1016,70 +1048,61 @@ export class ReportsService {
   }
 
   //#region export
-  exportAsExcel(data: any) {
-    if (this.selectedModuleName === 'Stock Outward Register') {
-      this.selectedColumns = [
-        'refId',
-        'outwardDate',
-        'outwardType',
-        'warehouse',
-        'destinationWarehouse',
-        'part',
-        'make',
-        'model',
-        'conditionOfStock',
-        'partSerialNumber',
-        'issuedBy',
-        'remarks',
-        'issuedQty',
-        'unitPrice',
-        'totalCost'
-      ];
+  exportAsExcel(data: any[]) {
+
+    if (!data || data.length === 0) {
+      console.warn("No data available for export");
+      this.toasterServices.showToaster("No data available");
+      return;
     }
-
-    if (this.selectedModuleName === "Low Stock Report") {
-      data = data.map((x: any) => ({
-        "Part Name": x.part ?? "",
-        "Warehouse": x.warehouse ?? "",
-        "Available Quantity": x.availableQty ?? 0,
-        "Minimum Stock Level": x.minStock ?? 0,
-      }));
-
-      this.selectedColumns = ["Part Name", "Warehouse", "Available Quantity", "Minimum Stock Level"];
+     
+    const columns = this.moduleList.find(
+      (res: any) => res.name == this.selectedModuleName
+    );
+  
+    if (!columns) {
+      console.warn("Columns not found");
+      return;
     }
-
-
-    // let selectedRowData = data.map((item: any) => {
-    //   return Object.fromEntries(Object.entries(item).filter(([key]) => this.selectedColumns.includes(key)));
-    // });
-
-    //=
-    let selectedRowData = data
-      .map((item: any) =>
-        Object.fromEntries(
-          Object.entries(item).filter(([key]) =>
-            this.selectedColumns.includes(key)
-          )
-        )
-      )
-      // 🔥 REMOVE EMPTY / LAST BLANK ROW
-      .filter((row: any) =>
-        Object.values(row).some(
-          val => val !== null && val !== undefined && val !== ''
-        )
-      );
-
-
-    if (selectedRowData) {
-
-      // console.log('selectedRowData',selectedRowData);
-      const ws: XLSX.WorkSheet = XLSX.utils.json_to_sheet(selectedRowData);
-      const wb: XLSX.WorkBook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
-
-      /* save to file */
-      XLSX.writeFile(wb, `${this.reportName}.xlsx`);
-    }
+  
+    const columnConfigs = columns.allColumns.filter((col: any) =>
+      this.selectedColumns.includes(col.columnDef)
+    );
+  
+    const excelData = data.map((row: any) => {
+  
+      const newRow: any = {};
+  
+      columnConfigs.forEach((col: any) => {
+  
+        let value = col.cell ? col.cell(row) : row[col.columnDef];
+  
+        if (
+          value === undefined ||
+          value === null ||
+          value === 'undefined' ||
+          value === 'null'
+        ) {
+          value = '';
+        }
+  
+        newRow[col.header] = value;
+  
+      });
+  
+      return newRow;
+  
+    });
+  
+    console.log("EXCEL DATA", excelData);
+  
+    const ws: XLSX.WorkSheet = XLSX.utils.json_to_sheet(excelData);
+    const wb: XLSX.WorkBook = XLSX.utils.book_new();
+  
+    XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+  
+    XLSX.writeFile(wb, `${this.reportName || 'Report'}.xlsx`);
+  
   }
 
 
@@ -1125,26 +1148,6 @@ export class ReportsService {
       this.selectedColumns.forEach(x => {
         x = this.capitalize(x);
       });
-
-      // let costColumnIndex = this.selectedColumns.indexOf("Renewal Cost");
-      // let costTotal: number = 0;
-
-      // if (costColumnIndex > -1) {
-      //   selectedRowData.forEach((row: any) => {
-      //     let costValue = row[costColumnIndex];
-      //     costTotal += parseFloat(costValue) || 0;
-      //   });
-
-      //   let footer: any = [];
-      //   this.selectedColumns.forEach((col, index) => {
-      //     if (col === "Renewal Cost") {
-      //       footer.push(costTotal);
-      //     } else {
-      //       footer.push('');
-      //     }
-      //   });
-      // }
-
 
       // If grouping is enabled, group rows by the selected column
       if (this.groupbyColumn) {
@@ -1230,71 +1233,6 @@ export class ReportsService {
       console.error('Error generating report PDF:', error);
     }
   }
-
-
-  // async exportAsPDF(
-  //   data: any[],
-  //   orientation: 'portrait' | 'landscape' = 'portrait'
-  // ): Promise<void> {
-  //   try {   
-
-  //     let headerHTMLString =
-  //       this.reportHeader ||
-  //       '<div style="text-align: center; font-size: 14px;">Default Header</div>';
-  //     let footerHTMLString =
-  //       this.reportFooter ||
-  //       '<div style="text-align: center; font-size: 10px;">Page {pageNum}</div>';
-  //     let customHTMLString = this.generateFiltersHtmlString(this.activeFilters);
-
-  //     const pdf = new jsPDF({
-  //       orientation: orientation,
-  //       unit: 'pt',
-  //       format: 'a4',
-  //     });
-  //     let reportName = this.reportName;
-  //     const groupedData = this.groupDataByColumn(data, this.groupbyColumn);
-
-  //     let currentYPosition = 30; 
-
-  //     for (const groupName in groupedData) {
-  //       const groupRows = groupedData[groupName];
-
-  //       // Add the group name (as a header)
-  //       pdf.setFontSize(12);
-  //       pdf.text(`${groupName}`, 70, currentYPosition);
-  //       currentYPosition += 20;  // Move down after the group name
-
-  //       // Add the table for the current group
-  //       autoTable(pdf, {
-  //         head: [this.selectedColumns],
-  //         body: groupRows.map((row: any) =>
-  //           this.selectedColumns.map((col: string) => row[col])
-  //         ), // Ensure the table rows are in the selected column order
-  //         startY: currentYPosition,  // Start the table below the group name
-  //         didDrawPage: function (data) {
-  //           // Header
-  //           pdf.setFontSize(20);
-  //           pdf.setTextColor(40);
-  //           pdf.text(reportName, data.settings.margin.left, 22);
-
-  //           // Footer
-  //           var str = 'Page ' + (pdf.internal.pages.length - 1);
-  //           pdf.setFontSize(10);
-  //           var pageSize = pdf.internal.pageSize;
-  //           var pageHeight = pageSize.height ? pageSize.height : pageSize.getHeight();
-  //           pdf.text(str, data.settings.margin.left, pageHeight - 10);
-  //         },
-  //       });
-
-  //       // Update the Y position for the next group
-  //       currentYPosition =  20;  // Add some space after the table before the next group
-  //     }
-
-  //     pdf.save(`${this.reportName}.pdf`);
-  //   } catch (error) {
-  //     console.error('Error generating report PDF:', error);
-  //   }
-  // }
 
   private async getHtml2Canvas(
     htmlContent: string
@@ -1389,7 +1327,12 @@ export class ReportsService {
     if (!Array.isArray(data) || data.length === 0) {
       return '<p>No data available</p>';
     }
-
+    data.forEach((row, index) => {
+      row['Sr No'] = index + 1;
+    });
+    if (!this.selectedColumns.includes('Sr No')) {
+      this.selectedColumns.unshift('Sr No');
+    }
     let html = '<table border="1" id="table-data">';
     html += '<thead><tr>';
 
@@ -1598,9 +1541,15 @@ export class ReportsService {
           columnDef: 'Vehicle',
           header: 'Vehicle',
           cell: (element: any) => {
+
+            if (element.isDriver) {
+              return element.vehicle;   // driver name
+            }
+          
             const matchingVehicle = this.allVehicles.find(
               (x: any) => x.id === element.vehicleId
             );
+          
             return matchingVehicle ? matchingVehicle.numberPlate : '';
           },
           sortable: true,
@@ -1986,9 +1935,15 @@ export class ReportsService {
           columnDef: 'Vehicle',
           header: 'Vehicle',
           cell: (element: any) => {
+
+            if (element.isDriver) {
+              return element.vehicle;   // driver name
+            }
+          
             const matchingVehicle = this.allVehicles.find(
               (x: any) => x.id === element.vehicleId
             );
+          
             return matchingVehicle ? matchingVehicle.numberPlate : '';
           },
           sortable: true,
@@ -2074,10 +2029,16 @@ export class ReportsService {
           columnDef: 'Title',
           header: 'Title',
           cell: (element: any) => {
-            const matchingDocumentTitle = this.documentMaster.find(
-              (x: any) => x.id === element.docMasterId
+
+            const documentType = this.documentType.find(
+              (x: any) => x.id === element.type
             );
-            return matchingDocumentTitle ? matchingDocumentTitle.title : '';
+          
+            if (element.isDriver) {
+              return 'License';
+            }
+          
+            return documentType ? documentType.value ?? '' : '';
           },
           sortable: true,
           filterable: true,
@@ -2087,9 +2048,15 @@ export class ReportsService {
           columnDef: 'Vehicle',
           header: 'Vehicle',
           cell: (element: any) => {
+
+            if (element.isDriver) {
+              return element.vehicle;   // driver name
+            }
+          
             const matchingVehicle = this.allVehicles.find(
               (x: any) => x.id === element.vehicleId
             );
+          
             return matchingVehicle ? matchingVehicle.numberPlate : '';
           },
           sortable: true,
@@ -2155,15 +2122,6 @@ export class ReportsService {
           filterable: true,
           width: '100px',
         },
-        // {
-        //   columnDef: 'Expiry Date',
-        //   header: 'Expiry Date',
-        //   cell: (element: any) =>
-        //     element?.nextRenewal != undefined || null ? `${this.formatDate((element?.nextRenewal as Timestamp)?.toDate())}` : '',
-        //   sortable: true,
-        //   filterable: true,
-        //   width: '100px',
-        // },
         {
           columnDef: 'Expiry Date',
           header: 'Expiry Date',
@@ -2194,38 +2152,7 @@ export class ReportsService {
           filterable: true,
           width: '100px',
         },
-        // {
-        //   columnDef: 'Expiry Date',
-        //   header: 'Expiry Date',
-        //   cell: (element: any) => {
-        //     const renewal = element?.nextRenewal;
-
-        //     if (!renewal) return ''; // if undefined/null → return blank
-
-        //     // if it's already a JS Date
-        //     if (renewal instanceof Timestamp) {
-        //       console.log("renewal",renewal);
-        //       return renewal?.toDate();
-        //     }
-
-        //     // if it's already a JS Date
-        //     if (renewal instanceof Date) {
-        //       return this.formatDate(renewal);
-        //     }
-
-        //     // if it's a string (ISO or normal date)
-        //     if (typeof renewal === 'string' || typeof renewal === 'number') {
-        //       return this.formatDate(new Date(renewal));
-        //     }
-
-        //     return '';
-        //   },
-        //   sortable: true,
-        //   filterable: true,
-        //   width: '100px',
-        // }
-
-      ],
+        ],
     },
     {
       name: 'Vehicle Document',
@@ -2244,10 +2171,18 @@ export class ReportsService {
           columnDef: 'Title',
           header: 'Title',
           cell: (element: any) => {
+
             const matchingDocumentTitle = this.documentMaster.find(
               (x: any) => x.id === element.docMasterId
             );
-            return matchingDocumentTitle ? matchingDocumentTitle.title : '';
+          
+            let title = matchingDocumentTitle ? matchingDocumentTitle.title : '';
+          
+            if (title?.toLowerCase().includes('driving license')) {
+              title = 'License';
+            }
+          
+            return title;
           },
           sortable: true,
           filterable: true,
@@ -2257,9 +2192,15 @@ export class ReportsService {
           columnDef: 'Vehicle',
           header: 'Vehicle',
           cell: (element: any) => {
+
+            if (element.isDriver) {
+              return element.vehicle;   // driver name
+            }
+          
             const matchingVehicle = this.allVehicles.find(
               (x: any) => x.id === element.vehicleId
             );
+          
             return matchingVehicle ? matchingVehicle.numberPlate : '';
           },
           sortable: true,
@@ -2587,15 +2528,6 @@ export class ReportsService {
         {
           columnDef: 'Service Provider',
           header: 'Service Provider',
-          // cell: (element: any) => {
-          //   const matchingServiceProvider = this.serviceProviderData.find(
-          //     (x: any) => x.id === element.serviceProvider
-          //   );
-          //   return matchingServiceProvider &&
-          //     (matchingServiceProvider?.locationName || matchingServiceProvider?.vendorName)
-          //     ? matchingServiceProvider?.vendorName || matchingServiceProvider?.locationName
-          //     : '-';
-          // },
           cell: (e: any) => e.__serviceProvider,
           sortable: true,
           filterable: true,
@@ -2609,38 +2541,6 @@ export class ReportsService {
           // filterable: false,
           // width: '100px',
         },
-        // {
-        //   columnDef: 'Labour Cost',
-        //   header: 'Labour Cost',
-        //   cell: (element: any) => `${this.calculateTotalForServiceEntry(element, 'labour cost')}`,
-        //   sortable: true,
-        //   filterable: false,
-        //   width: '100px',
-        // },
-        // {
-        //   columnDef: 'Part Cost',
-        //   header: 'Part Cost',
-        //   cell: (element: any) => `${this.calculateTotalForServiceEntry(element, 'part cost')}`,
-        //   sortable: true,
-        //   filterable: false,
-        //   width: '100px',
-        // },
-        // {
-        //   columnDef: 'Tax Amount',
-        //   header: 'Tax Amount',
-        //   cell: (element: any) => `${this.calculateTotalForServiceEntry(element, 'taxAmount')}`,
-        //   sortable: true,
-        //   filterable: false,
-        //   width: '100px',
-        // },
-        // {
-        //   columnDef: 'Total',
-        //   header: 'Total',
-        //   cell: (element: any) => `${this.calculateTotalForServiceEntry(element, 'totalAmount')}`,
-        //   sortable: true,
-        //   filterable: false,
-        //   width: '100px',
-        // },
         {
           columnDef: 'Labour Cost',
           header: 'Labour Cost',
@@ -3060,38 +2960,7 @@ export class ReportsService {
           width: '250px',
           total: false
         },
-        // {
-        //   columnDef: 'Part Name',
-        //   header: 'Part Name',
-        //   cell: (element: any) =>
-        //     this.partData?.find((p: any) => p.id === element?.part)?.partName ?? '',
-        //   sortable: true,
-        //   filterable: true,
-        //   width: '250px',
-        //   total: false
-        // },
-        // {
-        //   columnDef: 'Make',
-        //   header: 'Make',
-        //   cell: (element: any) =>
-        //     this.partMake?.find((m: any) => m.id === element?.make)?.value ?? '',
-        //   sortable: true,
-        //   filterable: true,
-        //   width: '250px',
-        //   total: false
-        // },
-        // {
-        //   columnDef: 'Model',
-        //   header: 'Model',
-        //   cell: (element: any) =>
-        //     this.partModel?.find((m: any) => m.id === element?.model)?.value ?? '',
-        //   sortable: true,
-        //   filterable: true,
-        //   width: '250px',
-        //   total: false
-        // },
-
-        //===
+       
         {
           columnDef: 'Part Name',
           header: 'Part Name',
@@ -3442,6 +3311,7 @@ export class ReportsService {
       name: 'Stock Balance Report',
       collectionName: 'availableStock',
       selectedColumns: [
+        "Sr No",
         "Part Name",
         "Make",
         "Model",
@@ -3454,6 +3324,15 @@ export class ReportsService {
         "Min Stock Level"
       ],
       allColumns: [
+        {
+          columnDef: 'Sr No',
+          header: 'Sr No',
+          cell: (_: any, index?: number) => `${index ?? ''}`,
+          sortable: false,
+          filterable: false,
+          width: '80px',
+          total: false
+        },
         {
           columnDef: 'Part Name',
           header: 'Part Name',
@@ -3566,46 +3445,7 @@ export class ReportsService {
         "availableQty",
         "minStock"
       ],
-      // allColumns: [
-      //   {
-      //     columnDef: 'Part Name',
-      //     header: 'Part Name',
-      //     cell: (element: any) =>
-      //       this.partData?.find((p: any) => p.id === element?.part)?.partName ?? '',
-      //     sortable: true,
-      //     filterable: true,
-      //     width: '150px',
-      //     total: false
-      //   },
-      //   {
-      //     columnDef: 'Warehouse',
-      //     header: 'Warehouse',
-      //     cell: (element: any) => `${element?.warehouse}`,
-      //     sortable: true,
-      //     filterable: true,
-      //     width: '160px',
-      //     total: false
-      //   },
-      //   {
-      //     columnDef: 'Available Quantity',
-      //     header: 'Available Quantity',
-      //     cell: (element: any) => `${element?.availableQty}`,
-      //     sortable: true,
-      //     filterable: true,
-      //     width: '130px',
-      //     total: false
-      //   },
-      //   {
-      //     columnDef: 'Minimum Stock Level',
-      //     header: 'Minimum Stock Level',
-      //     cell: (element: any) => `${element?.minStockLevel}`,
-      //     sortable: true,
-      //     filterable: true,
-      //     width: '140px',
-      //     total: false
-      //   }
-      // ],
-
+     
       allColumns: [
         {
           columnDef: 'part',
@@ -3758,6 +3598,8 @@ export class ReportsService {
     const columnConfigs = columns?.allColumns.filter((res: any) =>
       this.selectedColumns.includes(res?.columnDef)
     );
+    console.log("selectedColumns", this.selectedColumns);
+    console.log("columnConfigs", columnConfigs);
   
     const allRows = [...data];
   
@@ -3776,7 +3618,20 @@ export class ReportsService {
 
   getCellValue(column: any, element: any, data: any) {
     if (this.allColumnData.includes(column.columnDef)) {
-      const value = column?.cell ? column.cell(element) : '';
+      let value;
+
+      if (element.isDriver) {
+        // direct fields for driver rows
+        if (column.columnDef === 'vehicle') {
+          value = element.vehicle;
+        } else if (column.columnDef === 'licenceNo') {
+          value = element.licenceNo;
+        } else {
+          value = column?.cell ? column.cell(element) : '';
+        }
+      } else {
+        value = column?.cell ? column.cell(element) : '';
+      }
       const actualValue =
         value === undefined ||
           value === null ||
@@ -3880,95 +3735,6 @@ export class ReportsService {
     return totalEstimationTime > 0 ? totalEstimationTime + ' hr' : 0;
 
   }
-
-
-  // calculateTotalForServiceEntry(seviceEntryData: any, type: any): number {
-  //   let total = 0;
-
-  //   if (seviceEntryData.serviceList) {
-  //     seviceEntryData.serviceList.forEach((serviceItem: any) => {
-  //       if (type === 'labour cost') {
-  //         if (serviceItem.labour > 0) {
-  //           total += Number(serviceItem.labour) || 0;
-  //         }
-  //       }
-
-  //       else if (type === 'part cost') {
-  //         if (serviceItem.parts > 0) {
-  //           total += Number(serviceItem.parts) || 0;
-  //         }
-  //       }
-  //       else if (type === 'taxAmount') {
-  //         // if (serviceItem.totalTaxAmt > 0) {
-  //         //   total += Number(serviceItem.totalTaxAmt) || 0;
-  //         // }  
-  //         if (serviceItem.partDetails && serviceItem.partDetails.length > 0) {
-  //           serviceItem.partDetails.forEach((partDetails: any) => {
-  //             if (partDetails.taxAmount > 0) {
-  //               total += Number(partDetails.taxAmount) || 0;
-  //             }
-  //           })
-  //         }
-  //       }
-
-  //       else if (type === 'totalAmount') {
-  //         if (serviceItem.total > 0) {
-  //           total += Number(serviceItem.total) || 0;
-  //         }
-  //       }
-
-  //     })
-  //   }
-  //   return parseFloat(total.toFixed(2));
-
-  // }
-  //==
-
-  // calculateTotalForServiceEntryPure(serviceEntryData: any, type: string): number {
-  //   let total = 0;
-
-  //   const services = serviceEntryData?.serviceList;
-  //   if (!Array.isArray(services)) return 0;
-
-  //   for (const serviceItem of services) {
-  //     const costObj = serviceItem?.selectedObjs?.[0];
-  //     if (!costObj) continue;
-
-  //     if (type === 'labour') {
-  //       total += Number(costObj.totalLabourRate ?? 0);
-  //     }
-
-  //     if (type === 'part') {
-  //       const parts = Number(costObj.parts ?? 0);
-  //       const partDetails = costObj.partDetails ?? [];
-  //       let tax = 0;
-  //       for (const part of partDetails) {
-  //         tax += Number(part.taxAmount ?? 0);
-  //       }
-  //       const partAmount = parts - tax;
-  //       total += partAmount;
-  //       // total += Number(costObj.parts ?? 0);
-  //     }
-
-  //     if (type === 'tax') {
-  //       const labourTax = Number(costObj.totalTaxAmt ?? 0);
-  //       const partDetails = costObj.partDetails ?? [];
-  //       let partTax = 0
-  //       for (const part of partDetails) {
-  //         partTax += Number(part.taxAmount ?? 0);
-  //       }
-  //       const totalTax = labourTax + partTax
-  //       total += totalTax;
-  //       // total += Number(costObj.taxAmount ?? 0);
-  //     }
-
-  //     if (type === 'total') {
-  //       total += Number(costObj.total ?? 0);
-  //     }
-  //   }
-
-  //   return Number(total.toFixed(2));
-  // }
 
   calculateTotalForServiceEntryPure(serviceEntryData: any, type: string): number {
   let total = 0;
@@ -4081,10 +3847,6 @@ export class ReportsService {
     return normalizedRows;
   }
 
-
-
-  //==
-
   convertToDate(timestamp: { seconds: number; nanoseconds: number }): Date {
     const date = new Date(timestamp.seconds * 1000); // Convert seconds to milliseconds
     // console.log('Converted Timestamp:', timestamp, '=>', date);
@@ -4102,42 +3864,6 @@ export class ReportsService {
     normalizedDate.setHours(0, 0, 0, 0); // Set the time to 00:00:00
     return normalizedDate;
   }
-
-
-  // getDataAsPerDateRange(data: any, reportName: any, collectionName: any, startDate: any, endDate: any) {
-  //   console.log("inside___________________")
-  //   let dateField = this.dateFilterField;
-  //   console.log("dateField:", dateField);
-  //   const start = startDate instanceof Date ? startDate : this.normalizeDate(this.parseDate(startDate));
-  //   const end = endDate instanceof Date ? endDate : this.normalizeDate(this.parseDate(endDate));
-  //   start.setHours(0, 0, 0, 0)
-  //   end.setHours(0, 0, 0, 0)
-  //   console.log("Start Date:", start, "End Date:", end);
-  //   console.log("reportName", reportName);
-  //   console.log("collectionName", collectionName);
-
-  //   const filteredData = data.filter((item: any) => {
-  //     // Select the date field based on reportName
-  //     if (!item[dateField]) {
-  //       // console.log(`No date found for field ${dateField} in item with refId ${item.refId}`);
-  //       return false;
-  //     }
-  //     // Convert the timestamp into a JavaScript Date object
-  //     const itemDate = this.convertToDate(item[dateField]);
-  //     const date = this.normalizeDate(itemDate);
-
-  //     console.log("Date:", date);
-
-  //     // Return true to include this item in the filtered array
-  //     return date >= start && date <= end;
-  //   });
-
-  //   console.log('Filtered Data:', filteredData);
-
-  //   // Return the filtered data     
-  //   return filteredData;
-  // }
-
   getDataAsPerDateRange(
     data: any[],
     reportName: string,
@@ -4145,16 +3871,6 @@ export class ReportsService {
     startDate: any,
     endDate: any
   ) {
-    // const dateField = this.dateFilterField;
-
-    // const start = startDate instanceof Date
-    //   ? startDate
-    //   : this.normalizeDate(this.parseDate(startDate));
-
-    // const end = endDate instanceof Date
-    //   ? endDate
-    //   : this.normalizeDate(this.parseDate(endDate));
-
     let dateField = this.dateFilterField;
 
     const start = startDate instanceof Date ? startDate : this.normalizeDate(this.parseDate(startDate));
@@ -4226,138 +3942,6 @@ export class ReportsService {
 
     return filteredData;
   };
-  // getDataAsPerDateRange(data: any, reportName: any, collectionName: any, startDate: any, endDate: any) {
-  //   console.log("inside___________________")
-  //   let dateField = this.dateFilterField;
-  //   console.log("dateField:", dateField);
-  //   const start = startDate instanceof Date ? startDate : this.normalizeDate(this.parseDate(startDate));
-  //   const end = endDate instanceof Date ? endDate : this.normalizeDate(this.parseDate(endDate));
-  //   start.setHours(0, 0, 0, 0)
-  //   end.setHours(0, 0, 0, 0)
-  //   console.log("Start Date:", start, "End Date:", end);
-  //   console.log("reportName", reportName);
-  //   console.log("collectionName", collectionName);
-
-  //   const filteredData = data.filter((item: any) => {
-  //     // Select the date field based on reportName
-  //     if (!item[dateField]) {
-  //       // console.log(`No date found for field ${dateField} in item with refId ${item.refId}`);
-  //       return false;
-  //     }
-  //     // Convert the timestamp into a JavaScript Date object
-  //     const itemDate = this.convertToDate(item[dateField]);
-  //     const date = this.normalizeDate(itemDate);
-
-  //     console.log("Date:", date);
-
-  //     // Return true to include this item in the filtered array
-  //     return date >= start && date <= end;
-  //   });
-
-  //   console.log('Filtered Data:', filteredData);
-
-  //   // Return the filtered data     
-  //   return filteredData;
-  // }
-
-  // getDataAsPerDateRange(data: any, reportName: any, collectionName: any, startDate: any, endDate: any) {
-  //   console.log("inside___________________")
-  //   let dateField = this.dateFilterField;
-  //   console.log("dateField:", dateField);
-  //   const start = startDate instanceof Date ? startDate : this.normalizeDate(this.parseDate(startDate));
-  //   const end = endDate instanceof Date ? endDate : this.normalizeDate(this.parseDate(endDate));
-  //   start.setHours(0, 0, 0, 0)
-  //   end.setHours(0, 0, 0, 0)
-  //   console.log("Start Date:", start, "End Date:", end);
-  //   console.log("reportName", reportName);
-  //   console.log("collectionName", collectionName);
-  //   const filteredData = data.filter((item: any) => {
-  //   if (reportName === 'Fuel Summary' ||reportName === 'Fuel Register' ){
-  //       // Select the date field based on reportName
-  //       if (!item.itemlist[dateField]) {
-  //         // console.log(`No date found for field ${dateField} in item with refId ${item.refId}`);
-  //         return false;
-  //       }
-  //       // Convert the timestamp into a JavaScript Date object
-  //       const itemDate = this.convertToDate(item.itemlist[dateField]);
-  //       const date = this.normalizeDate(itemDate);
-
-  //       console.log("Date:", date);
-  //       console.log("itemDate", itemDate);
-  //       // Return true to include this item in the filtered array
-  //       return date >= start && date <= end;
-  //       }
-  //       else { 
-  //         // Select the date field based on reportName
-  //         if (!item[dateField]) {
-  //           // console.log(`No date found for field ${dateField} in item with refId ${item.refId}`);
-  //           return false;
-  //         }
-  //         // Convert the timestamp into a JavaScript Date object
-  //         const itemDate = this.convertToDate(item[dateField]);
-  //         const date = this.normalizeDate(itemDate);
-
-  //         console.log("Date:", date);
-
-  //         // Return true to include this item in the filtered array
-  //         return date >= start && date <= end;
-  //       }; 
-  //     });
-  //   console.log('Filtered Data:', filteredData);
-
-  //   // Return the filtered data     
-  //   return filteredData;
-  // };
-  // getDataAsPerDateRange(
-  //   data: any[],
-  //   reportName: any,
-  //   collectionName: any,
-  //   startDate: any,
-  //   endDate: any
-  // ) {
-  //   let dateField = this.dateFilterField;
-
-  //   const start = startDate instanceof Date? startDate: this.normalizeDate(this.parseDate(startDate));
-  //   const end = endDate instanceof Date? endDate: this.normalizeDate(this.parseDate(endDate));
-
-  //   start.setHours(0, 0, 0, 0);
-  //   end.setHours(23, 59, 59, 999);
-
-
-  //   const filteredData = data.map((item: any) => {
-  //       //  Fuel Summary → filter itemList itself
-  //       if (reportName === 'Fuel Summary' || reportName ==='Fuel Register') {
-  //         if (!Array.isArray(item.itemList)) return null;
-
-  //         const filteredItemList = item.itemList.filter((i: any) => {
-  //           if (!i[dateField]) return false;
-
-  //           const date = this.normalizeDate(
-  //             this.convertToDate(i[dateField])
-  //           );
-
-  //           return date >= start && date <= end;
-  //         });
-
-  //         // return parent with only filtered itemList
-  //         return filteredItemList.length
-  //           ? { ...item, itemList: filteredItemList }
-  //           : null;
-  //       }
-
-  //       // other reports 
-  //       if (!item[dateField]) return null;
-
-  //       const date = this.normalizeDate(
-  //         this.convertToDate(item[dateField])
-  //       );
-
-  //       return date >= start && date <= end ? item : null;
-  //     })
-  //     .filter(Boolean); // remove nulls
-
-  //   return filteredData;
-  // };
 
   getIssueEntryData(startDate: any, endDate: any) {
     const queries = [
@@ -4426,7 +4010,6 @@ export class ReportsService {
     };
   }
 
-
   getdocumentScheduleDataAsPerDateRange(startDate: any, endDate: any) {
 
     const queries = [
@@ -4441,18 +4024,7 @@ export class ReportsService {
   getdocumentScheduleData() {
     return this.backendService.getCollection<DocumentSchedule>('documentSchedule');
   }
-  // getdocumentRenewalDataAsPerDateRange(startDate: any, endDate: any) {
-
-  //   const queries = [where('receiptDate', '>=', Timestamp.fromDate(new Date(startDate))),
-  //   where('receiptDate', '<=', Timestamp.fromDate(new Date(endDate))),
-  //   where('isSampleMode', '==', this.backendService.isSampleMode.value.isSampleMode)]
-  //   return this.backendService.getCollection<DocumentRenewal>('documentRenewal', queries)
-
-
-
-  // }
-
-
+ 
   getColumnConfig() {
     const columnArray = [
       {
@@ -4690,12 +4262,6 @@ export class ReportsService {
     });
   }
 
-
-
-
-
-
-
   getFuelRegisterReport(selectedModuleName: any, collectionName: any, fuelReportData: any) {
     const data = fuelReportData;
     const dataArray: any = [];
@@ -4754,68 +4320,7 @@ export class ReportsService {
 
   }
 
-  // getStockInwardRegister(selectedModuleName: any, collectionName: any, stockInwardData: any) {
-  //   const data = stockInwardData;
-  //   const dataArray: any = [];
-
-  //   console.log("this.employeeDetails", this.employeeDetails);
-  //   console.log("this.vendorMastereData", this.vendorMastereData);
-  //   console.log("this.locationMastereData", this.locationMastereData);
-
-  //   if (data && data.parts && data.parts.length > 0) {
-  //     data.parts.forEach((item: any, index: number) => {
-  //       const supplierName = this.vendorMastereData.find((vendor: any) => vendor.id === data.supplierName)?.vendorName ?? '';
-  //       const receivingWarehouse = this.locationMastereData.find((warehouse: any) => warehouse.id === data.warehouse)?.locationName ?? '';
-  //       const receivedBy = this.employeeDetails.find((emp: any) => emp.id === data.receivedBy)?.name ?? '';
-  //       dataArray.push({
-  //         // 'id': data.id + '-' + index,//get itemlist fuelentry id with index to check unique records
-  //         // 'stockInwardId': data.id,
-  //         'refId': data.refId,
-  //         'id': data.id,
-  //         'inwardDate': data.inwardDate ?? '',
-  //         'inwardType': data.inwardType ?? '',
-  //         'supplierName': supplierName ?? '',
-  //         'warehouse': receivingWarehouse ?? '',
-  //         'receivedBy': receivedBy ?? '',
-  //         'qtyReceived': item.qtyReceived ?? '',
-  //         'totalValue': item.totalValue ?? '',
-  //       });
-  //     });
-
-  //     dataArray.sort((a: any, b: any) => {
-  //       const formatedDateA = new Date(a?.inwardDate?.seconds * 1000).toLocaleDateString('en-GB');
-  //       const formatedDateB = new Date(b?.inwardDate?.seconds * 1000).toLocaleDateString('en-GB');
-  //       const dateA = new Date(this.normalizeDate(this.parseDate(formatedDateA)));
-  //       const dateB = new Date(this.normalizeDate(this.parseDate(formatedDateB)));
-
-  //       if (isNaN(dateA.getTime())) {
-  //         // console.log(`Invalid date format for serviceDate: ${a.serviceDateField}`);
-  //         return 1;
-  //       }
-
-
-  //       if (isNaN(dateB.getTime())) {
-  //         //  console.log(`Invalid date format for serviceDate: ${b.serviceDateField}`);
-  //         return -1;
-  //       }
-
-
-
-  //       if (dateA > dateB) {
-  //         return -1;
-  //       }
-  //       if (dateA < dateB) {
-  //         return 1;
-  //       }
-  //       return 0;
-  //     });
-  //   }
-
-  //   console.log(dataArray);
-  //   return dataArray;
-  // }
-
-  //===
+  
   getStockInwardRegister(selectedModuleName: any, collectionName: any, stockInwardData: any) {
     const data = stockInwardData;
     const dataArray: any = [];
@@ -4866,114 +4371,6 @@ export class ReportsService {
   }
 
 
-
-  //===
-
-  // getStockOutwardRegister(selectedModuleName: any, collectionName: any, stockOutwardData: any) {
-  //   const data = stockOutwardData;
-  //   const dataArray: any = [];
-
-  //   console.log("this.availableStockData", this.availableStockData);
-  //   console.log("this.stockInwardData", this.stockInwardData);
-  //   console.log("this.employeeDetails", this.employeeDetails);
-  //   console.log("this.vendorMastereData", this.vendorMastereData);
-  //   console.log("this.locationMastereData", this.locationMastereData);
-
-  //   if (data && data.parts && data.parts.length > 0) {
-  //     data.parts.forEach((item: any, index: number) => {
-  //       const destinationWarehouse = this.locationMastereData.find((warehouse: any) => warehouse.id === data?.destinationWarehouse)?.locationName ?? '';
-  //       const receivingWarehouse = this.locationMastereData.find((warehouse: any) => warehouse.id === data?.warehouse)?.locationName ?? '';
-  //       const issuedBy = this.employeeDetails.find((emp: any) => emp.id === data?.issuedBy)?.name ?? '';
-  //       const availableStock = this.availableStockData.find((data: any) => data?.id === item?.sid);
-  //       const partName = this.partData.find((part: any) => part.id === availableStock?.part)?.partName ?? '';
-  //       const makeName = this.partMake.find((make: any) => make.id === availableStock?.make)?.value ?? '';
-  //       const modelName = this.partModel.find((model: any) => model.id === availableStock?.model)?.value ?? '';
-  //       let latestUnitPrice = 0;
-  //       for (let i = this.stockInwardData?.length - 1; i >= 0; i--) {
-  //         const data = this.stockInwardData?.[i];
-  //         const matchedPart = data.parts?.find((p: any) => p.sid === item.sid);
-  //         if (matchedPart) {
-  //           latestUnitPrice = matchedPart.unitPrice;
-  //           break;
-  //         }
-  //       }
-  //       const itemTotal = (item.issuedQty || 0) * (latestUnitPrice || 0);
-  //       console.log("itemTotal", itemTotal)
-  //       console.log("latestUnitPrice", latestUnitPrice)
-
-  //       dataArray.push({
-  //         refId: data.refId ?? '',
-  //         outwardDate: data.outwardDate ?? '',
-  //         outwardType: data.outwardType ?? '',
-  //         id: data.id ?? '',
-  //         destinationWarehouse: destinationWarehouse,
-  //         warehouse: receivingWarehouse,
-  //         part: partName,
-  //         make: makeName,
-  //         model: modelName,
-  //         issuedQty: item.issuedQty ?? 0,
-  //         unitPrice: latestUnitPrice ?? 0,
-  //         totalCost: itemTotal ?? 0,
-  //         conditionOfStock: item.conditionOfStock ?? '',
-  //         partSerialNumber: item.partSerialNumber ?? '',
-  //         issuedBy: issuedBy,
-  //         remarks: data.remarks ?? '',
-  //       });
-  //     });
-
-  //     // dataArray.sort((a: any, b: any) => {
-  //     //   const formatedDateA = new Date(a?.inwardDate?.seconds * 1000).toLocaleDateString('en-GB');
-  //     //   const formatedDateB = new Date(b?.inwardDate?.seconds * 1000).toLocaleDateString('en-GB');
-  //     //   const dateA = new Date(this.normalizeDate(this.parseDate(formatedDateA)));
-  //     //   const dateB = new Date(this.normalizeDate(this.parseDate(formatedDateB)));
-
-  //     //   if (isNaN(dateA.getTime())) {
-  //     //     // console.log(`Invalid date format for serviceDate: ${a.serviceDateField}`);
-  //     //     return 1;
-  //     //   }
-
-
-  //     //   if (isNaN(dateB.getTime())) {
-  //     //     //  console.log(`Invalid date format for serviceDate: ${b.serviceDateField}`);
-  //     //     return -1;
-  //     //   }
-
-
-
-  //     //   if (dateA > dateB) {
-  //     //     return -1;
-  //     //   }
-  //     //   if (dateA < dateB) {
-  //     //     return 1;
-  //     //   }
-  //     //   return 0;
-  //     // });
-
-  //     dataArray.sort((a: any, b: any) => {
-
-  //       const dateA =
-  //         a.outwardDate?.seconds
-  //           ? new Date(a.outwardDate.seconds * 1000)
-  //           : new Date(a.outwardDate);
-
-  //       const dateB =
-  //         b.outwardDate?.seconds
-  //           ? new Date(b.outwardDate.seconds * 1000)
-  //           : new Date(b.outwardDate);
-
-  //       if (isNaN(dateA.getTime())) return 1;
-  //       if (isNaN(dateB.getTime())) return -1;
-
-  //       return dateB.getTime() - dateA.getTime(); // latest first
-  //     });
-
-  //   }
-
-  //   console.log(dataArray);
-  //   return dataArray;
-  // }
-
-  //===
   getStockOutwardRegister(
     selectedModuleName: any,
     collectionName: any,
@@ -5102,37 +4499,7 @@ export class ReportsService {
     }];
   }
 
-  // async getLowStockReport(selectedModuleName: string, collectionName: string, filteredDocuments: any[]): Promise<any[]> {
-  //   console.log('🔍 Low Stock Report START');
-
-  //   const lowStockItems: any[] = [];
-
-  //   for (const warehouse of filteredDocuments) {
-  //     const availableStockData = await firstValueFrom(
-  //       this.getAvailableStockDataFromId(warehouse.id)
-  //     ) || [];
-
-  //     availableStockData.forEach((item: any) => {
-  //       const availableQty = parseInt(item.availableQty || '0');
-  //       const reorderLevel = parseInt(item.reorderLevel || '10'); // Default 10
-
-  //       if (availableQty <= reorderLevel) {
-  //         lowStockItems.push({
-  //           warehouseId: warehouse.id,
-  //           warehouseName: warehouse.locationName,
-  //           itemId: item.id,
-  //           itemName: item.name || item.partName || 'Unknown',
-  //           availableQty: availableQty,
-  //           reorderLevel: reorderLevel,
-  //           status: availableQty === 0 ? 'OUT OF STOCK' : 'LOW STOCK'
-  //         });
-  //       }
-  //     });
-  //   }
-
-  //   console.log('✅ Low Stock Items:', lowStockItems.length);
-  //   return lowStockItems.sort((a, b) => a.warehouseName.localeCompare(b.warehouseName));
-  // }
+ 
 
   async getLowStockReport(): Promise<any[]> {
     console.log('🔍 Low Stock Report START');
@@ -5187,8 +4554,13 @@ export class ReportsService {
       ? this['stockOutwardData']
       : [];
 
-      const transformed = data
-      .map(item => {
+      const uniqueData = data.filter(
+        (item, index, self) =>
+          index === self.findIndex((t) => t.id === item.id)
+      );
+      
+      const transformed = uniqueData
+        .map(item => {
     
         const part = this.partData?.find((p: any) => p.id === item.part);
         const make = this.partMake?.find((m: any) => m.id === item.make);
@@ -5257,8 +4629,11 @@ export class ReportsService {
         };
     
       })
-      .filter((row): row is any => row !== null); // 🔥 removes null rows
-
+      .filter((row): row is any => row !== null)
+      .map((row, index) => ({
+        'Sr No': index + 1,
+        ...row
+      }))
     // 🟢 WAREHOUSE REPORT
     if (!isConsolidated) {
       return transformed;
@@ -5310,101 +4685,6 @@ export class ReportsService {
 return Array.from(map.values());
   }
 
-
-
-
-
-  // getStockInwardRegisterDeatiled(selectedModuleName: any, collectionName: any, stockInwardData: any) {
-  //   const data = stockInwardData;
-  //   const dataArray: any = [];
-
-  //   console.log("this.employeeDetails", this.employeeDetails);
-  //   console.log("this.vendorMastereData", this.vendorMastereData);
-  //   console.log("this.locationMastereData", this.locationMastereData);
-
-  //   if (data && data.parts && data.parts.length > 0) {
-  //     data.parts.forEach((item: any, index: number) => {
-  //       const supplierName = this.vendorMastereData.find((vendor: any) => vendor.id === data?.supplierName)?.vendorName ?? '';
-  //       const sourceWarehouse = this.locationMastereData.find((warehouse: any) => warehouse.id === data?.sourceWarehouse)?.locationName ?? '';
-  //       const receivingWarehouse = this.locationMastereData.find((warehouse: any) => warehouse.id === data?.warehouse)?.locationName ?? '';
-  //       const receivedBy = this.employeeDetails.find((emp: any) => emp.id === data?.receivedBy)?.name ?? '';
-  //       const partName = this.partData.find((part: any) => part.id === item?.partId)?.partName ?? '';
-  //       const makeName = this.partMake.find((make: any) => make.id === item?.makeId)?.value ?? '';
-  //       const modelName = this.partModel.find((model: any) => model.id === item?.modelId)?.value ?? '';
-
-  //       dataArray.push({
-  //         refId: data.refId ?? '',
-  //         id: data.id ?? '',
-  //         inwardDate: data.inwardDate ?? '',
-  //         inwardType: data.inwardType ?? '',
-  //         supplierName: supplierName,
-  //         partyRefNumber: data.partyRefNumber ?? '',
-  //         partyRefDate: data.partyRefDate ?? '',
-  //         linkStockOEI: data.linkStockOEI ?? '',
-  //         sourceWarehouse: sourceWarehouse,
-  //         warehouse: receivingWarehouse,
-  //         part: partName ?? '',
-  //         make: makeName ?? '',
-  //         model: modelName ?? '',
-  //         qtyReceived: item.qtyReceived ?? '',
-  //         unitPrice: item.unitPrice ?? '',
-  //         totalValue: item.totalValue ?? '',
-  //         conditionOfStock: item.conditionOfStock ?? '',
-  //         partNumber: item.partNumber ?? '',
-  //         inWarranty: item.inWarranty ?? '',
-  //         warrantyPeriod: item.warrantyPeriod ?? '',
-  //         warrantyStartDate: item.warrantyStartDate ?? '',
-  //         warrantyExpiryDate: item.warrantyExpiryDate ?? '',
-  //         partSerialNumber: item.partSerialNumber ?? '',
-  //         faultyPartReplace: item.faultyPartReplace ?? '',
-  //         receivedBy: receivedBy,
-  //         remarks: item.remarks ?? ''
-  //       });
-  //     });
-
-  //     dataArray.sort((a: any, b: any) => {
-  //       const formatedDateA = new Date(a?.inwardDate?.seconds * 1000).toLocaleDateString('en-GB');
-  //       const formatedDateB = new Date(b?.inwardDate?.seconds * 1000).toLocaleDateString('en-GB');
-  //       const dateA = new Date(this.normalizeDate(this.parseDate(formatedDateA)));
-  //       const dateB = new Date(this.normalizeDate(this.parseDate(formatedDateB)));
-
-  //       if (isNaN(dateA.getTime())) {
-  //         // console.log(`Invalid date format for serviceDate: ${a.serviceDateField}`);
-  //         return 1;
-  //       }
-
-
-  //       if (isNaN(dateB.getTime())) {
-  //         //  console.log(`Invalid date format for serviceDate: ${b.serviceDateField}`);
-  //         return -1;
-  //       }
-
-
-
-  //       if (dateA > dateB) {
-  //         return -1;
-  //       }
-  //       if (dateA < dateB) {
-  //         return 1;
-  //       }
-  //       return 0;
-  //     });
-  //   }
-
-  //   console.log(dataArray);
-  //   // DEDUPE HERE (by Inward Entry ID / refId) with the help of this the duplicate data will not shoow
-  //   const uniqueByRefIdMap = new Map<string, any>();
-
-  //   dataArray.forEach((row: any) => {
-  //     const key = String(row?.refId ?? '');
-  //     if (!key) return;
-
-  //     if (!uniqueByRefIdMap.has(key)) uniqueByRefIdMap.set(key, row);
-  //   });
-
-  //   return Array.from(uniqueByRefIdMap.values());
-  //   // return dataArray;
-  // }
 
   getStockInwardRegisterDeatiled(selectedModuleName: any, collectionName: any, stockInwardData: any) {
     const data = stockInwardData;
@@ -5602,29 +4882,7 @@ return Array.from(map.values());
   }
 
 
-  // getUpcomingDocumentExpiryReport(selectedModuleName: any, collectionName: any, data: any) {
-  //   console.log("getUpcomingDocumentExpiryReport", data)
-  //   // const currentDate = new Date();
-  //   // const futureDate = new Date();
-  //   // const pastDate = new Date();
-  //   // futureDate.setDate(currentDate.getDate() + 30);
-  //   // const filterData = data?.filter((x: any) => {
-  //   //   const nextRenewal = x?.nextRenewal instanceof Timestamp ? x?.nextRenewal?.toDate() : x?.nextRenewal;
-  //   //   const nextRenewalOnly = new Date(nextRenewal?.setHours(0, 0, 0, 0));
-  //   //   const currentDateOnly = new Date(currentDate?.setHours(0, 0, 0, 0));
-  //   //   console.log("currentDateOnly", currentDateOnly)
-  //   //   console.log("futureDate", futureDate)
-  //   //   return nextRenewalOnly && nextRenewalOnly >= currentDateOnly && nextRenewal <= futureDate;
-  //   // })
-  //   return data.sort((a: any, b: any) => {
-  //     const dateA = a.nextRenewal instanceof Timestamp ? a?.nextRenewal?.toDate() : a?.nextRenewal;
-  //     const dateB = b.nextRenewal instanceof Timestamp ? b?.nextRenewal?.toDate() : b?.nextRenewal;
-  //     if (dateA < dateB) return -1;
-  //     if (dateA > dateB) return 1;
-  //     return 0;
-  //   });
-  //   // return filterData ?? [];
-  // }
+ 
   getUpcomingDocumentExpiryReport(selectModuleName: any, collectioname: any, data: any, startDate?: any, endDate?: any) {
     if (!data || !data.length) return [];
 
@@ -5649,6 +4907,7 @@ return Array.from(map.values());
       return true;
     });
   }
+  
   parseDDMMYYYY(date: any): Date {
     if (!date) return null as any;
     if (date instanceof Date) return date;
@@ -5668,15 +4927,26 @@ return Array.from(map.values());
 
 
   getDocumentInventoryReport(selectedModuleName: any, collectionName: any, data: any) {
-    const filterData = data?.filter((x: any) => {
-      const vehicleId = x?.vehicleId;
-      const matchingVehicle = this.allVehicles.find(
-        (x: any) => x.id === vehicleId
-      );
-      return matchingVehicle && (matchingVehicle?.ownershipType === 'OWNED' || matchingVehicle?.ownershipType === 'ATTACHED');
-    })
-    return filterData ?? [];
 
+    const filterData = data?.filter((x: any) => {
+  
+      // ⭐ allow driver rows directly
+      if (x.isDriver) return true;
+  
+      const vehicleId = x?.vehicleId;
+  
+      const matchingVehicle = this.allVehicles.find(
+        (v: any) => v.id === vehicleId
+      );
+  
+      return matchingVehicle &&
+        (matchingVehicle?.ownershipType === 'OWNED' ||
+         matchingVehicle?.ownershipType === 'ATTACHED');
+    });
+  
+    console.log("FINAL INVENTORY DATA", filterData);
+  
+    return filterData ?? [];
   }
 
   getDocumentRenewalRegisteReport(selectedModuleName: any, collectionName: any, data: any) {
@@ -6299,23 +5569,7 @@ return Array.from(map.values());
   }
 
 
-  // async getTableDataForAllReports() {
-  //   const URL = this.router.url.split('-');
-  //   console.log("URL", URL);
-  //   // this.collection = URL.pop();
-  //   this.reportModuleName = URL.pop();
-  //   console.log("reportModuleName", this.reportModuleName);
-
-  //   // this.routeChangeSubscription = this.router.events.pipe(filter(event => event instanceof NavigationEnd))
-  //   //   .subscribe(async (list: any) => {
-  //   //     const url = list.url.split('-');
-  //   //     // this.collection = url.pop();  
-  //   // this.reportModuleName = url.pop();
-  //   await this.getForTableData();
-  //   // });
-
-  //   console.log("routeChangeSubscription", this.routeChangeSubscription);
-  // }
+ 
   async getTableDataForAllReports() {
     const URL = this.router.url.split('-');
     this.reportModuleName = URL.pop();
@@ -6357,15 +5611,7 @@ return Array.from(map.values());
     });
 
     this.data = data.filter((res: any) => {
-      // console.log('Filtering:', res);
-      // console.log('reportModuleName', this.reportModuleName);
-      // console.log('res.reportModuleName', res.reportModuleName);
-      //console.log('res.type', res.type);
-      //console.log('accessRoles', this.accessRoles);
-      //console.log('check',res.selectedModuleName,res.reportModuleName === this.reportModuleName)
-      //console.log('check',res.selectedModuleName,  res.type === 'system')
-      //console.log( 'check',res.selectedModuleName,this.accessRoles[res.selectedModuleName]?.some((rights: any) => rights.canView === true || rights.all===true));
-      return (
+       return (
         (res.type === 'system' || res.type === 'custom')
         && (
           this.reportModuleName === 'reports' ||

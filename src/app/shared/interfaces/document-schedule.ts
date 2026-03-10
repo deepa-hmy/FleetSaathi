@@ -1,6 +1,7 @@
 import { Timestamp } from '@angular/fire/firestore';
 
 export interface DocumentSchedule {
+  isDriver: any;
   documentTitle?: any;
   typeValue?: any;
   receiptDate: string | number | Date;
@@ -18,6 +19,7 @@ export interface DocumentSchedule {
   renewalCost?: number;
   createdAt?: Date;
   updatedAt?: Date;
+  vehicleNumberPlate?: string;
 }
 
 export interface GroupDocumentData {

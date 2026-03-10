@@ -242,7 +242,7 @@
                         <button matTooltip="Renew" type="button"
                             class="bg-transparent text-dark border-none position-relative p-1"
                             (click)="changeDocumentData('200ms', '100ms', 'edit', element, true)"
-                            *ngIf="element.status !== 'COMPLETED'">
+                            *ngIf="element.status !== 'COMPLETED' && !element.isDriver">
                             <span class="material-symbols-outlined">
                                 autorenew
                             </span>
