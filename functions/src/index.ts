@@ -99,6 +99,11 @@
 
 import * as functions from "firebase-functions";
 import * as admin from "firebase-admin";
+import * as path from "path";
+import { config } from "dotenv";
+
+// Load .env from functions/ so HF_API_KEY works locally (production uses Firebase config)
+config({ path: path.resolve(__dirname, "../.env") });
 
 // Initialize Firebase Admin SDK
 admin.initializeApp();
@@ -183,3 +188,167 @@ export const sendEmail = async (req: Request, res: functions.Response) => {
     res.status(500).send("Failed to send email");
   }
 };
+
+// FleetSaathi AI chatbot: model lives on Hugging Face (huggingface.co/viditshah36/FleetSaathi).
+// This function is a proxy only: it calls the Hugging Face Inference API with your HF token
+// so the browser never sends the key and CORS is avoided. No model runs on Firebase.
+import * as https from "https";
+
+const HF_MODEL = "viditshah36/FleetSaathi";
+const HF_HOST = "router.huggingface.co";
+const HF_PATH = `/models/${HF_MODEL}`;
+
+/** Call Hugging Face Inference API (router): POST https://router.huggingface.co/models/viditshah36/FleetSaathi */
+function hfRequest(token: string, body: object): Promise<unknown> {
+  return new Promise((resolve, reject) => {
+    const payload = JSON.stringify(body);
+    const req = https.request(
+      {
+        hostname: HF_HOST,
+        path: HF_PATH,
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`,
+          "Content-Length": Buffer.byteLength(payload),
+        },
+      },
+      (res) => {
+        let data = "";
+        res.on("data", (chunk) => { data += chunk; });
+        res.on("end", () => {
+          try {
+            const parsed = data ? JSON.parse(data) : null;
+            if (res.statusCode && res.statusCode >= 200 && res.statusCode < 300) {
+              resolve(parsed);
+            } else {
+              reject({ status: res.statusCode, body: parsed });
+            }
+          } catch {
+            reject({ status: res.statusCode, body: data });
+          }
+        });
+      }
+    );
+    req.on("error", reject);
+    req.write(payload);
+    req.end();
+  });
+}
+
+/** Shared logic: call HF and return { result } or throw { code, message } */
+async function runAiChat(message: string): Promise<{ result: unknown }> {
+  if (typeof message !== "string" || !message.trim()) {
+    throw { code: "invalid-argument", message: "message is required" };
+  }
+
+  const token = process.env.HF_API_KEY || functions.config().hf?.apikey;
+  const hasToken = Boolean(token);
+  functions.logger.info("aiChat: message length=" + message.trim().length + ", token present=" + hasToken + ", url=https://" + HF_HOST + HF_PATH);
+
+  if (!token) {
+    functions.logger.error("aiChat: HF_API_KEY or functions.config().hf.apikey not set");
+    throw { code: "failed-precondition", message: "AI chat is not configured (missing Hugging Face API key)" };
+  }
+
+  try {
+    const result = await hfRequest(token, { inputs: message.trim() });
+    const resultObj = result as Record<string, unknown> | null;
+    if (resultObj && typeof resultObj.error === "string") {
+      functions.logger.warn("aiChat: HF returned 200 with error payload", { error: resultObj.error });
+      throw { code: "unavailable", message: resultObj.error || "Model returned an error. Try again in a few seconds." };
+    }
+    functions.logger.info("aiChat: HF response received", { resultType: typeof result, isArray: Array.isArray(result) });
+    return { result };
+  } catch (e: unknown) {
+    const err = e as { status?: number; body?: { error?: string; estimated_time?: number }; message?: string };
+    functions.logger.error("aiChat: HF request failed", { status: err?.status, body: err?.body, message: err?.message });
+
+    if (err?.status === 503) {
+      const time = err?.body?.estimated_time;
+      throw { code: "unavailable", message: time ? `Model is loading. Try again in ${Math.ceil(time)}s.` : "Model is loading. Try again in a few seconds." };
+    }
+    if (err?.status === 401 || err?.status === 403) {
+      throw { code: "permission-denied", message: "Invalid or missing Hugging Face API key." };
+    }
+    if (err?.status === 404) {
+      throw { code: "not-found", message: "Model not found. Check that viditshah36/FleetSaathi exists on Hugging Face." };
+    }
+    if (e && typeof e === "object" && "code" in e && "message" in e) throw e;
+    const detail = err?.body?.error || (typeof err?.body === "string" ? err.body : "") || err?.message || "";
+    const userMessage = detail
+      ? `AI service error: ${detail}. Try again later.`
+      : "Could not reach the AI service. Check your connection and try again.";
+    throw { code: "internal", message: userMessage };
+  }
+}
+
+export const aiChat = functions.https.onCall(async (data, context) => {
+  const message = data?.message;
+  try {
+    return await runAiChat(message);
+  } catch (e: unknown) {
+    const err = e as { code?: string; message?: string };
+    throw new functions.https.HttpsError(
+      (err?.code as functions.https.FunctionsErrorCode) || "internal",
+      err?.message || "AI service error"
+    );
+  }
+});
+
+/** Set CORS headers on response (use setHeader so Cloud Functions sends them). */
+function setCorsHeaders(
+  req: { headers?: { origin?: string } },
+  res: { setHeader: (name: string, value: string | number) => void }
+): void {
+  const origin = req.headers?.origin || "*";
+  res.setHeader("Access-Control-Allow-Origin", origin);
+  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS, GET");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  res.setHeader("Access-Control-Max-Age", "86400");
+}
+
+export const aiChatHttp = functions.https.onRequest((req, res) => {
+  setCorsHeaders(req, res);
+
+  if (req.method === "OPTIONS") {
+    res.status(204).end();
+    return;
+  }
+
+  if (req.method === "GET") {
+    res.status(200).json({ ok: true, message: "Use POST with body { message: \"your question\" }" });
+    return;
+  }
+
+  if (req.method !== "POST") {
+    res.status(405).json({ error: "Method not allowed" });
+    return;
+  }
+
+  let body: { message?: string } = {};
+  try {
+    body = typeof req.body === "object" && req.body ? req.body : {};
+  } catch {
+    res.status(400).json({ error: "Invalid JSON body" });
+    return;
+  }
+
+  const message = typeof body.message === "string" ? body.message.trim() : "";
+  if (!message) {
+    res.status(400).json({ error: "message is required" });
+    return;
+  }
+
+  runAiChat(message)
+    .then((data) => {
+      res.status(200).json(data);
+    })
+    .catch((e: unknown) => {
+      const err = e as { code?: string; message?: string };
+      const code = err?.code || "internal";
+      const msg = err?.message || "AI service error";
+      const status = code === "invalid-argument" ? 400 : code === "failed-precondition" || code === "permission-denied" || code === "not-found" ? 403 : code === "unavailable" ? 503 : 500;
+      res.status(status).json({ error: msg, code });
+    });
+});

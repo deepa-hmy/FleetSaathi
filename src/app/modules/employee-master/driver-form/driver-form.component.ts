@@ -93,6 +93,7 @@ export class DriverFormComponent {
   cityControl: FormControl;
   classOfVehiclecontrol: FormControl;
   accessCode:any=null;
+  deviceId:null;
   constructor(
     private fb: FormBuilder,
     public toasterService: ToasterService,
@@ -230,7 +231,9 @@ export class DriverFormComponent {
       currentVehicleId:[null],
       uid: [''],
       accessCode:[null],
-      isGeneratedAccessCode:[false]
+      isGeneratedAccessCode:[false],
+      isUnmapedDeviceId:[false],
+      accessCodeId:[null],
     });
 
     this.issuingAuthoritycontrol = this.driverForm.controls['issuingAuthorityId'] as FormControl;
@@ -353,10 +356,21 @@ export class DriverFormComponent {
             })
           }
           this.driverForm.controls['isGeneratedAccessCode'].setValue(convertData.isGeneratedAccessCode??false);
-          this.driverForm.controls['accessCode'].setValue(convertData.accessCode??null);     
+
+        let accessCodeData:any= await this.employeeMasterService.getAccessCodeByUserId(convertData.uid);
+        if(accessCodeData){        
+          this.driverForm.controls['accessCode'].setValue(accessCodeData?.accessCode??null);  
+          this.deviceId  =accessCodeData?.deviceId;
+          this.driverForm.controls['accessCodeId'].setValue(accessCodeData?.id??null); 
+        }else{
+          this.deviceId=null;
+          this.driverForm.controls['accessCode'].setValue(null);  
+          this.deviceId  =accessCodeData?.deviceId;
+          this.driverForm.controls['accessCodeId'].setValue(null); 
+        }        
           if(this.driverForm.controls['isGeneratedAccessCode']?.value===false ||
           this.driverForm.controls['isGeneratedAccessCode']?.value===undefined){
-          this.accessCode=await this.employeeMasterService.getUniqueAccessCode();
+          this.accessCode=await this.employeeMasterService.getUniqueAccessCode('PERSISTANT');
           this.driverForm.controls['accessCode'].setValue( this.accessCode);    
         }else{
           this.accessCode=this.driverForm.controls['accessCode'].value;
@@ -372,7 +386,7 @@ export class DriverFormComponent {
       this.enableCreateButton = false;
       this.employeeMasterService
         .getEmployeeMaster(this.data.id)
-        .then((cm: DocumentData | null) => {
+        .then(async(cm: DocumentData | null) => {
           if (!cm) {
             this.toasterService.error('Driver data not found');
             return;
@@ -401,13 +415,27 @@ export class DriverFormComponent {
               this.driverForm.controls['classOfVehicleId'].setValue(classOfVehicleId); // Use setValue to update
             })
           }
+
+
+
+            let accessCodeData:any= await this.employeeMasterService.getAccessCodeByUserId(convertData.uid)
+        if(accessCodeData){        
+          this.driverForm.controls['accessCode'].setValue(accessCodeData?.accessCode??null);  
+          this.deviceId  =accessCodeData?.deviceId;
+          this.driverForm.controls['accessCodeId'].setValue(accessCodeData?.id??null); 
+        }else{
+          this.deviceId=null;
+          this.driverForm.controls['accessCode'].setValue(null);  
+          this.deviceId  =accessCodeData?.deviceId;
+          this.driverForm.controls['accessCodeId'].setValue(null); 
+        }  
         });
     }
 
  if(this.data.action==='create'){
   if(this.driverForm.controls['isGeneratedAccessCode']?.value===false ||
   this.driverForm.controls['isGeneratedAccessCode']?.value===undefined){
-  this.accessCode=await this.employeeMasterService.getUniqueAccessCode();
+  this.accessCode=await this.employeeMasterService.getUniqueAccessCode('PERSISTANT');
   this.driverForm.controls['accessCode'].setValue( this.accessCode);    
 }else{
   this.accessCode=this.driverForm.controls['accessCode'].value;
@@ -1037,5 +1065,36 @@ export class DriverFormComponent {
       this.driverForm.controls['accessCode'].setValue(null); 
       this.driverForm.controls['isGeneratedAccessCode'].setValue(false);         
     }
+  }
+
+  unmappedDevice(event:MatCheckboxChange){ 
+    if (event.checked === true) {
+      //show confirmation dialog
+      const enterAnimationDuration = '225ms';
+      const exitAnimationDuration = '225ms';
+      const consfirmDialogRef = this.dialog.open(ConfirmationDialogComponent, {
+        width: '350px',
+        enterAnimationDuration,
+        exitAnimationDuration,
+        data: {
+          title: 'Unmapped Device?',
+          message: `Do you want to unmapped device for ${this.driverForm.value.name}?`,
+          confirmButtonText: 'Yes',
+          cancelButtonText: 'NO',
+        },
+      });
+      consfirmDialogRef.afterClosed().subscribe(result => {
+        console.log("result", result);
+
+        if (result) {
+          this.driverForm.controls['isUnmapedDeviceId'].setValue(result)
+
+        }
+        else {
+          this.driverForm.controls['isUnmapedDeviceId'].setValue(result)
+        }
+      });
+    }   
+     
   }
 }

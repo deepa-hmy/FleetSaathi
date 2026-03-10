@@ -152,7 +152,7 @@ export class InspectionsEntryFormComponent {
     public inspectionScheduleService: InspectionScheduleService,
     public reportIssueEntryService: ReportIssueEntryService,
     public issueTrackerService: IssueTrackerService,
-    private validationService: ValidationService,
+    public validationService: ValidationService,
     public uploadService: UploadService,
     public reportService: ReportService,
     public authService: AuthService,
@@ -200,6 +200,9 @@ export class InspectionsEntryFormComponent {
 
 
   ngOnInit() {
+    if (this.data?.action === 'edit' || this.data?.action === 'view') {
+    this.validationService.showLoader = true;
+  }
     this.initializeData()
     this.columnConfigs2 = [
       {
@@ -580,6 +583,7 @@ export class InspectionsEntryFormComponent {
 
     this.cdRef.detectChanges();
     this.hasChange = false;
+    this.validationService.showLoader =  false
   };
 
   formatDates(element: any) {

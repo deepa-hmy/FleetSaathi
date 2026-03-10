@@ -1029,6 +1029,7 @@ export class VehicleServiceEntryComponent {
   ): void {
     const dialogConfig = new MatDialogConfig();
     dialogConfig.maxWidth = '90vw';
+    dialogConfig.width = '90vw';
     dialogConfig.maxHeight = '100vh';
     dialogConfig.height = '100vh';
     dialogConfig.enterAnimationDuration = enterAnimationDuration;
@@ -1329,6 +1330,7 @@ export class VehicleServiceEntryComponent {
     //if mobile then open router link instead of dialog
     const dialogConfig = new MatDialogConfig();
     dialogConfig.maxWidth = '80vw';
+    dialogConfig.width = '80vw';
     dialogConfig.maxHeight = '100vh';
     dialogConfig.height = '100vh';
     dialogConfig.enterAnimationDuration = '250ms';
