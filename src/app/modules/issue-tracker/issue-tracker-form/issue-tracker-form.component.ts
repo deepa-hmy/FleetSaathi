@@ -153,7 +153,7 @@ export class IssueTrackerFormComponent {
       maintenanceData: this.maintenanceData,
       serviceData: this.serviceData,
       empData: this.empData,
-      loggedInUserName: this.loggedInUserName   // ⭐ ADD THIS
+      loggedInUserName: this.loggedInUserName
     };
     const dialogRef = this.dialog.open(IssueStatusComponent, dialogConfig);
     dialogRef.afterClosed().subscribe(result => {
@@ -184,6 +184,7 @@ export class IssueTrackerFormComponent {
 
       currentStep.content = {
         ...result,
+        against: result?.against,
         closedBy: result.closedByName || result.closedBy
       };
 
@@ -296,18 +297,35 @@ export class IssueTrackerFormComponent {
       // ✅ SYNC DROPDOWN
       this.selectedIssueType = this.activeStage;
       // ✅ ADD THIS BLOCK
-      if (this.activeStage === 'Resolved' && this.steps?.length) {
-        const lastStepName = this.steps[this.steps.length - 1].label.split(" - ")[0];
+      //   if (this.activeStage === 'Resolved' && this.steps?.length) {
 
-        if (lastStepName !== 'Resolved') {
-          this.steps.push({
-            label: `Resolved - ${this.formatDate(new Date())}`,
-            content: {
-              resolvedDate: new Date()
-            }
-          });
-        }
-      }
+      //     const lastStepName = this.steps[this.steps.length - 1].label.split(" - ")[0];
+
+      //     if (lastStepName !== 'Resolved') {
+
+      //       const latestMaintenance = this.maintenanceData?.[this.maintenanceData.length - 1];
+
+      //   let resolvedDate: any = null;
+      //   let referenceNo: any = null;
+
+      //   if (latestMaintenance) {
+      //     resolvedDate = latestMaintenance?.serviceDate?.toDate
+      //       ? latestMaintenance.serviceDate.toDate()
+      //       : latestMaintenance?.serviceDate;
+
+      //     referenceNo = latestMaintenance?.refId || null;
+      //   }
+
+      //   this.steps.push({
+      //     label: `Resolved - ${this.formatDate(resolvedDate)}`,
+      //     content: {
+      //       resolvedDate: resolvedDate,
+      //       against: referenceNo
+      //     }
+      //   });
+
+      // }
+      //   }
       const images = [].concat(
         this.issueData.afterFix,
         this.issueData.beforeFix
@@ -327,7 +345,38 @@ export class IssueTrackerFormComponent {
         });
       }
       if (scm && scm?.['selectedVehicle']) {
-        this.fetchMaintenanceEntry(scm?.['selectedVehicle']);
+        await this.fetchMaintenanceEntry(scm?.['selectedVehicle']);
+        if (this.activeStage === 'Resolved' && this.steps?.length) {
+
+          const lastStepName = this.steps[this.steps.length - 1].label.split(" - ")[0];
+
+          if (lastStepName !== 'Resolved') {
+
+            const latestMaintenance = this.maintenanceData?.[this.maintenanceData.length - 1];
+
+            let resolvedDate: any = null;
+            let referenceNo: any = null;
+
+            if (latestMaintenance) {
+
+              resolvedDate = latestMaintenance?.serviceDate?.toDate
+                ? latestMaintenance.serviceDate.toDate()
+                : latestMaintenance?.serviceDate;
+
+              referenceNo = latestMaintenance?.refId || null;
+
+            }
+
+            this.steps.push({
+              label: `Resolved - ${this.formatDate(resolvedDate)}`,
+              content: {
+                resolvedDate: resolvedDate,
+                against: referenceNo
+              }
+            });
+
+          }
+        }
         const vtm: DocumentData | null =
           await this.vehicleService.getVehicleMaster(scm?.['selectedVehicle']);
         if (!vtm) {
@@ -415,6 +464,7 @@ export class IssueTrackerFormComponent {
     console.log("serviceData", serviceData)
 
     this.maintenanceData = serviceData;
+    return this.maintenanceData;
   }
 
   getFirebaseFiles(files: Array<string>) {
@@ -579,6 +629,20 @@ export class IssueTrackerFormComponent {
     return data?.vendorName || '-';
   }
 
+  getMaintenanceRef(value: any) {
+
+    if (!value) return '-';
+
+    // if value is already reference number
+    const refMatch = this.maintenanceData?.find((x: any) => x.refId === value);
+    if (refMatch) return refMatch.refId;
+
+    // if value is maintenance document id
+    const idMatch = this.maintenanceData?.find((x: any) => x.id === value);
+    if (idMatch) return idMatch.refId;
+
+    return value;
+  }
   getAssignTo(element: any) {
     // console.log("Assigned to", element);
     const data = this.serviceData.find((item: any) => item.id === element);
@@ -684,6 +748,7 @@ export class IssueTrackerFormComponent {
             label: `${value} - ${this.formatDate(result.resolvedDate)}`,
             content: {
               ...result,
+              against: result?.against,   // store maintenance ID only
               closedBy: result.closedByName || result.closedBy
             }
           });
@@ -1062,7 +1127,7 @@ export class IssueTrackerFormComponent {
           if (success) {
             // this.dialogRef.close();
             const lastStep = this.steps[this.steps.length - 1]
-            const status = lastStep.label.split('-')[0]
+            const status = lastStep.label.split(' - ')[0]
             // console.log("lateStep", status)
             // console.log("lateStep", this.activeStage)
             this.activeStage = status
@@ -1077,19 +1142,44 @@ export class IssueTrackerFormComponent {
   }
 
   updateStatusOfFaults(faultStatus: string) {
-    let data = {
-      'faultStatus': faultStatus
-    }
-    console.log("faultStatus data", data)
-    this.issueTrackerService.updateStatusOfFaults(this.data.id, data).then((success: any) => {
-      console.log("sucess the faultStatus", success);
-      if (success) {
-        this.activeStage = faultStatus ?? '';
-        // this.dialogRef.close();
-      }
-    })
-  }
 
+    const latestMaintenance = this.maintenanceData?.[this.maintenanceData.length - 1];
+
+    let resolvedDate: any = null;
+    let resolvedAgainst: any = null;
+    let maintenance: any = null;
+
+    const lastStep = this.steps[this.steps.length - 1];
+
+    if (latestMaintenance?.serviceDate) {
+      resolvedDate = latestMaintenance?.serviceDate?.toDate
+        ? latestMaintenance.serviceDate.toDate()
+        : latestMaintenance?.serviceDate;
+    }
+
+    if (faultStatus?.trim() === 'Resolved' && lastStep?.content?.against) {
+
+      maintenance = this.maintenanceData?.find(
+        (x: any) =>
+          x.id === lastStep.content.against ||
+          x.refId === lastStep.content.against
+      );
+
+      resolvedAgainst = maintenance ? maintenance.refId : lastStep.content.against;
+    }
+
+    console.log("Maintenance Data", this.maintenanceData);
+    console.log("Selected Against", lastStep?.content?.against);
+    console.log("Matched Maintenance", maintenance);
+
+    let data = {
+      faultStatus: faultStatus?.trim(),
+      resolvedAgainst: resolvedAgainst,
+      resolvedDate: resolvedDate
+    };
+
+    this.issueTrackerService.updateStatusOfFaults(this.data.id, data);
+  }
   truncateTitle(title: string, maxLength: number = 12) {
     return title?.length > maxLength ? title?.substring(0, maxLength) + '...' : title;
   }

@@ -39,6 +39,7 @@ import {
 } from '@angular/material/core';
 import { MY_FORMATS } from '../../employee-master/employee-master.component';
 import { FormControl } from '@angular/forms';
+import * as moment from 'moment';
 import { ReportService } from 'src/app/shared/services/report.service';
 @Component({
   selector: 'app-stock-outward-entry',
@@ -69,6 +70,7 @@ export class StockOutwardEntryComponent implements OnInit {
   currentDataFormValue: any;
   issuedBySearch: string = '';
   filteredEmpList: any[] = [];
+  isOdometerMatch = false;
   @ViewChild('filterValue1') filterValue1: any;
   displayedColumns: string[] = [
     'part',
@@ -93,6 +95,7 @@ export class StockOutwardEntryComponent implements OnInit {
   @ViewChild(MatInput, { static: false }) firstInput: MatInput;
   stockOverview: any;
   stockItemList: any[];
+  odometerReadingControl: FormControl = new FormControl();
   constructor(
     private fb: FormBuilder,
     public toasterService: ToasterService,
@@ -121,10 +124,11 @@ export class StockOutwardEntryComponent implements OnInit {
       refId: [null, Validators.compose([])],
       // refDate: [new Date(), Validators.compose([Validators.required])],
       refDate: [{ value: new Date(), disabled: true }, Validators.required],
-      outwardDate: [new Date(), Validators.compose([Validators.required])],
+      outwardDate: [moment(), Validators.compose([Validators.required])],
       warehouse: [null, Validators.compose([Validators.required])],
       outwardType: ['stockIssue', Validators.compose([Validators.required])],
       vehicle: [null, Validators.compose([Validators.required])],
+      odometerReading: [null, Validators.required],
       destinationWarehouse: [null, Validators.compose([])],
       issuedBy: [null, Validators.compose([])],
       remarks: [null, Validators.compose([])],
@@ -206,6 +210,8 @@ export class StockOutwardEntryComponent implements OnInit {
   }
   async ngOnInit(): Promise<void> {
     //=
+    this.odometerReadingControl =
+      this.stockOutwardForm.controls['odometerReading'] as FormControl;
     this.issuedBySearchControl.valueChanges.subscribe(value => {
 
       const search = (value || '').toLowerCase().trim();
@@ -245,7 +251,18 @@ export class StockOutwardEntryComponent implements OnInit {
       const val = data;
 
       this.formatDates(val);
-      this.stockOutwardForm.patchValue({ ...val });
+      this.stockOutwardForm.patchValue({
+        refId: val.refId,
+        refDate: val.refDate,
+        outwardDate: val.outwardDate,
+        warehouse: val.warehouse,
+        outwardType: val.outwardType,
+        vehicle: val.vehicle,
+        odometerReading: val.odometerReading,
+        destinationWarehouse: val.destinationWarehouse,
+        issuedBy: val.issuedBy,
+        remarks: val.remarks
+      });
       if (val.issuedBy) {
         const employeeObj = this.empList.find(
           emp => emp.id === val.issuedBy
@@ -376,18 +393,39 @@ export class StockOutwardEntryComponent implements OnInit {
   }
 
   formatDates(element: any) {
-    if (element?.['outwardDate']) {
-      element['outwardDate'] =
-        element['outwardDate'] instanceof Date
-          ? element['outwardDate']
-          : element['outwardDate']?.toDate?.() ?? new Date(element['outwardDate']);
+
+    if (element?.outwardDate) {
+
+      const d = element.outwardDate;
+
+      if (d?.toDate) {
+        element.outwardDate = d.toDate();  // Firestore Timestamp
+      }
+      else if (d?.seconds) {
+        element.outwardDate = new Date(d.seconds * 1000); // Firestore object
+      }
+      else if (!(d instanceof Date)) {
+        element.outwardDate = new Date(d); // string
+      }
+
     }
-    if (element!['refDate']) {
-      element!['refDate'] = element!['refDate'].toDate();
+
+    if (element?.refDate) {
+
+      const r = element.refDate;
+
+      if (r?.toDate) {
+        element.refDate = r.toDate();
+      }
+      else if (r?.seconds) {
+        element.refDate = new Date(r.seconds * 1000);
+      }
+      else if (!(r instanceof Date)) {
+        element.refDate = new Date(r);
+      }
+
     }
-    // if (element!['partyRefDate']) {
-    //   element!['partyRefDate'] = element!['partyRefDate'].toDate();
-    // }
+
   }
 
   getMakeName(id: any) {
@@ -405,7 +443,8 @@ export class StockOutwardEntryComponent implements OnInit {
   }
 
   getPartName(id: any) {
-    return this.partList?.find((x: any) => x.id === id)?.partName;
+    if (!id) return '-';
+    return this.partList?.find((x: any) => x.id === id)?.partName || '-';
   }
 
   getPartData() {
@@ -535,6 +574,7 @@ export class StockOutwardEntryComponent implements OnInit {
     this.stockOutwardForm.patchValue({
       vehicle: this.selectedVehicle.id,
     });
+    this.stockOutwardForm.get('odometerReading')?.reset();
   }
 
   deSelectVehicle(element: any) {
@@ -604,6 +644,15 @@ export class StockOutwardEntryComponent implements OnInit {
   // this.stockOutwardForm.controls['vehicle'].clearValidators();
 
   submitForm() {
+
+    const formData = this.stockOutwardForm.getRawValue();
+
+    // 🔥 if already created via PRINT do not create again
+    if (formData.refId) {
+      this.dialogRef.close();
+      return;
+    }
+
     let outwardType = this.stockOutwardForm.controls['outwardType'].value;
     if (outwardType == 'stockTransfer') {
       this.stockOutwardForm.value['stockTransferStatus'] = 'stockTransfer';
@@ -661,9 +710,16 @@ export class StockOutwardEntryComponent implements OnInit {
     data['stockIssueId'] = null;
     this.inventoryService
       .createOutwardEntry(data)
-      .then(success => {
+      .then((response: any) => {
         this.showLoader = false;
-        if (success) {
+
+        if (response?.refId) {
+          this.stockOutwardForm.patchValue({
+            refId: response.refId
+          });
+        }
+
+        if (response?.success) {
           this.resetForm();
           this.dialogRef.close();
         }
@@ -730,14 +786,49 @@ export class StockOutwardEntryComponent implements OnInit {
         this.showLoader = false;
       });
   }
-  // ===============================
-  // 🔽 PDF SECTION STARTS HERE
-  // ===============================
 
-  downloadAsPDF() {
+  // PDF SECTION STARTS HERE
+  async downloadAsPDF() {
     const formData = this.stockOutwardForm.getRawValue();
+    if (!formData.refId) {
 
-    this.prepareStockOutwardData(formData);
+      const data = { ...formData };
+
+      if (data.refDate) {
+        data.refDate = new Date(data.refDate);
+      }
+
+      if (data.outwardDate?._isAMomentObject) {
+        data.outwardDate = data.outwardDate.toDate();
+      }
+
+      data['parts'] = this.partData.map(p => ({
+        ...p,
+        issuedQty: p.issuedQty ?? p.usedIussedQty ?? 0,
+      }));
+
+      if (data.issuedBy && typeof data.issuedBy === 'object') {
+        data.issuedBy = data.issuedBy.id;
+      }
+
+      data['stockIssueId'] = null;
+
+      const response: any = await this.inventoryService.createOutwardEntry(data);
+
+      if (response?.refId) {
+
+        this.stockOutwardForm.patchValue({
+          refId: response.refId
+        });
+
+        // update local variable also
+        data.refId = response.refId;
+      }
+
+    }
+    const updatedData = this.stockOutwardForm.getRawValue();
+
+    this.prepareStockOutwardData(updatedData);
 
     this.generatePDF();
   }
@@ -759,21 +850,32 @@ export class StockOutwardEntryComponent implements OnInit {
     let issuedByName = '-';
 
     if (data.issuedBy) {
-      if (typeof data.issuedBy === 'object') {
-        // When form stores full employee object
-        issuedByName = data.issuedBy?.name ?? '-';
-      } else {
-        // When form stores only employee ID
-        issuedByName =
-          this.empList.find((x: any) => x.id === data.issuedBy)?.name ?? '-';
+
+      // when form contains full employee object
+      if (data.issuedBy?.name) {
+        issuedByName = data.issuedBy.name;
       }
+
+      // when form contains employee id
+      else {
+        const emp = this.empList.find((x: any) => x.id === data.issuedBy);
+        issuedByName = emp ? emp.name : '-';
+      }
+
     }
+
+    const formattedDate = data.outwardDate
+      ? this.formatDisplayDate(
+        data.outwardDate?._isAMomentObject
+          ? data.outwardDate.toDate()
+          : data.outwardDate
+      )
+      : '-';
 
     this.stockOverview = {
       refId: data.refId ?? '-',
-      outwardDate: data.outwardDate
-        ? this.formatDisplayDate(data.outwardDate)
-        : '-',
+      outwardDate: formattedDate,
+      issueDate: formattedDate,
       warehouse: warehouseName,
       outwardType: data.outwardType === 'stockIssue'
         ? 'Stock Issue'
@@ -785,7 +887,7 @@ export class StockOutwardEntryComponent implements OnInit {
     };
 
     this.stockItemList = this.partData.map((item: any) => ({
-      part: this.getPartName(item.part),
+      part: this.getPartName(item?.part ?? item?.data?.part),
       make: this.getMakeName(item.make),
       model: this.getModelName(item.model),
       quantity: item.issuedQty ?? 0,

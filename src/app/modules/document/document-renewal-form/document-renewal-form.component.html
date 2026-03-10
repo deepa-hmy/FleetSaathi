@@ -9,9 +9,11 @@
             <i class="flaticon-close"></i>
         </button>
     </div>
-
+    <div *ngIf="validationService.showLoader" class="loader-container no print">
+        <app-progress-loader-bar [loaderMessage]="'Loading...'"></app-progress-loader-bar>
+    </div>
     <!-- Form -->
-    <form *ngIf="!showLoader; else loader" [formGroup]="docRenewalForm" (ngSubmit)="handleSubmit()">
+    <form *ngIf="!validationService.showLoader" [formGroup]="docRenewalForm" (ngSubmit)="handleSubmit()">
         <!-- Row 1 -->
         <div class="row d-flex justify-content-center">
             <!-- Vehicle Selection -->
@@ -115,20 +117,11 @@
                             </mat-card-content>
                         </mat-card>
                     </div> -->
-                    <!-- VEHICLE CARD -->
-<!-- VEHICLE -->
-                    <app-vehicle-card
-                    *ngIf="!data?.isDriver"
-                    [action]="action"
-                    [moduleType]="'document'"
-                    [selectedVehicle]="selectedVehicle"
-                    (vehicleSelected)="selectVehicle($event)"
-                    (vehicleDeselected)="deSelectVehicle($event)"
-                    (filterApplied)="onFilterApplied($event)"
-                    (inputFocus)="onInputFocus($event)"
-                    (inputBlur)="onInputBlur($event)"
-                    (invalidVehicle)="handleInvalidVehicle()"
-                    [enforceSelection]="true">
+                    <app-vehicle-card [action]="action" [moduleType]="'document'" [selectedVehicle]="selectedVehicle"
+                        (vehicleSelected)="selectVehicle($event)" (vehicleDeselected)="deSelectVehicle($event)"
+                        (filterApplied)="onFilterApplied($event)" (inputFocus)="onInputFocus($event)"
+                        (inputBlur)="onInputBlur($event)" (invalidVehicle)="handleInvalidVehicle()"
+                        [enforceSelection]="true">
                     </app-vehicle-card>
 
                     <!-- DRIVER -->

@@ -14,7 +14,10 @@
       </button>
     </div>
   </div>
-  <form *ngIf="!showLoader; else loader" [formGroup]="tyreEntryForm" (ngSubmit)="submittyreEntryForm()">
+  <div *ngIf="validationService.showLoader" class="loader-container no print">
+    <app-progress-loader-bar [loaderMessage]="'Loading...'"></app-progress-loader-bar>
+  </div>
+  <form *ngIf="!validationService.showLoader" [formGroup]="tyreEntryForm" (ngSubmit)="submittyreEntryForm()">
     <div class="d-flex justify-content-center">
       <!-- <div class="d-flex justify-content-center text-aligns-center"> -->
       <!-- <div class="tagus-form-group employe-profile">
@@ -228,7 +231,7 @@
                 [control]="brandIdControl" [canDelete]="data?.canDelete"></app-add-manage-option>
             </ng-container>
 
-            <div *ngIf="checkInvalidCategory(tyreEntryForm.controls['brandId']?.value,tyreBrands)">
+            <div *ngIf="checkInvalidCategory(tyreEntryForm.controls['brandId']?.value,tyreBrands) && tyreEntryForm.get('brandId')?.touched">
               <span class="text-red">'Invalid Brand. Please choose from the options.</span>
             </div>
             <mat-error *ngIf="

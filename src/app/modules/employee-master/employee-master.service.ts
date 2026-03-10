@@ -212,10 +212,31 @@ export class EmployeeMasterService {
       }
       // console.log("let updatedUser", updatedUser, updatedUser.id);
       console.log("formdata",formData);
+      let accessCode=formData.accessCode;
+      let isUnmapedDeviceId=formData.isUnmapedDeviceId??false;
+      let accessCodeId=formData.accessCodeId??null;
+      delete formData?.accessCode;
+      delete formData?.deviceId;
+      delete formData?.isUnmapedDeviceId;
+      delete formData?.accessCodeId;
       // formData['userId'] = updatedUser.id;
       await this.backendService.addDocumentNew('employeeMaster', formData, activityObj);
-      if(formData?.accessCode!== null && formData?.isGeneratedAccessCode === true && formData?.uid !== null ){
-      await this.backendService.updateSpecificKey('users',formData?.uid,{accessCode:formData.accessCode});
+      if(accessCode!== null && formData?.isGeneratedAccessCode === true && formData?.uid !== null ){
+        const accountId = localStorage.getItem('AID');
+        const accessCodeForm={
+          AID:accountId,
+          accessCode:accessCode,
+          codeType:'PERSISTANT',
+          type:'OWNED',
+          deviceId:null,
+          uid:formData?.uid,
+          tripId:null
+        }
+       //generate access code
+       await this.backendService.generateAccessCode('accessCode',accessCodeForm);
+       if(isUnmapedDeviceId===true && accessCodeId!=null){
+       await this.backendService.updateSpecificKey('accessCode',accessCodeId,{deviceId:null});
+       }
     }
 
       this.toasterService.closeLoader();
@@ -378,12 +399,36 @@ export class EmployeeMasterService {
           console.log("userData id",userData.user.uid);
           formData['uid'] = userData.user.uid;
         }
+      let accessCode=formData.accessCode;
+      let isUnmapedDeviceId=formData.isUnmapedDeviceId??false;
+      let accessCodeId=formData.accessCodeId??null;
+      delete formData?.accessCode;
+      delete formData?.deviceId;
+      delete formData?.isUnmapedDeviceId;
+      delete formData?.accessCodeId;
         if(formData?.accessCode!== null && formData?.isGeneratedAccessCode === true && formData?.uid !== null ){
-          await this.backendService.updateSpecificKey('users',formData?.uid,{accessCode:formData.accessCode});
+          // await this.backendService.updateSpecificKey('users',formData?.uid,{accessCode:formData.accessCode});
+          if(accessCode!== null && formData?.isGeneratedAccessCode === true && formData?.uid !== null ){
+            const accountId = localStorage.getItem('AID');
+            const accessCodeForm={
+              AID:accountId,
+              accessCode:accessCode,
+              codeType:'PERSISTANT',
+              type:'OWNED',
+              deviceId:null,
+              uid:formData?.uid,
+              tripId:null
+            }
+           //generate access code
+           await this.backendService.generateAccessCode('accessCode',accessCodeForm);
+           if(isUnmapedDeviceId===true && accessCodeId!=null){
+            await this.backendService.updateSpecificKey('accessCode',accessCodeId,{deviceId:null});
+            }
+        }
         }
     return this.backendService
       .updateDocumentNew('employeeMaster', id, formData, activityObj,activityCompareData)
-      .then(() => {
+      .then(() => {        
         console.log('updateEmployeeMaster success');       
         this.toasterService.closeLoader();
         this.toasterService.success('Employee Master Updated');
@@ -470,19 +515,24 @@ export class EmployeeMasterService {
   }
 
 
-  async getUniqueAccessCode(): Promise<number> {
+  async getUniqueAccessCode(type:any): Promise<number> {
     let isUnique: boolean = false;
     let accessCode!: number;
   
     while (!isUnique) {
-      accessCode = Math.floor(100000 + Math.random() * 900000); // 6 digit number
-  
+      if (type === 'PERSISTANT') {
+        accessCode = Math.floor(100000 + Math.random() * 400001); 
+        // 100000 → 500000
+      } else {
+        accessCode = Math.floor(500001 + Math.random() * 499999); 
+        // 500001 → 999999
+      }     
       const queries = [
         where("accessCode", "==", accessCode)
       ];
   
       const users = await firstValueFrom(
-        this.backendService.getCollection('users', queries)
+        this.backendService.getCollection('accessCode', queries)
       );
   
       if (!users || users.length === 0) {
@@ -492,7 +542,17 @@ export class EmployeeMasterService {
   
     return accessCode;
   }
-  
+
+
+
+  async getAccessCodeByUserId(uid:any){
+    const queries = [where('uid', '==',uid)];
+    return await this.backendService.getDocumentWithQuery('accessCode', queries);
+  }
+  async getAccessCodeByTripId(tripId:any){
+    const queries = [where('tripId', '==',tripId)];
+    return await this.backendService.getDocumentWithQuery('accessCode', queries);
+  }
 }
 
 

@@ -6370,3 +6370,57 @@ quill-editor {
 //   pointer-events: auto;
 //   overflow-y: auto;
 // }
+
+// Video dialog panel — dialog size = player: entire player visible without scrolling
+.video-dialog-panel.mat-mdc-dialog-container .mdc-dialog__surface {
+  max-height: 98vh !important;
+  height: 98vh !important;
+  width: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.video-dialog-panel .mat-mdc-dialog-content {
+  overflow: hidden !important;
+  flex: 1;
+  min-height: 0;
+  padding: 10px 16px 6px;
+  display: flex;
+  flex-direction: column;
+}
+.video-dialog-panel .video-dialog {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+}
+.video-dialog-panel .video-dialog h3,
+.video-dialog-panel .video-dialog .mode-controls,
+.video-dialog-panel .video-dialog .sound-hint,
+.video-dialog-panel .video-dialog .black-screen-hint {
+  flex-shrink: 0;
+}
+.video-dialog-panel .dual-video-container {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+}
+.video-dialog-panel .video-wrapper {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.video-dialog-panel .video-wrapper video {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  width: 100%;
+  object-fit: contain;
+}
+.video-dialog-panel .controls-bar {
+  flex-shrink: 0;
+}

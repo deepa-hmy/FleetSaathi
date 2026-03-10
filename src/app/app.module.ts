@@ -484,10 +484,12 @@ import { NgxSpinnerModule } from 'ngx-spinner'; // For loading indicators
 // GPS Control Center Module
 import { GpsControlCenterModule } from './modules/gps-control-center/gps-control-center.module'
 import { VideoDialogModule } from './shared/components/video-dialog/video-dialog.module';
+import { AiChatbotComponent } from './shared/components/ai-chatbot/ai-chatbot.component';
 
 @NgModule({
   declarations: [
     AppComponent,
+    AiChatbotComponent,
     DashboardComponent,
     AppsComponent,
     EcommerceComponent,

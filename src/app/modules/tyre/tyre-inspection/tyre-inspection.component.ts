@@ -207,12 +207,14 @@ export class TyreInspectionComponent {
     this.tyreEntryService.getTyreBrands().subscribe((data: any[]) => {
       this.tyreBrands = data || [];
       console.log('✅ Tyre Brands Loaded:', this.tyreBrands.length);
+      this.dataSource.data = [...this.dataSource.data];
     });
   }
   getTyreModels() {
     this.tyreEntryService.getModelsFromTyreEntry().subscribe((data: any[]) => {
       this.tyreModels = data || [];
       console.log('✅ Tyre Models Loaded:', this.tyreModels.length);
+      this.dataSource.data = [...this.dataSource.data];
     });
   }
 
@@ -251,7 +253,8 @@ export class TyreInspectionComponent {
         const brand = this.tyreBrands.find(
           (item: any) => item.id === element.brand
         );
-        return brand ? brand.value : '-';
+
+        return brand?.value || element.brand || '-';
       },
 
       sortable: true,
@@ -262,15 +265,11 @@ export class TyreInspectionComponent {
       columnDef: 'model',
       header: 'Model',
       cell: (element: TyreInspection) => {
-        // console.log('INSPECTION.model =', element.model);
-        // console.log('AVAILABLE MODEL IDS =', this.tyreModels.map(m => m.id));
-
         const model = this.tyreModels.find(
           (item: any) => item.id === element.model
         );
-        // console.log('MATCHED MODEL =', model);
 
-        return model ? model.value : '-';
+        return model?.value || element.model || '-';
       },
       sortable: true,
       filterable: true,
@@ -283,7 +282,7 @@ export class TyreInspectionComponent {
         const size = this.tyreSizeData.find(
           (item: any) => item.id === element.size
         );
-        return size ? size.sizeCode : '';
+        return size?.sizeCode || element.size || '';
       },
       sortable: true,
       filterable: true,
@@ -640,9 +639,9 @@ export class TyreInspectionComponent {
       id: docId,
       vendorMaster: this.vendorMaster,
       vehicleMaster: this.vehicleMaster,
-      tyreEntry: this.tyreEntry
+      tyreEntry: this.tyreEntry,
+      tyreSizeData: this.tyreSizeData
     };
-
     const dialogRef = this.dialog.open(TyreInspectionFormComponent, dialogConfig);
 
     dialogRef.afterClosed().subscribe(result => {

@@ -25,6 +25,7 @@ import { EmployeeMaster } from 'src/app/shared/interfaces/employee-master';
 import { MAT_MOMENT_DATE_ADAPTER_OPTIONS, MomentDateAdapter } from '@angular/material-moment-adapter';
 import { MY_FORMATS } from '../../employee-master/employee-master.component';
 import { BackendService } from 'src/app/shared/services/backend.service';
+import { ValidationService } from '@app/shared/services/validation.service';
 
 @Component({
   selector: 'app-document-renewal-form',
@@ -96,6 +97,7 @@ export class DocumentRenewalFormComponent implements OnInit, OnDestroy {
     private authService: AuthService,
     private backendService: BackendService,
     private cdref: ChangeDetectorRef,
+    public validationService: ValidationService,
     private employeeMasterService: EmployeeMasterService,
 
     @Inject(MAT_DIALOG_DATA)
@@ -148,6 +150,9 @@ export class DocumentRenewalFormComponent implements OnInit, OnDestroy {
   }
 
   async ngOnInit() {
+    if(this.data?.action === 'edit' || this.data?.action === 'view'){
+      this.validationService.showLoader = true;
+    }
     await this.initailizeData()
     if (this.data?.isDriver && this.data?.documentData?.licenceNo) {
 
@@ -248,7 +253,7 @@ export class DocumentRenewalFormComponent implements OnInit, OnDestroy {
         });
 
       this.hasChange = false;
-
+      this.validationService.showLoader = false;
 
     }
     else if (this.data.action === 'edit' && this.data.type === 'editDocument') {
@@ -276,6 +281,7 @@ export class DocumentRenewalFormComponent implements OnInit, OnDestroy {
       this.docRenewalForm.controls['docMasterId'].disable()
 
       this.hasChange = false;
+      this.validationService.showLoader = false;
 
     }
     else if (this.data.action === 'view') {
@@ -334,6 +340,7 @@ export class DocumentRenewalFormComponent implements OnInit, OnDestroy {
       });
       this.docRenewalForm.disable();
       this.hasChange = false;
+      this.validationService.showLoader = false;
     }
   } 
 

@@ -390,6 +390,19 @@ span.emp-color {
     padding: 12px ;
   }
 }
+.create-dialog-box {
+  min-height: 70vh;
+  min-width: 80vw;
+  display: flex;
+  flex-direction: column;
+}
+
+.loader-container {
+  min-height: 60vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
 
 .auto-textarea {
   resize: none;

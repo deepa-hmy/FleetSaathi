@@ -321,7 +321,7 @@ export class BackendService {
   getCollection<Type = DocumentData>(collectionName: string, queries: any = null): Observable<Type[]> {
     try {
       // Set the collection path
-      if (collectionName === 'users' || collectionName === 'systemReport' || collectionName === 'notificationMaster' || collectionName === 'gps_devices') {
+      if (collectionName === 'users' || collectionName === 'systemReport' || collectionName === 'notificationMaster' || collectionName === 'gps_devices' || collectionName==="accessCode") {
         this.collectionPath = collectionName;
       } else {
         const AID = localStorage.getItem('AID');
@@ -603,7 +603,7 @@ export class BackendService {
     try {
       // console.log("queries", queries);
 
-      if (collectionName === 'users' || collectionName === 'systemReport') {
+      if (collectionName === 'users' || collectionName === 'systemReport'|| collectionName==="accessCode") {
         this.collectionPath = collectionName;
       }
       else {
@@ -3354,7 +3354,7 @@ export class BackendService {
   ) {
     try {
       const AID = localStorage.getItem('AID');
-      if (collectionName === 'users') {
+      if (collectionName === 'users'|| collectionName==='accessCode') {
         this.collectionPath = collectionName;
       } else {
 
@@ -3392,6 +3392,67 @@ export class BackendService {
   }
 
 
+  async generateAccessCode(
+    collectionName: string,
+    data: any,
+   
+  ) {
+    try {     
 
+      // Set sample data flag
+      // this.setSampleData = true;
+      // if (this.setSampleData) data['isSample'] = true;
+
+      // Set Firestore paths
+      const AID = localStorage.getItem('AID');
+      if (!AID && collectionName !== 'users' && collectionName !== 'systemReport') {
+        throw new Error('AID not found in localStorage');
+      }
+
+      if (collectionName === 'users' || collectionName === 'systemReport' || collectionName==='accessCode') {
+        this.collectionPath = collectionName;
+        this.activityLogPath = 'logHistory';
+      } else {
+        this.collectionPath = `accounts/${AID}/${collectionName}`;
+        this.activityLogPath = `accounts/${AID}/logHistory`;
+      }
+
+      // // Set isSampleMode field
+      // if (data['type'] === 'system' && collectionName === 'systemReport' ) {
+      //   data['isSampleMode'] = 'both';
+      // } else {
+      //   data['isSampleMode'] = this.isSampleMode?.value?.isSampleMode ?? false;
+      // }
+
+      const dbCollection = collection(this.db, this.collectionPath);
+
+      console.log("Adding document to:", this.collectionPath);
+
+      const docRef = await addDoc(dbCollection, data);
+      console.log("Document created with ID:", docRef.id);
+      return docRef;
+    } catch (e) {
+      console.error('Error adding document to Firestore:', e);
+      throw e;
+    }
+  }
+
+  async unlinkedAccessCode(  collectionName: string,documentId: string, data: any) {
+    try {
+      const AID = localStorage.getItem('AID');
+      if (collectionName === 'users' || collectionName==='accessCode') {
+        this.collectionPath = collectionName;
+      } else {
+        this.collectionPath = 'accounts/' + AID + '/' + collectionName;
+      }
+      const docRef1 = doc(this.db, this.collectionPath, documentId);
+      await updateDoc(docRef1, data);
+      const updatedSnap = await getDoc(docRef1);
+      return;
+    } catch (e) {
+      console.log('Error document edit', e);
+      throw new Error('Error document edit');
+    }
+}
 
 }

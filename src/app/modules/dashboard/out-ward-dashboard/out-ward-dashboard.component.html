@@ -70,7 +70,7 @@
                             </table>
                         </div>
                         <div class="paginator-wrapper">
-                            <mat-paginator #paginatorInward [pageSizeOptions]="[4, 8, 12]" showFirstLastButtons>
+                            <mat-paginator #paginatorInward [pageSizeOptions]="[10, 20, 30]" showFirstLastButtons>
                             </mat-paginator>
                         </div>
 
@@ -122,7 +122,7 @@
                             </table>
                         </div>
                         <div class="paginator-wrapper">
-                            <mat-paginator #paginatorOutward [pageSize]="4" [pageSizeOptions]="[4,8,12]"
+                            <mat-paginator #paginatorOutward [pageSize]="10" [pageSizeOptions]="[20,30]"
                                 showFirstLastButtons>
                             </mat-paginator>
                         </div>
@@ -215,8 +215,8 @@
                             <tr mat-row *matRowDef="let row; columns:displayedColumntopFiverInward; let i = index"
                                 [ngClass]="{'even-row': i % 2 === 0, 'odd-row': i % 2 !== 0}"></tr>
                         </table>
-                        <mat-paginator #paginatorTopInwardQty [pageSizeOptions]="[4, 8, 12]" showFirstLastButtons>
-                        </mat-paginator>
+                        <!-- <mat-paginator #paginatorTopInwardQty [pageSizeOptions]="[4, 8, 12]" showFirstLastButtons>
+                        </mat-paginator> -->
 
                     </div>
                 </mat-card-content>
@@ -258,8 +258,8 @@
                             <tr mat-row *matRowDef="let row; columns:displayedColumntopFiveroutward; let i = index"
                                 [ngClass]="{'even-row': i % 2 === 0, 'odd-row': i % 2 !== 0}"></tr>
                         </table>
-                        <mat-paginator #paginatorTopOutwardQty [pageSizeOptions]="[4, 8, 12]" showFirstLastButtons>
-                        </mat-paginator>
+                        <!-- <mat-paginator #paginatorTopOutwardQty [pageSizeOptions]="[4, 8, 12]" showFirstLastButtons>
+                        </mat-paginator> -->
 
                     </div>
                 </mat-card-content>
@@ -301,8 +301,8 @@
                             <tr mat-row *matRowDef="let row; columns:displayedColumntopFiverInward; let i = index"
                                 [ngClass]="{'even-row': i % 2 === 0, 'odd-row': i % 2 !== 0}"></tr>
                         </table>
-                        <mat-paginator #paginatorTopInwardValue [pageSizeOptions]="[4, 8, 12]" showFirstLastButtons>
-                        </mat-paginator>
+                        <!-- <mat-paginator #paginatorTopInwardValue [pageSizeOptions]="[4, 8, 12]" showFirstLastButtons>
+                        </mat-paginator> -->
 
                     </div>
                 </mat-card-content>
@@ -344,8 +344,8 @@
                             <tr mat-row *matRowDef="let row; columns:displayedColumntopFiveroutward; let i = index"
                                 [ngClass]="{'even-row': i % 2 === 0, 'odd-row': i % 2 !== 0}"></tr>
                         </table>
-                        <mat-paginator #paginatorTopOutwardValue [pageSizeOptions]="[4, 8, 12]" showFirstLastButtons>
-                        </mat-paginator>
+                        <!-- <mat-paginator #paginatorTopOutwardValue [pageSizeOptions]="[4, 8, 12]" showFirstLastButtons>
+                        </mat-paginator> -->
 
                     </div>
                 </mat-card-content>

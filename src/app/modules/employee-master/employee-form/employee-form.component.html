@@ -884,11 +884,11 @@
                 <span *ngIf="employeeForm.get('isGeneratedAccessCode')?.value === true">
                   Device ID :
                   <strong>
-                    {{ employeeForm.get('deviceId')?.value || 'N/A' }}
+                    {{ deviceId || 'N/A' }}
                   </strong>
                 </span>
         
-                <mat-checkbox *ngIf="employeeForm.get('deviceId')?.value!=null|| employeeForm.get('deviceId')?.value!=undefined">
+                <mat-checkbox *ngIf="deviceId!=null|| deviceId!=undefined" formControlName="isUnmapedDeviceId"  (change)="unmappedDevice($event)">
                   Unmapped Device ID
                 </mat-checkbox>
               </div>

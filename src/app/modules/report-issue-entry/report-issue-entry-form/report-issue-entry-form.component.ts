@@ -131,7 +131,7 @@ export class ReportIssueEntryFormComponent {
     public issueTrackerService: IssueTrackerService,
     public authService: AuthService,
     private vtmService: VehicleTypeMasterService,
-    private validationService: ValidationService,
+    public validationService: ValidationService,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     @Inject(MAT_DIALOG_DATA) public data: any
   ) {
@@ -322,6 +322,7 @@ export class ReportIssueEntryFormComponent {
     }
 
     if (this.data.action === 'edit') {
+      this.validationService.showLoader = true;
       setTimeout(() => {
         this.currentactivityObjData = this.itemMasterForm.value
       }, 500);
@@ -338,10 +339,14 @@ export class ReportIssueEntryFormComponent {
           console.log("getReportIssueEntryByRefId", val);
           this.formatDates(val);
           console.log("this.itemMasterForm.value before patch", this.itemMasterForm.value);
-          this.itemMasterForm.patchValue({ ...val, entryList: scm });
+          this.itemMasterForm.patchValue({
+            ...val,
+            selectedVehicle: val?.selectedVehicle ?? null,
+            entryList: scm
+          });
           this.patchReportedBySafely(val.reportedBy);
           console.log("this.itemMasterForm.value After Patch", this.itemMasterForm.value);
-
+          console.log("EDIT RECORD VEHICLE ID", val.selectedVehicle);
           // Extract the properties for entryList
           // Create the entryList with the desired properties
           // const entryList = [{
@@ -370,30 +375,37 @@ export class ReportIssueEntryFormComponent {
 
           this.vehicleMasterService.getAllVehicleMaster().subscribe(data => {
             console.log("getAllVehicleMaster", data);
+
             if (data) {
               const list = data as any[];
+
+              const vehicleId = val?.selectedVehicle || this.itemMasterForm.value.selectedVehicle;
+
               this.selectedVehicle = list.find(
-                (x: any) => x.id === val['selectedVehicle']
+                (x: any) => x.id === vehicleId
               );
-              console.log("selectedVehicle", this.selectedVehicle);
+
+              console.log("selectedVehicle FOUND", this.selectedVehicle);
 
               if (this.selectedVehicle) {
                 this.itemMasterForm.controls['selectedVehicle'].setValue(
                   this.selectedVehicle.id
                 );
+
                 this.oldVehicle = this.selectedVehicle.id;
+
+                // ADD THIS LINE
+                this.cdRef.detectChanges();
               }
 
-              // Mark for change detection if necessary
               this.cdRef.markForCheck();
             }
           });
-
           console.log('scm', this.entryList, this.itemMasterForm.value);
 
           // Reset hasChange flag
           this.hasChange = false;
-
+          this.validationService.showLoader = false;
           // this.categoryMasterService
           //   .getAllCategoryMaster()
           //   .subscribe(async data => {
@@ -435,6 +447,7 @@ export class ReportIssueEntryFormComponent {
       //   this.hasChange = false;
       // });
     } else if (this.data.action === 'view') {
+      this.validationService.showLoader = true;
       this.action = 'view';
       this.reportIssueEntryService
         .getReportIssueEntryByRefId(this.data.refId)
@@ -485,6 +498,7 @@ export class ReportIssueEntryFormComponent {
           //     this.cdRef.markForCheck();
           //   });
           this.hasChange = false;
+          this.validationService.showLoader = false;
         });
     } else {
       this.tempListData = [];
@@ -1221,7 +1235,7 @@ export class ReportIssueEntryFormComponent {
       console.log("ENTRY AFTER refId ASSIGN", element.refId);
 
       element.refDate = this.itemMasterForm.value.refDate;
-      // element.selectedVehicle = this.itemMasterForm.value.selectedVehicle;
+       element.selectedVehicle = this.itemMasterForm.value.selectedVehicle;
       element.dateReported = this.itemMasterForm.value.dateReported;
       element.reportedBy = this.itemMasterForm.value.reportedBy;
       element.beforeFix = element.beforeFix ?? [];
