@@ -596,7 +596,9 @@ export class IssueStatusComponent {
         )
         .map((m: any) => ({
           ...provider,
-          refId: m.refId
+          id: m.id, 
+          refId: m.refId,
+          maintenanceId: m.id
         }));
     });
 
@@ -700,19 +702,33 @@ export class IssueStatusComponent {
       form['vendorName'] = vendor?.id
     }
 
-    if (form?.approvalFrom) {
-      console.log("tempEmpList", this.tempEmpList);
-      console.log("approvalFrom", form?.approvalFrom);
+if (form?.approvalFrom) {
+  console.log("tempEmpList", this.tempEmpList);
+  console.log("approvalFrom", form?.approvalFrom);
 
-      const approvalFrom = form?.approvalFrom
-      let serviceFilterData = this.tempEmpList.filter((item: any) =>
-        item.name === approvalFrom
-      );
-      console.log('approvalFrom', serviceFilterData[0]?.id)
-      // this.assignStatusForm.controls['assignTo'].setValue(serviceFilterData[0]?.id)
-      // this.assignStatusForm.controls['assignTo'].setValue(serviceFilterData[0]?.id)
-      form['approvalFrom'] = serviceFilterData ? serviceFilterData[0]?.id : null;
-    }
+  const approvalFrom = form?.approvalFrom
+  let serviceFilterData = this.tempEmpList.filter((item: any) =>
+    item.name === approvalFrom
+  );
+  console.log('approvalFrom', serviceFilterData[0]?.id)
+  form['approvalFrom'] = serviceFilterData ? serviceFilterData[0]?.id : null;
+}
+
+/* 🔧 FIX FOR RESOLVED AGAINST */
+/* 🔧 FIX FOR RESOLVED AGAINST */
+/* 🔧 FIX FOR RESOLVED AGAINST */
+if (form?.against) {
+
+  const maintenance = this.maintenanceData?.find((item: any) =>
+    item.id === form.against ||
+    item.refId === form.against ||
+    (item.refId + ' - ' + (item.faultData?.serviceProviderName || '')).includes(form.against)
+  );
+
+if (maintenance) {
+  form.against = maintenance.id;   // always maintenance id
+}
+}
 
     if (form?.assignedDate) {
       if (moment.isMoment(form.assignedDate)) {

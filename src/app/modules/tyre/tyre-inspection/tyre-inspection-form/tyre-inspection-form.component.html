@@ -73,7 +73,7 @@
           <input class="border-none" matInput required formControlName="size" [matAutocomplete]="sizeAuto" />
 
           <mat-autocomplete #sizeAuto="matAutocomplete" (optionSelected)="onOptionSelected($event, 'size')">
-            <mat-option *ngFor="let s of tyreSizeData" [value]="s.id">
+            <mat-option *ngFor="let s of tyreSizeData" [value]="s.sizeCode">
               {{ s.sizeCode }}
             </mat-option>
           </mat-autocomplete>
