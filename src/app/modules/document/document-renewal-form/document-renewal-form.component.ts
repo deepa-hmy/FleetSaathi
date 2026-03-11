@@ -14,7 +14,7 @@ import { ConfirmationDialogComponent } from 'src/app/shared/components/confirmat
 import { VehicleRegisterService } from '../../vehicle-register/vehicle-register.service';
 import { DocumentMasterService } from '../../document-master/document-master.service';
 import { NewFileManagerComponent } from 'src/app/shared/components/file-manager/file-manager.component';
-
+import { EmployeeMasterService } from 'src/app/modules/employee-master/employee-master.service';
 import { DocumentService } from '../document.service';
 import { DocumentRenewalModel } from 'src/app/shared/interfaces/document-renewal-model';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
@@ -80,7 +80,11 @@ export class DocumentRenewalFormComponent implements OnInit, OnDestroy {
   documentName: any;
   // Config
   documentTypes: any = [];
-
+  driverName: string | null = null;
+  driverImg: string | null = null;
+  licenceNo: string | null = null;
+  driverIssueDate: Date | null = null;
+  driverValidTill: Date | null = null;
   constructor(
     private dialog: MatDialog,
     private dialogRef: MatDialogRef<DocumentRenewalFormComponent>,
@@ -94,9 +98,25 @@ export class DocumentRenewalFormComponent implements OnInit, OnDestroy {
     private backendService: BackendService,
     private cdref: ChangeDetectorRef,
     public validationService: ValidationService,
+    private employeeMasterService: EmployeeMasterService,
+
     @Inject(MAT_DIALOG_DATA)
     public data: {
-      type: string; action: string; vehicleId: string; docMasterId: string, documentData: any, hasAuthortiyToUpdate: boolean, documents: any, documentTypes: any, id: string
+      type: string;
+      action: string;
+      vehicleId: string;
+      docMasterId: string;
+      documentData: any;
+      hasAuthortiyToUpdate: boolean;
+      documents: any;
+      documentTypes: any;
+      id: string;
+    
+      // ✅ DRIVER SUPPORT
+      isDriver?: boolean;
+      driver?: string;
+      driverImg?: string;
+      licenceNo?: string;
     }
   ) {
     console.log("dialog data", data);
@@ -134,7 +154,28 @@ export class DocumentRenewalFormComponent implements OnInit, OnDestroy {
     //   this.validationService.showLoader = true;
     // }
     await this.initailizeData()
+    if (this.data?.isDriver && this.data?.documentData?.licenceNo) {
 
+      const licence = this.data.documentData.licenceNo;
+    
+      this.employeeMasterService
+        .getAllEmployeeMaster('both', 'driver')
+        .subscribe((drivers: any[]) => {
+    
+          const driver = drivers.find(d => d.licenceNo === licence);
+    
+          if (driver) {
+            this.driverName = driver.name;
+            this.driverImg = driver.profileImg;
+            this.licenceNo = driver.licenceNo;
+          
+            this.driverIssueDate = driver.issueDate?.toDate?.() || driver.issueDate;
+            this.driverValidTill = driver.validTill?.toDate?.() || driver.validTill;
+          }
+    
+        });
+    
+    }
     if (this.docRenewalForm) {
       const docControl = this.docRenewalForm.get('docMasterId')
 
@@ -165,7 +206,8 @@ export class DocumentRenewalFormComponent implements OnInit, OnDestroy {
     // Check If Form is in edit mode
     if (this.data.action === 'edit' && this.data.type == null) {
       console.log("this.data?.vehicleId, this.data?.docMasterId", this.data?.vehicleId, this.data?.docMasterId)
-      this.documentService.getDocumentScheduleByVehicleIdAndDocumentMasterId(this.data?.vehicleId, this.data?.docMasterId).pipe(take(1))
+      this.documentService.getDocumentScheduleByVehicleIdAndDocumentMasterId(
+        this.data?.vehicleId, this.data?.docMasterId).pipe(take(1))
         .subscribe((data: DocumentData[]) => {
           this.documentRenewalData = data[data.length - 1] as DocumentRenewalModel;
           if (this.documentTypes && this.allDocumentTitles) {
@@ -244,31 +286,63 @@ export class DocumentRenewalFormComponent implements OnInit, OnDestroy {
     }
     else if (this.data.action === 'view') {
       this.action = 'view';
-
-      let documentRenewalData = await this.documentService.getDocumentRenewal(this.data.id)
-      console.log("documentRenewalData", documentRenewalData);
-      this.docRenewalForm.patchValue(documentRenewalData as any)
-
-      this.vehicleList = await firstValueFrom(this.backendService?.getAllVehicleMasterOfLoggedInUser());
-      this.selectedVehicle = this.vehicleList.find((x: { id: any; }) => x.id == this.documentData.vehicleId);
-      this.selectedDocument = this.data.documents.find((x: any) => x.id == documentRenewalData?.['docMasterId']);
-      const type = this.data?.documentTypes.find((x: any) => x.id === documentRenewalData?.['type'])
-      console.log("this.selectedDocument", this.selectedDocument);
-
+    
+      let documentRenewalData = await this.documentService.getDocumentRenewal(this.data.id);
+    
+      // 🔹 Merge driver + vehicle sources
+      const doc = documentRenewalData || this.data?.documentData;
+    
+      this.vehicleList = await firstValueFrom(
+        this.backendService?.getAllVehicleMasterOfLoggedInUser()
+      );
+    
+      this.selectedVehicle = this.vehicleList.find(
+        (x: { id: any }) => x.id == doc?.vehicleId
+      );
+    
+      const docId = doc?.docMasterId;
+      this.selectedDocument = this.data.documents.find(
+        (x: any) => x.id === docId
+      );
+    
+      const type = this.data?.documentTypes.find(
+        (x: any) => x.id === doc?.type
+      );
+    
       this.docRenewalForm.patchValue({
-        vehicleId: this.documentData.vehicleId ?? null,
+      
+        vehicleId: doc?.vehicleId ?? null,
         docMasterId: this.selectedDocument?.title ?? null,
-        title: this.documentData.title ?? null,
+        title: doc?.title ?? null,
         type: type?.value ?? null,
-        receiptDate: documentRenewalData?.['receiptDate'] instanceof Timestamp ? documentRenewalData?.['receiptDate'].toDate() : documentRenewalData?.['receiptDate'],
-        validityPeriodFromDate: documentRenewalData?.['validityPeriodFromDate'] instanceof Timestamp ? documentRenewalData?.['validityPeriodFromDate'].toDate() : documentRenewalData?.['validityPeriodFromDate'],
-        validityPeriodToDate: documentRenewalData?.['validityPeriodToDate'] instanceof Timestamp ? documentRenewalData?.['validityPeriodToDate'].toDate() : documentRenewalData?.['validityPeriodToDate']
+      
+        receiptDate:
+          doc?.receiptDate instanceof Timestamp
+            ? doc.receiptDate.toDate()
+            : doc?.receiptDate,
+      
+            validityPeriodFromDate:
+            this.data?.isDriver
+              ? this.driverIssueDate
+              : (doc?.validityPeriodFromDate instanceof Timestamp
+                  ? doc.validityPeriodFromDate.toDate()
+                  : doc?.validityPeriodFromDate),
+          
+          validityPeriodToDate:
+            this.data?.isDriver
+              ? this.driverValidTill
+              : (doc?.validityPeriodToDate instanceof Timestamp
+                  ? doc.validityPeriodToDate.toDate()
+                  : doc?.validityPeriodToDate)
+
+          
+      
       });
       this.docRenewalForm.disable();
       this.hasChange = false;
       this.validationService.showLoader = false;
     }
-  }
+  } 
 
 
   async initailizeData() {

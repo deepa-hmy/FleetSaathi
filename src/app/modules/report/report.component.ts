@@ -1433,65 +1433,71 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   async printReport() {
+
     this.validationService.showLoader = true;
 
-    // 🔥 Always ensure latest data
-    await this.prepareReportData();
+    setTimeout(() => {
 
-    if (!this.dataSource.data || this.dataSource.data.length === 0) {
-      this.validationService.showLoader = false;
-      return;
-    }
+      if (!this.dataSource.data || this.dataSource.data.length === 0) {
+        this.validationService.showLoader = false;
+        return;
+      }
 
-    if (this.reportService.selectedModuleName === 'Renewal Register') {
-      let data = this.dataSource.data;
-      let cloneReportData = JSON.parse(JSON.stringify(data));
+      if (this.reportService.selectedModuleName === 'Renewal Register') {
+  
+        let data = this.dataSource.data;
+        let cloneReportData = JSON.parse(JSON.stringify(data));
 
-      const uniqueTitles = [...new Set(data.map((item: any) => item.docMasterId))];
+        const uniqueTitles = [...new Set(data.map((item: any) => item.docMasterId))];
 
-      const result = uniqueTitles.map(title => {
-        const filteredData = cloneReportData.filter(
-          (item: any) => item.docMasterId === title
-        );
+        const result = uniqueTitles.map(title => {
+          const filteredData = cloneReportData.filter(
+            (item: any) => item.docMasterId === title
+          );
 
-        const totalRenewalCost = filteredData.reduce(
-          (sum: any, item: any) => sum + item.renewalCost,
-          0
-        );
+          const totalRenewalCost = filteredData.reduce(
+            (sum: any, item: any) => sum + item.renewalCost,
+            0
+          );
 
-        return {
-          docId: title,
-          count: filteredData.length,
-          totalRenewalCost: totalRenewalCost
+          return {
+            docId: title,
+            count: filteredData.length,
+            totalRenewalCost: totalRenewalCost
+          };
+        });
+
+        result.forEach((item: any) => {
+          let documentName = this.reportService.documentMaster.find(
+            (x: any) => x.id === item.docId
+          )?.title ?? '';
+          item['documentName'] = documentName;
+        });
+
+        const docreportData = {
+          documentRenewaCount: result,
+          documentRenewaData: cloneReportData
         };
-      });
 
-      result.forEach((item: any) => {
-        let documentName = this.reportService.documentMaster.find(
-          (x: any) => x.id === item.docId
-        )?.title ?? '';
-        item['documentName'] = documentName;
-      });
+        this.reportService.printPdf(
+          docreportData,
+          this.reportForm.value.selectedDate.startDate,
+          this.reportForm.value.selectedDate.endDate
+        );
+  
+      } else {
+  
+        this.reportService.printPdf(
+          this.dataSource.data,
+          this.reportForm.value.selectedDate.startDate,
+          this.reportForm.value.selectedDate.endDate
+        );
+  
+      }
 
-      const docreportData = {
-        documentRenewaCount: result,
-        documentRenewaData: cloneReportData
-      };
-
-      this.reportService.printPdf(
-        docreportData,
-        this.reportForm.value.selectedDate.startDate,
-        this.reportForm.value.selectedDate.endDate
-      );
-    } else {
-      this.reportService.printPdf(
-        this.dataSource.data,
-        this.reportForm.value.selectedDate.startDate,
-        this.reportForm.value.selectedDate.endDate
-      );
-    }
-
-    this.validationService.showLoader = false;
+  
+    }, 50);
+  
   }
 
   datesUpdated(event: any) {

@@ -128,8 +128,7 @@
               
                   <!-- ROWS -->
                   <tbody>
-                    <tr *ngFor="let row of reportData.data">
-                      <td *ngFor="let key of getColumnKeys()">
+                    <tr *ngFor="let row of reportData.data" [class.total-row]="row.isTotalRow">                      <td *ngFor="let key of getColumnKeys()">
                         {{ formatDateField(row[key]) }}
                       </td>
                     </tr>

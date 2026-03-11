@@ -83,7 +83,10 @@ export class TyreInspectionService {
    *
    * */
   getAllTyreInspection() {
-    this.tyreInspection$ = this.backendService.getCollection('tyreInspection');
+    this.tyreInspection$ = this.backendService.getCollection(
+      'tyreInspection',
+      (ref: any) => ref.orderBy('inspectionDate', 'desc')
+    );
     return this.tyreInspection$;
   }
 

@@ -187,25 +187,41 @@
                                     <div class="d-flex align-items-center justify-content-between">
                                         <div class="d-flex align-items-center">
                                             <div class="vehicle-image me-2">
-                                                <img src="{{ document.vehicleImg ? document.vehicleImg : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'}}"
-                                                    alt="vehicle" />
+
+                                                <!-- Vehicle Image -->
+                                                <img *ngIf="!document.isDriver"
+                                                     [src]="document.vehicleImg ? document.vehicleImg : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'"
+                                                     alt="vehicle" />
+                                            
+                                                <!-- Driver Image -->
+                                                <img *ngIf="document.isDriver"
+                                                     [src]="document.driverImg ? document.driverImg : 'https://cdn-icons-png.flaticon.com/512/149/149071.png'"
+                                                     alt="driver" />
+                                            
                                             </div>
                                             <div class="due-number">
                                                 <!-- <p [matTooltip]="document.documentTitle"> -->
-                                                <p [matTooltip]="getTitleName(document.documentTitle)">
-                                                    {{ truncateTitle(document.documentTitle) }}
-                                                </p>
+                                                    <p [matTooltip]="getTitleName(document.documentTitle)">
+                                                     {{ truncateTitle(document.documentTitle) }}
+                                                 </p>
 
 
                                                 <div class="title option-list">
-                                                    <span>{{ document.numberPlate }}</span>
+
+                                                    <!-- Vehicle -->
+                                                    <span *ngIf="!document.isDriver">
+                                                        {{ document.numberPlate }}
+                                                    </span>
+                                                
+                                                    <!-- Driver -->
+                                                    <span *ngIf="document.isDriver" style="display: block;">{{ document.numberPlate }}</span>
+                                                    <span *ngIf="document.isDriver" style="display: block;" class="sub-text">{{ document.licenceNo }}</span>
                                                 </div>
 
                                             </div>
 
                                         </div>
-                                        <div class="action-btn mt-4">
-                                            <!-- [disabled]="!accessRoles?.all && !accessRoles?.canEdit" -->
+                                        <div class="action-btn mt-4" *ngIf="!document.isDriver">
                                             <button class="renew"
                                                 (click)="openCreateUpdateFormDialog('200ms', '100ms', 'edit', document, true)">
                                                 Renew
@@ -214,10 +230,11 @@
                                     </div>
 
                                     <div class="d-flex justify-content-between mt-2">
-                                        <a class="d-flex align-items-center main-color product-info est-cost">
-                                            <span class=""> Est. Cost: </span>
-                                            <p> ₹ {{ document.cost }}</p>
-                                        </a>
+                                        <a 
+                                        class="d-flex align-items-center main-color product-info est-cost">
+                                         <span *ngIf="!document.isDriver"> Est. Cost: </span>
+                                         <p *ngIf="!document.isDriver"> ₹ {{ document.cost }}</p>
+                                         </a>
                                         <!-- <div class="d-flex justify-content-end"> -->
                                         <p class="badge expired" style="font-size: 14px;">
                                             Due: {{document.dueDate | date:'dd/MM/YYYY'}}</p>
@@ -244,8 +261,17 @@
                                     <div class="d-flex align-items-center justify-content-between">
                                         <div class="d-flex align-items-center">
                                             <div class="vehicle-image me-2">
-                                                <img src="{{ document.vehicleImg ? document.vehicleImg : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'}}"
-                                                    alt="vehicle" />
+
+                                                <!-- Driver -->
+                                                <img *ngIf="document.isDriver"
+                                                     [src]="document.driverImg || 'https://cdn-icons-png.flaticon.com/512/149/149071.png'"
+                                                     alt="driver" />
+                                            
+                                                <!-- Vehicle -->
+                                                <img *ngIf="!document.isDriver"
+                                                     [src]="document.vehicleImg || 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'"
+                                                     alt="vehicle" />
+                                            
                                             </div>
                                             <div class="due-number">
                                                 <!-- <p [matTooltip]="document.documentTitle"> -->
@@ -254,14 +280,22 @@
                                                     <!-- {{document.documentTitle }} -->
                                                 </p>
                                                 <div class="title option-list">
-                                                    <span>{{ document.numberPlate }}</span>
+
+                                                    <!-- Vehicle -->
+                                                    <span *ngIf="!document.isDriver">
+                                                        {{ document.numberPlate }}
+                                                    </span>
+                                                
+                                                    <!-- Driver -->
+                                                    <span *ngIf="document.isDriver" style="display: block;">{{ document.numberPlate }}</span>
+                                                    <span *ngIf="document.isDriver"  style="display: block;" class="sub-text">{{ document.licenceNo }}</span>
+                                                
                                                 </div>
 
                                             </div>
 
                                         </div>
-                                        <div class="action-btn mt-4">
-                                            <!-- [disabled]="!accessRoles?.all && !accessRoles?.canEdit" -->
+                                        <div class="action-btn mt-4" *ngIf="!document.isDriver">
                                             <button class="renew"
                                                 (click)="openCreateUpdateFormDialog('200ms', '100ms', 'edit', document, true)">
                                                 Renew
@@ -270,9 +304,10 @@
                                     </div>
 
                                     <div class="d-flex align-items-center justify-content-between mt-2">
-                                        <a class="d-flex align-items-center main-color product-info est-cost">
-                                            <span class=""> Est. Cost: </span>
-                                            <p> ₹ {{ document.cost }}</p>
+                                        <a 
+                                            class="d-flex align-items-center main-color product-info est-cost">
+                                            <span *ngIf="!document.isDriver"> Est. Cost: </span>
+                                            <p *ngIf="!document.isDriver"> ₹ {{ document.cost }}</p>
                                         </a>
                                         <!-- <div class="d-flex justify-content-end"> -->
                                         <p class="badge upcoming">
