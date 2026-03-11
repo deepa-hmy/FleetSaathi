@@ -130,9 +130,9 @@ export class DocumentRenewalFormComponent implements OnInit, OnDestroy {
   }
 
   async ngOnInit() {
-    if(this.data?.action === 'edit' || this.data?.action === 'view'){
-      this.validationService.showLoader = true;
-    }
+    // if(this.data?.action === 'edit' || this.data?.action === 'view'){
+    //   this.validationService.showLoader = true;
+    // }
     await this.initailizeData()
 
     if (this.docRenewalForm) {

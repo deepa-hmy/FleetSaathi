@@ -168,7 +168,7 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
     this.activeFilters = [];
     this.columnFilteringEnabled = false;
     this.searchValue = '';
-    
+
     if (this.dataSource) {
       this.dataSource.filter = '';
     }
@@ -203,23 +203,23 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
     // console.log('startDate',this.startDate );
     // console.log('endDate',this.endDate );
     // 🔥 FORCE LIST PAGE TO RELOAD ALL REPORTS (VERY IMPORTANT)
-this.reportService.isCommonView = true;
+    this.reportService.isCommonView = true;
 
-this.reportService.getTableDataForAllReports().then((data: any) => {
-  const userId = this.reportService.loggedingUserId;
-  console.log('ALL REPORTS FROM SERVICE 👉', data);
-  this.tableData = data.map((r: any) => ({
-    ...r,
-    markAsFav: r.specificLoggedingUser?.includes(userId) ?? false
-  }));
+    this.reportService.getTableDataForAllReports().then((data: any) => {
+      const userId = this.reportService.loggedingUserId;
+      console.log('ALL REPORTS FROM SERVICE 👉', data);
+      this.tableData = data.map((r: any) => ({
+        ...r,
+        markAsFav: r.specificLoggedingUser?.includes(userId) ?? false
+      }));
 
-  // 🔥 clear any leftover favourite-only filtering
-  this.activeFilters = [];
-  this.columnFilteringEnabled = false;
-  this.searchValue = '';
-  this.reportService.isCommonView = true;
+      // 🔥 clear any leftover favourite-only filtering
+      this.activeFilters = [];
+      this.columnFilteringEnabled = false;
+      this.searchValue = '';
+      this.reportService.isCommonView = true;
 
-});
+    });
 
   }
   ngAfterViewInit() {
@@ -254,7 +254,7 @@ this.reportService.getTableDataForAllReports().then((data: any) => {
 
   getTableData() {
     this.activeFilters = [];
-this.columnFilteringEnabled = false;
+    this.columnFilteringEnabled = false;
 
     this.dataSource.data = [];
     this.dataSource = new MatTableDataSource<any>([]);
@@ -363,20 +363,20 @@ this.columnFilteringEnabled = false;
         if (success) {
           const data = await this.reportService.getTableDataForAllReports();
           const userId = this.reportService.loggedingUserId;
-      
+
           this.tableData = data.map((r: any) => ({
             ...r,
             markAsFav: r.specificLoggedingUser?.includes(userId) ?? false
           }));
-      
+
           // 🔥 VERY IMPORTANT
           this.dataSource.data = [...this.tableData];
           this.originalData = [...this.tableData];
-      
+
           this.dataSource._updateChangeSubscription();
         }
       });
-      
+
   }
 
   applySearch() {
@@ -439,16 +439,16 @@ this.columnFilteringEnabled = false;
   }
 
   reportNavigate(data: any) {
-    this.reportService.currentReport = data;    this.updateFields(data);
+    this.reportService.currentReport = data; this.updateFields(data);
     this.backendService.hideHeader = false;
-  
+
     if (this.reportService.isCommonView === true) {
       this.route.navigateByUrl('report');
     } else {
       this.route.navigateByUrl(this.reportService.path);
     }
   }
-  
+
 
   exportReport(data: any, exportOption: ExportOption) {
     this.updateFields(data);
@@ -460,6 +460,13 @@ this.columnFilteringEnabled = false;
     else {
       startDate = data?.selectedDate?.startDate;
       endDate = data?.selectedDate?.endDate;
+    }
+    if (this.reportService.selectedModuleName === 'Upcoming Document Expiry') {
+      startDate = formatDate(this.startDate, 'dd/MM/yyyy', "en-US");
+      endDate = formatDate(this.endDate, 'dd/MM/yyyy', "en-US");
+      startDate = new Date();
+      endDate = new Date(startDate);
+      endDate.setDate(startDate.getDate() + 30);
     }
     this.reportService.getTableData(exportOption, startDate ?? '', endDate ?? '');
   }
@@ -483,24 +490,25 @@ this.columnFilteringEnabled = false;
       startDate = formatDate(this.startDate, 'dd/MM/yyyy', "en-US");
       endDate = formatDate(this.endDate, 'dd/MM/yyyy', "en-US");
     }
-    else {if (Array.isArray(elements?.selectedDate)) {
-      startDate = elements.selectedDate[0]?.startDate;
-      endDate = elements.selectedDate[0]?.endDate;
-    } else {
-      startDate = elements?.selectedDate?.startDate;
-      endDate = elements?.selectedDate?.endDate;
-    }
+    else {
+      if (Array.isArray(elements?.selectedDate)) {
+        startDate = elements.selectedDate[0]?.startDate;
+        endDate = elements.selectedDate[0]?.endDate;
+      } else {
+        startDate = elements?.selectedDate?.startDate;
+        endDate = elements?.selectedDate?.endDate;
+      }
     }
     if (this.reportService.selectedModuleName === 'Renewal Register') {
       const today = new Date();
       const oneMonthBack = new Date();
       oneMonthBack.setMonth(today.getMonth() - 1);
-    
+
       startDate = oneMonthBack;
       endDate = today;
     }
-    
-    if (this.reportService.selectedModuleName === 'Upcoming Document Expiry' ) {
+
+    if (this.reportService.selectedModuleName === 'Upcoming Document Expiry') {
       startDate = formatDate(this.startDate, 'dd/MM/yyyy', "en-US");
       endDate = formatDate(this.endDate, 'dd/MM/yyyy', "en-US");
       startDate = new Date();
@@ -510,11 +518,11 @@ this.columnFilteringEnabled = false;
     if (this.reportService.selectedModuleName === 'Renewal Register') {
       const today = new Date();
       today.setHours(23, 59, 59, 999);
-    
+
       const oneMonthBack = new Date();
       oneMonthBack.setMonth(oneMonthBack.getMonth() - 1);
       oneMonthBack.setHours(0, 0, 0, 0);
-    
+
       startDate = oneMonthBack;
       endDate = today;
     }
@@ -758,40 +766,42 @@ this.columnFilteringEnabled = false;
       }
 
     }
-   else {
-  try {
-    const res: any = await firstValueFrom(
-      this.reportService.getReportData(
-        this.exportOption.PDF,
-        startDate ?? '',
-        endDate ?? ''
-      )
-    );
-
-    data = res;
-
-    if (data && data?.length > 0 && this.reportService.selectedModuleName !== 'Renewal Register') {
-      this.reportService.printPdf(data, startDate, endDate);
-      this.reportService.isDirectPrint = false;
-    }
-    else if (data && data?.documentRenewaData?.length > 0 && this.reportService.selectedModuleName === 'Renewal Register') {
-      this.reportService.printPdf(data, startDate, endDate);
-    }
     else {
-      this.toasterServices.showToaster("No data available");
-      this.loaderService.showLoader = false;
+      try {
+        const res: any = await firstValueFrom(
+          this.reportService.getReportData(
+            this.exportOption.PDF,
+            startDate ?? '',
+            endDate ?? ''
+          )
+        );
+
+        data = res;
+        if (Array.isArray(data)) {
+          this.reportService.preloadCellValues(data);
+        }
+        if (data && data?.length > 0 && this.reportService.selectedModuleName !== 'Renewal Register') {
+          this.reportService.printPdf(data, startDate, endDate);
+          this.reportService.isDirectPrint = false;
+        }
+        else if (data && data?.documentRenewaData?.length > 0 && this.reportService.selectedModuleName === 'Renewal Register') {
+          this.reportService.printPdf(data, startDate, endDate);
+        }
+        else {
+          this.toasterServices.showToaster("No data available");
+          this.loaderService.showLoader = false;
+        }
+
+      } catch (error) {
+        console.error("Error fetching report data:", error);
+        this.loaderService.showLoader = false;
+        this.toasterServices.showToaster("Error generating report");
+      }
     }
 
-  } catch (error) {
-    console.error("Error fetching report data:", error);
-    this.loaderService.showLoader = false;
-    this.toasterServices.showToaster("Error generating report");
-  }
-}
-
 
   }
- 
+
 
   // exportAsPDF(obj: any) {
   //   this.sharedReportService.exportAsPDF(obj).subscribe({
@@ -1124,10 +1134,10 @@ this.columnFilteringEnabled = false;
     this.reportService.isShowSelectColumns = data.isShowSelectColumns ?? true;
     this.reportService.externalActiveFilters = data.externalActiveFilters ?? [];
     this.reportService.showUpComingDate = data.showUpComingDate ?? false;
-    if (data.selectedModuleName === 'Stock Inward Register (Detailed)' 
-    || data.selectedModuleName === 'Stock Inward Register') {
+    if (data.selectedModuleName === 'Stock Inward Register (Detailed)'
+      || data.selectedModuleName === 'Stock Inward Register') {
 
-  this.reportService.dateFilterField = 'inwardDate';
-}
+      this.reportService.dateFilterField = 'inwardDate';
+    }
   }
 }

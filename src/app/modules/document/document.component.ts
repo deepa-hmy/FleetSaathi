@@ -37,7 +37,7 @@ import { CdkDragDrop, moveItemInArray } from '@angular/cdk/drag-drop';
   templateUrl: './document.component.html',
   styleUrls: ['./document.component.scss']
 })
-export class DocumentComponent implements AfterViewInit {
+export class DocumentComponent  {
   scrollStrategy: ScrollStrategy;
   accessRoles: RolesBasedAuthorization;
   destroy$: Subject<boolean> = new Subject<boolean>();
@@ -79,14 +79,22 @@ export class DocumentComponent implements AfterViewInit {
   columnFilteringEnabled = false;
   filters: { [key: string]: string[] } = {};
   activeFilters: { column: string; values: string[] }[] = [];
-  dataSource = new MatTableDataSource<any>();
+  // dataSource = new MatTableDataSource<any>();
+  dataSource = new MatTableDataSource<any>([]);
   originalData: any[] = [];
 
   filteredData = [];
   vehicleList: any = [];
   empList: any = [];
 
-  @ViewChild(MatPaginator) paginator: MatPaginator;
+  // @ViewChild(MatPaginator) paginator: MatPaginator;
+  private _paginator: MatPaginator;
+
+  @ViewChild(MatPaginator)
+  set paginator(paginator: MatPaginator) {
+    this._paginator = paginator;
+    this.dataSource.paginator = paginator;
+  }
   @ViewChild(MatSort) sort: MatSort;
   @ViewChild('dataTable', { read: ElementRef }) table: ElementRef;
 
@@ -273,7 +281,6 @@ export class DocumentComponent implements AfterViewInit {
       this.dataSource.data = sortedData;
       this.originalData = sortedData;
       if (this.paginator) {
-        this.paginator.length = this.dataSource.data.length;
         this.paginator.firstPage();
       }
       if (this.DocumentRenewalData) {
@@ -340,10 +347,10 @@ export class DocumentComponent implements AfterViewInit {
     // });
   }
   //=====
-  ngAfterViewInit(): void {
-    this.dataSource.paginator = this.paginator;
-    this.dataSource.sort = this.sort;
-  }
+  // ngAfterViewInit(): void {
+  //   this.dataSource.paginator = this.paginator;
+  //   this.dataSource.sort = this.sort;
+  // }
 
   async getTableData() {
 
@@ -459,30 +466,31 @@ export class DocumentComponent implements AfterViewInit {
   }
 
   applySearch() {
-    console.log("this.activeFilters", this.activeFilters);
     const searchValue = this.searchValue.trim().toLowerCase();
+
     if (searchValue !== '') {
+
       const filteredData =
         this.columnFilteringEnabled && this.activeFilters.length > 0
           ? this.dataSource.filteredData
           : this.originalData;
 
-      console.log("filteredData", filteredData);
-
-
       const filteredAndSearchedData = filteredData.filter(data =>
-        Object.values(data).some((value: any) => {
-          if (value) {
-            return value.toString().toLowerCase().includes(searchValue);
-          }
-        })
+        Object.values(data).some((value: any) =>
+          value?.toString()?.toLowerCase()?.includes(searchValue)
+        )
       );
+
       this.dataSource.data = filteredAndSearchedData;
-      this.paginator.length = this.dataSource.data.length;
-      this.paginator.firstPage();
+
     } else {
       this.dataSource.data = this.originalData;
     }
+
+    // 🔥 IMPORTANT FIX
+    setTimeout(() => {
+      this.dataSource.paginator = this.paginator;
+    });
   }
 
   async getAccessRoles() {
@@ -749,7 +757,8 @@ export class DocumentComponent implements AfterViewInit {
   }
 
   deleteRecord(documentData: any) {
-    console.log("document", documentData);
+    console.log("documentData", documentData);
+    console.log("documentData.documentData", documentData.documentData);
     //show confirmation dialog
     const enterAnimationDuration = '225ms';
     const exitAnimationDuration = '225ms';
@@ -768,9 +777,11 @@ export class DocumentComponent implements AfterViewInit {
       if (result) {
         console.log("result", result);
 
-        this.documentService.deleteDocumentRenewal(documentData.documentData.id).then((success: any) => {
+        const id = documentData?.documentData?.id ?? documentData?.id;
+
+        this.documentService.deleteDocumentRenewal(id).then((success: any) => {
           if (success) {
-            this.documentService.getDocumentRenewalByVehicleIdAndDocumentMasterIdWithReceiptDate(documentData.vehicleId, documentData.docMasterId, documentData.documentData.receiptDate).subscribe((data => {
+            this.documentService.getDocumentRenewalByVehicleIdAndDocumentMasterIdWithReceiptDate(documentData.vehicleId, documentData.docMasterId, documentData.receiptDate).subscribe((data => {
               if (data.length > 0) {
                 data.sort((a: any, b: any) => {
                   return b.receiptDate - a.receiptDate;
@@ -808,7 +819,8 @@ export class DocumentComponent implements AfterViewInit {
 
               }
               else {
-                console.log("documentData.id", documentData.documentData.id);
+                const id = documentData?.documentData?.id ?? documentData?.id;
+                console.log("documentData.id", id);
                 this.documentService.deleteDocumentSchedule(documentData).then((sucess: any) => {
                   // this.documentScheduleService.deleteDocumentSchedule(documentData.docMasterId)
                   console.log(success)
@@ -940,10 +952,15 @@ export class DocumentComponent implements AfterViewInit {
         (item?.docType?.toLowerCase().includes(search)) ||
         (new Date(item?.receiptDate)?.toLocaleDateString()?.toLowerCase().includes(search))
       );
+
     } else {
-      // If search is empty, reset to original data
       this.dataSource.data = [...this.originalData];
     }
+
+    // 🔥 IMPORTANT FIX
+    setTimeout(() => {
+      this.dataSource.paginator = this.paginator;
+    });
   }
 
 
@@ -1399,61 +1416,61 @@ export class DocumentComponent implements AfterViewInit {
 
   getFilteredRenewalDocuments(selectedPeriod: string) {
 
-  console.log("renewalDocumentCardInfo", this.renewalDocumentCardInfo);
+    console.log("renewalDocumentCardInfo", this.renewalDocumentCardInfo);
 
-  if (this.renewalDocumentCardInfo && this.renewalDocumentCardInfo.length > 0) {
+    if (this.renewalDocumentCardInfo && this.renewalDocumentCardInfo.length > 0) {
 
-    const currentDate = new Date();
-    let pastDate = new Date();
+      const currentDate = new Date();
+      let pastDate = new Date();
 
-    switch (selectedPeriod) {
+      switch (selectedPeriod) {
 
-      case 'All':
+        case 'All':
 
-        this.filterDocumentRenewalData =
-          [...this.renewalDocumentCardInfo]
-            .sort((a: any, b: any) =>
-              new Date(b.receiptDate).getTime() - new Date(a.receiptDate).getTime()
-            );
+          this.filterDocumentRenewalData =
+            [...this.renewalDocumentCardInfo]
+              .sort((a: any, b: any) =>
+                new Date(b.receiptDate).getTime() - new Date(a.receiptDate).getTime()
+              );
 
-        this.filteredRenewalDocumentsLength =
-          this.filterDocumentRenewalData?.length || 0;
+          this.filteredRenewalDocumentsLength =
+            this.filterDocumentRenewalData?.length || 0;
 
-        this.cdRef.detectChanges();
-        return;
+          this.cdRef.detectChanges();
+          return;
 
-      case 'Last Week':
-        pastDate.setDate(currentDate.getDate() - 7);
-        break;
+        case 'Last Week':
+          pastDate.setDate(currentDate.getDate() - 7);
+          break;
 
-      case 'Last Month':
-        pastDate.setDate(currentDate.getDate() - 30);
-        break;
+        case 'Last Month':
+          pastDate.setDate(currentDate.getDate() - 30);
+          break;
 
-      case 'Last Quater':
-        pastDate.setDate(currentDate.getDate() - 90);
-        break;
+        case 'Last Quater':
+          pastDate.setDate(currentDate.getDate() - 90);
+          break;
+      }
+
+      pastDate.setHours(0, 0, 0, 0);
+      currentDate.setHours(23, 59, 59, 999);
+
+      this.filterDocumentRenewalData =
+        this.renewalDocumentCardInfo
+          .filter((x: any) => {
+            const receiptDateOnly = new Date(x.receiptDate);
+            receiptDateOnly.setHours(0, 0, 0, 0);
+            return receiptDateOnly >= pastDate &&
+              receiptDateOnly <= currentDate;
+          })
+          .sort((a: any, b: any) =>
+            new Date(b.receiptDate).getTime() - new Date(a.receiptDate).getTime()
+          );
+
+      this.filteredRenewalDocumentsLength =
+        this.filterDocumentRenewalData?.length || 0;
     }
-
-    pastDate.setHours(0, 0, 0, 0);
-    currentDate.setHours(23, 59, 59, 999);
-
-    this.filterDocumentRenewalData =
-      this.renewalDocumentCardInfo
-        .filter((x: any) => {
-          const receiptDateOnly = new Date(x.receiptDate);
-          receiptDateOnly.setHours(0, 0, 0, 0);
-          return receiptDateOnly >= pastDate &&
-                 receiptDateOnly <= currentDate;
-        })
-        .sort((a: any, b: any) =>
-          new Date(b.receiptDate).getTime() - new Date(a.receiptDate).getTime()
-        );
-
-    this.filteredRenewalDocumentsLength =
-      this.filterDocumentRenewalData?.length || 0;
   }
-}
 
 
 

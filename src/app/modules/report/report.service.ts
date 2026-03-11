@@ -40,7 +40,7 @@ import { RolesBasedAuthService } from 'src/app/shared/components/roles-based-aut
 import { NavigationEnd, Router } from '@angular/router';
 import { ValidationService } from 'src/app/shared/services/validation.service';
 import { report } from 'process';
-import { Location } from '@angular/common';
+import { formatDate, Location } from '@angular/common';
 import { ReportService } from '@app/shared/services/report.service';
 var _ = require('lodash');
 
@@ -116,7 +116,7 @@ export class ReportsService {
   stockInwardData: any = [];
   stockInwardRegisterData: any[] = [];
   isDirectPrint = false;
-
+  isPrintMode = false;
   // report.service.ts
   lastGeneratedReportType: 'warehouse' | 'consolidated' | null = null;
   lastGeneratedReportData: any[] = [];
@@ -165,7 +165,7 @@ export class ReportsService {
     private toasterServices: ToasterService,
     private location: Location,
     public reportService: ReportService,
-    
+
   ) {
     this.setUserInfo();
     // this.getCompanyDetails();
@@ -273,8 +273,8 @@ export class ReportsService {
   }
 
   async getStockInwardData() {
-  this.stockInwardData = await firstValueFrom(this.backendService.getCollection('stockInwardEntry'));
-}
+    this.stockInwardData = await firstValueFrom(this.backendService.getCollection('stockInwardEntry'));
+  }
 
   //===
   stockOutwardData: any[] = [];
@@ -447,6 +447,9 @@ export class ReportsService {
           if (selectedModuleName === 'Upcoming Document Expiry') {
             this.dateFilterField = 'nextRenewal';
           }
+          if (selectedModuleName === 'Trip Summary') {
+            this.dateFilterField = 'startDate';
+          }
           if (selectedModuleName === 'Maintenance Register') {
             filteredDocuments = this.prepareMaintenanceRegisterRows(filteredDocuments);
             this.dateFilterField = 'serviceDate'
@@ -463,7 +466,7 @@ export class ReportsService {
           }
 
           //==
-          if (selectedModuleName === 'Stock Inward Register' || selectedModuleName ==='Stock Inward Register (Detailed)') {
+          if (selectedModuleName === 'Stock Inward Register' || selectedModuleName === 'Stock Inward Register (Detailed)') {
             this.dateFilterField = 'inwardDate';
           }
           if (selectedModuleName === 'Stock Outward Register') {
@@ -521,7 +524,7 @@ export class ReportsService {
           //===
           else if (selectedModuleName === 'Stock Inward Register') {
             console.log("inside the stock inward register");
-            
+
             const result = filteredDocuments
               .map(doc =>
                 this.getStockInwardRegister(selectedModuleName, collectionName, doc)
@@ -836,15 +839,15 @@ export class ReportsService {
   formatDate(date: any): string {
 
     if (!date) return '';
-  
+
     const d = new Date(date);
-  
+
     if (isNaN(d.getTime())) return '-';
-  
+
     const day = String(d.getDate()).padStart(2, '0');
     const month = String(d.getMonth() + 1).padStart(2, '0');
     const year = d.getFullYear();
-  
+
     return `${day}/${month}/${year}`;
   }
 
@@ -863,7 +866,7 @@ export class ReportsService {
         //===
         if (this.selectedModuleName === "Low Stock Report") {
           reportData = reportData.map((x: any) => ({
-            part:  x.part ?? '',
+            part: x.part ?? '',
             warehouse: x.warehouse ?? '',
             availableQty: Number(x.availableQty ?? 0),
             minStock: Number(x.minStock ?? 0),
@@ -1017,67 +1020,58 @@ export class ReportsService {
 
   //#region export
   exportAsExcel(data: any) {
-    if (this.selectedModuleName === 'Stock Outward Register') {
-      this.selectedColumns = [
-        'refId',
-        'outwardDate',
-        'outwardType',
-        'warehouse',
-        'destinationWarehouse',
-        'part',
-        'make',
-        'model',
-        'conditionOfStock',
-        'partSerialNumber',
-        'issuedBy',
-        'remarks',
-        'issuedQty',
-        'unitPrice',
-        'totalCost'
-      ];
+    const module = this.moduleList.find(
+      (m: any) => m.name === this.selectedModuleName
+    );
+    if (this.selectedModuleName === 'Stock Balance Report') {
+
+      const stockData = this.availableStockData ?? [];
+      const isConsolidated = this['selectedRole'] === 'consolidated';
+
+      const reportData = this.getStockBalanceReport(stockData, isConsolidated);
+
+      const ws = XLSX.utils.json_to_sheet(reportData);
+      const wb = XLSX.utils.book_new();
+
+      XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
+      XLSX.writeFile(wb, `${this.reportName}.xlsx`);
+
+      return;
     }
-
-    if (this.selectedModuleName === "Low Stock Report") {
-      data = data.map((x: any) => ({
-        "Part Name": x.part ?? "",
-        "Warehouse": x.warehouse ?? "",
-        "Available Quantity": x.availableQty ?? 0,
-        "Minimum Stock Level": x.minStock ?? 0,
-      }));
-
-      this.selectedColumns = ["Part Name", "Warehouse", "Available Quantity", "Minimum Stock Level"];
+    if (
+      this.selectedModuleName === 'Stock Inward Register') {
+      if (!this.selectedColumns.includes('Part Name')) {
+        this.selectedColumns = [...this.selectedColumns];
+        this.selectedColumns.splice(8, 0, 'Part Name');
+      }
     }
+    let selectedRowData = data.map((item: any) => {
 
+      let row: any = {};
 
-    // let selectedRowData = data.map((item: any) => {
-    //   return Object.fromEntries(Object.entries(item).filter(([key]) => this.selectedColumns.includes(key)));
-    // });
+      this.selectedColumns.forEach((col: any) => {
 
-    //=
-    let selectedRowData = data
-      .map((item: any) =>
-        Object.fromEntries(
-          Object.entries(item).filter(([key]) =>
-            this.selectedColumns.includes(key)
-          )
-        )
-      )
-      // 🔥 REMOVE EMPTY / LAST BLANK ROW
-      .filter((row: any) =>
-        Object.values(row).some(
-          val => val !== null && val !== undefined && val !== ''
-        )
-      );
+        const columnConfig = module?.allColumns.find(
+          (c: any) => c.columnDef === col || c.header === col
+        );
 
+        if (columnConfig && columnConfig.cell) {
+          row[col] = columnConfig.cell(item);
+        }
 
-    if (selectedRowData) {
+      });
 
-      // console.log('selectedRowData',selectedRowData);
+      return row;
+
+    });
+
+    if (selectedRowData && selectedRowData.length) {
+
       const ws: XLSX.WorkSheet = XLSX.utils.json_to_sheet(selectedRowData);
       const wb: XLSX.WorkBook = XLSX.utils.book_new();
+
       XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
 
-      /* save to file */
       XLSX.writeFile(wb, `${this.reportName}.xlsx`);
     }
   }
@@ -2859,6 +2853,7 @@ export class ReportsService {
         'Inward Date',
         'Inward Type',
         'Supplier Name',
+        'Part Name',
         'Source Warehouse (for Transfers)',
         'Received By',
         'Total Items',
@@ -2905,6 +2900,20 @@ export class ReportsService {
           filterable: true,
           width: '100px',
           total: false
+        },
+        {
+          columnDef: 'Part Name',
+          header: 'Part Name',
+          cell: (element: any) => {
+            if (!element.partName) return '';
+            const parts = element.partName.split(',');
+            if (parts.length <= 2) {
+              return element.partName;
+            }
+            return parts.slice(0, 2).join(', ') + '...';
+          },
+          sortable: true,
+          filterable: true
         },
         {
           columnDef: 'Source Warehouse (for Transfers)',
@@ -3748,27 +3757,27 @@ export class ReportsService {
   preloadCellValues(data: any[]) {
 
     if (!Array.isArray(data)) return [];
-  
+
     const columns = this.moduleList.find(
       (res: any) => res.name == this.selectedModuleName
     );
-  
+
     if (!columns) return data;
-  
+
     const columnConfigs = columns?.allColumns.filter((res: any) =>
       this.selectedColumns.includes(res?.columnDef)
     );
-  
+
     const allRows = [...data];
-  
+
     allRows.forEach((row: any) => {
-  
+
       columnConfigs.forEach((column: any) => {
         this.getCellValue(column, row, data);
       });
-  
+
     });
-  
+
     return allRows; // ✅ return proper processed rows
   }
 
@@ -3971,53 +3980,53 @@ export class ReportsService {
   // }
 
   calculateTotalForServiceEntryPure(serviceEntryData: any, type: string): number {
-  let total = 0;
+    let total = 0;
 
-  const services = serviceEntryData?.serviceList;
-  if (!Array.isArray(services)) return 0;
+    const services = serviceEntryData?.serviceList;
+    if (!Array.isArray(services)) return 0;
 
-  for (const serviceItem of services) {
+    for (const serviceItem of services) {
 
-    const selectedObjs = serviceItem?.selectedObjs ?? [];
+      const selectedObjs = serviceItem?.selectedObjs ?? [];
 
-    for (const costObj of selectedObjs) {
+      for (const costObj of selectedObjs) {
 
-      if (!costObj) continue;
+        if (!costObj) continue;
 
-      if (type === 'labour') {
-        total += Number(costObj.totalLabourRate ?? 0);
-      }
+        if (type === 'labour') {
+          total += Number(costObj.totalLabourRate ?? 0);
+        }
 
-      if (type === 'part') {
-        const parts = Number(costObj.parts ?? 0);
+        if (type === 'part') {
+          const parts = Number(costObj.parts ?? 0);
 
-        const partTax = (costObj.partDetails ?? [])
-          .reduce((sum: number, part: any) => {
-            return sum + Number(part.taxAmount ?? 0);
-          }, 0);
+          const partTax = (costObj.partDetails ?? [])
+            .reduce((sum: number, part: any) => {
+              return sum + Number(part.taxAmount ?? 0);
+            }, 0);
 
-        total += parts - partTax;
-      }
+          total += parts - partTax;
+        }
 
-      if (type === 'tax') {
-        const labourTax = Number(costObj.totalTaxAmt ?? 0);
+        if (type === 'tax') {
+          const labourTax = Number(costObj.totalTaxAmt ?? 0);
 
-        const partTax = (costObj.partDetails ?? [])
-          .reduce((sum: number, part: any) => {
-            return sum + Number(part.taxAmount ?? 0);
-          }, 0);
+          const partTax = (costObj.partDetails ?? [])
+            .reduce((sum: number, part: any) => {
+              return sum + Number(part.taxAmount ?? 0);
+            }, 0);
 
-        total += labourTax + partTax;
-      }
+          total += labourTax + partTax;
+        }
 
-      if (type === 'total') {
-        total += Number(costObj.total ?? 0);
+        if (type === 'total') {
+          total += Number(costObj.total ?? 0);
+        }
       }
     }
-  }
 
-  return Number(total.toFixed(2));
-}
+    return Number(total.toFixed(2));
+  }
 
   prepareMaintenanceRegisterRows(rows: any[]): any[] {
 
@@ -4827,7 +4836,10 @@ export class ReportsService {
 
     const receivedBy =
       this.employeeDetails.find((emp: any) => emp.id === data.receivedBy)?.name ?? '';
-
+    const partNames =
+      data.parts?.map((p: any) =>
+        this.partData.find((part: any) => part.id === p.partId)?.partName
+      ).join(', ');
     let totalQty = 0;
     let totalValue = 0;
 
@@ -4856,6 +4868,7 @@ export class ReportsService {
       inwardDate: data.inwardDate ?? '',
       inwardType: data.inwardType ?? '',
       supplierName,
+      partName: partNames,
       warehouse: receivingWarehouse,
       receivedBy,
       qtyReceived: totalQty,
@@ -5187,40 +5200,40 @@ export class ReportsService {
       ? this['stockOutwardData']
       : [];
 
-      const transformed = data
+    const transformed = data
       .map(item => {
-    
+
         const part = this.partData?.find((p: any) => p.id === item.part);
         const make = this.partMake?.find((m: any) => m.id === item.make);
         const model = this.partModel?.find((m: any) => m.id === item.model);
         const warehouse = this.locationMastereData?.find(
           (w: any) => w.id === item.warehouseId
         );
-    
+
         let latestUnitPrice = 0;
         let lastInwardDate = '';
         let lastOutwardDate = '';
-    
+
         // ✅ latest inward
         for (let i = inwardList.length - 1; i >= 0; i--) {
           const inward = inwardList[i];
           const matchedPart = inward?.parts?.find((p: any) => p.sid === item.id);
-        
+
           if (matchedPart) {
-        
+
             latestUnitPrice = Number(matchedPart.unitPrice) || 0;
-        
+
             if (inward?.inwardDate instanceof Timestamp) {
               const dateObj = inward.inwardDate.toDate();
               if (!isNaN(dateObj.getTime())) {
                 lastInwardDate = this.formatDate(dateObj);
               }
             }
-        
+
             break; // 🔥 always break after first match
           }
         }
-    
+
         // ✅ latest outward
         for (let i = outwardList.length - 1; i >= 0; i--) {
           const outward = outwardList[i];
@@ -5234,15 +5247,15 @@ export class ReportsService {
                 break;
               }
             }
-          
+
           }
         }
-    
+
         // ❌ SKIP if BOTH dates are empty
         if (!lastInwardDate && !lastOutwardDate) {
           return null;
         }
-    
+
         return {
           'Part Name': part?.partName ?? '',
           'Make': make?.value ?? '',
@@ -5255,7 +5268,7 @@ export class ReportsService {
           'Last Outward Date': lastOutwardDate,
           'Min Stock Level': part?.minStockLevel ?? 0
         };
-    
+
       })
       .filter((row): row is any => row !== null); // 🔥 removes null rows
 
@@ -5265,49 +5278,49 @@ export class ReportsService {
     }
 
     // 🔥 CONSOLIDATED REPORT
-  const map = new Map<string, any>();
+    const map = new Map<string, any>();
 
-  transformed.forEach(row => {
+    transformed.forEach(row => {
 
-  // ❌ Extra safety: skip if both dates missing
-  if (
-    (row['Last Inward Date'] === '-' || !row['Last Inward Date']) &&
-    (row['Last Outward Date'] === '-' || !row['Last Outward Date'])
-  ) {
-    return;
-  }
+      // ❌ Extra safety: skip if both dates missing
+      if (
+        (row['Last Inward Date'] === '-' || !row['Last Inward Date']) &&
+        (row['Last Outward Date'] === '-' || !row['Last Outward Date'])
+      ) {
+        return;
+      }
 
-  const key = `${row['Part Name']}|${row['Make']}|${row['Model']}`;
+      const key = `${row['Part Name']}|${row['Make']}|${row['Model']}`;
 
-  if (!map.has(key)) {
-    map.set(key, { 
-      ...row, 
-      Warehouse: 'ALL'
+      if (!map.has(key)) {
+        map.set(key, {
+          ...row,
+          Warehouse: 'ALL'
+        });
+      } else {
+        const existing = map.get(key);
+
+        existing['Available Quantity'] += row['Available Quantity'];
+        existing['Total Value'] += row['Total Value'];
+
+        // ✅ Keep latest inward date
+        if (
+          row['Last Inward Date'] &&
+          existing['Last Inward Date'] &&
+          new Date(row['Last Inward Date'].split('/').reverse().join('-')) >
+          new Date(existing['Last Inward Date'].split('/').reverse().join('-'))
+        ) {
+          existing['Last Inward Date'] = row['Last Inward Date'];
+        }
+
+        // ✅ Keep latest outward date
+        if (row['Last Outward Date'] > existing['Last Outward Date']) {
+          existing['Last Outward Date'] = row['Last Outward Date'];
+        }
+      }
     });
-  } else {
-    const existing = map.get(key);
 
-    existing['Available Quantity'] += row['Available Quantity'];
-    existing['Total Value'] += row['Total Value'];
-
-    // ✅ Keep latest inward date
-    if (
-      row['Last Inward Date'] &&
-      existing['Last Inward Date'] &&
-      new Date(row['Last Inward Date'].split('/').reverse().join('-')) >
-      new Date(existing['Last Inward Date'].split('/').reverse().join('-'))
-    ) {
-      existing['Last Inward Date'] = row['Last Inward Date'];
-    }
-
-    // ✅ Keep latest outward date
-    if (row['Last Outward Date'] > existing['Last Outward Date']) {
-      existing['Last Outward Date'] = row['Last Outward Date'];
-    }
-  }
-});
-
-return Array.from(map.values());
+    return Array.from(map.values());
   }
 
 
@@ -5701,7 +5714,23 @@ return Array.from(map.values());
   }
 
   async printPdf(data: any, startDate: any, endDate: any, isConsolidated: boolean = false) {
+    const module = this.moduleList.find(
+      (m: any) => m.name === this.selectedModuleName
+    );
 
+    if (
+      module &&
+      (this.selectedModuleName === 'Stock Inward Register')
+    ) {
+      const allCols = module.allColumns.map((c: any) => c.columnDef);
+
+      const missingCols = allCols.filter(
+        (col: string) => !this.selectedColumns.includes(col)
+      );
+
+      // clone instead of mutating
+      this.selectedColumns = [...this.selectedColumns, ...missingCols];
+    }
     if (this.isGeneratingPdf) {
       console.warn('⛔ Report generation already in progress');
       return;

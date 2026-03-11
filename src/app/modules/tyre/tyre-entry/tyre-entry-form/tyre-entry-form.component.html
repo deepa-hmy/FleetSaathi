@@ -14,9 +14,9 @@
       </button>
     </div>
   </div>
-  <div *ngIf="validationService.showLoader" class="loader-container no print">
+  <!-- <div *ngIf="validationService.showLoader" class="loader-container no print">
     <app-progress-loader-bar [loaderMessage]="'Loading...'"></app-progress-loader-bar>
-  </div>
+  </div> -->
   <form *ngIf="!validationService.showLoader" [formGroup]="tyreEntryForm" (ngSubmit)="submittyreEntryForm()">
     <div class="d-flex justify-content-center">
       <!-- <div class="d-flex justify-content-center text-aligns-center"> -->

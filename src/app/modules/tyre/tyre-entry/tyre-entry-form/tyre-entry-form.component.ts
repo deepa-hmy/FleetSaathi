@@ -401,9 +401,9 @@ export class TyreEntryFormComponent {
   }
 
   ngOnInit(): void {
-    if (this.data?.action !== 'create') {
-      this.validationService.showLoader = true;
-    }
+    // if (this.data?.action !== 'create') {
+    //   this.validationService.showLoader = true;
+    // }
 
     //this.copyData = [...this.data];
     //this.tyreIdsForBulk = [...this.copyData];

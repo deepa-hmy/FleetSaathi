@@ -322,7 +322,7 @@ export class ReportIssueEntryFormComponent {
     }
 
     if (this.data.action === 'edit') {
-      this.validationService.showLoader = true;
+      // this.validationService.showLoader = true;
       setTimeout(() => {
         this.currentactivityObjData = this.itemMasterForm.value
       }, 500);
@@ -447,7 +447,7 @@ export class ReportIssueEntryFormComponent {
       //   this.hasChange = false;
       // });
     } else if (this.data.action === 'view') {
-      this.validationService.showLoader = true;
+      // this.validationService.showLoader = true;
       this.action = 'view';
       this.reportIssueEntryService
         .getReportIssueEntryByRefId(this.data.refId)

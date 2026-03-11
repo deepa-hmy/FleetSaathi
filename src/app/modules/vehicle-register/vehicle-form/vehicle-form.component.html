@@ -10,12 +10,12 @@
     </button>
 
   </div>
-  <div *ngIf="validationService.showLoader" class="loader-container no print">
+  <!-- <div *ngIf="validationService.showLoader" class="loader-container no print">
     <app-progress-loader-bar [loaderMessage]="'Loading...'"></app-progress-loader-bar>
-  </div>
+  </div> -->
   <!-- XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX -->
 
-  <form *ngIf="!validationService.showLoader" [formGroup]="vehicleForm" (ngSubmit)="submitVehicleForm()">
+  <form *ngIf="!showLoader;else loader" [formGroup]="vehicleForm" (ngSubmit)="submitVehicleForm()">
     <section class="section2">
 
       <div class="grid-container">
