@@ -182,6 +182,7 @@ export class DynamicReportComponent {
     // console.log("this.availableStockData", data);
 
     if (data && data?.length > 0) {
+      let sr =1;
       data.forEach((item: any, index: number) => {
         const receivingWarehouse = this.reportService?.locationData?.find((warehouse: any) => warehouse.id === item?.warehouseId)?.locationName ?? '';
         const partName = this.reportService?.partData?.find((part: any) => part.id === item?.part)?.partName ?? '';
@@ -237,6 +238,7 @@ export class DynamicReportComponent {
         }
         
         dataArray.push({
+          srNo: sr++,
           part: partName,
           make: makeName,
           model: modelName,
@@ -334,8 +336,10 @@ export class DynamicReportComponent {
           g.totalCost += item.totalCost ?? 0;
         });
   
-        const consolidatedData = Array.from(groupedMap.values());
-  
+        const consolidatedData = Array.from(groupedMap.values()).map((item, index) => ({
+          srNo: index + 1,
+          ...item
+        }));  
         this.reportService.lastGeneratedReportData = [...consolidatedData];
         this.reportService.lastGeneratedReportType = 'consolidated';
   
@@ -348,8 +352,10 @@ export class DynamicReportComponent {
 
 
 
-  exportPDF(type:any) {
+  exportPDF(type: any) {
+
     const columnArray = [
+      { columnDef: 'srNo', header: 'Sr No.' },
       { columnDef: 'part', header: 'Part Name' },
       { columnDef: 'make', header: 'Make' },
       { columnDef: 'model', header: 'Model' },
@@ -364,6 +370,34 @@ export class DynamicReportComponent {
   
     const company = this.reportService?.companyDetails[0];
   
+    let reportData: any[] = [];
+  
+    if (this.finalData && this.finalData.length > 0) {
+  
+      // 🔢 Calculate total cost
+      const totalCostSum = this.finalData.reduce((sum: number, row: any) => {
+        return sum + (Number(row.totalCost) || 0);
+      }, 0);
+  
+      const totalRow = {
+        srNo: '',
+        part: '',
+        make: '',
+        model: '',
+        availableQty: '',
+        unitPrice: 'TOTAL COST',
+        totalCost: totalCostSum.toFixed(2),
+        lastInwardDate: '',
+        lastOutwardDate: '',
+        minStock: '',
+        warehouse: '',
+        isTotalRow: true
+      };
+  
+      reportData = [...this.finalData, totalRow];
+  
+    } 
+  
     const obj: any = {
       columns: columnArray,
       header: 'Stock Balance Report',
@@ -371,43 +405,52 @@ export class DynamicReportComponent {
       companyName: company?.companyName ?? '',
       companyLogo: company?.companyLogo ?? '',
       tempalate: '',
-      data: [...this.finalData],
+      data: reportData,
       showTotal: false
     };
-  if(type==="GeneratePDF"){
-    this.reportNewService.exportAsPDF(obj).subscribe({
-      next: (data: any) => {
-        try {
-          const dataArray: any = Object.values(data.data);
-          const uint8Array = new Uint8Array(dataArray);
-          const blob = new Blob([uint8Array], { type: 'application/pdf' });
-          const url = window.URL.createObjectURL(blob);
-          window.open(url, '_blank');
-          const a = document.createElement('a');
-          a.href = url;
-          // this.pdfBlobUrl =
-          //   this.sanitizer.bypassSecurityTrustResourceUrl(`${url}#zoom=130`);
-          this.cdRef.detectChanges();
-        } catch (e) {
-          console.error(e);
-        } finally {
-          // ✅ STOP LOADER
+  
+    if (type === "GeneratePDF") {
+  
+      this.reportNewService.exportAsPDF(obj).subscribe({
+        next: (data: any) => {
+          try {
+  
+            const dataArray: any = Object.values(data.data);
+            const uint8Array = new Uint8Array(dataArray);
+  
+            const blob = new Blob([uint8Array], { type: 'application/pdf' });
+            const url = window.URL.createObjectURL(blob);
+  
+            window.open(url, '_blank');
+  
+            const a = document.createElement('a');
+            a.href = url;
+  
+            this.cdRef.detectChanges();
+  
+          } catch (e) {
+            console.error(e);
+          } finally {
+            this.loaderService.showLoader = false;
+          }
+        },
+        error: () => {
           this.loaderService.showLoader = false;
         }
-      },
-      error: () => {
-        // ✅ STOP LOADER
-        this.loaderService.showLoader = false;
-      }
-    });}
-    else{
-      this.reportData=obj;
+      });
+  
+    } else {
+  
+      this.reportData = obj;
       this.loaderService.showLoader = false;
+  
     }
+  
   }
 
   exportConsolidatedPDF(finalData: any,type:any) {
     const columnArray = [
+      { columnDef: 'srNo', header: 'Sr No.' },
       { columnDef: 'part', header: 'Part Name' },
       { columnDef: 'make', header: 'Make' },
       { columnDef: 'model', header: 'Model' },

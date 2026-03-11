@@ -5107,67 +5107,6 @@ return Array.from(map.values());
     }
 
 
-    // else if (this.selectedModuleName === 'Renewal Register') {
-
-    //   showTotal = false;
-    //   filteredData = data;
-    //   const columns = this.moduleList.find(
-    //     (res: any) => res.name == this.selectedModuleName
-    //   );
-    //   console.log('columns 3310', columns);
-    //   if (columns) {
-    //     columnConfig = columns?.allColumns.filter((res: any) =>
-    //       this.selectedColumns?.includes(res?.columnDef)
-    //     );
-    //     console.log("columnConfig", columnConfig);
-    //   }
-    //   const i = this.moduleList?.findIndex(
-    //     (res: any) => res.name == this.selectedModuleName
-    //   );
-    //   console.log("i 3320", i);
-    //   let columnDefinitions = this.moduleList[
-    //     i
-    //   ]?.allColumns.reduce<ColumnDefinitions>(
-    //     (acc, col) => {
-    //       acc[col.columnDef] = col;
-    //       return acc;
-    //     },
-    //     {} as ColumnDefinitions // Ensure the initial value is of type ColumnDefinitions
-    //   );
-    //   console.log("columnDefinitions", columnDefinitions);
-    //   console.log("filteredData data", data);
-
-    //   // const convertedData = data?.documentRenewaData.flatMap((obj: any) => Object.values(obj));
-    //   const convertedData = data.documentRenewaData.flatMap((obj: any) => {
-    //     // if obj is a plain object with numeric keys {0:{},1:{}...}
-    //     return Array.isArray(obj) || Object.keys(obj).every(k => !isNaN(Number(k)))
-    //       ? Object.values(obj)
-    //       : [obj]; // already a single object
-    //   });
-
-    //   console.log("convertedData", convertedData);
-
-    //   let documentRenewaData = convertedData?.map((obj: any) => {
-    //     const newObj: any = {};
-    //     this.selectedColumns?.forEach((column: string) => {
-    //       console.log("columnDefinitions[column]", columnDefinitions[column]);
-    //       if (columnDefinitions[column]) {
-    //         newObj[column] = columnDefinitions[column]?.cell(obj);
-    //         console.log("columnDefinitions[column]?.cell(obj)", columnDefinitions[column]?.cell(obj));
-    //       }
-    //     });
-    //     return newObj;
-    //   });
-    //   const formatted = documentRenewaData.map((item: any) => ({
-    //     ...item,
-    //     "Expiry Date": this.formatToDDMMYYYY(item["Expiry Date"]),
-    //     "From Period": this.formatToDDMMYYYY(item["From Period"]),
-    //     "Receipt Date": this.formatToDDMMYYYY(item["Receipt Date"]),
-    //     "To Period": this.formatToDDMMYYYY(item["To Period"]),
-    //   }));
-
-    //   data.documentRenewaData = formatted;
-    // }
     else if (this.selectedModuleName === 'Renewal Register') {
 
       showTotal = false;
@@ -5193,8 +5132,9 @@ return Array.from(map.values());
         },
         {}
       );
+      const sourceData = Array.isArray(data) ? data : data.documentRenewaData;
 
-      const convertedData = data.documentRenewaData.flatMap((obj: any) =>
+      const convertedData = sourceData.flatMap((obj: any) =>
         Array.isArray(obj) || Object.keys(obj).every(k => !isNaN(Number(k)))
           ? Object.values(obj)
           : [obj]
