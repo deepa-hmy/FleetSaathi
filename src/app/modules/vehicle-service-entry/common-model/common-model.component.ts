@@ -74,7 +74,7 @@ export class CommonModelComponent {
   selection1 = new SelectionModel<any>(true, []);
   selectedElements: any = [];
   selectedElements2: any = [];
-  columnsToDisplay = ['checkbox', 'itemName', 'priority', 'lastPerformedDate', 'lastPerformedKms', 'nextDueKms', 'nextDueDate', 'remaningDays'];
+  columnsToDisplay = ['checkbox', 'itemName', 'priority', 'lastPerformedDate', 'lastPerformedKms', 'nextDueKms', 'nextDueDate', 'remaningDays', 'remainingKms'];
   columnsToIssueEntryDisplay = [
     'checkbox',
     'referenceId',
@@ -161,6 +161,8 @@ export class CommonModelComponent {
     private vehicleServiceEntryService: VehicleServiceEntryService,
     @Inject(MAT_DIALOG_DATA) public data: any
   ) {
+    console.log("Dialog Data :", this.data);
+console.log("Odometer Received:", this.data?.odometerReading);
     // this.serviceProviderData = [...data?.serviceData];
     // this.originalServiceProviderData = [this.serviceProviderData];
     if (data?.parentFormData) {
@@ -258,6 +260,35 @@ export class CommonModelComponent {
     // }
   }
 
+  getRemainingKms(element: any) {
+
+    const dueKm = Number(element?.nextDueKms) || 0;
+    const currentOdo = Number(this.data?.vehicle?.odometerReading) || 0;
+    const lastPerformedKm = Number(element?.lastPerformedKms) || 0;
+
+    console.log("Due KM:", dueKm);
+    console.log("Current Odometer:", currentOdo);
+    console.log("Last Performed KM:", lastPerformedKm);
+
+    return currentOdo > 0
+      ? dueKm - currentOdo
+      : dueKm - lastPerformedKm;
+  }
+  getRemainingKmColor(element: any) {
+
+    const remainingKm = this.getRemainingKms(element);
+
+    if (remainingKm < 0) {
+      return 'text-danger';
+    }
+    else if (remainingKm < 2000) {
+      return 'text-warning';
+    }
+    else {
+      return 'text-success';
+    }
+
+  }
   onServiceProviderChange(event: any) {
     // console.log('event', event);
     // const newData = this.data.data ? this.data.data : [];

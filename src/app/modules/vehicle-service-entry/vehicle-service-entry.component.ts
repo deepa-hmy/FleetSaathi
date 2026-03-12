@@ -71,9 +71,10 @@ export class VehicleServiceEntryComponent {
   categoryData: any = [];
   destroy$: Subject<boolean> = new Subject<boolean>();
   selectedPeriodExpired = 'All';
-  timePeriodsExpired = ['All', 'Last Week', 'Last Month', 'Last Quater'];
-  timePeriodsUpcomingDue = ['Next Week', 'Next Month', 'Next Quater'];
-  timePeriodsCompleted = ['Last Week', 'Last Month', 'Last Quater'];
+  // timePeriodsExpired = ['All', 'Last Week', 'Last Month', 'Last Quater'];
+  timePeriodsExpired = ['All', 'Last Week', 'Last Month', 'Last Quarter'];
+  timePeriodsUpcomingDue = ['Next Week', 'Next Month', 'Next Quarter'];
+  timePeriodsCompleted = ['Last Week', 'Last Month', 'Last Quarter'];
   selectedPeriodUpcomingDue = 'Next Month';
   selectedPeriodCompleted = 'Last Month';
   filteredRenewalDocumentsLength: number = 0;
@@ -512,6 +513,7 @@ export class VehicleServiceEntryComponent {
   getFilteredDocuments(selectedPeriod: string, documentListtype: string) {
     // this.serviceCardInfo = this.allServiceScheduleData; // after processData then get the  serviceCardInfo
     console.log("this.serviceCardInfo", this.serviceCardInfo);
+    console.log("TOTAL BEFORE EXPIRED FILTER:", this.serviceCardInfo.length);
     console.log("selectedPeriod", selectedPeriod);
 
     const currentDate = new Date();
@@ -617,7 +619,7 @@ export class VehicleServiceEntryComponent {
       });
 
       console.log("filterDocumentScheduleDataForExpired", this.filterDocumentScheduleDataForExpired);
-      console.log("Expired Services Count:", this.filterDocumentScheduleDataForExpired?.length || 0);
+      console.log("EXPIRED FILTER RESULT:", this.filterDocumentScheduleDataForExpired?.length || 0);
       // this.filteredRenewalDocumentsLength = this.filterDocumentRenewalData.length;
       return this.filterDocumentScheduleDataForExpired;
     }
@@ -1394,7 +1396,8 @@ export class VehicleServiceEntryComponent {
 
 
     this.getFilteredDocuments(this.selectedPeriodUpcomingDue, 'PENDING')
-    this.getFilteredDocuments(this.selectedPeriodUpcomingDue, 'EXPIRED')
+    // this.getFilteredDocuments(this.selectedPeriodUpcomingDue, 'EXPIRED')
+    this.getFilteredDocuments(this.selectedPeriodExpired, 'EXPIRED')
   }
 
 
