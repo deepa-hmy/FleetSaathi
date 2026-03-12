@@ -381,12 +381,15 @@ export class DocumentComponent  {
       .getAllEmployeeMaster('both', 'driver')
       .subscribe((data: any[]) => {
   
-        const drivers = data.filter(d => d.type === 'driver');
+        const drivers = data.filter(d => d.type === 'driver' && d.status?.toLowerCase() === 'active');
         const today = new Date();
   
         this.expiredDriverLicences = [];
         this.upcomingDriverLicences = [];
   
+        const drivingLicenseDoc = this.documentMasterData
+              ?.find(doc => doc['title']?.toLowerCase().includes('license'));
+              
         drivers.forEach(driver => {
   
           if (!driver.validTill) return;

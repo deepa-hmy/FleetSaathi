@@ -619,9 +619,12 @@ export class DocumentCalendarComponent implements OnInit, OnDestroy, AfterViewIn
         this.employeeMasterService.getAllEmployeeMaster('both', 'driver')
           .pipe(take(1))
           .subscribe((drivers: any[]) => {
-  
+            
+        const drivingLicenseDoc = this.documentMasterData?.find(
+          (x: any) => x.title?.toUpperCase() === 'LICENSE'
+        );
             drivers
-              .filter(x => x.type === 'driver')
+              .filter(x => x.type === 'driver' && x.status?.toLowerCase() ==='active')
               .forEach(driver => {
   
                 if (!driver.validTill) return;
@@ -631,9 +634,7 @@ export class DocumentCalendarComponent implements OnInit, OnDestroy, AfterViewIn
                     ? driver.validTill.toDate()
                     : new Date(driver.validTill);
   
-                    const drivingLicenseDoc = this.documentMasterData?.find(
-                      (x: any) => x.title?.toUpperCase() === 'LICENSE'
-                    );
+                   
                     
                     docs.push({
                       docMasterId: drivingLicenseDoc?.id,
