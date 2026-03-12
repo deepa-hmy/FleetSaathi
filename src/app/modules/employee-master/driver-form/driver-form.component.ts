@@ -232,7 +232,6 @@ export class DriverFormComponent {
       uid: [''],
       accessCode:[null],
       isGeneratedAccessCode:[false],
-      isUnmapedDeviceId:[false],
       accessCodeId:[null],
     });
 
@@ -1067,8 +1066,8 @@ export class DriverFormComponent {
     }
   }
 
-  unmappedDevice(event:MatCheckboxChange){ 
-    if (event.checked === true) {
+  unlinkedDevice(){ 
+   
       //show confirmation dialog
       const enterAnimationDuration = '225ms';
       const exitAnimationDuration = '225ms';
@@ -1083,18 +1082,27 @@ export class DriverFormComponent {
           cancelButtonText: 'NO',
         },
       });
-      consfirmDialogRef.afterClosed().subscribe(result => {
+      consfirmDialogRef.afterClosed().subscribe(async result => {
         console.log("result", result);
 
         if (result) {
-          this.driverForm.controls['isUnmapedDeviceId'].setValue(result)
-
-        }
-        else {
-          this.driverForm.controls['isUnmapedDeviceId'].setValue(result)
-        }
+          let isUnmapedDeviceId=result;      
+          let accessCodeId=  this.driverForm.controls['accessCodeId'].value??null;
+          if(isUnmapedDeviceId===true && accessCodeId!=null){
+            await this.backendService.updateSpecificKey('accessCode',accessCodeId,{deviceId:null}).then((res:any) => {
+             if(res){
+              this.deviceId=null;
+              this.toasterService.success('Unlinked device successfully');
+             }else{
+              this.toasterService.success('Failed to unlikned  device');
+             }
+             
+            })        
+            }
+  
+        }       
       });
-    }   
+    }  
      
-  }
+  
 }

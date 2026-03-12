@@ -145,11 +145,17 @@ export class TripScheduleService {
     //   return false;
     // }
     console.log(formData)
+   let accessCode= formData?.accessCode??null; 
+   let accessCodeId=formData?.accessCodeId??null;
+   delete formData?.accessCode;
+   delete formData?.accessCodeId;
     return this.backendService
       .addDocumentNew('tripSchedule', formData, activityObj)
-      .then((documentReference: DocumentReference) => {
+      .then(async (documentReference: DocumentReference) => {
         // the documentReference provides access to the newly created document
-        console.log('Trip Schedule success', documentReference);
+        console.log('Trip Schedule success', documentReference);       
+          // await this.backendService.updateSpecificKey('users',formData?.uid,{accessCode:formData.accessCode});
+      
         if (formData.tripType === "tripActual") {
           getDoc(documentReference).then((docSnapshot: any) => {
             if (docSnapshot.exists()) {
@@ -169,11 +175,35 @@ export class TripScheduleService {
               dataWithId['date'] = dataWithId.startDate;
               this.odometerService.updateVehicleMaster(dataWithId, 'create', activityObj);
               if (formData.tripPlannedId) {
-                this.backendService.updateSpecificKey('tripSchedule', formData.tripPlannedId, { isTripStart: true });
+                this.backendService.updateSpecificKey('tripSchedule', formData.tripPlannedId, { isTripStart: true,isGeneratedAccessCode:false });
               }
+
             }
           });
         }
+        if((accessCode!== null && formData?.isGeneratedAccessCode === true)
+        &&( formData.tripType === "tripActual"||formData.tripType === "tripPlanned" ) ){
+          const accountId = localStorage.getItem('AID');
+          const accessCodeForm={
+            AID:accountId,
+            accessCode:accessCode,
+            codeType:'TEMPORARY',
+            type:'OUTSIDE',
+            deviceId:null,
+            uid:null,
+            tripId:documentReference.id
+          }
+          if(formData.tripPlannedId && accessCodeId!=null){
+            this.backendService.updateSpecificKey('accessCode', accessCodeId, { tripId: documentReference.id });
+           
+          }else{           
+             //generate access code
+           await this.backendService.generateAccessCode('accessCode',accessCodeForm);    
+          }
+        
+     
+      }
+
 
         this.toasterService.closeLoader();
         // this.toasterService.success('Trip Schedule Created');

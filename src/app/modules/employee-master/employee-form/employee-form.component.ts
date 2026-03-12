@@ -232,7 +232,6 @@ export class EmployeeFormComponent {
       createLoginAccount: [false,],
       uid: [''],
       accessCode:[null],
-      isUnmapedDeviceId:[false],
       accessCodeId:[null],
     });
     this.departmentcontrol = this.employeeForm.get('departmentId') as FormControl; // Assign department control
@@ -454,8 +453,8 @@ export class EmployeeFormComponent {
         this.employeeForm.controls['isGeneratedAccessCode'].setValue(formData.isGeneratedAccessCode??false);
         let accessCodeData:any= await this.employeeMasterService.getAccessCodeByUserId(formData.uid);
         if(accessCodeData){        
-          this.employeeForm.controls['accessCode'].setValue(accessCodeData?.accessCode??null);  
-          this.deviceId  =accessCodeData?.deviceId;
+          this.employeeForm.controls['accessCode'].setValue(accessCodeData?.accessCode??null); 
+          this.deviceId  =accessCodeData?.deviceId;        
           this.employeeForm.controls['accessCodeId'].setValue(accessCodeData?.id??null); 
         }else{
           this.deviceId=null;
@@ -1241,36 +1240,46 @@ export class EmployeeFormComponent {
     }
   }
 
-  unmappedDevice(event:MatCheckboxChange){ 
-    if (event.checked === true) {
-      //show confirmation dialog
-      const enterAnimationDuration = '225ms';
-      const exitAnimationDuration = '225ms';
-      const consfirmDialogRef = this.dialog.open(ConfirmationDialogComponent, {
-        width: '350px',
-        enterAnimationDuration,
-        exitAnimationDuration,
-        data: {
-          title: 'Unmapped Device?',
-          message: `Do you want to unmapped device for ${this.employeeForm.value.name}?`,
-          confirmButtonText: 'Yes',
-          cancelButtonText: 'NO',
-        },
-      });
-      consfirmDialogRef.afterClosed().subscribe(result => {
-        console.log("result", result);
+  unlinkedDevice() {
+    //show confirmation dialog
+    const enterAnimationDuration = '225ms';
+    const exitAnimationDuration = '225ms';
+    const consfirmDialogRef = this.dialog.open(ConfirmationDialogComponent, {
+      width: '350px',
+      enterAnimationDuration,
+      exitAnimationDuration,
+      data: {
+        title: 'Unmapped Device?',
+        message: `Do you want to unmapped device for ${this.employeeForm.value.name}?`,
+        confirmButtonText: 'Yes',
+        cancelButtonText: 'NO',
+      },
+    });
+    consfirmDialogRef.afterClosed().subscribe(async result => {
+      console.log("result", result);
 
-        if (result) {
-          this.employeeForm.controls['isUnmapedDeviceId'].setValue(result)
+      if (result) {
+        let isUnmapedDeviceId=result;      
+        let accessCodeId=  this.employeeForm.controls['accessCodeId'].value??null;
+        if(isUnmapedDeviceId===true && accessCodeId!=null){
+          await this.backendService.updateSpecificKey('accessCode',accessCodeId,{deviceId:null}).then((res:any) => {
+           if(res){
+            this.deviceId=null;
+            this.toasterService.success('Unlinked device successfully');
+         
+           }else{
+            this.toasterService.success('Failed to unlikned  device');
+           }
+           
+          })        
+          }
 
-        }
-        else {
-          this.employeeForm.controls['isUnmapedDeviceId'].setValue(result)
-        }
-      });
-    }   
+      }
+    
+    });
+  }   
      
-  }
+
 
 
 }

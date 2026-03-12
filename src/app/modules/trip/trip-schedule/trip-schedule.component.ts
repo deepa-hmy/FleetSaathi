@@ -201,6 +201,7 @@ export class TripScheduleComponent implements OnInit, OnDestroy {
       pageTitle: pageTitle,
       canDelete: this.getAccessRole.canDelete,
     };
+    console.log(document, dialogConfig.data);
     if (pageTitle == 'Plan Trip') {
       dialogConfig.data.plannedTrip = this.plannedTripData
     }
@@ -288,7 +289,8 @@ export class TripScheduleComponent implements OnInit, OnDestroy {
           odometerReading: trip.odometerReading != undefined ? trip.odometerReading : 0,
           // tripType:trip.tripType!=undefined ? trip.tripType:'',
           isTripStart: trip.isTripStart != undefined ? trip.isTripStart : false,
-          tripType: trip.tripType
+          tripType: trip.tripType,
+          isGeneratedAccessCode:trip.isGeneratedAccessCode??false,
 
 
         });
@@ -418,7 +420,8 @@ export class TripScheduleComponent implements OnInit, OnDestroy {
           odometerReading: trip.odometerReading != undefined ? trip.odometerReading : 0,
           // tripType:trip.tripType!=undefined ? trip.tripType:'',
           isTripStart: trip.isTripStart != undefined ? trip.isTripStart : false,
-          tripType: trip.tripType
+          tripType: trip.tripType,
+          isGeneratedAccessCode:trip.isGeneratedAccessCode??false
         });
       }
     });
@@ -1094,8 +1097,12 @@ export class TripScheduleComponent implements OnInit, OnDestroy {
         .filter((x: any) => {
 
           // only ongoing should be shown
-          if (x.status !== TripStatus.Ongoing) return false;
-
+          // if (x.status !== TripStatus.Ongoing) return false;
+          //check ongoing and pause trip status
+          const allowedStatuses = [TripStatus.Ongoing, TripStatus.Paused];
+          if (!allowedStatuses.includes(x.status)) {
+            return false; // Skip trips that are not ongoing or paused
+          }
           // convert to Date
           let tripStartDate =
             x?.startDate instanceof Timestamp
@@ -1180,7 +1187,7 @@ export class TripScheduleComponent implements OnInit, OnDestroy {
       if (result) {
         console.log("startTrip result", result);
         //create trip schedule with inprogress status
-        this.tripScheduleService.getTripSchedulById(id).subscribe(tripInfo => {
+        this.tripScheduleService.getTripSchedulById(id).subscribe(async tripInfo => {
           if (tripInfo) {
             //mark old trip as deleted
             let updateTripScheduleInfo = (tripInfo as TripSchedule);
@@ -1218,7 +1225,18 @@ export class TripScheduleComponent implements OnInit, OnDestroy {
             console.log("FINAL tripActual object before saving:", tripSchedule);
             console.log("Saving startDate:", tripSchedule.startDate);
             console.log("Saving startTime:", tripSchedule.startTime);
+            let accessCodeData: any = await this.empMasterService.getAccessCodeByTripId(id);
+            if (accessCodeData) {
+              tripSchedule.accessCode = accessCodeData?.accessCode ?? null
+              tripSchedule.accessCodeId = accessCodeData?.id ?? null;
+              tripSchedule.deviceId=accessCodeData?.deviceId ?? null;
 
+            } else {
+              tripSchedule.accessCode = null;
+              tripSchedule.accessCodeId = null
+              tripSchedule.deviceId=null;
+
+            }
             this.tripScheduleService.createTripSchedule(tripSchedule, true, tripSchedule.status).then(async res => {
               // this.tripScheduleService.updateTripSchedule(id, tripSchedule, true, tripSchedule.status).then((res) => {
               this.getFilteredTripData()
@@ -1461,7 +1479,7 @@ export class TripScheduleComponent implements OnInit, OnDestroy {
             updateTripScheduleInfo.tripType = result.tripStatus ?? updateTripScheduleInfo.tripType;
             updateTripScheduleInfo.odometerReading = result.tripEndOdometerReading ?? 0;
             updateTripScheduleInfo.tripEndOdometerReading = result.tripEndOdometerReading ?? 0;
-
+            updateTripScheduleInfo.remarks = result.terminatedRemark ?? ''; 
             console.log("formData", updateTripScheduleInfo);
 
 

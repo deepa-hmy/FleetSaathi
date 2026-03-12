@@ -212,12 +212,10 @@ export class EmployeeMasterService {
       }
       // console.log("let updatedUser", updatedUser, updatedUser.id);
       console.log("formdata",formData);
-      let accessCode=formData.accessCode;
-      let isUnmapedDeviceId=formData.isUnmapedDeviceId??false;
+      let accessCode=formData.accessCode;   
       let accessCodeId=formData.accessCodeId??null;
       delete formData?.accessCode;
-      delete formData?.deviceId;
-      delete formData?.isUnmapedDeviceId;
+      delete formData?.deviceId;    
       delete formData?.accessCodeId;
       // formData['userId'] = updatedUser.id;
       await this.backendService.addDocumentNew('employeeMaster', formData, activityObj);
@@ -234,9 +232,7 @@ export class EmployeeMasterService {
         }
        //generate access code
        await this.backendService.generateAccessCode('accessCode',accessCodeForm);
-       if(isUnmapedDeviceId===true && accessCodeId!=null){
-       await this.backendService.updateSpecificKey('accessCode',accessCodeId,{deviceId:null});
-       }
+     
     }
 
       this.toasterService.closeLoader();
@@ -399,12 +395,10 @@ export class EmployeeMasterService {
           console.log("userData id",userData.user.uid);
           formData['uid'] = userData.user.uid;
         }
-      let accessCode=formData.accessCode;
-      let isUnmapedDeviceId=formData.isUnmapedDeviceId??false;
+      let accessCode=formData.accessCode;   
       let accessCodeId=formData.accessCodeId??null;
       delete formData?.accessCode;
-      delete formData?.deviceId;
-      delete formData?.isUnmapedDeviceId;
+      delete formData?.deviceId;    
       delete formData?.accessCodeId;
         if(formData?.accessCode!== null && formData?.isGeneratedAccessCode === true && formData?.uid !== null ){
           // await this.backendService.updateSpecificKey('users',formData?.uid,{accessCode:formData.accessCode});
@@ -421,9 +415,7 @@ export class EmployeeMasterService {
             }
            //generate access code
            await this.backendService.generateAccessCode('accessCode',accessCodeForm);
-           if(isUnmapedDeviceId===true && accessCodeId!=null){
-            await this.backendService.updateSpecificKey('accessCode',accessCodeId,{deviceId:null});
-            }
+       
         }
         }
     return this.backendService

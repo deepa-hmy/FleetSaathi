@@ -3364,7 +3364,7 @@ export class BackendService {
       const docRef1 = doc(this.db, this.collectionPath, documentId);
       await updateDoc(docRef1, data);
       const updatedSnap = await getDoc(docRef1);
-      return;
+      return true;
     } catch (e) {
       console.log('Error document edit', e);
       throw new Error('Error document edit');

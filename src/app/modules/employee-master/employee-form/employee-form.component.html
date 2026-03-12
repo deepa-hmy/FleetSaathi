@@ -887,10 +887,11 @@
                     {{ deviceId || 'N/A' }}
                   </strong>
                 </span>
+                <a  class="link" *ngIf="deviceId!=null|| deviceId!=undefined" (click)="unlinkedDevice()">Unlinked Device</a>
         
-                <mat-checkbox *ngIf="deviceId!=null|| deviceId!=undefined" formControlName="isUnmapedDeviceId"  (change)="unmappedDevice($event)">
+                <!-- <mat-checkbox *ngIf="deviceId!=null|| deviceId!=undefined" formControlName="isUnmapedDeviceId"  (change)="unmappedDevice($event)">
                   Unmapped Device ID
-                </mat-checkbox>
+                </mat-checkbox> -->
               </div>
         
             </div>
