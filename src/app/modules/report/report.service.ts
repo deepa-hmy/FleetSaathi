@@ -437,8 +437,10 @@ export class ReportsService {
           const drivers = await firstValueFrom(
             this.employeeMasterService.getAllEmployeeMaster('both','driver')
           );
-          
-          const driverRows = drivers.map((driver: any) => {
+          const activeDrivers = drivers.filter(
+            (d : any) => d.type === 'driver' && d.status?.toLowerCase() === 'active'
+          )
+          const driverRows = activeDrivers.map((driver: any) => {
 
             const expiry =
               driver.validTill instanceof Timestamp
