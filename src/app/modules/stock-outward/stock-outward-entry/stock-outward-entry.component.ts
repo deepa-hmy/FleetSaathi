@@ -41,6 +41,7 @@ import { MY_FORMATS } from '../../employee-master/employee-master.component';
 import { FormControl } from '@angular/forms';
 import * as moment from 'moment';
 import { ReportService } from 'src/app/shared/services/report.service';
+import { ValidationService } from '@app/shared/services/validation.service';
 @Component({
   selector: 'app-stock-outward-entry',
   templateUrl: './stock-outward-entry.component.html',
@@ -110,6 +111,7 @@ export class StockOutwardEntryComponent implements OnInit {
     public cdRef: ChangeDetectorRef,
     public dialog: MatDialog,
     public reportService: ReportService,
+    public validationService: ValidationService,
     @Inject(MAT_DIALOG_DATA) public data: any
   ) {
     // this.getVehicles();
@@ -789,6 +791,7 @@ export class StockOutwardEntryComponent implements OnInit {
 
   // PDF SECTION STARTS HERE
   async downloadAsPDF() {
+    this.validationService.showLoader = true
     const formData = this.stockOutwardForm.getRawValue();
     if (!formData.refId) {
 
@@ -945,7 +948,11 @@ export class StockOutwardEntryComponent implements OnInit {
         a.click();
 
         window.URL.revokeObjectURL(url);
+        this.validationService.showLoader = false;
       },
+      error: ()=>{
+        this.validationService.showLoader = false;
+      }
     });
   }
 }

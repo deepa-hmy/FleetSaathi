@@ -9,9 +9,9 @@
             <i class="flaticon-close"></i>
         </button>
     </div>
-    <div *ngIf="validationService.showLoader" class="loader-container no print">
+    <!-- <div *ngIf="validationService.showLoader" class="loader-container no print">
         <app-progress-loader-bar [loaderMessage]="'Loading...'"></app-progress-loader-bar>
-    </div>
+    </div> -->
     <!-- Form -->
     <form *ngIf="!validationService.showLoader" [formGroup]="docRenewalForm" (ngSubmit)="handleSubmit()">
         <!-- Row 1 -->

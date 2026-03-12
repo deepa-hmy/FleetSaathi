@@ -81,20 +81,20 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
       item?.fromPeriod,
       item?.toPeriod
     ];
-  
+
     for (let date of possibleDates) {
       if (!date) continue;
-  
+
       if (date instanceof Timestamp) {
         return date.toDate().getTime();
       }
-  
+
       const parsed = new Date(date);
       if (!isNaN(parsed.getTime())) {
         return parsed.getTime();
       }
     }
-  
+
     return 0;
   }
   columnConfigs: any = [];
@@ -153,7 +153,7 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
   categoryItems: any = [];
   categoryData: any = [];
   faultData: any = [];
-currentModule: string = '';
+  currentModule: string = '';
 
   constructor(
     public dialog: MatDialog,
@@ -321,13 +321,12 @@ currentModule: string = '';
         startDate = new Date(today);
 
         endDate = new Date(today);
-        endDate.setMonth(endDate.getMonth() +1);
-      } else if(
-        this.reportService.selectedModuleName === 'Renewal Register')
-        {
+        endDate.setMonth(endDate.getMonth() + 1);
+      } else if (
+        this.reportService.selectedModuleName === 'Renewal Register') {
         startDate = new Date(today);
-        startDate.setMonth(startDate.getMonth() -1);
-        
+        startDate.setMonth(startDate.getMonth() - 1);
+
         endDate = new Date(today);
       }
       else {
@@ -353,7 +352,7 @@ currentModule: string = '';
         endDate: this.reportService.selectedDate.endDate,
       },
     });
-    if (this.reportService.selectedModuleName === 'Stock Inward Register' || this.reportService.selectedModuleName === 'Stock Inward Register (Detailed)' ) {
+    if (this.reportService.selectedModuleName === 'Stock Inward Register' || this.reportService.selectedModuleName === 'Stock Inward Register (Detailed)') {
       this.initializeComponent();
       await this.getTableData();
     }
@@ -386,13 +385,13 @@ currentModule: string = '';
     }
   }
   async prepareReportData() {
-    await this.initializeComponent();
+    // await this.initializeComponent();
     await this.getTableData();
- }
-  goBack(){
+  }
+  goBack() {
     this.location.back()
   }
-  
+
 
   async getAccessRoles() {
     try {
@@ -495,29 +494,28 @@ currentModule: string = '';
 
   initializeComponent() {
 
-    
-  const today = new Date();
-  let startDate: Date;
-  let endDate: Date;
- 
-  const isUpcoming =
-    this.reportService.showUpComingDate === true;
 
-  if (isUpcoming) {
-    // start = today
-    // end = today + 30
-    startDate = new Date(today);
+    const today = new Date();
+    let startDate: Date;
+    let endDate: Date;
 
-    endDate = new Date(today);
-    endDate.setMonth(endDate.getMonth() +1);
-  }else if(
-      this.reportService.selectedModuleName === 'Renewal Register')
-      {
+    const isUpcoming =
+      this.reportService.showUpComingDate === true;
+
+    if (isUpcoming) {
+      // start = today
+      // end = today + 30
       startDate = new Date(today);
-      startDate.setMonth(startDate.getMonth() -1);
-      
+
       endDate = new Date(today);
-  }else {
+      endDate.setMonth(endDate.getMonth() + 1);
+    } else if (
+      this.reportService.selectedModuleName === 'Renewal Register') {
+      startDate = new Date(today);
+      startDate.setMonth(startDate.getMonth() - 1);
+
+      endDate = new Date(today);
+    } else {
       // start = today - 30
       // end = today
       startDate = new Date();
@@ -563,12 +561,18 @@ currentModule: string = '';
     const columns = this.reportService.moduleList.find(
       (res: any) => res.name == this.reportService.selectedModuleName
     );
-
     if (columns) {
+      const defaultColumns = columns.selectedColumns || [];
+      const savedColumns = this.reportService.selectedColumns || [];
+
+      this.reportService.selectedColumns = [
+        ...new Set([...savedColumns, ...defaultColumns])
+      ];
+      this.reportService.allColumnData = columns.allColumns;
       this.columnConfigs = columns?.allColumns.filter((res: any) =>
         this.reportService?.selectedColumns.includes(res?.columnDef)
       );
-
+      this.displayedColumns = this.reportService.selectedColumns;
       this.getGroupByColumnsList(columns?.allColumns);
     }
 
@@ -964,7 +968,7 @@ currentModule: string = '';
     await this.prepareReportData();
 
     if (!this.dataSource.data?.length) return;
-    
+
     this.reportService.exportAsExcel(this.dataSource.data);
     // const ws: XLSX.WorkSheet = XLSX.utils.table_to_sheet(
     //   this.table.nativeElement,
@@ -1045,9 +1049,9 @@ currentModule: string = '';
     this.dataSource = new MatTableDataSource<any>([]);
     this.dataSource.paginator = this.paginator;
     this.dataSource.sort = this.sort;
-  
+
     try {
-  
+
       const data: any = await firstValueFrom(
         this.reportService.getReportsData(
           this.reportService.selectModule,
@@ -1056,39 +1060,39 @@ currentModule: string = '';
           this.reportForm.value.selectedDate.endDate
         )
       );
-  
+
       // ✅ Assign actual data
       let reportData: any[] = data || [];
-  
+
       // ================================
       // 🔹 STANDARD SORT (Oldest → Newest)
       // ================================
       reportData = reportData.sort((a: any, b: any) => {
         return this.getStandardDate(a) - this.getStandardDate(b);
       });
-  
+
       // ================================
       // 🔹 ASSIGN DATA
       // ================================
       this.originalData = reportData;
       this.dataSource.data = reportData;
-  
+
       if (reportData.length) {
         this.reportService.preloadCellValues(reportData);
       }
-  
+
       // ================================
       // 🔹 APPLY ACTIVE FILTERS
       // ================================
       if (this.reportService.activeFilters.length > 0) {
-  
+
         this.dataSource.filterPredicate = (data: any, filter: string) => {
-  
+
           const filters = JSON.parse(filter) as {
             column: string;
             values: string[];
           }[];
-  
+
           if (this.reportService.selectedFilter === 'or') {
             return filters.some(filterItem =>
               filterItem.values.some(value =>
@@ -1109,43 +1113,43 @@ currentModule: string = '';
             );
           }
         };
-  
+
         this.dataSource.filter = JSON.stringify(
           this.reportService.activeFilters
         );
-  
+
         this.dataSource.data = this.dataSource.filteredData;
       }
-  
+
       // ================================
       // 🔹 GROUPING
       // ================================
       if (this.reportService.groupbyColumn) {
         this.filterGroup(this.reportService.groupbyColumn);
       }
-  
+
       // ================================
       // 🔹 SORT ACCESSOR (For Header Click Sort)
       // ================================
       this.dataSource.sortingDataAccessor = (item: any, property: string) => {
-  
+
         const value = item[property];
-  
+
         if (value instanceof Timestamp) {
           return value.toDate().getTime();
         }
-  
+
         if (value instanceof Date) {
           return value.getTime();
         }
-  
+
         if (!isNaN(Date.parse(value))) {
           return new Date(value).getTime();
         }
-  
+
         return value;
       };
-  
+
     } catch (error) {
       console.error('Error loading report data:', error);
     }
@@ -1431,50 +1435,50 @@ currentModule: string = '';
   async printReport() {
 
     this.validationService.showLoader = true;
-  
+
     setTimeout(() => {
-  
+
       if (!this.dataSource.data || this.dataSource.data.length === 0) {
         this.validationService.showLoader = false;
         return;
       }
-  
+
       if (this.reportService.selectedModuleName === 'Renewal Register') {
   
         let data = this.dataSource.data;
         let cloneReportData = JSON.parse(JSON.stringify(data));
-  
+
         const uniqueTitles = [...new Set(data.map((item: any) => item.docMasterId))];
-  
+
         const result = uniqueTitles.map(title => {
           const filteredData = cloneReportData.filter(
             (item: any) => item.docMasterId === title
           );
-  
+
           const totalRenewalCost = filteredData.reduce(
             (sum: any, item: any) => sum + item.renewalCost,
             0
           );
-  
+
           return {
             docId: title,
             count: filteredData.length,
             totalRenewalCost: totalRenewalCost
           };
         });
-  
+
         result.forEach((item: any) => {
           let documentName = this.reportService.documentMaster.find(
             (x: any) => x.id === item.docId
           )?.title ?? '';
           item['documentName'] = documentName;
         });
-  
+
         const docreportData = {
           documentRenewaCount: result,
           documentRenewaData: cloneReportData
         };
-  
+
         this.reportService.printPdf(
           docreportData,
           this.reportForm.value.selectedDate.startDate,
@@ -1490,7 +1494,7 @@ currentModule: string = '';
         );
   
       }
-  
+
   
     }, 50);
   
@@ -1587,8 +1591,8 @@ currentModule: string = '';
   }
 
   async refreshClick() {
-   this.prepareReportData();
-}
+    this.prepareReportData();
+  }
 
   fullscreen() {
     this.themeService.toggleHideSidebarTheme();

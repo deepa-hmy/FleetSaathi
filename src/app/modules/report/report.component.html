@@ -211,8 +211,8 @@
             <div class="input-control">
               <mat-select multiple placeholder="Select A Columns" [(ngModel)]="reportService.selectedColumns"
                 (selectionChange)="filterColumns($event.value)"  class="fixed-width-select">
-                <mat-option *ngFor="let col of reportService.allColumnData" [value]="col">
-                  {{ col }}
+                <mat-option *ngFor="let col of reportService.allColumnData" [value]="col.columnDef">
+                  {{ col.header }}
                 </mat-option>
               </mat-select>
             </div>

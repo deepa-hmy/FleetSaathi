@@ -200,9 +200,9 @@ export class InspectionsEntryFormComponent {
 
 
   ngOnInit() {
-    if (this.data?.action === 'edit' || this.data?.action === 'view') {
-    this.validationService.showLoader = true;
-  }
+  //   if (this.data?.action === 'edit' || this.data?.action === 'view') {
+  //   this.validationService.showLoader = true;
+  // }
     this.initializeData()
     this.columnConfigs2 = [
       {

@@ -283,9 +283,9 @@ export class VehicleFormComponent implements OnInit, AfterViewInit, OnDestroy {
 
 
   async ngOnInit() {
-    if (this.data?.action !== 'create') {
-      this.validationService.showLoader = true;
-    }
+    // if (this.data?.action !== 'create') {
+    //   this.validationService.showLoader = true;
+    // }
     // this.vehicleForm.valueChanges.subscribe(() => {
     //   console.log("Form Status:", this.vehicleForm.status);
     //   console.log("Form Errors:", this.vehicleForm.errors);
