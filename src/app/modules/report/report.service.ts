@@ -2042,15 +2042,15 @@ export class ReportsService {
           header: 'Title',
           cell: (element: any) => {
 
-            const documentType = this.documentType.find(
-              (x: any) => x.id === element.type
+            const documentTitle = this.documentMaster.find(
+              (x: any) => x.id === element.docMasterId
             );
 
             if (element.isDriver) {
               return 'License';
             }
 
-            return documentType ? documentType.value ?? '' : '';
+            return documentTitle ? documentTitle.title ?? '' : '';
           },
           sortable: true,
           filterable: true,

@@ -946,10 +946,12 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
       // //console.log('filteredData', filteredData);
 
       const filteredAndSearchedData = filteredData.filter(data =>
-        Object.values(data).some((value: any) => {
+        this.columnConfigs.some((column: any) => {
+          const value = column.cell ? column.cell(data) : data[column.columnDef];
           if (value) {
             return value.toString().toLowerCase().includes(searchValue);
           }
+          return false;
         })
       );
 
