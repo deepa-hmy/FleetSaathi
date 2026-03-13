@@ -475,7 +475,7 @@ export class DriverListComponent {
         await this.rolesBasedAuthService.getRolesBasedAuthorization(
           this.authService.userSubject.getValue()?.uid as string,
           'Masters',
-          'Employee Masters',
+          'Employee Master',
         );
       this.getAccessRole = data[0];
       console.log("roleBasedAuthData", data);
