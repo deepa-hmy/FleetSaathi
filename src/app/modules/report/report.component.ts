@@ -818,6 +818,12 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
 
 
   getGroupByColumnsList(columns: any) {
+
+    // ensure Owner Name is allowed for grouping
+    if (!this.reportService.groupByListColumns?.includes('Owner Name')) {
+      this.reportService.groupByListColumns.push('Owner Name');
+    }
+
     if (this.reportService?.groupByListColumns && this.reportService?.groupByListColumns.length > 0) {
       this.groupbyColumnsList = columns?.filter((res: any) =>
         this.reportService?.selectedColumns.includes(res?.columnDef)
@@ -828,9 +834,7 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
         this.reportService?.selectedColumns.includes(res?.columnDef)
       );
     }
-
   }
-
 
 
 
@@ -1444,7 +1448,7 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
       }
 
       if (this.reportService.selectedModuleName === 'Renewal Register') {
-  
+
         let data = this.dataSource.data;
         let cloneReportData = JSON.parse(JSON.stringify(data));
 
@@ -1484,20 +1488,20 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
           this.reportForm.value.selectedDate.startDate,
           this.reportForm.value.selectedDate.endDate
         );
-  
+
       } else {
-  
+
         this.reportService.printPdf(
           this.dataSource.data,
           this.reportForm.value.selectedDate.startDate,
           this.reportForm.value.selectedDate.endDate
         );
-  
+
       }
 
-  
+
     }, 50);
-  
+
   }
 
   datesUpdated(event: any) {
