@@ -649,11 +649,11 @@ export class StockOutwardEntryComponent implements OnInit {
 
     const formData = this.stockOutwardForm.getRawValue();
 
-    // 🔥 if already created via PRINT do not create again
-    if (formData.refId) {
-      this.dialogRef.close();
-      return;
-    }
+    // //  if already created via PRINT do not create again
+    // if (formData.refId) {
+    //   this.dialogRef.close();
+    //   return;
+    // }
 
     let outwardType = this.stockOutwardForm.controls['outwardType'].value;
     if (outwardType == 'stockTransfer') {
