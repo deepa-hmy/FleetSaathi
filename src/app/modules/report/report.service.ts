@@ -261,29 +261,29 @@ export class ReportsService {
     this.locationData = await this.locationMasterService.getGarageLocationMaster('Warehouse');
     let locationIds = this.locationData.map((data: any) => data.id);
     console.log("locationIds", locationIds);
-  
+
     const tempStockData: any[] = []; // 🔥 temporary storage
-  
+
     for (const warehouseId of locationIds) {
       const availableStockData: any = await firstValueFrom(
         this.getAvailableStockDataFromId(warehouseId)
       );
-  
+
       console.log("availableStockData", availableStockData);
-  
+
       if (availableStockData?.length > 0) {
         const updatedStockData = availableStockData.map((item: any) => ({
           ...item,
           warehouseId: warehouseId
         }));
-  
+
         tempStockData.push(...updatedStockData);
       }
     }
-  
+
     // 🔥 Assign only once at the end
     this.availableStockData = tempStockData;
-  
+
   }
 
   async getStockInwardData() {
@@ -424,44 +424,42 @@ export class ReportsService {
     return this.reportsData$.pipe(
       switchMap((documents: any[]) => {
         return from((async () => {
-          
+
           let filteredDocuments = documents;
           const documentMaster = await firstValueFrom(
             this.documentMasterService.getAllDocumentMaster()
           );
-          
+
           const licenseDoc = documentMaster.find(
             (doc: any) => doc.title?.toLowerCase().trim() === 'license'
           );
           //console.log("LICENSE DOC", licenseDoc);
           const drivers = await firstValueFrom(
-            this.employeeMasterService.getAllEmployeeMaster('both','driver')
+            this.employeeMasterService.getAllEmployeeMaster('both', 'driver')
           );
-          const activeDrivers = drivers.filter(
-            (d : any) => d.type === 'driver' && d.status?.toLowerCase() === 'active'
-          )
-          const driverRows = activeDrivers.map((driver: any) => {
+
+          const driverRows = drivers.map((driver: any) => {
 
             const expiry =
               driver.validTill instanceof Timestamp
                 ? driver.validTill.toDate()
-                : new Date(driver.validTill); 
-          console.log("LICENSE DOC", licenseDoc);
+                : new Date(driver.validTill);
+            console.log("LICENSE DOC", licenseDoc);
             return {
               id: `${driver.id}_license`,
-          
+
               docMasterId: licenseDoc?.['id'],   // ⭐ VERY IMPORTANT
               type: licenseDoc?.['type'],
-          
+
               nextRenewal: expiry,
-          
+
               vehicleId: `driver_${driver.id}`,
               vehicle: driver.name,
               licenceNo: driver.licenceNo,
-          
+
               status: 'COMPLETED',
               docStatus: 'COMPLETED',
-          
+
               isDriver: true
             };
           });
@@ -665,16 +663,16 @@ export class ReportsService {
           else if (selectedModuleName === "Missing / Expired Document") {
 
             const today = new Date();
-          
+
             const report = filteredDocuments.filter((doc: any) => {
               const nextRenewalDate =
                 doc?.nextRenewal instanceof Timestamp
                   ? doc.nextRenewal.toDate()
                   : doc?.nextRenewal;
-          
+
               return nextRenewalDate && nextRenewalDate < today;
             });
-          
+
             return report;
           }
 
@@ -1559,11 +1557,11 @@ export class ReportsService {
             if (element.isDriver) {
               return element.vehicle;   // driver name
             }
-          
+
             const matchingVehicle = this.allVehicles.find(
               (x: any) => x.id === element.vehicleId
             );
-          
+
             return matchingVehicle ? matchingVehicle.numberPlate : '';
           },
           sortable: true,
@@ -1953,11 +1951,11 @@ export class ReportsService {
             if (element.isDriver) {
               return element.vehicle;   // driver name
             }
-          
+
             const matchingVehicle = this.allVehicles.find(
               (x: any) => x.id === element.vehicleId
             );
-          
+
             return matchingVehicle ? matchingVehicle.numberPlate : '';
           },
           sortable: true,
@@ -2047,11 +2045,11 @@ export class ReportsService {
             const documentType = this.documentType.find(
               (x: any) => x.id === element.type
             );
-          
+
             if (element.isDriver) {
               return 'License';
             }
-          
+
             return documentType ? documentType.value ?? '' : '';
           },
           sortable: true,
@@ -2066,11 +2064,11 @@ export class ReportsService {
             if (element.isDriver) {
               return element.vehicle;   // driver name
             }
-          
+
             const matchingVehicle = this.allVehicles.find(
               (x: any) => x.id === element.vehicleId
             );
-          
+
             return matchingVehicle ? matchingVehicle.numberPlate : '';
           },
           sortable: true,
@@ -2166,7 +2164,7 @@ export class ReportsService {
           filterable: true,
           width: '100px',
         },
-        ],
+      ],
     },
     {
       name: 'Vehicle Document',
@@ -2174,6 +2172,7 @@ export class ReportsService {
       selectedColumns: [
         'Title',
         'Vehicle',
+        'Owner Name',
         'Year',
         'Make',
         'Model',
@@ -2189,13 +2188,13 @@ export class ReportsService {
             const matchingDocumentTitle = this.documentMaster.find(
               (x: any) => x.id === element.docMasterId
             );
-          
+
             let title = matchingDocumentTitle ? matchingDocumentTitle.title : '';
-          
+
             if (title?.toLowerCase().includes('driving license')) {
               title = 'License';
             }
-          
+
             return title;
           },
           sortable: true,
@@ -2210,16 +2209,31 @@ export class ReportsService {
             if (element.isDriver) {
               return element.vehicle;   // driver name
             }
-          
+
             const matchingVehicle = this.allVehicles.find(
               (x: any) => x.id === element.vehicleId
             );
-          
+
             return matchingVehicle ? matchingVehicle.numberPlate : '';
           },
           sortable: true,
           filterable: true,
           width: '100px',
+        },
+        {
+          columnDef: 'Owner Name',
+          header: 'Owner Name',
+          cell: (element: any) => {
+
+            const matchingVehicle = this.allVehicles.find(
+              (x: any) => x.id === element.vehicleId
+            );
+
+            return matchingVehicle ? matchingVehicle.ownerName : '';
+          },
+          sortable: true,
+          filterable: true,
+          width: '150px',
         },
         {
           columnDef: 'Year',
@@ -2989,7 +3003,7 @@ export class ReportsService {
           width: '250px',
           total: false
         },
-       
+
         {
           columnDef: 'Part Name',
           header: 'Part Name',
@@ -3474,7 +3488,7 @@ export class ReportsService {
         "availableQty",
         "minStock"
       ],
-     
+
       allColumns: [
         {
           columnDef: 'part',
@@ -3627,7 +3641,7 @@ export class ReportsService {
     const columnConfigs = columns?.allColumns.filter((res: any) =>
       this.selectedColumns.includes(res?.columnDef)
     );
-  
+
     const allRows = [...data];
 
     allRows.forEach((row: any) => {
@@ -4051,7 +4065,7 @@ export class ReportsService {
   getdocumentScheduleData() {
     return this.backendService.getCollection<DocumentSchedule>('documentSchedule');
   }
- 
+
   getColumnConfig() {
     const columnArray = [
       {
@@ -4347,7 +4361,7 @@ export class ReportsService {
 
   }
 
-  
+
   getStockInwardRegister(selectedModuleName: any, collectionName: any, stockInwardData: any) {
     const data = stockInwardData;
     const dataArray: any = [];
@@ -4530,7 +4544,7 @@ export class ReportsService {
     }];
   }
 
- 
+
 
   async getLowStockReport(): Promise<any[]> {
     console.log('🔍 Low Stock Report START');
@@ -4585,9 +4599,9 @@ export class ReportsService {
       ? this['stockOutwardData']
       : [];
 
-      const transformed = data
+    const transformed = data
       .map(item => {
-    
+
         const part = this.partData?.find((p: any) => p.id === item.part);
         const make = this.partMake?.find((m: any) => m.id === item.make);
         const model = this.partModel?.find((m: any) => m.id === item.model);
@@ -4908,7 +4922,7 @@ export class ReportsService {
   }
 
 
- 
+
   getUpcomingDocumentExpiryReport(selectModuleName: any, collectioname: any, data: any, startDate?: any, endDate?: any) {
     if (!data || !data.length) return [];
 
@@ -4933,7 +4947,7 @@ export class ReportsService {
       return true;
     });
   }
-  
+
   parseDDMMYYYY(date: any): Date {
     if (!date) return null as any;
     if (date instanceof Date) return date;
@@ -4955,23 +4969,23 @@ export class ReportsService {
   getDocumentInventoryReport(selectedModuleName: any, collectionName: any, data: any) {
 
     const filterData = data?.filter((x: any) => {
-  
+
       // ⭐ allow driver rows directly
       if (x.isDriver) return true;
-  
+
       const vehicleId = x?.vehicleId;
-  
+
       const matchingVehicle = this.allVehicles.find(
         (v: any) => v.id === vehicleId
       );
-  
+
       return matchingVehicle &&
         (matchingVehicle?.ownershipType === 'OWNED' ||
-         matchingVehicle?.ownershipType === 'ATTACHED');
+          matchingVehicle?.ownershipType === 'ATTACHED');
     });
-  
+
     console.log("FINAL INVENTORY DATA", filterData);
-  
+
     return filterData ?? [];
   }
 
@@ -5551,7 +5565,7 @@ export class ReportsService {
   }
 
 
- 
+
   async getTableDataForAllReports() {
     const URL = this.router.url.split('-');
     this.reportModuleName = URL.pop();
@@ -5593,7 +5607,7 @@ export class ReportsService {
     });
 
     this.data = data.filter((res: any) => {
-       return (
+      return (
         (res.type === 'system' || res.type === 'custom')
         && (
           this.reportModuleName === 'reports' ||
