@@ -73,34 +73,46 @@ export class TripReportsService {
       });
     }
 //apply filters for trip schedule start Date,endDate
-  filterAsPerDateRangeTripData(tripScheduleData: any, startDate: any, endDate: any) {
-    const currentDate = new Date();
-    let data: any = [];
-    data = tripScheduleData.filter((x: any) => {
-      const tripStartDate = x?.startDate instanceof Timestamp ? x?.startDate?.toDate() : x?.startDate;    
-      const tripStartDateOnly = new Date(tripStartDate?.setHours(0, 0, 0, 0));
-      const startDateOnly = new Date(startDate?.setHours(0, 0, 0, 0));
-      const endDateOnly = new Date(endDate?.setHours(0, 0, 0, 0));
-      const currentDateOnly = new Date(currentDate.setHours(0, 0, 0, 0));     
-      const inDateRange = tripStartDateOnly && tripStartDateOnly >= startDateOnly &&  tripStartDateOnly <= endDateOnly
-      return  inDateRange;
-    })
-      .sort((a: any, b: any) => {
-        const dateA = a.startDate instanceof String ? a?.startDate?.toDate() : a?.startDate;
-        const dateB = b.startDate instanceof String ? b?.startDate?.toDate() : b?.startDate;
-        // Sort by receiptDate in descending order
-        if (dateA > dateB) {
-          return -1;
-        }
-        if (dateA < dateB) {
-          return 1;
-        }
-        return 0;
-      });
-    console.log("getDocAsPerDateRange", data);
-    return data;
+filterAsPerDateRangeTripData(tripScheduleData: any[], startDate: any, endDate: any) {
 
-  }
+  const start = new Date(startDate);
+  const end = new Date(endDate);
+
+  start.setHours(0, 0, 0, 0);
+  end.setHours(23, 59, 59, 999);
+
+  const data = tripScheduleData
+    .filter((x: any) => {
+
+      let tripStartDate =
+        x?.startDate instanceof Timestamp
+          ? x.startDate.toDate()
+          : new Date(x.startDate);
+
+      if (!tripStartDate || isNaN(tripStartDate.getTime())) return false;
+
+      return tripStartDate >= start && tripStartDate <= end;
+    })
+
+    .sort((a: any, b: any) => {
+
+      const dateA =
+        a.startDate instanceof Timestamp
+          ? a.startDate.toDate()
+          : new Date(a.startDate);
+
+      const dateB =
+        b.startDate instanceof Timestamp
+          ? b.startDate.toDate()
+          : new Date(b.startDate);
+
+      return dateB.getTime() - dateA.getTime(); // latest first
+    });
+
+  console.log("getDocAsPerDateRange", data);
+
+  return data;
+}
 
 
 

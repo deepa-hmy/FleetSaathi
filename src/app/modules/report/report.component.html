@@ -382,7 +382,7 @@
 
               <!-- 🔵 First column: Show group name only once -->
               <ng-container *ngIf="column.columnDef === displayedColumns[0] && this.reportService.groupbyColumn">
-                {{ element.showGroupName ? element[this.reportService.groupbyColumn] : '' }}
+                {{ element.showGroupName ? element[this.reportService.groupbyColumn] : column.cell(element) }}
               </ng-container>
 
               <!-- 🟡 Other columns (not first column): show as normal -->

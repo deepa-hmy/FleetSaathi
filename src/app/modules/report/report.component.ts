@@ -972,7 +972,7 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
 
   async exportAsExcel(event: any = null) {
     await this.prepareReportData();
-
+    console.log("DATA SOURCE", this.dataSource.data);
     if (!this.dataSource.data?.length) return;
 
     this.reportService.exportAsExcel(this.dataSource.data);
@@ -1863,18 +1863,30 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
     console.log("dataSource", this.dataSource.data)
     // Refresh the table
   }
-
   parseDate(dateStr: string): Date {
-    if (!dateStr) return new Date(0); // fallback
-    const [day, month, year] = dateStr.split('/');
-    return new Date(+year, +month - 1, +day);
-  }
 
-
-  parseDateString(dateStr: string): Date {
-    if (!dateStr) return new Date(0); // handle empty/null
-    const [day, month, year] = dateStr.split('/');
-    return new Date(+year, +month - 1, +day); // JS Date: year, month (0-indexed), day
+    if (!dateStr) return new Date(0);
+  
+    const [datePart, timePart, meridian] = dateStr.split(' ');
+  
+    const [day, month, year] = datePart.split('/').map(Number);
+  
+    let hours = 0;
+    let minutes = 0;
+  
+    if (timePart) {
+      [hours, minutes] = timePart.split(':').map(Number);
+  
+      if (meridian?.toLowerCase() === 'pm' && hours !== 12) {
+        hours += 12;
+      }
+  
+      if (meridian?.toLowerCase() === 'am' && hours === 12) {
+        hours = 0;
+      }
+    }
+  
+    return new Date(year, month - 1, day, hours, minutes);
   }
 
 
