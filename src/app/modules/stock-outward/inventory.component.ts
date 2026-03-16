@@ -23,11 +23,35 @@ import { VehicleTypeMasterService } from '../vehicle-type-master/vehicle-type-ma
 import { VehicleRegisterService } from '../vehicle-register/vehicle-register.service';
 import { firstValueFrom } from 'rxjs';
 import { PartMasterService } from '../part-master/part-master.service';
+import { DateAdapter, MAT_DATE_FORMATS, MAT_DATE_LOCALE } from '@angular/material/core';
+import { MomentDateAdapter, MAT_MOMENT_DATE_ADAPTER_OPTIONS } from '@angular/material-moment-adapter';
 
+export const MY_DATE_FORMATS = {
+  parse: {
+    dateInput: 'DD/MM/YYYY',
+  },
+  display: {
+    dateInput: 'DD/MM/YYYY',
+    monthYearLabel: 'MMM YYYY',
+    dateA11yLabel: 'DD/MM/YYYY',
+    monthYearA11yLabel: 'MMMM YYYY',
+  },
+};
 @Component({
   selector: 'app-inventory',
   templateUrl: './inventory.component.html',
   styleUrls: ['./inventory.component.scss'],
+  providers: [
+    { provide: MAT_DATE_LOCALE, useValue: 'en-GB' },
+
+    {
+      provide: DateAdapter,
+      useClass: MomentDateAdapter,
+      deps: [MAT_DATE_LOCALE, MAT_MOMENT_DATE_ADAPTER_OPTIONS],
+    },
+
+    { provide: MAT_DATE_FORMATS, useValue: MY_DATE_FORMATS }
+  ]
 })
 export class InventoryComponent implements OnInit {
   activeFilters: { column: string; values: string[] }[] = [];
@@ -40,6 +64,9 @@ export class InventoryComponent implements OnInit {
   searchValue = '';
   columnConfigs: ColumnConfig[] = [];
   displayedColumns: string[] = [];
+  startDate: Date | null = null;
+endDate: Date | null = null;
+  filteredByDate: any[] = [];
   //set table default columns
   defaultColumns: string[] = [
     'refId',
@@ -73,12 +100,21 @@ export class InventoryComponent implements OnInit {
     public vtmService: VehicleTypeMasterService,
     public vehicleRegisterService: VehicleRegisterService,
     public vendorMasterService: VendorMasterService,
-    public partMasterService: PartMasterService
+    public partMasterService: PartMasterService,
+    private dateAdapter: DateAdapter<Date>
   ) {
     this.scrollStrategy = this.scrollStrategyOptions.noop();
+    this.dateAdapter.setLocale('en-GB');
   }
 
   async ngOnInit() {
+    const today = new Date();
+    const lastMonth = new Date();
+    lastMonth.setMonth(today.getMonth() - 1);
+
+    this.startDate = lastMonth;
+    this.endDate = today;
+
     this.displayedColumns = this.defaultColumns.slice();
     this.dataSource.paginator = this.paginator;
     this.dataSource.sort = this.sort;
@@ -262,6 +298,31 @@ export class InventoryComponent implements OnInit {
       ''
     );
   }
+ onDateRangeChange() {
+
+  const start = this.startDate
+    ? new Date(this.startDate).setHours(0,0,0,0)
+    : 0;
+
+  const end = this.endDate
+    ? new Date(this.endDate).setHours(23,59,59,999)
+    : Infinity;
+
+  this.filteredByDate = this.originalData.filter((item:any) => {
+
+    const d = item?.outwardDate?.toDate
+      ? item.outwardDate.toDate()
+      : new Date(item.outwardDate?.seconds * 1000);
+
+    const time = d?.getTime() || 0;
+
+    return time >= start && time <= end;
+
+  });
+
+  this.dataSource.data = this.filteredByDate;
+
+}
   async populatePartsFromSid(items: any[]) {
 
     const populated = await Promise.all(
@@ -329,8 +390,10 @@ export class InventoryComponent implements OnInit {
 
       console.log("getAllVehicleTypeMaster outward", data);
       this.originalData = data2;
-      this.dataSource.data = data2;
-      this.applyFilters();
+      this.filteredByDate = [...data2];
+      this.onDateRangeChange();
+      // this.dataSource.data = data2;
+      // this.applyFilters();
     });
   }
 
@@ -461,25 +524,50 @@ export class InventoryComponent implements OnInit {
     this.resetFilters();
     this.columnFilteringEnabled = !this.columnFilteringEnabled;
   }
-  applySearch() {
-    const searchValue = this.searchValue.trim().toLowerCase();
-    if (searchValue !== '') {
-      const filteredData =
-        this.columnFilteringEnabled && this.activeFilters.length > 0
-          ? this.dataSource.filteredData
-          : this.originalData;
+  // applySearch() {
+  //   const searchValue = this.searchValue.trim().toLowerCase();
+  //   if (searchValue !== '') {
+  //     const filteredData =
+  //       this.columnFilteringEnabled && this.activeFilters.length > 0
+  //         ? this.dataSource.filteredData
+  //         : this.originalData;
 
-      const filteredAndSearchedData = filteredData.filter(data =>
-        Object.values(data).some((value: any) => {
-          if (value) {
-            return value.toString().toLowerCase().includes(searchValue);
-          }
-        })
+  //     const filteredAndSearchedData = filteredData.filter(data =>
+  //       Object.values(data).some((value: any) => {
+  //         if (value) {
+  //           return value.toString().toLowerCase().includes(searchValue);
+  //         }
+  //       })
+  //     );
+  //     this.dataSource.data = filteredAndSearchedData;
+  //   } else {
+  //     this.dataSource.data = this.originalData;
+  //   }
+  // }
+  applySearch() {
+
+    const searchValue = this.searchValue.trim().toLowerCase();
+
+    const baseData = this.filteredByDate.length
+      ? this.filteredByDate
+      : this.originalData;
+
+    if (searchValue !== '') {
+
+      const filtered = baseData.filter(data =>
+        Object.values(data).some((value: any) =>
+          value?.toString().toLowerCase().includes(searchValue)
+        )
       );
-      this.dataSource.data = filteredAndSearchedData;
+
+      this.dataSource.data = filtered;
+
     } else {
-      this.dataSource.data = this.originalData;
+
+      this.dataSource.data = baseData;
+
     }
+
   }
 
   applyFilterOnEnter(event: KeyboardEvent, column: string) {

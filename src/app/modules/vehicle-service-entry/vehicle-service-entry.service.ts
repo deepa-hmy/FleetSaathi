@@ -114,6 +114,22 @@ export class VehicleServiceEntryService {
 
     return this.backendService.getCollection('maintenanceSchedule', queries);
   }
+  
+//   getAllMaintenanceSchedule() {
+//   const queries = [
+//     where('status', '==', 'Active'),
+//     where(
+//       'isSampleMode',
+//       'in',
+//       [
+//         this.backendService.isSampleMode.value.isSampleMode,
+//         'both'
+//       ]
+//     )
+//   ];
+
+//   return this.backendService.getCollection('maintenanceSchedule', queries);
+// }
 
   async updateMaintenanceServiceEntry(
     id: string,
@@ -427,6 +443,7 @@ export class VehicleServiceEntryService {
       }
 
       console.log("after formData", formData);
+      formData.isSampleMode = this.backendService.isSampleMode.value.isSampleMode;
       return this.backendService
         .addDocumentNew('maintenanceServiceEntry', formData, activityObj)
         .then(async (documentReference: DocumentReference) => {

@@ -315,7 +315,7 @@ export class DocumentRenewalFormComponent implements OnInit, OnDestroy {
         docMasterId: this.selectedDocument?.title ?? null,
         title: doc?.title ?? null,
         type: type?.value ?? null,
-      
+        receiptNumber: doc?.receiptNumber ?? null,
         receiptDate:
           doc?.receiptDate instanceof Timestamp
             ? doc.receiptDate.toDate()

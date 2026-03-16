@@ -1,12 +1,13 @@
 <div class="toggle-listing">
 
   <div class="d-flex radio-btn justify-content-start">
-   <input type="radio" id="card" name="service" value="card" class="mx-2" [(ngModel)]="selectedRole" />
-     <label for="card">Service Card </label>
+    <input type="radio" id="card" name="service" value="card" class="mx-2" [(ngModel)]="selectedRole" />
+    <label for="card">Service Card </label>
 
-   
-    <input type="radio" id="list" name="service" value="list" class="mx-2" [(ngModel)]="selectedRole" (change)="onRoleChange()" />
-     <label for="list"> Service List </label>
+
+    <input type="radio" id="list" name="service" value="list" class="mx-2" [(ngModel)]="selectedRole"
+      (change)="onRoleChange()" />
+    <label for="list"> Service List </label>
   </div>
 
   <ng-container *ngIf="selectedRole == 'card'">
@@ -136,15 +137,25 @@
                     </div>
                   </div>
 
-                  <div class="d-flex justify-content-between mt-2">
+                  <!-- <div class="d-flex justify-content-between mt-2">
                     <a class="d-flex align-items-center main-color product-info est-cost">
                       <span class=""> Due. Kms: </span>
                       <p> {{ document?.nextDueKms }}</p>
                     </a>
                     <p class="badge expired" style="font-size: 14px;">
                       Due: {{document?.dueDate | date:'dd/MM/YYYY'}}</p>
+                  </div> -->
+                  <div class="d-flex justify-content-between mt-2">
+                    <a class="d-flex align-items-center main-color product-info est-cost">
+                      <span> Due. Kms: </span>
+                      <p [ngClass]="document?.kmExpired ? 'expired' : 'completed'" style="font-size:16.5px;">
+                        {{ document?.nextDueKms }}
+                      </p>
+                    </a>
+                    <p class="badge" [ngClass]="document?.dateExpired ? 'expired' : 'completed'" style="font-size:14px">
+                      Due: {{document?.dueDate | date:'dd/MM/yyyy'}}
+                    </p>
                   </div>
-
                 </div>
               </div>
             </div>
@@ -190,7 +201,7 @@
                   <div class="d-flex align-items-center justify-content-between mt-2">
                     <a class="d-flex align-items-center main-color product-info est-cost">
                       <span class=""> Due. Kms: </span>
-                      <p> {{ document.nextDueKms }}</p>
+                      <p class="upcoming"> {{ document.nextDueKms }}</p>
                     </a>
                     <p class="badge upcoming">
                       Due: {{document.dueDate | date:'dd/MM/yyyy'}}</p>
@@ -443,7 +454,7 @@
             <tr mat-row *matRowDef="let row; columns: 
         displayedColumns; let i = index" [ngClass]="{'even-row': i % 2 === 0, 'odd-row': i % 2 !== 0}"></tr>
           </table>
-          <mat-paginator #paginator [pageSizeOptions]="[10, 15, 20]"  [pageSize]="10" showFirstLastButtons>
+          <mat-paginator #paginator [pageSizeOptions]="[10, 15, 20]" [pageSize]="10" showFirstLastButtons>
           </mat-paginator>
         </div>
       </mat-card-content>
