@@ -78,7 +78,8 @@
             <button [disabled]="!element.rights?.[0]?.all && !element.rights?.[0]?.canExport 
             ||element?.selectedModuleName === 'Renewal Frequency Analysis' ||
               element?.selectedModuleName === 'Renewal Cost Analysis' ||
-              element?.selectedModuleName === 'Document Expiration Analysis'"
+              element?.selectedModuleName === 'Document Expiration Analysis'|| 
+              element?.selectedModuleName === 'Trip Cost Analysis Report'" 
 
               (click)="exportReport(element, exportOption.CSV)" matTooltip="Export" type="button"
               class="bg-transparent border-none position-relative">

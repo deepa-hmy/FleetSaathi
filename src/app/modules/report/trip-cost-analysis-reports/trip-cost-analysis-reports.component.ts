@@ -131,7 +131,10 @@ export class TripCostAnalysisReportsComponent {
   }
 
   async generatePDF(type:any) {
-    const reportData =  await this.tripReportService.getTripCostAnalysisReport(this.startDate, this.endDate);
+    const reportData = await this.tripReportService.getTripCostAnalysisReport(
+      moment(this.startDate).toDate(),
+      moment(this.endDate).toDate()
+    );  
     console.log('reportData', reportData);
     if(!reportData){
       this.validationServices.showLoader=false;
