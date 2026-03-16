@@ -303,7 +303,7 @@ export class ServiceCalendarComponent {
   documentMasterData: any;
   // userVehicles: any;
   @HostListener('window:scroll', ['$event'])
-  onWindowScroll() {
+  onWindowScroll(event: Event) {
     this.showButton = window.scrollY > 0;
   }
 
@@ -957,26 +957,65 @@ export class ServiceCalendarComponent {
       this.vehicleServiceEntryService.getAllMaintenanceSchedule()
         .subscribe({
           next: docs => {
-            this.allServiceScheduleData = docs.map((doc:any) => {
-              if (doc?.selectedItems?.length > 0) {
-                const docMaster = this.mainListData?.find(
-                  (item: { id: string }) => item.id === doc?.['selectedItems'][0]?.itemName
+            // this.allServiceScheduleData = docs.map((doc:any) => {
+            //   if (doc?.selectedItems?.length > 0) {
+            //     const docMaster = this.mainListData?.find(
+            //       (item: { id: string }) => item.id === doc?.['selectedItems'][0]?.itemName
+            //     );
+
+            //     return {
+            //       ...doc,
+            //       vehicleNumberPlate: doc?.['selectedVehicle']
+            //         ? this.allVehicles.find(vehicle => vehicle?.id === doc?.['selectedVehicle'])?.numberPlate
+            //         : doc?.['selectedVehicle'],
+            //       itemName: docMaster?.templateName ?? docMaster?.itemName ?? docMaster?.categoryName,
+            //     };
+            //   }
+            // });
+            this.allServiceScheduleData = docs
+              .map((doc: any) => {
+
+                const vehicle = this.allVehicles.find(
+                  v => v.id === doc.selectedVehicle
                 );
 
-                return {
-                  ...doc,
-                  vehicleNumberPlate: doc?.['selectedVehicle']
-                    ? this.allVehicles.find(vehicle => vehicle?.id === doc?.['selectedVehicle'])?.numberPlate
-                    : doc?.['selectedVehicle'],
-                  itemName: docMaster?.templateName ?? docMaster?.itemName ?? docMaster?.categoryName,
-                };
-              }
-            });
+                // 🚫 vehicle current sample mode me exist nahi karta
+                if (!vehicle) {
+                  return null;
+                }
+
+                if (doc?.selectedItems?.length > 0) {
+
+                  const docMaster = this.mainListData?.find(
+                    (item: any) => item.id === doc.selectedItems[0]?.itemName
+                  );
+
+                  return {
+                    ...doc,
+                    vehicleNumberPlate: vehicle.numberPlate,
+                    itemName: docMaster?.templateName ?? docMaster?.itemName ?? docMaster?.categoryName
+                  };
+
+                }
+
+              })
+              .filter(Boolean); // null remove
             this.allServiceScheduleData?.push(...this?.maintenanceServiceData);
             // console.log("docs", docs);
             console.log("allServiceScheduleData fetchEventFromDocuments", this.allServiceScheduleData);
-            this.countOfExpiredDocuments = docs.filter(x => this.checkStatusOfDocument(x?.['selectedItems']?.[0]?.nextDueDate) == 'Expired').length;
-            this.countOfDueDocuments = docs.filter(x => this.checkStatusOfDocument(x?.['selectedItems']?.[0]?.nextDueDate) == 'Pending').length;
+            // this.countOfExpiredDocuments = docs.filter(x => this.checkStatusOfDocument(x?.['selectedItems']?.[0]?.nextDueDate) == 'Expired').length;
+            // this.countOfDueDocuments = docs.filter(x => this.checkStatusOfDocument(x?.['selectedItems']?.[0]?.nextDueDate) == 'Pending').length;
+            const validDocs = docs.filter(x =>
+              this.allVehicles.some(v => v.id === x['selectedVehicle'])
+            )
+
+            this.countOfExpiredDocuments = validDocs.filter(x =>
+              this.checkStatusOfDocument(x?.['selectedItems']?.[0]?.nextDueDate) === 'Expired'
+            ).length;
+
+            this.countOfDueDocuments = validDocs.filter(x =>
+              this.checkStatusOfDocument(x?.['selectedItems']?.[0]?.nextDueDate) === 'Pending'
+            ).length;
             // console.log("countOfDueDocuments", this.countOfDueDocuments);
             this.filterCalendar();
             callback(this.events);
@@ -1151,7 +1190,7 @@ export class ServiceCalendarComponent {
         }
       }
       else {
-        let { nextDueDate, lastPerformedDate } = doc?.selectedItems[0];
+        let { nextDueDate, lastPerformedDate } = doc?.selectedItems?.[0];
 
         // Format nextRenewal if it's a Timestamp
         if (nextDueDate instanceof Timestamp) {
@@ -1505,20 +1544,54 @@ export class ServiceCalendarComponent {
         }
       }
 
+      // else {
+      //   const { nextDueDate } = doc?.selectedItems[0];
+
+      //   let nextDueDates: string = '';
+
+      //   if (nextDueDate) {
+      //     nextDueDates = moment(nextDueDate.toDate()).format("YYYY-MM-DD");
+      //   }
+
+      //   // console.log("Formatted nextDueDates:", nextDueDates);
+      //   // console.log("nextDueDate", nextDueDate)
+
+      //   const groupKey = nextDueDates;
+      //   if (nextDueDates) {
+      //     if (!groupedDocuments[groupKey]) {
+      //       groupedDocuments[groupKey] = {};
+      //     }
+
+      //     if (!groupedDocuments[groupKey][doc.status]) {
+      //       groupedDocuments[groupKey][doc.status] = [];
+      //     }
+
+      //     groupedDocuments[groupKey][doc.status].push(doc);
+      //   }
+      // }
       else {
-        const { nextDueDate } = doc?.selectedItems[0];
 
-        let nextDueDates: string = '';
+        let nextDueDate = doc?.selectedItems?.[0]?.nextDueDate;
 
-        if (nextDueDate) {
-          nextDueDates = moment(nextDueDate.toDate()).format("YYYY-MM-DD");
+        // if service entry
+        if (!nextDueDate && doc?.serviceDate) {
+          nextDueDate = doc.serviceDate;
         }
 
-        // console.log("Formatted nextDueDates:", nextDueDates);
-        // console.log("nextDueDate", nextDueDate)
+        let nextDueDates = '';
+
+        if (nextDueDate) {
+          nextDueDates = moment(
+            nextDueDate instanceof Timestamp
+              ? nextDueDate.toDate()
+              : nextDueDate
+          ).format("YYYY-MM-DD");
+        }
 
         const groupKey = nextDueDates;
-        if (nextDueDates) {
+
+        if (groupKey) {
+
           if (!groupedDocuments[groupKey]) {
             groupedDocuments[groupKey] = {};
           }
@@ -1547,7 +1620,7 @@ export class ServiceCalendarComponent {
         doc.status = 'COMPLETED';
       }
       else {
-        const { nextDueDate, lastPerformedDate } = doc?.selectedItems[0];
+        const { nextDueDate, lastPerformedDate } = doc?.selectedItems?.[0];
         // console.log("selectedItems", doc?.selectedItems);
         // console.log("selectedItems?[0]", doc?.selectedItems[0]);
         if (nextDueDate && typeof nextDueDate === 'string') {
@@ -2051,8 +2124,8 @@ export class ServiceCalendarComponent {
 
 
   truncateTitle(title: string, maxLength: number = 19) {
-    if(Array.isArray(title)){
-      let titleLen =  title.join(','); 
+    if (Array.isArray(title)) {
+      let titleLen = title.join(',');
       return titleLen?.length > maxLength ? titleLen?.substring(0, maxLength) + '...' : titleLen;
     }
     return title?.length > maxLength ? title?.substring(0, maxLength) + '...' : title;

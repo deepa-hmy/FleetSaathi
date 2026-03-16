@@ -552,12 +552,25 @@ export class VehicleServiceEntryComponent {
 
         const nextRenewalOnly = new Date(nextRenewal?.setHours(0, 0, 0, 0));
         const currentDateOnly = new Date(currentDate?.setHours(0, 0, 0, 0));
-
-        return (
+        const dateUpcoming =
           nextRenewalOnly &&
           nextRenewalOnly >= currentDateOnly &&
-          nextRenewal <= futureDate
-        );
+          nextRenewal <= futureDate;
+
+        const kmUpcoming =
+          x?.lastodometerReading >= (x?.nextDueKms - 2000) &&
+          x?.lastodometerReading < x?.nextDueKms;
+        const kmExpired =
+          x?.lastodometerReading >= x?.nextDueKms;
+        // if (x?.dateExpired || kmExpired) {
+        //   return false;
+        // }
+        return dateUpcoming || kmUpcoming;
+        // return (
+        //   nextRenewalOnly &&
+        //   nextRenewalOnly >= currentDateOnly &&
+        //   nextRenewal <= futureDate
+        // );
       })
 
         .sort((a: any, b: any) => {
@@ -590,12 +603,33 @@ export class VehicleServiceEntryComponent {
           pastDate.setDate(currentDate.getDate() - 90);
           break;
         default:
+          // this.filterDocumentScheduleDataForExpired = this.serviceCardInfo.filter((x: any) => {
+          //   const nextRenewal = x?.dueDate instanceof Timestamp ? x?.dueDate?.toDate() : x?.dueDate;
+          //   const nextRenewalOnly = new Date(nextRenewal?.setHours(0, 0, 0, 0));
+          //   const currentDateOnly = new Date(currentDate?.setHours(0, 0, 0, 0));
+          //   return nextRenewalOnly && nextRenewalOnly <= currentDateOnly;
+          // })
           this.filterDocumentScheduleDataForExpired = this.serviceCardInfo.filter((x: any) => {
-            const nextRenewal = x?.dueDate instanceof Timestamp ? x?.dueDate?.toDate() : x?.dueDate;
-            const nextRenewalOnly = new Date(nextRenewal?.setHours(0, 0, 0, 0));
-            const currentDateOnly = new Date(currentDate?.setHours(0, 0, 0, 0));
-            return nextRenewalOnly && nextRenewalOnly <= currentDateOnly;
-          })
+
+            const nextRenewal = x?.dueDate instanceof Timestamp
+              ? x?.dueDate.toDate()
+              : x?.dueDate;
+
+            const nextRenewalOnly = new Date(nextRenewal);
+            nextRenewalOnly.setHours(0, 0, 0, 0);
+
+            const currentDateOnly = new Date();
+            currentDateOnly.setHours(0, 0, 0, 0);
+
+            const dateExpired = nextRenewalOnly <= currentDateOnly;
+
+            const kmExpired = x?.nextDueKms && x?.lastodometerReading
+              ? x.nextDueKms <= x.lastodometerReading
+              : false;
+
+            return dateExpired || kmExpired;
+
+          });
           // this.filteredRenewalDocumentsLength = this.filterDocumentRenewalData.length;
           return;
       }
@@ -1362,17 +1396,49 @@ export class VehicleServiceEntryComponent {
       if (vehicleInfo) {
         if (data.selectedVehicle != null && data.id != null) {
           console.log("on condition");
+          // this.serviceCardInfo.push({
+          //   serviceItemName: data?.selectedItems?.[0]?.itemName,
+          //   vehicleImg: vehicleInfo?.vehicleImg,
+          //   numberPlate: vehicleInfo?.numberPlate,
+          //   lastodometerReading: vehicleInfo?.odometerReading,
+          //   dueDate: data?.selectedItems?.[0]?.nextDueDate?.toDate(),
+          //   nextDueKms: data?.selectedItems?.[0]?.nextDueKms ?? 0,
+          //   lastPerformedKms: data?.selectedItems?.[0]?.lastPerformedKms ?? 0,
+          //   docId: data?.id,
+          //   vehicleId: data?.selectedVehicle,
+          //   status: data?.status,
+          //   documentData: data
+          // });
+          // const dueDate = data?.selectedItems?.[0]?.nextDueDate?.toDate();
+          const rawDate = data?.selectedItems?.[0]?.nextDueDate;
+
+          const dueDate =
+            rawDate instanceof Timestamp
+              ? rawDate.toDate()
+              : rawDate;
+          const nextDueKms = data?.selectedItems?.[0]?.nextDueKms ?? 0;
+          const currentKms = vehicleInfo?.odometerReading ?? 0;
+
+          const today = new Date();
+
+          const kmExpired = currentKms >= nextDueKms;
+          const dateExpired = dueDate ? new Date(dueDate) <= today : false;
+
           this.serviceCardInfo.push({
             serviceItemName: data?.selectedItems?.[0]?.itemName,
             vehicleImg: vehicleInfo?.vehicleImg,
             numberPlate: vehicleInfo?.numberPlate,
-            lastodometerReading: vehicleInfo?.odometerReading,
-            dueDate: data?.selectedItems?.[0]?.nextDueDate?.toDate(),
-            nextDueKms: data?.selectedItems?.[0]?.nextDueKms ?? 0,
+            lastodometerReading: currentKms,
+            dueDate: dueDate,
+            nextDueKms: nextDueKms,
             lastPerformedKms: data?.selectedItems?.[0]?.lastPerformedKms ?? 0,
             docId: data?.id,
             vehicleId: data?.selectedVehicle,
             status: data?.status,
+
+            kmExpired: kmExpired,
+            dateExpired: dateExpired,
+
             documentData: data
           });
         }
