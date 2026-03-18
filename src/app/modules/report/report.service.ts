@@ -2559,7 +2559,7 @@ if (selectedModuleName === 'Upcoming Service Due Report') {
     },
     {
       name: 'Upcoming Service Due Report',
-      collectionName: 'maintenanceServiceEntry',
+      collectionName: 'maintenanceSchedule',
 
       selectedColumns: [
         'Sr No',
