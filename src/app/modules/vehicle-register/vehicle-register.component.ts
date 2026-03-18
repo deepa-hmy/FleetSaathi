@@ -72,7 +72,7 @@ export class VehicleRegisterComponent implements OnInit, AfterViewInit {
   draggedItem: vehicleAxleConfiguration[];
   selectedVehicleData: any = [];
   allVehicles: any[] = [];   // original data
-  selectedOwnershipType: 'OWNED' | 'EXTERNAL' = 'OWNED';
+  selectedOwnershipType: 'OWNED' | 'ATTACHED' = 'OWNED';
   tabState: any;
 
   //=
@@ -83,11 +83,11 @@ export class VehicleRegisterComponent implements OnInit, AfterViewInit {
 
     // SWITCH tab
     this.selectedOwnershipType =
-      event.index === 0 ? 'OWNED' : 'EXTERNAL';
+      event.index === 0 ? 'OWNED' : 'ATTACHED';
 
     // RESTORE new tab state
     const state = this.tabState[this.selectedOwnershipType];
-
+    if (!state) return;
     this.filters = { ...state.filters };
 
     this.activeFilters = [...state.activeFilters];
@@ -170,6 +170,7 @@ export class VehicleRegisterComponent implements OnInit, AfterViewInit {
     dialogConfig.disableClose = true;
     dialogConfig.data = {
       action: 'create',
+      ownershipType: this.selectedOwnershipType === 'OWNED' ? 'OWNED' : 'ATTACHED',
       canDelete: this.getAccessRole.canDelete,
       vehicleModel: this.vehicleModel,
       locations: this.locations,
@@ -811,7 +812,7 @@ export class VehicleRegisterComponent implements OnInit, AfterViewInit {
 
       OWNED: this.createEmptyTabState(),
 
-      EXTERNAL: this.createEmptyTabState()
+      ATTACHED: this.createEmptyTabState()
 
     };
     this.initializeData();

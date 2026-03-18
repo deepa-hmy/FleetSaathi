@@ -283,6 +283,11 @@ export class VehicleFormComponent implements OnInit, AfterViewInit, OnDestroy {
 
 
   async ngOnInit() {
+    if (this.data?.ownershipType && this.data.action === 'create') {
+    this.vehicleForm.patchValue({
+      ownershipType: this.data.ownershipType
+    });
+  }
     // if (this.data?.action !== 'create') {
     //   this.validationService.showLoader = true;
     // }
