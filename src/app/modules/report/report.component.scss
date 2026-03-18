@@ -37,6 +37,13 @@
   font-width: 600 !important;
   font-size: 17px !important;
 }
+.owned-section{
+  margin-top: -20px;   /* reduce space above */
+  margin-bottom: 10px;
+  display: flex;
+  gap: 20px;
+  align-items: center;
+}
 .width270 {
   max-width: 270px;
   width: 100%;
