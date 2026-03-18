@@ -460,12 +460,19 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
       startDate = data?.selectedDate?.startDate;
       endDate = data?.selectedDate?.endDate;
     }
+    if (this.reportService.selectedModuleName === 'Stock Inward Register') {
+      if (!this.reportService.selectedColumns.includes('Part Name')) {
+        this.reportService.selectedColumns = [...this.reportService.selectedColumns];
+        this.reportService.selectedColumns.splice(8, 0, 'Part Name'); // insert at position
+      }
+    }
     if (this.reportService.selectedModuleName === 'Upcoming Document Expiry') {
       startDate = formatDate(this.startDate, 'dd/MM/yyyy', "en-US");
       endDate = formatDate(this.endDate, 'dd/MM/yyyy', "en-US");
       startDate = new Date();
       endDate = new Date(startDate);
       endDate.setDate(startDate.getDate() + 30);
+      this.reportService.selectedColumns = ['Title','Vehicle','Year','Make','Model','Category','Expiry Date','Days Remaining'];
     }
     this.reportService.getTableData(exportOption, startDate ?? '', endDate ?? '');
   }

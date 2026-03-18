@@ -501,23 +501,23 @@ export class ReportsService {
             filteredDocuments = this.getDataAsPerDateRange(filteredDocuments, selectedModuleName, collectionName, startDate, endDate);
             console.log("AFTER DATE FILTER:", filteredDocuments.length);
           }
-          
+
           if (selectedModuleName === 'Trip Summary') {
 
             filteredDocuments.sort((a: any, b: any) => {
-          
+
               const aDate = a.startDate?.toDate ? a.startDate.toDate() : new Date(a.startDate);
               const bDate = b.startDate?.toDate ? b.startDate.toDate() : new Date(b.startDate);
-          
+
               const [ah, am] = (a.startTime || '00:00').split(':').map(Number);
               const [bh, bm] = (b.startTime || '00:00').split(':').map(Number);
-          
+
               aDate.setHours(ah, am, 0, 0);
               bDate.setHours(bh, bm, 0, 0);
-          
+
               return bDate.getTime() - aDate.getTime(); // newest first
             });
-          
+
           }
           //==
           if (selectedModuleName === 'Stock Inward Register' || selectedModuleName === 'Stock Inward Register (Detailed)') {
@@ -540,21 +540,21 @@ export class ReportsService {
               .flat()
               .filter(report => report !== undefined)
               .filter(report => report.status !== 'Delete');
-          
+
             // 🔥 SORT BY FUEL DATE (LATEST FIRST)
             result.sort((a: any, b: any) => {
-          
+
               const timeA = a?.fuelDate?.seconds
                 ? a.fuelDate.seconds * 1000
                 : new Date(a?.fuelDate).getTime() || 0;
-          
+
               const timeB = b?.fuelDate?.seconds
                 ? b.fuelDate.seconds * 1000
                 : new Date(b?.fuelDate).getTime() || 0;
-          
+
               return timeB - timeA; // latest first
             });
-          
+
             return result;
           } else if (selectedModuleName === 'Fuel Summary') {
             // Combine data from all documents using getFuelSummaryReport function
@@ -1097,13 +1097,13 @@ export class ReportsService {
   exportAsExcel(data: any[]) {
 
     if (!data || !data.length) return;
-  
+
     const module = this.moduleList.find(
       (m: any) => m.name === this.selectedModuleName
     );
-  
+
     if (!module) return;
-  
+
     const columnDefinitions = module.allColumns.reduce(
       (acc: any, col: any) => {
         acc[col.columnDef] = col;
@@ -1111,15 +1111,15 @@ export class ReportsService {
       },
       {}
     );
-  
+
     const selectedRowData = data.map((row: any) => {
       const obj: any = {};
-  
+
       this.selectedColumns.forEach((col: string) => {
         if (columnDefinitions[col]) {
-  
+
           let value = columnDefinitions[col].cell(row);
-  
+
           if (
             value === undefined ||
             value === null ||
@@ -1128,19 +1128,19 @@ export class ReportsService {
           ) {
             value = '';
           }
-  
+
           obj[col] = value;
         }
       });
-  
+
       return obj;
     });
-  
+
     const ws: XLSX.WorkSheet = XLSX.utils.json_to_sheet(selectedRowData);
     const wb: XLSX.WorkBook = XLSX.utils.book_new();
-  
+
     XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
-  
+
     XLSX.writeFile(wb, `${this.reportName}.xlsx`);
   }
 
@@ -2060,8 +2060,10 @@ export class ReportsService {
         'Year',
         'Make',
         'Model',
-        'Document Type',
-        'Days Remaining',
+        'Category',
+        // 'Document Type',
+        'Expiry Date',
+        'Days Remaining'
       ],
       allColumns: [
         {
@@ -2140,6 +2142,23 @@ export class ReportsService {
           width: '100px',
         },
         {
+          columnDef: 'Category',
+          header: 'Category',
+          cell: (element: any) => {
+            const vehicle = this.allVehicles.find(
+              (x: any) => x.id === element.vehicleId
+            );
+            return (
+              vehicle?.VehicleCategory ||
+              vehicle?.vehicleTypeMasterCategory ||
+              ''
+            );
+          },
+          sortable: true,
+          filterable: true,
+          width: '100px',
+        },
+        {
           columnDef: 'Document Type',
           header: 'Document Type',
           cell: (element: any) => {
@@ -2180,9 +2199,6 @@ export class ReportsService {
               else {
                 return nextRenewal;
               }
-              // let date = nextRenewal instanceof Timestamp ? nextRenewal.toDate() : nextRenewal;
-              // console.log("after format",date)
-              // return this.formatDate(date)
             } else {
               return '';
             }
@@ -4358,11 +4374,9 @@ export class ReportsService {
         const dateA = a.fuelDate?.seconds
           ? new Date(a.fuelDate.seconds * 1000)
           : new Date(a.fuelDate);
-      
         const dateB = b.fuelDate?.seconds
           ? new Date(b.fuelDate.seconds * 1000)
           : new Date(b.fuelDate);
-      
         return dateB.getTime() - dateA.getTime(); // latest first
       });
     }
@@ -4957,38 +4971,38 @@ export class ReportsService {
 
       const result = data.filter((item: any) => {
         if (!item?.nextRenewal) return false;
-      
+
         const expiryDate =
           item.nextRenewal instanceof Timestamp
             ? item.nextRenewal.toDate()
             : this.parseDDMMYYYY(item.nextRenewal);
-      
+
         if (start && expiryDate < start) return false;
         if (end && expiryDate > end) return false;
-      
+
         return true;
       });
-      
+
       // 🔥 SORT ASCENDING (OLDEST FIRST)
       result.sort((a: any, b: any) => {
 
         const getDate = (x: any) => {
           if (!x?.nextRenewal) return 0;
-      
+
           if (x.nextRenewal instanceof Timestamp) {
             return x.nextRenewal.toDate().getTime();
           }
-      
+
           if (x.nextRenewal instanceof Date) {
             return x.nextRenewal.getTime();
           }
-      
+
           return this.parseDDMMYYYY(x.nextRenewal).getTime();
         };
-      
+
         return getDate(a) - getDate(b); // ASC (oldest first)
       });
-      
+
       return result;
     });
   }
@@ -5069,9 +5083,14 @@ export class ReportsService {
       const missingCols = allCols.filter(
         (col: string) => !this.selectedColumns.includes(col)
       );
-
-      // clone instead of mutating
       this.selectedColumns = [...this.selectedColumns, ...missingCols];
+    }
+    if (
+      module &&
+      this.selectedModuleName === 'Upcoming Document Expiry'
+    ) {
+      this.selectedColumns = ['Title','Vehicle','Year','Make','Model','Category','Expiry Date','Days Remaining'];
+      console.log("FINAL 8 COLUMNS 👉", this.selectedColumns);
     }
     if (this.isGeneratingPdf) {
       console.warn('⛔ Report generation already in progress');

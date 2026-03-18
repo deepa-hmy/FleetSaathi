@@ -565,12 +565,13 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
       const defaultColumns = columns.selectedColumns || [];
       const savedColumns = this.reportService.selectedColumns || [];
 
-      this.reportService.selectedColumns = [
-        ...new Set([...savedColumns, ...defaultColumns])
-      ];
+      // this.reportService.selectedColumns = [
+      //   ...new Set([...savedColumns, ...defaultColumns])
+      // ];
+      this.reportService.selectedColumns = defaultColumns;
       this.reportService.allColumnData = columns.allColumns;
-      this.columnConfigs = columns?.allColumns.filter((res: any) =>
-        this.reportService?.selectedColumns.includes(res?.columnDef)
+      this.columnConfigs = this.reportService.selectedColumns.map((col: any) =>
+        columns.allColumns.find((c: any) => c.columnDef === col)
       );
       this.displayedColumns = this.reportService.selectedColumns;
       this.getGroupByColumnsList(columns?.allColumns);
@@ -684,8 +685,8 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
       this.reportService.selectedColumns.includes(res.columnDef)
     );
 
-    this.columnConfigs = this.reportService.allColumnData.filter((res: any) =>
-      this.reportService.selectedColumns.includes(res.columnDef)
+    this.columnConfigs = this.reportService.selectedColumns.map((col: any) =>
+      this.reportService.allColumnData.find((c: any) => c.columnDef === col)
     );
     this.getGroupByColumnsList(this.reportService.allColumnData);
     this.displayedColumns = this.reportService.selectedColumns;
@@ -698,8 +699,8 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
     const columns: any = this.reportService.moduleList.find(
       (res: any) => res.collectionName === this.reportService.selectModule && res.name === this.reportService.selectedModuleName
     );
-    this.columnConfigs = columns?.allColumns.filter((res: any) =>
-      this.reportService.selectedColumns.includes(res.columnDef)
+    this.columnConfigs = this.reportService.selectedColumns.map((col: any) =>
+      columns.allColumns.find((c: any) => c.columnDef === col)
     );
     this.getGroupByColumnsList(columns?.allColumns);
     //   this.groupbyColumnsList = columns?.allColumns.filter((res: any) =>
@@ -1866,26 +1867,26 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
   parseDate(dateStr: string): Date {
 
     if (!dateStr) return new Date(0);
-  
+
     const [datePart, timePart, meridian] = dateStr.split(' ');
-  
+
     const [day, month, year] = datePart.split('/').map(Number);
-  
+
     let hours = 0;
     let minutes = 0;
-  
+
     if (timePart) {
       [hours, minutes] = timePart.split(':').map(Number);
-  
+
       if (meridian?.toLowerCase() === 'pm' && hours !== 12) {
         hours += 12;
       }
-  
+
       if (meridian?.toLowerCase() === 'am' && hours === 12) {
         hours = 0;
       }
     }
-  
+
     return new Date(year, month - 1, day, hours, minutes);
   }
 
