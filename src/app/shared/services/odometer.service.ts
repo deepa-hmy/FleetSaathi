@@ -626,7 +626,8 @@ export class OdometerService {
         if (odometerReading < record?.odometerReading) {
           try {
             let dataObj: any = {
-              odometerReading: record?.odometerReading
+              odometerReading: record?.odometerReading,
+               currentOdometer: record?.odometerReading
             }
             if (activityObjData.page == 'fuelEntry') {
               let prevFuelEntry = await firstValueFrom(this.backendService.getCollection('fuelEntryMaster'));
@@ -680,7 +681,8 @@ export class OdometerService {
           let secondLastODM = secondLastODMData?.odometerReading ?? 0;
           console.log("secondLastODM", secondLastODM)
           let dataObj: any = {
-            odometerReading: secondLastODM
+            odometerReading: secondLastODM,
+            currentOdometer: secondLastODM 
           }
           await this.backendService.updateSpecificKeyDocument('vehicleMaster', vehicle, dataObj, activityObj)
 

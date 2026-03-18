@@ -18,6 +18,7 @@ import { BackendService } from '../../services/backend.service';
 import { moveItemInArray } from '@angular/cdk/drag-drop';
 import { NavigationEnd, Router } from '@angular/router';
 import { elements } from 'chart.js';
+import * as XLSX from 'xlsx';
 import {
   ColumnDefinitions,
   ExportOption,
@@ -92,7 +93,8 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
     {
       columnDef: 'moduleName',
       header: 'Module',
-      cell: (element: any) => `${element.moduleTitle ?? ''}`,
+      cell: (element: any) =>
+        `${element.moduleTitle || (element.reportName === 'Upcoming Service Due Report' ? 'Maintenance' : '')}`,
       sortable: true,
       filterable: true,
       width: '100px',
@@ -449,28 +451,399 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
   }
 
 
-  exportReport(data: any, exportOption: ExportOption) {
+  async exportReport(data: any, exportOption: ExportOption) {
+
     this.updateFields(data);
-    let startDate: any; let endDate: any;
+
+    let startDate: any;
+    let endDate: any;
+
     if (this.reportService.reportType === 'system') {
       startDate = formatDate(this.startDate, 'dd/MM/yyyy', "en-US");
       endDate = formatDate(this.endDate, 'dd/MM/yyyy', "en-US");
-    }
-    else {
+    } else {
       startDate = data?.selectedDate?.startDate;
       endDate = data?.selectedDate?.endDate;
     }
+
     if (this.reportService.selectedModuleName === 'Upcoming Document Expiry') {
-      startDate = formatDate(this.startDate, 'dd/MM/yyyy', "en-US");
-      endDate = formatDate(this.endDate, 'dd/MM/yyyy', "en-US");
       startDate = new Date();
       endDate = new Date(startDate);
       endDate.setDate(startDate.getDate() + 30);
     }
+    /* ===== Maintenance Register Excel Export ===== */
+
+    /* ===== Maintenance Register Excel Export ===== */
+
+    if (this.reportService.selectedModuleName === 'Maintenance Register') {
+
+      const startDateLocal = moment(startDate, "DD/MM/YYYY").format("YYYY-MM-DD");
+      const endDateLocal = moment(endDate, "DD/MM/YYYY").format("YYYY-MM-DD");
+
+      const data: any = await this.reportService.getIssueEntryData(startDateLocal, endDateLocal);
+
+      const rows: any[] = [];
+
+      data.forEach((entry: any) => {
+
+        const vehicle = this.reportService.allVehicles?.find(
+          (v: any) => v.id === entry.selectedVehicle
+        );
+
+        const vehicleNo = vehicle?.numberPlate || "";
+
+        const serviceDate = entry?.refDate?.seconds
+          ? moment(entry.refDate.seconds * 1000).format("DD-MM-YYYY")
+          : "";
+
+        // ===== CASE 1: No services in entry =====
+        if (!entry.serviceList || entry.serviceList.length === 0) {
+
+          rows.push({
+            "Ref No": entry.refId || "",
+            "Service Date": serviceDate,
+            "Odometer Reading": entry.odometerReading || "",
+            "Vehicle No": vehicleNo,
+            "Service Provider": entry.serviceProviderName || "-",
+            "Labour Cost": 0,
+            "Parts Cost": 0,
+            "Tax": 0,
+            "Total": 0
+          });
+
+          return;
+        }
+
+        // ===== CASE 2: Services exist =====
+        entry.serviceList.forEach((service: any) => {
+
+          console.log("ENTRY:", entry);
+          console.log("SERVICE:", service);
+          console.log("SERVICE selectedObjs:", service?.selectedObjs);
+
+          const obj = service?.selectedObjs?.[0] || {};
+
+          console.log("OBJ:", obj);
+          const providerId = service?.serviceProvider;
+
+          let provider = "-";
+
+          if (providerId) {
+            const providerObj = this.reportService['allServiceProviders']?.find(
+              (p: any) => p.id === providerId
+            );
+
+            provider = providerObj?.name || providerObj?.serviceProviderName || "-";
+          }
+
+          console.log("PROVIDER FOUND:", provider);
+          const parts = Number(obj?.parts || obj?.totalPartRate || 0);
+          const labour = Number(obj?.labour || obj?.totalLabourRate || 0);
+          const tax = Number(obj?.tax || 0);
+
+          rows.push({
+            "Ref No": entry.refId || "",
+            "Service Date": serviceDate,
+            "Odometer Reading": entry.odometerReading || "",
+            "Vehicle No": vehicleNo,
+            "Service Provider": provider,
+            "Labour Cost": labour,
+            "Parts Cost": parts,
+            "Tax": tax,
+            "Total": parts + labour + tax
+          });
+
+        });
+
+      });
+
+      const worksheet = XLSX.utils.json_to_sheet(rows);
+      const workbook = XLSX.utils.book_new();
+
+      XLSX.utils.book_append_sheet(workbook, worksheet, "Maintenance Register");
+
+      XLSX.writeFile(workbook, "Maintenance_Register_Report.xlsx");
+
+      return;
+    }
+
+    /* ===== Maintenance History Excel Export ===== */
+
+    if (this.reportService.selectedModuleName === 'Maintenance History Report') {
+
+      const startDateLocal = moment(startDate, "DD/MM/YYYY").format("YYYY-MM-DD");
+      const endDateLocal = moment(endDate, "DD/MM/YYYY").format("YYYY-MM-DD");
+
+      const data: any = await this.reportService.getIssueEntryData(startDateLocal, endDateLocal);
+
+      const rows: any[] = [];
+
+      data.forEach((entry: any) => {
+
+        const vehicle = this.reportService.allVehicles?.find(
+          (v: any) => v.id === entry.selectedVehicle
+        );
+
+        const vehicleNo = vehicle?.numberPlate || "";
+
+        entry.serviceList?.forEach((service: any) => {
+
+          const obj = service.selectedObjs?.[0] || {};
+
+          rows.push({
+            "Ref No": entry.refId || "",
+            "Service Date": moment(entry.refDate?.seconds * 1000).format("DD-MM-YYYY"),
+            "Vehicle No": vehicleNo,
+            "Odometer": entry.odometerReading || "",
+            "Service Type": obj.itemType || "",
+            "Service Name": obj.desc || "",
+            "Parts Cost": obj.parts || obj.totalPartRate || 0,
+            "Labour Cost": obj.labour || obj.totalLabourRate || 0,
+            "Total Cost":
+              Number(obj.parts || obj.totalPartRate || 0) +
+              Number(obj.labour || obj.totalLabourRate || 0)
+          });
+
+        });
+
+      });
+
+      const worksheet = XLSX.utils.json_to_sheet(rows);
+
+      const workbook = XLSX.utils.book_new();
+
+      XLSX.utils.book_append_sheet(workbook, worksheet, "Maintenance History");
+
+      XLSX.writeFile(workbook, "Maintenance_History_Report.xlsx");
+
+      return;
+    }
+    /* ===== Maintenance Cost Excel Export ===== */
+
+    if (this.reportService.selectedModuleName === 'Maintenance Cost Report') {
+
+      await this.maintenanceReport.initialize();
+
+      const currentDate = new Date();
+
+      const endDateLocal = currentDate.toISOString().split('T')[0];
+
+      const startDateFormat = new Date(
+        currentDate.getTime() - 30 * 24 * 60 * 60 * 1000
+      );
+
+      const startDateLocal = startDateFormat.toISOString().split('T')[0];
+
+      const reportData =
+        await this.maintenanceReport.getMaintenaceCostReport(
+          startDateLocal,
+          endDateLocal
+        );
+
+      const summary = reportData?.summary || {};
+      const breakdownCategory = reportData?.breakdownCategory || [];
+      const breakdownVehicle = reportData?.breakdownVehicle || [];
+      const breakdownServiceFault = reportData?.breakdownServiceFault || [];
+
+      /* ===== TABLE 1 SUMMARY ===== */
+
+      const summaryRows = [{
+        "Total Vehicles": summary.totalUniqueVehicless,
+        "Total Services": summary.totalServicesCount,
+        "Total Labour Cost": summary.totalLabourCost,
+        "Total Parts Cost": summary.totalPartCost,
+        "Total Cost": summary.totalCost
+      }];
+
+      /* ===== TABLE 2 CATEGORY ===== */
+
+      const categoryRows = breakdownCategory.map((x: any) => ({
+        "Category": x.category,
+        "Parts Cost": x.totalPartCost,
+        "Labour Cost": x.totalLabourCost,
+        "Total Cost": x.total,
+        "Percentage": x.percentage
+      }));
+
+      /* ===== TABLE 3 VEHICLE ===== */
+
+      const vehicleRows = breakdownVehicle.map((x: any) => ({
+        "Vehicle": x.numberPlate,
+        "Total Cost": x.total,
+        "Most Frequent Service": x.mostFrequentServices,
+        "Costliest Service": x.costliestService,
+        "Percentage": x.percentage
+      }));
+
+      /* ===== TABLE 4 SERVICE / FAULT ===== */
+
+      const serviceFaultRows = breakdownServiceFault.map((x: any) => ({
+        "Category": x.category,
+        "Type": x.typeName,
+        "Service Count": x.serviceCount,
+        "Service Total": x.serviceTotal,
+        "Fault Count": x.faultCount,
+        "Fault Total": x.faultTotal,
+        "Service %": x.serviceAvg,
+        "Fault %": x.faultAvg
+      }));
+
+      const worksheet = XLSX.utils.json_to_sheet([]);
+
+      XLSX.utils.sheet_add_aoa(worksheet, [["Maintenance Cost Summary"]], { origin: "A1" });
+
+      XLSX.utils.sheet_add_json(worksheet, summaryRows, {
+        origin: "A3",
+        skipHeader: false
+      });
+
+      XLSX.utils.sheet_add_aoa(worksheet, [["Breakdown by Category"]], {
+        origin: "A7"
+      });
+
+      XLSX.utils.sheet_add_json(worksheet, categoryRows, {
+        origin: "A9",
+        skipHeader: false
+      });
+
+      XLSX.utils.sheet_add_aoa(worksheet, [["Breakdown by Vehicle"]], {
+        origin: "A" + (categoryRows.length + 12)
+      });
+
+      XLSX.utils.sheet_add_json(worksheet, vehicleRows, {
+        origin: "A" + (categoryRows.length + 14),
+        skipHeader: false
+      });
+
+      XLSX.utils.sheet_add_aoa(worksheet, [["Service / Fault Breakdown"]], {
+        origin: "A" + (categoryRows.length + vehicleRows.length + 18)
+      });
+
+      XLSX.utils.sheet_add_json(worksheet, serviceFaultRows, {
+        origin: "A" + (categoryRows.length + vehicleRows.length + 20),
+        skipHeader: false
+      });
+
+      const workbook = XLSX.utils.book_new();
+
+      XLSX.utils.book_append_sheet(workbook, worksheet, "Maintenance Cost");
+
+      XLSX.writeFile(workbook, "Maintenance_Cost_Report.xlsx");
+
+      return;
+    }
+    /* ===== Maintenance Summary Excel Export ===== */
+
+    if (this.reportService.selectedModuleName === 'Maintenance Summary Report') {
+
+      await this.maintenanceReport.initialize();
+
+      /* wait for category + item master to load */
+      await new Promise(resolve => setTimeout(resolve, 300));
+
+      const currentDate = new Date();
+
+      const endDateLocal = currentDate.toISOString().split('T')[0];
+
+      const startDateFormat = new Date(
+        currentDate.getTime() - 30 * 24 * 60 * 60 * 1000
+      );
+
+      const startDateLocal = startDateFormat.toISOString().split('T')[0];
+
+      const reportData =
+        await this.maintenanceReport.getMaintenaceSummaryReport(
+          startDateLocal,
+          endDateLocal
+        );
+
+      const breakdown = reportData?.breakdown || [];
+      console.log("EXCEL BREAKDOWN DATA", breakdown);
+      const trends = reportData?.trends || [];
+      const vehicleBreakdown = reportData?.vehicleBreakDown || [];
+
+      /* -------- TABLE 1 : Maintenance Activity Breakdown -------- */
+
+      const breakdownRows = breakdown.map((x: any) => ({
+        "Service Category": x.category,
+        "Number of Services": x.count,
+        "Total Parts Cost": x.totalPartCost,
+        "Total Labour Cost": x.totalLabourCost,
+        "Total Cost": x.total
+      }));
+
+      const totalRow = {
+        "Service Category": "TOTAL",
+        "Number of Services": breakdown.reduce((s: number, x: any) => s + (x.count || 0), 0),
+        "Total Parts Cost": breakdown.reduce((s: number, x: any) => s + (x.totalPartCost || 0), 0),
+        "Total Labour Cost": breakdown.reduce((s: number, x: any) => s + (x.totalLabourCost || 0), 0),
+        "Total Cost": breakdown.reduce((s: number, x: any) => s + (x.total || 0), 0)
+      };
+
+      breakdownRows.push(totalRow);
+
+      /* -------- TABLE 2 : Fleet Maintenance Trends -------- */
+
+      const trendRows = trends.map((x: any) => ({
+        "Service Category": x.category,
+        "Average Cost per Service": x.avgCost,
+        "Most Frequent Service Type": x.frequentService,
+        "Highest Costing Service": x.highestCostingService
+      }));
+
+      /* -------- TABLE 3 : Cost Breakdown by Vehicle Type -------- */
+
+      const vehicleRows = vehicleBreakdown.map((x: any) => ({
+        "Vehicle Type": x.category,
+        "Total Cost": x.totalCost
+      }));
+
+
+      /* -------- CREATE EXCEL -------- */
+
+      const worksheet = XLSX.utils.json_to_sheet([]);
+
+      /* Section 1 Heading */
+      XLSX.utils.sheet_add_aoa(worksheet, [["Maintenance Activity Breakdown"]], { origin: "A1" });
+
+      XLSX.utils.sheet_add_json(worksheet, breakdownRows, {
+        origin: "A3",
+        skipHeader: false
+      });
+
+      /* Section 2 Heading */
+      XLSX.utils.sheet_add_aoa(worksheet, [["Fleet Maintenance Trends"]], {
+        origin: "A" + (breakdownRows.length + 6)
+      });
+
+      XLSX.utils.sheet_add_json(worksheet, trendRows, {
+        origin: "A" + (breakdownRows.length + 8),
+        skipHeader: false
+      });
+
+      /* Section 3 Heading */
+      XLSX.utils.sheet_add_aoa(worksheet, [["Cost Breakdown by Vehicle Type"]], {
+        origin: "A" + (breakdownRows.length + trendRows.length + 12)
+      });
+
+      XLSX.utils.sheet_add_json(worksheet, vehicleRows, {
+        origin: "A" + (breakdownRows.length + trendRows.length + 14),
+        skipHeader: false
+      });
+
+      const workbook = XLSX.utils.book_new();
+
+      XLSX.utils.book_append_sheet(workbook, worksheet, "Maintenance Summary");
+
+      XLSX.writeFile(workbook, "Maintenance_Summary_Report.xlsx");
+
+      return;
+    }
+
+    /* ===== Default Export ===== */
+
     this.reportService.getTableData(exportOption, startDate ?? '', endDate ?? '');
   }
-
-
 
   async printReport(elements: any) {
     console.log("elements====", elements);
@@ -502,12 +875,12 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
       const today = new Date();
       const oneMonthBack = new Date();
       oneMonthBack.setMonth(today.getMonth() - 1);
-    
+
       startDate = oneMonthBack;
       endDate = today;
     }
-    
-    if (this.reportService.selectedModuleName === 'Upcoming Document Expiry' ) {
+
+    if (this.reportService.selectedModuleName === 'Upcoming Document Expiry') {
       startDate = formatDate(this.startDate, 'dd/MM/yyyy', "en-US");
       endDate = formatDate(this.endDate, 'dd/MM/yyyy', "en-US");
       startDate = new Date();
@@ -518,18 +891,18 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
 
       endDate = new Date();
       endDate.setHours(23, 59, 59, 999);
-    
+
       startDate = new Date(endDate);
       startDate.setMonth(startDate.getMonth() - 1);
       startDate.setHours(0, 0, 0, 0);
 
-    console.log("Renewal Register range:", startDate, endDate);
-    
+      console.log("Renewal Register range:", startDate, endDate);
+
     }
     if (this.reportService.isCommonView !== true) {
       if (this.reportService.selectedModuleName === 'Document Expiration Analysis') {
-        startDate = new Date(currentDate.getFullYear(), 
-        currentDate.getMonth(), 1);
+        startDate = new Date(currentDate.getFullYear(),
+          currentDate.getMonth(), 1);
         endDate = new Date(startDate);
         endDate.setDate(startDate.getDate() + 90);
         data = await this.documentReportService.getDocumentExpiryReportData(startDate, endDate); ''
@@ -578,7 +951,7 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
         endDate = new Date();
         startDate = new Date();
         startDate.setDate(startDate.getDate() - 120);
-        
+
         data = await this.documentReportService
           .getDocumentRenewalFrequencyAnlysisReportData(startDate, endDate);
         const company = await this.sharedReportService?.companyDetails[0];

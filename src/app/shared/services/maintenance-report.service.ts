@@ -1304,7 +1304,7 @@ export class MaintenanceReportService {
         //     //sum + (service.total || 0),
 
         // );
-        acc[category] += element.serviceList.reduce(
+        acc[category] += (element.serviceList || []).reduce(
           (sum: number, service: any) => sum + this.getServiceCost(service),
           0
         );
@@ -1378,12 +1378,16 @@ export class MaintenanceReportService {
       const vehicle = this.vehicleList.find(
         (x: any) => x.id === element?.selectedVehicle
       );
+
+      if (!vehicle) return acc;
+
       if (!acc[vehicle?.numberPlate]) {
         acc[vehicle?.numberPlate] = {
           totalCost: 0,
           count: 0,
         };
       }
+
       acc[vehicle.numberPlate].totalCost +=
         element.serviceList.reduce(
           (sum: number, service: any) => sum + this.getServiceCost(service),
