@@ -577,13 +577,8 @@ export class VehicleServiceEntryComponent {
           const dateA = a.dueDate instanceof Timestamp ? a?.dueDate?.toDate() : a?.dueDate;
           const dateB = b.dueDate instanceof Timestamp ? b?.dueDate?.toDate() : b?.dueDate;
           // Sort by receiptDate in descending order
-          if (dateA > dateB) {
-            return -1;
-          }
-          if (dateA < dateB) {
-            return 1;
-          }
-          return 0;
+         
+          return dateA - dateB;
         });
 
       console.log("filterDocumentScheduleData", this.filterServiceScheduleData);
@@ -629,7 +624,13 @@ export class VehicleServiceEntryComponent {
 
             return dateExpired || kmExpired;
 
-          });
+          }).sort((a: any, b: any) => {
+          const dateA = a.dueDate instanceof Timestamp ? a?.dueDate?.toDate() : a?.dueDate;
+          const dateB = b.dueDate instanceof Timestamp ? b?.dueDate?.toDate() : b?.dueDate;
+          // Sort by receiptDate in descending order
+          
+          return dateA - dateB;
+        });
           // this.filteredRenewalDocumentsLength = this.filterDocumentRenewalData.length;
           return;
       }
@@ -643,13 +644,8 @@ export class VehicleServiceEntryComponent {
       }).sort((a: any, b: any) => {
         const dateA = a?.dueDate instanceof Timestamp ? a?.dueDate?.toDate() : a?.dueDate;
         const dateB = b?.dueDate instanceof Timestamp ? b?.dueDate?.toDate() : b?.dueDate;
-        if (dateA > dateB) {
-          return -1;
-        }
-        if (dateA < dateB) {
-          return 1;
-        }
-        return 0;
+        
+        return dateA - dateB;
       });
 
       console.log("filterDocumentScheduleDataForExpired", this.filterDocumentScheduleDataForExpired);
@@ -708,13 +704,8 @@ export class VehicleServiceEntryComponent {
           const dateA = a.serviceDate instanceof Timestamp ? a?.serviceDate?.toDate() : a?.serviceDate;
           const dateB = b.serviceDate instanceof Timestamp ? b?.serviceDate?.toDate() : b?.serviceDate;
           // Sort by receiptDate in descending order
-          if (dateA > dateB) {
-            return -1;
-          }
-          if (dateA < dateB) {
-            return 1;
-          }
-          return 0;
+          
+          return dateA - dateB;
         });
 
       // Update the length of the filtered documents
