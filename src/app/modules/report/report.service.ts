@@ -442,52 +442,323 @@ export class ReportsService {
     return this.reportsData$.pipe(
       map((documents: any[]) => {
 
-        let filteredDocuments = documents;
-        if (
-          selectedModuleName === 'Maintenance Register' ||
-          selectedModuleName === 'Maintenance History Report' ||
-          selectedModuleName === 'Maintenance Cost Report' ||
-          selectedModuleName === 'Maintenance Summary Report' ||
-          selectedModuleName === 'Upcoming Service Due Report' ||
-          this.reportName === 'Upcoming Service Due Report'
-        ) {
-          filteredDocuments = this.prepareMaintenanceRegisterRows(filteredDocuments);
-          //  ONLY UPCOMING FILTER 
-          if (
-            selectedModuleName === 'Upcoming Service Due Report' ||
-            this.reportName === 'Upcoming Service Due Report'
-          ) {
-            filteredDocuments = filteredDocuments.filter((item: any) => {
+          let filteredDocuments = documents;
+          const documentMaster = await firstValueFrom(
+            this.documentMasterService.getAllDocumentMaster()
+          );
 
-              const dueDate =
-                item?.nextDueDate ||
-                item?.selectedItems?.[0]?.nextDueDate;
+          const licenseDoc = documentMaster.find(
+            (doc: any) => doc.title?.toLowerCase().trim() === 'license'
+          );
+          //console.log("LICENSE DOC", licenseDoc);
+          const drivers = await firstValueFrom(
+            this.employeeMasterService.getAllEmployeeMaster('both', 'driver')
+          );
 
-              if (!dueDate) return true; 
-              let d;
+          const driverRows = drivers.map((driver: any) => {
 
-              if (dueDate?.toDate) {
-                d = dueDate.toDate();
-              } else if (typeof dueDate === 'string') {
-                const parts = dueDate.split('/');
-                const day = Number(parts[0]);
-                const month = Number(parts[1]) - 1;
-                const year = Number(parts[2]);
-                d = new Date(year, month, day);
-              } else {
-                d = new Date(dueDate);
+            const expiry =
+              driver.validTill instanceof Timestamp
+                ? driver.validTill.toDate()
+                : new Date(driver.validTill);
+            console.log("LICENSE DOC", licenseDoc);
+            return {
+              id: `${driver.id}_license`,
+
+              docMasterId: licenseDoc?.['id'],   // ⭐ VERY IMPORTANT
+              type: licenseDoc?.['type'],
+
+              nextRenewal: expiry,
+
+              vehicleId: `driver_${driver.id}`,
+              vehicle: driver.name,
+              licenceNo: driver.licenceNo,
+
+              status: 'COMPLETED',
+              docStatus: 'COMPLETED',
+
+              isDriver: true
+            };
+          });
+          console.log("DRIVER ROWS CREATED", driverRows);
+          filteredDocuments = [
+            ...filteredDocuments,
+            ...driverRows
+          ];
+          console.log("DRIVER AFTER MERGE", filteredDocuments.filter(x => x.isDriver));
+          console.log("filteredDocuments", filteredDocuments);
+          console.log("SAMPLE DOCUMENT", filteredDocuments[0]);
+          console.log("this.showDateFilter", this.showDateFilter, startDate, endDate);
+
+          if (selectedModuleName === 'Upcoming Document Expiry') {
+            this.dateFilterField = 'nextRenewal';
+          }
+          if (selectedModuleName === 'Trip Summary') {
+            this.dateFilterField = 'startDate';
+          }
+          if (selectedModuleName === 'Fuel Register' || selectedModuleName === 'Fuel Summary') {
+            this.dateFilterField = 'fuelDate'; // or 'date' depending on your schema
+          }
+          if (selectedModuleName === 'Maintenance Register') {
+            filteredDocuments = this.prepareMaintenanceRegisterRows(filteredDocuments);
+            this.dateFilterField = 'serviceDate'
+          }
+          //==
+          if (selectedModuleName === 'Stock Outward Register') {
+            this.dateFilterField = 'outwardDate';
+          }
+          if (selectedModuleName === 'Renewal Register') {
+            this.dateFilterField = 'receiptDate';
+          }
+          //==
+          // Apply date range filtering if date filter is enabled
+          if (this.showDateFilter && startDate && endDate) {
+            console.log("inside the this.showDateFilter && startDate && endDate");
+            console.log("BEFORE DATE FILTER:", filteredDocuments.length);
+            filteredDocuments = this.getDataAsPerDateRange(filteredDocuments, selectedModuleName, collectionName, startDate, endDate);
+            console.log("AFTER DATE FILTER:", filteredDocuments.length);
+          }
+
+          if (selectedModuleName === 'Trip Summary') {
+
+            filteredDocuments.sort((a: any, b: any) => {
+
+              const aDate = a.startDate?.toDate ? a.startDate.toDate() : new Date(a.startDate);
+              const bDate = b.startDate?.toDate ? b.startDate.toDate() : new Date(b.startDate);
+
+              const [ah, am] = (a.startTime || '00:00').split(':').map(Number);
+              const [bh, bm] = (b.startTime || '00:00').split(':').map(Number);
+
+              aDate.setHours(ah, am, 0, 0);
+              bDate.setHours(bh, bm, 0, 0);
+
+              return bDate.getTime() - aDate.getTime(); // newest first
+            });
+
+          }
+          //==
+          if (selectedModuleName === 'Stock Inward Register' || selectedModuleName === 'Stock Inward Register (Detailed)') {
+            this.dateFilterField = 'inwardDate';
+          }
+          if (selectedModuleName === 'Stock Outward Register') {
+            this.dateFilterField = 'outwardDate';
+          }
+          if (selectedModuleName === 'Maintenance Register') {
+            filteredDocuments = this.prepareMaintenanceRegisterRows(filteredDocuments);
+          }
+          //==
+          console.log("Apply date range filteredDocuments", filteredDocuments);
+
+          // Apply report-specific logic
+          if (selectedModuleName === 'Fuel Register') {
+
+            const result = filteredDocuments
+              .map(doc => this.getFuelRegisterReport(selectedModuleName, collectionName, doc))
+              .flat()
+              .filter(report => report !== undefined)
+              .filter(report => report.status !== 'Delete');
+
+            // 🔥 SORT BY FUEL DATE (LATEST FIRST)
+            result.sort((a: any, b: any) => {
+
+              const timeA = a?.fuelDate?.seconds
+                ? a.fuelDate.seconds * 1000
+                : new Date(a?.fuelDate).getTime() || 0;
+
+              const timeB = b?.fuelDate?.seconds
+                ? b.fuelDate.seconds * 1000
+                : new Date(b?.fuelDate).getTime() || 0;
+
+              return timeB - timeA; // latest first
+            });
+
+            return result;
+          } else if (selectedModuleName === 'Fuel Summary') {
+            // Combine data from all documents using getFuelSummaryReport function
+            const deletedData = filteredDocuments.filter(report => report.status !== 'Delete')
+            const allFuelData = deletedData
+              .map(doc => this.getFuelSummaryReport(selectedModuleName, collectionName, doc)).flat();
+            let summarizedData: any = [];
+            // Summarize and combine all vehicle data
+            summarizedData = allFuelData.reduce((acc: any, curr: any) => {
+              const vehicleId = curr.vehicleId;
+              if (!acc[vehicleId]) {
+                acc[vehicleId] = {
+                  vehicleId,
+                  totalFuelQty: 0,
+                  totalFuelAmount: 0,
+                  refuelCount: 0,
+                  id: vehicleId
+                };
               }
 
-              return d >= new Date();
-            });
-          }
-        }
-        filteredDocuments = filteredDocuments.map((item: any, index: number) => ({
-          ...item,
-          srNo: index + 1
-        }));
+              // Accumulate the fuelQty and fuelAmount for each vehicleId
+              acc[vehicleId].totalFuelQty += this.getFormatedAmount(curr.totalFuelQty);
+              acc[vehicleId].totalFuelAmount += this.getFormatedAmount(curr.totalFuelAmount);
+              acc[vehicleId].refuelCount += curr.refuelCount;
 
-        return filteredDocuments;
+              return acc;
+            }, {});
+
+            // Return the summarized result as an array
+            return Object.values(summarizedData);
+          }
+          // else if (selectedModuleName === 'Stock Inward Register') {
+          //   console.log("inside the stock inward register");
+          //   return filteredDocuments
+          //     .map(doc => this.getStockInwardRegister(selectedModuleName, collectionName, doc)).flat()
+          //   .filter(report => report !== undefined);
+          // }
+
+          //===
+          else if (selectedModuleName === 'Stock Inward Register') {
+            console.log("inside the stock inward register");
+
+            const result = filteredDocuments
+              .map(doc =>
+                this.getStockInwardRegister(selectedModuleName, collectionName, doc)
+              )
+              .flat()
+              .filter(report => report !== undefined);
+
+            // 🔥 SORT HERE (DESC by inwardDate)
+            result.sort((a: any, b: any) => {
+              const timeA = a?.inwardDate?.seconds
+                ? a.inwardDate.seconds * 1000
+                : new Date(a?.inwardDate).getTime() || 0;
+
+              const timeB = b?.inwardDate?.seconds
+                ? b.inwardDate.seconds * 1000
+                : new Date(b?.inwardDate).getTime() || 0;
+
+              return timeB - timeA; // ✅ latest entry on top
+            });
+
+            return result;
+          }
+
+          //===
+          // else if (selectedModuleName === 'Trip Details') {
+          //   // IMPORTANT: date field for trip schedule
+          //   this.dateFilterField = 'startDate';
+
+          //   return filteredDocuments
+          //     .map((doc: any) => doc)  // or create a mapper if needed
+          //     .flat()
+          //     .filter((r: any) => r !== undefined);
+          // }
+          else if (selectedModuleName === 'Trip Details') {
+            this.dateFilterField = 'startDate';  // ← Keeps getDataAsPerDateRange working
+
+            return filteredDocuments
+              .flat()
+              .filter(r => r !== undefined && (r.status === 2 || r.status === 4 || r.status === 5));
+          }
+          else if (selectedModuleName === 'Stock Inward Register (Detailed)') {
+            console.log("inside the Stock Inward Register (Detailed)");
+            return filteredDocuments
+              .map(doc => this.getStockInwardRegisterDeatiled(selectedModuleName, collectionName, doc)).flat()
+              .filter(report => report !== undefined);
+          }
+          // else if (selectedModuleName === 'Stock Outward Register') {
+          //   console.log("inside the Stock Inward Register (Detailed)");
+          //   this.dateFilterField = 'outwardDate';
+          //   return filteredDocuments
+          //     .map(doc => this.getStockOutwardRegister(selectedModuleName, collectionName, doc))
+          //     .flat()
+          //     .filter(report => report !== undefined);
+          // }
+
+          else if (selectedModuleName === 'Stock Outward Register') {
+            // this.dateFilterField = 'outwardDate';
+            return filteredDocuments
+              .map(doc =>
+                this.getStockOutwardRegister(
+                  selectedModuleName,
+                  collectionName,
+                  doc
+                )
+              )
+              .flat();
+          }
+
+          else if (selectedModuleName === "Warehouse-wise Stock Movement Report") {
+            console.log("Warehouse-wise Stock Movement Report");
+            const report = await this.getWarehousewiseStockMovementReport(
+              selectedModuleName, collectionName, filteredDocuments, startDate, endDate
+            );
+            console.log("Report received:", report);
+            return report;
+          }
+
+          else if (selectedModuleName === "Upcoming Document Expiry") {
+            const report = await this.getUpcomingDocumentExpiryReport(
+              selectedModuleName, collectionName, filteredDocuments, startDate, endDate
+            );
+            console.log("Report received:", report);
+            return report;
+          }
+          // Document Inventory
+          else if (selectedModuleName === "Vehicle Document") {
+            const report = await this.getDocumentInventoryReport(
+              selectedModuleName, collectionName, filteredDocuments
+            );
+            // console.log("Report received:", report);
+            return report;
+          }
+          else if (selectedModuleName === "Renewal Register") {
+            console.log('🔍 BEFORE getDocumentRenewalRegisteReport:', filteredDocuments.length);
+            this.dateFilterField = 'receiptDate';
+            // const report = await this.getDocumentRenewalRegisteReport(
+            //   selectedModuleName, collectionName, filteredDocuments
+            // );
+            const report = filteredDocuments;
+            console.log("Report received:", report);
+            return report;
+            // return filteredDocuments;
+          }
+          else if (selectedModuleName === "Missing / Expired Document") {
+
+            const today = new Date();
+
+            const report = filteredDocuments.filter((doc: any) => {
+              const nextRenewalDate =
+                doc?.nextRenewal instanceof Timestamp
+                  ? doc.nextRenewal.toDate()
+                  : doc?.nextRenewal;
+
+              return nextRenewalDate && nextRenewalDate < today;
+            });
+
+            return report;
+          }
+
+          //===
+          else if (selectedModuleName === "Stock Balance Report") {
+            // ✅ ensure stock data exists
+            const stockData = this.availableStockData ?? [];
+
+            // If not loaded, return empty (or you can load it)
+            if (!stockData.length) return [];
+
+            // ✅ return calculated report rows (same as PDF)
+            const isConsolidated = this['selectedRole'] === 'consolidated';
+            return this.getStockBalanceReport(stockData, isConsolidated);
+          }
+
+
+          else if (selectedModuleName === 'Low Stock Report') {
+            const report = await this.getLowStockReport();
+            return report;
+          }
+
+
+          //===
+          // Document Renewal Registe
+          else {
+            return filteredDocuments;
+          }
+        })())
       })
     );
   }
@@ -839,112 +1110,54 @@ export class ReportsService {
   }
 
   //#region export
-  exportAsExcel(data: any) {
+  exportAsExcel(data: any[]) {
 
-    /* ===== FIX FOR MAINTENANCE SUMMARY REPORT ===== */
+    if (!data || !data.length) return;
 
-    if (this.selectedModuleName === 'Maintenance Summary Report') {
+    const module = this.moduleList.find(
+      (m: any) => m.name === this.selectedModuleName
+    );
 
-      const summary: any = {};
+    if (!module) return;
 
-      data.forEach((row: any) => {
+    const columnDefinitions = module.allColumns.reduce(
+      (acc: any, col: any) => {
+        acc[col.columnDef] = col;
+        return acc;
+      },
+      {}
+    );
 
-        const category =
-          row?.serviceList?.[0]?.categoryName ||
-          row?.category ||
-          'Other';
+    const selectedRowData = data.map((row: any) => {
+      const obj: any = {};
 
-        if (!summary[category]) {
-          summary[category] = {
-            "Service Category": category,
-            "Number of Services": 0,
-            "Total Parts Cost": 0,
-            "Total Labour Cost": 0,
-            "Total Cost": 0
-          };
+      this.selectedColumns.forEach((col: string) => {
+        if (columnDefinitions[col]) {
+
+          let value = columnDefinitions[col].cell(row);
+
+          if (
+            value === undefined ||
+            value === null ||
+            value === 'undefined' ||
+            value === 'null'
+          ) {
+            value = '';
+          }
+
+          obj[col] = value;
         }
-
-        summary[category]["Number of Services"] += 1;
-        summary[category]["Total Parts Cost"] += Number(row.__partCost || 0);
-        summary[category]["Total Labour Cost"] += Number(row.__labourCost || 0);
-        summary[category]["Total Cost"] += Number(row.__totalAmount || 0);
       });
 
-      data = Object.values(summary);
+      return obj;
+    });
 
-      this.selectedColumns = [
-        "Service Category",
-        "Number of Services",
-        "Total Parts Cost",
-        "Total Labour Cost",
-        "Total Cost"
-      ];
-    }
+    const ws: XLSX.WorkSheet = XLSX.utils.json_to_sheet(selectedRowData);
+    const wb: XLSX.WorkBook = XLSX.utils.book_new();
 
-    /* ===== EXISTING CODE CONTINUES ===== */
-    if (this.selectedModuleName === 'Stock Outward Register') {
-      this.selectedColumns = [
-        'refId',
-        'outwardDate',
-        'outwardType',
-        'warehouse',
-        'destinationWarehouse',
-        'part',
-        'make',
-        'model',
-        'conditionOfStock',
-        'partSerialNumber',
-        'issuedBy',
-        'remarks',
-        'issuedQty',
-        'unitPrice',
-        'totalCost'
-      ];
-    }
+    XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
 
-    if (this.selectedModuleName === "Low Stock Report") {
-      data = data.map((x: any) => ({
-        "Part Name": x.part ?? "",
-        "Warehouse": x.warehouse ?? "",
-        "Available Quantity": x.availableQty ?? 0,
-        "Minimum Stock Level": x.minStock ?? 0,
-      }));
-
-      this.selectedColumns = ["Part Name", "Warehouse", "Available Quantity", "Minimum Stock Level"];
-    }
-
-
-    // let selectedRowData = data.map((item: any) => {
-    //   return Object.fromEntries(Object.entries(item).filter(([key]) => this.selectedColumns.includes(key)));
-    // });
-
-    //=
-    let selectedRowData = data
-      .map((item: any) =>
-        Object.fromEntries(
-          Object.entries(item).filter(([key]) =>
-            this.selectedColumns.includes(key)
-          )
-        )
-      )
-      // 🔥 REMOVE EMPTY / LAST BLANK ROW
-      .filter((row: any) =>
-        Object.values(row).some(
-          val => val !== null && val !== undefined && val !== ''
-        )
-      );
-
-
-    if (selectedRowData) {
-
-      // console.log('selectedRowData',selectedRowData);
-      const ws: XLSX.WorkSheet = XLSX.utils.json_to_sheet(selectedRowData);
-      const wb: XLSX.WorkBook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'Sheet1');
-
-      /* save to file */
-      XLSX.writeFile(wb, `${this.reportName}.xlsx`);
-    }
+    XLSX.writeFile(wb, `${this.reportName}.xlsx`);
   }
 
 
@@ -1863,8 +2076,10 @@ export class ReportsService {
         'Year',
         'Make',
         'Model',
-        'Document Type',
-        'Days Remaining',
+        'Category',
+        // 'Document Type',
+        'Expiry Date',
+        'Days Remaining'
       ],
       allColumns: [
         {
@@ -1943,6 +2158,23 @@ export class ReportsService {
           width: '100px',
         },
         {
+          columnDef: 'Category',
+          header: 'Category',
+          cell: (element: any) => {
+            const vehicle = this.allVehicles.find(
+              (x: any) => x.id === element.vehicleId
+            );
+            return (
+              vehicle?.VehicleCategory ||
+              vehicle?.vehicleTypeMasterCategory ||
+              ''
+            );
+          },
+          sortable: true,
+          filterable: true,
+          width: '100px',
+        },
+        {
           columnDef: 'Document Type',
           header: 'Document Type',
           cell: (element: any) => {
@@ -1983,9 +2215,6 @@ export class ReportsService {
               else {
                 return nextRenewal;
               }
-              // let date = nextRenewal instanceof Timestamp ? nextRenewal.toDate() : nextRenewal;
-              // console.log("after format",date)
-              // return this.formatDate(date)
             } else {
               return '';
             }
@@ -4610,11 +4839,9 @@ export class ReportsService {
         const dateA = a.fuelDate?.seconds
           ? new Date(a.fuelDate.seconds * 1000)
           : new Date(a.fuelDate);
-
         const dateB = b.fuelDate?.seconds
           ? new Date(b.fuelDate.seconds * 1000)
           : new Date(b.fuelDate);
-
         return dateB.getTime() - dateA.getTime(); // latest first
       });
     }
@@ -5321,9 +5548,14 @@ export class ReportsService {
       const missingCols = allCols.filter(
         (col: string) => !this.selectedColumns.includes(col)
       );
-
-      // clone instead of mutating
       this.selectedColumns = [...this.selectedColumns, ...missingCols];
+    }
+    if (
+      module &&
+      this.selectedModuleName === 'Upcoming Document Expiry'
+    ) {
+      this.selectedColumns = ['Title','Vehicle','Year','Make','Model','Category','Expiry Date','Days Remaining'];
+      console.log("FINAL 8 COLUMNS 👉", this.selectedColumns);
     }
     if (this.isGeneratingPdf) {
       console.warn('⛔ Report generation already in progress');
