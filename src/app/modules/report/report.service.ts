@@ -1,5 +1,5 @@
 import { ChangeDetectorRef, inject, Injectable, OnInit } from '@angular/core';
-import { BehaviorSubject, Observable, Subscription, filter, first, firstValueFrom, from, map, skip, switchMap, timestamp } from 'rxjs';
+import { BehaviorSubject, Observable, Subscription, filter, first, firstValueFrom, from, map, skip, switchMap, timestamp, of } from 'rxjs';
 import { BackendService } from '../../shared/services/backend.service';
 import { ToasterService } from '../../shared/services/toaster.service';
 import { doc, DocumentReference, getDoc, Timestamp, where } from '@angular/fire/firestore';
