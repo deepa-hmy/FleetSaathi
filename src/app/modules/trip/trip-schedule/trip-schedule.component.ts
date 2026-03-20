@@ -270,13 +270,17 @@ export class TripScheduleComponent implements OnInit, OnDestroy {
           numberPlate: vehicleInfo.numberPlate,
           driverName: empInfo != undefined ? empInfo.name : '',
           driverImg: profileImage,
-          startDate: trip.startDate ? trip.startDate.toDate() : null,
-          endDate: trip.endDate ? trip.endDate.toDate() : null,
-          // ← ADD THESE TWO LINES:
+          // startDate: trip.startDate ? trip.startDate.toDate() : null,
+          // endDate: trip.endDate ? trip.endDate.toDate() : null,
+          // // ← ADD THESE TWO LINES:
           startTime: trip.startTime ?? '',
-          // endTime: trip.endTime ?? '',
-          pauseDate: trip.pauseDate ? trip.pauseDate.toDate() : null,
-          resumeDate: trip.resumeDate ? trip.resumeDate.toDate() : null,
+          // // endTime: trip.endTime ?? '',
+          // pauseDate: trip.pauseDate ? trip.pauseDate.toDate() : null,
+          // resumeDate: trip.resumeDate ? trip.resumeDate.toDate() : null,
+          startDate: this.convertToDate(trip.startDate),
+endDate: this.convertToDate(trip.endDate),
+pauseDate: this.convertToDate(trip.pauseDate),
+resumeDate: this.convertToDate(trip.resumeDate),
           pauseTime: trip.pauseTime != null ? trip.pauseTime : '',
           resumeTime: trip.resumeTime != undefined ? trip.resumeTime : '',
           endTime: trip.endTime ?? '', pauseReason: trip.pauseReason != undefined ? trip.pauseReason : '',
@@ -379,7 +383,7 @@ export class TripScheduleComponent implements OnInit, OnDestroy {
   getFilteredTripData() {
     console.log("this.allTripData", this.allTripData);
 
-    let data = this.allTripData;
+    let data = [...this.allTripData];
     console.log("maintenanceServiceData", data);
 
     this.tripCardInfo = []
@@ -401,13 +405,17 @@ export class TripScheduleComponent implements OnInit, OnDestroy {
           numberPlate: vehicleInfo.numberPlate,
           driverName: empInfo != undefined ? empInfo.name : '',
           driverImg: profileImage,
-          startDate: trip.startDate ? trip.startDate.toDate() : null,
-          endDate: trip.endDate ? trip.endDate.toDate() : null,
-          // ← ADD THESE TWO LINES:
+          // startDate: trip.startDate ? trip.startDate.toDate() : null,
+          // endDate: trip.endDate ? trip.endDate.toDate() : null,
+          // // ← ADD THESE TWO LINES:
           startTime: trip.startTime ?? '',
-          // endTime: trip.endTime ?? '',
-          pauseDate: trip.pauseDate ? trip.pauseDate.toDate() : null,
-          resumeDate: trip.resumeDate ? trip.resumeDate.toDate() : null,
+          // // endTime: trip.endTime ?? '',
+          // pauseDate: trip.pauseDate ? trip.pauseDate.toDate() : null,
+          // resumeDate: trip.resumeDate ? trip.resumeDate.toDate() : null,
+          startDate: this.convertToDate(trip.startDate),
+endDate: this.convertToDate(trip.endDate),
+pauseDate: this.convertToDate(trip.pauseDate),
+resumeDate: this.convertToDate(trip.resumeDate),
           pauseTime: trip.pauseTime != null ? trip.pauseTime : '',
           resumeTime: trip.resumeTime != undefined ? trip.resumeTime : '',
           endTime: trip.endTime ?? '', pauseReason: trip.pauseReason != undefined ? trip.pauseReason : '',
@@ -456,10 +464,23 @@ export class TripScheduleComponent implements OnInit, OnDestroy {
 
     if (this.searchValue != '') {
       console.log("this.searchValue ", this.searchValue)
-      this.tripCardInfo = this.tripCardInfo.filter(x => x.driverName.includes(this.searchValue) ||
-        x.numberPlate.includes(this.searchValue) ||
-        x.tripId.includes(this.searchValue) ||
-        x.tripTitle.includes(this.searchValue));
+      // this.tripCardInfo = this.tripCardInfo.filter(x => x.driverName.includes(this.searchValue) ||
+      //   x.numberPlate.includes(this.searchValue) ||
+      //   x.tripId.includes(this.searchValue) ||
+      //   x.tripTitle.includes(this.searchValue));
+      if (!this.searchValue) {
+  this.processTripData(this.allTripData);
+  return;
+}
+      const search = this.searchValue.toLowerCase();
+
+this.tripCardInfo = this.tripCardInfo.filter(x =>
+  (x.driverName || '').toLowerCase().includes(search) ||
+  (x.numberPlate || '').toLowerCase().includes(search) ||
+  (x.tripId || '').toLowerCase().includes(search) ||
+  (x.tripTitle || '').toLowerCase().includes(search)
+);
+
     }
 
     // if (this.selectedDate) {

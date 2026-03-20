@@ -630,21 +630,17 @@ export class ReportsService {
           }
 
           //===
-          // else if (selectedModuleName === 'Trip Details') {
-          //   // IMPORTANT: date field for trip schedule
-          //   this.dateFilterField = 'startDate';
-
-          //   return filteredDocuments
-          //     .map((doc: any) => doc)  // or create a mapper if needed
-          //     .flat()
-          //     .filter((r: any) => r !== undefined);
-          // }
           else if (selectedModuleName === 'Trip Details') {
-            this.dateFilterField = 'startDate';  // ← Keeps getDataAsPerDateRange working
-
-            return filteredDocuments
+            this.dateFilterField = 'startDate';
+            const result = filteredDocuments
               .flat()
               .filter(r => r !== undefined && (r.status === 2 || r.status === 4 || r.status === 5));
+            result.sort((a: any, b: any) => {
+              const aDate = a.startDate?.toDate ? a.startDate.toDate() : new Date(a.startDate);
+              const bDate = b.startDate?.toDate ? b.startDate.toDate() : new Date(b.startDate);
+              return bDate.getTime() - aDate.getTime(); 
+            });
+            return result;
           }
           else if (selectedModuleName === 'Stock Inward Register (Detailed)') {
             console.log("inside the Stock Inward Register (Detailed)");
@@ -750,10 +746,8 @@ export class ReportsService {
           else {
             return filteredDocuments;
           }
-        })();
-        
+        })();      
       })
-    
     );
   }
 
@@ -1055,7 +1049,6 @@ export class ReportsService {
           console.log('error');
           obs.error(error);
         }
-      
       );
     });
   }
@@ -5102,7 +5095,7 @@ export class ReportsService {
       module &&
       this.selectedModuleName === 'Upcoming Document Expiry'
     ) {
-      this.selectedColumns = ['Title','Vehicle','Year','Make','Model','Category','Expiry Date','Days Remaining'];
+      this.selectedColumns = ['Title', 'Vehicle', 'Year', 'Make', 'Model', 'Category', 'Expiry Date', 'Days Remaining'];
       console.log("FINAL 8 COLUMNS 👉", this.selectedColumns);
     }
     if (this.isGeneratingPdf) {
