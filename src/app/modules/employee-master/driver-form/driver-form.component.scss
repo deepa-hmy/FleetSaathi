@@ -86,3 +86,8 @@
     text-decoration: underline;
     cursor: pointer;
   }
+
+  .disable-check{
+    pointer-events: none;
+    opacity: 0.5; 
+}

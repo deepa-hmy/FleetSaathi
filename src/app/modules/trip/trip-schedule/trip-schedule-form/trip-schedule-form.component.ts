@@ -1543,7 +1543,8 @@ export class TripScheduleFormComponent implements OnInit {
         this.tripScheduleForm.controls['isGeneratedAccessCode']?.value === undefined)
         && (ownershipType?.toLowerCase().trim() !== "owned" && ownershipType?.toLowerCase().trim() !== "attached")) {
         this.accessCode = await this.empMasterService.getUniqueAccessCode('TEMPORARY');
-        this.tripScheduleForm.controls['accessCode'].setValue(this.accessCode);
+        console.log(this.accessCode,'accessCode');
+        //this.tripScheduleForm.controls['accessCode'].setValue(this.accessCode);       
         this.showGenerateAccessCode = true;
 
       } else {
@@ -2494,16 +2495,45 @@ export class TripScheduleFormComponent implements OnInit {
 
 
   
-  generateAccessCode(event: MatCheckboxChange) {
-    if (event.checked === true) {
+  // generateAccessCode(event: MatCheckboxChange) {
+  //   if (event.checked === true) {
 
-      this.tripScheduleForm.controls['isGeneratedAccessCode'].setValue(event.checked);
+  //     this.tripScheduleForm.controls['isGeneratedAccessCode'].setValue(event.checked);
 
-    } else {
-      this.accessCode = null;
-      this.tripScheduleForm.controls['isGeneratedAccessCode'].setValue(false);
-    }
-  }
+  //   } else {
+  //     this.accessCode = null;
+  //     this.tripScheduleForm.controls['isGeneratedAccessCode'].setValue(false);
+  //   }
+  // }
+
+  generateAccessCode() {
+    //show confirmation dialog
+    const enterAnimationDuration = '225ms';
+    const exitAnimationDuration = '225ms';
+    const consfirmDialogRef = this.dialog.open(ConfirmationDialogComponent, {
+      width: '350px',
+      enterAnimationDuration,
+      exitAnimationDuration,
+      data: {
+        title: 'Generate Access Code?',
+        message: `Do you want to generate access code ${this.tripScheduleForm.value.title}?`,
+        confirmButtonText: 'Yes',
+        cancelButtonText: 'NO',
+      },
+    });
+    consfirmDialogRef.afterClosed().subscribe(async result => {
+      console.log("result", result);
+
+      if (result) { 
+        this.tripScheduleForm.controls['accessCode'].setValue(this.accessCode);
+        //this.tripScheduleForm.controls['accessCode'].setValue(this.accessCode); 
+        this.tripScheduleForm.controls['isGeneratedAccessCode'].setValue(true); 
+      }   else{
+        this.tripScheduleForm.controls['accessCode'].setValue(null); 
+        this.tripScheduleForm.controls['isGeneratedAccessCode'].setValue(false); 
+      }    
+    });
+  }  
 
   unlinkedDevice(){ 
    

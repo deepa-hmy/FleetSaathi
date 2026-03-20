@@ -866,17 +866,16 @@
         
               <!-- Checkbox + Access Code -->
               <div class="d-flex align-items-center gap-2">
-                <mat-checkbox 
-                  formControlName="isGeneratedAccessCode"
-                  (change)="generateAccessCode($event)"
-                  [disabled]="employeeForm.get('isGeneratedAccessCode')?.value === true && action!=='create'
-                  && employeeForm.get('createLoginAccount')?.value===true" >
-               
-                </mat-checkbox>   Generate AccessCode :
-        
-                <strong>
-                  {{ employeeForm.get('accessCode')?.value }}
-                </strong>
+                <a class="link" *ngIf="!employeeForm.get('isGeneratedAccessCode')?.value && employeeForm.get('status')?.value==='Active' 
+                &&  employeeForm.get('createLoginAccount')?.value && !employeeForm.get('accessCode')?.value" (click)="generateAccessCode()"
+                [ngClass]="employeeForm.get('isGeneratedAccessCode')?.value === true && 
+                action!=='create' ? 'disable-check':''" >
+                 Generate AccessCode
+                 </a>        
+     
+              <span *ngIf="employeeForm.get('isGeneratedAccessCode')?.value === true"> Access Code : <strong>
+                {{ employeeForm.get('accessCode')?.value }}
+              </strong></span>
               </div>
         
               <!-- Device ID + Unmapped Checkbox -->

@@ -233,6 +233,7 @@ export class EmployeeFormComponent {
       uid: [''],
       accessCode:[null],
       accessCodeId:[null],
+      isGeneratedAccessCode:[false]
     });
     this.departmentcontrol = this.employeeForm.get('departmentId') as FormControl; // Assign department control
     this.designationcontrol = this.employeeForm.get('designationId') as FormControl;
@@ -393,10 +394,10 @@ export class EmployeeFormComponent {
     if(this.employeeForm.controls['isGeneratedAccessCode']?.value===false ||
     this.employeeForm.controls['isGeneratedAccessCode']?.value===undefined){
     this.accessCode=await this.employeeMasterService.getUniqueAccessCode('PERSISTANT');
-    this.employeeForm.controls['accessCode'].setValue( this.accessCode);
+   // this.employeeForm.controls['accessCode'].setValue( this.accessCode);
     
   }else{
-    this.accessCode=this.employeeForm.controls['accessCode'].value;
+    this.accessCode=this.employeeForm.controls['accessCode'].value??null;
   }
 
   }
@@ -450,17 +451,17 @@ export class EmployeeFormComponent {
           this.employeeForm.controls['locationId'].setValue(locationDataId); // Use setValue to update
           // });
         }
-        this.employeeForm.controls['isGeneratedAccessCode'].setValue(formData.isGeneratedAccessCode??false);
-        let accessCodeData:any= await this.employeeMasterService.getAccessCodeByUserId(formData.uid);
+        this.employeeForm.controls['isGeneratedAccessCode']?.setValue(formData?.isGeneratedAccessCode??false);
+        let accessCodeData:any= await this.employeeMasterService.getAccessCodeByUserId(formData?.uid);
         if(accessCodeData){        
-          this.employeeForm.controls['accessCode'].setValue(accessCodeData?.accessCode??null); 
+          this.employeeForm.controls['accessCode']?.setValue(accessCodeData?.accessCode??null); 
           this.deviceId  =accessCodeData?.deviceId;        
-          this.employeeForm.controls['accessCodeId'].setValue(accessCodeData?.id??null); 
+          this.employeeForm.controls['accessCodeId']?.setValue(accessCodeData?.id??null); 
         }else{
           this.deviceId=null;
-          this.employeeForm.controls['accessCode'].setValue(null);  
+          this.employeeForm.controls['accessCode']?.setValue(null);  
           this.deviceId  =accessCodeData?.deviceId;
-          this.employeeForm.controls['accessCodeId'].setValue(null); 
+          this.employeeForm.controls['accessCodeId']?.setValue(null); 
         } 
 
 
@@ -1229,16 +1230,44 @@ export class EmployeeFormComponent {
     this.employeeForm.patchValue({ state1: obj.state, state2: obj.state });
   }
 
-  generateAccessCode(event: MatCheckboxChange) {
-    if (event.checked === true) {
-       this.employeeForm.controls['accessCode'].setValue(this.accessCode); 
-       this.employeeForm.controls['isGeneratedAccessCode'].setValue(event.checked);      
+  // generateAccessCode(event: MatCheckboxChange) {
+  //   if (event.checked === true) {
+  //      this.employeeForm.controls['accessCode'].setValue(this.accessCode); 
+  //      this.employeeForm.controls['isGeneratedAccessCode'].setValue(event.checked);      
      
-    }else{
-      this.employeeForm.controls['accessCode'].setValue(null); 
-      this.employeeForm.controls['isGeneratedAccessCode'].setValue(false);         
-    }
-  }
+  //   }else{
+  //     this.employeeForm.controls['accessCode'].setValue(null); 
+  //     this.employeeForm.controls['isGeneratedAccessCode'].setValue(false);         
+  //   }
+  // }
+
+  generateAccessCode() {
+    //show confirmation dialog
+    const enterAnimationDuration = '225ms';
+    const exitAnimationDuration = '225ms';
+    const consfirmDialogRef = this.dialog.open(ConfirmationDialogComponent, {
+      width: '350px',
+      enterAnimationDuration,
+      exitAnimationDuration,
+      data: {
+        title: 'Generate Access Code?',
+        message: `Do you want to generate access code for ${this.employeeForm.value.name}?`,
+        confirmButtonText: 'Yes',
+        cancelButtonText: 'NO',
+      },
+    });
+    consfirmDialogRef.afterClosed().subscribe(async result => {
+      console.log("result", result);
+
+      if (result) {
+        this.employeeForm.controls['accessCode'].setValue(this.accessCode); 
+      this.employeeForm.controls['isGeneratedAccessCode'].setValue(true); 
+      }   else{
+        this.employeeForm.controls['accessCode'].setValue(null); 
+        this.employeeForm.controls['isGeneratedAccessCode'].setValue(false); 
+      }    
+    });
+  }  
 
   unlinkedDevice() {
     //show confirmation dialog

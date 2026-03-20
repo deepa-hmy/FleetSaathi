@@ -354,9 +354,9 @@ export class DriverFormComponent {
               this.driverForm.controls['classOfVehicleId'].setValue(classOfVehicleId); // Use setValue to update
             })
           }
-          this.driverForm.controls['isGeneratedAccessCode'].setValue(convertData.isGeneratedAccessCode??false);
+          this.driverForm.controls['isGeneratedAccessCode'].setValue(convertData?.isGeneratedAccessCode??false);
 
-        let accessCodeData:any= await this.employeeMasterService.getAccessCodeByUserId(convertData.uid);
+        let accessCodeData:any= await this.employeeMasterService.getAccessCodeByUserId(convertData?.uid);
         if(accessCodeData){        
           this.driverForm.controls['accessCode'].setValue(accessCodeData?.accessCode??null);  
           this.deviceId  =accessCodeData?.deviceId;
@@ -370,7 +370,7 @@ export class DriverFormComponent {
           if(this.driverForm.controls['isGeneratedAccessCode']?.value===false ||
           this.driverForm.controls['isGeneratedAccessCode']?.value===undefined){
           this.accessCode=await this.employeeMasterService.getUniqueAccessCode('PERSISTANT');
-          this.driverForm.controls['accessCode'].setValue( this.accessCode);    
+         // this.driverForm.controls['accessCode'].setValue( this.accessCode);    
         }else{
           this.accessCode=this.driverForm.controls['accessCode'].value;
         }   
@@ -435,9 +435,9 @@ export class DriverFormComponent {
   if(this.driverForm.controls['isGeneratedAccessCode']?.value===false ||
   this.driverForm.controls['isGeneratedAccessCode']?.value===undefined){
   this.accessCode=await this.employeeMasterService.getUniqueAccessCode('PERSISTANT');
-  this.driverForm.controls['accessCode'].setValue( this.accessCode);    
+  // this.driverForm.controls['accessCode'].setValue( this.accessCode);    
 }else{
-  this.accessCode=this.driverForm.controls['accessCode'].value;
+  this.accessCode=this.driverForm.controls['accessCode'].value??null;
 }
  }
 
@@ -1055,16 +1055,46 @@ export class DriverFormComponent {
   }
 
 
-  generateAccessCode(event: MatCheckboxChange) {
-    if (event.checked === true) {
-       this.driverForm.controls['accessCode'].setValue(this.accessCode); 
-       this.driverForm.controls['isGeneratedAccessCode'].setValue(event.checked);      
+  // generateAccessCode(event: MatCheckboxChange) {
+  //   if (event.checked === true) {
+  //      this.driverForm.controls['accessCode'].setValue(this.accessCode); 
+  //      this.driverForm.controls['isGeneratedAccessCode'].setValue(event.checked);      
      
-    }else{
-      this.driverForm.controls['accessCode'].setValue(null); 
-      this.driverForm.controls['isGeneratedAccessCode'].setValue(false);         
-    }
-  }
+  //   }else{
+  //     this.driverForm.controls['accessCode'].setValue(null); 
+  //     this.driverForm.controls['isGeneratedAccessCode'].setValue(false);         
+  //   }
+  // }
+
+  generateAccessCode() {
+    //show confirmation dialog
+    const enterAnimationDuration = '225ms';
+    const exitAnimationDuration = '225ms';
+    const consfirmDialogRef = this.dialog.open(ConfirmationDialogComponent, {
+      width: '350px',
+      enterAnimationDuration,
+      exitAnimationDuration,
+      data: {
+        title: 'Generate Access Code?',
+        message: `Do you want to generate access code for ${this.driverForm.value.name}?`,
+        confirmButtonText: 'Yes',
+        cancelButtonText: 'NO',
+      },
+    });
+    consfirmDialogRef.afterClosed().subscribe(async result => {
+      console.log("result", result);
+
+      if (result) {
+        this.driverForm.controls['accessCode'].setValue(this.accessCode); 
+      this.driverForm.controls['isGeneratedAccessCode'].setValue(true); 
+      }   else{
+        this.driverForm.controls['accessCode'].setValue(null); 
+        this.driverForm.controls['isGeneratedAccessCode'].setValue(false); 
+      }    
+    });
+  }  
+
+ 
 
   unlinkedDevice(){ 
    

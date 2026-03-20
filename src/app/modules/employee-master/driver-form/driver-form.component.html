@@ -982,21 +982,28 @@
             </i>
         
             <!-- Right Side Content -->
-            <div>
+            <div >
         
               <!-- Checkbox + Access Code -->
               <div class="d-flex align-items-center gap-2">
-                <mat-checkbox 
+                <!-- <mat-checkbox 
                   formControlName="isGeneratedAccessCode"
                   (change)="generateAccessCode($event)"
                   [disabled]="driverForm.get('isGeneratedAccessCode')?.value === true && action!=='create'
                   && driverForm.get('createLoginAccount')?.value===true" >
                
-                </mat-checkbox>   Generate AccessCode :
-        
-                <strong>
-                  {{ driverForm.get('accessCode')?.value }}
-                </strong>
+                </mat-checkbox>   Generate AccessCode : -->
+
+                <a class="link" *ngIf="!driverForm.get('isGeneratedAccessCode')?.value && driverForm.get('status')?.value==='Active' 
+                &&  driverForm.get('createLoginAccount')?.value && !driverForm.get('accessCode')?.value" (click)="generateAccessCode()"
+                [ngClass]="driverForm.get('isGeneratedAccessCode')?.value === true && 
+                action!=='create' ? 'disable-check':''" >
+                 Generate AccessCode
+                 </a>        
+     
+              <span *ngIf="driverForm.get('isGeneratedAccessCode')?.value === true"> Access Code : <strong>
+                {{ driverForm.get('accessCode')?.value }}
+              </strong></span>
               </div>
         
               <!-- Device ID + Unmapped Checkbox -->
