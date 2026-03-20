@@ -72,6 +72,7 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('autoInput2') autoInput2: ElementRef;
   @ViewChild('autoInput3') autoInput3: ElementRef;
   private triggerSubscription: Subscription;
+  ownershipFilter = 'OWNED';
   private getStandardDate(item: any): number {
     const possibleDates = [
       item?.receiptDate,
@@ -391,7 +392,23 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
   goBack() {
     this.location.back()
   }
-
+  
+  applyOwnershipFilter() {
+    let data = [...this.originalData];
+  
+    if (
+      this.reportService.selectedModuleName === 'Vehicle Document' ||
+      this.reportService.selectedModuleName === 'Upcoming Document Expiry' ||
+      this.reportService.selectedModuleName === 'Missing / Expired Document'
+    ) {
+      data = this.reportService.getDocumentOwnershipFilteredData(
+        this.originalData,
+        this.ownershipFilter
+      );
+    }
+  console.log('DATA!',this.dataSource.data);
+    this.dataSource.data = data;
+  }
 
   async getAccessRoles() {
     try {
@@ -565,12 +582,13 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
       const defaultColumns = columns.selectedColumns || [];
       const savedColumns = this.reportService.selectedColumns || [];
 
-      this.reportService.selectedColumns = [
-        ...new Set([...savedColumns, ...defaultColumns])
-      ];
+      // this.reportService.selectedColumns = [
+      //   ...new Set([...savedColumns, ...defaultColumns])
+      // ];
+      this.reportService.selectedColumns = defaultColumns;
       this.reportService.allColumnData = columns.allColumns;
-      this.columnConfigs = columns?.allColumns.filter((res: any) =>
-        this.reportService?.selectedColumns.includes(res?.columnDef)
+      this.columnConfigs = this.reportService.selectedColumns.map((col: any) =>
+        columns.allColumns.find((c: any) => c.columnDef === col)
       );
       this.displayedColumns = this.reportService.selectedColumns;
       this.getGroupByColumnsList(columns?.allColumns);
@@ -684,8 +702,8 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
       this.reportService.selectedColumns.includes(res.columnDef)
     );
 
-    this.columnConfigs = this.reportService.allColumnData.filter((res: any) =>
-      this.reportService.selectedColumns.includes(res.columnDef)
+    this.columnConfigs = this.reportService.selectedColumns.map((col: any) =>
+      this.reportService.allColumnData.find((c: any) => c.columnDef === col)
     );
     this.getGroupByColumnsList(this.reportService.allColumnData);
     this.displayedColumns = this.reportService.selectedColumns;
@@ -698,8 +716,8 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
     const columns: any = this.reportService.moduleList.find(
       (res: any) => res.collectionName === this.reportService.selectModule && res.name === this.reportService.selectedModuleName
     );
-    this.columnConfigs = columns?.allColumns.filter((res: any) =>
-      this.reportService.selectedColumns.includes(res.columnDef)
+    this.columnConfigs = this.reportService.selectedColumns.map((col: any) =>
+      columns.allColumns.find((c: any) => c.columnDef === col)
     );
     this.getGroupByColumnsList(columns?.allColumns);
     //   this.groupbyColumnsList = columns?.allColumns.filter((res: any) =>
@@ -971,7 +989,6 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   async exportAsExcel(event: any = null) {
-    await this.prepareReportData();
     console.log("DATA SOURCE", this.dataSource.data);
     if (!this.dataSource.data?.length) return;
 
@@ -1076,13 +1093,36 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
       reportData = reportData.sort((a: any, b: any) => {
         return this.getStandardDate(a) - this.getStandardDate(b);
       });
-
+      
+      // ✅ APPLY OWNERSHIP FILTER ONLY FOR 3 MODULES
+      if (
+        this.reportService.selectedModuleName === 'Vehicle Document' ||
+        this.reportService.selectedModuleName === 'Upcoming Document Expiry' ||
+        this.reportService.selectedModuleName === 'Missing / Expired Document'
+      ) {
+           this.originalData = [...reportData];
+      this.dataSource.data = [...reportData];;
+      this.applyOwnershipFilter();   // ✅ apply default OWNED
+      }
+      
       // ================================
       // 🔹 ASSIGN DATA
       // ================================
       this.originalData = reportData;
-      this.dataSource.data = reportData;
-
+      if (this.reportService.selectedModuleName === 'Missing / Expired Document') {
+        this.dataSource.sort = null;
+      }
+      if (this.reportService.selectedModuleName === 'Upcoming Document Expiry') {
+        this.dataSource.data = this.reportService.getUpcomingDocumentExpiryReport(
+          this.reportService.selectedModuleName,
+          this.reportService.selectModule,
+          reportData,
+          this.reportForm.value.selectedDate.startDate,
+          this.reportForm.value.selectedDate.endDate
+        );
+      } else {
+        this.dataSource.data = reportData;
+      }
       if (reportData.length) {
         this.reportService.preloadCellValues(reportData);
       }
@@ -1126,7 +1166,6 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
 
         this.dataSource.data = this.dataSource.filteredData;
       }
-
       // ================================
       // 🔹 GROUPING
       // ================================
@@ -1450,8 +1489,8 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
       }
 
       if (this.reportService.selectedModuleName === 'Renewal Register') {
-
-        let data = this.dataSource.data;
+  
+        let data = [...this.originalData];  
         let cloneReportData = JSON.parse(JSON.stringify(data));
 
         const uniqueTitles = [...new Set(data.map((item: any) => item.docMasterId))];
@@ -1492,9 +1531,21 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
         );
 
       } else {
+  
+        let printData = [...this.dataSource.data];
+        // ✅ APPLY OWNERSHIP FILTER
+        if (
+          this.reportService.selectedModuleName === 'Vehicle Document' ||
+          this.reportService.selectedModuleName === 'Upcoming Document Expiry' ||
+          this.reportService.selectedModuleName === 'Missing / Expired Document'
+        ) {
+          printData = this.reportService.getDocumentOwnershipFilteredData(
+            printData,
+            this.ownershipFilter         );
+        }
 
         this.reportService.printPdf(
-          this.dataSource.data,
+          printData,
           this.reportForm.value.selectedDate.startDate,
           this.reportForm.value.selectedDate.endDate
         );
@@ -1866,26 +1917,26 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
   parseDate(dateStr: string): Date {
 
     if (!dateStr) return new Date(0);
-  
+
     const [datePart, timePart, meridian] = dateStr.split(' ');
-  
+
     const [day, month, year] = datePart.split('/').map(Number);
-  
+
     let hours = 0;
     let minutes = 0;
-  
+
     if (timePart) {
       [hours, minutes] = timePart.split(':').map(Number);
-  
+
       if (meridian?.toLowerCase() === 'pm' && hours !== 12) {
         hours += 12;
       }
-  
+
       if (meridian?.toLowerCase() === 'am' && hours === 12) {
         hours = 0;
       }
     }
-  
+
     return new Date(year, month - 1, day, hours, minutes);
   }
 

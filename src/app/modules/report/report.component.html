@@ -230,7 +230,7 @@
               </mat-autocomplete>
             </div>
           </div>
-
+          
           <form class="search-box-group position-relative">
             <input matInput type="text" class="input-search d-block" placeholder="Search here.." name="searchValue"
               [(ngModel)]="searchValue" (keyup)="applySearch()" />
@@ -279,7 +279,6 @@
                   <span class="material-symbols-outlined">print</span>
                 </button>
               </div>
-
             </div>
           </div>
         </div>
@@ -302,10 +301,20 @@
         </mat-chip-listbox>
       </div>
     </div>
-
-
   </mat-card-header>
+  <div class="owned-section"
+  *ngIf="reportService.selectedModuleName == 'Vehicle Document' 
+      || reportService.selectedModuleName == 'Upcoming Document Expiry' 
+      || reportService.selectedModuleName == 'Missing / Expired Document'">
 
+  <mat-radio-group [(ngModel)]="ownershipFilter" (change)="applyOwnershipFilter()">
+
+    <mat-radio-button value="OWNED">Owned</mat-radio-button>
+    <mat-radio-button value="UNOWNED">Outside</mat-radio-button>
+
+  </mat-radio-group>
+
+</div>
   <mat-card-content>
     <!-- <ng-container *ngIf="dataSource.data.length>0"> -->
     <div class="mat-elevation-z8 tagus-mat-table" x>
