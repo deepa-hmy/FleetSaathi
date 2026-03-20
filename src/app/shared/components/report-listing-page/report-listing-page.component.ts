@@ -477,8 +477,30 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
       endDate.setDate(startDate.getDate() + 30);
       this.reportService.selectedColumns = ['Title','Vehicle','Year','Make','Model','Category','Expiry Date','Days Remaining'];
     }
-    this.reportService.getTableData(exportOption, startDate ?? '', endDate ?? '');
-  }
+    this.reportService.getReportData(
+      exportOption,
+      startDate ?? '',
+      endDate ?? ''
+    ).subscribe((res: any) => {
+    
+      let finalData = res || [];
+    
+      // ✅ APPLY FILTER (same as report page)
+      if (
+        this.reportService.selectedModuleName === 'Vehicle Document' ||
+        this.reportService.selectedModuleName === 'Upcoming Document Expiry' ||
+        this.reportService.selectedModuleName === 'Missing / Expired Document'
+      ) {
+        finalData = this.reportService.getDocumentOwnershipFilteredData(
+          finalData,
+          this.reportService.ownershipFilter || 'OWNED'
+        );
+      }
+    
+      // ✅ EXPORT
+      this.reportService.exportAsExcel(finalData);
+    
+    });  }
 
 
 
@@ -786,6 +808,16 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
         );
 
         data = res;
+        if (
+          this.reportService.selectedModuleName === 'Vehicle Document' ||
+          this.reportService.selectedModuleName === 'Upcoming Document Expiry' ||
+          this.reportService.selectedModuleName === 'Missing / Expired Document'
+        ) {
+          data = this.reportService.getDocumentOwnershipFilteredData(
+            data,
+            this.reportService.ownershipFilter || 'OWNED'
+          );
+        }
         if (Array.isArray(data)) {
           this.reportService.preloadCellValues(data);
         }
@@ -812,46 +844,6 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
   }
 
 
-  // exportAsPDF(obj: any) {
-  //   this.sharedReportService.exportAsPDF(obj).subscribe({
-  //     next: data => {
-  //       const dataArray: any = Object.values(data.data);
-  //       try {
-  //         // console.log('data', dataArray);
-  //         const uint8Array = new Uint8Array(dataArray);
-  //         const blob = new Blob([uint8Array], {
-  //           type: 'application/pdf',
-  //         });
-  //         // const url = window.URL.createObjectURL(blob);
-  //         // const scale = 1.2;
-  //         // const pdfUrlWithScale = `${url}#zoom=${scale * 100}`;
-  //         // // this.pdfBlobUrl =
-  //         // this.sanitizer.bypassSecurityTrustResourceUrl(pdfUrlWithScale);
-  //         // this.cdRef.detectChanges();
-
-  //         const url = window.URL.createObjectURL(blob);
-  //         window.open(url, '_blank');
-  //         const a = document.createElement('a');
-  //         a.href = url;
-  //         // a.download = `${this.reportName}.pdf`;
-  //         a.style.display = 'none';
-  //         document.body.appendChild(a);
-  //         this.toasterServices.error('PDF Generating Successfull...');
-  //         //a.click();
-  //         setTimeout(() => {
-  //           document.body.removeChild(a);
-  //           window.URL.revokeObjectURL(url);
-  //           this.loaderService.showLoader = false
-  //         }, 0);
-
-  //       } catch (error) {
-  //         console.error('Error generating PDF:', error);
-  //         this.loaderService.showLoader = false
-  //         this.toasterServices.error('Error generating pdf...');
-  //       }
-  //     },
-  //   });
-  // }
 
   exportAsPDF(obj: any) {
     this.sharedReportService.exportAsPDF(obj).subscribe({

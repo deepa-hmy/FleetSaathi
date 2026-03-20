@@ -144,6 +144,8 @@ export class ReportsService {
   accessRoles: any = [];
   showUpComingDate: boolean = false;
   isGeneratingPdf: boolean = false;
+  vehicleList: any[] = [];
+  ownershipFilter: string = 'OWNED';  // default
   // constructor(,public reportService: ReportsService) {
   //   this.reportService.getTableData();
   // }
@@ -653,7 +655,7 @@ export class ReportsService {
 
             return filteredDocuments
               .flat()
-              .filter(r => r !== undefined && (r.status === 2 || r.status === 4 || r.status === 5));
+              .filter(Boolean);
           }
           else if (selectedModuleName === 'Stock Inward Register (Detailed)') {
             console.log("inside the Stock Inward Register (Detailed)");
@@ -721,16 +723,37 @@ export class ReportsService {
           else if (selectedModuleName === "Missing / Expired Document") {
 
             const today = new Date();
+          
+            const report = filteredDocuments
+              .filter((doc: any) => {
+          
+                const nextRenewalDate =
+                  doc?.nextRenewal instanceof Timestamp
+                    ? doc.nextRenewal.toDate()
+                    : this.parseDDMMYYYY(doc?.nextRenewal);  
+          
+                return nextRenewalDate && nextRenewalDate < today;
+              })
+              .sort((a: any, b: any) => {
 
-            const report = filteredDocuments.filter((doc: any) => {
-              const nextRenewalDate =
-                doc?.nextRenewal instanceof Timestamp
-                  ? doc.nextRenewal.toDate()
-                  : doc?.nextRenewal;
-
-              return nextRenewalDate && nextRenewalDate < today;
-            });
-
+                const getDate = (x: any) => {
+              
+                  if (!x?.nextRenewal) return Infinity;  // push empty to bottom
+              
+                  let date;
+              
+                  if (x.nextRenewal instanceof Timestamp) {
+                    date = x.nextRenewal.toDate();
+                  } else {
+                    date = this.parseDDMMYYYY(x.nextRenewal);
+                  }
+              
+                  return date ? date.getTime() : Infinity;
+                };
+              
+                return getDate(a) - getDate(b);  // ascending
+              });
+          
             return report;
           }
 
@@ -2091,21 +2114,15 @@ export class ReportsService {
           columnDef: 'Title',
           header: 'Title',
           cell: (element: any) => {
-
-            const documentTitle = this.documentMaster.find(
+            const matchingDocumentTitle = this.documentMaster.find(
               (x: any) => x.id === element.docMasterId
             );
-
-            if (element.isDriver) {
-              return 'License';
-            }
-
-            return documentTitle ? documentTitle.title ?? '' : '';
+            return matchingDocumentTitle ? matchingDocumentTitle.title : '';
           },
           sortable: true,
           filterable: true,
-          width: '100px',
-        },
+          width: '100px'
+          },
         {
           columnDef: 'Vehicle',
           header: 'Vehicle',
@@ -5419,81 +5436,115 @@ export class ReportsService {
 
 
   getUpcomingDocumentExpiryReport(selectModuleName: any, collectioname: any, data: any, startDate?: any, endDate?: any) {
-    if (!data || !data.length) return [];
 
+    if (!data || !data.length) return [];
+  
     const start = startDate ? this.parseDDMMYYYY(startDate) : null;
     const end = endDate ? this.parseDDMMYYYY(endDate) : null;
-
+  
     if (start) start.setHours(0, 0, 0, 0);
     if (end) end.setHours(23, 59, 59, 999);
-
-    return data.filter((item: any) => {
+  
+    const result = data.filter((item: any) => {
+  
       if (!item?.nextRenewal) return false;
-
+  
       const expiryDate =
-        item.nextRenewal instanceof Timestamp ? item.nextRenewal.toDate() : this.parseDDMMYYYY(item.nextRenewal);
-      console.log('UPCOMING EXPIRY CHECK', {
-        expiryDate, start, end, pass: (!start || expiryDate >= start) && (!end || expiryDate <= end)
-      });
-
+        item.nextRenewal instanceof Timestamp
+          ? item.nextRenewal.toDate()
+          : this.parseDDMMYYYY(item.nextRenewal);
+  
       if (start && expiryDate < start) return false;
       if (end && expiryDate > end) return false;
-
-      const result = data.filter((item: any) => {
-        if (!item?.nextRenewal) return false;
-
-        const expiryDate =
-          item.nextRenewal instanceof Timestamp
-            ? item.nextRenewal.toDate()
-            : this.parseDDMMYYYY(item.nextRenewal);
-
-        if (start && expiryDate < start) return false;
-        if (end && expiryDate > end) return false;
-
-        return true;
-      });
-
-      // 🔥 SORT ASCENDING (OLDEST FIRST)
-      result.sort((a: any, b: any) => {
-
-        const getDate = (x: any) => {
-          if (!x?.nextRenewal) return 0;
-
-          if (x.nextRenewal instanceof Timestamp) {
-            return x.nextRenewal.toDate().getTime();
-          }
-
-          if (x.nextRenewal instanceof Date) {
-            return x.nextRenewal.getTime();
-          }
-
-          return this.parseDDMMYYYY(x.nextRenewal).getTime();
-        };
-
-        return getDate(a) - getDate(b); // ASC (oldest first)
-      });
-
-      return result;
+  
+      return true;
     });
+  // sort
+    result.sort((a: any, b: any) => {
+
+      const getDate = (x: any) => {
+    
+        if (!x?.nextRenewal) return Infinity; 
+    
+        let date;
+    
+        if (x.nextRenewal instanceof Timestamp) {
+          date = x.nextRenewal.toDate();
+        } else if (x.nextRenewal instanceof Date) {
+          date = x.nextRenewal;
+        } else {
+          date = this.parseDDMMYYYY(x.nextRenewal);
+        }
+    
+        return date ? date.getTime() : Infinity;
+      };
+    
+      return getDate(a) - getDate(b); // ASC
+    });
+  
+    return result;
   }
 
   parseDDMMYYYY(date: any): Date {
+
     if (!date) return null as any;
+  
     if (date instanceof Date) return date;
+  
     if (date instanceof Timestamp) {
       return date.toDate();
     }
+  
     if (typeof date === 'string') {
-      if (date.includes('/')) {
-        const [dd, mm, yyyy] =
-          date.split('/').map(Number);
-        return new Date(yyyy, mm - 1, dd);
+      const cleanDate = date.trim();   // ✅ FIX 1
+      if (!cleanDate) return null as any;
+      if (cleanDate.includes('/')) {
+        const parts = cleanDate.split('/');
+        if (parts.length !== 3) return null as any;
+        const [dd, mm, yyyy] = parts.map(Number);
+        if (!dd || !mm || !yyyy) return null as any;   // ✅ FIX 2
+        const parsedDate = new Date(yyyy, mm - 1, dd);
+        if (isNaN(parsedDate.getTime())) return null as any;  // ✅ FIX 3
+        return parsedDate;
       }
-      return new Date(date);
+      const parsed = new Date(cleanDate);
+      if (isNaN(parsed.getTime())) return null as any;  // ✅ FIX 4
+      return parsed;
     }
-    return new Date(date);
+    const parsed = new Date(date);
+    return isNaN(parsed.getTime()) ? null as any : parsed;
   }
 
+  getDocumentOwnershipFilteredData(data: any[], ownershipFilter: string) {
+
+    const filteredData = data?.filter((doc: any) => {
+  
+      const vehicleId = doc?.vehicleId;
+  
+      const matchingVehicle = this.allVehicles.find(
+        (v: any) => v.id === vehicleId
+      );
+  
+      if (ownershipFilter !== 'OWNED' && doc.isDriver) {
+        return false;
+      }
+  
+      if (ownershipFilter === 'OWNED' && doc.isDriver) {
+        return true;
+      }
+  
+      if (!matchingVehicle) return false;
+      const type = matchingVehicle.ownershipType?.toUpperCase();  // 🔥 IMPORTANT
+
+      if (ownershipFilter === 'OWNED') {
+        return type === 'OWNED';
+      }
+  
+      return type === 'ATTACHED' || type === 'RENTED';
+    });
+  
+    return filteredData ?? [];
+  }
 
   getDocumentInventoryReport(selectedModuleName: any, collectionName: any, data: any) {
 
