@@ -172,8 +172,9 @@ export class ReportsService {
   ) {
     this.setUserInfo();
     // this.getCompanyDetails();
-    this.getVehiclesDetails();
-    this.getEmployeeDetails();
+    // this.getCompanyDetails();
+    this['getVehiclesDetails']();
+    this['getEmployeeDetails']();
     this.getServiceProviderData();
     this.Initialize();
 
@@ -397,8 +398,17 @@ export class ReportsService {
     console.log("startDate", startDate);
     console.log("endDate", endDate);
 
-    //==
-    //  Normalize startDate & endDate (VERY IMPORTANT for Direct Print)
+    if (!collectionName && selectedModuleName) {
+      const module = this['moduleList'].find(
+        (m: any) => m.name === selectedModuleName
+      );
+
+      if (module) {
+        collectionName = module.collectionName;
+        console.log("Auto fixed collectionName:", collectionName);
+      }
+    }
+
     const normalizeDate = (d: any): Date | null => {
       if (!d) return null;
       if (d instanceof Date) return d;
@@ -418,13 +428,12 @@ export class ReportsService {
     //==
 
     this.reportsData$ = this.backendService.getCollection(collectionName);
-
-    // return this.reportsData$.pipe(
-    // map(async (documents: any[]) => {
+    if (selectedModuleName === 'Upcoming Service Due Report') {
+      this.moduleName = 'Maintenance';
+    }
     return this.reportsData$.pipe(
       switchMap((documents: any[]) => {
-        return from((async () => {
-
+        return (async () => {
           let filteredDocuments = documents;
           const documentMaster = await firstValueFrom(
             this.documentMasterService.getAllDocumentMaster()
@@ -483,7 +492,7 @@ export class ReportsService {
             this.dateFilterField = 'fuelDate'; // or 'date' depending on your schema
           }
           if (selectedModuleName === 'Maintenance Register') {
-            filteredDocuments = this.prepareMaintenanceRegisterRows(filteredDocuments);
+            filteredDocuments = this['prepareMaintenanceRegisterRows'](filteredDocuments);
             this.dateFilterField = 'serviceDate'
           }
           //==
@@ -498,7 +507,7 @@ export class ReportsService {
           if (this.showDateFilter && startDate && endDate) {
             console.log("inside the this.showDateFilter && startDate && endDate");
             console.log("BEFORE DATE FILTER:", filteredDocuments.length);
-            filteredDocuments = this.getDataAsPerDateRange(filteredDocuments, selectedModuleName, collectionName, startDate, endDate);
+            filteredDocuments = this['getDataAsPerDateRange'](filteredDocuments, selectedModuleName, collectionName, startDate, endDate);
             console.log("AFTER DATE FILTER:", filteredDocuments.length);
           }
 
@@ -527,7 +536,7 @@ export class ReportsService {
             this.dateFilterField = 'outwardDate';
           }
           if (selectedModuleName === 'Maintenance Register') {
-            filteredDocuments = this.prepareMaintenanceRegisterRows(filteredDocuments);
+            filteredDocuments = this['prepareMaintenanceRegisterRows'](filteredDocuments);
           }
           //==
           console.log("Apply date range filteredDocuments", filteredDocuments);
@@ -536,7 +545,7 @@ export class ReportsService {
           if (selectedModuleName === 'Fuel Register') {
 
             const result = filteredDocuments
-              .map(doc => this.getFuelRegisterReport(selectedModuleName, collectionName, doc))
+              .map(doc => this['getFuelRegisterReport'](selectedModuleName, collectionName, doc))
               .flat()
               .filter(report => report !== undefined)
               .filter(report => report.status !== 'Delete');
@@ -560,7 +569,7 @@ export class ReportsService {
             // Combine data from all documents using getFuelSummaryReport function
             const deletedData = filteredDocuments.filter(report => report.status !== 'Delete')
             const allFuelData = deletedData
-              .map(doc => this.getFuelSummaryReport(selectedModuleName, collectionName, doc)).flat();
+              .map(doc => this['getFuelSummaryReport'](selectedModuleName, collectionName, doc)).flat();
             let summarizedData: any = [];
             // Summarize and combine all vehicle data
             summarizedData = allFuelData.reduce((acc: any, curr: any) => {
@@ -576,8 +585,8 @@ export class ReportsService {
               }
 
               // Accumulate the fuelQty and fuelAmount for each vehicleId
-              acc[vehicleId].totalFuelQty += this.getFormatedAmount(curr.totalFuelQty);
-              acc[vehicleId].totalFuelAmount += this.getFormatedAmount(curr.totalFuelAmount);
+              acc[vehicleId].totalFuelQty += this['getFormatedAmount'](curr.totalFuelQty);
+              acc[vehicleId].totalFuelAmount += this['getFormatedAmount'](curr.totalFuelAmount);
               acc[vehicleId].refuelCount += curr.refuelCount;
 
               return acc;
@@ -599,7 +608,7 @@ export class ReportsService {
 
             const result = filteredDocuments
               .map(doc =>
-                this.getStockInwardRegister(selectedModuleName, collectionName, doc)
+                this['getStockInwardRegister'](selectedModuleName, collectionName, doc)
               )
               .flat()
               .filter(report => report !== undefined);
@@ -640,7 +649,7 @@ export class ReportsService {
           else if (selectedModuleName === 'Stock Inward Register (Detailed)') {
             console.log("inside the Stock Inward Register (Detailed)");
             return filteredDocuments
-              .map(doc => this.getStockInwardRegisterDeatiled(selectedModuleName, collectionName, doc)).flat()
+              .map(doc => this['getStockInwardRegisterDeatiled'](selectedModuleName, collectionName, doc)).flat()
               .filter(report => report !== undefined);
           }
           // else if (selectedModuleName === 'Stock Outward Register') {
@@ -656,7 +665,7 @@ export class ReportsService {
             // this.dateFilterField = 'outwardDate';
             return filteredDocuments
               .map(doc =>
-                this.getStockOutwardRegister(
+                this['getStockOutwardRegister'](
                   selectedModuleName,
                   collectionName,
                   doc
@@ -667,7 +676,7 @@ export class ReportsService {
 
           else if (selectedModuleName === "Warehouse-wise Stock Movement Report") {
             console.log("Warehouse-wise Stock Movement Report");
-            const report = await this.getWarehousewiseStockMovementReport(
+            const report = await this['getWarehousewiseStockMovementReport'](
               selectedModuleName, collectionName, filteredDocuments, startDate, endDate
             );
             console.log("Report received:", report);
@@ -675,7 +684,7 @@ export class ReportsService {
           }
 
           else if (selectedModuleName === "Upcoming Document Expiry") {
-            const report = await this.getUpcomingDocumentExpiryReport(
+            const report = await this['getUpcomingDocumentExpiryReport'](
               selectedModuleName, collectionName, filteredDocuments, startDate, endDate
             );
             console.log("Report received:", report);
@@ -683,7 +692,7 @@ export class ReportsService {
           }
           // Document Inventory
           else if (selectedModuleName === "Vehicle Document") {
-            const report = await this.getDocumentInventoryReport(
+            const report = await this['getDocumentInventoryReport'](
               selectedModuleName, collectionName, filteredDocuments
             );
             // console.log("Report received:", report);
@@ -726,12 +735,12 @@ export class ReportsService {
 
             // ✅ return calculated report rows (same as PDF)
             const isConsolidated = this['selectedRole'] === 'consolidated';
-            return this.getStockBalanceReport(stockData, isConsolidated);
+            return this['getStockBalanceReport'](stockData, isConsolidated);
           }
 
 
           else if (selectedModuleName === 'Low Stock Report') {
-            const report = await this.getLowStockReport();
+            const report = await this['getLowStockReport']();
             return report;
           }
 
@@ -741,8 +750,10 @@ export class ReportsService {
           else {
             return filteredDocuments;
           }
-        })())
+        })();
+        
       })
+    
     );
   }
 
@@ -1044,9 +1055,11 @@ export class ReportsService {
           console.log('error');
           obs.error(error);
         }
+      
       );
     });
   }
+
 
 
   getVehicleIssueEntryData(vehicle: any, startDate: any, endDate: any) {
