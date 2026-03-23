@@ -1,5 +1,5 @@
 import { ChangeDetectorRef, inject, Injectable, OnInit } from '@angular/core';
-import { BehaviorSubject, Observable, Subscription, filter, first, firstValueFrom, from, map, of, skip, switchMap, timestamp } from 'rxjs';
+import { BehaviorSubject, Observable, Subscription, filter, first, firstValueFrom, from, map, skip, switchMap, timestamp, of } from 'rxjs';
 import { BackendService } from '../../shared/services/backend.service';
 import { ToasterService } from '../../shared/services/toaster.service';
 import { doc, DocumentReference, getDoc, Timestamp, where } from '@angular/fire/firestore';
@@ -104,8 +104,6 @@ export class ReportsService {
   templateName: string = '';
   categoryItems: any = [];
   categoryData: any = [];
-  vehicleTypeMaster: any = [];
-  serviceItemMaster: any = [];
   faultData: any = [];
   printReport: true;
   selectedDate: { startDate: any; endDate: any; };
@@ -180,7 +178,7 @@ export class ReportsService {
     this['getVehiclesDetails']();
     this['getEmployeeDetails']();
     this.getServiceProviderData();
-    this.Initialize();
+    // this.Initialize();
 
   }
 
@@ -322,7 +320,7 @@ export class ReportsService {
 
     try {
       const [vehicleMakes, vehicleModels, documentMaster, itemMasterData,
-        categoryMasterData, vehicleTypeData, faultData, companyDetails, vehicleMasterData,
+        categoryMasterData, faultData, companyDetails, vehicleMasterData,
         documentRenewal, documentType, petroCards] =
         await Promise.all([
           firstValueFrom(this.vehicleService.vehicleMakes()),
@@ -330,24 +328,19 @@ export class ReportsService {
           firstValueFrom(this.documentMasterService.getAllDocumentMaster()),
           firstValueFrom(this.serviceItemMasterService.getAllItemMasterForReports()),
           firstValueFrom(this.categoryMasterService.getAllCategoryMasterForReports()),
-          firstValueFrom(this.vehicleService.getVehicleTypeMaster(localStorage.getItem('AID') || '')),
           firstValueFrom(this.reportIssueEntryService.getAllReportIssueEntryForReports()),
           firstValueFrom(this.companyMasterService.getCompanyMasterData()),
           firstValueFrom(this.vehicleService.getAllVehicleMaster()),
           firstValueFrom(this.documentService.getAllDocumentRenewals()),
           firstValueFrom(this.documentMasterService.getAllDocumentTypes()),
           firstValueFrom(this.petroCardService.getAllPetroCard()),
-
+          this.getFuelStation(),
         ]);
-      this.getFuelStation();
       this.vehicleMake = vehicleMakes;
       this.vehicleModel = vehicleModels;
       this.documentMaster = documentMaster;
       this.categoryItems = itemMasterData;
       this.categoryData = categoryMasterData;
-      this.vehicleTypeMaster = vehicleTypeData;
-      console.log("✅ vehicleTypeData:", vehicleTypeData);
-      this.serviceItemMaster = itemMasterData; // already correct
       this.faultData = faultData;
       this.companyDetails = companyDetails;
       this.vehicleMasterData = vehicleMasterData;
@@ -396,8 +389,8 @@ export class ReportsService {
   triggerOnInit$: Observable<boolean> =
     this.triggerOnInitSubject.asObservable();
   getAllDocument(collectionName: string) {
-    this.documents$ = this.backendService.getCollection(collectionName);
-    return this.documents$;
+    // this.documents$ = this.backendService.getCollection(collectionName);
+    return of([]);
   }
 
 
@@ -423,6 +416,7 @@ export class ReportsService {
       if (d instanceof Date) return d;
 
       if (typeof d === 'string') {
+        // expects DD/MM/YYYY
         const [day, month, year] = d.split('/');
         return new Date(+year, +month - 1, +day);
       }
@@ -437,15 +431,47 @@ export class ReportsService {
       console.error("Collection name missing for:", selectedModuleName);
       return of([]);
     }
-
-    this.reportsData$ = this.backendService.getCollection(collectionName);
     if (selectedModuleName === 'Upcoming Service Due Report') {
       this.moduleName = 'Maintenance';
+      // this.dateFilterField = 'nextDueDate';
     }
+
+    const start = new Date();
+
+    const end = new Date();
+    end.setMonth(end.getMonth() + 1);
+    console.log("🔥 START:", start);
+    console.log("🔥 END:", end);
+
+    console.log("🔥 FIELD USED:", this.dateFilterField);
+    const startTimestamp = Timestamp.fromDate(start);
+    const endTimestamp = Timestamp.fromDate(end);
+
+    this.reportsData$ = from(
+      this.backendService.getDocumentsWithQuery(collectionName, [])
+    );
     return this.reportsData$.pipe(
       switchMap((documents: any[]) => {
         return (async () => {
           let filteredDocuments = documents;
+          filteredDocuments = documents.filter((doc: any) => {
+
+            const rawDate = doc?.selectedItems?.[0]?.nextDueDate;
+
+            const d = rawDate?.toDate
+              ? rawDate.toDate()
+              : new Date(rawDate);
+
+            const dateUpcoming = d >= start && d <= end;
+
+            const kmUpcoming =
+              doc?.lastodometerReading >= (doc?.nextDueKms - 2000) &&
+              doc?.lastodometerReading < doc?.nextDueKms;
+            console.log("DOC:", doc);
+            console.log("RAW DATE:", rawDate);
+            console.log("FINAL DATE:", d);
+            return dateUpcoming || kmUpcoming;
+          });
           const documentMaster = await firstValueFrom(
             this.documentMasterService.getAllDocumentMaster()
           );
@@ -454,6 +480,8 @@ export class ReportsService {
             (doc: any) => doc.title?.toLowerCase().trim() === 'license'
           );
           //console.log("LICENSE DOC", licenseDoc);
+          console.log("DEBUG DATE TYPE:", typeof start, start);
+          console.log("DEBUG FIELD:", this.dateFilterField);
           const drivers = await firstValueFrom(
             this.employeeMasterService.getAllEmployeeMaster('both', 'driver')
           );
@@ -468,7 +496,7 @@ export class ReportsService {
             return {
               id: `${driver.id}_license`,
 
-              docMasterId: licenseDoc?.['id'],   // ⭐ VERY IMPORTANT
+              docMasterId: licenseDoc?.['id'],
               type: licenseDoc?.['type'],
 
               nextRenewal: expiry,
@@ -484,12 +512,14 @@ export class ReportsService {
             };
           });
           console.log("DRIVER ROWS CREATED", driverRows);
-          filteredDocuments = [
-            ...filteredDocuments,
-            ...driverRows
-          ];
+          // filteredDocuments = [
+          //   ...filteredDocuments,
+          //   ...driverRows
+          // ];
           console.log("DRIVER AFTER MERGE", filteredDocuments.filter(x => x.isDriver));
           console.log("filteredDocuments", filteredDocuments);
+          console.log("✅ FINAL COUNT:", filteredDocuments.length);
+          console.log("✅ SAMPLE:", filteredDocuments[0]);
           console.log("SAMPLE DOCUMENT", filteredDocuments[0]);
           console.log("this.showDateFilter", this.showDateFilter, startDate, endDate);
 
@@ -516,12 +546,12 @@ export class ReportsService {
           //==
           
           // Apply date range filtering if date filter is enabled
-          if (this.showDateFilter && startDate && endDate) {
-            console.log("inside the this.showDateFilter && startDate && endDate");
-            console.log("BEFORE DATE FILTER:", filteredDocuments.length);
-            filteredDocuments = this['getDataAsPerDateRange'](filteredDocuments, selectedModuleName, collectionName, startDate, endDate);
-            console.log("AFTER DATE FILTER:", filteredDocuments.length);
-          }
+          // if (this.showDateFilter && startDate && endDate) {
+          //   console.log("inside the this.showDateFilter && startDate && endDate");
+          //   console.log("BEFORE DATE FILTER:", filteredDocuments.length);
+          //   filteredDocuments = this['getDataAsPerDateRange'](filteredDocuments, selectedModuleName, collectionName, startDate, endDate);
+          //   console.log("AFTER DATE FILTER:", filteredDocuments.length);
+          // }
 
           if (selectedModuleName === 'Trip Summary') {
 
@@ -561,8 +591,6 @@ export class ReportsService {
               .flat()
               .filter(report => report !== undefined)
               .filter(report => report.status !== 'Delete');
-
-            // 🔥 SORT BY FUEL DATE (LATEST FIRST)
             result.sort((a: any, b: any) => {
 
               const timeA = a?.fuelDate?.seconds
@@ -624,8 +652,6 @@ export class ReportsService {
               )
               .flat()
               .filter(report => report !== undefined);
-
-            // 🔥 SORT HERE (DESC by inwardDate)
             result.sort((a: any, b: any) => {
               const timeA = a?.inwardDate?.seconds
                 ? a.inwardDate.seconds * 1000
@@ -635,28 +661,24 @@ export class ReportsService {
                 ? b.inwardDate.seconds * 1000
                 : new Date(b?.inwardDate).getTime() || 0;
 
-              return timeB - timeA; // ✅ latest entry on top
+              return timeB - timeA; 
             });
 
             return result;
           }
 
           //===
-          // else if (selectedModuleName === 'Trip Details') {
-          //   // IMPORTANT: date field for trip schedule
-          //   this.dateFilterField = 'startDate';
-
-          //   return filteredDocuments
-          //     .map((doc: any) => doc)  // or create a mapper if needed
-          //     .flat()
-          //     .filter((r: any) => r !== undefined);
-          // }
           else if (selectedModuleName === 'Trip Details') {
-            this.dateFilterField = 'startDate';  // ← Keeps getDataAsPerDateRange working
-
-            return filteredDocuments
+            this.dateFilterField = 'startDate';
+            const result = filteredDocuments
               .flat()
               .filter(Boolean);
+            result.sort((a: any, b: any) => {
+              const aDate = a.startDate?.toDate ? a.startDate.toDate() : new Date(a.startDate);
+              const bDate = b.startDate?.toDate ? b.startDate.toDate() : new Date(b.startDate);
+              return bDate.getTime() - aDate.getTime(); 
+            });
+            return result;
           }
           else if (selectedModuleName === 'Stock Inward Register (Detailed)') {
             console.log("inside the Stock Inward Register (Detailed)");
@@ -777,18 +799,40 @@ export class ReportsService {
             return report;
           }
 
-
-          //===
-          // Document Renewal Registe
           else {
-            return filteredDocuments;
+            const uniqueMap = new Map();
+
+            filteredDocuments.forEach((item: any) => {
+
+              const vehicleId = item?.selectedVehicle;
+
+              const serviceName =
+                item?.serviceType ||
+                item?.serviceName ||
+                item?.selectedItems?.[0]?.itemName;
+
+              const key = vehicleId + '_' + serviceName;
+
+              // overwrite → always latest stays
+              uniqueMap.set(key, item);
+            });
+
+            const finalData = Array.from(uniqueMap.values()).map((item: any, index: number) => {
+              return {
+                ...item,
+                srNo: index + 1  
+              };
+            });
+
+            return finalData;
           }
         })();
-        
+
       })
-    
+
     );
   }
+
 
 
   getVehicles() {
@@ -1087,7 +1131,7 @@ export class ReportsService {
           console.log('error');
           obs.error(error);
         }
-      
+
       );
     });
   }
@@ -2678,455 +2722,6 @@ export class ReportsService {
 
 
       ],
-    },
-    {
-      name: 'Maintenance Summary Report',
-      collectionName: 'maintenanceServiceEntry',
-      selectedColumns: [
-        'Vehicle No',
-        'Labour Cost',
-        'Part Cost',
-        'Tax Amount',
-        'Total'
-      ],
-      allColumns: [
-        {
-          columnDef: 'Vehicle No',
-          header: 'Vehicle No',
-          cell: (element: any) => {
-            const matchingVehicle = this.allVehicles.find(
-              (x: any) => x.id === element.selectedVehicle
-            );
-            return matchingVehicle ? matchingVehicle.numberPlate : '';
-          },
-          sortable: true,
-          filterable: true,
-          width: '120px'
-        },
-        {
-          columnDef: 'Labour Cost',
-          header: 'Labour Cost',
-          cell: (e: any) => e.__labourCost
-        },
-        {
-          columnDef: 'Part Cost',
-          header: 'Part Cost',
-          cell: (e: any) => e.__partCost
-        },
-        {
-          columnDef: 'Tax Amount',
-          header: 'Tax Amount',
-          cell: (e: any) => e.__taxAmount
-        },
-        {
-          columnDef: 'Total',
-          header: 'Total',
-          cell: (e: any) => e.__totalAmount
-        }
-      ]
-    },
-    {
-      name: 'Maintenance Cost Report',
-      collectionName: 'maintenanceServiceEntry',
-      selectedColumns: [
-        'Vehicle No',
-        'Labour Cost',
-        'Part Cost',
-        'Tax Amount',
-        'Total'
-      ],
-      allColumns: [
-        {
-          columnDef: 'Vehicle No',
-          header: 'Vehicle No',
-          cell: (element: any) => {
-            const matchingVehicle = this.allVehicles.find(
-              (x: any) => x.id === element.selectedVehicle
-            );
-            return matchingVehicle ? matchingVehicle.numberPlate : '';
-          }
-        },
-        {
-          columnDef: 'Labour Cost',
-          header: 'Labour Cost',
-          cell: (e: any) => e.__labourCost
-        },
-        {
-          columnDef: 'Part Cost',
-          header: 'Part Cost',
-          cell: (e: any) => e.__partCost
-        },
-        {
-          columnDef: 'Tax Amount',
-          header: 'Tax Amount',
-          cell: (e: any) => e.__taxAmount
-        },
-        {
-          columnDef: 'Total',
-          header: 'Total',
-          cell: (e: any) => e.__totalAmount
-        }
-      ]
-    },
-    {
-      name: 'Maintenance History Report',
-      collectionName: 'maintenanceServiceEntry',
-      selectedColumns: [
-        'Ref No',
-        'Service Date',
-        'Vehicle No',
-        'Odometer Reading',
-        'Service Provider',
-        'Labour Cost',
-        'Part Cost',
-        'Tax Amount',
-        'Total'
-      ],
-      allColumns: [
-        {
-          columnDef: 'Ref No',
-          header: 'Ref No',
-          cell: (element: any) => `${element.refId ?? ''}`
-        },
-        {
-          columnDef: 'Service Date',
-          header: 'Service Date',
-          cell: (element: any) => `${this.formatDate(element.serviceDate)}`
-        },
-        {
-          columnDef: 'Vehicle No',
-          header: 'Vehicle No',
-          cell: (element: any) => {
-            const matchingVehicle = this.allVehicles.find(
-              (x: any) => x.id === element.selectedVehicle
-            );
-            return matchingVehicle ? matchingVehicle.numberPlate : '';
-          }
-        },
-        {
-          columnDef: 'Odometer Reading',
-          header: 'Odometer Reading',
-          cell: (element: any) => `${element.odometerReading} km`
-        },
-        {
-          columnDef: 'Service Provider',
-          header: 'Service Provider',
-          cell: (e: any) => e.__serviceProvider
-        },
-        {
-          columnDef: 'Labour Cost',
-          header: 'Labour Cost',
-          cell: (e: any) => e.__labourCost
-        },
-        {
-          columnDef: 'Part Cost',
-          header: 'Part Cost',
-          cell: (e: any) => e.__partCost
-        },
-        {
-          columnDef: 'Tax Amount',
-          header: 'Tax Amount',
-          cell: (e: any) => e.__taxAmount
-        },
-        {
-          columnDef: 'Total',
-          header: 'Total',
-          cell: (e: any) => e.__totalAmount
-        }
-      ]
-    },
-    {
-      name: 'Upcoming Service Due Report',
-      collectionName: 'maintenanceSchedule',
-
-      selectedColumns: [
-        'Sr No',
-        'Vehicle No',
-        'Vehicle Type',
-        'Service Type',
-        'Last Service Date',
-        'Last Odometer',
-        'Next Due At (KM)',
-        'Current Odometer',
-        'Balance KM',
-        'Due Date',
-        'Priority'
-      ],
-
-      allColumns: [
-
-        {
-          columnDef: 'Sr No',
-          header: 'Sr No',
-          cell: (element: any) => element.srNo
-        },
-
-        {
-          columnDef: 'Vehicle No',
-          header: 'Vehicle No',
-          cell: (element: any) => {
-            const v = this.allVehicles.find(x => x.id === element.selectedVehicle);
-            return v?.numberPlate || '-';
-          }
-        },
-
-        {
-          columnDef: 'Vehicle Type',
-          header: 'Vehicle Type',
-          cell: (element: any) => {
-
-            const v = this.allVehicles?.find(
-              (x: any) => x.id === element?.selectedVehicle
-            );
-
-            if (!v) return '-';
-
-            if (v?.vehicleTypeMasterCategory) return v.vehicleTypeMasterCategory;
-
-            if (v?.vehicleTypeName || v?.vehicleType || v?.type) {
-              return v?.vehicleTypeName || v?.vehicleType || v?.type;
-            }
-
-            const typeObj = this.vehicleTypeMaster?.find(
-              (t: any) => t.id === v?.vehicleTypeMaster
-            );
-
-            const categoryObj = this.categoryData?.find(
-              (c: any) => c.id === typeObj?.categoryId
-            );
-
-            return (
-              categoryObj?.value ||
-              typeObj?.value ||
-              typeObj?.name ||
-              '-'
-            );
-          }
-        },
-
-        {
-          columnDef: 'Service Type',
-          header: 'Service Type',
-          cell: (element: any) => {
-
-            const serviceObj =
-              element?.serviceList?.[0]?.selectedObjs?.[0] ||
-              element?.selectedItems?.[0];
-
-            if (!serviceObj) return '-';
-
-            const serviceId =
-              serviceObj?.itemId ||
-              serviceObj?.id ||
-              serviceObj?.itemName;
-
-            const masterObj = this.serviceItemMaster?.find(
-              (s: any) => s.id === serviceId
-            );
-
-            return masterObj?.itemName || masterObj?.name || '-';
-          }
-        },
-
-        {
-          columnDef: 'Last Service Date',
-          header: 'Last Service Date',
-          cell: (element: any) => {
-            const date =
-              element?.serviceDate ||
-              element?.selectedItems?.[0]?.lastPerformedDate;
-
-            if (!date) return '-';
-
-            return this.formatDate(date?.toDate?.() ?? date);
-          }
-        },
-
-        {
-          columnDef: 'Last Odometer',
-          header: 'Last Odometer',
-          cell: (element: any) => {
-            return (
-              element?.odometerReading ||
-              element?.selectedItems?.[0]?.lastPerformedKms ||
-              0
-            );
-          }
-        },
-
-        {
-          columnDef: 'Next Due At (KM)',
-          header: 'Next Due At (KM)',
-          cell: (element: any) => {
-
-            const service =
-              element?.serviceList?.[0]?.selectedObjs?.[0] ||
-              element?.selectedItems?.[0] ||
-              {};
-
-            const last =
-              element?.odometerReading ||
-              element?.selectedItems?.[0]?.lastPerformedKms ||
-              0;
-
-            const interval =
-              service?.frequencyInKm ||
-              service?.serviceIntervalKm ||
-              0;
-
-            return (
-              element?.selectedItems?.[0]?.nextDueKms ||
-              (last + interval)
-            );
-          }
-        },
-
-        {
-          columnDef: 'Current Odometer',
-          header: 'Current Odometer',
-          cell: (element: any) => {
-
-            const v = this.allVehicles.find(x => x.id === element.selectedVehicle);
-
-            return (
-              v?.odometerReading ||
-              v?.currentOdometer ||
-              0
-            );
-          }
-        },
-
-        {
-          columnDef: 'Balance KM',
-          header: 'Balance KM',
-          cell: (element: any) => {
-
-            const v = this.allVehicles.find(x => x.id === element.selectedVehicle) || {};
-
-            const current =
-              v?.odometerReading ||
-              v?.currentOdometer ||
-              0;
-
-            const last =
-              element?.odometerReading ||
-              element?.selectedItems?.[0]?.lastPerformedKms ||
-              0;
-
-            const interval =
-              element?.serviceList?.[0]?.selectedObjs?.[0]?.frequencyInKm ||
-              element?.selectedItems?.[0]?.frequencyInKm ||
-              0;
-
-            const nextDue =
-              element?.selectedItems?.[0]?.nextDueKms ||
-              (last + interval);
-
-            return Math.max(nextDue - current, 0);
-          }
-        },
-
-        {
-          columnDef: 'Due Date',
-          header: 'Due Date',
-          cell: (element: any) => {
-
-            let dueDate =
-              element?.selectedItems?.[0]?.nextDueDate;
-
-            if (!dueDate && element?.serviceDate) {
-
-              const service =
-                element?.serviceList?.[0]?.selectedObjs?.[0] || {};
-
-              const days =
-                service?.frequencyInTime ||
-                service?.serviceIntervalDays ||
-                0;
-
-              const temp = new Date(
-                element.serviceDate?.toDate?.() ?? element.serviceDate
-              );
-
-              temp.setDate(temp.getDate() + days);
-              dueDate = temp;
-            }
-
-            if (!dueDate) return '-';
-
-            return this.formatDate(dueDate?.toDate?.() ?? dueDate);
-          }
-        },
-
-        {
-          columnDef: 'Priority',
-          header: 'Priority',
-          cell: (element: any) => {
-
-            const v = this.allVehicles.find(x => x.id === element.selectedVehicle) || {};
-
-            const current =
-              v?.odometerReading ||
-              v?.currentOdometer ||
-              0;
-
-            const last =
-              element?.odometerReading ||
-              element?.selectedItems?.[0]?.lastPerformedKms ||
-              0;
-
-            const interval =
-              element?.serviceList?.[0]?.selectedObjs?.[0]?.frequencyInKm ||
-              element?.selectedItems?.[0]?.frequencyInKm ||
-              0;
-
-            const nextDue =
-              element?.selectedItems?.[0]?.nextDueKms ||
-              (last + interval);
-
-            const balance = nextDue - current;
-
-            let daysLeft = 9999;
-
-            const dueDate = element?.selectedItems?.[0]?.nextDueDate;
-
-            if (dueDate) {
-
-              let d;
-
-              if (dueDate?.toDate) {
-                d = dueDate.toDate();
-              } else if (typeof dueDate === 'string') {
-                const parts = dueDate.split('/');
-
-                const day = Number(parts[0]);
-                const month = Number(parts[1]) - 1;
-                const year = Number(parts[2]);
-
-                d = new Date(year, month, day);
-              } else {
-                d = new Date(dueDate);
-              }
-
-              daysLeft = Math.ceil(
-                (d.getTime() - new Date().getTime()) / (1000 * 3600 * 24)
-              );
-            }
-
-            if (balance <= 0 || daysLeft <= 0) return 'High';
-
-            if (balance <= 1000 || daysLeft <= 7) return 'High';
-
-            if (
-              (balance > 1000 && balance <= 3000) ||
-              (daysLeft > 7 && daysLeft <= 15)
-            ) return 'Medium';
-
-            return 'Low';
-          }
-        }
-
-      ]
     },
     {
       name: 'Fuel Register',
@@ -5668,7 +5263,7 @@ export class ReportsService {
       module &&
       this.selectedModuleName === 'Upcoming Document Expiry'
     ) {
-      this.selectedColumns = ['Title','Vehicle','Year','Make','Model','Category','Expiry Date','Days Remaining'];
+      this.selectedColumns = ['Title', 'Vehicle', 'Year', 'Make', 'Model', 'Category', 'Expiry Date', 'Days Remaining'];
       console.log("FINAL 8 COLUMNS 👉", this.selectedColumns);
     }
     if (this.isGeneratingPdf) {
@@ -6327,10 +5922,16 @@ export class ReportsService {
 
 }
 
+
+
+
+
+
+
 export enum ExportOption {
   CSV,
   PDF,
-  EXCEL,
+  EXCEL
 }
 
 export interface Filter {
