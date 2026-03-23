@@ -517,6 +517,20 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
 
     let data: any = []
     let startDate: any; let endDate: any; const currentDate = new Date();
+    const normalize = (d: any) => {
+      if (!d) return null;
+      if (d instanceof Date) return d;
+    
+      if (typeof d === 'string') {
+        const [dd, mm, yyyy] = d.split('/');
+        return new Date(+yyyy, +mm - 1, +dd);
+      }
+    
+      return d;
+    };
+    
+    startDate = normalize(startDate);
+    endDate = normalize(endDate);
     if (this.reportService.reportType === 'system') {
       startDate = formatDate(this.startDate, 'dd/MM/yyyy', "en-US");
       endDate = formatDate(this.endDate, 'dd/MM/yyyy', "en-US");

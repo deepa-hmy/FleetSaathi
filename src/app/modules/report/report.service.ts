@@ -464,7 +464,7 @@ export class ReportsService {
               driver.validTill instanceof Timestamp
                 ? driver.validTill.toDate()
                 : new Date(driver.validTill);
-            console.log("LICENSE DOC", licenseDoc);
+            // console.log("LICENSE DOC", licenseDoc);
             return {
               id: `${driver.id}_license`,
 
@@ -514,6 +514,7 @@ export class ReportsService {
             this.dateFilterField = 'receiptDate';
           }
           //==
+          
           // Apply date range filtering if date filter is enabled
           if (this.showDateFilter && startDate && endDate) {
             console.log("inside the this.showDateFilter && startDate && endDate");
@@ -673,7 +674,7 @@ export class ReportsService {
           // }
 
           else if (selectedModuleName === 'Stock Outward Register') {
-            // this.dateFilterField = 'outwardDate';
+            this.dateFilterField = 'outwardDate';
             return filteredDocuments
               .map(doc =>
                 this['getStockOutwardRegister'](
@@ -959,7 +960,7 @@ export class ReportsService {
 
   formatDate(date: any): string {
 
-    if (!date) return '';
+    if (!date) return '-';
 
     const d = new Date(date);
 
@@ -3754,8 +3755,23 @@ export class ReportsService {
         {
           columnDef: 'Outward Date',
           header: 'Outward Date',
-          cell: (element: any) =>
-            `${this.formatDate(element.outwardDate instanceof Timestamp ? element.outwardDate.toDate() : element.outwardDate)}`,
+          cell: (element: any) => {
+            const raw = element.outwardDate || element.refDate;
+          
+            let dateObj: Date | null = null;
+          
+            if (raw?.toDate) {
+              dateObj = raw.toDate();
+            } else if (raw?.seconds !== undefined) {
+              dateObj = new Date(raw.seconds * 1000);
+            } else {
+              const d = new Date(raw);
+              if (!isNaN(d.getTime())) {
+                dateObj = d;
+              }
+            }
+            return dateObj ? this.formatDate(dateObj) : '-';
+          },
           sortable: true,
           filterable: true,
           width: '130px',
@@ -4225,7 +4241,7 @@ export class ReportsService {
     }
 
     const value = column?.cell ? column.cell(element) : '';
-    console.log("value", value);
+    // console.log("value", value);
     return value === undefined ||
       value === null ||
       value === 'undefined' ||
@@ -4468,7 +4484,49 @@ export class ReportsService {
           : null;
       }
 
+// ✅ Trip Details (Vehicle details) special handling
+      if (reportName === 'Trip Details') {
 
+        if (!item.startDate) return null;
+
+        let rawDate = item.startDate;
+        let date: Date;
+
+        // 🔥 Firestore Timestamp
+        if (rawDate?.toDate) {
+          date = rawDate.toDate();
+        }
+
+        // 🔥 seconds format
+        else if (rawDate?.seconds) {
+          date = new Date(rawDate.seconds * 1000);
+        }
+
+        // 🔥 already Date
+        else if (rawDate instanceof Date) {
+          date = rawDate;
+        }
+
+        // 🔥 string (dd/MM/yyyy)
+        else if (typeof rawDate === 'string' && rawDate.includes('/')) {
+          const [dd, mm, yyyy] = rawDate.split('/');
+          date = new Date(+yyyy, +mm - 1, +dd);
+        }
+
+        // 🔥 fallback
+        else {
+          date = new Date(rawDate);
+        }
+
+        // ❗ invalid date check
+        if (!(date instanceof Date) || isNaN(date.getTime())) {
+          return null;
+        }
+
+        date.setHours(0, 0, 0, 0);
+
+        return date >= start && date <= end ? item : null;
+      }
       if (reportName === 'Fuel Summary' || reportName === 'Fuel Register') {
         if (!Array.isArray(item.itemList)) return null;
 

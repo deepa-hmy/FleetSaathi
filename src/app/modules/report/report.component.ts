@@ -277,21 +277,21 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
       ) || [];
     this.currentModule = this.reportService.selectedModuleName;
     // 2️⃣ Set default UI value
-    // this.selectedFuelStation = 'All';
-
+    this.selectedFuelStation = 'All';
+    this.reportService.externalActiveFilters =
+    (this.reportService.externalActiveFilters || []).filter(
+      f => f.column !== 'Fuel Station'
+    );
     // 3️⃣ Prepare dropdown list (All always on top)
     this.tempFuelStationList = [...this.reportService.fuelStationList];
     //==
 
     this.triggerSubscription = this.reportService.triggerOnInit$.subscribe(() => {
       this.initializeComponent();
-      this.reportService.externalActiveFilters =
-        (this.reportService.externalActiveFilters || []).filter(
-          f => f.column !== 'Fuel Station'
-        );
+      
 
       // ✅ Force default UI
-      this.selectedFuelStation = 'All';
+      // this.selectedFuelStation = 'All';
 
       // ✅ NOW fetch data (everything is ready)
       this.getTableData();

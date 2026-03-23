@@ -184,16 +184,19 @@
        <table class="report-table">
          <thead>
            <tr>
-             <th *ngFor="let col of reportData?.columns">
-               {{ col.header }}
-             </th>
+            <th *ngFor="let col of reportData?.columns; let i = index"
+            [style.width.%]="reportData?.columnWidths[i]">
+            {{ col.header }}
+            </th>
            </tr>
          </thead>
          <tbody>
            <tr *ngFor="let row of reportData?.data">
-             <td *ngFor="let col of reportData?.columns" [ngClass]="{'text-end': isRightAligned(col.columnDef)}">
-               {{ formatCell(row[col.columnDef], col.columnDef) }}
-             </td>
+              <td *ngFor="let col of reportData?.columns; let i = index"
+                [style.width.%]="reportData?.columnWidths[i]"
+                [ngClass]="{'text-end': isRightAligned(col.columnDef)}">
+                {{ formatCell(row[col.columnDef], col.columnDef) }}
+              </td>
            </tr>
          </tbody>
          <tfoot>
