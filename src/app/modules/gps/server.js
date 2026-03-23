@@ -557,9 +557,204 @@ const mediasoupService = new MediasoupService();
 // Initialize Mediasoup
 mediasoupService.init();
 
-// -------------------- GPS API CONFIG --------------------
+// -------------------- GPS API CONFIG (downstream FleetSaathi) --------------------
 const GPS_API_BASE_URL = 'https://fs-gps.fleetsaathi.com';
-const GPS_API_TOKEN = 'test';
+/** Token for POST /api/socket/gps/position (`x-device-token`). Edit in this file or set env GPS_API_TOKEN in pm2. */
+const GPS_API_TOKEN = process.env.GPS_API_TOKEN || 'test';
+/** Set `GPS_LOG_DOWNSTREAM_REQUESTS=1` to log every POST to fs-gps (noisy). Otherwise the first outbound request per device is logged once. */
+const GPS_LOG_DOWNSTREAM_REQUESTS =
+  process.env.GPS_LOG_DOWNSTREAM_REQUESTS === '1' || process.env.GPS_LOG_DOWNSTREAM_REQUESTS === 'true';
+
+// -------------------- H20P: REST poll GPSTrackTech → same internal GPS API (optional; parallel to JT808 socket) --------------------
+// Standalone: edit the constants below. GPSTrackTech upstream expects 11-digit terminal IDs — we strip the FIRST character
+// when the configured ID has 12+ digits (same rule as the Angular app). Downstream always uses the FULL id in H20P_REST_GPS_DEVICE_IDS_FULL.
+//
+// Optional pm2 overrides (without editing this file): H20P_REST_GPS_POLL_ENABLE=1|0, H20P_REST_GPS_POLL_INTERVAL_MS, H20P_VENDOR_MONITOR_TIMEOUT_MS
+
+/** Master switch — set `true` to poll GPSTrackTech and forward to GPS_API_BASE_URL. */
+const H20P_REST_GPS_POLL_ENABLED = false;
+
+/**
+ * Full device IDs for FleetSaathi (downstream `x-device-id` on /api/socket/gps/position).
+ * Example: '846062404842' → upstream query uses '46062404842' (first char dropped for 12-digit IMEI).
+ */
+const H20P_REST_GPS_DEVICE_IDS_FULL = ['846062404842'];
+
+/**
+ * GPSTrackTech `key` / access for POST /monitor/getRealTimeInfo only.
+ * Leave empty strings to reuse VENDOR_VIDEO_API_KEY / VENDOR_VIDEO_ACCESS_CODE (defined below).
+ */
+const H20P_VENDOR_GPS_API_KEY = '';
+const H20P_VENDOR_GPS_ACCESS_CODE = '';
+
+const H20P_REST_GPS_POLL_INTERVAL_MS = Math.max(
+  5000,
+  parseInt(process.env.H20P_REST_GPS_POLL_INTERVAL_MS || '10000', 10)
+);
+const H20P_VENDOR_MONITOR_TIMEOUT_MS = Math.max(
+  5000,
+  parseInt(process.env.H20P_VENDOR_MONITOR_TIMEOUT_MS || '15000', 10)
+);
+
+/** Effective poll flag: env wins if set (pm2), else file `H20P_REST_GPS_POLL_ENABLED`. */
+const H20P_REST_GPS_POLL_ENABLE =
+  process.env.H20P_REST_GPS_POLL_ENABLE === '1' || process.env.H20P_REST_GPS_POLL_ENABLE === 'true'
+    ? true
+    : process.env.H20P_REST_GPS_POLL_ENABLE === '0' || process.env.H20P_REST_GPS_POLL_ENABLE === 'false'
+      ? false
+      : H20P_REST_GPS_POLL_ENABLED;
+
+// -------------------- VENDOR VIDEO API CONFIG (GPSTrackTech) --------------------
+const VENDOR_VIDEO_API_BASE = (process.env.VENDOR_VIDEO_API_BASE || 'https://y.gpstracktech.com/api').replace(/\/$/, '');
+// Dummy key for local/testing; replace later.
+const VENDOR_VIDEO_API_KEY = process.env.VENDOR_VIDEO_API_KEY || 'DUMMY_KEY';
+/** Same as API key unless vendor issued a separate token (`VENDOR_VIDEO_ACCESS_CODE`). */
+const VENDOR_VIDEO_ACCESS_CODE = process.env.VENDOR_VIDEO_ACCESS_CODE || VENDOR_VIDEO_API_KEY;
+const VENDOR_VIDEO_API_VERSION = process.env.VENDOR_VIDEO_API_VERSION || '1.0';
+const VENDOR_VIDEO_ACCEPT_LANGUAGE = process.env.VENDOR_VIDEO_ACCEPT_LANGUAGE || 'en';
+// Toggle vendor video mode without breaking existing internal JT1078 pipeline.
+// When disabled, we return no vendor URLs and the client falls back to /streams/*.
+const VENDOR_VIDEO_ENABLE = process.env.VENDOR_VIDEO_ENABLE === '1' || process.env.VENDOR_VIDEO_ENABLE === 'true';
+// 'live' for future (true live), 'playback' uses the documented playback resource list APIs for testing.
+const VENDOR_VIDEO_STREAM_MODE = (process.env.VENDOR_VIDEO_STREAM_MODE || 'live').toLowerCase();
+// For playback queries, how far back to look (minutes).
+const VENDOR_VIDEO_PLAYBACK_LOOKBACK_MIN = Math.max(
+  5,
+  Math.min(24 * 60, parseInt(process.env.VENDOR_VIDEO_PLAYBACK_LOOKBACK_MIN || '120', 10))
+);
+
+function formatVendorUtcTimestamp(date) {
+  // Vendor expects: yyyy-MM-dd HH:mm:ss in UTC.
+  // Example in doc: "2023-10-17 23:50:00"
+  const iso = date.toISOString(); // yyyy-MM-ddTHH:mm:ss.sssZ
+  return iso.replace('T', ' ').replace(/\.\d{3}Z$/, '');
+}
+
+async function vendorFetchJson({ method, path, query, body }) {
+  const url = new URL(path, `${VENDOR_VIDEO_API_BASE}/`);
+  if (query) {
+    Object.entries(query).forEach(([k, v]) => {
+      if (v === undefined || v === null) return;
+      url.searchParams.set(k, String(v));
+    });
+  }
+
+  const postData = body !== undefined ? JSON.stringify(body) : undefined;
+  const isHttps = url.protocol === 'https:';
+  const requestModule = isHttps ? https : http;
+  const options = {
+    hostname: url.hostname,
+    port: url.port || (isHttps ? 443 : 80),
+    path: url.pathname + url.search,
+    method: method || 'POST',
+    headers: {
+      key: VENDOR_VIDEO_API_KEY,
+      accessCode: VENDOR_VIDEO_ACCESS_CODE,
+      'access-code': VENDOR_VIDEO_ACCESS_CODE,
+      'X-Access-Code': VENDOR_VIDEO_ACCESS_CODE,
+      version: VENDOR_VIDEO_API_VERSION,
+      'Accept-Language': VENDOR_VIDEO_ACCEPT_LANGUAGE,
+      ...(postData !== undefined ? { 'Content-Type': 'application/json' } : {}),
+      ...(postData !== undefined ? { 'Content-Length': Buffer.byteLength(postData) } : {}),
+    },
+  };
+
+  return await new Promise((resolve, reject) => {
+    const req = requestModule.request(options, (res) => {
+      let responseData = '';
+      res.on('data', (chunk) => (responseData += chunk));
+      res.on('end', () => {
+        if (res.statusCode && res.statusCode >= 200 && res.statusCode < 300) {
+          try {
+            const json = JSON.parse(responseData);
+            const c = json && typeof json.code !== 'undefined' ? json.code : undefined;
+            if (c !== undefined && c !== 0 && c !== 200 && c !== '0' && c !== '200') {
+              reject(new Error(json.msg || json.message || `Vendor API code ${c}`));
+              return;
+            }
+            resolve(json);
+          } catch (e) {
+            reject(new Error(`Vendor API JSON parse failed (${res.statusCode}): ${responseData.slice(0, 200)}`));
+          }
+          return;
+        }
+        // Non-2xx
+        reject(new Error(`Vendor API HTTP ${res.statusCode}: ${responseData.slice(0, 200)}`));
+      });
+    });
+    req.on('error', (err) => reject(err));
+    if (postData !== undefined) req.write(postData);
+    req.end();
+  });
+}
+
+async function vendorFetchPlaybackPreviewByChannel(deviceId, channelList) {
+  // Uses documented endpoints:
+  // - /video/devRecordQuery: query playback resource list (recording list window)
+  // - /multi/list: query multimedia attachments including previewPath for videos
+  // Note: live-stream URL is not documented in the extracted PDF section 4.3; live remains TODO.
+  const now = new Date();
+  const start = new Date(now.getTime() - VENDOR_VIDEO_PLAYBACK_LOOKBACK_MIN * 60 * 1000);
+  const startTime = formatVendorUtcTimestamp(start);
+  const endTime = formatVendorUtcTimestamp(now);
+
+  // 1) Playback resource query (we use it as a sanity check that the device has recordings)
+  try {
+    await vendorFetchJson({
+      method: 'POST',
+      path: '/video/devRecordQuery',
+      body: {
+        accessCode: VENDOR_VIDEO_ACCESS_CODE,
+        access_code: VENDOR_VIDEO_ACCESS_CODE,
+        key: VENDOR_VIDEO_API_KEY,
+        startTime,
+        endTime,
+        queryType: 1,
+        queryParam: String(deviceId),
+      },
+    });
+  } catch (e) {
+    // Not fatal; we still attempt multi/list to get previewPath.
+    console.warn(`[VENDOR_VIDEO] devRecordQuery failed (continuing to multi/list): ${e.message || e}`);
+  }
+
+  // 2) Multimedia list to get previewPath (MP4 URLs for videos)
+  const multiRes = await vendorFetchJson({
+    method: 'POST',
+    path: '/multi/list',
+    body: {
+      accessCode: VENDOR_VIDEO_ACCESS_CODE,
+      access_code: VENDOR_VIDEO_ACCESS_CODE,
+      key: VENDOR_VIDEO_API_KEY,
+      startTime,
+      endTime,
+      pageNumber: 1,
+      pageSize: 60,
+      queryParams: [String(deviceId)],
+      queryType: 1,
+      type: 1, // 1 = Video
+    },
+  });
+
+  const items = multiRes?.data || [];
+  const byChannel = {};
+
+  // Pick latest item per channel using operatorTime when available.
+  for (const item of items) {
+    const ch = Number(item?.channel);
+    if (!channelList.includes(ch)) continue;
+    const previewPath = item?.previewPath;
+    if (!previewPath) continue;
+    const prev = byChannel[ch];
+    const prevTime = prev?.operatorTime ? Date.parse(String(prev.operatorTime).replace(' ', 'T')) : -1;
+    const curTime = item?.operatorTime ? Date.parse(String(item.operatorTime).replace(' ', 'T')) : -1;
+    if (!prev || curTime >= prevTime) {
+      byChannel[ch] = { url: previewPath, operatorTime: item?.operatorTime || null };
+    }
+  }
+
+  return byChannel;
+}
 
 // -------------------- LOGGING SETUP --------------------
 const logsDir = path.join(__dirname, 'logs');
@@ -576,11 +771,53 @@ function logToFile(stream, message) {
   stream.write(`[${timestamp}] ${message}\n`);
 }
 
-// -------------------- GPS DATA FORWARDING --------------------
+// -------------------- GPS DATA FORWARDING (downstream FleetSaathi only) --------------------
+// This is NOT the GPSTrackTech vendor API. All paths (JT808 0x0200, JVT1440, H20P REST poll) call sendGpsDataToApi()
+// which POSTs to: GPS_API_BASE_URL + /api/socket/gps/position with headers x-device-id + x-device-token.
+// Upstream vendor (y.gpstracktech.com/monitor/getRealTimeInfo) is only used inside pollH20pVendorRealtimeOnce — never mixed into this URL.
+//
 // Event-only: log first successful send per device (JVT1440=IMEI, HP20=phone)
 const gpsFirstSendDone = new Set();
+/** Logged first outbound /api/socket/gps/position per device when GPS_LOG_DOWNSTREAM_REQUESTS is off. */
+const gpsDownstreamOutboundLoggedOnce = new Set();
 const gpsInvalidCoordsLastWarn = new Map(); // deviceId -> timestamp (throttle 60s)
-function sendGpsDataToApi(deviceId, gpsData) {
+
+/**
+ * Redact x-device-token for logs (never print full secret).
+ * @param {string} token
+ */
+function redactGpsApiTokenForLog(token) {
+  const s = String(token || '');
+  if (!s) return '(empty)';
+  if (s.length <= 4) return '***';
+  return `***${s.slice(-4)}`;
+}
+
+/**
+ * Log exact downstream request (URL, headers with token redacted, JSON body) for diff vs Postman/curl.
+ */
+function logDownstreamGpsOutboundRequest(deviceId, logSuffix, fullUrl, headers, postData) {
+  const safe = { ...headers };
+  if (safe['x-device-token'] != null) safe['x-device-token'] = redactGpsApiTokenForLog(safe['x-device-token']);
+  console.log(
+    `[${deviceId}] GPS outbound POST ${fullUrl} [${logSuffix}]\n` +
+      `  headers: ${JSON.stringify(safe)}\n` +
+      `  body: ${postData}`
+  );
+}
+/** Throttle "downstream OK" logs for H20P REST polling (avoid every 10s spam). */
+const h20pGpsDownstreamOkLogLast = new Map(); // deviceId -> timestamp
+const H20P_GPS_DOWNSTREAM_OK_LOG_MIN_MS = 120000; // 2 minutes
+
+/**
+ * @param {string} deviceId
+ * @param {object} gpsData
+ * @param {{ sourceLabel?: string }} [sendOptions] — e.g. `{ sourceLabel: 'H20P-REST-GPS' }` for clearer logs
+ */
+function sendGpsDataToApi(deviceId, gpsData, sendOptions) {
+  sendOptions = sendOptions || {};
+  const sourceLabel = sendOptions.sourceLabel || null;
+  const logSuffix = sourceLabel || 'JVT1440/HP20';
   // Validate that we have valid latitude and longitude (not 0 or undefined)
   const latitude = gpsData.latitude;
   const longitude = gpsData.longitude;
@@ -596,7 +833,8 @@ function sendGpsDataToApi(deviceId, gpsData) {
     return;
   }
 
-  // Map the parsed GPS data to the API format; always use valid timestamp (fallback to system time if invalid)
+  // fs-gps POST body (must match FleetSaathi contract): latitude, longitude, accuracy, speed, heading,
+  // altitude, timestamp, odometer, fuelLevel, ignitionStatus, batteryLevel, temperature
   const payload = {
     latitude: latitude,
     longitude: longitude,
@@ -646,7 +884,16 @@ function sendGpsDataToApi(deviceId, gpsData) {
       if (res.statusCode >= 200 && res.statusCode < 300) {
         if (isFirst) {
           gpsFirstSendDone.add(deviceId);
-          console.log(`[${deviceId}] GPS: first send OK → ${GPS_API_BASE_URL} (JVT1440/HP20)`);
+          console.log(`[${deviceId}] GPS: first send OK → ${GPS_API_BASE_URL} (${logSuffix})`);
+        } else if (sourceLabel) {
+          const now = Date.now();
+          const last = h20pGpsDownstreamOkLogLast.get(deviceId) || 0;
+          if (now - last >= H20P_GPS_DOWNSTREAM_OK_LOG_MIN_MS) {
+            h20pGpsDownstreamOkLogLast.set(deviceId, now);
+            console.log(
+              `[${deviceId}] GPS: downstream OK (HTTP ${res.statusCode}) → ${GPS_API_BASE_URL}/api/socket/gps/position [${sourceLabel}] (repeat log every ${H20P_GPS_DOWNSTREAM_OK_LOG_MIN_MS / 60000} min)`
+            );
+          }
         }
         try {
           const responseJson = JSON.parse(responseData);
@@ -659,13 +906,18 @@ function sendGpsDataToApi(deviceId, gpsData) {
           }
         }
       } else {
-        // HTTP error status code
+        // HTTP error status code (downstream fs-gps — not vendor GPSTrackTech)
         try {
           const responseJson = JSON.parse(responseData);
           if (responseJson.error) {
             console.error(`[${deviceId}] GPS API returned status ${res.statusCode}: ${responseJson.error}`);
           } else {
             console.error(`[${deviceId}] GPS API returned status ${res.statusCode}: ${responseData.substring(0, 200)}`);
+          }
+          if (res.statusCode === 401 || res.statusCode === 403) {
+            console.error(
+              `[${deviceId}] GPS hint: ${GPS_API_BASE_URL}/api/socket/gps/position rejected this device/token — register the device in FleetSaathi GPS (fs-gps) and set GPS_API_TOKEN to the real shared secret (not mixed with GPSTrackTech upstream).`
+            );
           }
         } catch (parseError) {
           // Response is not JSON, log raw response
@@ -680,8 +932,259 @@ function sendGpsDataToApi(deviceId, gpsData) {
     console.error(`[${deviceId}] GPS API request error: ${err.message}`);
   });
 
+  if (GPS_LOG_DOWNSTREAM_REQUESTS || !gpsDownstreamOutboundLoggedOnce.has(deviceId)) {
+    if (!GPS_LOG_DOWNSTREAM_REQUESTS) gpsDownstreamOutboundLoggedOnce.add(deviceId);
+    logDownstreamGpsOutboundRequest(deviceId, logSuffix, url.toString(), options.headers, postData);
+  }
+
   req.write(postData);
   req.end();
+}
+
+// -------------------- H20P: GPSTrackTech monitor/getRealTimeInfo → internal GPS API --------------------
+/**
+ * 11-digit terminal ID for GPSTrackTech upstream (monitor, videoapi, etc.): skip first character when 12+ digits.
+ */
+function terminalIdForGpstracktechUpstream(fullDeviceId) {
+  const digits = String(fullDeviceId || '').replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.length === 11) return digits;
+  if (digits.length >= 12) return digits.slice(1, 12);
+  return digits;
+}
+
+function getH20pVendorMonitorAuthHeaders() {
+  const key =
+    typeof H20P_VENDOR_GPS_API_KEY === 'string' && H20P_VENDOR_GPS_API_KEY.trim()
+      ? H20P_VENDOR_GPS_API_KEY.trim()
+      : VENDOR_VIDEO_API_KEY;
+  const accessCode =
+    typeof H20P_VENDOR_GPS_ACCESS_CODE === 'string' && H20P_VENDOR_GPS_ACCESS_CODE.trim()
+      ? H20P_VENDOR_GPS_ACCESS_CODE.trim()
+      : key || VENDOR_VIDEO_ACCESS_CODE;
+  return { key, accessCode };
+}
+
+/**
+ * Map vendor `terminalNo` in response → full FleetSaathi device id for downstream.
+ */
+function resolveFullDeviceIdForMonitorRow(row, rowIndex) {
+  const fullIds = H20P_REST_GPS_DEVICE_IDS_FULL.map((s) => String(s).trim()).filter(Boolean);
+  const vendorDigits = String(row && row.terminalNo != null ? row.terminalNo : '')
+    .replace(/\D/g, '');
+  if (!vendorDigits) return null;
+  for (const full of fullIds) {
+    const up = terminalIdForGpstracktechUpstream(full).replace(/\D/g, '');
+    if (up && (up === vendorDigits || vendorDigits.endsWith(up))) {
+      return full;
+    }
+  }
+  if (rowIndex >= 0 && rowIndex < fullIds.length) {
+    return fullIds[rowIndex];
+  }
+  return null;
+}
+
+/**
+ * POST https://y.gpstracktech.com/api/monitor/getRealTimeInfo
+ * Headers: Content-Type, key, version, Accept-Language (same family as other vendor calls; accessCode* optional for vendor).
+ * Body: { queryType: "1", queryParams: string[] } — queryParams use terminalIdForGpstracktechUpstream(full id).
+ */
+async function vendorMonitorGetRealTimeInfo(queryParamsUpstream) {
+  const { key, accessCode } = getH20pVendorMonitorAuthHeaders();
+  const base = String(VENDOR_VIDEO_API_BASE || '').replace(/\/$/, '');
+  const monitorUrl = `${base}/monitor/getRealTimeInfo`;
+  const url = new URL(monitorUrl);
+  const postData = JSON.stringify({
+    queryType: '1',
+    queryParams: queryParamsUpstream.map((s) => String(s)),
+  });
+  const isHttps = url.protocol === 'https:';
+  const requestModule = isHttps ? https : http;
+  const options = {
+    hostname: url.hostname,
+    port: url.port || (isHttps ? 443 : 80),
+    path: url.pathname + url.search,
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Content-Length': Buffer.byteLength(postData),
+      key,
+      accessCode,
+      'access-code': accessCode,
+      'X-Access-Code': accessCode,
+      version: VENDOR_VIDEO_API_VERSION,
+      'Accept-Language': VENDOR_VIDEO_ACCEPT_LANGUAGE,
+    },
+  };
+
+  return await new Promise((resolve, reject) => {
+    let timer = null;
+    const clear = () => {
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
+      }
+    };
+
+    const req = requestModule.request(options, (res) => {
+      let responseData = '';
+      res.on('data', (chunk) => {
+        responseData += chunk;
+      });
+      res.on('end', () => {
+        clear();
+        if (res.statusCode && res.statusCode >= 200 && res.statusCode < 300) {
+          try {
+            const json = JSON.parse(responseData);
+            const c = json && typeof json.code !== 'undefined' ? json.code : undefined;
+            if (c !== undefined && c !== 0 && c !== 200 && c !== '0' && c !== '200') {
+              reject(new Error(json.msg || json.message || `Monitor API code ${c}`));
+              return;
+            }
+            resolve(json);
+          } catch (e) {
+            reject(new Error(`Monitor API JSON parse failed: ${responseData.slice(0, 200)}`));
+          }
+          return;
+        }
+        reject(new Error(`Monitor API HTTP ${res.statusCode}: ${responseData.slice(0, 200)}`));
+      });
+    });
+
+    timer = setTimeout(() => {
+      req.destroy();
+      reject(new Error(`Monitor API timeout after ${H20P_VENDOR_MONITOR_TIMEOUT_MS}ms`));
+    }, H20P_VENDOR_MONITOR_TIMEOUT_MS);
+
+    req.on('error', (err) => {
+      clear();
+      reject(err);
+    });
+    req.write(postData);
+    req.end();
+  });
+}
+
+/**
+ * Vendor devTime → string acceptable by normalizeTimestamp() (ISO-like).
+ * Typical vendor format: "yyyy-MM-dd HH:mm:ss" (assume UTC for Z suffix).
+ */
+function normalizeVendorDevTimeForApi(devTime) {
+  if (devTime == null) return '';
+  const s = String(devTime).trim();
+  if (!s) return '';
+  if (s.includes('T')) return s;
+  const m = s.match(/^(\d{4}-\d{2}-\d{2})[\sT](\d{2}:\d{2}:\d{2})/);
+  if (m) return `${m[1]}T${m[2]}Z`;
+  return s;
+}
+
+/**
+ * Maps one row from monitor getRealTimeInfo `data.list[]` → object passed to sendGpsDataToApi(deviceId, gpsData).
+ * Field mapping to internal /api/socket/gps/position payload is finalized inside sendGpsDataToApi (latitude, longitude, speed, heading, odometer, timestamp, ignitionStatus, …).
+ *
+ * Vendor fields: terminalNo, lon, lat, speed, direct, mileage, accState (0=engine on, 1=off per doc), devTime
+ */
+function mapVendorRealtimeRowToGpsData(row) {
+  if (!row || typeof row !== 'object') return null;
+  const latitude = Number(row.lat);
+  const longitude = Number(row.lon);
+  const speed = Number(row.speed);
+  const direct = Number(row.direct);
+  const mileage = Number(row.mileage);
+  const acc = Number(row.accState);
+  const devTimeRaw = row.devTime;
+
+  // ignitionStatus: align with JT808 path ('ON' | 'OFF')
+  let ignitionStatus = '';
+  if (acc === 0) ignitionStatus = 'ON';
+  else if (acc === 1) ignitionStatus = 'OFF';
+
+  return {
+    latitude,
+    longitude,
+    speed: Number.isFinite(speed) ? speed : 0,
+    heading: Number.isFinite(direct) ? direct : 0,
+    direction: Number.isFinite(direct) ? direct : 0,
+    odometer: Number.isFinite(mileage) ? mileage : 0,
+    timestamp: normalizeTimestamp(normalizeVendorDevTimeForApi(devTimeRaw)),
+    ignitionStatus,
+    // Not provided by this vendor row — sendGpsDataToApi defaults apply
+    altitude: undefined,
+    fuelLevel: undefined,
+    batteryLevel: undefined,
+    temperature: undefined,
+    accuracy: undefined,
+  };
+}
+
+let h20pRestGpsPollIntervalHandle = null;
+
+async function pollH20pVendorRealtimeOnce() {
+  const fullIds = H20P_REST_GPS_DEVICE_IDS_FULL.map((s) => String(s).trim()).filter(Boolean);
+  if (!H20P_REST_GPS_POLL_ENABLE || fullIds.length === 0) return;
+  const queryParamsUpstream = fullIds.map((id) => terminalIdForGpstracktechUpstream(id)).filter(Boolean);
+  if (queryParamsUpstream.length === 0) return;
+
+  try {
+    const json = await vendorMonitorGetRealTimeInfo(queryParamsUpstream);
+    const list =
+      json && json.data && Array.isArray(json.data.list)
+        ? json.data.list
+        : json && Array.isArray(json.list)
+          ? json.list
+          : [];
+    if (!list.length) return;
+
+    console.log(
+      `[H20P-REST-GPS] vendor API OK: ${list.length} row(s) from getRealTimeInfo — forwarding to ${GPS_API_BASE_URL}/api/socket/gps/position`
+    );
+
+    list.forEach((row, idx) => {
+      try {
+        const downstreamDeviceId = resolveFullDeviceIdForMonitorRow(row, idx);
+        if (!downstreamDeviceId) {
+          console.warn('[H20P-REST-GPS] Skip row: could not map vendor terminalNo to full device id', row && row.terminalNo);
+          return;
+        }
+        const gpsData = mapVendorRealtimeRowToGpsData(row);
+        if (!gpsData) return;
+        sendGpsDataToApi(downstreamDeviceId, gpsData, { sourceLabel: 'H20P-REST-GPS' });
+      } catch (rowErr) {
+        console.warn(`[H20P-REST-GPS] Row skip: ${rowErr && rowErr.message ? rowErr.message : rowErr}`);
+      }
+    });
+  } catch (err) {
+    console.error(`[H20P-REST-GPS] Poll failed: ${err && err.message ? err.message : err}`);
+  }
+}
+
+function startH20pRestGpsPollingIfEnabled() {
+  const fullIds = H20P_REST_GPS_DEVICE_IDS_FULL.map((s) => String(s).trim()).filter(Boolean);
+  // Always log once so operators see whether REST GPS polling is active (default OFF until you edit file or set env).
+  console.log(
+    `[H20P-REST-GPS] Status: ${H20P_REST_GPS_POLL_ENABLE ? 'ACTIVE' : 'OFF'} | file H20P_REST_GPS_POLL_ENABLED=${H20P_REST_GPS_POLL_ENABLED} | ` +
+      `devices configured=${fullIds.length}${fullIds.length ? ` (${fullIds.join(', ')})` : ''} | ` +
+      `env override: H20P_REST_GPS_POLL_ENABLE=1 forces ON`
+  );
+  if (!H20P_REST_GPS_POLL_ENABLE) {
+    return;
+  }
+  if (fullIds.length === 0) {
+    console.warn('[H20P-REST-GPS] Polling is enabled but H20P_REST_GPS_DEVICE_IDS_FULL is empty — polling not started');
+    return;
+  }
+  const upstreamPreview = fullIds.map((f) => `${f}→${terminalIdForGpstracktechUpstream(f)}`).join(', ');
+  console.log(
+    `[H20P-REST-GPS] Enabled: every ${H20P_REST_GPS_POLL_INTERVAL_MS}ms | downstream (full): ${fullIds.join(', ')} | upstream (vendor): ${upstreamPreview} | → ${GPS_API_BASE_URL}/api/socket/gps/position`
+  );
+  h20pRestGpsPollIntervalHandle = setInterval(() => {
+    pollH20pVendorRealtimeOnce();
+  }, H20P_REST_GPS_POLL_INTERVAL_MS);
+  setTimeout(() => {
+    pollH20pVendorRealtimeOnce();
+  }, 3000);
 }
 
 // -------------------- JT/T 808 COMMON HELPERS --------------------
@@ -3286,6 +3789,8 @@ const servers = [
   createDeviceServer(9301,  'JVT1440 Device Port 9301', port9301Log),
 ];
 
+startH20pRestGpsPollingIfEnabled();
+
 // -------------------- EXPRESS API --------------------
 const app = express();
 
@@ -4134,6 +4639,10 @@ setInterval(() => {
 // -------------------- GRACEFUL SHUTDOWN --------------------
 process.on('SIGINT', () => {
   console.log('Shutting down...');
+  if (h20pRestGpsPollIntervalHandle) {
+    clearInterval(h20pRestGpsPollIntervalHandle);
+    h20pRestGpsPollIntervalHandle = null;
+  }
   servers.forEach(server => server.close());
   [port9300Log, port59828Log, port9301Log].forEach(stream => stream.end());
   try { videoServer.close(); } catch (e) { /* may not be bound when JT1078_PREFER_TCP=1 */ }

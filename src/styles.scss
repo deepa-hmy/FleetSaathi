@@ -6388,7 +6388,8 @@ quill-editor {
   display: flex;
   flex-direction: column;
 }
-.video-dialog-panel .video-dialog {
+.video-dialog-panel .video-dialog,
+.video-dialog-panel .fs-video-dialog {
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -6396,10 +6397,26 @@ quill-editor {
   overflow: hidden;
 }
 .video-dialog-panel .video-dialog h3,
+.video-dialog-panel .fs-video-dialog .fs-video-dialog__header,
 .video-dialog-panel .video-dialog .mode-controls,
 .video-dialog-panel .video-dialog .sound-hint,
 .video-dialog-panel .video-dialog .black-screen-hint {
   flex-shrink: 0;
+}
+.video-dialog-panel .fs-video-dialog__body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.video-dialog-panel .fs-video-dialog__main {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+}
+.video-dialog-panel .fs-video-dialog__sidebar {
+  flex-shrink: 0;
+  overflow: auto;
 }
 .video-dialog-panel .dual-video-container {
   flex: 1;
@@ -6421,6 +6438,7 @@ quill-editor {
   width: 100%;
   object-fit: contain;
 }
-.video-dialog-panel .controls-bar {
+.video-dialog-panel .controls-bar,
+.video-dialog-panel .fs-video-dialog__footer {
   flex-shrink: 0;
 }

@@ -7,11 +7,23 @@ import {
   ViewChild,
   NgZone,
 } from '@angular/core';
+import { DashcamVideoComponent } from 'src/app/shared/components/dashcam-video/dashcam-video.component';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { Jt1078Service } from 'src/app/shared/services/jt1078.service';
 import { io, Socket } from 'socket.io-client';
 import { Device } from 'mediasoup-client';
+import { environment } from 'src/environments/environment';
+import {
+  appendGpstracktechAuthQuery,
+  normalizeGpstracktechVendorDeviceId,
+} from 'src/app/shared/utils/gpstracktech-vendor-url';
+import { buildGpstracktechVendorHttpHeaders } from 'src/app/shared/utils/gpstracktech-vendor-headers';
+import {
+  gpstracktechHttpHeadersToRecord,
+  logGpstracktechOutboundRequest,
+} from 'src/app/shared/utils/gpstracktech-vendor-request-log';
 
 @Component({
   selector: 'app-video-dialog',
@@ -19,6 +31,7 @@ import { Device } from 'mediasoup-client';
   styleUrls: ['./video-dialog.component.scss'],
 })
 export class VideoDialogComponent implements AfterViewInit, OnDestroy {
+  @ViewChild(DashcamVideoComponent) dashcam?: DashcamVideoComponent;
   @ViewChild('videoPlayerCh1', { static: true })
   videoRefCh1!: ElementRef<HTMLVideoElement>;
   @ViewChild('videoPlayerCh2', { static: true })
@@ -40,11 +53,13 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
   // default device ID (hard-coded fallback)
   private readonly DEFAULT_DEVICE_ID = '846062404842';
   loadingStream = false;
-  private deviceId: string;
+  /** Exposed for template (`app-dashcam-video` initialDeviceId). */
+  deviceId: string;
   private mediaStream: MediaStream | null = null;
   private mediaRecorder: MediaRecorder | null = null;
   private isDestroyed = false; // Track if component is destroyed
-  private streamReadyTimeouts: NodeJS.Timeout[] = [];
+  /** Browser `setTimeout` returns `number`; Node uses `NodeJS.Timeout` — use ReturnType for both. */
+  private streamReadyTimeouts: ReturnType<typeof setTimeout>[] = [];
   /** Cleanup for live stall recovery listeners (waiting/playing) per channel */
   private _liveStallCleanup: { 1?: () => void; 2?: () => void } = {};
   private audioContext: AudioContext | null = null;
@@ -81,6 +96,47 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
   private isCreatingTransport = false;
   private consumers: Map<string, any> = new Map();
   private socketUrl: string; // API/Socket base (from service or data)
+  /** Vendor-provided media URLs keyed by channel (1=Road, 2=Cabin). */
+  private vendorMediaByChannel: Record<number, { url: string }> = {};
+
+  // ---------------- Vendor demo (iframe) UI mode ----------------
+  /**
+   * Vendor API key comes from `environment.gpstracktechVendorApiKey`.
+   * Note: any value here is still bundled into the browser JS — for production, proxy vendor
+   * calls through your backend and keep the real key server-side only.
+   */
+  /** Mock mode: channel controls log only (vendor UI mock is in `DashcamVideoComponent`). */
+  isMockMode = false;
+  /** Vendor demo UI + GPSTrackTech iframe (`app-dashcam-video`); skips internal HLS/WebRTC in this dialog. */
+  useVendorDemoUi = true;
+
+  terminalNo = '';
+
+  /**
+   * 11-digit device id for GPSTrackTech iframe + APIs (drops first digit when IMEI is 12+ digits).
+   * FleetSaathi `deviceId` / JT808 paths may still use the raw id elsewhere.
+   */
+  get vendorGpstrackDeviceId(): string {
+    return normalizeGpstracktechVendorDeviceId(
+      String(this.terminalNo || this.deviceId || this.DEFAULT_DEVICE_ID)
+    );
+  }
+
+  /** Channel selection for vendor mode. Default: Cabin (Ch2) only. */
+  vendorChannelMode: 'cabin' | 'road' | 'both' = 'cabin';
+  /** Which vendor channels are currently enabled (timingPhotoSet). */
+  private vendorChannelStates: Record<number, 0 | 1> = {
+    1: 0,
+    2: 1,
+    3: 0,
+    4: 0,
+    5: 0,
+  };
+  private _vendorChannelsInitialized = false;
+
+  vendorChannels = [1, 2]; // used only for template toggles
+  lastVendorToggleMessage: string | null = null;
+  lastVendorToggleError: string | null = null;
   private _noVideoRetriedCh1 = false;
   private _noVideoRetriedCh2 = false;
   private hasPlayed: { [channel: number]: boolean } = {};
@@ -162,15 +218,28 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
   /** Shown when the app cannot reach the dashcam server (timeout, CORS, connection refused). */
   serverUnreachableMessage: string | null = null;
 
+  // --- Vendor PTT: local mic (browser permission + level; vehicle uplink is via GPSTrackTech iframe) ---
+  /** MediaStream from `getUserMedia` while PTT is held — parent page only. */
+  vendorPttMicStream: MediaStream | null = null;
+  /** When mic permission / capture fails. */
+  vendorPttMicError: string | null = null;
+  /** 0–100 input level from AnalyserNode (bar moves when you speak). */
+  vendorPttMicLevelPercent = 0;
+  private _vendorPttAudioCtx: AudioContext | null = null;
+  private _vendorPttAnalyser: AnalyserNode | null = null;
+  private _vendorPttLevelInterval: ReturnType<typeof setInterval> | null = null;
+
   constructor(
     public dialogRef: MatDialogRef<VideoDialogComponent>,
     @Inject(MAT_DIALOG_DATA) public data: any,
     private jtService: Jt1078Service,
+    private http: HttpClient,
     private ngZone: NgZone
   ) {
     // Use deviceId from opener (data.id / data.deviceId) so correct device stream is used
     this.deviceId = (this.data?.deviceId ?? this.data?.id ?? this.DEFAULT_DEVICE_ID)?.toString() || this.DEFAULT_DEVICE_ID;
-    const rawBase = this.data?.apiBase ?? this.jtService.getApiBase?.() ?? 'https://fs-dashcam.fleetsaathi.com';
+    const rawBase =
+      this.data?.apiBase ?? this.jtService.getApiBase?.() ?? (environment as { hlsServer?: string }).hlsServer ?? '';
     this.socketUrl = this.preferHttpsDashcamUrl(rawBase);
     const sim = !!(this.data?.simulate === true || this.data?.simulate === 'true');
     console.log('VideoDialog: deviceId=', this.deviceId, 'apiBase=', this.socketUrl, '(HLS only, no WebSocket)', sim ? '(simulate=1)' : '');
@@ -180,9 +249,33 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
     if (Array.isArray(def) && def.includes(1) && def.includes(2)) this.channelMode = 'both';
     else if (Array.isArray(def) && def.includes(1)) this.channelMode = 'road';
     else this.channelMode = 'cabin';
+
+    this.terminalNo =
+      (this.data?.terminalNo ?? this.data?.deviceId ?? this.data?.id ?? this.deviceId)?.toString() ||
+      this.DEFAULT_DEVICE_ID;
   }
 
   async ngAfterViewInit() {
+    if (this.useVendorDemoUi) {
+      // Vendor demo iframe / dummy video mode: do not start our internal HLS/WebRTC pipeline.
+      this.loadingStream = false;
+      this.isLoadingCh1 = false;
+      this.isLoadingCh2 = false;
+      this.isErrorCh1 = false;
+      this.isErrorCh2 = false;
+      if (!this._vendorChannelsInitialized) {
+        this._vendorChannelsInitialized = true;
+        // Default: enable only Cabin (Ch2). Users can change via UI.
+        try {
+          await this.setVendorChannelMode(this.vendorChannelMode);
+        } catch (e) {
+          // Non-fatal: iframe might still load; user will see toggle error.
+          console.warn('VideoDialog: initial vendor channel set failed', e);
+        }
+      }
+      return;
+    }
+
     console.log('VideoDialog: ngAfterViewInit - Starting HLS flow (no WebRTC/Socket)');
     this.loadingStream = true;
     this.isLoadingCh1 = true;
@@ -1149,6 +1242,15 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
   ngOnDestroy() {
     this.isDestroyed = true; // Mark as destroyed to stop all operations
 
+    if (this.useVendorDemoUi) {
+      try {
+        this.dashcam?.sendVendorPttBridge(false);
+      } catch {
+        /* ignore */
+      }
+      this.stopVendorPttLocalMic();
+    }
+
     document.removeEventListener('fullscreenchange', this.onFullscreenChange);
     document.removeEventListener('webkitfullscreenchange', this.onFullscreenChange);
     const doc = document as Document & { fullscreenElement?: Element; webkitFullscreenElement?: Element; exitFullscreen?: () => Promise<void>; webkitExitFullscreen?: () => Promise<void> };
@@ -1238,6 +1340,185 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
         next: () => {},
         error: () => {},
       });
+    }
+  }
+
+  /**
+   * Vendor access value: `environment.vendor` shared config, or `localStorage.gpstracktechVendorApiKey` for dev.
+   */
+  private getVendorApiKey(): string {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        const ls = localStorage.getItem('gpstracktechVendorApiKey');
+        if (ls?.trim()) return ls.trim();
+      }
+    } catch {
+      /* ignore */
+    }
+    return ((environment as { gpstracktechVendorApiKey?: string }).gpstracktechVendorApiKey || '').trim();
+  }
+
+  /**
+   * `accessCode` header + JSON — `gpstracktechVendorAccessCode` / localStorage, else same as API key.
+   * Vendor returns `{ code: 504, msg: "Access code missing" }` if omitted.
+   */
+  private getVendorAccessCodeForRequest(): string {
+    try {
+      if (typeof localStorage !== 'undefined') {
+        const ls = localStorage.getItem('gpstracktechVendorAccessCode');
+        if (ls?.trim()) return ls.trim();
+      }
+    } catch {
+      /* ignore */
+    }
+    const fromEnv = (environment as { gpstracktechVendorAccessCode?: string }).gpstracktechVendorAccessCode;
+    if (typeof fromEnv === 'string' && fromEnv.trim()) return fromEnv.trim();
+    return this.getVendorApiKey();
+  }
+
+  /** Base URL for vendor `HttpClient` POSTs: dev proxy path when set, else public HTTPS API. */
+  private getVendorApiBase(): string {
+    const env = environment as {
+      gpstracktechVendorHttpProxyBase?: string;
+      gpstracktechVendorApiBase?: string;
+    };
+    const proxy = env.gpstracktechVendorHttpProxyBase;
+    if (typeof proxy === 'string' && proxy.trim()) return proxy.replace(/\/$/, '');
+    return (env.gpstracktechVendorApiBase || 'https://y.gpstracktech.com/api').replace(/\/$/, '');
+  }
+
+  /** Global vendor headers — includes `accessCode` + alternate spellings (`access-code`, `X-Access-Code`). */
+  private buildVendorAuthHeaders(): HttpHeaders {
+    return buildGpstracktechVendorHttpHeaders(this.getVendorApiKey(), this.getVendorAccessCodeForRequest());
+  }
+
+  /** Vendor JSON often returns HTTP 200 with `{ code: 504, msg: "..." }` — treat non-zero `code` as failure. */
+  private vendorBusinessOk(body: unknown): boolean {
+    if (body == null || typeof body !== 'object') return true;
+    const b = body as Record<string, unknown>;
+    if (!('code' in b)) return true;
+    const c = b['code'];
+    return c === 0 || c === '0' || c === 200 || c === '200';
+  }
+
+  private vendorBusinessMsg(body: unknown): string {
+    if (body == null || typeof body !== 'object') return 'Request failed';
+    const b = body as Record<string, unknown>;
+    const sub = b['subCode'] != null ? ` (${String(b['subCode'])})` : '';
+    return `${String(b['msg'] ?? b['message'] ?? 'error')}${sub}`;
+  }
+
+  /**
+   * Toggle vendor camera channel on/off using timingPhotoSet.
+   * When mock mode is ON: logs payload and simulates success without calling vendor.
+   */
+  async toggleChannel(channelNumber: number, status: number): Promise<void> {
+    const ch = Number(channelNumber);
+    if (![1, 2, 3, 4, 5].includes(ch)) {
+      this.lastVendorToggleError = `Invalid channel: ${channelNumber}`;
+      return;
+    }
+
+    const onOff = status ? 1 : 0;
+    this.vendorChannelStates[ch] = onOff as 0 | 1;
+
+    // Keep the UI mode in sync when users toggle channels individually.
+    // (This is mostly relevant if you later re-enable per-channel toggles.)
+    const c1 = this.vendorChannelStates[1] === 1;
+    const c2 = this.vendorChannelStates[2] === 1;
+    this.vendorChannelMode = c1 && c2 ? 'both' : c1 ? 'road' : 'cabin';
+
+    await this.applyVendorChannelStates({
+      message: `Channels updated: Ch1=${c1 ? 'ON' : 'OFF'}, Ch2=${c2 ? 'ON' : 'OFF'}`,
+    });
+  }
+
+  async setVendorChannelMode(mode: 'cabin' | 'road' | 'both'): Promise<void> {
+    this.vendorChannelMode = mode;
+    // Reset 3..5 to 0, only support Ch1/Ch2 for now.
+    this.vendorChannelStates[1] = mode === 'road' || mode === 'both' ? 1 : 0;
+    this.vendorChannelStates[2] = mode === 'cabin' || mode === 'both' ? 1 : 0;
+    this.vendorChannelStates[3] = 0;
+    this.vendorChannelStates[4] = 0;
+    this.vendorChannelStates[5] = 0;
+
+    const enabled =
+      mode === 'cabin' ? 'Cabin (Ch2)' : mode === 'road' ? 'Road (Ch1)' : 'Both (Ch1+Ch2)';
+    await this.applyVendorChannelStates({ message: `Channel mode: ${enabled}` });
+  }
+
+  /**
+   * Apply the full channel enable/disable map in a single timingPhotoSet request.
+   * This avoids the previous behavior where enabling one channel would turn off the others.
+   */
+  private async applyVendorChannelStates({ message }: { message?: string }): Promise<void> {
+    this.lastVendorToggleMessage = null;
+    this.lastVendorToggleError = null;
+
+    const termNorm = normalizeGpstracktechVendorDeviceId(
+      String(this.terminalNo || this.deviceId || '')
+    );
+    if (!termNorm) {
+      this.lastVendorToggleError = 'terminalNo is required (Device ID).';
+      return;
+    }
+
+    const vendorKey = this.getVendorApiKey();
+    const accessCode = this.getVendorAccessCodeForRequest();
+
+    const payload: any = {
+      accessCode,
+      access_code: accessCode,
+      key: vendorKey,
+      terminalNo: termNorm,
+      timingPhoto: {
+        channelOne: this.vendorChannelStates[1] ?? 0,
+        channelTwo: this.vendorChannelStates[2] ?? 0,
+        channelThree: this.vendorChannelStates[3] ?? 0,
+        channelFour: this.vendorChannelStates[4] ?? 0,
+        channelFive: this.vendorChannelStates[5] ?? 0,
+        memoryFlag: 0,
+        timeInterval: 5,
+        timeUnit: 0,
+      },
+    };
+
+    const endpoint = appendGpstracktechAuthQuery(
+      `${this.getVendorApiBase()}/command/timingPhotoSet`,
+      vendorKey,
+      accessCode
+    );
+
+    if (this.isMockMode) {
+      console.log('[VENDOR_VIDEO:MOCK] applyVendorChannelStates payload', payload);
+      this.lastVendorToggleMessage = `Mock OK: ${message || 'Channels updated'}`;
+      return;
+    }
+
+    if (!vendorKey) {
+      this.lastVendorToggleError =
+        'Vendor API key is not set. Add gpstracktechVendorApiKey in src/environments/environment.vendor.shared.ts or localStorage (see docs).';
+      return;
+    }
+
+    try {
+      const headers = this.buildVendorAuthHeaders();
+      logGpstracktechOutboundRequest('POST /command/timingPhotoSet', {
+        method: 'POST',
+        url: endpoint,
+        headers: gpstracktechHttpHeadersToRecord(headers),
+        body: payload,
+      });
+      const res: unknown = await firstValueFrom(this.http.post(endpoint, payload, { headers }));
+      if (!this.vendorBusinessOk(res)) {
+        this.lastVendorToggleError = `Channel apply failed: ${this.vendorBusinessMsg(res)}`;
+        return;
+      }
+      this.lastVendorToggleMessage = `${message || 'Channels updated'} (sent)`;
+    } catch (e: any) {
+      const msg = e?.error?.msg || e?.error?.message || e?.message || 'Request failed';
+      this.lastVendorToggleError = `Channel apply failed: ${msg}`;
+      console.error('[VENDOR_VIDEO] applyVendorChannelStates error', e);
     }
   }
 
@@ -1393,7 +1674,9 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
 
   /** Prefer HTTPS dashcam domain over raw IP so stream and API use the same origin (CORS/proxy). */
   private preferHttpsDashcamUrl(url: string): string {
-    const domain = 'https://fs-dashcam.fleetsaathi.com';
+    const domain =
+      String((environment as { hlsServer?: string }).hlsServer || '').trim() ||
+      'https://fs-dashcam.fleetsaathi.com';
     if (!url || url.startsWith('https://')) return url || domain;
     if (url.startsWith('http://') && (/:9302(\/|$)/.test(url) || /\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}/.test(url)))
       return domain;
@@ -1893,6 +2176,144 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
 
   async stopTalk() {
     return this.stopAudio();
+  }
+
+  /**
+   * GPSTrackTech PTT: notify iframe + request **local** microphone so the browser prompts and we
+   * can show level (proves capture). Sending audio **to the vehicle** is done by the vendor player
+   * over their WebSocket — we cannot observe that from the parent; use level bar + DevTools Network.
+   */
+  async onVendorPttPress(): Promise<void> {
+    if (!this.useVendorDemoUi || this.isDestroyed) return;
+    this.dashcam?.sendVendorPttBridge(true);
+    this.dashcam?.focusVendorIframe();
+    this.talking = true;
+    this.vendorPttMicError = null;
+    await this.ensureVendorPttLocalMic();
+  }
+
+  onVendorPttRelease(): void {
+    if (!this.useVendorDemoUi || this.isDestroyed) return;
+    this.dashcam?.sendVendorPttBridge(false);
+    this.talking = false;
+    this.stopVendorPttLocalMic();
+  }
+
+  /**
+   * Opens the browser microphone for this origin (FleetSaathi) so you see the permission prompt
+   * and can verify input level. This stream is not sent to GPSTrackTech by our code; their iframe
+   * must use its own mic path for vehicle uplink unless they document a bridge.
+   */
+  private async ensureVendorPttLocalMic(): Promise<void> {
+    if (this.isDestroyed || !this.talking) return;
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+      this.vendorPttMicError =
+        'Microphone API not available (use HTTPS or localhost, and a modern browser).';
+      return;
+    }
+    if (this.vendorPttMicStream?.getAudioTracks().some((t) => t.readyState === 'live')) {
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          channelCount: 1,
+        },
+        video: false,
+      });
+      if (this.isDestroyed || !this.talking) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
+      this.vendorPttMicStream = stream;
+      this.startVendorPttMicLevelMonitor(stream);
+      const tracks = stream.getAudioTracks();
+      console.log(
+        '[Vendor PTT] Local getUserMedia OK — tracks:',
+        tracks.map((t) => ({ label: t.label, enabled: t.enabled, muted: t.muted, readyState: t.readyState }))
+      );
+    } catch (e: unknown) {
+      const name = e && typeof e === 'object' && 'name' in e ? String((e as { name?: string }).name) : '';
+      if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+        this.vendorPttMicError =
+          'Microphone blocked or denied. Click the lock icon in the address bar and allow microphone for this site.';
+      } else if (name === 'NotFoundError') {
+        this.vendorPttMicError = 'No microphone found. Connect a mic and try again.';
+      } else {
+        const msg =
+          e && typeof e === 'object' && 'message' in e && typeof (e as { message?: unknown }).message === 'string'
+            ? String((e as { message: string }).message)
+            : '';
+        this.vendorPttMicError = msg || 'Could not open microphone.';
+      }
+      console.warn('[Vendor PTT] getUserMedia failed', e);
+    }
+  }
+
+  private startVendorPttMicLevelMonitor(stream: MediaStream): void {
+    this.stopVendorPttMicLevelMonitorOnly();
+    try {
+      const Ctor = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!Ctor) return;
+      const ctx = new Ctor();
+      const src = ctx.createMediaStreamSource(stream);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 256;
+      src.connect(analyser);
+      this._vendorPttAudioCtx = ctx;
+      this._vendorPttAnalyser = analyser;
+      const data = new Uint8Array(analyser.frequencyBinCount);
+
+      const armLevelPolling = () => {
+        this._vendorPttLevelInterval = setInterval(() => {
+          if (this.isDestroyed || !this.talking || !this._vendorPttAnalyser) return;
+          this._vendorPttAnalyser.getByteFrequencyData(data);
+          let sum = 0;
+          for (let i = 0; i < data.length; i++) sum += data[i];
+          const pct = Math.min(100, Math.round((sum / data.length / 255) * 100 * 2.5));
+          this.ngZone.run(() => {
+            this.vendorPttMicLevelPercent = pct;
+          });
+        }, 120);
+      };
+
+      // AudioContext often starts suspended after async getUserMedia; resume() needs to run for levels.
+      if (ctx.state === 'suspended') {
+        void ctx.resume().then(() => armLevelPolling()).catch(() => armLevelPolling());
+      } else {
+        armLevelPolling();
+      }
+    } catch (e) {
+      console.warn('[Vendor PTT] Level monitor failed', e);
+    }
+  }
+
+  private stopVendorPttMicLevelMonitorOnly(): void {
+    if (this._vendorPttLevelInterval != null) {
+      clearInterval(this._vendorPttLevelInterval);
+      this._vendorPttLevelInterval = null;
+    }
+    if (this._vendorPttAudioCtx && this._vendorPttAudioCtx.state !== 'closed') {
+      try {
+        void this._vendorPttAudioCtx.close();
+      } catch {
+        /* ignore */
+      }
+    }
+    this._vendorPttAudioCtx = null;
+    this._vendorPttAnalyser = null;
+    this.vendorPttMicLevelPercent = 0;
+  }
+
+  private stopVendorPttLocalMic(): void {
+    this.stopVendorPttMicLevelMonitorOnly();
+    if (this.vendorPttMicStream) {
+      this.vendorPttMicStream.getTracks().forEach((t) => t.stop());
+      this.vendorPttMicStream = null;
+    }
+    this.vendorPttMicError = null;
   }
 
   async onIntercomPress() {

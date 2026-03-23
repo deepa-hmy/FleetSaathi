@@ -23,6 +23,7 @@ import { Trip, TripStatus } from '../../models/trip.model';
 import { Jt1078Service } from '../../services/jt1078.service';
 import { MatDialog, MatDialogConfig, MatDialogRef } from '@angular/material/dialog';
 import { VideoDialogComponent } from 'src/app/shared/components/video-dialog/video-dialog.component';
+import { environment } from 'src/environments/environment';
 
 // Create a compatible Dashcam interface
 export interface Dashcam {
@@ -1317,7 +1318,7 @@ public handleSelection(selection: any): void {
       name:
         element?.name || element?.fullName || element?.userName || 'Live Video',
       hlsUrl: streamUrl,
-      apiBase: this.jtService.getApiBase?.() ?? 'https://fs-dashcam.fleetsaathi.com',
+      apiBase: this.jtService.getApiBase?.() ?? (environment as { hlsServer?: string }).hlsServer ?? '',
       defaultChannels: [2],
       ...(simulateVideo ? { simulate: true } : {}),
     };

@@ -2,6 +2,7 @@ import { AfterViewInit, Component, ElementRef, Inject, OnDestroy, ViewChild } fr
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { firstValueFrom } from 'rxjs';
 import { Jt1078Service } from '../../services/jt1078.service';
+import { environment } from 'src/environments/environment';
 
 
 @Component({
@@ -826,7 +827,8 @@ export class VideoDialogComponent implements AfterViewInit, OnDestroy {
       
       // Send to server endpoint that will forward to device
       // Using the external API base URL
-      const apiBase = this.jtService?.getApiBase?.() || 'https://fs-dashcam.fleetsaathi.com';
+      const apiBase =
+        this.jtService?.getApiBase?.() || (environment as { hlsServer?: string }).hlsServer || '';
       const response = await fetch(`${apiBase}/audio/${deviceId}/send`, {
         method: 'POST',
         headers: { 

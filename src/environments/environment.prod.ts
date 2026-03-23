@@ -1,4 +1,6 @@
 // Copy values of environment.ts here for when you want to run the app locally.
+import { gpstracktechVendorConfig } from './environment.vendor.shared';
+
 export const environment = {
   firebase: {
     apiKey: "AIzaSyCDvxf1UZbSYHMTNf4hd8Id11QoqU1lmtQ",
@@ -43,9 +45,8 @@ export const environment = {
   //   messagingSenderId: "401036926997",
   //   appId: "1:401036926997:web:eac7dc9a5ded8650c7ae1c"
   // },
-  /** JT1078/dashcam: domain (Apache proxies 443 → Node 9302). */
-  hlsServer: 'https://fs-dashcam.fleetsaathi.com',
-  hlsServerPort: 0,
-  hlsServerFallback: 'http://173.212.240.245:9302',
   production: true,
+
+  /** Bundled in client — use backend proxy in production if the key must stay secret. */
+  ...gpstracktechVendorConfig,
 };
