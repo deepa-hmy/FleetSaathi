@@ -1384,6 +1384,7 @@ export class VehicleTypeMasterFormComponent
 
     dialogRef.afterClosed().subscribe(result => {
       console.log(`VehicleTypeMasterForm Dialog result: ${result}`);
+      this.vtmService.getVehicleCategories();
       // this.vtmForm.controls['bodyType'].setValue(null)
     });
   }
