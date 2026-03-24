@@ -16,7 +16,8 @@ export interface JTDevice {
   providedIn: 'root'
 })
 export class Jt1078Service {
-  private static readonly DEFAULT_HLS_BASE = 'https://fs-dashcam.fleetsaathi.com';
+  private static readonly DEFAULT_HLS_BASE =
+    String((environment as { hlsServer?: string }).hlsServer || '').trim() || 'https://fs-dashcam.fleetsaathi.com';
   private API_BASE = environment?.hlsServer || Jt1078Service.DEFAULT_HLS_BASE;
   // Explicit external control host (used for start/stop video/audio calls). Prefer HTTPS domain.
   private readonly EXTERNAL_API_BASE = (environment as any)?.hlsServer || Jt1078Service.DEFAULT_HLS_BASE;

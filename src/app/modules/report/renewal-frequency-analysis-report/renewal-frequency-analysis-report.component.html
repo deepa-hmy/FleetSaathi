@@ -36,17 +36,15 @@
         <mat-date-range-picker #picker></mat-date-range-picker>
       </mat-form-field>
     </div>
-    <div class="col-lg-2 col-md-2 col-sm-1" >
-      <div class="d-flex align-items-center employe-create-btn" style="margin-left:65px ;" >
+    <div class="col-lg-2 col-md-2 col-sm-1 d-flex align-items-center gap-2 " >
+      <div class="employe-create-btn">
         <a
           mat-flat-button class="default-btn tagus small text-nowrap"(click)="generateReport()"
           matTooltip="Generate report" matTooltipPosition="below"  matTooltipShowDelay="300">
           Generate Report
         </a>
       </div>
-    </div>
-    <div class="col-lg-2 col-md-2 col-sm-1">
-      <div class="d-flex align-items-center employe-create-btn">
+      <div class="employe-create-btn">
         <a mat-flat-button class="default-btn tagus small text-nowrap" (click)="exportAsPDF()" 
           matTooltip="Generate PDF report" matTooltipPosition="below" matTooltipShowDelay="300">
           Print Report

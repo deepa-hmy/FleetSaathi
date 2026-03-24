@@ -369,7 +369,9 @@ export class MaintenanceHistoryReportComponent implements OnInit {
     };
     obj['data'] = serviceDataArray;
     console.log('serviceDataArray', serviceDataArray, columnArray, obj);
+    const dynamicWidths = this.calculateColumnWidths(columnArray, serviceDataArray);
 
+    obj['columnWidths'] = dynamicWidths;
     if (!serviceDataArray || serviceDataArray.length === 0) {
       this.validationServices.showLoader = false;
       this.toasterServices.error("No data available for selected vehicle/date range.");
@@ -662,7 +664,28 @@ export class MaintenanceHistoryReportComponent implements OnInit {
     );
     return serviceArray.map(({ serviceDateField, ...rest }) => rest);
   }
-
+  
+  calculateColumnWidths(columns: any[], data: any[]) {
+    const widths: number[] = [];
+  
+    columns.forEach((col, index) => {
+      let maxLength = col.header.length;
+  
+      data.forEach(row => {
+        const value = row[col.columnDef];
+        if (value) {
+          maxLength = Math.max(maxLength, value.toString().length);
+        }
+      });
+  
+      widths[index] = maxLength;
+    });
+  
+    // normalize to percentage
+    const total = widths.reduce((a, b) => a + b, 0);
+  
+    return widths.map(w => (w / total) * 100);
+  }
       
  
   

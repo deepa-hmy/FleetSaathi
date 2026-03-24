@@ -1,4 +1,7 @@
 // Copy values of environment.ts here for when you want to run the app locally.
+// NOTE: `ng serve` replaces `environment.ts` with THIS file (angular.json → development).
+import { gpstracktechVendorConfig } from './environment.vendor.shared';
+
 export const environment = {
   firebase: {
     apiKey: "AIzaSyCDvxf1UZbSYHMTNf4hd8Id11QoqU1lmtQ",
@@ -44,10 +47,6 @@ export const environment = {
   //   messagingSenderId: "401036926997",
   //   appId: "1:401036926997:web:eac7dc9a5ded8650c7ae1c"
   // },
-  /** JT1078/dashcam: domain (Apache proxies 443 → Node 9302). */
-  hlsServer: 'https://fs-dashcam.fleetsaathi.com',
-  hlsServerPort: 0,
-  hlsServerFallback: 'http://173.212.240.245:9302',
   production: false,
 
   /** AI chatbot: use proxy path so ng serve proxies to Cloud Function (no CORS on localhost). */
@@ -57,4 +56,11 @@ export const environment = {
   gradioSpaceUrl: 'https://viditshah36-fleetsaathi.hf.space/gradio_api',
   /** Gradio API name — must match Space (e.g. fleet_saathi_bot for Gradio 6, or "navigate" if you set api_name in app.py). */
   gradioApiName: 'fleet_saathi_bot',
+
+  ...gpstracktechVendorConfig,
+  /**
+   * Dev-only: HttpClient vendor POSTs use this path (see `proxy.conf.js` → vendor `/api`) so CORS
+   * does not strip `key`. **Do not** use this for iframes — keep `gpstracktechVendorApiBase` HTTPS for §4.3 embed.
+   */
+  gpstracktechVendorHttpProxyBase: '/gpstracktech-vendor',
 };

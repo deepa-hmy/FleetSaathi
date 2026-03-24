@@ -18,7 +18,8 @@ export interface JTDevice {
 })
 export class Jt1078Service {
   /** Base URL only (no port) – ports have different significance; port comes from hlsServerPort when set. */
-  private static readonly DEFAULT_HLS_BASE = 'https://fs-dashcam.fleetsaathi.com';
+  private static readonly DEFAULT_HLS_BASE =
+    String((environment as { hlsServer?: string }).hlsServer || '').trim() || 'https://fs-dashcam.fleetsaathi.com';
   private static effectiveBase(base: string, port?: number): string {
     if (!base) return Jt1078Service.DEFAULT_HLS_BASE;
     if (port && port > 0 && !/:\d+(\/|$)/.test(base)) return `${base.replace(/\/$/, '')}:${port}`;

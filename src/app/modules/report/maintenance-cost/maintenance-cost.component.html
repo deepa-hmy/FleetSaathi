@@ -38,17 +38,15 @@
         <mat-date-range-picker #picker></mat-date-range-picker>
       </mat-form-field>
     </div>
-    <div class="col-lg-2 col-md-2 col-sm-1" >
-      <div class="d-flex align-items-center employe-create-btn" style="margin-left:65px ;" >
+    <div class="col-lg-2 col-md-2 col-sm-1 d-flex align-items-center d-flex align-items-center gap-2">
+      <div class="employe-create-btn">
         <a
           mat-flat-button class="default-btn tagus small text-nowrap"(click)="generateReport()"
           matTooltip="Generate report" matTooltipPosition="below"  matTooltipShowDelay="300">
           Generate Report
         </a>
       </div>
-    </div>
-    <div class="col-lg-2 col-md-2 col-sm-1">
-      <div class="d-flex align-items-center employe-create-btn">
+      <div class="employe-create-btn">
         <a mat-flat-button class="default-btn tagus small text-nowrap" (click)="exportAsPDF()" 
           matTooltip="Generate PDF report" matTooltipPosition="below" matTooltipShowDelay="300">
           Print Report
@@ -191,7 +189,7 @@
 
             <tbody>
               <ng-container *ngFor="let item of reportData?.data?.breakdownServiceFault">
-                <tr *ngIf="item.serviceCount > 0">
+                <tr>
                   <td class="text-center">{{ item.category }}</td>
                   <td class="text-center">{{ item.typeName }}</td>
                   <td class="text-center">{{ item.serviceCount }}</td>
@@ -229,7 +227,7 @@
 
             <tbody>
               <ng-container *ngFor="let item of reportData?.data?.breakdownServiceFault">
-                <tr *ngIf="item.faultCount > 0">
+                <tr >
                   <td class="text-center">{{ item.category }}</td>
                   <td class="text-center">{{ item.typeName }}</td>
                   <td class="text-center">{{ item.faultCount }}</td>

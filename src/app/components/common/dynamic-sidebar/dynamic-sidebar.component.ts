@@ -20,8 +20,8 @@ export interface SubscriptionPackage {
 export class DynamicSidebarComponent implements OnInit {
   showSearchList: boolean = false;
   searchData: any;
-  search : string;
-  searchBarData : any;
+  search: string;
+  searchBarData: any;
   panelOpenState = false;
   dashboardOpenState = false;
   myDashboardOpenState = false;
@@ -116,45 +116,45 @@ export class DynamicSidebarComponent implements OnInit {
     //   name: 'Users',
     //   link: 'users'
     // },
-   
+
     {
       id: 1,
       name: 'Document',
       icon: 'note',
       link: 'documentReports',
-      pages:['Document Expiration Report','Document Renewal Cost Analysis',
-            'Renewal Frequency Analysis Report', 'Document Inventory','Document Renewal Register' ,
-            'Upcoming Document Expiry','Missing / Expired Document']
-    },  
+      pages: ['Document Expiration Report', 'Document Renewal Cost Analysis',
+        'Renewal Frequency Analysis Report', 'Document Inventory', 'Document Renewal Register',
+        'Upcoming Document Expiry', 'Missing / Expired Document']
+    },
     {
       id: 3,
       name: 'Fuel',
       icon: 'ev_station',
       link: 'fuelReports',
-      pages:['Fuel Register','Fuel Summary']
-    },  
+      pages: ['Fuel Register', 'Fuel Summary']
+    },
     {
       id: 3,
       name: 'Maintenance',
       icon: 'rubric',
       link: 'maintenanceReports',
-      pages:['Maintenance Summary Report','Maintenance Cost Report',
-            'Maintenance History Report', 'Maintenance Register','Upcoming Service Due Report']
-    }, 
+      pages: ['Maintenance Summary Report', 'Maintenance Cost Report',
+        'Maintenance History Report', 'Maintenance Register', 'Upcoming Service Due Report']
+    },
     {
       id: 4,
       name: 'Trip',
       icon: 'rebase_edit',
       link: 'tripReports',
-      pages:['Trip Details','Trip Summary','Trip Cost Analysis Report' 
-     ]
-    }, 
+      pages: ['Trip Details', 'Trip Summary', 'Trip Cost Analysis Report'
+      ]
+    },
     {
       id: 5,
       name: 'Inventory',
       icon: 'transportation',
       link: 'inventoryReports',
-      pages:['Stock Inward Register','Stock Inward Register (Detailed)','Stock Outward Register','Stock Balance Report','Low Stock Report','Warehouse-wise Stock Movement Report']
+      pages: ['Stock Inward Register', 'Stock Inward Register (Detailed)', 'Stock Outward Register', 'Stock Balance Report', 'Low Stock Report', 'Warehouse-wise Stock Movement Report']
     },
   ];
 
@@ -187,24 +187,43 @@ export class DynamicSidebarComponent implements OnInit {
     this.dashboardList = this.flexibleDashboardService.getMyDashboards();
     this.sharedDashboardList =
       this.flexibleDashboardService.getSharedDashboards();
-    console.log("sharedDashboardList",this.sharedDashboardList);
-    
+    console.log("sharedDashboardList", this.sharedDashboardList);
+
     //this.visibleModules = ['Dashboard','Vehicle','Document','Maintenance Schedule','Vehicle Issue Entry','Maintenance Template'];
 
 
+  }
+  setActiveReportModule(module: any) {
+    this.reportService.moduleName = module.name;
+  }
+  isReportActive(module: any): boolean {
+    const url = this.router.url;
+
+    // 🔒 Only apply for REPORT routes
+    if (!url.includes('report')) return false;
+
+    // ✅ Normal case (report list page)
+    if (url.includes(module.link)) return true;
+
+    // ✅ Inside report view page
+    if (url.includes('/report') && this.reportService.moduleName === module.name) {
+      return true;
+    }
+
+    return false;
   }
   //get login user access pages
   async getAccessPages() {
     try {
       const data: any =
         await this.subscriptionPackageService.getDynamicNav();
-        console.log('dynamicNav',data)
+      console.log('dynamicNav', data)
       if (data != false) {
         const pages = data.map((entry: string) => {
           const [pageName, navigateUrl] = entry.split(',');
           return { pageName, navigateUrl };
         });
-        
+
         const pageNames = pages.map((page: any) => page.pageName);
         // const navigateUrls = pages.map((page: any) => page.navigateUrl);
 
@@ -221,13 +240,13 @@ export class DynamicSidebarComponent implements OnInit {
 
 
   searchComponenet(event: any) {
-    this.search = event.target.value.toLowerCase();    
+    this.search = event.target.value.toLowerCase();
     this.showSearchList = this.search.length > 0;
     if (this.search.length > 0) {
       this.searchData = this.searchBarData.filter((data: { pageName: string, navigateUrl: string }) =>
-         data.pageName.toLowerCase().includes(this.search)
-      ); 
-           
+        data.pageName.toLowerCase().includes(this.search)
+      );
+
     } else {
       this.searchData = [];
       this.showSearchList = false;
@@ -236,9 +255,9 @@ export class DynamicSidebarComponent implements OnInit {
   }
 
 
-  getSearchListData(item:any) {
+  getSearchListData(item: any) {
     let navigateTo = item.navigateUrl;
-    console.log("navigateTo",navigateTo);
+    console.log("navigateTo", navigateTo);
     this.router.navigate([navigateTo])
     this.search = '';
     this.showSearchList = false;
@@ -248,7 +267,7 @@ export class DynamicSidebarComponent implements OnInit {
       }
       setTimeout(() => {
         this.panel1.open();
-      }, 10); 
+      }, 10);
     }
     if (navigateTo === 'logs' || navigateTo === 'vehicle-register' || navigateTo === 'dashboard') {
       if (this.toggleClickMenu) {
@@ -263,25 +282,23 @@ export class DynamicSidebarComponent implements OnInit {
         this.panel2.open();
       }, 10);
     }
-    if(navigateTo === 'vehicle-type-master' || navigateTo === 'document-master' || navigateTo === 'employee-master' || navigateTo === 'company-master' || navigateTo === 'location-master' || navigateTo === 'vendor-master' || navigateTo === 'labour-job-master' || navigateTo === 'part-master' || navigateTo === 'service-category-master' || navigateTo === 'service-item-master')
-      {
-        if (this.toggleClick) {
-          this.toggleClick.nativeElement.click();
-        }
-        setTimeout(() => {
-          this.panel3.open();
-        }, 10);
-      }  
+    if (navigateTo === 'vehicle-type-master' || navigateTo === 'document-master' || navigateTo === 'employee-master' || navigateTo === 'company-master' || navigateTo === 'location-master' || navigateTo === 'vendor-master' || navigateTo === 'labour-job-master' || navigateTo === 'part-master' || navigateTo === 'service-category-master' || navigateTo === 'service-item-master') {
+      if (this.toggleClick) {
+        this.toggleClick.nativeElement.click();
+      }
+      setTimeout(() => {
+        this.panel3.open();
+      }, 10);
+    }
 
-    if(navigateTo === 'maintenance-schedule')
-      {
-        if (this.toggleClick) {
-          this.toggleClick.nativeElement.click();
-        }
-        setTimeout(() => {
-          this.panel4.open();
-        }, 10);
-      }  
+    if (navigateTo === 'maintenance-schedule') {
+      if (this.toggleClick) {
+        this.toggleClick.nativeElement.click();
+      }
+      setTimeout(() => {
+        this.panel4.open();
+      }, 10);
+    }
   }
 
 

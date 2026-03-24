@@ -119,6 +119,25 @@ The server **defaults** to **discard corrupt** (`JT1078_HLS_DISCARD_CORRUPT=1`),
 
 ---
 
+## Optional: H20P live GPS via GPSTrackTech REST (no device socket for position)
+
+The GPS server can poll GPSTrackTech `POST /api/monitor/getRealTimeInfo` on a timer and forward positions to the same internal endpoint as JT808 (`GPS_API_BASE_URL` + `/api/socket/gps/position`). JT808 video/control on ports 9300/59828 is unchanged.
+
+**Configure in `server.js` (standalone):**
+
+| Constant | Description |
+|----------|-------------|
+| `H20P_REST_GPS_POLL_ENABLED` | Set `true` to enable polling |
+| `H20P_REST_GPS_DEVICE_IDS_FULL` | Array of **full** FleetSaathi device IDs (e.g. `846062404842`) — used as downstream `x-device-id` |
+| `H20P_VENDOR_GPS_API_KEY` / `H20P_VENDOR_GPS_ACCESS_CODE` | GPSTrackTech `key` / access for the monitor API; leave `''` to use `VENDOR_VIDEO_API_KEY` / `VENDOR_VIDEO_ACCESS_CODE` |
+| `GPS_API_TOKEN` | Downstream `x-device-token` (or set env `GPS_API_TOKEN` in pm2) |
+
+**ID rules:** The vendor request uses **11-digit** terminal IDs by **dropping the first character** when the full ID has 12+ digits (same as the app). The internal GPS API always receives the **full** device id from `H20P_REST_GPS_DEVICE_IDS_FULL`.
+
+**Optional pm2 env overrides:** `H20P_REST_GPS_POLL_ENABLE=1|0`, `H20P_REST_GPS_POLL_INTERVAL_MS`, `H20P_VENDOR_MONITOR_TIMEOUT_MS`, `GPS_API_TOKEN`.
+
+---
+
 ## Reference (from H20P.xlsx)
 
 | Command          | Params   | Description                    |

@@ -349,8 +349,8 @@
             ||  visibleModules.includes('Tyre rotation')  
            ||  visibleModules.includes('Tyre retreading') ||  visibleModules.includes('Tyre scrap')  
            ||  visibleModules.includes('Tyre sale') ||  visibleModules.includes('Tyre inspection')  
-           || visibleModules.includes('Tyre maintenance')|| visibleModules.includes('RFID Master')" (opened)="panelOpenState = true"
-            (closed)="panelOpenState = true">
+           || visibleModules.includes('Tyre maintenance')|| visibleModules.includes('RFID Master')"
+            (opened)="panelOpenState = true" (closed)="panelOpenState = true">
             <mat-expansion-panel-header>
               <mat-panel-title>
                 <i class="flaticon-black-circle"></i>
@@ -381,7 +381,7 @@
                 <a *ngIf="visibleModules.includes('Tyre mount/unmount')" routerLink="/tyre/tyre-mount-unmount"
                   class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
                   [routerLinkActiveOptions]="{ exact: true }">
-                  <i><span class="material-symbols-outlined submenuIcon">handyman</span></i> 
+                  <i><span class="material-symbols-outlined submenuIcon">handyman</span></i>
                   <span class="title">Tyre mount/unmount</span>
                 </a>
               </div>
@@ -663,7 +663,7 @@
                 </li>
               </ul> -->
 
-              <div class="sidemenu-item" *ngFor="let module of moduleList">
+              <!-- <div class="sidemenu-item" *ngFor="let module of moduleList">
                 <a (click)="reportService.moduleName = module.name" *ngIf="isVisibleModule(module)"
                   [routerLink]="'/report-list/report-module/' + module.id +'-'+ module.link"
                   class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
@@ -671,8 +671,19 @@
                   <i><span class="material-symbols-outlined submenuIcon">{{module.icon}}</span></i>
                   <span class="title">{{ module.name }}</span>
                 </a>
+              </div> -->
+              <div class="sidemenu-item" *ngFor="let module of moduleList">
+                <a (click)="setActiveReportModule(module)" *ngIf="isVisibleModule(module)"
+                  [routerLink]="'/report-list/report-module/' + module.id +'-'+ module.link"
+                  class="sidebar-menu-link submenuAnchor" [ngClass]="{'active': isReportActive(module)}" #moduleName>
+                  <i>
+                    <span class="material-symbols-outlined submenuIcon">
+                      {{ module.icon }}
+                    </span>
+                  </i>
+                  <span class="title">{{ module.name }}</span>
+                </a>
               </div>
-
               <div class="sidemenu-item">
                 <a *ngIf="visibleModules.includes('All Reports')" routerLink="/report-list/all-reports"
                   class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
@@ -1030,8 +1041,8 @@
             <i class="flaticon-bell-2"></i>
             <span class="title">Notification Settings</span>
           </a>
-          <a routerLink="/import-export"  *ngIf="visibleModules.includes('Import-Export')" class="sidebar-menu-link" routerLinkActive="active"
-            [routerLinkActiveOptions]="{ exact: true }">
+          <a routerLink="/import-export" *ngIf="visibleModules.includes('Import-Export')" class="sidebar-menu-link"
+            routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">
             <i class="material-icons">import_export</i>
             <!-- <i class="flaticon-bell-2"></i> -->
             <span class="title">import / Export</span>

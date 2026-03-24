@@ -197,8 +197,7 @@ export class DynamicReportComponent {
         for (let i = this?.stockInwardData?.length - 1; i >= 0; i--) {
           const data = this?.stockInwardData?.[i];
           const matchedPart = data?.parts?.find((p: any) => p?.sid === item?.id);
-          // console.log("matchedPart", matchedPart);
-
+        
           if (matchedPart) {
             latestUnitPrice = matchedPart?.unitPrice;
             lastInwardDate = data?.inwardDate;
@@ -273,9 +272,27 @@ export class DynamicReportComponent {
 
     if (!date) return '-';
   
-    const d = new Date(date);
+    let d: Date | null = null;
   
-    if (isNaN(d.getTime())) return '-';
+    // ✅ Case 1: Firestore Timestamp (real)
+    if (date?.toDate && typeof date.toDate === 'function') {
+      d = date.toDate();
+    }
+  
+    // ✅ Case 2: Firestore plain object {seconds, nanoseconds}
+    else if (date?.seconds !== undefined) {
+      d = new Date(date.seconds * 1000);
+    }
+  
+    // ✅ Case 3: Normal Date / string
+    else {
+      const temp = new Date(date);
+      if (!isNaN(temp.getTime())) {
+        d = temp;
+      }
+    }
+  
+    if (!d || isNaN(d.getTime())) return '-';
   
     const day = String(d.getDate()).padStart(2, '0');
     const month = String(d.getMonth() + 1).padStart(2, '0');

@@ -1,100 +1,211 @@
-<div class="video-dialog">
-  <h3>{{ data?.name || 'Live Video' }}</h3>
+<div class="fs-video-dialog">
+  <header class="fs-video-dialog__header">
+    <div class="fs-video-dialog__header-inner">
+      <div class="fs-video-dialog__title-block">
+        <h2 class="fs-video-dialog__title">{{ data?.name || 'Live Video' }}</h2>
+        <p class="fs-video-dialog__subtitle" *ngIf="useVendorDemoUi">GPSTrackTech live stream · {{ vendorGpstrackDeviceId }}</p>
+      </div>
+      <span class="fs-video-dialog__badge" *ngIf="useVendorDemoUi">LIVE</span>
+    </div>
+  </header>
 
-  <div class="server-unreachable-banner" *ngIf="serverUnreachableMessage" role="alert">
+  <div class="fs-video-dialog__alert" *ngIf="serverUnreachableMessage" role="alert">
     {{ serverUnreachableMessage }}
   </div>
 
-  <div class="mode-controls">
-    <label class="mode-label" for="channelSelect">Channel</label>
-    <select
-      id="channelSelect"
-      class="mode-select"
-      [ngModel]="channelMode"
-      (ngModelChange)="setChannelMode($event)">
-      <option value="road">Channel 1 – Road</option>
-      <option value="cabin">Channel 2 – Cabin</option>
-      <option value="both">Both</option>
-    </select>
-  </div>
+  <!-- Vendor GPSTrackTech iframe + sidebar -->
+  <ng-container *ngIf="useVendorDemoUi">
+    <div class="fs-video-dialog__body">
+      <div class="fs-video-dialog__main">
+        <app-dashcam-video
+          [initialDeviceId]="vendorGpstrackDeviceId"
+          [channelMode]="vendorChannelMode"
+          [dialogLayout]="true"
+        ></app-dashcam-video>
+      </div>
 
-  <!-- Hint when video is playing but muted (autoplay requires mute; user taps to hear) -->
-  <div class="sound-hint" *ngIf="audioMuted && !isLoadingCh1 && !isLoadingCh2 && !isErrorCh1 && !isErrorCh2">
-    <span class="sound-hint-text">🔊 Sound is off for autoplay — tap <strong>&quot;Sound on&quot;</strong> (button below or speaker on video) to hear live audio</span>
-  </div>
-  <!-- If stream is "ready" but picture is black (e.g. high packet loss), suggest switching channel -->
-  <div class="black-screen-hint" *ngIf="!isLoadingCh1 && !isLoadingCh2 && !isErrorCh1 && !isErrorCh2 && (channelMode === 'road' || channelMode === 'both')">
-    <span class="black-screen-hint-text">If the picture is black, try <strong>Cabin</strong> camera or check your connection.</span>
-  </div>
+      <div class="visually-hidden" aria-hidden="true" style="position: absolute; width: 0; height: 0; overflow: hidden">
+        <video #videoPlayerCh1></video>
+        <video #videoPlayerCh2></video>
+      </div>
 
-  <div class="dual-video-container" #videoContainer [class.single]="channelMode !== 'both'">
-    <!-- Road Camera (Channel 1) -->
-    <div class="video-wrapper" [class.hidden]="!(channelMode === 'road' || channelMode === 'both')" (click)="onVideoTap(1)">
-      <div class="video-label">Road Camera</div>
-      <div class="video-overlay" *ngIf="isLoadingCh1 || isErrorCh1">
-        <div class="centered">
-          <mat-spinner diameter="40" *ngIf="isLoadingCh1"></mat-spinner>
-          <div *ngIf="isLoadingCh1">Waiting for stream...</div>
-          <div *ngIf="isErrorCh1" class="text-danger">Road camera unavailable</div>
-          <button *ngIf="isErrorCh1" type="button" class="retry-btn" (click)="retryChannel(1)">Retry</button>
+      <aside class="fs-video-dialog__sidebar">
+        <section class="fs-panel">
+          <div class="fs-panel__head">
+            <span class="fs-panel__dot" aria-hidden="true"></span>
+            <h3 class="fs-panel__title">Camera</h3>
+          </div>
+          <p class="fs-panel__hint">Choose which channel(s) to request from the device.</p>
+          <div class="fs-pill-group" role="group" aria-label="Video channel">
+            <button
+              type="button"
+              class="fs-pill"
+              [class.fs-pill--active]="vendorChannelMode === 'cabin'"
+              (click)="setVendorChannelMode('cabin')"
+            >
+              Cabin · Ch2
+            </button>
+            <button
+              type="button"
+              class="fs-pill"
+              [class.fs-pill--active]="vendorChannelMode === 'road'"
+              (click)="setVendorChannelMode('road')"
+            >
+              Road · Ch1
+            </button>
+            <button
+              type="button"
+              class="fs-pill"
+              [class.fs-pill--active]="vendorChannelMode === 'both'"
+              (click)="setVendorChannelMode('both')"
+            >
+              Both
+            </button>
+          </div>
+          <p class="fs-panel__meta" *ngIf="isMockMode">Mock mode: vendor calls logged only.</p>
+        </section>
+
+        <section class="fs-panel fs-panel--talk">
+          <div class="fs-panel__head">
+            <span class="fs-panel__dot fs-panel__dot--accent" aria-hidden="true"></span>
+            <h3 class="fs-panel__title">Intercom</h3>
+            <span class="fs-panel__status fs-panel__status--ok" *ngIf="vendorPttMicStream">Mic on</span>
+            <span class="fs-panel__status fs-panel__status--wait" *ngIf="talking && !vendorPttMicStream && !vendorPttMicError">…</span>
+          </div>
+
+          <div class="fs-panel__warn" *ngIf="vendorPttMicError">{{ vendorPttMicError }}</div>
+
+          <div class="fs-meter" *ngIf="talking && vendorPttMicStream">
+            <span class="fs-meter__label">Input level</span>
+            <div class="fs-meter__track">
+              <div
+                class="fs-meter__fill"
+                [style.width.%]="vendorPttMicLevelPercent"
+                role="progressbar"
+                [attr.aria-valuenow]="vendorPttMicLevelPercent"
+                aria-valuemin="0"
+                aria-valuemax="100"
+              ></div>
+            </div>
+          </div>
+
+          <p class="fs-panel__hint fs-panel__hint--small">
+            Hold <strong>Push to talk</strong> to confirm local mic capture. Vehicle uplink uses the GPSTrackTech player inside the video.
+            <a href="https://y.gpstracktech.com/#/videoapi/demo/doc?type=0" target="_blank" rel="noopener">Docs</a>
+          </p>
+
+          <div class="fs-talk-actions">
+            <button
+              type="button"
+              class="fs-btn fs-btn--primary"
+              (mousedown)="onVendorPttPress(); $event.preventDefault()"
+              (mouseup)="onVendorPttRelease(); $event.preventDefault()"
+              (mouseleave)="onVendorPttRelease(); $event.preventDefault()"
+              (touchstart)="onVendorPttPress(); $event.preventDefault()"
+              (touchend)="onVendorPttRelease(); $event.preventDefault()"
+            >
+              Push to talk
+            </button>
+            <button type="button" class="fs-btn fs-btn--ghost" (click)="onVendorPttRelease()">Stop</button>
+          </div>
+        </section>
+
+        <div class="fs-toast fs-toast--ok" *ngIf="lastVendorToggleMessage" role="status">{{ lastVendorToggleMessage }}</div>
+        <div class="fs-toast fs-toast--err" *ngIf="lastVendorToggleError" role="alert">{{ lastVendorToggleError }}</div>
+      </aside>
+    </div>
+
+    <footer class="fs-video-dialog__footer">
+      <button mat-flat-button color="primary" type="button" (click)="dialogRef.close()">Close</button>
+    </footer>
+  </ng-container>
+
+  <!-- Internal HLS pipeline (FleetSaathi dashcam server) — unchanged from main -->
+  <ng-container *ngIf="!useVendorDemoUi">
+    <div class="mode-controls">
+      <label class="mode-label" for="channelSelect">Channel</label>
+      <select
+        id="channelSelect"
+        class="mode-select"
+        [ngModel]="channelMode"
+        (ngModelChange)="setChannelMode($event)">
+        <option value="road">Channel 1 – Road</option>
+        <option value="cabin">Channel 2 – Cabin</option>
+        <option value="both">Both</option>
+      </select>
+    </div>
+
+    <div class="sound-hint" *ngIf="audioMuted && !isLoadingCh1 && !isLoadingCh2 && !isErrorCh1 && !isErrorCh2">
+      <span class="sound-hint-text">🔊 Sound is off for autoplay — tap <strong>&quot;Sound on&quot;</strong> (button below or speaker on video) to hear live audio</span>
+    </div>
+    <div class="black-screen-hint" *ngIf="!isLoadingCh1 && !isLoadingCh2 && !isErrorCh1 && !isErrorCh2 && (channelMode === 'road' || channelMode === 'both')">
+      <span class="black-screen-hint-text">If the picture is black, try <strong>Cabin</strong> camera or check your connection.</span>
+    </div>
+
+    <div class="dual-video-container" #videoContainer [class.single]="channelMode !== 'both'">
+      <div class="video-wrapper" [class.hidden]="!(channelMode === 'road' || channelMode === 'both')" (click)="onVideoTap(1)">
+        <div class="video-label">Road Camera</div>
+        <div class="video-overlay" *ngIf="isLoadingCh1 || isErrorCh1">
+          <div class="centered">
+            <mat-spinner diameter="40" *ngIf="isLoadingCh1"></mat-spinner>
+            <div *ngIf="isLoadingCh1">Waiting for stream...</div>
+            <div *ngIf="isErrorCh1" class="text-danger">Road camera unavailable</div>
+            <button *ngIf="isErrorCh1" type="button" class="retry-btn" (click)="retryChannel(1)">Retry</button>
+          </div>
+        </div>
+        <video #videoPlayerCh1 playsinline autoplay [muted]="audioMuted" title="Live" disablePictureInPicture></video>
+        <div class="player-controls-overlay" *ngIf="!isLoadingCh1 && !isErrorCh1">
+          <button type="button" class="overlay-btn" (click)="togglePlay(); $event.stopPropagation()" [attr.aria-label]="playing ? 'Pause' : 'Play'" title="{{ playing ? 'Pause' : 'Play' }}">{{ playing ? '⏸' : '▶' }}</button>
+          <button type="button" class="overlay-btn" (click)="toggleMute(); $event.stopPropagation()" [attr.aria-label]="audioMuted ? 'Sound on' : 'Sound off'" title="{{ audioMuted ? 'Sound on' : 'Sound off' }}">{{ audioMuted ? '🔇' : '🔊' }}</button>
         </div>
       </div>
-      <!-- No native controls: live stream — only play/pause and volume (no progress bar) -->
-      <video #videoPlayerCh1 playsinline autoplay [muted]="audioMuted" title="Live" disablePictureInPicture></video>
-      <div class="player-controls-overlay" *ngIf="!isLoadingCh1 && !isErrorCh1">
-        <button type="button" class="overlay-btn" (click)="togglePlay(); $event.stopPropagation()" [attr.aria-label]="playing ? 'Pause' : 'Play'" title="{{ playing ? 'Pause' : 'Play' }}">{{ playing ? '⏸' : '▶' }}</button>
-        <button type="button" class="overlay-btn" (click)="toggleMute(); $event.stopPropagation()" [attr.aria-label]="audioMuted ? 'Sound on' : 'Sound off'" title="{{ audioMuted ? 'Sound on' : 'Sound off' }}">{{ audioMuted ? '🔇' : '🔊' }}</button>
+
+      <div class="video-wrapper" [class.hidden]="!(channelMode === 'cabin' || channelMode === 'both')" (click)="onVideoTap(2)">
+        <div class="video-label">Cabin Camera</div>
+        <div class="video-overlay" *ngIf="isLoadingCh2 || isErrorCh2">
+          <div class="centered">
+            <mat-spinner diameter="40" *ngIf="isLoadingCh2"></mat-spinner>
+            <div *ngIf="isLoadingCh2">Waiting for stream...</div>
+            <div *ngIf="isErrorCh2" class="text-danger">Cabin camera unavailable</div>
+            <button *ngIf="isErrorCh2" type="button" class="retry-btn" (click)="retryChannel(2)">Retry</button>
+          </div>
+        </div>
+        <video #videoPlayerCh2 playsinline autoplay [muted]="audioMuted" title="Live" disablePictureInPicture></video>
+        <div class="player-controls-overlay" *ngIf="!isLoadingCh2 && !isErrorCh2">
+          <button type="button" class="overlay-btn" (click)="togglePlay(); $event.stopPropagation()" [attr.aria-label]="playing ? 'Pause' : 'Play'" title="{{ playing ? 'Pause' : 'Play' }}">{{ playing ? '⏸' : '▶' }}</button>
+          <button type="button" class="overlay-btn" (click)="toggleMute(); $event.stopPropagation()" [attr.aria-label]="audioMuted ? 'Sound on' : 'Sound off'" title="{{ audioMuted ? 'Sound on' : 'Sound off' }}">{{ audioMuted ? '🔇' : '🔊' }}</button>
+        </div>
       </div>
     </div>
 
-    <!-- Cabin Camera (Channel 2) -->
-    <div class="video-wrapper" [class.hidden]="!(channelMode === 'cabin' || channelMode === 'both')" (click)="onVideoTap(2)">
-      <div class="video-label">Cabin Camera</div>
-      <div class="video-overlay" *ngIf="isLoadingCh2 || isErrorCh2">
-        <div class="centered">
-          <mat-spinner diameter="40" *ngIf="isLoadingCh2"></mat-spinner>
-          <div *ngIf="isLoadingCh2">Waiting for stream...</div>
-          <div *ngIf="isErrorCh2" class="text-danger">Cabin camera unavailable</div>
-          <button *ngIf="isErrorCh2" type="button" class="retry-btn" (click)="retryChannel(2)">Retry</button>
-        </div>
-      </div>
-      <!-- No native controls: live stream — only play/pause and volume (no progress bar) -->
-      <video #videoPlayerCh2 playsinline autoplay [muted]="audioMuted" title="Live" disablePictureInPicture></video>
-      <div class="player-controls-overlay" *ngIf="!isLoadingCh2 && !isErrorCh2">
-        <button type="button" class="overlay-btn" (click)="togglePlay(); $event.stopPropagation()" [attr.aria-label]="playing ? 'Pause' : 'Play'" title="{{ playing ? 'Pause' : 'Play' }}">{{ playing ? '⏸' : '▶' }}</button>
-        <button type="button" class="overlay-btn" (click)="toggleMute(); $event.stopPropagation()" [attr.aria-label]="audioMuted ? 'Sound on' : 'Sound off'" title="{{ audioMuted ? 'Sound on' : 'Sound off' }}">{{ audioMuted ? '🔇' : '🔊' }}</button>
-      </div>
+    <div class="controls-bar">
+      <button
+        mat-raised-button
+        [color]="audioMuted ? 'primary' : ''"
+        type="button"
+        (click)="toggleMute()"
+        [attr.aria-label]="audioMuted ? 'Turn sound on' : 'Turn sound off'"
+        [title]="audioMuted ? 'Tap to hear live audio' : 'Tap to mute'"
+        class="sound-btn">
+        {{ audioMuted ? '🔊 Sound off — tap to hear audio' : '🔇 Sound on — tap to mute' }}
+      </button>
+      <button mat-stroked-button type="button" (click)="toggleFullscreen()" title="Fullscreen">
+        {{ isFullscreen ? 'Exit fullscreen' : 'Fullscreen' }}
+      </button>
+      <button
+        mat-raised-button
+        type="button"
+        [color]="talking ? 'warn' : 'accent'"
+        [class.intercom-active]="talking"
+        (mousedown)="onIntercomPress(); $event.preventDefault()"
+        (mouseup)="onIntercomRelease()"
+        (mouseleave)="onIntercomRelease()"
+        (touchstart)="onIntercomPress(); $event.preventDefault()"
+        (touchend)="onIntercomRelease()"
+        (touchcancel)="onIntercomRelease()">
+        {{ talking ? 'Intercom (Release to Stop)' : 'Intercom (Hold to Talk)' }}
+      </button>
+      <button mat-button (click)="dialogRef.close()">Close</button>
     </div>
-  </div>
-
-  <!-- Fixed control bar: Sound (unmute), Fullscreen, Intercom, Close — always visible at bottom -->
-  <div class="controls-bar">
-    <button
-      mat-raised-button
-      [color]="audioMuted ? 'primary' : ''"
-      type="button"
-      (click)="toggleMute()"
-      [attr.aria-label]="audioMuted ? 'Turn sound on' : 'Turn sound off'"
-      [title]="audioMuted ? 'Tap to hear live audio' : 'Tap to mute'"
-      class="sound-btn">
-      {{ audioMuted ? '🔊 Sound off — tap to hear audio' : '🔇 Sound on — tap to mute' }}
-    </button>
-    <button mat-stroked-button type="button" (click)="toggleFullscreen()" title="Fullscreen">
-      {{ isFullscreen ? 'Exit fullscreen' : 'Fullscreen' }}
-    </button>
-    <button
-      mat-raised-button
-      type="button"
-      [color]="talking ? 'warn' : 'accent'"
-      [class.intercom-active]="talking"
-      (mousedown)="onIntercomPress(); $event.preventDefault()"
-      (mouseup)="onIntercomRelease()"
-      (mouseleave)="onIntercomRelease()"
-      (touchstart)="onIntercomPress(); $event.preventDefault()"
-      (touchend)="onIntercomRelease()"
-      (touchcancel)="onIntercomRelease()">
-      {{ talking ? 'Intercom (Release to Stop)' : 'Intercom (Hold to Talk)' }}
-    </button>
-    <button mat-button (click)="dialogRef.close()">Close</button>
-  </div>
+  </ng-container>
 </div>
