@@ -475,17 +475,35 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
       startDate = new Date();
       endDate = new Date(startDate);
       endDate.setDate(startDate.getDate() + 30);
-      this.reportService.selectedColumns = ['Title','Vehicle','Year','Make','Model','Category','Expiry Date','Days Remaining'];
+      this.reportService.selectedColumns = ['Title', 'Vehicle', 'Year', 'Make', 'Model', 'Category', 'Expiry Date', 'Days Remaining'];
     }
     this.reportService.getReportData(
       exportOption,
       startDate ?? '',
       endDate ?? ''
     ).subscribe((res: any) => {
-    
+
       let finalData = res || [];
-    
-      // ✅ APPLY FILTER (same as report page)
+      if (this.reportService.selectedModuleName === 'Upcoming Service Due Report') {
+        finalData = this.reportService.getUpcomingMaintenanceData(finalData, 'Next Quarter');
+        finalData = finalData.map((item: any, index: number) => ({
+          ...item,
+          srNo: index + 1
+        }));
+        const module = this.reportService.moduleList?.find(
+          (m: any) => m.name === 'Upcoming Service Due Report'
+        );
+
+        if (module) {
+          this.reportService.selectedColumns =
+            module.selectedColumns?.length
+              ? module.selectedColumns
+              : module.allColumns?.map((c: any) => c.columnDef);
+        }
+
+        console.log("✅ EXPORT DATA:", finalData);
+        console.log("✅ EXPORT COLUMNS:", this.reportService.selectedColumns);
+      }
       if (
         this.reportService.selectedModuleName === 'Vehicle Document' ||
         this.reportService.selectedModuleName === 'Upcoming Document Expiry' ||
@@ -496,11 +514,10 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
           this.reportService.ownershipFilter || 'OWNED'
         );
       }
-    
-      // ✅ EXPORT
       this.reportService.exportAsExcel(finalData);
-    
-    });  }
+
+    });
+  }
 
 
 
@@ -808,6 +825,26 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
         );
 
         data = res;
+        if (this.reportService.selectedModuleName === 'Upcoming Service Due Report') {
+          data = this.reportService.getUpcomingMaintenanceData(data, 'Next Quarter');
+          data = data.map((item: any, index: number) => ({
+            ...item,
+            srNo: index + 1
+          }));
+          const module = this.reportService.moduleList?.find(
+            (m: any) => m.name === 'Upcoming Service Due Report'
+          );
+
+          if (module) {
+            this.reportService.selectedColumns =
+              module.selectedColumns?.length
+                ? module.selectedColumns
+                : module.allColumns?.map((c: any) => c.columnDef);
+          }
+
+          console.log("✅ FINAL DATA:", data);
+          console.log("✅ FINAL COLUMNS:", this.reportService.selectedColumns);
+        }
         if (
           this.reportService.selectedModuleName === 'Vehicle Document' ||
           this.reportService.selectedModuleName === 'Upcoming Document Expiry' ||
