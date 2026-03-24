@@ -453,24 +453,25 @@ export class ReportsService {
       switchMap((documents: any[]) => {
         return (async () => {
           let filteredDocuments = documents;
-          filteredDocuments = documents.filter((doc: any) => {
+          // filteredDocuments = documents.filter((doc: any) => {
 
-            const rawDate = doc?.selectedItems?.[0]?.nextDueDate;
+          //   const rawDate = doc?.selectedItems?.[0]?.nextDueDate;
 
-            const d = rawDate?.toDate
-              ? rawDate.toDate()
-              : new Date(rawDate);
+          //   const d = rawDate?.toDate
+          //     ? rawDate.toDate()
+          //     : new Date(rawDate);
 
-            const dateUpcoming = d >= start && d <= end;
+          //   const dateUpcoming = d >= start && d <= end;
 
-            const kmUpcoming =
-              doc?.lastodometerReading >= (doc?.nextDueKms - 2000) &&
-              doc?.lastodometerReading < doc?.nextDueKms;
-            console.log("DOC:", doc);
-            console.log("RAW DATE:", rawDate);
-            console.log("FINAL DATE:", d);
-            return dateUpcoming || kmUpcoming;
-          });
+          //   const kmUpcoming =
+          //     doc?.lastodometerReading >= (doc?.nextDueKms - 2000) &&
+          //     doc?.lastodometerReading < doc?.nextDueKms;
+          //   console.log("DOC:", doc);
+          //   console.log("RAW DATE:", rawDate);
+          //   console.log("FINAL DATE:", d);
+          //   return dateUpcoming || kmUpcoming;
+          // });
+          filteredDocuments = documents;
           const documentMaster = await firstValueFrom(
             this.documentMasterService.getAllDocumentMaster()
           );
