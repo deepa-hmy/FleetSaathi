@@ -453,35 +453,44 @@ export class ReportsService {
             (doc: any) => doc.title?.toLowerCase().trim() === 'license'
           );
           //console.log("LICENSE DOC", licenseDoc);
-          const drivers = await firstValueFrom(
-            this.employeeMasterService.getAllEmployeeMaster('both', 'driver')
-          );
+          // 🔹 FETCH DRIVERS
+            const drivers = await firstValueFrom(
+              this.employeeMasterService.getAllEmployeeMaster('both', 'driver')
+            );
 
-          const driverRows = drivers.map((driver: any) => {
+            // ✅ FILTER HERE (ONLY ACTIVE DRIVERS)
+            const activeDrivers = drivers.filter(
+              (d: any) =>
+                d?.type === 'driver' &&
+                d?.status?.toLowerCase() === 'active'
+            );
 
-            const expiry =
-              driver.validTill instanceof Timestamp
-                ? driver.validTill.toDate()
-                : new Date(driver.validTill);
-            // console.log("LICENSE DOC", licenseDoc);
-            return {
-              id: `${driver.id}_license`,
+            // 🔹 CREATE DRIVER ROWS
+            const driverRows = activeDrivers.map((driver: any) => {
 
-              docMasterId: licenseDoc?.['id'],   // ⭐ VERY IMPORTANT
-              type: licenseDoc?.['type'],
+              const expiry =
+                driver.validTill instanceof Timestamp
+                  ? driver.validTill.toDate()
+                  : new Date(driver.validTill);
 
-              nextRenewal: expiry,
+              return {
+                id: `${driver.id}_license`,
 
-              vehicleId: `driver_${driver.id}`,
-              vehicle: driver.name,
-              licenceNo: driver.licenceNo,
+                docMasterId: licenseDoc?.['id'],   // correct
+                type: licenseDoc?.['type'],
 
-              status: 'COMPLETED',
-              docStatus: 'COMPLETED',
+                nextRenewal: expiry,
 
-              isDriver: true
-            };
-          });
+                vehicleId: `driver_${driver.id}`,
+                vehicle: driver.name,
+                licenceNo: driver.licenceNo,
+
+                status: 'COMPLETED',
+                docStatus: 'COMPLETED',
+
+                isDriver: true
+              };
+            });
           console.log("DRIVER ROWS CREATED", driverRows);
           filteredDocuments = [
             ...filteredDocuments,
