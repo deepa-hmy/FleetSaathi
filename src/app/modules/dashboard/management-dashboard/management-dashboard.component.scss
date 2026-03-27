@@ -1,0 +1,32 @@
+.management-dashboard {
+  .kpi-mini {
+    .mat-card-content {
+      padding: 10px 12px !important;
+    }
+  }
+  .kpi-label {
+    display: block;
+    font-size: 11px;
+    color: #5b5b98;
+    line-height: 1.2;
+    margin-bottom: 4px;
+  }
+  .kpi-val {
+    font-size: 1.25rem;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  .kpi-val.small-line {
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+  .kpi-hint {
+    font-size: 10px;
+    color: #888;
+    display: block;
+    margin-top: 2px;
+  }
+  .kpi-na .kpi-val {
+    font-size: 1rem;
+  }
+}

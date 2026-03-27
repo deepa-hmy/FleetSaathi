@@ -304,6 +304,14 @@ const routes: Routes = [
     canActivate: [AuthGuard],
   },
   {
+    path: 'management-dashboard',
+    loadChildren: () =>
+      import(
+        './modules/dashboard/management-dashboard/management-dashboard.module'
+      ).then(m => m.ManagementDashboardModule),
+    canActivate: [AuthGuard],
+  },
+  {
     path: 'service-dashboard',
     loadChildren: () =>
       import(

@@ -87,8 +87,34 @@ FleetSaathi already covers operational areas that matter: **faults** (severity, 
 
 ---
 
-## 6. Document history
+## 6. Where each ratio / KPI is implemented (web app)
+
+| Ratio / KPI | Where |
+|-------------|--------|
+| **Availability (dispatch proxy)** — (fleet − in workshop) ÷ fleet | Vehicle dashboard (top strip), Management dashboard |
+| **Utilization** — on trip ÷ fleet | Vehicle dashboard (top strip), Management dashboard |
+| **Idle / on trip / in maintenance %** | Vehicle dashboard (top strip), Management dashboard |
+| **Avg odometer & avg fleet age** | Vehicle dashboard (top strip); Management dashboard |
+| **Open faults count** | Management dashboard (from `vehicleIssueEntry` / report issue list) |
+| **Docs renewal due in 30d** | Management dashboard (`documentSchedule` via document dashboard service) |
+| **Document compliance (proxy)** — schedules with `nextRenewal` ≥ today | Management dashboard |
+| **MTD fuel + maintenance cost & MTD cost / vehicle** | Management dashboard (month-to-date from `fuelEntryMaster`, `maintenanceServiceEntry`) |
+| **Cost per km** | Shown as **N/A** on Management dashboard (needs distance in period) |
+| **High severity share %, closed fault %, avg resolution days** | Fault dashboard (`issue-dashboard`) |
+| **Planned / unplanned maintenance %** | Service dashboard (`service-dashboard`) |
+| **API-only KPIs** (issues/30d, issues/vehicle, etc.) | `management-api/routes/kpis.js` — consumed by **FleetSaathi Director** mobile app, not the Angular web app |
+
+---
+
+## 7. `pdfShare` (mobile app)
+
+`management-mobile-app/src/services/pdfShare.ts` builds **HTML strings** for printable “health” reports (tables, simple SVG pie, bar visuals) and uses **Expo Print** + **Expo Sharing** to generate a PDF and open the system share sheet (email, WhatsApp, etc.). It is **not** used by the Angular web app. KPI fields come from `GET /api/kpis` when the mobile app uses the management API.
+
+---
+
+## 8. Document history
 
 | Version | Date | Notes |
 |---------|------|-------|
 | 1.0 | 2026-03 | Initial recommendations + implementation alignment |
+| 1.1 | 2026-03 | Management dashboard route + ratio location table + pdfShare note |

@@ -308,7 +308,10 @@ export class IssueSeverityComponent implements OnChanges {
       if (restSum > 0) {
         top.push({ label: 'Other', value: restSum });
       }
-      const h = Math.min(140 + top.length * 28, 440);
+      let h = Math.min(140 + top.length * 28, 440);
+      if (this.height != null && !isNaN(Number(this.height))) {
+        h = Math.min(h, Number(this.height));
+      }
       this.chartVisualization = 'horizontalBar';
       this.barChartOptions = {
         series: [{ name: 'Count', data: top.map((p) => p.value) }],
@@ -406,7 +409,10 @@ export class IssueSeverityComponent implements OnChanges {
       const top = pairs.slice(0, 10);
       const rest = pairs.slice(10).reduce((s, p) => s + p.value, 0);
       if (rest > 0) top.push({ label: 'Other', value: rest, units: undefined });
-      const h = Math.min(140 + top.length * 28, 440);
+      let h = Math.min(140 + top.length * 28, 440);
+      if (this.height != null && !isNaN(Number(this.height))) {
+        h = Math.min(h, Number(this.height));
+      }
       this.chartVisualization = 'horizontalBar';
       this.barChartOptions = {
         series: [{ name: 'Fuel amount', data: top.map((p) => p.value) }],

@@ -450,6 +450,7 @@ import { DynamicSidebarComponent } from './components/common/dynamic-sidebar/dyn
 import { InspectionItemMasterFormComponent } from './modules/inspection-item-master/inspection-item-master-form/inspection-item-master-form.component';
 // import { InspectionEntryModule } from './modules/inspection-entry/inspection-entry.module';
 import { VehicleDashboardComponent } from './modules/dashboard/vehicle-dashboard/vehicle-dashboard.component';
+import { ManagementDashboardComponent } from './modules/dashboard/management-dashboard/management-dashboard.component';
 import { AverageComponent } from './modules/dashboard/common/average/average.component';
 import { SimpleCardComponent } from './modules/dashboard/common/simple-card/simple-card.component';
 import { LocationComponent } from './modules/dashboard/common/location/location.component';
@@ -841,6 +842,7 @@ import { AiChatbotComponent } from './shared/components/ai-chatbot/ai-chatbot.co
     TripDashboardComponent,
     ServiceDashboardComponent,
     VehicleDashboardComponent,
+    ManagementDashboardComponent,
     FuelDashboardComponent,
     IssueCountsComponent,
     DocumentDashboardComponent,
