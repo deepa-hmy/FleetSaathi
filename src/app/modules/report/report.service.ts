@@ -342,7 +342,11 @@ export class ReportsService {
       this.vehicleMake = vehicleMakes;
       this.vehicleModel = vehicleModels;
       this.documentMaster = documentMaster;
-      this.categoryItems = itemMasterData;
+      this.categoryItems = [
+        ...itemMasterData,
+        ...categoryMasterData
+      ];
+
       this.categoryData = categoryMasterData;
       this.vehicleTypeMaster = vehicleTypeData;
       console.log("✅ vehicleTypeData:", vehicleTypeData);
@@ -402,19 +406,14 @@ export class ReportsService {
 
   getReportsData(collectionName: string, selectedModuleName: any, startDate: Date, endDate: Date) {
     console.log("collectionName", collectionName);
+    console.log("🔥 FINAL COLLECTION USED:", collectionName);
     console.log("selectedModuleName", selectedModuleName);
     console.log("startDate", startDate);
     console.log("endDate", endDate);
 
-    if (!collectionName && selectedModuleName) {
-      const module = this['moduleList'].find(
-        (m: any) => m.name === selectedModuleName
-      );
-
-      if (module) {
-        collectionName = module.collectionName;
-        console.log("Auto fixed collectionName:", collectionName);
-      }
+    if (!collectionName) {
+      console.error(" collectionName still missing for:", selectedModuleName);
+      return of([]);
     }
 
     const normalizeDate = (d: any): Date | null => {
@@ -440,11 +439,68 @@ export class ReportsService {
     this.reportsData$ = this.backendService.getCollection(collectionName);
     if (selectedModuleName === 'Upcoming Service Due Report') {
       this.moduleName = 'Maintenance';
+      this.Initialize().then(() => {
+        console.log(" Initialize completed");
+      });
+      // this.dateFilterField = 'nextDueDate';
+
     }
+    if (selectedModuleName === 'Maintenance Cost Analysis') {
+      this.dateFilterField = 'dateReported';
+    }
+
+    console.log("FIELD USED:", this.dateFilterField);
+    const start = startDate ? new Date(startDate) : new Date();
+    const end = endDate ? new Date(endDate) : new Date();
+    start.setHours(0, 0, 0, 0);
+    end.setHours(23, 59, 59, 999);
+
+    console.log(" START:", start);
+    console.log(" END:", end);
+
+
+    const startTimestamp = Timestamp.fromDate(start);
+    const endTimestamp = Timestamp.fromDate(end);
+
+    this.reportsData$ = from(
+      this.backendService.getDocumentsWithQuery(collectionName, [])
+    ).pipe(
+      map(res => res || []) // ✅ prevents undefined crash
+    );
     return this.reportsData$.pipe(
       switchMap((documents: any[]) => {
         return (async () => {
+          if (!documents) {
+            console.error(" documents undefined");
+            return [];
+          }
+
           let filteredDocuments = documents;
+          filteredDocuments = documents.filter((doc: any) => {
+
+            const rawDate =
+              doc?.serviceDate ||
+              doc?.dateReported ||
+              doc?.refDate ||
+              null;
+            console.log(" FIELD USED:", this.dateFilterField);
+            console.log("RAW DATE:", rawDate);
+            const d = rawDate?.toDate
+              ? rawDate.toDate()
+              : rawDate
+                ? new Date(rawDate)
+                : null;
+
+            const dateUpcoming = d && d >= start && d <= end;
+
+            const kmUpcoming =
+              doc?.lastodometerReading >= (doc?.nextDueKms - 2000) &&
+              doc?.lastodometerReading < doc?.nextDueKms;
+            console.log("DOC:", doc);
+            console.log("RAW DATE:", rawDate);
+            console.log("FINAL DATE:", d);
+            return dateUpcoming || kmUpcoming;
+          });
           const documentMaster = await firstValueFrom(
             this.documentMasterService.getAllDocumentMaster()
           );
@@ -658,7 +714,7 @@ export class ReportsService {
                 ? b.inwardDate.seconds * 1000
                 : new Date(b?.inwardDate).getTime() || 0;
 
-              return timeB - timeA; // ✅ latest entry on top
+              return timeB - timeA;
             });
 
             return result;
@@ -680,6 +736,12 @@ export class ReportsService {
             return filteredDocuments
               .flat()
               .filter(Boolean);
+            result.sort((a: any, b: any) => {
+              const aDate = a.startDate?.toDate ? a.startDate.toDate() : new Date(a.startDate);
+              const bDate = b.startDate?.toDate ? b.startDate.toDate() : new Date(b.startDate);
+              return bDate.getTime() - aDate.getTime();
+            });
+            return result;
           }
           else if (selectedModuleName === 'Stock Inward Register (Detailed)') {
             console.log("inside the Stock Inward Register (Detailed)");
@@ -812,79 +874,68 @@ export class ReportsService {
     const currentDate = new Date();
     const futureDate = new Date();
 
-    switch (period) {
-      case 'Next Week':
-        futureDate.setDate(currentDate.getDate() + 7);
-        break;
-      case 'Next Month':
-        futureDate.setDate(currentDate.getDate() + 30);
-        break;
-      case 'Next Quarter':
-        futureDate.setDate(currentDate.getDate() + 90);
-        break;
-    }
+            filteredDocuments.forEach((item: any) => {
+              console.log("🔥 ITEM DATA:", item);
+              const vehicleId = item?.selectedVehicle;
 
-    const result: any[] = [];
+              const serviceObj = item?.selectedItems?.[0];
+              console.log("FULL ITEM:", item);
+              console.log(" selectedItems:", item?.selectedItems);
+              console.log(" serviceObj:", serviceObj);
+              const serviceId =
+                typeof serviceObj === 'string'
+                  ? serviceObj
+                  : serviceObj?.id || serviceObj?._id || null;
 
-    data.forEach((x: any) => {
-      const vehicle = this.allVehicles.find(
-        (v: any) =>
-          v.id === x.selectedVehicle &&
-          v.status === 'Active'
-      );
+              if (!this.categoryItems || this.categoryItems.length === 0) {
+                console.log(" categoryItems not loaded yet");
+                // return;
+              }
 
-      if (!vehicle) {
-        console.warn("❌ INVALID VEHICLE:", x.selectedVehicle);
-        return;
-      }
-      const services = x?.selectedItems || [];
+              const matchedService = this.categoryItems.find(
+                (x: any) =>
+                  x.id === serviceId ||
+                  x._id === serviceId ||
+                  x.itemId === serviceId
+              );
+              console.log(" serviceId:", serviceId);
+              console.log(" categoryItems sample:", this.categoryItems[0]);
+              const serviceName =
+                matchedService?.itemName ||
+                matchedService?.categoryName ||
+                item?.selectedItems?.[0]?.itemName ||
+                item?.serviceType ||
+                'Unknown Service';
 
-      services.forEach((service: any) => {
-        if (!service) return;
+              console.log("serviceId:", serviceId);
+              console.log("matchedService:", matchedService);
 
-        const nextDueDate =
-          service?.nextDueDate
-            ? new Date(service.nextDueDate?.toDate?.() ?? service.nextDueDate)
-            : null;
+              const key = vehicleId + '_' + serviceName;
 
-        const nextDueKms = service?.nextDueKms || 0;
+              uniqueMap.set(key, {
+                ...item,
+                serviceType: serviceName || 'Unknown Service'
+              });
 
-        const lastReading =
-          vehicle?.odometerReading ??
-          service?.lastPerformedKms ??
-          0;
+            });
 
-        const dateUpcoming =
-          nextDueDate &&
-          nextDueDate >= currentDate &&
-          nextDueDate <= futureDate;
+            const finalData = Array.from(uniqueMap.values()).map((item: any, index: number) => {
+              return {
+                ...item,
+                srNo: index + 1
+              };
+            });
+            return finalData;
+          }
 
-        let kmUpcoming = false;
+        })()
 
-        if (nextDueKms > 0) {
-          kmUpcoming =
-            lastReading >= (nextDueKms - 2000) &&
-            lastReading < nextDueKms;
-        }
+      })
 
-        const kmExpired = nextDueKms && lastReading >= nextDueKms;
-        if ((dateUpcoming || kmUpcoming) && !(kmExpired && !dateUpcoming)) {
-
-          result.push({
-            ...x,
-            service,
-            selectedVehicle: x.selectedVehicle,
-            vehicleId: x.selectedVehicle
-          });
-
-        }
-
-      });
-
-    });
-
-    return result;
+    );
   }
+
+
 
   getVehicles() {
     return this.backendService.getCollection<VehicleMaster>('vehicleMaster');
@@ -1069,6 +1120,12 @@ export class ReportsService {
   }
 
   getTableData(exportOption: ExportOption, startDate: any, endDate: any) {
+
+    if (this.selectedModuleName === 'Maintenance Cost Analysis') {
+      console.log(" FIX APPLIED → forcing correct collection");
+      this.selectModule = 'vehicleIssueEntry';
+    }
+
     this.getReportsData(this.selectModule, this.selectedModuleName, startDate, endDate).subscribe(
       (data: any) => {
         let reportData = [];
@@ -1115,6 +1172,10 @@ export class ReportsService {
 
   getReportData(exportOption: ExportOption, startDate: any, endDate: any): Observable<any> {
     return new Observable(obs => {
+      if (this.selectedModuleName === 'Maintenance Cost Analysis') {
+        console.log(" FIX APPLIED → forcing correct collection");
+        this.selectModule = 'vehicleIssueEntry';
+      }
       this.getReportsData(this.selectModule, this.selectedModuleName, startDate, endDate).subscribe(
         (data: any) => {
           let reportData = [];
@@ -2083,6 +2144,84 @@ export class ReportsService {
           width: '100px',
         },
       ],
+    },
+    {
+      name: 'Maintenance Cost Analysis',
+      collectionName: 'vehicleIssueEntry',
+
+      selectedColumns: [
+        'Sr No',
+        'Vehicle No',
+        'Vehicle Type',
+        'Service Type',
+        'Service Date',
+        'Service Provider',
+        'Total Cost',
+        'Paid Amount',
+        'Pending Amount',
+        'Payment Status'
+      ],
+
+      allColumns: [
+        {
+          columnDef: 'Sr No',
+          header: 'Sr No',
+          cell: (element: any) => element?.srNo || ''
+        },
+        {
+          columnDef: 'Vehicle No',
+          header: 'Vehicle No',
+          cell: (element: any) => element?.selectedVehicle || ''
+        },
+        {
+          columnDef: 'Vehicle Type',
+          header: 'Vehicle Type',
+          cell: (element: any) => element?.vehicleType || ''
+        },
+        {
+          columnDef: 'Service Type',
+          header: 'Service Type',
+          cell: (element: any) =>
+            element?.selectedItems?.[0]?.itemName || ''
+        },
+        {
+          columnDef: 'Service Date',
+          header: 'Service Date',
+          cell: (element: any) =>
+            element?.dateReported
+              ? this.formatDate(
+                element.dateReported.toDate
+                  ? element.dateReported.toDate()
+                  : element.dateReported
+              )
+              : ''
+        },
+        {
+          columnDef: 'Service Provider',
+          header: 'Service Provider',
+          cell: (element: any) => element?.serviceProvider || ''
+        },
+        {
+          columnDef: 'Total Cost',
+          header: 'Total Cost',
+          cell: (element: any) => element?.totalCost || 0
+        },
+        {
+          columnDef: 'Paid Amount',
+          header: 'Paid Amount',
+          cell: (element: any) => element?.paidAmount || 0
+        },
+        {
+          columnDef: 'Pending Amount',
+          header: 'Pending Amount',
+          cell: (element: any) => element?.pendingAmount || 0
+        },
+        {
+          columnDef: 'Payment Status',
+          header: 'Payment Status',
+          cell: (element: any) => element?.paymentStatus || ''
+        }
+      ]
     },
     {
       name: 'Missing / Expired Document',
@@ -5389,19 +5528,19 @@ export class ReportsService {
     }
 
     if (typeof date === 'string') {
-      const cleanDate = date.trim();   // ✅ FIX 1
+      const cleanDate = date.trim();
       if (!cleanDate) return null as any;
       if (cleanDate.includes('/')) {
         const parts = cleanDate.split('/');
         if (parts.length !== 3) return null as any;
         const [dd, mm, yyyy] = parts.map(Number);
-        if (!dd || !mm || !yyyy) return null as any;   // ✅ FIX 2
+        if (!dd || !mm || !yyyy) return null as any;
         const parsedDate = new Date(yyyy, mm - 1, dd);
-        if (isNaN(parsedDate.getTime())) return null as any;  // ✅ FIX 3
+        if (isNaN(parsedDate.getTime())) return null as any;
         return parsedDate;
       }
       const parsed = new Date(cleanDate);
-      if (isNaN(parsed.getTime())) return null as any;  // ✅ FIX 4
+      if (isNaN(parsed.getTime())) return null as any;
       return parsed;
     }
     const parsed = new Date(date);
@@ -5427,7 +5566,7 @@ export class ReportsService {
       }
 
       if (!matchingVehicle) return false;
-      const type = matchingVehicle.ownershipType?.toUpperCase();  // 🔥 IMPORTANT
+      const type = matchingVehicle.ownershipType?.toUpperCase();
 
       if (ownershipFilter === 'OWNED') {
         return type === 'OWNED';
@@ -5597,6 +5736,7 @@ export class ReportsService {
       this.selectedModuleName === 'Renewal Frequency Analysis'
       || this.selectedModuleName === 'Maintenance Cost Report' ||
       this.selectedModuleName === 'Maintenance Summary Report' ||
+      this.selectedModuleName === 'Maintenance Cost Analysis' ||
       this.selectedModuleName === 'Trip Cost Analysis Report') {
       filteredData = data
     }

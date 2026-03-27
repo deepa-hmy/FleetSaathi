@@ -1,0 +1,70 @@
+.pdf-viewer {
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    height: 100dvh !important;
+  }
+  .create-dialog-box iframe {
+    height: 100dvh !important;
+  }
+  
+.report-container {
+  font-family: sans-serif;
+  padding: 10px;
+}
+
+.table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.report-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.report-table th,
+.report-table td {
+  border: 1px solid #ddd;
+  padding: 8px;
+  text-align: center;
+
+  /* 🔥 FIX OVERLAP */
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: break-word;
+
+  vertical-align: top;
+}
+/* 🔥 COLUMN WIDTH FIX */
+.report-table th:nth-child(2),
+.report-table td:nth-child(2) {
+  min-width: 120px;   /* Vehicle No */
+}
+
+.report-table th:nth-child(3),
+.report-table td:nth-child(3) {
+  min-width: 140px;   /* Vehicle Type */
+}
+
+.report-table th:nth-child(10),
+.report-table td:nth-child(10) {
+  min-width: 180px;   /* Service Type */
+}
+
+.report-table th:nth-child(11),
+.report-table td:nth-child(11) {
+  min-width: 120px;   /* Status */
+  white-space: nowrap;
+}
+.report-table th {
+  background-color: #f2f2f2;
+}
+
+.text-end { text-align: right; }
+.text-center { text-align: center; }
+.fw-bold { font-weight: bold; }
+
+.table-wrapper {
+  overflow-x: auto;
+}

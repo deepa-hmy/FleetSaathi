@@ -1,0 +1,301 @@
+<div>
+
+  <div style="display:flex; gap:10px; margin-bottom:15px; align-items:center;">
+
+    <mat-form-field appearance="fill" style="width: 280px;">
+      <mat-label>Enter date range</mat-label>
+
+      <mat-date-range-input [rangePicker]="picker">
+        <input matStartDate [(ngModel)]="startDate" name="startDate">
+        <input matEndDate [(ngModel)]="endDate" name="endDate">
+      </mat-date-range-input>
+
+      <mat-hint>DD/MM/YYYY – DD/MM/YYYY</mat-hint>
+
+      <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
+      <mat-date-range-picker #picker></mat-date-range-picker>
+    </mat-form-field>
+
+    <button mat-flat-button class="default-btn tagus small text-nowrap" (click)="generateReport()">
+      Generate Report
+    </button>
+
+    <button mat-flat-button class="default-btn tagus small text-nowrap" (click)="exportAsPDF()" [disabled]="!reportData">
+      Print Report
+    </button>
+
+
+  </div>
+
+  <!-- REPORT -->
+
+  <div class="report-container" *ngIf="reportData">
+
+
+    <p><strong>Generated On:</strong> {{ currentDate | date:'dd-MMM-yyyy' }}</p>
+
+    <p>
+      <strong>Report Period:</strong>
+      {{ reportData?.duration?.startDate | date:'dd-MMM-yyyy' }}
+      to
+      {{ reportData?.duration?.endDate | date:'dd-MMM-yyyy' }}
+    </p>
+
+    <p>
+      <strong>Total Vehicles Due:</strong>
+      {{ reportData?.data?.summary?.totalVehicles }}
+    </p>
+
+    <!-- SECTION 1 -->
+    <h3 style="margin-top:20px;">SECTION 1: EXECUTIVE SUMMARY</h3>
+
+    <table class="report-table" style="width:50%; margin-top:10px;">
+      <thead>
+        <tr>
+          <th>Metric</th>
+          <th>Count</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Total Vehicles in Fleet</td>
+          <td>{{ reportData?.data?.summary?.totalVehicles }}</td>
+        </tr>
+        <tr>
+          <td>Vehicles Due for Service</td>
+          <td>{{ reportData?.data?.summary?.due }}</td>
+        </tr>
+        <tr>
+          <td>Critical Due (Within 3 days)</td>
+          <td>{{ reportData?.data?.summary?.critical }}</td>
+        </tr>
+        <tr>
+          <td>High Priority (Within 7 days)</td>
+          <td>{{ reportData?.data?.summary?.high }}</td>
+        </tr>
+        <tr>
+          <td>Standard Priority</td>
+          <td>{{ reportData?.data?.summary?.standard }}</td>
+        </tr>
+        <tr>
+          <td>Overdue Vehicles</td>
+          <td>{{ reportData?.data?.summary?.overdue }}</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- SECTION 2 -->
+    <h3 style="margin-top:20px;">SECTION 2: DETAILED SERVICE DUE LIST</h3>
+
+    <h4>2.1 CRITICAL - Due Within 3 Days</h4>
+    <div class="table-wrapper">
+      <table class="report-table">
+
+        <thead>
+          <tr>
+            <th>Sr No</th>
+            <th>Vehicle No</th>
+            <th>Vehicle Type</th>
+            <th>Driver Name</th>
+            <th>Last Service Date</th>
+            <th>Last Odometer</th>
+            <th>Current Odometer</th>
+            <th>Service Due (km)</th>
+            <th>Days Overdue</th>
+            <th>Service Type</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngFor="let item of reportData?.data?.critical; let i = index">
+            <td>{{ i + 1 }}</td>
+            <td>{{ item.vehicleNo }}</td>
+            <td>{{ item.vehicleType }}</td>
+            <td>{{ item.driverName }}</td>
+            <td>{{ item.lastServiceDate | date:'dd-MMM-yyyy' }}</td>
+            <td>{{ item.lastOdometer }}</td>
+            <td>{{ item.currentOdometer }}</td>
+            <td>{{ item.serviceDueKm }}</td>
+            <td>{{ item.daysOverdue }}</td>
+            <td>{{ item.serviceType }}</td>
+            <td>
+              <span style="color:red">● CRITICAL</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <h4>2.2 HIGH PRIORITY - Due Within 7 Days</h4>
+      <table class="report-table">
+
+        <thead>
+          <tr>
+            <th>Sr No</th>
+            <th>Vehicle No</th>
+            <th>Vehicle Type</th>
+            <th>Driver Name</th>
+            <th>Last Service Date</th>
+            <th>Last Odometer</th>
+            <th>Current Odometer</th>
+            <th>Service Due (km)</th>
+            <th>Days Overdue</th>
+            <th>Service Type</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngFor="let item of reportData?.data?.high; let i = index">
+            <td>{{ i + 1 }}</td>
+            <td>{{ item.vehicleNo }}</td>
+            <td>{{ item.vehicleType }}</td>
+            <td>{{ item.driverName }}</td>
+            <td>{{ item.lastServiceDate | date:'dd-MMM-yyyy' }}</td>
+            <td>{{ item.lastOdometer }}</td>
+            <td>{{ item.currentOdometer }}</td>
+            <td>{{ item.serviceDueKm }}</td>
+            <td>{{ item.daysOverdue }}</td>
+            <td>{{ item.serviceType }}</td>
+            <td>
+              <span style="color:orange">● HIGH</span>
+            </td>
+
+          </tr>
+        </tbody>
+
+      </table>
+
+      <h4>2.3 STANDARD - Due Within 8-15 Days</h4>
+      <table class="report-table">
+
+        <thead>
+          <tr>
+            <th>Sr No</th>
+            <th>Vehicle No</th>
+            <th>Vehicle Type</th>
+            <th>Driver Name</th>
+            <th>Last Service Date</th>
+            <th>Last Odometer</th>
+            <th>Current Odometer</th>
+            <th>Service Due (km)</th>
+            <th>Days Overdue</th>
+            <th>Service Type</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngFor="let item of reportData?.data?.standard; let i = index">
+            <td>{{ i + 1 }}</td>
+            <td>{{ item.vehicleNo }}</td>
+            <td>{{ item.vehicleType }}</td>
+            <td>{{ item.driverName }}</td>
+            <td>{{ item.lastServiceDate | date:'dd-MMM-yyyy' }}</td>
+            <td>{{ item.lastOdometer }}</td>
+            <td>{{ item.currentOdometer }}</td>
+            <td>{{ item.serviceDueKm }}</td>
+            <td>{{ item.daysOverdue }}</td>
+            <td>{{ item.serviceType }}</td>
+            <td>
+             <span style="color:green">● STANDARD</span>
+            </td>
+          </tr>
+        </tbody>
+
+      </table>
+
+      <h4>2.4 OVERDUE</h4>
+      <table class="report-table">
+
+        <thead>
+          <tr>
+            <th>Sr No</th>
+            <th>Vehicle No</th>
+            <th>Vehicle Type</th>
+            <th>Driver Name</th>
+            <th>Last Service Date</th>
+            <th>Last Odometer</th>
+            <th>Current Odometer</th>
+            <th>Service Due (km)</th>
+            <th>Days Overdue</th>
+            <th>Service Type</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngFor="let item of reportData?.data?.overdue; let i = index">
+            <td>{{ i + 1 }}</td>
+            <td>{{ item.vehicleNo }}</td>
+            <td>{{ item.vehicleType }}</td>
+            <td>{{ item.driverName }}</td>
+            <td>{{ item.lastServiceDate | date:'dd-MMM-yyyy' }}</td>
+            <td>{{ item.lastOdometer }}</td>
+            <td>{{ item.currentOdometer }}</td>
+            <td>{{ item.serviceDueKm }}</td>
+            <td>{{ item.daysOverdue }}</td>
+            <td style="max-width: 180px; word-break: break-word;">
+              {{ item.serviceType }}
+            </td>
+            <td style="white-space: nowrap;">
+              <span style="color:red">⚠ URGENT</span>
+            </td>
+          </tr>
+        </tbody>
+
+      </table>
+
+      <!-- SECTION 3 -->
+      <h3 style="margin-top:20px;">SECTION 3: SERVICE TYPE WISE BREAKDOWN</h3>
+
+      <table class="report-table">
+        <thead>
+          <tr>
+            <th>Service Type</th>
+            <th>Count</th>
+            <th>Priority Level</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of reportData?.data?.breakdown">
+            <td>{{ item.serviceType }}</td>
+            <td>{{ item.count }}</td>
+            <td>{{ item.priority || '-' }}</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <!-- SECTION 4 -->
+      <h3 style="margin-top:20px;">SECTION 4: MAINTENANCE BUDGET FORECAST</h3>
+
+      <table class="report-table">
+        <thead>
+          <tr>
+            <th>Service Category</th>
+            <th>Estimated Cost (₹)</th>
+            <th>No. of Vehicles</th>
+            <th>Priority</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let item of reportData?.data?.budget">
+            <td>{{ item.category }}</td>
+            <td>{{ item.cost }}</td>
+            <td>{{ item.count }}</td>
+            <td>{{ item.priority }}</td>
+          </tr>
+
+          <tr>
+            <td><strong>TOTAL</strong></td>
+            <td><strong>₹{{ getTotalCost() }}</strong></td>
+            <td><strong>{{ getTotalVehicles() }}</strong></td>
+            <td></td>
+            <td></td>
+          </tr>
+        </tbody>
+      </table>
+
+
+    </div>
+  </div>
+</div>
