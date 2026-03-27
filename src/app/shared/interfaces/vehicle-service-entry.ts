@@ -8,6 +8,8 @@ export interface VehicleServiceEntry {
   selectedVehicle: string;
   vehicle?: string;
   serviceDate: Timestamp | Date;
+  /** Due date from PM schedule when logging service from calendar — enables PM on-time %. */
+  scheduleDueDate?: Timestamp | Date;
   refDate: Timestamp | Date;
   refId: string;
   odometerReading: number;

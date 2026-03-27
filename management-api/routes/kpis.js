@@ -6,6 +6,7 @@
 const express = require('express');
 const router = express.Router();
 const { db, Timestamp } = require('../firebase');
+const fleetKpi = require('../lib/fleetKpiAdvanced');
 
 const MAX_SAMPLE = 500;
 
@@ -90,11 +91,13 @@ router.get('/', async (req, res) => {
 
     let maintLast30 = 0;
     let mtdMaint = 0;
+    let maintSpend30 = 0;
     const mSnap = await maintCol.where('createdAt', '>=', sinceTs).limit(MAX_SAMPLE).get();
     maintLast30 = mSnap.size;
     mSnap.docs.forEach((doc) => {
       const d = doc.data();
       const amt = Number(d.totalCost ?? d.cost ?? d.amount ?? 0) || 0;
+      maintSpend30 += amt;
       const created = d.createdAt?.toDate?.() ?? d.createdAt;
       if (created && new Date(created) >= monthStart) mtdMaint += amt;
     });
@@ -126,8 +129,11 @@ router.get('/', async (req, res) => {
     let openIssues = 0;
     const issueSample = await issuesCol.limit(300).get();
     issueSample.docs.forEach((doc) => {
-      const s = String(doc.data().status ?? '').toLowerCase();
-      if (['open', 'pending', 'new', ''].includes(s) || !doc.data().closedAt) openIssues += 1;
+      const d = doc.data();
+      const s = String(d.faultStatus ?? d.status ?? '')
+        .toLowerCase()
+        .trim();
+      if (!['resolved', 'closed'].includes(s)) openIssues += 1;
     });
     if (openIssues === 0 && issuesCount > 0) openIssues = issuesCount;
 
@@ -143,6 +149,20 @@ router.get('/', async (req, res) => {
       Math.round((mtdTotalOperatingCost / fleet) * 100) / 100;
     const issuesPerFleetVehicleLast30d =
       Math.round((issuesOpenedLast30d / fleet) * 1000) / 1000;
+
+    const tripSnap = await accountRef.collection('tripSchedule').limit(500).get();
+    const tripKm30d = fleetKpi.sumTripKmInWindow(tripSnap.docs, since.getTime());
+    const totalCost30d = Math.round((fuelSpend + maintSpend30) * 100) / 100;
+    const costPerKm30d = fleetKpi.computeCostPerKm(totalCost30d, tripKm30d);
+    const faultsPer1000Km30d = fleetKpi.computeFaultsPer1000Km(
+      issuesOpenedLast30d,
+      tripKm30d
+    );
+    const kmPerFault30d = fleetKpi.computeKmPerFault(tripKm30d, issuesOpenedLast30d);
+    const mttrDaysAvg = fleetKpi.computeMttrDays(issueSample.docs);
+    const repeatSuspect = fleetKpi.computeRepeatRepairSuspect(issueSample.docs);
+    const maintAllSnap = await maintCol.limit(MAX_SAMPLE).get();
+    const pmOnTimePct = fleetKpi.computePmOnTimePct(maintAllSnap.docs);
 
     const insights = [];
     if (fleetCount > 0) {
@@ -178,6 +198,17 @@ router.get('/', async (req, res) => {
       vehiclesIdle,
       availabilityProxyPct,
       utilizationProxyPct,
+      tripKm30d,
+      totalCost30d,
+      maintSpend30: Math.round(maintSpend30 * 100) / 100,
+      costPerKm30d,
+      faultsPer1000Km30d,
+      kmPerFault30d,
+      mtbfKmProxy: kmPerFault30d,
+      mttrDaysAvg,
+      repeatPairs30d: repeatSuspect.repeatPairs,
+      repeatRepairSuspectPct: repeatSuspect.repeatRepairSuspectPct,
+      pmOnTimePct,
       insights,
       renewalScheduleCount,
       renewalCostTotal: Math.round(renewalCostTotal * 100) / 100,

@@ -84,5 +84,35 @@ The app then calls:
 This API performs the Firestore reads that the app no longer does:
 
 - **Auth:** `POST /auth/login` verifies password via [Firebase Auth REST API](https://firebase.google.com/docs/reference/rest/auth), then looks up `users` (by email) → AID → `accounts/{aid}`. Returns account doc as `user` + `AID`.
-- **KPIs:** `GET /api/kpis` reads `accounts/{aid}/vehicleMaster`, `vehicleIssueEntry`, `fuelEntryMaster`, `maintenanceServiceEntry`, `documentSchedule` and returns aggregates including: fleet size, open issues, MTD fuel & maintenance cost, **MTD total operating cost** (fuel + maintenance), **MTD cost per vehicle**, fuel/maintenance entry counts (30d), **issues opened in last 30d** (by `dateReported`), **issues per fleet vehicle** (30d sample), **vehicle status breakdown** (`vehicleStatus`: on trip, in maintenance, idle), **availability proxy %** (fleet minus in-maintenance), **utilization proxy %** (on-trip ÷ fleet), document expiry horizon, renewal totals, and insight strings.
+- **KPIs:** `GET /api/kpis` reads `accounts/{aid}/vehicleMaster`, `vehicleIssueEntry`, `fuelEntryMaster`, `maintenanceServiceEntry`, `documentSchedule`, and **`tripSchedule`** (for distance in the last 30 days). Aggregates include: fleet size, open issues (by `faultStatus`), MTD fuel & maintenance cost, **MTD total operating cost** (fuel + maintenance), **MTD cost per vehicle**, fuel/maintenance entry counts (30d), **issues opened in last 30d** (by `dateReported`), **issues per fleet vehicle** (30d sample), **vehicle status breakdown** (`vehicleStatus`: on trip, in maintenance, idle), **availability / utilization proxy %**, **`tripKm30d`**, **`totalCost30d`** (fuel + maint, 30d), **`costPerKm30d`**, **`faultsPer1000Km30d`**, **`kmPerFault30d` / `mtbfKmProxy`** (km per fault), **`mttrDaysAvg`** (from `dateReported` → `resolvedDate`/`closedAt`), **repeat repair suspect** (`repeatPairs30d`, `repeatRepairSuspectPct`), **`pmOnTimePct`** (maintenance rows with `scheduleDueDate` + `serviceDate`), document expiry horizon, renewal totals, and insight strings. Rows without trip distance or due dates yield `null` for the dependent ratios.
 - **Reports:** `GET /api/reports/catalog` reads `systemReport` and `accounts/{aid}/customReport`. `POST /api/reports/data` queries the report’s collection under `accounts/{aid}` with the appropriate date field (`createdAt`, `nextRenewal`, or `startDate`).
+
+## Making advanced ratios work reliably
+
+The KPIs are live, but some ratios show `null`/`—` until required source fields are consistently populated.
+
+- **`costPerKm30d` (true cost/km):**
+  - Needs non-zero `tripKm30d` from `tripSchedule` rows (`routeDetails.distance` or `distance`) in the same 30d window.
+  - Fuel and maintenance costs must be saved on `fuelEntryMaster` and `maintenanceServiceEntry` with valid `createdAt`.
+- **`faultsPer1000Km30d`:**
+  - Needs both 30d issue count (from `vehicleIssueEntry.dateReported`) and non-zero trip km.
+  - If trips are not logged or distance is missing, metric remains `null`.
+- **`kmPerFault30d` / `mtbfKmProxy`:**
+  - Needs issues opened in the period and trip distance in the same period.
+  - This is a proxy (km per fault), not a classical MTBF stopwatch metric.
+- **`mttrDaysAvg`:**
+  - Each resolved issue should have `dateReported` and either `resolvedDate` or `closedAt`.
+  - Status should move to `Resolved` or `Closed` so records are included.
+- **`repeatRepairSuspectPct`:**
+  - Works with issue history by vehicle (`selectedVehicle`) and close/open timestamps.
+  - Current logic is heuristic (next fault within 14 days of previous resolution), not root-cause exact matching.
+- **`pmOnTimePct`:**
+  - Needs `scheduleDueDate` and `serviceDate` on maintenance rows.
+  - `scheduleDueDate` is automatically captured when a service entry is created from PM schedule/calendar flow.
+
+### Recommended data hygiene checklist
+
+- Log every completed trip with a valid distance value.
+- Ensure issue closure path always writes `closedAt` (or `resolvedDate`).
+- Create PM service jobs from schedule cards (to carry `scheduleDueDate`).
+- Avoid manual edits that remove `dateReported`, `serviceDate`, `createdAt`, or vehicle links (`selectedVehicle`/`vehicleId`).
