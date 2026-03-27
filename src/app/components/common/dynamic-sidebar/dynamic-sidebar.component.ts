@@ -139,7 +139,7 @@ export class DynamicSidebarComponent implements OnInit {
       icon: 'rubric',
       link: 'maintenanceReports',
       pages:['Maintenance Summary Report','Maintenance Cost Report',
-            'Maintenance History Report', 'Maintenance Register','Upcoming Service Due Report']
+            'Maintenance History Report', 'Maintenance Register','Upcoming Service Due Report','Maintenance Cost Analysis']
     }, 
     {
       id: 4,

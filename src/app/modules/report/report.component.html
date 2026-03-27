@@ -1,24 +1,15 @@
 <mat-card class="mb-25 tagus-card" *ngIf="!showLoader; else loader">
   <div class="d-flex align-items-center justify-content-space-between">
     <div class="d-flex gap-3 align-items-center mt-20 mb-20 reportTitle gap15">
-      <img src="../../../assets/img/icon/arrow-left.png" class="cursor-pointer"
-    width="28" height="28" alt="Back" (click)="goBack()" matTooltip = "Back"
-    />
-    <ng-container>
-      <img
-        [src]="reportService.markAsFav 
+      <img src="../../../assets/img/icon/arrow-left.png" class="cursor-pointer" width="28" height="28" alt="Back"
+        (click)="goBack()" matTooltip="Back" />
+      <ng-container>
+        <img [src]="reportService.markAsFav 
           ? '../../../assets/img/icon/icons8-fillstar-50.png'
-          : '../../../assets/img/icon/icons8-star-50.png'"
-        class="cursor-pointer"
-        width="30px"
-        height="30px"
-        alt=""
-        (click)="toggleFavourite()"
-        matTooltip="Mark as Favourite"
-        matTooltipPosition="below"
-        matTooltipShowDelay="300"
-      />
-    </ng-container>
+          : '../../../assets/img/icon/icons8-star-50.png'" class="cursor-pointer" width="30px" height="30px" alt=""
+          (click)="toggleFavourite()" matTooltip="Mark as Favourite" matTooltipPosition="below"
+          matTooltipShowDelay="300" />
+      </ng-container>
       <div>{{ reportService.selectedModuleName }}</div>
       <!-- <ng-container *ngIf="!this.markAsFav ">
         <img src="../../../assets/img/icon/icons8-star-50.png" class="cursor-pointer" width="30px" height="30px" alt=""
@@ -207,10 +198,11 @@
 
       <div class="d-flex align-items-center flex-column w-100">
         <div class="w-100 employe-list-content">
-          <div class="form-field-wrap w-21" *ngIf="this.reportService.isShowSelectColumns">
+          <div class="form-field-wrap w-21"
+            *ngIf="this.reportService.isShowSelectColumns && reportService.selectedModuleName !== 'Maintenance Cost Analysis'">
             <div class="input-control">
               <mat-select multiple placeholder="Select A Columns" [(ngModel)]="reportService.selectedColumns"
-                (selectionChange)="filterColumns($event.value)"  class="fixed-width-select">
+                (selectionChange)="filterColumns($event.value)" class="fixed-width-select">
                 <mat-option *ngFor="let col of reportService.allColumnData" [value]="col.columnDef">
                   {{ col.header }}
                 </mat-option>
@@ -218,7 +210,7 @@
             </div>
           </div>
 
-          <div class="form-field-wrap w-23">
+          <div class="form-field-wrap w-23" *ngIf="reportService.selectedModuleName !== 'Maintenance Cost Analysis'">
             <div class="input-control">
               <i><span class="material-symbols-outlined">call_merge</span></i>
               <input #firstInput type="text" placeholder="Select Group" matInput #autoInput1 [matAutocomplete]="auto1"
@@ -230,14 +222,15 @@
               </mat-autocomplete>
             </div>
           </div>
-          
-          <form class="search-box-group position-relative">
+
+          <form class="search-box-group position-relative"
+            *ngIf="reportService.selectedModuleName !== 'Maintenance Cost Analysis'">
             <input matInput type="text" class="input-search d-block" placeholder="Search here.." name="searchValue"
               [(ngModel)]="searchValue" (keyup)="applySearch()" />
             <button type="submit"><i class="ri-search-line"></i></button>
           </form>
 
-          <div class="header-btn-gap">
+          <div class="header-btn-gap" *ngIf="reportService.selectedModuleName !== 'Maintenance Cost Analysis'">
             <div class="employe-btn-group">
               <div class="column-selection">
 
@@ -302,24 +295,23 @@
       </div>
     </div>
   </mat-card-header>
-  <div class="owned-section"
-  *ngIf="reportService.selectedModuleName == 'Vehicle Document' 
+  <div class="owned-section" *ngIf="reportService.selectedModuleName == 'Vehicle Document' 
       || reportService.selectedModuleName == 'Upcoming Document Expiry' 
       || reportService.selectedModuleName == 'Missing / Expired Document'">
 
-  <mat-radio-group [(ngModel)]="ownershipFilter" (change)="applyOwnershipFilter()">
+    <mat-radio-group [(ngModel)]="ownershipFilter" (change)="applyOwnershipFilter()">
 
-    <mat-radio-button value="OWNED">Owned</mat-radio-button>
-    <mat-radio-button value="UNOWNED">Outside</mat-radio-button>
+      <mat-radio-button value="OWNED">Owned</mat-radio-button>
+      <mat-radio-button value="UNOWNED">Outside</mat-radio-button>
 
-  </mat-radio-group>
+    </mat-radio-group>
 
-</div>
+  </div>
   <mat-card-content>
     <!-- <ng-container *ngIf="dataSource.data.length>0"> -->
     <div class="mat-elevation-z8 tagus-mat-table" x>
-      <table mat-table #dataTable="matSort" [dataSource]="dataSource" matSort cdkDropList cdkDropListOrientation="horizontal"
-        (cdkDropListDropped)="drop($event)" (matSortChange)="onSortChange($event)">
+      <table mat-table #dataTable="matSort" [dataSource]="dataSource" matSort cdkDropList
+        cdkDropListOrientation="horizontal" (cdkDropListDropped)="drop($event)" (matSortChange)="onSortChange($event)">
         <!-- Data Columns -->
 
         <ng-container *ngFor="let column of columnConfigs" [matColumnDef]="column.columnDef">
@@ -407,7 +399,7 @@
 
         <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
         <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
-        <td class="noDatatd" [attr.colspan]="displayedColumns.length" *matNoDataRow>
+        <td class="noDatatd" [attr.colspan]="displayedColumns?.length" *matNoDataRow>
           <div class="mat-cell">
             <h5 class="text-center">No Data Found</h5>
           </div>

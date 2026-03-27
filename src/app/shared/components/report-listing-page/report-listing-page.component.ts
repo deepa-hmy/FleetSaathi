@@ -189,8 +189,11 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
       this.documentReportService.Initialize();
       console.log(this.documentReportService.documentRenewalData)
     }
-    if (this.reportService.selectedModuleName === 'Maintenance Cost Report'
-      || this.reportService.selectedModuleName === 'Maintenance Summary Report') {
+    if (
+      this.reportService.selectedModuleName === 'Maintenance Cost Report' ||
+      this.reportService.selectedModuleName === 'Maintenance Summary Report' ||
+      this.reportService.selectedModuleName === 'Maintenance Cost Analysis'
+    ) {
 
       this.maintenanceReport.initialize();
 
@@ -475,16 +478,16 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
       startDate = new Date();
       endDate = new Date(startDate);
       endDate.setDate(startDate.getDate() + 30);
-      this.reportService.selectedColumns = ['Title','Vehicle','Year','Make','Model','Category','Expiry Date','Days Remaining'];
+      this.reportService.selectedColumns = ['Title', 'Vehicle', 'Year', 'Make', 'Model', 'Category', 'Expiry Date', 'Days Remaining'];
     }
     this.reportService.getReportData(
       exportOption,
       startDate ?? '',
       endDate ?? ''
     ).subscribe((res: any) => {
-    
+
       let finalData = res || [];
-    
+
       // ✅ APPLY FILTER (same as report page)
       if (
         this.reportService.selectedModuleName === 'Vehicle Document' ||
@@ -496,11 +499,12 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
           this.reportService.ownershipFilter || 'OWNED'
         );
       }
-    
+
       // ✅ EXPORT
       this.reportService.exportAsExcel(finalData);
-    
-    });  }
+
+    });
+  }
 
 
 
@@ -743,7 +747,24 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
         this.exportAsPDF(obj);
         return;
       }
+      else if (this.reportService.selectedModuleName === 'Maintenance Cost Analysis') {
 
+        const res: any = await firstValueFrom(
+          this.reportService.getReportData(
+            this.exportOption.PDF,
+            startDate ?? '',
+            endDate ?? ''
+          )
+        );
+
+        if (res && res.length > 0) {
+          this.reportService.printPdf(res, startDate, endDate);
+        } else {
+          this.toasterServices.showToaster("No data available");
+        }
+
+        return;
+      }
       else if (this.reportService.selectedModuleName === 'Maintenance Summary Report') {
         await this.maintenanceReport.initialize();
         endDate = this.currentDate.toISOString().split('T')[0];

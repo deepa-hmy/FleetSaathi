@@ -5,6 +5,7 @@ import { MaintenanceSummaryReportComponent } from './maintenance-summary-report/
 import { MaintenanceHistoryReportComponent } from './maintenance-history-report/maintenance-history-report.component';
 import { ReportComponent } from './report.component';
 import { MaintenanceCostComponent } from './maintenance-cost/maintenance-cost.component';
+import { MaintenanceCostAnalysisReportComponent } from './maintenance-cost-analysis-report/maintenance-cost-analysis-report.component';
 import { DocumentExpirationReportComponent } from './document-expiration-report/document-expiration-report.component';
 import { DocumentRenewalcostAnalysisReportComponent } from './document-renewalcost-analysis-report/document-renewalcost-analysis-report.component';
 import { RenewalFrequencyAnalysisReportComponent } from './renewal-frequency-analysis-report/renewal-frequency-analysis-report.component';
@@ -17,6 +18,7 @@ const routes: Routes = [
   { path:'document-expiration',component:DocumentExpirationReportComponent},
   { path:'document-renewal-cost-analysis',component:DocumentRenewalcostAnalysisReportComponent},
   { path: 'maintenance-cost', component: MaintenanceCostComponent },
+  { path: 'maintenance-cost-analysis', component: MaintenanceCostAnalysisReportComponent },
   { path: 'maintenance-summary', component: MaintenanceSummaryReportComponent },
   { path: 'maintenance-history', component: MaintenanceHistoryReportComponent },
   { path: 'renewal-frequency-analysis-report', component: RenewalFrequencyAnalysisReportComponent },
