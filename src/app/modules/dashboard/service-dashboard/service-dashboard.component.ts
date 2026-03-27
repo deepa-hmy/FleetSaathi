@@ -222,84 +222,75 @@ export class ServiceDashboardComponent implements OnInit {
   // upcoming and overdue count added
   async getOverdueUpcoming() {
     if (!this.maintenanceScheduleData?.length) return;
-    console.log(
-      'Schedule items with nextDueDate:',
-      this.maintenanceScheduleData
-        ?.flatMap((i: any) => i.selectedItems || [])
-        ?.filter((d: any) => d?.nextDueDate)
-        ?.map((d: any) => d.nextDueDate.toDate())
-    );
-    console.log('StartDate:', this.startDate);
-    console.log('EndDate:', this.endDate);
+  
     this.upcomingCount = 0;
     this.overDueCount = 0;
     this.yearCloseCount.fill(0);
     this.monthCloseCount.fill(0);
     this.weekCloseCount.fill(0);
-
+  
     const currentDate = new Date();
+    currentDate.setHours(0, 0, 0, 0);
+  
     const currentYear = currentDate.getFullYear();
     const currentMonth = currentDate.getMonth();
+  
     const currentWeekStartDate = new Date(currentDate);
     currentWeekStartDate.setDate(currentDate.getDate() - currentDate.getDay());
+  
     const currentWeekEndDate = new Date(currentWeekStartDate);
     currentWeekEndDate.setDate(currentWeekStartDate.getDate() + 6);
-    const past30Days = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-    const future30Days = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
-
+  
+    const next30Days = new Date(currentDate);
+    next30Days.setDate(currentDate.getDate() + 30);
+    next30Days.setHours(23, 59, 59, 999);
+  
     this.maintenanceScheduleData?.forEach((item: any) => {
       item.selectedItems?.forEach((data: any) => {
-        const issueDate = data?.nextDueDate ? data?.nextDueDate?.toDate() : null;
+  
+        const issueDate = data?.nextDueDate?.toDate?.();
         if (!issueDate) return;
-        issueDate.setHours(0, 0, 0, 0)
-
-        const startDateOnly = new Date(new Date(this.startDate).setHours(0, 0, 0, 0));
-        const endDateOnly = new Date(new Date(this.endDate).setHours(23, 59, 59, 999));
-
-        if (issueDate >= startDateOnly && issueDate <= endDateOnly) {
-
-          if (issueDate > past30Days && issueDate < currentDate) {
-            this.overDueCount++;
-
-            if (issueDate.getFullYear() === currentYear) {
-              this.yearCloseCount[issueDate.getMonth()] =
-                this.yearCloseCount[issueDate.getMonth()] + 1;
-
-              if (issueDate.getMonth() === currentMonth) {
-                const weekIndex = Math.floor(issueDate.getDate() / 7);
-                this.monthCloseCount[weekIndex] =
-                  (this.monthCloseCount[weekIndex] || 0) + 1;
-              }
-
-              if (
-                issueDate >= currentWeekStartDate &&
-                issueDate <= currentWeekEndDate
-              ) {
-                const dayIndex = issueDate.getDay();
-                this.weekCloseCount[dayIndex] =
-                  (this.weekCloseCount[dayIndex] || 0) + 1;
-              }
+  
+        issueDate.setHours(0, 0, 0, 0);
+  
+        // 🔴 OVERDUE → before today
+        if (issueDate < currentDate) {
+          this.overDueCount++;
+  
+          if (issueDate.getFullYear() === currentYear) {
+            this.yearCloseCount[issueDate.getMonth()]++;
+  
+            if (issueDate.getMonth() === currentMonth) {
+              const weekIndex = Math.floor(issueDate.getDate() / 7);
+              this.monthCloseCount[weekIndex] =
+                (this.monthCloseCount[weekIndex] || 0) + 1;
+            }
+  
+            if (
+              issueDate >= currentWeekStartDate &&
+              issueDate <= currentWeekEndDate
+            ) {
+              const dayIndex = issueDate.getDay();
+              this.weekCloseCount[dayIndex] =
+                (this.weekCloseCount[dayIndex] || 0) + 1;
             }
           }
-          else if (issueDate < future30Days && issueDate > currentDate) {
-            this.upcomingCount++;
-          }
-          console.log(
-            '[PENDING]',
-            issueDate.toDateString(),
-            'Month:', issueDate.getMonth(),
-            'YearCount:', this.yearCloseCount[issueDate.getMonth()]
-          );
-
         }
+  
+        // 🟢 UPCOMING → today to next 30 days
+        else if (issueDate >= currentDate && issueDate <= next30Days) {
+          this.upcomingCount++;
+        }
+  
+        console.log(
+          '[CHECK]',
+          issueDate.toDateString(),
+          'Overdue:', issueDate < currentDate,
+          'Upcoming:', issueDate >= currentDate && issueDate <= next30Days
+        );
+  
       });
     });
-
-    //console.log("this.yearCloseCount", this.yearCloseCount);
-    //console.log("this.monthCloseCount", this.monthCloseCount);
-    //console.log("this.weekCloseCount", this.weekCloseCount);
-
-
   }
 
   /*************  ✨ Codeium Command ⭐  *************/
@@ -702,11 +693,12 @@ String(item?.id) === String(id)
               , 0) || 0)
           );
         }
-        console.log("Unschedule Count (Date Filtered):", this.unscheduleCount);
         return sum;
       },
       0
     );
+    console.log("Unschedule Count (Date Filtered):", this.unscheduleCount);
+    console.log("schedule Count (Date Filtered):", this.scheduleCount);
   }
 
 
