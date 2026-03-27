@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>FleetSaathi — Dashboard &amp; Fleet KPI Improvements</title>
+  <style>
+    @page { margin: 18mm 16mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      font-size: 10.5pt;
+      line-height: 1.45;
+      color: #1a1a1a;
+      max-width: 210mm;
+      margin: 0 auto;
+      padding: 12mm;
+    }
+    h1 { font-size: 18pt; border-bottom: 2px solid #2563eb; padding-bottom: 8px; margin-top: 0; }
+    h2 { font-size: 13pt; color: #1e40af; margin-top: 1.4em; page-break-after: avoid; }
+    h3 { font-size: 11pt; margin-top: 1em; page-break-after: avoid; }
+    p { margin: 0.6em 0; }
+    ul { margin: 0.4em 0; padding-left: 1.2em; }
+    li { margin: 0.25em 0; }
+    table { width: 100%; border-collapse: collapse; font-size: 9.5pt; margin: 0.8em 0; page-break-inside: avoid; }
+    th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; vertical-align: top; }
+    th { background: #f1f5f9; font-weight: 600; }
+    code, .mono { font-family: ui-monospace, monospace; font-size: 9pt; }
+    .meta { color: #64748b; font-size: 9pt; margin-bottom: 1.5em; }
+    .page-break { page-break-before: always; }
+    blockquote { margin: 0.6em 0; padding-left: 12px; border-left: 3px solid #94a3b8; color: #334155; font-size: 9.5pt; }
+  </style>
+</head>
+<body>
+
+<h1>FleetSaathi — Dashboard UI &amp; Fleet Operations KPI Report</h1>
+<p class="meta">Internal product guidance · Dashboard UX, metrics gaps, and recommended KPI formulas · March 2026</p>
+
+<h2>1. Executive summary</h2>
+<p>FleetSaathi already covers operational slices that matter: faults (severity, status, categories, cost, resolution time), scheduled vs unscheduled maintenance, fuel, trips, vehicles (counts by state, category, fuel type, location), documents/renewals, tyres, and outward flows. The management API exposes mobile-oriented KPIs: fleet size, open issues, MTD fuel/maintenance cost, document expiry horizon, renewal counts/costs, and narrative insights.</p>
+<p>Pie charts can read as dated when legend and slice labels are hidden, the same numbers appear twice (chart + list), and pies are used where bar or donut comparisons would be clearer. Several ratios executives and maintenance leads expect are missing or only partially approximated (e.g. true cost per km, availability, planned maintenance percentage).</p>
+
+<h2>2. Implemented inventory (codebase)</h2>
+<table>
+  <thead><tr><th>Area</th><th>Examples</th><th>Location</th></tr></thead>
+  <tbody>
+    <tr><td>Faults / issues</td><td>Open/in progress/closed; severity pie (%); categories; trends; labour + parts cost; avg resolution time</td><td>Issue dashboard, resolution-time & cost components</td></tr>
+    <tr><td>Maintenance / service</td><td>Schedule vs unschedule pie; status radial; costs by schedule/unschedule and in-house vs outside</td><td>Service dashboard</td></tr>
+    <tr><td>Fuel</td><td>Counts by type, consumption/price, category pie, stations, fuel cards</td><td>Fuel dashboard</td></tr>
+    <tr><td>Trips</td><td>Trip counts, completed by category, trends</td><td>Trip dashboard</td></tr>
+    <tr><td>Vehicles</td><td>Total/idle/on trip/in maintenance; category & fuel-type pies; locations</td><td>Vehicle dashboard</td></tr>
+    <tr><td>Documents</td><td>Renewal / compliance views</td><td>Document dashboard</td></tr>
+    <tr><td>API KPIs</td><td>Fleet size, open issues, MTD fuel &amp; maintenance, entry counts (30d), docs expiring in 30d, costPerVehicleProxy (fuel sample / fleet)</td><td><span class="mono">management-api/routes/kpis.js</span></td></tr>
+  </tbody>
+</table>
+
+<h2>3. UI/UX diagnosis — pie charts</h2>
+<ul>
+  <li><strong>Wrong default for 2–3 segments:</strong> For schedule vs unschedule or low/medium/high severity, horizontal bars, a donut with a center KPI, or two stat tiles often outperform pie charts for quick comparison.</li>
+  <li><strong>Redundant encoding:</strong> Pie plus a duplicate list increases clutter.</li>
+  <li><strong>No on-chart labels:</strong> Hiding data labels forces reliance on color and external lists; accessibility suffers.</li>
+  <li><strong>Legend off:</strong> Multi-slice pies (vehicle category, fuel by category) need legends or direct labels.</li>
+  <li><strong>Small canvas (e.g. 250px height):</strong> Dense pies look like generic template widgets rather than board-level visuals.</li>
+  <li><strong>Hierarchy &amp; copy:</strong> One clear question per card (“What share of work is unplanned?”) and consistent spelling build trust.</li>
+</ul>
+<h3>Concrete UI directions</h3>
+<ul>
+  <li><strong>Fault severity:</strong> Horizontal bar sorted by severity; show n and % on bars.</li>
+  <li><strong>Schedule mix:</strong> Donut with center text (e.g. unscheduled %) and optional target band.</li>
+  <li><strong>Many categories:</strong> Bar chart (top 10) + “Other”; avoid 12-slice pies.</li>
+  <li><strong>Executive row:</strong> 4–6 KPI tiles (cost/km, open high-severity, PM compliance, availability) with sparkline or vs prior period.</li>
+</ul>
+
+<h2 class="page-break">4. Metrics &amp; ratios — formulas and gaps</h2>
+
+<h3>4.1 Cost and intensity (normalize by usage)</h3>
+<table>
+  <thead><tr><th>KPI</th><th>Formula</th><th>Example</th><th>Advantage</th><th>Status</th></tr></thead>
+  <tbody>
+    <tr><td>TCO proxy (period)</td><td>(fuel + maintenance + tyres + renewals) / period</td><td>₹4.2L ÷ 120 vehicles = ₹3,500/vehicle/month</td><td>Budget vs fleet size</td><td>Partial (API has MTD fuel + maint)</td></tr>
+    <tr><td>Cost per km</td><td>Total relevant cost ÷ total odometer distance in period</td><td>₹80,000 ÷ 400,000 km = ₹0.20/km</td><td>Fair comparison across routes &amp; ages</td><td>Needs reliable odometer/trip distance</td></tr>
+    <tr><td>Fuel efficiency</td><td>L/km or km/L</td><td>12.5 L/100 km</td><td>Theft, maintenance, routing signals</td><td>Partial (fuel views exist)</td></tr>
+    <tr><td>Maint cost vs asset value</td><td>Maint spend ÷ depreciated value</td><td>8% / yr</td><td>Replace vs repair</td><td>Not evident</td></tr>
+  </tbody>
+</table>
+<blockquote>Industry benchmarks (e.g. cost-per-mile studies) emphasize normalizing variable costs by distance for internal and external comparison.</blockquote>
+
+<h3>4.2 Reliability and maintenance effectiveness</h3>
+<table>
+  <thead><tr><th>KPI</th><th>Formula</th><th>Example</th><th>Advantage</th><th>Status</th></tr></thead>
+  <tbody>
+    <tr><td>MTBF</td><td>Σ operating km or hours between failures ÷ # failures</td><td>9,000 km between unplanned failures</td><td>Reliability trend</td><td>Needs failure + odometer definition</td></tr>
+    <tr><td>MTTR</td><td>Σ downtime hours ÷ # repairs</td><td>1.2 days avg</td><td>Workshop &amp; parts</td><td>Avg fault resolution (days) exists as related proxy</td></tr>
+    <tr><td>PM compliance</td><td>PM done on time ÷ PM due × 100%</td><td>92%</td><td>Leading indicator for stability</td><td>Schedule counts exist; on-time % not explicit</td></tr>
+    <tr><td>Planned maintenance %</td><td>Scheduled WO ÷ all WO × 100%</td><td>75% planned</td><td>Stability</td><td>Partially reflected in schedule/unschedule</td></tr>
+    <tr><td>Repeat repair rate</td><td>Reopen within N days ÷ closures × 100%</td><td>5%</td><td>Quality</td><td>Needs history derivation</td></tr>
+    <tr><td>Faults per 1000 km</td><td># faults ÷ (km/1000)</td><td>2.1 / 1000 km</td><td>Normalized fault load</td><td>Counts exist; denominator may be missing</td></tr>
+  </tbody>
+</table>
+
+<h3>4.3 Availability and utilization</h3>
+<table>
+  <thead><tr><th>KPI</th><th>Formula</th><th>Example</th><th>Advantage</th><th>Status</th></tr></thead>
+  <tbody>
+    <tr><td>Fleet availability</td><td>Available for dispatch ÷ total fleet × 100%</td><td>94%</td><td>Revenue &amp; SLA</td><td>Derivable from vehicle states if “available” defined</td></tr>
+    <tr><td>Downtime hours</td><td>Σ out-of-service intervals</td><td>320 h/month</td><td>Money link</td><td>Needs explicit downtime logging</td></tr>
+    <tr><td>Utilization</td><td>Operating hours or km ÷ available capacity</td><td>71%</td><td>Capacity planning</td><td>Partial (trips + states)</td></tr>
+  </tbody>
+</table>
+
+<h3>4.4 Compliance and vendor performance</h3>
+<table>
+  <thead><tr><th>KPI</th><th>Formula</th><th>Example</th><th>Advantage</th><th>Status</th></tr></thead>
+  <tbody>
+    <tr><td>Document compliance rate</td><td>Valid docs ÷ required slots</td><td>97%</td><td>Regulatory risk</td><td>Document dashboard exists</td></tr>
+    <tr><td>Renewal cost exposure</td><td>Σ upcoming renewal costs (e.g. 30/90d)</td><td>₹2.1L due in 30d</td><td>Cash planning</td><td>API exposes expiring count &amp; renewal totals</td></tr>
+    <tr><td>Cost per job by vendor</td><td>Spend ÷ # jobs</td><td>₹4,200/job</td><td>Negotiation</td><td>Fault resolved-by cost context exists</td></tr>
+    <tr><td>First-time fix rate</td><td>Jobs fixed without return ÷ jobs</td><td>88%</td><td>Quality</td><td>Not clearly tracked</td></tr>
+  </tbody>
+</table>
+
+<h2 class="page-break">5. Research &amp; external alignment</h2>
+<ul>
+  <li><strong>Maintenance engineering:</strong> RAM (reliability, availability, maintainability) — MTBF/MTTR, failure modes.</li>
+  <li><strong>Fleet operations:</strong> Cost per mile/km, unscheduled percentage, utilization — standard in fleet KPI guides (vendor &amp; association content).</li>
+  <li><strong>Benchmarking:</strong> Third-party operational cost studies provide order-of-magnitude bands; refresh figures yearly.</li>
+</ul>
+<p><strong>Internal discipline:</strong> Cap executive dashboard at ~10–15 KPIs; for each define numerator, denominator, source, cadence; store targets and show variance vs threshold.</p>
+
+<h2>6. Prioritized roadmap</h2>
+<p><strong>Quick wins:</strong> Replace 2–3 category pies with bars or labeled donut; enable legends/labels; executive KPI strip (fleet, open issues, MTD cost/vehicle, docs due); consistent copy.</p>
+<p><strong>Medium term:</strong> Cost per km, faults per 1000 km, PM compliance %, availability %.</p>
+<p><strong>Advanced:</strong> Repeat failure, first-time fix, MTBF by class; predictive assists once data quality allows.</p>
+
+<h2>7. Closing</h2>
+<p>The data model can support a shift from descriptive splits to normative KPIs (per km, per vehicle, on-time %, availability). Fixing chart choice, labeling, and duplicate legend issues will materially improve perceived quality. Standard formulas give finance and operations a shared language for fleet health.</p>
+
+</body>
+</html>
