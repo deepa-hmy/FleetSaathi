@@ -1154,4 +1154,18 @@ String(item?.id) === String(id)
     return months;
   }
 
+  /** Scheduled services as % of scheduled + unscheduled (selected range) */
+  get plannedMaintenanceSharePct(): number {
+    const t = this.scheduleCount + this.unscheduleCount;
+    if (!t) return 0;
+    return Math.round((this.scheduleCount / t) * 1000) / 10;
+  }
+
+  /** Unscheduled (reactive) services as % of total */
+  get unplannedMaintenanceSharePct(): number {
+    const t = this.scheduleCount + this.unscheduleCount;
+    if (!t) return 0;
+    return Math.round((this.unscheduleCount / t) * 1000) / 10;
+  }
+
 }

@@ -1405,6 +1405,26 @@ export class IssueDashboardComponent {
   //   // );
   // }
 
+  /** High-severity faults as % of all severity-classified faults in the selected range */
+  get highSeveritySharePct(): number {
+    const t = this.lowSeverity + this.mediumSeverity + this.highSeverity;
+    if (!t) return 0;
+    return Math.round((this.highSeverity / t) * 1000) / 10;
+  }
+
+  /** Resolved/closed faults as % of status counts in the selected range */
+  get closedFaultsSharePct(): number {
+    const t = this.openCount + this.inprogressCount + this.closedCount;
+    if (!t) return 0;
+    return Math.round((this.closedCount / t) * 1000) / 10;
+  }
+
+  /** Mean calendar days from report to closure (range-filtered) */
+  get avgResolutionDays(): number {
+    if (!this.resolutionCount) return 0;
+    return Math.round((this.resolutionAvgCount / this.resolutionCount) * 10) / 10;
+  }
+
   ngOnDestroy() {
     if (this.issueProgressSub) {
       this.issueProgressSub.unsubscribe();

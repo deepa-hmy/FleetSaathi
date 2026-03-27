@@ -25,58 +25,68 @@
   <mat-card-content>
     <ng-container *ngIf="dashboard === 'vehicleCategory'">
       <div class="row">
-        <div class="col-12 col-sm-12 col-md-6 col-lg-6">
-          <apx-chart *ngIf="isChartReady && chartOptions?.chart?.type && chartOptions.series?.length && chartOptions.labels?.length" [series]="chartOptions.series!"
-            [chart]="chartOptions.chart!" [colors]="chartOptions.colors!" [tooltip]="chartOptions.tooltip!"
-            [stroke]="chartOptions.stroke!" [dataLabels]="chartOptions.dataLabels!" [legend]="chartOptions.legend!"
-            [labels]="chartOptions.labels!">
+        <div class="col-12">
+          <apx-chart
+            *ngIf="isBarChartReady && barChartOptions?.chart?.type"
+            [series]="barChartOptions.series!"
+            [chart]="barChartOptions.chart!"
+            [xaxis]="barChartOptions.xaxis!"
+            [plotOptions]="barChartOptions.plotOptions!"
+            [dataLabels]="barChartOptions.dataLabels!"
+            [colors]="barChartOptions.colors!"
+            [tooltip]="barChartOptions.tooltip!"
+            [legend]="barChartOptions.legend!"
+            [grid]="barChartOptions.grid!">
           </apx-chart>
-
-
-        </div>
-        <div class="col-12 col-sm-12 col-md-6 col-lg-6">
-          <!-- list d-flex align-items-center justify-content-space-between text-center mb-0 -->
-          <div class="row d-flex flex-wrap align-items-center justify-content-space-between">
-            <ng-container *ngFor="let item of chartOptions.labels; let i = index">
-              <div class="col-6" *ngIf="categories && categories.length > i">
-                <span class="mx-2 mb-2 fw-bold" [matTooltip]="item">
-                  {{ truncateTitle(item) }} :
-                  <span class="text-primary fw-normal">
-                    {{ categories[i]?.[item] ?? 0 }}
-                  </span>
-                </span>
-              </div>
-            </ng-container>
-
-
-            <!-- <span class="mx-2 mb-2 fw-bold" [matTooltip]="item">{{ truncateTitle(item) }} : <span
-                class="text-primary fw-normal">{{ categories[i]?.[item] || 0 }}</span></span>
-          </div> -->
-          </div>
-          <!-- <ul class="d-flex flex-wrap">
-            <li class="mx-2 muted-color fw-medium down" *ngFor="let item of chartOptions.labels; let i = index">
-              <span class="d-block">{{ item }}</span>
-              <span class="gray-color d-inline-block position-relative mx-2">
-                {{ categories[i]?.[item] || 0 }}
-              </span>
-            </li>
-          </ul> -->
         </div>
       </div>
     </ng-container>
 
     <ng-container *ngIf="dashboard !== 'vehicleCategory'">
-      <div class="chart">
-        <apx-chart *ngIf="isChartReady && chartOptions?.chart?.type && chartOptions.series?.length && chartOptions.labels?.length" [series]="chartOptions.series!"
-          [chart]="chartOptions.chart!" [colors]="chartOptions.colors!" [tooltip]="chartOptions.tooltip!"
-          [stroke]="chartOptions.stroke!" [dataLabels]="chartOptions.dataLabels!" [legend]="chartOptions.legend!"
+      <div class="chart" *ngIf="chartVisualization === 'horizontalBar' && isBarChartReady">
+        <apx-chart
+          [series]="barChartOptions.series!"
+          [chart]="barChartOptions.chart!"
+          [xaxis]="barChartOptions.xaxis!"
+          [plotOptions]="barChartOptions.plotOptions!"
+          [dataLabels]="barChartOptions.dataLabels!"
+          [colors]="barChartOptions.colors!"
+          [tooltip]="barChartOptions.tooltip!"
+          [legend]="barChartOptions.legend!"
+          [grid]="barChartOptions.grid!">
+        </apx-chart>
+      </div>
+
+      <div class="chart" *ngIf="chartVisualization === 'donut' && isDonutReady">
+        <apx-chart
+          [series]="chartOptions.series!"
+          [chart]="chartOptions.chart!"
+          [labels]="chartOptions.labels!"
+          [colors]="chartOptions.colors!"
+          [stroke]="chartOptions.stroke!"
+          [dataLabels]="chartOptions.dataLabels!"
+          [legend]="chartOptions.legend!"
+          [tooltip]="chartOptions.tooltip!"
+          [plotOptions]="chartOptions.plotOptions!">
+        </apx-chart>
+      </div>
+
+      <div class="chart" *ngIf="chartVisualization === 'pie' && isPieChartReady">
+        <apx-chart
+          [series]="chartOptions.series!"
+          [chart]="chartOptions.chart!"
+          [colors]="chartOptions.colors!"
+          [tooltip]="chartOptions.tooltip!"
+          [stroke]="chartOptions.stroke!"
+          [dataLabels]="chartOptions.dataLabels!"
+          [legend]="chartOptions.legend!"
           [labels]="chartOptions.labels!">
         </apx-chart>
-
-
       </div>
-      <ul class="list d-flex align-items-center justify-content-space-between text-center mb-0"
-        *ngIf="dashboard === 'issue'">
+
+      <ul
+        class="list d-flex align-items-center justify-content-space-between text-center mb-0"
+        *ngIf="dashboard === 'issue' && chartVisualization !== 'horizontalBar'">
         <li class="muted-color fw-medium down">
           <span class="d-block">High</span>
           <span class="gray-color d-inline-block position-relative"><i class="flaticon-right-arrow"></i> {{ highSeverity
@@ -97,26 +107,24 @@
       <ul class="list d-flex align-items-center justify-content-space-between text-center mb-0"
         *ngIf="dashboard === 'docRenewalCount'">
         <li class="muted-color fw-medium down">
-          <span class="d-block">OnTime Renewal count</span>
+          <span class="d-block">On-time renewal count</span>
           <span class="gray-color d-inline-block position-relative"> {{ renewalCount }}</span>
-          <!-- <i class="flaticon-right-arrow"></i> -->
         </li>
       </ul>
-      <ul class="list d-flex align-items-center justify-content-space-between text-center mb-0"
-        *ngIf="dashboard === 'service'">
+      <ul
+        class="list d-flex align-items-center justify-content-space-between text-center mb-0"
+        *ngIf="dashboard === 'service' && chartVisualization !== 'horizontalBar'">
         <li class="muted-color fw-medium down">
           <span class="d-block">Schedule</span>
           <span class="gray-color d-inline-block position-relative"> {{ scheduleCount }}</span>
-          <!-- <i class="flaticon-right-arrow"></i> -->
         </li>
         <li class="muted-color fw-medium down">
           <span class="d-block">Unschedule</span>
           <span class="gray-color d-inline-block position-relative">{{ unscheduleCount }}</span>
-          <!-- <i class="flaticon-right-arrow"></i> -->
         </li>
       </ul>
       <ul class="list d-flex align-items-center justify-content-space-between text-center mb-0"
-        *ngIf="dashboard === 'vehicleFuelType' || dashboard === 'documentCategory' || dashboard === 'vehicleConsumption'">
+        *ngIf="(dashboard === 'vehicleFuelType' || dashboard === 'documentCategory' || dashboard === 'vehicleConsumption') && chartVisualization !== 'horizontalBar'">
         <li class="muted-color fw-medium down" *ngFor="let item of chartOptions.labels; let i = index">
           <span class="d-block">{{ item }}</span>
           <span class="gray-color d-inline-block position-relative mx-2">
@@ -125,18 +133,8 @@
         </li>
       </ul>
 
-      <!-- <ul class="list d-flex align-items-center justify-content-space-between text-center mb-0 p-0 g-10px"
-      *ngIf="dashboard === 'fuel'">
-      <li class="muted-color fw-medium down" *ngFor="let item of chartOptions.labels; let i = index">
-        <span class="d-block">{{ item }}</span>
-        <span class="gray-color d-inline-block position-relative p-0 m-0 g-10px">
-          {{ categories[i]?.[item] || 0 }}
-        </span>
-      </li>
-    </ul> -->
-
       <ul class="list d-flex align-items-center justify-content-space-between text-center mb-0 p-0 g-10px"
-        *ngIf="dashboard === 'fuel'">
+        *ngIf="dashboard === 'fuel' && chartVisualization !== 'horizontalBar'">
         <li class="muted-color fw-medium down" *ngFor="let item of categories || []">
           <span class="d-block">{{ item.label }}</span>
           <span class="gray-color d-inline-block position-relative p-0 m-0 g-10px">
@@ -146,7 +144,7 @@
       </ul>
 
       <ul class="list d-flex align-items-center justify-content-space-between text-center mb-0 p-0" *ngIf="
-        dashboard === 'trip'
+        dashboard === 'trip' && chartVisualization !== 'horizontalBar'
       ">
         <li class="muted-color fw-medium down" *ngFor="let item of chartOptions.labels; let i = index">
           <span class="d-block">{{ item }}</span>
