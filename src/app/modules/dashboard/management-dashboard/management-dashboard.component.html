@@ -1,0 +1,298 @@
+<div class="create-dialog-box scrollable-dialog management-dashboard">
+  <div class="d-flex align-items-center justify-content-space-between mb-3">
+    <h4 class="mb-0">Management overview</h4>
+    <span class="text-muted small">Fleet, faults, compliance &amp; MTD cost (owned vehicles)</span>
+  </div>
+
+  <div *ngIf="loading" class="text-center py-4 text-muted">Loading KPIs…</div>
+
+  <ng-container *ngIf="!loading">
+    <div class="row g-2 mb-3">
+      <div class="col-12 col-lg-4">
+        <mat-card class="tagus-card kpi-mini h-100">
+          <mat-card-content>
+            <span class="kpi-label">Data completeness</span>
+            <div class="kpi-hint mb-1">How much source data is usable for ratio KPIs</div>
+            <div class="completeness-row">
+              <span>Trip distance coverage</span>
+              <strong>{{ tripDistanceCoveragePct }}%</strong>
+            </div>
+            <div class="completeness-row">
+              <span>Issue closure timestamp coverage</span>
+              <strong>{{ issueClosureCoveragePct }}%</strong>
+            </div>
+            <div class="completeness-row">
+              <span>PM rows with due date</span>
+              <strong>{{ pmDueCoveragePct }}%</strong>
+            </div>
+          </mat-card-content>
+        </mat-card>
+      </div>
+      <div class="col-12 col-lg-8">
+        <mat-card class="tagus-card kpi-mini h-100">
+          <mat-card-content>
+            <span class="kpi-label">PM compliance timeline (30d)</span>
+            <div class="pm-buckets">
+              <div class="pm-chip pm-ok">On-time: {{ pmBucketOnTime }}</div>
+              <div class="pm-chip pm-warn">1-3d late: {{ pmBucketLate1To3 }}</div>
+              <div class="pm-chip pm-bad">&gt;3d late: {{ pmBucketLateMore3 }}</div>
+              <div class="pm-chip pm-muted">No due date: {{ pmBucketNoDue }}</div>
+            </div>
+          </mat-card-content>
+        </mat-card>
+      </div>
+    </div>
+
+    <div class="row g-2 mb-3">
+      <div class="col-6 col-md-4 col-lg-2">
+        <mat-card class="tagus-card kpi-mini h-100">
+          <mat-card-content>
+            <span class="kpi-label">Fleet (owned)</span>
+            <div class="kpi-val">{{ fleetSize }}</div>
+          </mat-card-content>
+        </mat-card>
+      </div>
+      <div class="col-6 col-md-4 col-lg-2">
+        <mat-card class="tagus-card kpi-mini h-100">
+          <mat-card-content>
+            <span class="kpi-label">Availability (proxy)</span>
+            <div class="kpi-val">{{ availabilityDispatchPct }}%</div>
+            <span class="kpi-hint">not in workshop</span>
+          </mat-card-content>
+        </mat-card>
+      </div>
+      <div class="col-6 col-md-4 col-lg-2">
+        <mat-card class="tagus-card kpi-mini h-100">
+          <mat-card-content>
+            <span class="kpi-label">Utilization</span>
+            <div class="kpi-val">{{ utilizationPct }}%</div>
+            <span class="kpi-hint">on trip ÷ fleet</span>
+          </mat-card-content>
+        </mat-card>
+      </div>
+      <div class="col-6 col-md-4 col-lg-2">
+        <mat-card class="tagus-card kpi-mini h-100">
+          <mat-card-content>
+            <span class="kpi-label">Idle / on trip / in maint.</span>
+            <div class="kpi-val small-line">{{ idlePct }}% · {{ onTripPct }}% · {{ inMaintenancePct }}%</div>
+          </mat-card-content>
+        </mat-card>
+      </div>
+      <div class="col-6 col-md-4 col-lg-2">
+        <mat-card class="tagus-card kpi-mini h-100">
+          <mat-card-content>
+            <span class="kpi-label">Open faults</span>
+            <div class="kpi-val">{{ openFaultsCount }}</div>
+          </mat-card-content>
+        </mat-card>
+      </div>
+      <div class="col-6 col-md-4 col-lg-2">
+        <mat-card class="tagus-card kpi-mini h-100">
+          <mat-card-content>
+            <span class="kpi-label">Docs due (30d)</span>
+            <div class="kpi-val">{{ docsRenewalDue30d }}</div>
+          </mat-card-content>
+        </mat-card>
+      </div>
+    </div>
+
+    <div class="row g-2 mb-2">
+      <div class="col-6 col-md-4 col-lg-3">
+        <mat-card class="tagus-card kpi-mini h-100">
+          <mat-card-content>
+            <span class="kpi-label">MTD total opex (fuel+maint)</span>
+            <div class="kpi-val">₹ {{ mtdTotalOpex | number : '1.0-2' }}</div>
+          </mat-card-content>
+        </mat-card>
+      </div>
+      <div class="col-6 col-md-4 col-lg-3">
+        <mat-card class="tagus-card kpi-mini h-100">
+          <mat-card-content>
+            <span class="kpi-label">MTD cost / vehicle</span>
+            <div class="kpi-val">₹ {{ mtdCostPerVehicle | number : '1.0-2' }}</div>
+          </mat-card-content>
+        </mat-card>
+      </div>
+      <div class="col-6 col-md-4 col-lg-3">
+        <mat-card class="tagus-card kpi-mini h-100">
+          <mat-card-content>
+            <span class="kpi-label">Avg fleet age</span>
+            <div class="kpi-val">{{ avgFleetAgeYears }} yrs</div>
+          </mat-card-content>
+        </mat-card>
+      </div>
+      <div class="col-6 col-md-4 col-lg-3">
+        <mat-card class="tagus-card kpi-mini h-100">
+          <mat-card-content>
+            <span class="kpi-label">Avg odometer (fleet)</span>
+            <div class="kpi-val">{{ avgOdometerKm | number : '1.0-0' }} km</div>
+          </mat-card-content>
+        </mat-card>
+      </div>
+      <div class="col-12 col-md-6 col-lg-6" *ngIf="documentComplianceProxyPct != null">
+        <mat-card class="tagus-card kpi-mini h-100">
+          <mat-card-content>
+            <span class="kpi-label">Document compliance (proxy)</span>
+            <div class="kpi-val">{{ documentComplianceProxyPct }}%</div>
+            <span class="kpi-hint">schedules with renewal date ≥ today</span>
+          </mat-card-content>
+        </mat-card>
+      </div>
+      <div class="col-6 col-md-4 col-lg-3">
+        <mat-card
+          class="tagus-card kpi-mini h-100"
+          [class.kpi-na]="costPerKm30d == null"
+        >
+          <mat-card-content>
+            <div class="d-flex justify-content-space-between align-items-center">
+              <span class="kpi-label">True cost / km (30d)</span>
+              <span class="confidence-badge" [class.live]="confidenceLabel(tripDistanceCoveragePct) === 'Live'"
+                [class.partial]="confidenceLabel(tripDistanceCoveragePct) === 'Partial data'"
+                [class.na]="confidenceLabel(tripDistanceCoveragePct) === 'Insufficient data'">
+                {{ confidenceLabel(tripDistanceCoveragePct) }}
+              </span>
+            </div>
+            <div class="kpi-val" [class.text-muted]="costPerKm30d == null">
+              <ng-container *ngIf="costPerKm30d != null; else naCostKm">
+                ₹ {{ costPerKm30d | number : '1.2-5' }}
+              </ng-container>
+              <ng-template #naCostKm>—</ng-template>
+            </div>
+            <span class="kpi-hint">fuel + maint ÷ trip km (owned)</span>
+            <span class="kpi-subtrend">{{ trendLabel(costPerKmTrendPct) }}</span>
+            <span class="kpi-action" *ngIf="costPerKm30d == null">Action: ensure trip distance + fuel/maintenance entries exist in the same period.</span>
+          </mat-card-content>
+        </mat-card>
+      </div>
+      <div class="col-6 col-md-4 col-lg-3">
+        <mat-card class="tagus-card kpi-mini h-100" [class.kpi-na]="tripKm30d == null || tripKm30d <= 0">
+          <mat-card-content>
+            <span class="kpi-label">Trip km (30d)</span>
+            <div class="kpi-val" [class.text-muted]="tripKm30d == null || tripKm30d <= 0">
+              {{ tripKm30d != null && tripKm30d > 0 ? (tripKm30d | number : '1.0-0') : '—' }}
+            </div>
+            <span class="kpi-hint">from trip schedule</span>
+          </mat-card-content>
+        </mat-card>
+      </div>
+      <div class="col-6 col-md-4 col-lg-3">
+        <mat-card class="tagus-card kpi-mini h-100" [class.kpi-na]="mtbfKmProxy == null">
+          <mat-card-content>
+            <span class="kpi-label">MTBF proxy (km / fault)</span>
+            <div class="kpi-val" [class.text-muted]="mtbfKmProxy == null">
+              {{ mtbfKmProxy != null ? (mtbfKmProxy | number : '1.0-1') : '—' }}
+            </div>
+            <span class="kpi-hint">higher is better</span>
+          </mat-card-content>
+        </mat-card>
+      </div>
+      <div class="col-6 col-md-4 col-lg-3">
+        <mat-card class="tagus-card kpi-mini h-100" [class.kpi-na]="mttrDaysAvg == null">
+          <mat-card-content>
+            <div class="d-flex justify-content-space-between align-items-center">
+              <span class="kpi-label">MTTR (days, avg.)</span>
+              <span class="confidence-badge" [class.live]="confidenceLabel(issueClosureCoveragePct) === 'Live'"
+                [class.partial]="confidenceLabel(issueClosureCoveragePct) === 'Partial data'"
+                [class.na]="confidenceLabel(issueClosureCoveragePct) === 'Insufficient data'">
+                {{ confidenceLabel(issueClosureCoveragePct) }}
+              </span>
+            </div>
+            <div class="kpi-val" [class.text-muted]="mttrDaysAvg == null">
+              {{ mttrDaysAvg != null ? (mttrDaysAvg | number : '1.1-1') : '—' }}
+            </div>
+            <span class="kpi-hint">reported → resolved/closed</span>
+            <span class="kpi-subtrend">{{ trendLabel(mttrTrendPct) }}</span>
+            <span class="kpi-action" *ngIf="mttrDaysAvg == null">Action: close faults with `closedAt` / `resolvedDate`.</span>
+          </mat-card-content>
+        </mat-card>
+      </div>
+      <div class="col-6 col-md-4 col-lg-3">
+        <mat-card class="tagus-card kpi-mini h-100" [class.kpi-na]="faultsPer1000Km30d == null">
+          <mat-card-content>
+            <span class="kpi-label">Faults / 1000 km</span>
+            <div class="kpi-val" [class.text-muted]="faultsPer1000Km30d == null">
+              {{ faultsPer1000Km30d != null ? (faultsPer1000Km30d | number : '1.2-2') : '—' }}
+            </div>
+            <span class="kpi-hint">30d faults vs trip km</span>
+            <span class="kpi-subtrend">{{ trendLabel(faultsPer1000KmTrendPct) }}</span>
+            <span class="kpi-action" *ngIf="faultsPer1000Km30d == null">Action: trip km must be &gt; 0 for this window.</span>
+          </mat-card-content>
+        </mat-card>
+      </div>
+      <div class="col-6 col-md-4 col-lg-3">
+        <mat-card class="tagus-card kpi-mini h-100">
+          <mat-card-content>
+            <span class="kpi-label">Repeat repair (suspect)</span>
+            <div class="kpi-val">
+              {{ repeatRepairSuspectPct != null ? (repeatRepairSuspectPct | number : '1.1-1') + '%' : '—' }}
+            </div>
+            <span class="kpi-hint">follow-on fault within 14d of fix ({{ repeatPairs30d ?? 0 }} pairs)</span>
+          </mat-card-content>
+        </mat-card>
+      </div>
+      <div class="col-6 col-md-4 col-lg-3">
+        <mat-card class="tagus-card kpi-mini h-100" [class.kpi-na]="pmOnTimePct == null">
+          <mat-card-content>
+            <div class="d-flex justify-content-space-between align-items-center">
+              <span class="kpi-label">PM on-time %</span>
+              <span class="confidence-badge" [class.live]="confidenceLabel(pmDueCoveragePct) === 'Live'"
+                [class.partial]="confidenceLabel(pmDueCoveragePct) === 'Partial data'"
+                [class.na]="confidenceLabel(pmDueCoveragePct) === 'Insufficient data'">
+                {{ confidenceLabel(pmDueCoveragePct) }}
+              </span>
+            </div>
+            <div class="kpi-val" [class.text-muted]="pmOnTimePct == null">
+              {{ pmOnTimePct != null ? (pmOnTimePct | number : '1.0-1') + '%' : '—' }}
+            </div>
+            <span class="kpi-hint">needs schedule due on service rows</span>
+            <span class="kpi-subtrend">{{ trendLabel(pmOnTimeTrendPct) }}</span>
+            <span class="kpi-action" *ngIf="pmOnTimePct == null">Action: create service entries from PM schedule cards to save due date.</span>
+          </mat-card-content>
+        </mat-card>
+      </div>
+    </div>
+
+    <div class="row g-2 mb-2">
+      <div class="col-12">
+        <mat-card class="tagus-card kpi-mini h-100">
+          <mat-card-content>
+            <span class="kpi-label">Repeat-repair suspect investigation (top pairs)</span>
+            <div class="kpi-hint mb-2">Consecutive faults on same vehicle within 14 days of previous closure</div>
+            <div class="table-wrap" *ngIf="repeatRepairPairsDetail.length > 0; else noRepeatRows">
+              <table class="table table-sm table-striped mb-0">
+                <thead>
+                  <tr>
+                    <th>Vehicle</th>
+                    <th>Prev Issue</th>
+                    <th>Next Issue</th>
+                    <th>Resolved At</th>
+                    <th>Reported At</th>
+                    <th>Gap (days)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let r of repeatRepairPairsDetail">
+                    <td>{{ r.vehicleId }}</td>
+                    <td>{{ r.prevIssueId }}</td>
+                    <td>{{ r.curIssueId }}</td>
+                    <td>{{ r.prevResolvedAt | date : 'dd MMM, y' }}</td>
+                    <td>{{ r.curReportedAt | date : 'dd MMM, y' }}</td>
+                    <td>{{ r.gapDays | number : '1.1-1' }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <ng-template #noRepeatRows>
+              <div class="text-muted small">No suspected repeat-repair pairs in current sample.</div>
+            </ng-template>
+          </mat-card-content>
+        </mat-card>
+      </div>
+    </div>
+
+    <p class="text-muted small mb-0">
+      Deep dives: Fault, Service, Vehicle, Fuel, Trip, and Document dashboards. PM on-time uses
+      <code>scheduleDueDate</code> on maintenance entries (set when logging from the PM calendar).
+    </p>
+  </ng-container>
+</div>

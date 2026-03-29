@@ -7,7 +7,7 @@ import {
 } from '@angular/material/dialog';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
 import { ReportIssueEntryService } from '../../report-issue-entry/report-issue-entry.service';
-import { DocumentData } from '@angular/fire/firestore';
+import { DocumentData, Timestamp } from '@angular/fire/firestore';
 import { VehicleRegisterService } from '../../vehicle-register/vehicle-register.service';
 import { ServiceCategoryMasterService } from '../../service-category-master/service-category-master.service';
 import { EmployeeMasterService } from '../../employee-master/employee-master.service';
@@ -1172,11 +1172,35 @@ export class IssueTrackerFormComponent {
     console.log("Selected Against", lastStep?.content?.against);
     console.log("Matched Maintenance", maintenance);
 
-    let data = {
+    const data: Record<string, unknown> = {
       faultStatus: faultStatus?.trim(),
       resolvedAgainst: resolvedAgainst,
-      resolvedDate: resolvedDate
+      resolvedDate: resolvedDate,
     };
+
+    const fs = String(faultStatus ?? '')
+      .trim()
+      .toLowerCase();
+    if (fs === 'resolved' || fs === 'closed') {
+      let closedTs: Timestamp;
+      if (resolvedDate instanceof Timestamp) {
+        closedTs = resolvedDate;
+      } else if (resolvedDate instanceof Date) {
+        closedTs = Timestamp.fromDate(resolvedDate);
+      } else if (
+        resolvedDate &&
+        typeof (resolvedDate as { toDate?: () => Date }).toDate === 'function'
+      ) {
+        closedTs = Timestamp.fromDate(
+          (resolvedDate as { toDate: () => Date }).toDate()
+        );
+      } else if (resolvedDate) {
+        closedTs = Timestamp.fromDate(new Date(resolvedDate));
+      } else {
+        closedTs = Timestamp.now();
+      }
+      data['closedAt'] = closedTs;
+    }
 
     this.issueTrackerService.updateStatusOfFaults(this.data.id, data);
   }

@@ -20,6 +20,39 @@
     <app-counts *ngIf="vehicleIssueEntryTotal?.length" [dashboard]="'issue'" [openCount]="openCount"
       [inprogressCount]="inprogressCount" [closedCount]="closedCount"></app-counts>
 
+    <div class="col-12" *ngIf="vehicleIssueEntryTotal?.length">
+      <div class="row">
+      <div class="col-lg-4 col-md-4 col-sm-12 mb-3">
+        <mat-card class="tagus-card h-100">
+          <mat-card-content class="pt-3 pb-3">
+            <span class="gray-color d-block small">High severity share</span>
+            <h4 class="mb-0 mt-1">{{ highSeveritySharePct }}%</h4>
+            <span class="text-muted small">of faults by severity in range</span>
+          </mat-card-content>
+        </mat-card>
+      </div>
+      <div class="col-lg-4 col-md-4 col-sm-12 mb-3">
+        <mat-card class="tagus-card h-100">
+          <mat-card-content class="pt-3 pb-3">
+            <span class="gray-color d-block small">Closed / resolved share</span>
+            <h4 class="mb-0 mt-1">{{ closedFaultsSharePct }}%</h4>
+            <span class="text-muted small">of faults by status in range</span>
+          </mat-card-content>
+        </mat-card>
+      </div>
+      <div class="col-lg-4 col-md-4 col-sm-12 mb-3">
+        <mat-card class="tagus-card h-100">
+          <mat-card-content class="pt-3 pb-3">
+            <span class="gray-color d-block small">Avg. resolution time</span>
+            <h4 class="mb-0 mt-1">{{ avgResolutionDays }} <span class="fs-6 fw-normal">days</span></h4>
+            <span class="text-muted small" *ngIf="resolutionCount">from {{ resolutionCount }} resolved faults</span>
+            <span class="text-muted small" *ngIf="!resolutionCount">no resolved faults in range</span>
+          </mat-card-content>
+        </mat-card>
+      </div>
+      </div>
+    </div>
+
     <!-- row 2  -->
     <div class="col-lg-6 col-md-6 col-sm-1">
       <app-severity [dashboard]="'issue'" [lowSeverity]="lowSeverity" [mediumSeverity]="mediumSeverity"

@@ -11,6 +11,9 @@ export interface ReportIssueEntry {
   issueDescription: string;
   priorityLevel: string;
   faultStatus: string;
+  /** Set when status becomes resolved/closed — used for MTTR. */
+  closedAt?: Timestamp | Date;
+  resolvedDate?: Timestamp | Date;
   dateReported: Timestamp | Date;
   reportedBy: string;
   beforeFix: string;

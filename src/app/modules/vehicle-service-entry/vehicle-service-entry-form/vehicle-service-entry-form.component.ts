@@ -581,8 +581,24 @@ export class VehicleServiceEntryFormComponent {
 
   create() {
     console.log("this.itemMasterForm.value", this.itemMasterForm.value);
+    const payload = { ...this.itemMasterForm.value } as VehicleServiceEntry & {
+      scheduleDueDate?: Timestamp | Date;
+    };
+    const due = this.data?.scheduleDueDate;
+    if (due != null) {
+      payload.scheduleDueDate =
+        due instanceof Timestamp
+          ? due
+          : Timestamp.fromDate(
+              due instanceof Date
+                ? due
+                : typeof (due as { toDate?: () => Date }).toDate === 'function'
+                  ? (due as { toDate: () => Date }).toDate()
+                  : new Date(due as string)
+            );
+    }
     this.vehicleServiceEntryService
-      .createVehicleServiceEntry(<VehicleServiceEntry>this.itemMasterForm.value)
+      .createVehicleServiceEntry(<VehicleServiceEntry>payload)
       .then(async (success) => {
         this.showLoader = false;
         if (success) {
