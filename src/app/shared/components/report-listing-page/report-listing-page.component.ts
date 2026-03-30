@@ -491,7 +491,7 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
 
       // ✅ APPLY FILTER (same as report page)
       if (this.reportService.selectedModuleName === 'Upcoming Service Due Report') {
-        finalData = this.reportService.getUpcomingMaintenanceData(finalData, 'Next Quarter');
+        finalData = this.reportService['getUpcomingMaintenanceData'](finalData, 'Next Quarter');
         finalData = finalData.map((item: any, index: number) => ({
           ...item,
           srNo: index + 1
@@ -866,7 +866,7 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
 
         data = res;
         if (this.reportService.selectedModuleName === 'Upcoming Service Due Report') {
-          data = this.reportService.getUpcomingMaintenanceData(data, 'Next Quarter');
+          data = this.reportService['getUpcomingMaintenanceData'](data, 'Next Quarter');
           data = data.map((item: any, index: number) => ({
             ...item,
             srNo: index + 1
