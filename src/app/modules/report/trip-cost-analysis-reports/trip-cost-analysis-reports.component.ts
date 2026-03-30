@@ -100,7 +100,7 @@ export class TripCostAnalysisReportsComponent {
       report.markAsFav = true;
     }
   
-    const success = await this.reportNewService.updateReport(
+    const success = await this.reportNewService['updateReport'](
       report.id,
       report,        // 🔥 FULL OBJECT ONLY
       'favorite'
@@ -117,8 +117,8 @@ export class TripCostAnalysisReportsComponent {
       );
   
       // 🔄 refresh list
-      await this.reportNewService.getTableDataForAllReports();
-      await this.reportNewService.triggerOnInit();
+      await this.reportNewService['getTableDataForAllReports']();
+      await this.reportNewService['triggerOnInit']();
     }
   }
 

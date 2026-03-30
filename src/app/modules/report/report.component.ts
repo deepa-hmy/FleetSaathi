@@ -294,8 +294,8 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
     }
     this.filteredLocationData = [...this.reportService.locationData]; // initialize full list
     this.getAccessRoles();
-    this.reportService.getVehiclesDetails();
-    this.reportService.getEmployeeDetails();
+    this.reportService['getVehiclesDetails']();
+    this.reportService['getEmployeeDetails']();
     this.reportService.Initialize();
     this.reportService.getServiceProviderData();
     //==
@@ -495,7 +495,7 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     // update backend
-    const success = await this.reportService.updateReport(
+    const success = await this.reportService['updateReport'](
       report.id,
       report,
       'favorite'
@@ -1539,9 +1539,9 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
       // obj.id = this.generateUniqueId();
       obj.id = this.reportService.reportId;
       //console.log(obj);
-      this.reportService
-        .saveCustomReport(obj)
-        .then(success => {
+      //console.log(obj);
+      this.reportService['saveCustomReport'](obj)
+        .then((success: any) => {
           this.showLoader = false;
           if (success) {
             // this.resetForm();
@@ -1553,9 +1553,8 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
         });
     } else {
       obj.id = this.reportService.reportId;
-      this.reportService
-        .updateReport(this.reportService.reportId, obj, 'save')
-        .then(success => {
+      this.reportService['updateReport'](this.reportService.reportId, obj, 'save')
+        .then((success: any) => {
           this.showLoader = false;
           if (success) {
             // this.dataSource.data = this.originalData;
@@ -1865,9 +1864,8 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
     obj.showUpComingDate = this.reportService.showUpComingDate ?? false;
 
 
-    this.reportService
-      .updateReport(this.reportService.reportId, obj, 'restore')
-      .then(success => {
+    this.reportService['updateReport'](this.reportService.reportId, obj, 'restore')
+      .then((success: any) => {
         this.showLoader = false;
         if (success) {
           this.initializeComponent();

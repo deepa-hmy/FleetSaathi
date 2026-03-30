@@ -174,8 +174,8 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
       this.dataSource.filter = '';
     }
     console.log("this.reportService.loggedingUserId", this.reportService.loggedingUserId);
-    this.reportService.getVehiclesDetails();
-    this.reportService.getEmployeeDetails();
+    this.reportService['getVehiclesDetails']();
+    this.reportService['getEmployeeDetails']();
     // this.reportService.getCompanyDetails();
     this.reportService.Initialize();
     this.reportService.getServiceProviderParts();
@@ -209,7 +209,7 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
     // 🔥 FORCE LIST PAGE TO RELOAD ALL REPORTS (VERY IMPORTANT)
     this.reportService.isCommonView = true;
 
-    this.reportService.getTableDataForAllReports().then((data: any) => {
+    this.reportService['getTableDataForAllReports']().then((data: any) => {
       const userId = this.reportService.loggedingUserId;
       console.log('ALL REPORTS FROM SERVICE 👉', data);
       this.tableData = data.map((r: any) => ({
@@ -285,7 +285,7 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
     // Implement the logic to delete the element
     console.log('Deleting element:', element);
 
-    this.reportService.deleteCustomReport(element?.id, element?.reportNavigate);
+    this.reportService['deleteCustomReport'](element?.id, element?.reportNavigate);
 
     // Example: Remove the item from the dataSource
     // this.dataSource.data = this.dataSource.data.filter(item => item !== element);
@@ -361,11 +361,10 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
     obj.id = element.id;
     console.log(obj);
 
-    this.reportService
-      .updateReport(element.id, obj, 'favorite')
-      .then(async (success) => {
+    this.reportService['updateReport'](element.id, obj, 'favorite')
+      .then(async (success: any) => {
         if (success) {
-          const data = await this.reportService.getTableDataForAllReports();
+          const data = await this.reportService['getTableDataForAllReports']();
           const userId = this.reportService.loggedingUserId;
 
           this.tableData = data.map((r: any) => ({
@@ -481,7 +480,7 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
       this.reportService.selectedColumns = ['Title', 'Vehicle', 'Year', 'Make', 'Model', 'Category', 'Expiry Date', 'Days Remaining'];
       this.reportService.selectedColumns = ['Title', 'Vehicle', 'Year', 'Make', 'Model', 'Category', 'Expiry Date', 'Days Remaining'];
     }
-    this.reportService.getReportData(
+    this.reportService['getReportData'](
       exportOption,
       startDate ?? '',
       endDate ?? ''
@@ -497,7 +496,7 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
           ...item,
           srNo: index + 1
         }));
-        const module = this.reportService.moduleList?.find(
+        const module = this.reportService['moduleList']?.find(
           (m: any) => m.name === 'Upcoming Service Due Report'
         );
 
@@ -516,23 +515,20 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
         this.reportService.selectedModuleName === 'Upcoming Document Expiry' ||
         this.reportService.selectedModuleName === 'Missing / Expired Document'
       ) {
-        finalData = this.reportService.getDocumentOwnershipFilteredData(
+        finalData = this.reportService['getDocumentOwnershipFilteredData'](
           finalData,
           this.reportService.ownershipFilter || 'OWNED'
         );
       }
 
       // ✅ EXPORT
-      this.reportService.exportAsExcel(finalData);
+      // ✅ EXPORT
+      this.reportService['exportAsExcel'](finalData);
 
     });
   }
 
-    });
-  }
-
-
-
+  
   async printReport(elements: any) {
     console.log("elements====", elements);
 
@@ -789,7 +785,7 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
       else if (this.reportService.selectedModuleName === 'Maintenance Cost Analysis') {
 
         const res: any = await firstValueFrom(
-          this.reportService.getReportData(
+          this.reportService['getReportData'](
             this.exportOption.PDF,
             startDate ?? '',
             endDate ?? ''
@@ -797,7 +793,7 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
         );
 
         if (res && res.length > 0) {
-          this.reportService.printPdf(res, startDate, endDate);
+          this.reportService['printPdf'](res, startDate, endDate);
         } else {
           this.toasterServices.showToaster("No data available");
         }
@@ -848,7 +844,8 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
       }
       if (data) {
         // Print PDF
-        this.reportService.printPdf(data, startDate, endDate);
+        // Print PDF
+        this.reportService['printPdf'](data, startDate, endDate);
         this.reportService.isDirectPrint = false;
       } else {
         console.log("No data available.");
@@ -860,7 +857,7 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
     else {
       try {
         const res: any = await firstValueFrom(
-          this.reportService.getReportData(
+          this.reportService['getReportData'](
             this.exportOption.PDF,
             startDate ?? '',
             endDate ?? ''
@@ -874,7 +871,7 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
             ...item,
             srNo: index + 1
           }));
-          const module = this.reportService.moduleList?.find(
+          const module = this.reportService['moduleList']?.find(
             (m: any) => m.name === 'Upcoming Service Due Report'
           );
 
@@ -893,20 +890,20 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
           this.reportService.selectedModuleName === 'Upcoming Document Expiry' ||
           this.reportService.selectedModuleName === 'Missing / Expired Document'
         ) {
-          data = this.reportService.getDocumentOwnershipFilteredData(
+          data = this.reportService['getDocumentOwnershipFilteredData'](
             data,
             this.reportService.ownershipFilter || 'OWNED'
           );
         }
         if (Array.isArray(data)) {
-          this.reportService.preloadCellValues(data);
+          this.reportService['preloadCellValues'](data);
         }
         if (data && data?.length > 0 && this.reportService.selectedModuleName !== 'Renewal Register') {
-          this.reportService.printPdf(data, startDate, endDate);
+          this.reportService['printPdf'](data, startDate, endDate);
           this.reportService.isDirectPrint = false;
         }
         else if (data && data?.documentRenewaData?.length > 0 && this.reportService.selectedModuleName === 'Renewal Register') {
-          this.reportService.printPdf(data, startDate, endDate);
+          this.reportService['printPdf'](data, startDate, endDate);
         }
         else {
           this.toasterServices.showToaster("No data available");

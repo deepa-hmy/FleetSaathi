@@ -158,8 +158,8 @@ filterAsPerDateRangeTripData(tripScheduleData: any[], startDate: any, endDate: a
         tollCostTotal +=  this.getFormatedAmount(data.fixedExpense.tollCharge ?? 0);
         otherExpenses=data.expenseFieldDetails.reduce((sum:any,entry:any)=>sum + this.getFormatedAmount(entry.fieldValue??0),0);      
         otherExpensesTotal+=data.expenseFieldDetails.reduce((sum:any,entry:any)=>sum + this.getFormatedAmount(entry.fieldValue??0),0);
-        totalDistance += this.reportNewService.getTripTotalDistanceTravelled(data.tripStartOdometerReading,data.tripEndOdometerReading);
-        distance=this.reportNewService.getTripTotalDistanceTravelled(data.tripStartOdometerReading,data.tripEndOdometerReading);
+        totalDistance += this.reportNewService['getTripTotalDistanceTravelled'](data.tripStartOdometerReading,data.tripEndOdometerReading);
+        distance=this.reportNewService['getTripTotalDistanceTravelled'](data.tripStartOdometerReading,data.tripEndOdometerReading);
         costperKm=distance?totalCost / distance:0;
         vehicleNo=this.vehicleList.find((res:any)=>data.vehicleId===res.id)?.numberPlate??'';
      
@@ -267,7 +267,7 @@ console.log(tripDetails);
       
       // Section 3: Expense Breakdown
        // Calculate the percentage for each category
-       const totalExpense = (fuelCostTotal + tollCostTotal + maintenanceCostTotal + otherExpensesTotal)??0;
+       const totalExpense = (fuelCostTotal + tollCostTotal + maintenanceCostTotal + otherExpensesTotal);
       
       fuelCostPercentage =totalTripExpense? ((fuelCostTotal / totalTripExpense) * 100):0;
       tollsCostPercentage = totalTripExpense?((tollCostTotal / totalTripExpense) * 100):0;

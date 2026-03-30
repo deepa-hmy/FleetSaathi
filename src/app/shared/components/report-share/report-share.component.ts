@@ -98,12 +98,11 @@ constructor(public dialogRef: MatDialogRef<ReportShareComponent>,
     obj.isShowSelectColumns=this.reportService.isShowSelectColumns??true; 
     obj.externalActiveFilters=this.reportService.externalActiveFilters??[];
     obj.showUpComingDate=this.reportService.showUpComingDate??false;
-    this.reportService
-      .updateReport(this.reportService.reportId, obj,'')
-      .then(success => {
+    this.reportService['updateReport'](this.reportService.reportId, obj,'')
+      .then((success: any) => {
         this.showLoader = false;
         if (success) {
-          this.reportService.triggerOnInit();
+          this.reportService['triggerOnInit']();
           this.close();
         }
       })

@@ -37,7 +37,7 @@ export class ModuleComponent implements OnInit, OnDestroy {
 
   async ngOnInit() {
     await this.reportService.getLoggedingUserId()
-    await this.reportService.getCompanyDetails();
+    await this.reportService['getCompanyDetails']();
     const URL = this.router.url.split('-');
     console.log("URL", URL);
     console.log("this.reportService.loggedingUserId", this.reportService.loggedingUserId);

@@ -206,7 +206,7 @@ export class MaintenanceReportService {
 
   async getMaintenaceCostReport(startDate: any, endDate: any) {
     try {
-      const data = await this.reportNewService.getIssueEntryData(startDate, endDate);
+      const data = await this.reportNewService['getIssueEntryData'](startDate, endDate);
 
       await Promise.all([
         this.calculateSummary(data),
@@ -817,7 +817,7 @@ export class MaintenanceReportService {
     try {
       await this.initialize();
 
-      const data = await this.reportNewService.getIssueEntryData(startDate, endDate);
+      const data = await this.reportNewService['getIssueEntryData'](startDate, endDate);
       const filtered = (data || []).filter((res: any) => {
         const vehicle = this.vehicleList.find((v: any) => v.id === res.selectedVehicle);
         return vehicle && vehicle.status === 'Active';

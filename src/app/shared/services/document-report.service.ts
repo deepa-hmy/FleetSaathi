@@ -61,7 +61,7 @@ export class DocumentReportService {
       ] =
         await Promise.all([
           // firstValueFrom(this.reportNewService.getdocumentScheduleDataAsPerDateRange(this.startDate,this.endDate)),
-          firstValueFrom(this.reportNewService.getdocumentScheduleData()),
+          firstValueFrom(this.reportNewService['getdocumentScheduleData']()),
           firstValueFrom(this.documentMasterService.getAllDocumentMaster()),
           firstValueFrom(this.vehicleRegisterService.getAllVehicleMaster()),
           firstValueFrom(this.vehicleTypeMasterService.vehicleTypeMaster$),

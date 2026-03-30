@@ -138,7 +138,7 @@ export class DynamicReportComponent {
       report.markAsFav = true;
     }
   
-    const success = await this.reportService.updateReport(
+    const success = await this.reportService['updateReport'](
       report.id,
       report,        // 🔥 FULL OBJECT ONLY
       'favorite'

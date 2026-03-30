@@ -153,7 +153,7 @@ export class MaintenanceCostComponent implements OnInit {
       report.markAsFav = true;
     }
 
-    const success = await this.reportNewService.updateReport(
+    const success = await this.reportNewService['updateReport'](
       report.id,
       report,
       'favorite'
