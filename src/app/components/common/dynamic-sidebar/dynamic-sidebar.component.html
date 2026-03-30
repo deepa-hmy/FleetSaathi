@@ -156,6 +156,12 @@
             </mat-expansion-panel-header>
             <div class="sidebar-sub-menu">
               <div class="sidemenu-item">
+                <a routerLink="/management-dashboard" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
+                  [routerLinkActiveOptions]="{ exact: true }"
+                  *ngIf="visibleModules.includes('Vehicle Dashboard') || visibleModules.includes('Issue Dashboard')">
+                  <i><span class="material-symbols-outlined submenuIcon">analytics</span></i>
+                  <span class="title">Management</span>
+                </a>
                 <a routerLink="/issue-dashboard" class="sidebar-menu-link submenuAnchor" routerLinkActive="active"
                   [routerLinkActiveOptions]="{ exact: true }" *ngIf="visibleModules.includes('Issue Dashboard')">
                   <i><span class="material-symbols-outlined submenuIcon">bug_report</span></i>

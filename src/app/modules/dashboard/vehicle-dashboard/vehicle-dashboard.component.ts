@@ -402,6 +402,49 @@ export class VehicleDashboardComponent {
     // console.log("idleVehicle:", this.idleVehicle);
   }
 
+  /** Share of fleet not in workshop (dispatch availability proxy) */
+  get availabilityDispatchPct(): number {
+    if (!this.totalVehicles) return 0;
+    return (
+      Math.round(
+        ((this.totalVehicles - this.inMaintenanceVehicles) /
+          this.totalVehicles) *
+          1000
+      ) / 10
+    );
+  }
+
+  /** On-trip vehicles ÷ fleet × 100 */
+  get utilizationPct(): number {
+    if (!this.totalVehicles) return 0;
+    return (
+      Math.round((this.onTripVehicle / this.totalVehicles) * 1000) / 10
+    );
+  }
+
+  get idleSharePct(): number {
+    if (!this.totalVehicles) return 0;
+    return (
+      Math.round((this.idleVehicle / this.totalVehicles) * 1000) / 10
+    );
+  }
+
+  get onTripSharePct(): number {
+    if (!this.totalVehicles) return 0;
+    return (
+      Math.round((this.onTripVehicle / this.totalVehicles) * 1000) / 10
+    );
+  }
+
+  get inMaintenanceSharePct(): number {
+    if (!this.totalVehicles) return 0;
+    return (
+      Math.round(
+        (this.inMaintenanceVehicles / this.totalVehicles) * 1000
+      ) / 10
+    );
+  }
+
   getNameById(id: any, type: string) {
     if (type == 'fuel') {
       let filterDataFuelType = this.fuelTypeData?.find((item: any) => item.id === id)

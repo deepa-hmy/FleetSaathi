@@ -2038,6 +2038,7 @@ export class ServiceCalendarComponent {
       hasAuthortiyToUpdate: hasAuthortiyToUpdate,
       type: null,
       id: document.docId,
+      scheduleDueDate: document?.selectedItems?.[0]?.nextDueDate ?? null,
     };
 
     const dialogRef = this.dialog.open(

@@ -511,146 +511,125 @@ export class VehicleServiceEntryComponent {
   }
 
   getFilteredDocuments(selectedPeriod: string, documentListtype: string) {
-    // this.serviceCardInfo = this.allServiceScheduleData; // after processData then get the  serviceCardInfo
-    console.log("this.serviceCardInfo", this.serviceCardInfo);
-    console.log("TOTAL BEFORE EXPIRED FILTER:", this.serviceCardInfo.length);
-    console.log("selectedPeriod", selectedPeriod);
 
     const currentDate = new Date();
-    const futureDate = new Date(); ``
-    const pastDate = new Date();
-
+    const currentDateOnly = new Date();
+    currentDateOnly.setHours(0, 0, 0, 0);
+  
+    const futureDate = new Date(currentDateOnly);
+    const pastDate = new Date(currentDateOnly);
+  
+    // =========================
+    // SET DATE RANGE
+    // =========================
+  
     if (documentListtype === 'PENDING') {
-
-
-
-      // Determine the periodStart based on the selected period
       switch (selectedPeriod) {
         case 'Next Week':
-          futureDate.setDate(currentDate.getDate() + 7);
+          futureDate.setDate(currentDateOnly.getDate() + 7);
           break;
         case 'Next Month':
-          futureDate.setDate(currentDate.getDate() + 30);
+          futureDate.setDate(currentDateOnly.getDate() + 30);
           break;
         case 'Next Quarter':
-          futureDate.setDate(currentDate.getDate() + 90);
+          futureDate.setDate(currentDateOnly.getDate() + 90);
           break;
         default:
-          futureDate.setDate(currentDate.getDate() + 30);
+          futureDate.setDate(currentDateOnly.getDate() + 30);
       }
-
-      this.filterServiceScheduleData = this.serviceCardInfo.filter((x: any) => {
-
-        const nextRenewal =
-          x?.dueDate instanceof Timestamp
-            ? x?.dueDate?.toDate()
-            : x?.dueDate;
-
-        console.log("Record:", x);
-        console.log("Due Date:", nextRenewal);
-        console.log("Today:", currentDate);
-
-        const nextRenewalOnly = new Date(nextRenewal?.setHours(0, 0, 0, 0));
-        const currentDateOnly = new Date(currentDate?.setHours(0, 0, 0, 0));
-        const dateUpcoming =
-          nextRenewalOnly &&
-          nextRenewalOnly >= currentDateOnly &&
-          nextRenewal <= futureDate;
-
-        const kmUpcoming =
-          x?.lastodometerReading >= (x?.nextDueKms - 2000) &&
-          x?.lastodometerReading < x?.nextDueKms;
-        const kmExpired =
-          x?.lastodometerReading >= x?.nextDueKms;
-        // if (x?.dateExpired || kmExpired) {
-        //   return false;
-        // }
-        return dateUpcoming || kmUpcoming;
-        // return (
-        //   nextRenewalOnly &&
-        //   nextRenewalOnly >= currentDateOnly &&
-        //   nextRenewal <= futureDate
-        // );
-      })
-
-        .sort((a: any, b: any) => {
-          const dateA = a.dueDate instanceof Timestamp ? a?.dueDate?.toDate() : a?.dueDate;
-          const dateB = b.dueDate instanceof Timestamp ? b?.dueDate?.toDate() : b?.dueDate;
-          // Sort by receiptDate in descending order
-         
-          return dateA - dateB;
-        });
-
-      console.log("filterDocumentScheduleData", this.filterServiceScheduleData);
-      console.log("Upcoming Services Count:", this.filterServiceScheduleData?.length || 0);
-      // this.filteredRenewalDocumentsLength = this.filterDocumentRenewalData.length;
-      return this.filterServiceScheduleData;
-    }
-    else {
+    } else {
       switch (selectedPeriod) {
         case 'Last Week':
-          pastDate.setDate(currentDate.getDate() - 7);
+          pastDate.setDate(currentDateOnly.getDate() - 7);
           break;
         case 'Last Month':
-          pastDate.setDate(currentDate.getDate() - 30);
+          pastDate.setDate(currentDateOnly.getDate() - 30);
           break;
         case 'Last Quarter':
-          pastDate.setDate(currentDate.getDate() - 90);
+          pastDate.setDate(currentDateOnly.getDate() - 90);
           break;
         default:
-          // this.filterDocumentScheduleDataForExpired = this.serviceCardInfo.filter((x: any) => {
-          //   const nextRenewal = x?.dueDate instanceof Timestamp ? x?.dueDate?.toDate() : x?.dueDate;
-          //   const nextRenewalOnly = new Date(nextRenewal?.setHours(0, 0, 0, 0));
-          //   const currentDateOnly = new Date(currentDate?.setHours(0, 0, 0, 0));
-          //   return nextRenewalOnly && nextRenewalOnly <= currentDateOnly;
-          // })
-          this.filterDocumentScheduleDataForExpired = this.serviceCardInfo.filter((x: any) => {
-
-            const nextRenewal = x?.dueDate instanceof Timestamp
-              ? x?.dueDate.toDate()
-              : x?.dueDate;
-
-            const nextRenewalOnly = new Date(nextRenewal);
-            nextRenewalOnly.setHours(0, 0, 0, 0);
-
-            const currentDateOnly = new Date();
-            currentDateOnly.setHours(0, 0, 0, 0);
-
-            const dateExpired = nextRenewalOnly <= currentDateOnly;
-
-            const kmExpired = x?.nextDueKms && x?.lastodometerReading
-              ? x.nextDueKms <= x.lastodometerReading
-              : false;
-
-            return dateExpired || kmExpired;
-
-          }).sort((a: any, b: any) => {
-          const dateA = a.dueDate instanceof Timestamp ? a?.dueDate?.toDate() : a?.dueDate;
-          const dateB = b.dueDate instanceof Timestamp ? b?.dueDate?.toDate() : b?.dueDate;
-          // Sort by receiptDate in descending order
-          
+          pastDate.setDate(currentDateOnly.getDate() - 30);
+      }
+    }
+  
+    // =========================
+    // UPCOMING (PENDING)
+    // =========================
+  
+    if (documentListtype === 'PENDING') {
+  
+      this.filterServiceScheduleData = this.serviceCardInfo
+        .filter((x: any) => {
+  
+          const nextRenewal = x?.dueDate instanceof Timestamp
+            ? x?.dueDate.toDate()
+            : x?.dueDate;
+  
+          if (!nextRenewal) return false;
+  
+          const nextRenewalOnly = new Date(nextRenewal);
+          nextRenewalOnly.setHours(0, 0, 0, 0);
+  
+          // 🚨 EXPIRED CHECK
+          const isExpiredByDate = nextRenewalOnly < currentDateOnly;
+  
+          // ❌ REMOVE expired from upcoming
+          if (isExpiredByDate) return false;
+  
+          // ✅ DATE RANGE
+          const dateUpcoming =
+            nextRenewalOnly >= currentDateOnly &&
+            nextRenewalOnly <= futureDate;
+  
+          return dateUpcoming;
+        })
+        .sort((a: any, b: any) => {
+          const dateA = a.dueDate instanceof Timestamp ? a.dueDate.toDate() : a.dueDate;
+          const dateB = b.dueDate instanceof Timestamp ? b.dueDate.toDate() : b.dueDate;
           return dateA - dateB;
         });
-          // this.filteredRenewalDocumentsLength = this.filterDocumentRenewalData.length;
-          return;
-      }
+  
+      return this.filterServiceScheduleData;
+    }
+  
+    // =========================
+    // EXPIRED
+    // =========================
+  
+    else {
+  
+      this.filterDocumentScheduleDataForExpired = this.serviceCardInfo
+        .filter((x: any) => {
+  
+          const nextRenewal = x?.dueDate instanceof Timestamp
+            ? x?.dueDate.toDate()
+            : x?.dueDate;
+  
+          if (!nextRenewal) return false;
+  
+          const nextRenewalOnly = new Date(nextRenewal);
+          nextRenewalOnly.setHours(0, 0, 0, 0);
+  
+          // ✅ EXPIRED CHECK
+          const isExpiredByDate = nextRenewalOnly < currentDateOnly;
+  
+          if (!isExpiredByDate) return false;
 
-      this.filterDocumentScheduleDataForExpired = this.serviceCardInfo.filter((x: any) => {
-        const nextRenewal = x?.dueDate instanceof Timestamp ? x?.dueDate?.toDate() : x?.dueDate;
-        const nextRenewalOnly = new Date(nextRenewal?.setHours(0, 0, 0, 0));
-        const currentDateOnly = new Date(currentDate?.setHours(0, 0, 0, 0));
-        return nextRenewalOnly && nextRenewalOnly <= currentDateOnly && nextRenewal >= pastDate;
-        // || x?.nextDueKms < x?.lastodometerReading
-      }).sort((a: any, b: any) => {
-        const dateA = a?.dueDate instanceof Timestamp ? a?.dueDate?.toDate() : a?.dueDate;
-        const dateB = b?.dueDate instanceof Timestamp ? b?.dueDate?.toDate() : b?.dueDate;
-        
-        return dateA - dateB;
-      });
+          // ✅ IF ALL → show ALL expired
+          if (selectedPeriod === 'All') {
+            return true;
+          }
 
-      console.log("filterDocumentScheduleDataForExpired", this.filterDocumentScheduleDataForExpired);
-      console.log("EXPIRED FILTER RESULT:", this.filterDocumentScheduleDataForExpired?.length || 0);
-      // this.filteredRenewalDocumentsLength = this.filterDocumentRenewalData.length;
+          // ✅ ELSE apply filter
+          return nextRenewalOnly >= pastDate && nextRenewalOnly < currentDateOnly;
+        })
+        .sort((a: any, b: any) => {
+          const dateA = a.dueDate instanceof Timestamp ? a.dueDate.toDate() : a.dueDate;
+          const dateB = b.dueDate instanceof Timestamp ? b.dueDate.toDate() : b.dueDate;
+          return dateA - dateB;
+        });
+  
       return this.filterDocumentScheduleDataForExpired;
     }
   }

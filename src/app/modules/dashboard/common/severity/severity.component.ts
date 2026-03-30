@@ -14,6 +14,9 @@ import {
   ApexTooltip,
   ApexDataLabels,
   ApexLegend,
+  ApexPlotOptions,
+  ApexXAxis,
+  ApexGrid,
 } from 'ng-apexcharts';
 
 export type ChartOptions = {
@@ -25,6 +28,7 @@ export type ChartOptions = {
   labels: any;
   legend: ApexLegend;
   colors: any;
+  plotOptions?: ApexPlotOptions;
 };
 
 @Component({
@@ -35,6 +39,19 @@ export type ChartOptions = {
 export class IssueSeverityComponent implements OnChanges {
   @ViewChild('chart', { static: false }) chart?: ChartComponent;
   public chartOptions!: ChartOptions;
+  /** pie | horizontalBar | donut — bar/donut replace amateur pie defaults where useful */
+  chartVisualization: 'pie' | 'horizontalBar' | 'donut' = 'pie';
+  barChartOptions: {
+    series?: { name: string; data: number[] }[];
+    chart?: ApexChart;
+    xaxis?: ApexXAxis;
+    plotOptions?: ApexPlotOptions;
+    dataLabels?: ApexDataLabels;
+    colors?: string[];
+    tooltip?: ApexTooltip;
+    legend?: ApexLegend;
+    grid?: ApexGrid;
+  } = {};
   @Input() dashboard: any;
   @Input() renewalCount: any;
   @Input() totalDocLength: any;
@@ -90,7 +107,26 @@ export class IssueSeverityComponent implements OnChanges {
       labels: [''],
     };
   }
-  get isChartReady(): boolean {
+  get isBarChartReady(): boolean {
+    if (this.chartVisualization !== 'horizontalBar') return false;
+    const s = this.barChartOptions?.series?.[0] as { data?: number[] } | undefined;
+    return Array.isArray(s?.data) && (s?.data?.length ?? 0) > 0;
+  }
+
+  get isDonutReady(): boolean {
+    if (this.chartVisualization !== 'donut') return false;
+    return (
+      Array.isArray(this.chartOptions?.series) &&
+      this.chartOptions.series.length >= 1 &&
+      this.chartOptions.series.every(
+        (v: any) => v !== null && v !== undefined && !isNaN(v)
+      )
+    );
+  }
+
+  /** Legacy pie / non-axis charts */
+  get isPieChartReady(): boolean {
+    if (this.chartVisualization !== 'pie') return false;
     return (
       !!this.dashboard &&
       Array.isArray(this.chartOptions?.series) &&
@@ -226,6 +262,9 @@ export class IssueSeverityComponent implements OnChanges {
       return;
     }
 
+    this.chartVisualization = 'pie';
+    this.barChartOptions = {};
+
     if (
       this.dashboard === 'vehicleCategory' ||
       this.dashboard === 'vehicleFuelType' ||
@@ -233,71 +272,67 @@ export class IssueSeverityComponent implements OnChanges {
       this.dashboard === 'documentCategory' ||
       this.dashboard === 'vehicleConsumption'
     ) {
-      // const categoriesData = Array.isArray(this.categories)
-      //   ? [...this.categories]
-      //   : [];
       let categoriesData =
         Array.isArray(this.categories) && this.categories.length
           ? [...this.categories]
           : [];
 
-      /* Filter zero value categories */
       categoriesData = categoriesData.filter(
         (category: { [key: string]: number }) =>
           Number(Object.values(category)[0]) > 0
       );
 
       if (!categoriesData.length) {
-        this.chartOptions = {
-          ...this.chartOptions,
-          series: [0],
-          labels: [''],
-          chart: { height: 250, ...this.chartOptions?.chart,type: 'pie' },
+        this.chartVisualization = 'horizontalBar';
+        this.barChartOptions = {
+          series: [{ name: 'Count', data: [0] }],
+          chart: { type: 'bar', height: 200, toolbar: { show: false } },
+          plotOptions: { bar: { horizontal: true } },
+          xaxis: { categories: ['—'] },
+          dataLabels: { enabled: false },
+          grid: { borderColor: '#f1f1f1' },
         };
         this.cdRef.detectChanges();
         return;
       }
 
-      const totalCategoryCount = categoriesData.reduce(
-        (total: number, category: { [key: string]: number }) =>
-          total + (Number(Object.values(category)[0]) || 0),
-        0
+      const pairs = categoriesData.map(
+        (category: { [key: string]: number }) => ({
+          label: Object.keys(category)[0],
+          value: Number(Object.values(category)[0]) || 0,
+        })
       );
-
-
-      if (totalCategoryCount > 0) {
-        const categoryLabels = categoriesData?.map(
-          (category: { [key: string]: number }) => Object.keys(category)[0]
-        );
-        const categorySeries = categoriesData?.map(
-          (category: { [key: string]: number }) => {
-            const rawValue = Number(Object.values(category)[0]) || 0;
-            return totalCategoryCount > 0
-              ? Number(((rawValue / totalCategoryCount) * 100).toFixed(2))
-              : 0;
-          }
-        );
-
-        console.log("categorySeries Input", categorySeries);
-        console.log("categoryLabels Input", categoryLabels);
-
-        this.chartOptions = {
-          ...this.chartOptions,
-          series: categorySeries ?? [],
-          labels: categoryLabels,
-          chart: this.chartOptions?.chart ?? { type: 'pie', height: 250 },
-        };
-        // this.cdRef.detectChanges();
-      } else {
-        this.chartOptions = {
-          ...this.chartOptions,
-          series: this.categories?.map(() => 0) ?? [],
-          labels: this.categories?.map(
-            (category: { [key: string]: number }) => Object.keys(category)[0]
-          ),
-          chart: this.chartOptions?.chart ?? { type: 'pie', height: 250 },
-        };
+      pairs.sort((a, b) => b.value - a.value);
+      const top = pairs.slice(0, 10);
+      const restSum = pairs.slice(10).reduce((s, p) => s + p.value, 0);
+      if (restSum > 0) {
+        top.push({ label: 'Other', value: restSum });
       }
+      let h = Math.min(140 + top.length * 28, 440);
+      if (this.height != null && !isNaN(Number(this.height))) {
+        h = Math.min(h, Number(this.height));
+      }
+      this.chartVisualization = 'horizontalBar';
+      this.barChartOptions = {
+        series: [{ name: 'Count', data: top.map((p) => p.value) }],
+        chart: { type: 'bar', height: h, toolbar: { show: false } },
+        plotOptions: {
+          bar: { horizontal: true, borderRadius: 4, barHeight: '75%' },
+        },
+        colors: ['#757FEF'],
+        dataLabels: {
+          enabled: true,
+          formatter: (val: number) =>
+            val % 1 === 0 ? String(val) : val.toFixed(1),
+        },
+        xaxis: {
+          categories: top.map((p) => p.label),
+          labels: { style: { fontSize: '11px' } },
+        },
+        tooltip: { y: { formatter: (val: number) => String(val) } },
+        legend: { show: false },
+        grid: { borderColor: '#f1f1f1' },
+      };
     }
     // if (this.dashboard === 'fuel') {
     //   const categoriesData = [...this?.categories];
@@ -344,147 +379,171 @@ export class IssueSeverityComponent implements OnChanges {
 
     else if (this.dashboard === 'fuel') {
       const fuelCategories = Array.isArray(this.categories) ? this.categories : [];
-
       const totalFuelAmount = fuelCategories.reduce(
         (total: number, category: any) =>
           total + (Number(category?.fuelAmount) || 0),
         0
       );
 
-
       if (totalFuelAmount === 0) {
-        this.chartOptions = {
-          ...this.chartOptions,
-          series: fuelCategories.map(() => 0),
-          labels: fuelCategories.map((c: any) => c.label),
-          chart: this.chartOptions?.chart ?? { type: 'pie', height: 250 },
+        this.chartVisualization = 'horizontalBar';
+        this.barChartOptions = {
+          series: [{ name: 'Fuel', data: [0] }],
+          chart: { type: 'bar', height: 200, toolbar: { show: false } },
+          plotOptions: { bar: { horizontal: true } },
+          xaxis: { categories: ['—'] },
+          dataLabels: { enabled: false },
+          grid: { borderColor: '#f1f1f1' },
         };
-        // this.cdRef.detectChanges();
         return;
       }
 
-
-      const categorySeries = fuelCategories.map((category: any) =>
-        Number(((category.fuelAmount / totalFuelAmount) * 100).toFixed(2))
-      );
-
-      const categoryLabels = fuelCategories.map(
-        (category: any) => category.label || 'Unknown'
-      );
-
-      if (!categorySeries.length || categorySeries.length !== categoryLabels.length) {
-        this.chartOptions = {
-          ...this.chartOptions,
-          series: [0],
-          labels: [''],
-          chart: this.chartOptions?.chart ?? { type: 'pie', height: 250 },
-        };
-        this.cdRef.detectChanges();
-        return;
+      const pairs = fuelCategories
+        .map((c: any) => ({
+          label: c.label || 'Unknown',
+          value: Number(c.fuelAmount) || 0,
+          units: c.units,
+        }))
+        .filter((p) => p.value > 0);
+      pairs.sort((a, b) => b.value - a.value);
+      const top = pairs.slice(0, 10);
+      const rest = pairs.slice(10).reduce((s, p) => s + p.value, 0);
+      if (rest > 0) top.push({ label: 'Other', value: rest, units: undefined });
+      let h = Math.min(140 + top.length * 28, 440);
+      if (this.height != null && !isNaN(Number(this.height))) {
+        h = Math.min(h, Number(this.height));
       }
-
-
-      this.chartOptions = {
-        ...this.chartOptions,
-        series: categorySeries && categorySeries.length ? categorySeries : [0],
-        labels: categoryLabels,
-        chart: this.chartOptions?.chart ?? { type: 'pie', height: 250 },
+      this.chartVisualization = 'horizontalBar';
+      this.barChartOptions = {
+        series: [{ name: 'Fuel amount', data: top.map((p) => p.value) }],
+        chart: { type: 'bar', height: h, toolbar: { show: false } },
+        plotOptions: {
+          bar: { horizontal: true, borderRadius: 4, barHeight: '75%' },
+        },
+        colors: ['#90C6E0'],
+        dataLabels: {
+          enabled: true,
+          formatter: (val: number) =>
+            val % 1 === 0 ? String(val) : val.toFixed(1),
+        },
+        xaxis: {
+          categories: top.map((p) => p.label),
+          labels: { style: { fontSize: '11px' } },
+        },
         tooltip: {
-          y: {
-            formatter: (val, { seriesIndex }) => {
-              const category = this.categories[seriesIndex];
-              console.log("Category during ", category);
-              return `${Math.round(val)}% <br> ${category.units} units`;
-            }
-          }
-        }
+          y: { formatter: (val: number) => String(val) },
+        },
+        legend: { show: false },
+        grid: { borderColor: '#f1f1f1' },
       };
-      // this.cdRef.detectChanges();
     }
     else if (this.dashboard === 'docRenewalCount') {
-      const percentage = this.renewalCount
-        ? (this.renewalCount / this.totalDocLength) * 100
-        : 0; // Avoid division by zero
-
+      const pctRaw = this.totalDocLength
+        ? (Number(this.renewalCount) / Number(this.totalDocLength)) * 100
+        : 0;
+      const pct = Number(pctRaw.toFixed(2));
+      const remainder = Math.max(0, Number((100 - pct).toFixed(2)));
+      this.chartVisualization = 'donut';
       this.chartOptions = {
         ...this.chartOptions,
-        series: [Number(percentage.toFixed(2))],
-        labels: ['Total Renewals'],
-        chart: this.chartOptions?.chart ?? { type: 'pie', height: 250 },
+        series: [pct, remainder],
+        labels: ['On-time renewals', 'Remaining'],
+        chart: { type: 'donut', height: 280 },
+        colors: ['#00b69b', '#E5E7EB'],
+        stroke: { width: 0 },
+        dataLabels: { enabled: true },
+        legend: { show: true, position: 'bottom' },
+        plotOptions: {
+          pie: {
+            donut: {
+              size: '70%',
+              labels: {
+                show: true,
+                name: { show: true },
+                value: { show: true },
+                total: {
+                  show: true,
+                  label: 'Renewal rate',
+                  formatter: () => `${pct}%`,
+                },
+              },
+            },
+          },
+        },
         tooltip: {
           y: {
-            formatter: (value) => `${value}%`
-          }
-        }
+            formatter: (value: number) => `${value}%`,
+          },
+        },
       };
-
-      // this.cdRef.detectChanges();
-    }
-    else if (this.dashboard === 'issue') {
-
+    } else if (this.dashboard === 'issue') {
       const lowVal = Number(this.lowSeverity) || 0;
       const mediumVal = Number(this.mediumSeverity) || 0;
       const highVal = Number(this.highSeverity) || 0;
-
-      const totalSeverity = lowVal + mediumVal + highVal;
-
-      if (totalSeverity > 0) {
-        const low = Number(((lowVal / totalSeverity) * 100).toFixed(2));
-        const medium = Number(((mediumVal / totalSeverity) * 100).toFixed(2));
-        const high = Number(((highVal / totalSeverity) * 100).toFixed(2));
-
-        this.chartOptions = {
-          ...this.chartOptions,
-          series: [low || 0, medium || 0, high || 0],
-          labels: ['Low', 'Medium', 'High'],
-          chart: this.chartOptions?.chart ?? { type: 'pie', height: 250 },
-        };
-      } else {
-        this.chartOptions = {
-          ...this.chartOptions,
-          series: [0, 0, 0],
-          labels: ['Low', 'Medium', 'High'],
-          chart: this.chartOptions?.chart ?? { type: 'pie', height: 250 },
-        };
-      }
-
-      // this.cdRef.detectChanges();
-    }
-    else {
-      const totalCount =
-        (Number(this.scheduleCount) || 0) +
-        (Number(this.unscheduleCount) || 0);
-
-      if (totalCount > 0) {
-        const schedule = Number(
-          ((this.scheduleCount / totalCount) * 100).toFixed(2)
-        );
-        const unschedule = Number(
-          ((this.unscheduleCount / totalCount) * 100).toFixed(2)
-        );
-
-        this.chartOptions = {
-          ...this.chartOptions,
-          series: [schedule, unschedule],
-          labels: ['Schedule', 'Unschedule'],
-          chart: this.chartOptions?.chart ?? { type: 'pie', height: 250 },
-        };
-      } else {
-        this.chartOptions = {
-          ...this.chartOptions,
-          series: [0, 0],
-          labels: ['Schedule', 'Unschedule'],
-          chart: this.chartOptions?.chart ?? { type: 'pie', height: 250 },
-        };
-      }
-
+      this.chartVisualization = 'horizontalBar';
+      this.barChartOptions = {
+        series: [{ name: 'Faults', data: [highVal, mediumVal, lowVal] }],
+        chart: { type: 'bar', height: 280, toolbar: { show: false } },
+        plotOptions: {
+          bar: {
+            horizontal: true,
+            distributed: true,
+            borderRadius: 4,
+            barHeight: '62%',
+          },
+        },
+        colors: ['#E53935', '#FB8C00', '#43A047'],
+        dataLabels: {
+          enabled: true,
+          formatter: (val: number) => String(val),
+        },
+        xaxis: { categories: ['High', 'Medium', 'Low'] },
+        tooltip: {
+          y: { formatter: (val: number) => `${val} faults` },
+        },
+        legend: { show: false },
+        grid: { borderColor: '#f1f1f1' },
+      };
+    } else {
+      const s = Number(this.scheduleCount) || 0;
+      const u = Number(this.unscheduleCount) || 0;
+      this.chartVisualization = 'horizontalBar';
+      this.barChartOptions = {
+        series: [{ name: 'Services', data: [s, u] }],
+        chart: { type: 'bar', height: 240, toolbar: { show: false } },
+        plotOptions: {
+          bar: {
+            horizontal: true,
+            distributed: true,
+            borderRadius: 4,
+            barHeight: '58%',
+          },
+        },
+        colors: ['#00b69b', '#757FEF'],
+        dataLabels: {
+          enabled: true,
+          formatter: (val: number) => String(val),
+        },
+        xaxis: { categories: ['Scheduled', 'Unscheduled'] },
+        tooltip: {
+          y: { formatter: (val: number) => `${val} services` },
+        },
+        legend: { show: false },
+        grid: { borderColor: '#f1f1f1' },
+      };
       this.cdRef.detectChanges();
     }
-    // ApexCharts final safety guard
+
+    if (this.chartVisualization === 'horizontalBar') {
+      return;
+    }
+
     if (
       !Array.isArray(this.chartOptions.series) ||
       this.chartOptions.series.length === 0 ||
-      this.chartOptions.series.some(v => v === null || v === undefined || isNaN(v))
+      this.chartOptions.series.some(
+        (v) => v === null || v === undefined || isNaN(Number(v))
+      )
     ) {
       this.chartOptions.series = [0];
     }
