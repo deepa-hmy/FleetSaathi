@@ -71,6 +71,7 @@ export class VehicleEmployeeListComponent implements OnInit, AfterViewInit {
   fuelType: any
   make: any
   model: any
+  tyreSizes: any
 
   constructor(
     public dialog: MatDialog,
@@ -209,6 +210,7 @@ export class VehicleEmployeeListComponent implements OnInit, AfterViewInit {
     'height',
     // 'height unit',
     'axleConfiguration',
+    'tyreSize',
     'spareCount',
     'action',
     'status'
@@ -226,6 +228,11 @@ export class VehicleEmployeeListComponent implements OnInit, AfterViewInit {
     // 'bodyTypeId',
     // 'engineTypeId',
     'engineType',
+    'transmissionType',   
+    'fuelType',           
+    'axleConfiguration',  
+    'driverAxle',         
+    'tyreSize',  
     'status',
     'action',
   ];
@@ -462,6 +469,14 @@ export class VehicleEmployeeListComponent implements OnInit, AfterViewInit {
       filterable: true,
       width: '100px',
     },
+    {
+      columnDef: 'tyreSize',
+      header: 'Tyre Size',
+      cell: (element: VehicleTypeMaster) => `${element.tyreSize}`,
+      sortable: true,
+      filterable: true,
+      width: '100px',
+    },
   ];
 
   //set table columns
@@ -565,6 +580,10 @@ export class VehicleEmployeeListComponent implements OnInit, AfterViewInit {
       this.vtmService.vehicleModels$.subscribe(data => this.model = data)
     );
 
+    this.subscriptions.push(
+  this.vtmService.tyreSizes$.subscribe(data => this.tyreSizes = data)
+);
+
   }
 
 
@@ -655,7 +674,7 @@ export class VehicleEmployeeListComponent implements OnInit, AfterViewInit {
       const engineTypeMap = new Map(this.engineType.map((m: any) => [m.id, m.value]));
       const bodyTypeMap = new Map(this.bodyType.map((m: any) => [m.id, m.value]));
       const categoryMap = new Map(this.vehicleCategorieData.map((m: any) => [m.id, m.value]));
-
+      const tyreSizeMap = new Map(this.tyreSizes.map((t: any) => [t.id, t.sizeCode]));
       // Map over items and assign values
       itemArray.forEach((item: any) => {
         item.make = makeMap.get(item.makeId) ?? null;
@@ -666,6 +685,7 @@ export class VehicleEmployeeListComponent implements OnInit, AfterViewInit {
         item.engineType = engineTypeMap.get(item.engineTypeId) ?? null;
         item.bodyType = bodyTypeMap.get(item.bodyTypeId) ?? null;
         item.category = categoryMap.get(item.categoryId) ?? null;
+        item.tyreSize = (item.tyreSize || []).map((id: string) => tyreSizeMap.get(id)).filter(Boolean).join(', ');
       });
 
       const data2 = data.sort((a: any, b: any) => a?.category?.localeCompare(b?.category))
