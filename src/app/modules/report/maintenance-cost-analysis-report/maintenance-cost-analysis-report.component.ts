@@ -2,7 +2,10 @@ import { Component, OnInit } from '@angular/core';
 import { ReportsService } from "../report.service";
 import { DateAdapter, MAT_DATE_FORMATS, MAT_DATE_LOCALE } from '@angular/material/core';
 import { MomentDateAdapter } from '@angular/material-moment-adapter';
+import { Location } from '@angular/common';
 import { ReportComponent } from '../report.component';
+import { FormGroup } from '@angular/forms';
+
 export const MY_FORMATS = {
     parse: { dateInput: 'DD/MM/YYYY' },
     display: {
@@ -27,6 +30,9 @@ export const MY_FORMATS = {
     ],
 })
 export class MaintenanceCostAnalysisReportComponent implements OnInit {
+    toasterServices: any;
+    markAsFav: boolean = false;
+   reportForm: FormGroup;
     exportAsPDF() {
         throw new Error('Method not implemented.');
     }
@@ -43,8 +49,59 @@ export class MaintenanceCostAnalysisReportComponent implements OnInit {
     vehicleMap: any = {};
     driverMap: any = {};
 
-    constructor(public reportNewService: ReportsService) { }
+    // constructor(public reportNewService: ReportsService) { }
 
+
+    constructor(
+        public reportNewService: ReportsService,
+        private location: Location
+    ) { }
+
+     goBack() {
+    this.location.back();
+  }
+
+  async toggleFavourite() {
+    const userId = this.reportNewService.loggedingUserId;
+    const report = this.reportNewService.currentReport;
+
+    if (!report || !report.id) {
+      this.toasterServices.error('Report not loaded');
+      return;
+    }
+    report.reportModuleName ??= report.selectedModuleName;
+    report.isCommonView ??= true;
+    report.type ??= 'system';
+
+    report.specificLoggedingUser = report.specificLoggedingUser || [];
+
+    const index = report.specificLoggedingUser.indexOf(userId);
+    if (index > -1) {
+      report.specificLoggedingUser.splice(index, 1);
+      report.markAsFav = false;
+    } else {
+      report.specificLoggedingUser.push(userId);
+      report.markAsFav = true;
+    }
+
+    const success = await this.reportNewService['updateReport'](
+      report.id,
+      report,
+      'favorite'
+    );
+
+    if (success) {
+      this.reportNewService.markAsFav = report.markAsFav;
+      this.markAsFav = report.markAsFav;
+
+      this.reportForm.patchValue(
+        { markAsFav: report.markAsFav },
+        { emitEvent: false }
+      );
+      await this.reportNewService.getTableDataForAllReports();
+      await this.reportNewService.triggerOnInit();
+    }
+  }
     ngOnInit() {
         this.reportData = null;
 
@@ -65,7 +122,7 @@ export class MaintenanceCostAnalysisReportComponent implements OnInit {
                 this.serviceCategoryMap = {};
 
                 data.forEach((item: any) => {
-                    this.serviceCategoryMap[item.id] = item.name; 
+                    this.serviceCategoryMap[item.id] = item.name;
                 });
 
                 console.log("✅ SERVICE CATEGORY MAP:", this.serviceCategoryMap);
@@ -401,7 +458,7 @@ export class MaintenanceCostAnalysisReportComponent implements OnInit {
         };
         console.log("✅ FINAL REPORT:", this.reportData);
     }
- 
+
     getDaysDiff(date: any) {
         if (!date) return 0;
 

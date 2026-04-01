@@ -190,13 +190,26 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
 
     this.reportService.selectedModuleName = this.reportService.reportName;
 
+    // 🔥 DEBUG: check actual values
+    console.log("ModuleList Names:",
+      this.reportService.moduleList.map((m: any) => m.name)
+    );
+    console.log("SelectedModuleName:", this.reportService.selectedModuleName);
+
+    // ✅ FIX: safe comparison (case + spaces handled)
     const i = this.reportService?.moduleList?.findIndex(
-      (res: any) => res.name?.trim() === this.reportService.selectedModuleName?.trim()
+      (res: any) =>
+        res.name?.toLowerCase().trim() ===
+        this.reportService.selectedModuleName?.toLowerCase().trim()
     );
 
+    // 🚨 If still not found → show exact issue
     if (i === -1) {
-      console.error(" Module NOT FOUND. Check selectedModuleName");
+      console.error("❌ Module NOT FOUND");
+      console.error("Looking for:", this.reportService.selectedModuleName);
+      console.error("Available:", this.reportService.moduleList.map((m: any) => m.name));
     }
+
     console.log("reportService.moduleList.findIndex", i);
     // Initialize column definitions using reduce
     if (i === -1 || !this.reportService.moduleList[i]) {
@@ -307,9 +320,9 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
     // 2️⃣ Set default UI value
     this.selectedFuelStation = 'All';
     this.reportService.externalActiveFilters =
-    (this.reportService.externalActiveFilters || []).filter(
-      f => f.column !== 'Fuel Station'
-    );
+      (this.reportService.externalActiveFilters || []).filter(
+        f => f.column !== 'Fuel Station'
+      );
     // 3️⃣ Prepare dropdown list (All always on top)
     this.tempFuelStationList = [...this.reportService.fuelStationList];
     //==
