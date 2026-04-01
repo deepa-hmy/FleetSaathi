@@ -1,5 +1,17 @@
 <div>
+  <div class="d-flex gap-3 align-items-center mt-20 mb-20 reportTitle gap15">
 
+    <img src="../../../assets/img/icon/arrow-left.png" class="cursor-pointer" width="28" height="28" alt="Back"
+      (click)="goBack()" matTooltip="Back" />
+
+    <img [src]="reportNewService.markAsFav 
+      ? '../../../assets/img/icon/icons8-fillstar-50.png'
+      : '../../../assets/img/icon/icons8-star-50.png'" class="cursor-pointer" width="30px" height="30px" alt=""
+      (click)="toggleFavourite()" matTooltip="Mark as Favourite" matTooltipPosition="below" matTooltipShowDelay="300" />
+
+    <h4 class="mb-0">Maintenance Cost Analysis</h4>
+
+  </div>
   <div style="display:flex; gap:10px; margin-bottom:15px; align-items:center;">
 
     <mat-form-field appearance="fill" style="width: 280px;">
@@ -20,7 +32,8 @@
       Generate Report
     </button>
 
-    <button mat-flat-button class="default-btn tagus small text-nowrap" (click)="exportAsPDF()" [disabled]="!reportData">
+    <button mat-flat-button class="default-btn tagus small text-nowrap" (click)="exportAsPDF()"
+      [disabled]="!reportData">
       Print Report
     </button>
 
@@ -197,7 +210,7 @@
             <td>{{ item.daysOverdue }}</td>
             <td>{{ item.serviceType }}</td>
             <td>
-             <span style="color:green">● STANDARD</span>
+              <span style="color:green">● STANDARD</span>
             </td>
           </tr>
         </tbody>
