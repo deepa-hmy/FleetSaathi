@@ -32,7 +32,7 @@ export const MY_FORMATS = {
 export class MaintenanceCostAnalysisReportComponent implements OnInit {
     toasterServices: any;
     markAsFav: boolean = false;
-   reportForm: FormGroup;
+    reportForm: FormGroup;
     exportAsPDF() {
         throw new Error('Method not implemented.');
     }
@@ -57,51 +57,51 @@ export class MaintenanceCostAnalysisReportComponent implements OnInit {
         private location: Location
     ) { }
 
-     goBack() {
-    this.location.back();
-  }
-
-  async toggleFavourite() {
-    const userId = this.reportNewService.loggedingUserId;
-    const report = this.reportNewService.currentReport;
-
-    if (!report || !report.id) {
-      this.toasterServices.error('Report not loaded');
-      return;
-    }
-    report.reportModuleName ??= report.selectedModuleName;
-    report.isCommonView ??= true;
-    report.type ??= 'system';
-
-    report.specificLoggedingUser = report.specificLoggedingUser || [];
-
-    const index = report.specificLoggedingUser.indexOf(userId);
-    if (index > -1) {
-      report.specificLoggedingUser.splice(index, 1);
-      report.markAsFav = false;
-    } else {
-      report.specificLoggedingUser.push(userId);
-      report.markAsFav = true;
+    goBack() {
+        this.location.back();
     }
 
-    const success = await this.reportNewService['updateReport'](
-      report.id,
-      report,
-      'favorite'
-    );
+    async toggleFavourite() {
+        const userId = this.reportNewService.loggedingUserId;
+        const report = this.reportNewService.currentReport;
 
-    if (success) {
-      this.reportNewService.markAsFav = report.markAsFav;
-      this.markAsFav = report.markAsFav;
+        if (!report || !report.id) {
+            this.toasterServices.error('Report not loaded');
+            return;
+        }
+        report.reportModuleName ??= report.selectedModuleName;
+        report.isCommonView ??= true;
+        report.type ??= 'system';
 
-      this.reportForm.patchValue(
-        { markAsFav: report.markAsFav },
-        { emitEvent: false }
-      );
-      await this.reportNewService.getTableDataForAllReports();
-      await this.reportNewService.triggerOnInit();
+        report.specificLoggedingUser = report.specificLoggedingUser || [];
+
+        const index = report.specificLoggedingUser.indexOf(userId);
+        if (index > -1) {
+            report.specificLoggedingUser.splice(index, 1);
+            report.markAsFav = false;
+        } else {
+            report.specificLoggedingUser.push(userId);
+            report.markAsFav = true;
+        }
+
+        const success = await this.reportNewService['updateReport'](
+            report.id,
+            report,
+            'favorite'
+        );
+
+        if (success) {
+            this.reportNewService.markAsFav = report.markAsFav;
+            this.markAsFav = report.markAsFav;
+
+            this.reportForm.patchValue(
+                { markAsFav: report.markAsFav },
+                { emitEvent: false }
+            );
+            await this.reportNewService.getTableDataForAllReports();
+            await this.reportNewService.triggerOnInit();
+        }
     }
-  }
     ngOnInit() {
         this.reportData = null;
 
@@ -248,7 +248,7 @@ export class MaintenanceCostAnalysisReportComponent implements OnInit {
 
                     if (typeof id === 'object') {
                         actualId = id?.id || id?._id || id?.value;
-                        name = id?.itemName || id?.name;
+                        name = id?.desc || id?.itemName || id?.name;
                     }
 
                     const mappedName = this.serviceItemMap?.[actualId];
@@ -257,9 +257,7 @@ export class MaintenanceCostAnalysisReportComponent implements OnInit {
                         console.log("❗ MISSING SERVICE ID:", actualId);
                     }
 
-                    return mappedName
-                        || name
-                        || (typeof actualId === 'string' ? actualId : 'Unknown');
+                   return mappedName || name || 'Unknown';
                 })
                 .join(', ');
             console.log("FINAL SERVICE TYPE:", serviceType);
@@ -365,7 +363,7 @@ export class MaintenanceCostAnalysisReportComponent implements OnInit {
 
                         if (typeof id === 'object') {
                             actualId = id?.id || id?._id;
-                            name = id?.itemName || id?.name;
+                            name = id?.desc || id?.itemName || id?.name;
                         }
 
                         const mappedName = this.serviceItemMap?.[actualId];
