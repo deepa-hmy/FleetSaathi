@@ -20,7 +20,7 @@ import { ValidationService } from '../../services/validation.service';
 import { VendorMasterRoutingModule } from 'src/app/modules/vendor-master/vendor-master-routing.module';
 import { BackendService } from '../../services/backend.service';
 import { where } from '@angular/fire/firestore';
-import * as moment from 'moment';
+import moment from 'moment';
 import { TyreMountUnmountService } from '@app/modules/tyre/tyre-mount-unmount/tyre-mount-unmount.service';
 
 

@@ -15,7 +15,7 @@ import { TyreSizeService } from 'src/app/modules/tyre/tyre-size/tyre-size.servic
 import { TyreEntryService } from 'src/app/modules/tyre/tyre-entry/tyre-entry.service';
 import { DocumentMasterService } from 'src/app/modules/document-master/document-master.service';
 import { DocumentService } from 'src/app/modules/document/document.service';
-import * as moment from 'moment';
+import moment from 'moment';
 import { I } from '@angular/cdk/keycodes';
 import { PartMasterService } from 'src/app/modules/part-master/part-master.service';
 import { StockInwardEntryService } from 'src/app/modules/inventory/inventory.service';
