@@ -40,6 +40,7 @@ import { ValidationService } from 'src/app/shared/services/validation.service';
 })
 export class VehicleOutFormComponent {
   @Input() inputData = '';
+   @Input() moduleType: string;
   @Input() modelData: DocumentData;
   @Output() formData = new EventEmitter<any>();
   @ViewChild('filterValue1') filterValue1: any;

@@ -48,8 +48,8 @@ export class VehicleDashboardComponent {
   startDate: any = new Date(this.currentDate);
   totaldometerReading: Number = 0;
   totalAgeOfFleet: Number = 0;
-  vehicleUpTime : Number = 0;
-  fleetUtilisation : Number = 0;
+  vehicleUpTime: Number = 0;
+  fleetUtilisation: Number = 0;
 
   constructor(private vehicleDashboardService: VehicleDashboardService,
     private vtmService: VehicleTypeMasterService,
@@ -173,9 +173,28 @@ export class VehicleDashboardComponent {
   getVehicleByDate() {
     this.backendService.getAllVehicleMasterOfLoggedInUser('Active').pipe(take(1)).subscribe(
       async data => {
-        this.totalVehicles = data.length;
 
-        const vehicleList$ = data.map(vehicle =>
+        //  FILTER ONLY OWNED VEHICLES
+        const ownedVehicles = data?.filter(v => {
+          const type = v?.['ownershipType'];
+          return type && type.toLowerCase().trim() === 'owned';
+        });
+
+        console.log(
+          "All ownership types:",
+          [...new Set(data.map(v => v?.['ownershipType']))]
+        );
+
+        console.log(
+          "Owned vehicles after filter:",
+          ownedVehicles.map(v => v['ownershipType'])
+        );
+
+        this.totalVehicles = ownedVehicles.length;
+
+
+
+        const vehicleList$ = ownedVehicles.map(vehicle =>
           from(this.vtmService.getVehicleTypeMaster(vehicle?.['vehicleTypeMaster'])).pipe(
             map(vehicleType => ({
               ...vehicle,
@@ -261,16 +280,16 @@ export class VehicleDashboardComponent {
       const normalizedCategory = category.toString().trim();
       categoriesCount.set(normalizedCategory, 0);
     });
-    console.log("categoriesCount",categoriesCount);
-    
+    console.log("categoriesCount", categoriesCount);
+
     // console.log("categoryTypeData",this.categoryTypeData);  
     // let categoriesForFilter = JSON.parse(sessionStorage.getItem('categoryTypeData') as string);
-    console.log("vehicles",vehicles);
-    
+    console.log("vehicles", vehicles);
+
     vehicles.forEach(vehicle => {
       const category = this.getNameById(vehicle?.vehicleTypeMaster?.categoryId, 'category');
-      console.log("category>>",category);
-      
+      console.log("category>>", category);
+
       if (categoriesCount.has(category)) {
         categoriesCount.set(category, categoriesCount.get(category) + 1);
       }
@@ -352,24 +371,78 @@ export class VehicleDashboardComponent {
       //   return total + vehicles.filter(vehicle => vehicle.id === trip.vehicleId && trip.tripType === 'tripActual').length;
       // }, 0);
       // console.log("vehicles",vehicles)
-      this.onTripVehicle = vehicles?.filter((x) => x?.vehicleStatus?.toLowerCase()?.trim() === 'ontrip')?.length;
+      this.onTripVehicle = vehicles
+        ?.filter((x) =>
+          x?.vehicleStatus?.toLowerCase()?.trim() === 'ontrip'
+        )?.length;
 
-      // console.log("Total Vehicles on Ongoing Trips:", this.onTripVehicle);
-      this.idleVehicle = vehicles?.filter((x) => x?.vehicleStatus?.toLowerCase()?.trim() === 'idle')?.length;
-      this.inMaintenanceVehicles = vehicles?.filter((x) => x?.vehicleStatus?.toLowerCase()?.trim() === "in-service")?.length;
+      this.inMaintenanceVehicles = vehicles
+        ?.filter((x) =>
+          x?.vehicleStatus?.toLowerCase()?.trim() === 'in-service'
+        )?.length;
 
-      this.vehicleUpTime =  ((this.idleVehicle + this.inMaintenanceVehicles ) / this.totalVehicles);
-      this.fleetUtilisation =  (this.onTripVehicle / this.totalVehicles);
+      // ✅ NEW IDLE LOGIC
+      this.idleVehicle = vehicles
+        ?.filter((x) => {
+          const status = x?.vehicleStatus?.toLowerCase()?.trim();
+          return status !== 'ontrip' && status !== 'in-service';
+        })?.length;
+
+      this.vehicleUpTime = ((this.idleVehicle + this.inMaintenanceVehicles) / this.totalVehicles);
+      this.fleetUtilisation = (this.onTripVehicle / this.totalVehicles);
       console.log("this.idleVehicle", this.idleVehicle);
       console.log("this.inMaintenanceVehicles", this.inMaintenanceVehicles);
       console.log("this.vehicleUpTime", this.vehicleUpTime);
-    
+
     }
 
 
     // this.idleVehicle = Number(this.totalVehicles - this.onTripVehicle);
 
     // console.log("idleVehicle:", this.idleVehicle);
+  }
+
+  /** Share of fleet not in workshop (dispatch availability proxy) */
+  get availabilityDispatchPct(): number {
+    if (!this.totalVehicles) return 0;
+    return (
+      Math.round(
+        ((this.totalVehicles - this.inMaintenanceVehicles) /
+          this.totalVehicles) *
+          1000
+      ) / 10
+    );
+  }
+
+  /** On-trip vehicles ÷ fleet × 100 */
+  get utilizationPct(): number {
+    if (!this.totalVehicles) return 0;
+    return (
+      Math.round((this.onTripVehicle / this.totalVehicles) * 1000) / 10
+    );
+  }
+
+  get idleSharePct(): number {
+    if (!this.totalVehicles) return 0;
+    return (
+      Math.round((this.idleVehicle / this.totalVehicles) * 1000) / 10
+    );
+  }
+
+  get onTripSharePct(): number {
+    if (!this.totalVehicles) return 0;
+    return (
+      Math.round((this.onTripVehicle / this.totalVehicles) * 1000) / 10
+    );
+  }
+
+  get inMaintenanceSharePct(): number {
+    if (!this.totalVehicles) return 0;
+    return (
+      Math.round(
+        (this.inMaintenanceVehicles / this.totalVehicles) * 1000
+      ) / 10
+    );
   }
 
   getNameById(id: any, type: string) {

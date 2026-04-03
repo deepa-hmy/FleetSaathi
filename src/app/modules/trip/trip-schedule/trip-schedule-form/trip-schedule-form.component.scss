@@ -560,6 +560,16 @@ span.emp-color {
     opacity: 0.5;
 }
 
+.disable-check{
+    pointer-events: none;
+    opacity: 0.5; 
+}
+.link {
+    color: #7580ef;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
 .document-listing-items {
     display: flex;
     flex-wrap: wrap;

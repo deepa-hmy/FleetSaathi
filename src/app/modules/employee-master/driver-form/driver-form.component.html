@@ -973,6 +973,63 @@
           </div>
         </div>
       </ng-template>
+      <div class="col-6">      
+        <div class="col-lg-12 col-md-12 col-sm-12">
+          <div class="tagus-form-group d-flex align-items-start gap-3">
+        
+            <i>
+              <span class="material-symbols-outlined">store</span>
+            </i>
+        
+            <!-- Right Side Content -->
+            <div >
+        
+              <!-- Checkbox + Access Code -->
+              <div class="d-flex align-items-center gap-2">
+                <!-- <mat-checkbox 
+                  formControlName="isGeneratedAccessCode"
+                  (change)="generateAccessCode($event)"
+                  [disabled]="driverForm.get('isGeneratedAccessCode')?.value === true && action!=='create'
+                  && driverForm.get('createLoginAccount')?.value===true" >
+               
+                </mat-checkbox>   Generate AccessCode : -->
+
+                <a class="link" *ngIf="!driverForm.get('isGeneratedAccessCode')?.value && driverForm.get('status')?.value==='Active' 
+                &&  driverForm.get('createLoginAccount')?.value && !driverForm.get('accessCode')?.value" (click)="generateAccessCode()"
+                [ngClass]="driverForm.get('isGeneratedAccessCode')?.value === true && 
+                action!=='create' ? 'disable-check':''" >
+                 Generate AccessCode
+                 </a>        
+     
+              <span *ngIf="driverForm.get('isGeneratedAccessCode')?.value === true"> Access Code : <strong>
+                {{ driverForm.get('accessCode')?.value }}
+              </strong></span>
+              </div>
+        
+              <!-- Device ID + Unmapped Checkbox -->
+              <div class="d-flex align-items-center gap-3 mt-1">
+                <span *ngIf="driverForm.get('isGeneratedAccessCode')?.value === true">
+                  Device ID :
+                  <strong>
+                    {{ deviceId || 'N/A' }}
+                  </strong>
+                </span>
+                <a class="link" *ngIf="deviceId!=null|| deviceId!=undefined" (click)="unlinkedDevice()">Unlinked Device</a>
+        
+                <!-- <mat-checkbox *ngIf="deviceId!=null|| deviceId!=undefined" formControlName="isUnmapedDeviceId"  (change)="unmappedDevice($event)">
+                  Unmapped Device ID
+                </mat-checkbox> -->
+              </div>
+        
+            </div>
+        
+          </div>
+        </div>
+        
+        
+        
+     
+    </div>
     </div>
   </div>
   <mat-divider class="mt-10 mb-10"></mat-divider>

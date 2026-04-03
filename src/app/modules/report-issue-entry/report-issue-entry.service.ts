@@ -19,7 +19,7 @@ import { ReportIssueEntry } from 'src/app/shared/interfaces/reoprt-issue-entry';
 import { BackendService } from 'src/app/shared/services/backend.service';
 import { DocAllocationService } from 'src/app/shared/services/doc-allocation.service';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
-
+import { switchMap } from 'rxjs';
 @Injectable({
   providedIn: 'root',
 })
@@ -34,7 +34,7 @@ export class ReportIssueEntryService {
     private toasterService: ToasterService,
     private docService: DocAllocationService
   ) {
-    this.getAllReportIssueEntry();
+    this.reportIssueEntry$ = this.getAllReportIssueEntry();
     this.getFaultTypes();
   }
 
@@ -90,15 +90,19 @@ export class ReportIssueEntryService {
       title: formData.selectedVehicle,
     };
     try {
-      console.log('data', formData.refDate);
+      console.log("SERVICE RECEIVED formData", formData);
+      console.log("SERVICE refDate", formData.refDate);
+      console.log("SERVICE refId BEFORE docAllocation", formData.refId);
+
 
       const data = await this.docService.docAllocation(
         'faults',
         formData.refDate
-      );
+      ); console.log("docAllocation RESULT", data);
       console.log('data', data);
       if (data) {
         formData.refId = formData.refId || data;
+        console.log("FINAL refId USED FOR SAVE", formData.refId);
         const q = query(
           collection(this.db, 'vehicleIssueEntry'),
           orderBy('refDate', 'desc'),
@@ -112,8 +116,15 @@ export class ReportIssueEntryService {
         // formData.refId =
         //   lastRecord && lastRecord.refId
         //     ? (parseInt(lastRecord.refId, 10) + 1).toString().padStart(4, '0')
-        //     : '0001';
-        console.log('formData', formData);
+        //     : '0001'; console.log('formData', formData);
+        console.log("FINAL DATA GOING TO FIRESTORE", formData);
+        // FORCE CORRECT SAMPLE MODE
+        const currentMode = this.backendService.isSampleMode.value.isSampleMode;
+
+        formData.isSampleMode = currentMode;
+        formData.isSample = currentMode === 'On';
+
+        console.log("SAMPLE MODE SET:", formData.isSampleMode, formData.isSample);
         return this.backendService
           .addDocumentNew('vehicleIssueEntry', formData, activityObj)
           .then((documentReference: DocumentReference) => {
@@ -122,7 +133,7 @@ export class ReportIssueEntryService {
               `Fault Reported  against ref. no.: ${data}`
             );
             this.saveDocIdInFileUpload(documentReference);
-            return documentReference?.id ?? true;
+            return { success: true, id: documentReference?.id };
           })
           .catch(error => {
             console.error('reportIssueEntry error', error);
@@ -245,10 +256,17 @@ export class ReportIssueEntryService {
    * @returns Observable of Report Issue Entry
    * */
   getAllReportIssueEntry() {
-    // this.reportIssueEntry$ =
-    const q = [where("isSampleMode", "in", [this.backendService.isSampleMode.value.isSampleMode, 'both']), orderBy('refId', 'desc')]
-    return this.backendService.getCollection('vehicleIssueEntry', q);
-    // .this.reportIssueEntry$;
+    return this.backendService.isSampleMode.pipe(
+      map(mode => mode.isSampleMode),
+      switchMap(modeValue => {
+        console.log(" Reactive LIST QUERY:", modeValue);
+        const q = [
+          where("isSampleMode", "in", [modeValue, 'both']),
+          orderBy('refId', 'desc')
+        ];
+        return this.backendService.getCollection('vehicleIssueEntry', q);
+      })
+    );
   }
 
   getAllReportIssueEntryForReports() {
@@ -272,27 +290,26 @@ export class ReportIssueEntryService {
   }
 
   updateSpecificKeyDocument(collectionName: string, id: string, data: any) {
-     this.backendService.updateSpecificKeyDocument(collectionName,id,data).then((success:any)=>{
-      return true
-     }).catch((err:any)=>{
-      return false;
-     })
+    return this.backendService
+      .updateSpecificKeyDocument(collectionName, id, data)
+      .then(() => true)
+      .catch(() => false);
   }
 
 
 
-  getReportIssueEntryByRefId(refId: string) {
+  getReportIssueEntryByRefId(refId: string, selectedVehicle?: any) {
     const queries = [where('refId', '==', refId)];
-    console.log(
-      'reffId',
-      refId,
-    );
-    // this.backendService.getDocumentsWithQuery('vehicleIssueEntry', queries)
+    if (selectedVehicle) {
+      queries.push(where('selectedVehicle', '==', selectedVehicle));
+    }
+    console.log('refId', refId, 'vehicle', selectedVehicle);
     return this.backendService.getDocumentsWithQuery(
       'vehicleIssueEntry',
       queries
     );
   }
+
 
   // update Report Issue Entry
   /**
@@ -305,7 +322,7 @@ export class ReportIssueEntryService {
     console.log('updateReportIssueEntry', formData, id);
     console.log('updateReportIssueEntry', formData, id);
     this.toasterService.showLoader('Updating...');
-    if(formData?.faultItemId){
+    if (formData?.faultItemId) {
       id = formData?.faultItemId;
     }
     console.log('formData?.faultItemId', id);

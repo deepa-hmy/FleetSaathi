@@ -31,7 +31,7 @@
           <i class="ri-stack-line"></i>
         </div>
       </div>
-      <h4 class="fw-semibold">InRepair</h4>
+      <h4 class="fw-semibold">InProgress</h4>
     </mat-card>
   </div>
   <div class="col-lg-3 col-sm-6">
@@ -205,7 +205,7 @@
     </mat-card>
   </div>
 </div>
-<div class="row"  *ngIf="dashboard === 'trip'">
+<div class="row" *ngIf="dashboard === 'trip'">
   <div class="col-lg-2 col-sm-6">
     <mat-card class="single-stats-box tagus-card mb-25">
       <div class="d-flex align-items-center justify-content-space-between">
@@ -351,8 +351,9 @@
     <mat-card class="single-stats-box tagus-card mb-25">
       <div class="d-flex align-items-center justify-content-space-between">
         <h3>
-          {{ idleCount + onVehilce + inMaintenance + damageScrap }}
+          {{ totalTyres }}
         </h3>
+
         <div class="icon">
           <i class="ri-coupon-line"></i>
         </div>
@@ -368,7 +369,7 @@
           <i class="ri-shape-2-line"></i>
         </div>
       </div>
-      <h4 class="fw-semibold">Idle</h4>
+      <h4 class="fw-semibold">InStock</h4>
     </mat-card>
   </div>
   <div class="col">
@@ -401,7 +402,7 @@
           <i class="ri-apps-line"></i>
         </div>
       </div>
-      <h4 class="fw-semibold">Damage/Scrap</h4>
+      <h4 class="fw-semibold">Sold/Scrap</h4>
     </mat-card>
   </div>
 </div>

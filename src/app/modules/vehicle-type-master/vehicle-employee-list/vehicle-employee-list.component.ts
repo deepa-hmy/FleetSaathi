@@ -71,6 +71,7 @@ export class VehicleEmployeeListComponent implements OnInit, AfterViewInit {
   fuelType: any
   make: any
   model: any
+  tyreSizes: any
 
   constructor(
     public dialog: MatDialog,
@@ -209,6 +210,7 @@ export class VehicleEmployeeListComponent implements OnInit, AfterViewInit {
     'height',
     // 'height unit',
     'axleConfiguration',
+    'tyreSize',
     'spareCount',
     'action',
     'status'
@@ -226,6 +228,11 @@ export class VehicleEmployeeListComponent implements OnInit, AfterViewInit {
     // 'bodyTypeId',
     // 'engineTypeId',
     'engineType',
+    'transmissionType',   
+    'fuelType',           
+    'axleConfiguration',  
+    'driverAxle',         
+    'tyreSize',  
     'status',
     'action',
   ];
@@ -462,6 +469,14 @@ export class VehicleEmployeeListComponent implements OnInit, AfterViewInit {
       filterable: true,
       width: '100px',
     },
+    {
+      columnDef: 'tyreSize',
+      header: 'Tyre Size',
+      cell: (element: VehicleTypeMaster) => `${element.tyreSize}`,
+      sortable: true,
+      filterable: true,
+      width: '100px',
+    },
   ];
 
   //set table columns
@@ -487,7 +502,11 @@ export class VehicleEmployeeListComponent implements OnInit, AfterViewInit {
     // this.initializeData()
     this.initializeData()
   }
-
+  ngOnDestroy() {
+  this.subscriptions.forEach(sub => sub.unsubscribe());
+  this.originalData = [];
+  this.dataSource.data = [];
+}
   // initializeData() {
   //   this.vtmService.vehicleCategories$.subscribe((data: any) => {
   //     console.log("vehicleCategories", data);
@@ -524,35 +543,47 @@ export class VehicleEmployeeListComponent implements OnInit, AfterViewInit {
 
   //   this.getDataSource()
   // }
+  subscriptions: Subscription[] = [];
 
-  async initializeData() {
-    console.log("inside the fork");
+  initializeData() {
+    this.subscriptions.push(
+      this.vtmService.vehicleCategories$.subscribe((data: any) => {
+        this.vehicleCategorieData = data;
+        this.getDataSource(); 
+      })
+    );
+    this.subscriptions.push(
+      this.vtmService.bodyTypes$.subscribe(data => this.bodyType = data)
+    );
 
-    forkJoin({
-      vehicleCategories: this.vtmService.vehicleCategories$.pipe(take(1)),
-      bodyTypes: this.vtmService.bodyTypes$.pipe(take(1)),
-      engineTypes: this.vtmService.engineTypes$.pipe(take(1)),
-      emissionStandards: this.vtmService.emissionStandards$.pipe(take(1)),
-      transmissionTypes: this.vtmService.transmissionTypes$.pipe(take(1)),
-      fuelTypes: this.vtmService.fuelTypes$.pipe(take(1)),
-      vehicleMakes: this.vtmService.vehicleMakes$.pipe(take(1)),
-      vehicleModels: this.vtmService.vehicleModels$.pipe(take(1))
-    }).subscribe({
-      next: (data) => {
-        console.log("All Data Loaded:", data);
-        this.vehicleCategorieData = data.vehicleCategories;
-        this.bodyType = data.bodyTypes;
-        this.engineType = data.engineTypes;
-        this.emissionStandard = data.emissionStandards;
-        this.transmissionType = data.transmissionTypes;
-        this.fuelType = data.fuelTypes;
-        this.make = data.vehicleMakes;
-        this.model = data.vehicleModels;
+    this.subscriptions.push(
+      this.vtmService.engineTypes$.subscribe(data => this.engineType = data)
+    );
 
-        this.getDataSource();
-      },
-      error: (err) => console.error("Error in forkJoin", err),
-    });
+    this.subscriptions.push(
+      this.vtmService.emissionStandards$.subscribe(data => this.emissionStandard = data)
+    );
+
+    this.subscriptions.push(
+      this.vtmService.transmissionTypes$.subscribe(data => this.transmissionType = data)
+    );
+
+    this.subscriptions.push(
+      this.vtmService.fuelTypes$.subscribe(data => this.fuelType = data)
+    );
+
+    this.subscriptions.push(
+      this.vtmService.vehicleMakes$.subscribe(data => this.make = data)
+    );
+
+    this.subscriptions.push(
+      this.vtmService.vehicleModels$.subscribe(data => this.model = data)
+    );
+
+    this.subscriptions.push(
+  this.vtmService.tyreSizes$.subscribe(data => this.tyreSizes = data)
+);
+
   }
 
 
@@ -643,7 +674,7 @@ export class VehicleEmployeeListComponent implements OnInit, AfterViewInit {
       const engineTypeMap = new Map(this.engineType.map((m: any) => [m.id, m.value]));
       const bodyTypeMap = new Map(this.bodyType.map((m: any) => [m.id, m.value]));
       const categoryMap = new Map(this.vehicleCategorieData.map((m: any) => [m.id, m.value]));
-
+      const tyreSizeMap = new Map(this.tyreSizes.map((t: any) => [t.id, t.sizeCode]));
       // Map over items and assign values
       itemArray.forEach((item: any) => {
         item.make = makeMap.get(item.makeId) ?? null;
@@ -654,6 +685,7 @@ export class VehicleEmployeeListComponent implements OnInit, AfterViewInit {
         item.engineType = engineTypeMap.get(item.engineTypeId) ?? null;
         item.bodyType = bodyTypeMap.get(item.bodyTypeId) ?? null;
         item.category = categoryMap.get(item.categoryId) ?? null;
+        item.tyreSize = (item.tyreSize || []).map((id: string) => tyreSizeMap.get(id)).filter(Boolean).join(', ');
       });
 
       const data2 = data.sort((a: any, b: any) => a?.category?.localeCompare(b?.category))

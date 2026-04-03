@@ -29,7 +29,7 @@
       <div class="col-lg-6 col-md-6 col-sm-4">
         <div class="form-field-wrap">
           <label class="employe-label" for="">Vehicle Category <span class="text-red">*</span></label>
-          <div class="input-control select-from-input">
+          <!-- <div class="input-control select-from-input">
              <i><span class="material-symbols-outlined">category</span></i>
               <input type="text" placeholder="Select Vehicle Category" formControlName="categoryId"
                 [matAutocomplete]="auto1" class="example-input">
@@ -38,7 +38,14 @@
                   <mat-option [value]="item['id']">{{item['value']}}</mat-option>
                 </ng-container>
               </mat-autocomplete>
-          </div>
+          </div> -->
+          <ng-container *ngIf="vehicleCategory">
+            <app-add-manage-option [departmentOptions]="vehicleCategory" [iconName]="'category'"
+              [addOptionText]="'Vehicle Category'" [addOptionButtonText1]="'Add Vehicle Category'"
+              [addOptionButtonText2]="'Manage Vehicle Category'" [collectionNameOption]="'vehicleCategories'"
+              [control]="categorycontrol" (optionId)="getOptionId($event)" [canDelete]="data.canDelete">
+            </app-add-manage-option>
+          </ng-container>
           <!-- <ng-container *ngIf="vehicleCategory">
             <app-add-manage-option #firstInput [departmentOptions]="vehicleCategory" [action]='action'
               [iconName]="'category'" [addOptionText]="'Vehicle Category'" [addOptionButtonText1]="'Add Vehicle'"
@@ -48,7 +55,8 @@
           </ng-container> -->
 
           <!-- Display validation message if 'category' is required and has been touched -->
-          <div *ngIf="checkInvalidCategory(vtmForm.controls['categoryId']?.value,vehicleCategory,vtmForm.controls['categoryId'])">
+          <div
+            *ngIf="checkInvalidCategory(vtmForm.controls['categoryId']?.value,vehicleCategory,vtmForm.controls['categoryId'])">
             <span class="text-red">'Invalid Category. Please choose from the options.</span>
           </div>
           <div *ngIf="vtmForm.controls['categoryId'].hasError('required') && vtmForm.controls['categoryId'].touched">
@@ -130,20 +138,23 @@
       <!-- [ngClass]="{'read-only': makeId == '' && !this.vtmForm.controls['makeId'].value }" -->
       <!-- *ngIf="vehicleModel" -->
       <div class="col-lg-6 col-md-6 col-sm-4">
-        <div class="form-field-wrap" [ngClass]="{'read-only': makeId == '' && !this.vtmForm.controls['modelId'].value }">
+        <div class="form-field-wrap"
+          [ngClass]="{'read-only': makeId == '' && !this.vtmForm.controls['modelId'].value }">
           <label class="employe-label" for="">Vehicle Model <span class="text-red">*</span></label>
           <ng-container>
             <app-add-manage-option [departmentOptions]="vehicleModel" [iconName]="'store'"
               [addOptionText]="'Vehicle Model'" [addOptionButtonText1]="'Add Vehicle Model'"
               [addOptionButtonText2]="'Manage Vehicle Model'" [collectionNameOption]="'vehicleModel'"
-              [control]="modelcontrol" [makeId]="makeId" [canDelete]="data.canDelete" (optionId)="getOptionIdModel($event)"></app-add-manage-option>
+              [control]="modelcontrol" [makeId]="makeId" [canDelete]="data.canDelete"
+              (optionId)="getOptionIdModel($event)"></app-add-manage-option>
           </ng-container>
           <!-- <div class="input-control">
             <i><span class="material-symbols-outlined">local_taxi</span></i>
             <input placeholder="Enter Vehicle Model" formControlName="model" type="text">
           </div> -->
           <!-- Display validation message if 'model' is required and has been touched -->
-          <div *ngIf="checkInvalidCategory(vtmForm.controls['modelId']?.value,vehicleModel,vtmForm.controls['modelId'])">
+          <div
+            *ngIf="checkInvalidCategory(vtmForm.controls['modelId']?.value,vehicleModel,vtmForm.controls['modelId'])">
             <span class="text-red">'Invalid Model. Please choose from the options.</span>
           </div>
           <div *ngIf="vtmForm.controls['modelId'].hasError('required') && vtmForm.controls['modelId'].touched">
@@ -273,7 +284,8 @@
               [control]="engineTypecontrol" [canDelete]="data.canDelete"></app-add-manage-option>
           </ng-container>
           <!-- Display validation message if 'category' is required and has been touched -->
-          <div *ngIf="checkInvalidCategory(vtmForm.controls['engineTypeId']?.value,engineType,vtmForm.controls['engineTypeId'])">
+          <div
+            *ngIf="checkInvalidCategory(vtmForm.controls['engineTypeId']?.value,engineType,vtmForm.controls['engineTypeId'])">
             <span class="text-red">'Invalid EngineType. Please choose from the options.</span>
           </div>
           <div
@@ -322,7 +334,8 @@
               [control]="transmissionTypecontrol" [canDelete]="data.canDelete"></app-add-manage-option>
           </ng-container>
           <!-- Display validation message if 'category' is required and has been touched -->
-          <div *ngIf="checkInvalidCategory(vtmForm.controls['transmissionTypeId']?.value,transmissionType,vtmForm.controls['transmissionTypeId'])">
+          <div
+            *ngIf="checkInvalidCategory(vtmForm.controls['transmissionTypeId']?.value,transmissionType,vtmForm.controls['transmissionTypeId'])">
             <span class="text-red">'Invalid Transmission Types choose from the options.</span>
           </div>
           <div
@@ -360,7 +373,8 @@
               [control]="emissionStandardcontrol" [canDelete]="data.canDelete"></app-add-manage-option>
           </ng-container>
           <!-- Display validation message if 'category' is required and has been touched -->
-          <div *ngIf="checkInvalidCategory(vtmForm.controls['emissionStandardId']?.value,emissionStandard,vtmForm.controls['emissionStandardId'])">
+          <div
+            *ngIf="checkInvalidCategory(vtmForm.controls['emissionStandardId']?.value,emissionStandard,vtmForm.controls['emissionStandardId'])">
             <span class="text-red">'Invalid Emission Standard. Please choose from the options.</span>
           </div>
           <div
@@ -425,7 +439,8 @@
               </ng-container>
             </mat-autocomplete>
           </div>
-          <div *ngIf="checkInvalidCategory(vtmForm.controls['fuelTypeId']?.value,fuelType,vtmForm.controls['fuelTypeId'])">
+          <div
+            *ngIf="checkInvalidCategory(vtmForm.controls['fuelTypeId']?.value,fuelType,vtmForm.controls['fuelTypeId'])">
             <span class="text-red">'Invalid fuelType. Please choose from the options.</span>
           </div>
           <div *ngIf="vtmForm.controls['fuelTypeId'].hasError('required') && vtmForm.controls['fuelTypeId'].touched">
@@ -474,7 +489,7 @@
 
       <div class="col-lg-2 col-md-2 col-sm-2 d-flex align-items-center mt-4">
         <div class="form-field-wrap">
-          <p class="fw-bold fs-5" for="" >{{vehicleFuelType}}</p>
+          <p class="fw-bold fs-5" for="">{{vehicleFuelType}}</p>
         </div>
       </div>
 
@@ -871,7 +886,7 @@
           </div>
           </div> -->
         <div class="col-lg-6 col-md-6 col-sm-6">
-          <div class="form-field-wrap" [ngClass]="{'disabled': action === 'edit' && disableAxle == true }">
+          <div class="form-field-wrap" [ngClass]="{'disabled': action !== 'edit' && disableAxle == true }">
             <label class="employe-label" for="">Vehicle Axle Configuration <span class="text-red">*</span></label>
             <div class="input-control">
               <i><span class="material-symbols-outlined">motorcycle</span></i>

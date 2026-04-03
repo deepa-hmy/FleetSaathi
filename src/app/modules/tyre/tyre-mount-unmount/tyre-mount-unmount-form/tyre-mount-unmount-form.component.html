@@ -204,7 +204,9 @@
       <div class="col-lg-4 col-md-4 col-sm-4 text-center ">
         <ng-container *ngIf="tyreMountUnmountForm.get('vehicleId')?.value">
           <mat-divider class="mt-10 mb-10"></mat-divider>
-          <h5>Axle Configuration</h5>
+          <div style="display: flex;justify-content: center; gap:10px"><h5>Axle Configuration</h5>
+          <div class="link" (click)="openCurrentConfig('200ms', '100ms')" aria-label="Previous">Show configuration</div>
+        </div>
           <div class="col-lg-12 col-md-12 col-sm-12 text-center">
             <div class="tagus-form-group" *ngIf="action == 'create'">
               <i><span class="material-symbols-outlined">image</span></i>
@@ -216,10 +218,9 @@
                 (mountunmount)="replaceTyre($event,'')" [isDraggedItem]="isDraggedItem"
                 [doEditTimeConfig]="doEditTimeConfig"></app-tyre-axle-configuration>
             </div>
-            <mat-label *ngIf="action == 'edit' || action == 'view'">
-              <div class="link" (click)="openCurrentConfig('200ms', '100ms')" aria-label="Previous">Show current axle
-                configuration</div>
-            </mat-label>
+            <!-- <mat-label *ngIf="action!=='create'">
+              <div class="link" (click)="openCurrentConfig('200ms', '100ms')" aria-label="Previous">Show axle configuration</div>
+            </mat-label> -->
           </div>
           <br />
           <!-- <div  *ngIf="sparesTyreCount!=0">

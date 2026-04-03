@@ -151,7 +151,7 @@
                   ? employee.profileImg
                   : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'
               }}" alt="emp" class="class-24" />
-              <div class="class-25">
+              <div class="class-reportedBy">
                 <div class="class-26">{{ employee.name }}</div>
                 <div class="class-27">{{
                   employee.type === 'employee'
@@ -783,7 +783,7 @@
                       <p>
                         Resolved against:
                         <span class="model-values">
-                          {{ getVendor(step.content.against) }}
+                         {{ getMaintenanceRef(step.content?.against) }}
                         </span>
                       </p>
                     </div>

@@ -22,11 +22,36 @@ import { LocationMasterService } from '../location-master/location-master.servic
 import { VehicleTypeMasterService } from '../vehicle-type-master/vehicle-type-master.service';
 import { VehicleRegisterService } from '../vehicle-register/vehicle-register.service';
 import { firstValueFrom } from 'rxjs';
+import { PartMasterService } from '../part-master/part-master.service';
+import { DateAdapter, MAT_DATE_FORMATS, MAT_DATE_LOCALE } from '@angular/material/core';
+import { MomentDateAdapter, MAT_MOMENT_DATE_ADAPTER_OPTIONS } from '@angular/material-moment-adapter';
 
+export const MY_DATE_FORMATS = {
+  parse: {
+    dateInput: 'DD/MM/YYYY',
+  },
+  display: {
+    dateInput: 'DD/MM/YYYY',
+    monthYearLabel: 'MMM YYYY',
+    dateA11yLabel: 'DD/MM/YYYY',
+    monthYearA11yLabel: 'MMMM YYYY',
+  },
+};
 @Component({
   selector: 'app-inventory',
   templateUrl: './inventory.component.html',
   styleUrls: ['./inventory.component.scss'],
+  providers: [
+    { provide: MAT_DATE_LOCALE, useValue: 'en-GB' },
+
+    {
+      provide: DateAdapter,
+      useClass: MomentDateAdapter,
+      deps: [MAT_DATE_LOCALE, MAT_MOMENT_DATE_ADAPTER_OPTIONS],
+    },
+
+    { provide: MAT_DATE_FORMATS, useValue: MY_DATE_FORMATS }
+  ]
 })
 export class InventoryComponent implements OnInit {
   activeFilters: { column: string; values: string[] }[] = [];
@@ -39,6 +64,9 @@ export class InventoryComponent implements OnInit {
   searchValue = '';
   columnConfigs: ColumnConfig[] = [];
   displayedColumns: string[] = [];
+  startDate: Date | null = null;
+endDate: Date | null = null;
+  filteredByDate: any[] = [];
   //set table default columns
   defaultColumns: string[] = [
     'refId',
@@ -46,6 +74,9 @@ export class InventoryComponent implements OnInit {
     'outwardType',
     'wareHouse',
     'destination',
+    'parts',
+    'receivedQty',
+    'odometerReading',
     // 'receivedBy',
     // 'supplierName',
     'action',
@@ -57,6 +88,8 @@ export class InventoryComponent implements OnInit {
   vehicleList: any = [];
   empList: any = [];
   supplierList: any = [];
+  partList: any
+  partMap = new Map<string, string>();
   constructor(
     public dialog: MatDialog,
     private readonly scrollStrategyOptions: ScrollStrategyOptions,
@@ -66,12 +99,22 @@ export class InventoryComponent implements OnInit {
     public employeeMasterService: EmployeeMasterService,
     public vtmService: VehicleTypeMasterService,
     public vehicleRegisterService: VehicleRegisterService,
-    public vendorMasterService: VendorMasterService
+    public vendorMasterService: VendorMasterService,
+    public partMasterService: PartMasterService,
+    private dateAdapter: DateAdapter<Date>
   ) {
     this.scrollStrategy = this.scrollStrategyOptions.noop();
+    this.dateAdapter.setLocale('en-GB');
   }
 
   async ngOnInit() {
+    const today = new Date();
+    const lastMonth = new Date();
+    lastMonth.setMonth(today.getMonth() - 1);
+
+    this.startDate = lastMonth;
+    this.endDate = today;
+
     this.displayedColumns = this.defaultColumns.slice();
     this.dataSource.paginator = this.paginator;
     this.dataSource.sort = this.sort;
@@ -99,11 +142,33 @@ export class InventoryComponent implements OnInit {
       {
         columnDef: 'outwardDate',
         header: 'Outward Date',
+        // cell: (element: any) => {
+        //   const date: any = element.outwardDate;
+        //   if (date && date instanceof Timestamp) {
+        //     return this.formatDate(date.toDate());
+        //   } else return '-';
+        // },
         cell: (element: any) => {
-          const date: any = element.outwardDate;
-          if (date && date instanceof Timestamp) {
+          const date = element?.outwardDate;
+
+          if (!date) return '-';
+
+          // Case 1: Proper Timestamp
+          if (date?.toDate) {
             return this.formatDate(date.toDate());
-          } else return '-';
+          }
+
+          // Case 2: Plain Firestore object {seconds,nanoseconds}
+          if (date?.seconds) {
+            return this.formatDate(new Date(date.seconds * 1000));
+          }
+
+          // Case 3: JS Date
+          if (date instanceof Date) {
+            return this.formatDate(date);
+          }
+
+          return '-';
         },
         sortable: true,
         filterable: true,
@@ -135,6 +200,59 @@ export class InventoryComponent implements OnInit {
         filterable: true,
         width: '100px',
       },
+      {
+        columnDef: 'parts',
+        header: 'Parts',
+        cell: (element: any) => {
+          if (!element.parts?.length) return '';
+
+          const names = element.parts
+            .map((p: any) => {
+              const id = this.getOutwardPartId(p);
+              return this.partMap.get(id);
+            })
+            .filter(Boolean);
+
+          return [...new Set(names)].join(', ');
+        },
+        sortable: false,
+        filterable: true,
+        width: '150px',
+      },
+      {
+        columnDef: 'receivedQty',
+        header: 'Outward Qty',
+        cell: (element: any) => {
+          if (!element.parts?.length) return '';
+
+          const totalQty = element.parts.reduce(
+            (sum: number, p: any) =>
+              sum +
+              Number(
+                p?.issuedQty ??
+                p?.data?.issuedQty ??
+                0
+              ),
+            0
+          );
+
+          return totalQty;
+        },
+        sortable: false,
+        filterable: true,
+        width: '120px',
+      },
+      {
+        columnDef: 'odometerReading',
+        header: 'Odometer Reading',
+        cell: (element: any) =>
+          element?.odometerReading
+            ? `${element.odometerReading} km`
+            : '',
+        sortable: true,
+        filterable: true,
+        width: '120px',
+      },
       // {
       //   columnDef: 'receivedBy',
       //   header: 'Received By',
@@ -158,19 +276,87 @@ export class InventoryComponent implements OnInit {
       // this.getEmployees(),
       // this.getVendorData(),
     ]);
-    this.getDataSource()
+    // this.getDataSource()
+    this.getPartMaster()
   }
+  getPartMaster() {
+    this.partMasterService
+      .getAllPartMaterialMaster('both')
+      .subscribe((data: any) => {
 
+        this.partList = data;
+        this.getDataSource();
+      });
+  }
+  getOutwardPartId(p: any): string {
+
+    return (
+      p?.part ||           // newest
+      p?.data?.part ||     // nested structure
+      p?.partId ||         // old
+      p?.sid ||            // ✅ VERY IMPORTANT (your missing case)
+      ''
+    );
+  }
+ onDateRangeChange() {
+
+  const start = this.startDate
+    ? new Date(this.startDate).setHours(0,0,0,0)
+    : 0;
+
+  const end = this.endDate
+    ? new Date(this.endDate).setHours(23,59,59,999)
+    : Infinity;
+
+  this.filteredByDate = this.originalData.filter((item:any) => {
+
+    const d = item?.outwardDate?.toDate
+      ? item.outwardDate.toDate()
+      : new Date(item.outwardDate?.seconds * 1000);
+
+    const time = d?.getTime() || 0;
+
+    return time >= start && time <= end;
+
+  });
+
+  this.dataSource.data = this.filteredByDate;
+
+}
+  async populatePartsFromSid(items: any[]) {
+
+    const populated = await Promise.all(
+      items.map(async (entry: any) => {
+
+        if (!entry.parts?.length) return entry;
+
+        const populatedEntry =
+          await this.inventoryService.getSidPopulateDocument(entry.id);
+
+        return populatedEntry || entry;
+      })
+    );
+
+    return populated;
+  }
   getDataSource() {
-    this.inventoryService.getAllStockOutward().subscribe((data: any) => {
-      const itemArray = data;
+    this.inventoryService.getAllStockOutward().subscribe(async (data: any) => {
+      console.log("======================outward ata", data);
+      // const itemArray = data;
+      const populatedData = await this.populatePartsFromSid(data);
+      const itemArray = populatedData;
 
       // Convert lists to Maps for faster lookup
       const locationMap = new Map(this.warehouseList.map((m: any) => [m.id, m.locationName]));
       const vehicleMap = new Map(this.vehicleList.map((m: any) => [m.id, m.numberPlate]));
       console.log("vehicleMap", vehicleMap)
+      this.partMap = new Map(
+        (this.partList || []).map((p: any) => [p.id, p.partName])
+      );
       // Map over items and assign values
       itemArray.forEach((item: any) => {
+        item.parts = item.parts ?? [];
+        console.log("DATE RAW:", item.outwardDate);
         item.warehouseName = locationMap.get(item.warehouse) ?? null;
         item.warehouseVehicleName = (
           item.outwardType == 'stockIssue'
@@ -178,18 +364,36 @@ export class InventoryComponent implements OnInit {
             : locationMap.get(item.destinationWarehouse)
         ) ?? null;
         item.outwardTypeName = item.outwardType == 'stockIssue' ? 'Stock Issue' : item.outwardType == 'stockTransfer' ? 'Stock Transfer' : item.outwardType;
+        item.odometerReading =
+          item?.odometerReading ??
+          item?.vehicleOdometer ??
+          item?.data?.odometerReading ??
+          null;
       });
-
-      const data2 = data.sort((a: any, b: any) => {
-        const dateA = a.outwardDate instanceof Timestamp ? a.outwardDate?.toDate() : a.outwardDate;
-        const dateB = b.outwardDate instanceof Timestamp ? b.outwardDate?.toDate() : b.outwardDate;
-        return dateB - dateA; // Descending
+      const data2 = itemArray.sort((a: any, b: any) => {
+        const getTime = (item: any) => {
+          const d = item?.outwardDate;
+          if (!d) return 0;
+          if (typeof d.seconds === 'number') {
+            return d.seconds * 1000;
+          }
+          if (d?.toDate) {
+            return d.toDate().getTime();
+          }
+          if (d instanceof Date) {
+            return d.getTime();
+          }
+          return 0;
+        };
+        return getTime(b) - getTime(a); // Descending
       });
 
       console.log("getAllVehicleTypeMaster outward", data);
       this.originalData = data2;
-      this.dataSource.data = data2;
-      this.applyFilters();
+      this.filteredByDate = [...data2];
+      this.onDateRangeChange();
+      // this.dataSource.data = data2;
+      // this.applyFilters();
     });
   }
 
@@ -320,25 +524,50 @@ export class InventoryComponent implements OnInit {
     this.resetFilters();
     this.columnFilteringEnabled = !this.columnFilteringEnabled;
   }
-  applySearch() {
-    const searchValue = this.searchValue.trim().toLowerCase();
-    if (searchValue !== '') {
-      const filteredData =
-        this.columnFilteringEnabled && this.activeFilters.length > 0
-          ? this.dataSource.filteredData
-          : this.originalData;
+  // applySearch() {
+  //   const searchValue = this.searchValue.trim().toLowerCase();
+  //   if (searchValue !== '') {
+  //     const filteredData =
+  //       this.columnFilteringEnabled && this.activeFilters.length > 0
+  //         ? this.dataSource.filteredData
+  //         : this.originalData;
 
-      const filteredAndSearchedData = filteredData.filter(data =>
-        Object.values(data).some((value: any) => {
-          if (value) {
-            return value.toString().toLowerCase().includes(searchValue);
-          }
-        })
+  //     const filteredAndSearchedData = filteredData.filter(data =>
+  //       Object.values(data).some((value: any) => {
+  //         if (value) {
+  //           return value.toString().toLowerCase().includes(searchValue);
+  //         }
+  //       })
+  //     );
+  //     this.dataSource.data = filteredAndSearchedData;
+  //   } else {
+  //     this.dataSource.data = this.originalData;
+  //   }
+  // }
+  applySearch() {
+
+    const searchValue = this.searchValue.trim().toLowerCase();
+
+    const baseData = this.filteredByDate.length
+      ? this.filteredByDate
+      : this.originalData;
+
+    if (searchValue !== '') {
+
+      const filtered = baseData.filter(data =>
+        Object.values(data).some((value: any) =>
+          value?.toString().toLowerCase().includes(searchValue)
+        )
       );
-      this.dataSource.data = filteredAndSearchedData;
+
+      this.dataSource.data = filtered;
+
     } else {
-      this.dataSource.data = this.originalData;
+
+      this.dataSource.data = baseData;
+
     }
+
   }
 
   applyFilterOnEnter(event: KeyboardEvent, column: string) {

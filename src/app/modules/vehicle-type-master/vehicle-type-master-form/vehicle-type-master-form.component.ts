@@ -496,7 +496,7 @@ export class VehicleTypeMasterFormComponent
           console.log("vtm", vtm);
           this.vehicleFuelType = vtm?.['vehicleFuelType']
           this.vtmForm.patchValue(vtm as any);
-
+          this.vtmForm.get('axleConfiguration')?.enable();
           // this.vtmService.bodyTypes$.subscribe(data => {
           //   console.log("381 bodyTypes", data);
           //   const categoryId = this.vtmPatchData?.['categoryId'];
@@ -1384,6 +1384,7 @@ export class VehicleTypeMasterFormComponent
 
     dialogRef.afterClosed().subscribe(result => {
       console.log(`VehicleTypeMasterForm Dialog result: ${result}`);
+      this.vtmService.getVehicleCategories();
       // this.vtmForm.controls['bodyType'].setValue(null)
     });
   }

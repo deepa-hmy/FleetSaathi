@@ -49,7 +49,7 @@ export class IssueCategoriesComponent implements OnChanges {
   @Input() categories: any;
   @Input() totalCategoryCounts: any;
   @Output() catogoryData = new EventEmitter<any>();
-  
+
   @ViewChild('chart') chart: ChartComponent;
   public chartOptions: Partial<ChartOptions>;
   categoryData: any;
@@ -62,7 +62,7 @@ export class IssueCategoriesComponent implements OnChanges {
     this.chartOptions = {
       chart: {
         height: 250, // Set Fixed Height
-        width: 450, 
+        width: 450,
         type: 'bar',
         toolbar: {
           show: false,
@@ -158,12 +158,45 @@ export class IssueCategoriesComponent implements OnChanges {
       this.categories = changes['categories'].currentValue;
     }
 
-    if (this.totalCategoryCounts && this.categories) {
+    if (Array.isArray(this.totalCategoryCounts) && Array.isArray(this.categories)) {
+
+      /* 🔥 FILTER ZERO COUNT CATEGORIES */
+      const filtered = this.categories
+        .map((cat: string, index: number) => ({
+          category: cat,
+          count: Number(this.totalCategoryCounts[index]) || 0
+        }))
+        .filter(item => item.count > 0);
+
+      const filteredCategories = filtered.map(item => item.category);
+      const filteredCounts = filtered.map(item => item.count);
+
+      if (!filteredCategories.length) {
+        this.chartOptions = {
+          ...this.chartOptions,
+          xaxis: {
+            ...this.chartOptions.xaxis,
+            categories: [],
+          },
+          series: [
+            {
+              name:
+                this.title === 'Types of Issues'
+                  ? 'Total Issue:'
+                  : 'Total Services:',
+              data: [],
+            },
+          ],
+        };
+        this.cdRef.detectChanges();
+        return;
+      }
+
       this.chartOptions = {
         ...this.chartOptions,
         xaxis: {
           ...this.chartOptions.xaxis,
-          categories: this.categories,
+          categories: filteredCategories,
         },
         series: [
           {
@@ -171,18 +204,21 @@ export class IssueCategoriesComponent implements OnChanges {
               this.title === 'Types of Issues'
                 ? 'Total Issue:'
                 : 'Total Services:',
-            data: this.totalCategoryCounts,
+            data: filteredCounts,
           },
         ],
       };
+
+      this.cdRef.detectChanges();
     }
   }
 
-  onMenuSelect(val:string)
-  {
-    this.selectedValue = val;
-    console.log("valllllllll",val);
-    this.catogoryData.emit(val);
-    
-  }
+
+onMenuSelect(val: string)
+{
+  this.selectedValue = val;
+  console.log("valllllllll", val);
+  this.catogoryData.emit(val);
+
+}
 }

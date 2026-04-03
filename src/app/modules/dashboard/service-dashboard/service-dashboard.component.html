@@ -20,6 +20,37 @@
     <app-counts [dashboard]="'service'" [unscheduleCount]="unscheduleCount" [scheduleCount]="scheduleCount"
       [upcomingCount]="upcomingCount" [overDueCount]="overDueCount"></app-counts>
 
+    <div class="col-12">
+      <div class="row">
+      <div class="col-lg-4 col-md-4 col-sm-12 mb-3">
+        <mat-card class="tagus-card h-100">
+          <mat-card-content class="pt-3 pb-3">
+            <span class="gray-color d-block small">Planned (scheduled) share</span>
+            <h4 class="mb-0 mt-1">{{ plannedMaintenanceSharePct }}%</h4>
+            <span class="text-muted small">of completed work in range</span>
+          </mat-card-content>
+        </mat-card>
+      </div>
+      <div class="col-lg-4 col-md-4 col-sm-12 mb-3">
+        <mat-card class="tagus-card h-100">
+          <mat-card-content class="pt-3 pb-3">
+            <span class="gray-color d-block small">Unplanned (unscheduled) share</span>
+            <h4 class="mb-0 mt-1">{{ unplannedMaintenanceSharePct }}%</h4>
+            <span class="text-muted small">reactive work in range — lower is often healthier</span>
+          </mat-card-content>
+        </mat-card>
+      </div>
+      <div class="col-lg-4 col-md-4 col-sm-12 mb-3">
+        <mat-card class="tagus-card h-100">
+          <mat-card-content class="pt-3 pb-3">
+            <span class="gray-color d-block small">Schedule vs unschedule (count)</span>
+            <h4 class="mb-0 mt-1">{{ scheduleCount }} / {{ unscheduleCount }}</h4>
+            <span class="text-muted small">scheduled vs unscheduled jobs</span>
+          </mat-card-content>
+        </mat-card>
+      </div>
+      </div>
+    </div>
 
     <!-- Service Types -->
     <div class="col-lg-6 col-md-6 col-sm-1">
@@ -61,8 +92,8 @@
 
     <!-- Service Cost Analysis -->
     <div class="col-lg-6 col-md-6 col-sm-1">
-      <app-cost [yearLabourCost]="yearLabourCost" [yearPartCost]="yearPartCost" [monthLabourCost]="monthLabourCost"
-        [monthPartCost]="monthPartCost" [weekPartCost]="weekPartCost" [weekLabourCost]="weekLabourCost" [categories]="categoriesYear" (catogoryCostData)="filterCatogoryCostData($event)"></app-cost>
+      <app-cost title="Service Cost Analysis" [yearLabourCost]="yearLabourCost" [yearPartCost]="yearPartCost" [monthLabourCost]="monthLabourCost"
+        [monthPartCost]="monthPartCost" [weekPartCost]="weekPartCost" [weekLabourCost]="weekLabourCost" [categories]="categoriesYear || []" (catogoryCostData)="filterCatogoryCostData($event)"></app-cost>
     </div>
     
   </div>

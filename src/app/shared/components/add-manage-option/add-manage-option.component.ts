@@ -7,7 +7,7 @@ import { DocumentData } from '@angular/fire/firestore';
 import { values } from 'lodash';
 import { Subscription } from 'rxjs';
 import { AddOptionService } from '../../services/add-option.service';
-
+import { MatAutocompleteTrigger } from '@angular/material/autocomplete';
 @Component({
   selector: 'app-add-manage-option',
   templateUrl: './add-manage-option.component.html',
@@ -47,7 +47,8 @@ export class AddManageOptionComponent implements OnInit, AfterViewInit {
   // private controlSubscription: Subscription;
   @ViewChild('mySelect') mySelect: ElementRef<HTMLSelectElement> | undefined;
   @ViewChild('inputRef') inputRef: ElementRef;
-isOptionClicked: boolean = false;
+  @ViewChild(MatAutocompleteTrigger) autoTrigger!: MatAutocompleteTrigger;
+  isOptionClicked: boolean = false;
   constructor(public dialogRef: MatDialogRef<EmployeeMasterFormComponent>, public dialog: MatDialog, public addOptionService: AddOptionService, private cdr: ChangeDetectorRef) {
 
   }
@@ -59,42 +60,26 @@ isOptionClicked: boolean = false;
   }
 
 
-  // onBlur(event: any): void {
-  //   const inputValue = event?.target?.value;
-  //   console.log('Blurred input value:', inputValue);
-
-  //   const selectedOption = this.departmentOptions!.find(item => item.value === inputValue);
-
-  //   // if (selectedOption) {
-  //   console.log("selectedValue Blurred input value:", selectedOption?.id);
-  //   this.blur.emit(selectedOption?.id ?? null);
-  //   // }
-  //   // this.blur.emit(inputValue); // if you want to emit to parent
-  // }
-
   onBlur(event: any): void {
-     if (this.isOptionClicked) {     
-    this.isOptionClicked = false; 
-    return;                       
-  }
     const inputValue = event?.target?.value;
     console.log('Blurred input value:', inputValue);
 
-    if (!inputValue) {
-      return;
-    }
+    const selectedOption = this.departmentOptions!.find(item => item.value === inputValue);
 
-    const selectedOption = this.departmentOptions?.find(
-      item =>
-        item.faultType?.toLowerCase() === inputValue.toLowerCase() ||
-        item.value?.toLowerCase() === inputValue.toLowerCase()
-    );
-
-    if (selectedOption) {
-      this.blur.emit(selectedOption.id);
-      this.optionSelected.emit(selectedOption.id); 
-    }
+    // if (selectedOption) {
+    console.log("selectedValue Blurred input value:", selectedOption?.id);
+    this.blur.emit(selectedOption?.id ?? null);
+    // }
+    // this.blur.emit(inputValue); // if you want to emit to parent
   }
+
+  // onBlur(event: any): void {
+  //   if (this.isOptionClicked) {
+  //     this.isOptionClicked = false;
+  //     return;
+  //   }
+
+  // }
 
 
   onInputChange(event: any) {
@@ -123,6 +108,30 @@ isOptionClicked: boolean = false;
   //   }
   // }
 
+
+
+  // ngOnChanges(changes: SimpleChanges) {
+
+  //   // when options load
+  //   if (changes['departmentOptions']) {
+  //     this.departmentOptions = [
+  //       ...(changes['departmentOptions'].currentValue || [])
+  //     ];
+
+  //     const currentValue = this.control?.value;
+  //     if (currentValue) {
+  //       this.control?.setValue(currentValue, { emitEvent: false });
+  //     }
+
+  //     this.cdr.detectChanges();
+  //   }
+
+  //   if (changes['control']) {
+  //     this.control = changes['control'].currentValue;
+  //   }
+  // }
+
+  //=
   ngOnChanges(changes: SimpleChanges) {
     if (
       changes &&
@@ -150,9 +159,11 @@ isOptionClicked: boolean = false;
     // }
 
   }
+  //=
 
   ngOnInit() {
     this.control?.valueChanges.subscribe(value => {
+      console.log(' CONTROL VALUE CHANGED:', value);
       //   console.log("contrl valueChanges", value);
       //   if (value) {
       //     this.setInitialValue(value)
@@ -200,6 +211,18 @@ isOptionClicked: boolean = false;
   //     console.warn('departmentOptions is not initialized or empty.');
   //   }
   // }
+  openDropdown() {
+    if (this.isOptionClicked) return; 
+
+    setTimeout(() => {
+      if (this.departmentOptions?.length > 0 && !this.autoTrigger.panelOpen) {
+        this.autoTrigger.openPanel();
+      }
+    });
+  }
+
+
+
 
   ngAfterViewInit() {
     console.log("focus", this.focusElement);
@@ -234,8 +257,30 @@ isOptionClicked: boolean = false;
   // }
 
 
-  onOptionSelectedOption(event: any) {
-      this.isOptionClicked = true;
+  // onOptionSelectedOption(event: any) {
+  //   this.isOptionClicked = true;
+
+  //   const selectedOption = event.option.value;
+  //   if (!selectedOption?.id) return;
+
+  //   console.log('🔽 OPTION CLICKED');
+  //   console.log('→ Selected Option:', selectedOption);
+  //   console.log('→ Selected ID:', selectedOption.id);
+  //   this.control?.setValue(selectedOption.value ?? selectedOption.model ?? '');
+  //   this.control?.markAsDirty();
+  //   this.control?.markAsTouched();
+  //   this.control?.updateValueAndValidity();
+  //   this.optionSelected.emit(selectedOption.id);
+  //   this.optionId.emit(selectedOption.id);
+  //   this.IssuingAuthority.emit(selectedOption.id);
+  //   setTimeout(() => {
+  //     this.isOptionClicked = false;
+  //   });
+  //   console.log('✅ Control value (ID):', this.control?.value);
+  // }
+
+//=
+onOptionSelectedOption(event: any) {
     const target = event.option as HTMLSelectElement;
     const selectedValue = target.value;
     console.log("selectedValue", selectedValue);
@@ -258,6 +303,8 @@ isOptionClicked: boolean = false;
     // const getOptionId : any = selectedOption?.getAttribute('data-id');
     // this.optionId.emit(getOptionId)    
   }
+//=
+
 
 
   AddNewOption(selectedValue: string) {
@@ -333,49 +380,32 @@ isOptionClicked: boolean = false;
       dialogConfig
     );
 
-    // dialogRef.afterClosed().subscribe(result => {
-    //   console.log(`Dialog result: value=${result?.value} - collectionName=${result?.collectionName} -result.id=${result?.id}`);
-    //   if (result != null || result != undefined) {
-    //     if (result?.id) {
-    //       this.control?.setValue(result?.value);
-    //     }
-    //     else {
-    //       // this.addOptionService.getDataByValue(result?.collectionName, result?.value).subscribe((data) => {
-    //       //   this.control?.setValue(data[0]['value']);   
-    //       // })
-    //       this.control?.setValue(result?.value);
-    //     }
-    //     this.cdr.markForCheck();
-    //     this.control?.updateValueAndValidity();
-    //     // let findValue =  data.find((itme: { value: any; })=> itme.value == result?.value)
-    //     // console.log("findValue",findValue);
-    //   }
-    // });
-    dialogRef.afterClosed().subscribe(result => {
-      if (!result?.value) return;
-      const displayValue = result.value;
-      this.addOptionService
-        .getDataByValue(result.collectionName, displayValue)
-        .subscribe((data: any[]) => {
-          if (!data || data.length === 0) return;
-          const newOption = data[0];
-          const exists = this.departmentOptions.some(
-            opt => opt.id === newOption.id
-          );
-          if (!exists) {
-            this.departmentOptions = [
-              ...this.departmentOptions,
-              newOption
-            ];
-          }
 
-          //  DO NOT AUTO PATCH
-          // this.control?.setValue(newOption.value ?? newOption.faultType);
-          this.optionCreated.emit(newOption);
-          this.control?.updateValueAndValidity();
-          this.cdr.markForCheck();
-        });
-    });
+    // dialogRef.afterClosed().subscribe(result => {
+    //   if (!result?.value) return;
+    //   const displayValue = result.value;
+    //   this.addOptionService
+    //     .getDataByValue(result.collectionName, displayValue)
+    //     .subscribe((data: any[]) => {
+    //       if (!data || data.length === 0) return;
+    //       const newOption = data[0];
+    //       const exists = this.departmentOptions.some(
+    //         opt => opt.id === newOption.id
+    //       );
+    //       if (!exists) {
+    //         this.departmentOptions = [
+    //           ...this.departmentOptions,
+    //           newOption
+    //         ];
+    //       }
+
+    //       //  DO NOT AUTO PATCH
+    //       // this.control?.setValue(newOption.value ?? newOption.faultType);
+    //       this.optionCreated.emit(newOption);
+    //       this.control?.updateValueAndValidity();
+    //       this.cdr.markForCheck();
+    //     });
+    // });
   }
 
   ngOnDestroy() {

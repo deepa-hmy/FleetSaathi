@@ -233,7 +233,7 @@ export class ServiceItemMasterComponent {
       {
         columnDef: 'description',
         header: 'Item Description',
-        cell: (element: ServiceItemMaster) => `${element.description}`,
+        cell: (element: ServiceItemMaster) => `${element.description ?? '-'}`,
         sortable: true,
         filterable: true,
         width: '100px',

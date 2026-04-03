@@ -10,7 +10,8 @@ import {
   limit,
   orderBy,
   query,
-  getFirestore
+  getFirestore,
+  Timestamp
 } from '@angular/fire/firestore';
 import { BackendService } from 'src/app/shared/services/backend.service';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
@@ -162,6 +163,37 @@ export class StockOutwardEntryService {
     return this.backendService.getDocument('stockOutwardEntry', id);
   }
 
+  private removeUndefined(obj: any): any {
+    if (
+      obj instanceof Date ||
+      obj instanceof File ||
+      obj instanceof Blob
+    ) {
+      return obj;
+    }
+
+    if (Array.isArray(obj)) {
+      return obj
+        .map(v => this.removeUndefined(v))
+        .filter(v => v !== undefined);
+    }
+
+    if (obj !== null && typeof obj === 'object') {
+      const cleaned = Object.keys(obj).reduce((acc: any, key) => {
+        const value = this.removeUndefined(obj[key]);
+
+        if (value !== undefined) {
+          acc[key] = value;
+        }
+
+        return acc;
+      }, {});
+
+      return Object.keys(cleaned).length ? cleaned : undefined;
+    }
+
+    return obj === undefined ? undefined : obj;
+  }
   async createOutwardEntry(formData: any) {
     this.toasterService.showLoader('Creating...');
     console.log("formData", formData);
@@ -187,13 +219,30 @@ export class StockOutwardEntryService {
       }
       if (formData?.parts) {
         formData.parts = await this.checkAvailableStock(formData);
+
+        // Ensure numeric safety
+        formData.parts = formData.parts.map((part: any) => ({
+          ...part,
+          issuedQty: part?.issuedQty ?? 0,
+          qtyReceived: part?.qtyReceived ?? 0,
+          cost: part?.cost ?? 0,
+          taxPer: part?.taxPer ?? 0,
+          partSerialNumberIds: part?.partSerialNumberIds ?? [],
+        }));
       }
+      if (formData.outwardDate instanceof Date) {
+        formData.outwardDate = Timestamp.fromDate(formData.outwardDate);
+      }
+      //  REMOVE UNDEFINED FIELDS BEFORE SAVE
+      formData = this.removeUndefined(formData);
+
       const activityObj = {
         module: 'inventory',
         page: 'stockOutwardEntry',
         action: 'create',
         title: 'Stock Outward Entry',
       };
+
       return this.backendService
         .addDocumentNew('stockOutwardEntry', formData, activityObj)
         .then((documentReference: DocumentReference) => {
@@ -222,7 +271,11 @@ export class StockOutwardEntryService {
               this.addPartLedger(dataWithId, 'create');
             }
           });
-          return true;
+          return {
+            success: true,
+            refId: formData.refId,
+            id: documentReference.id
+          };
         })
         .catch(error => {
           console.error('stockOutwardEntry error', error);
@@ -251,7 +304,23 @@ export class StockOutwardEntryService {
     };
     if (formData?.parts) {
       formData.parts = await this.checkAvailableStock(formData);
+
+      formData.parts = formData.parts.map((part: any) => ({
+        ...part,
+        issuedQty: part?.issuedQty ?? 0,
+        qtyReceived: part?.qtyReceived ?? 0,
+        cost: part?.cost ?? 0,
+        taxPer: part?.taxPer ?? 0,
+        partSerialNumberIds: part?.partSerialNumberIds ?? [],
+      }));
     }
+
+    if (formData.outwardDate instanceof Date) {
+      formData.outwardDate = Timestamp.fromDate(formData.outwardDate);
+    }
+    // 🔥 REMOVE UNDEFINED FIELDS
+    formData = this.removeUndefined(formData);
+
     return this.backendService
       .updateDocumentNew('stockOutwardEntry', id, formData, activityObj)
       .then((documentReference: DocumentReference) => {
@@ -473,8 +542,8 @@ export class StockOutwardEntryService {
       if (part?.partSerialNumber && part.partSerialNumberIds?.length > 0) {
         for (const serialNumber of part.partSerialNumberIds) {
           const obj = {
-            vehicleId: partDetails.vehicle,
-            outwardEntryRefId: partDetails.id,
+            vehicleId: partDetails.vehicle ?? null,
+            outwardEntryRefId: partDetails.id ?? null,
           };
           const activityObj = {
             module: 'inventory',
@@ -546,42 +615,89 @@ export class StockOutwardEntryService {
         delete part.model;
         delete part.part;
       }
-      return data.parts;
+      return data.parts.map((part: any) => this.removeUndefined(part));
     } catch (error) {
       console.error('Error in checkAvailableStock:', error);
       throw error;
     }
   }
 
+  // async getSidPopulateDocument(id: string): Promise<any | null> {
+  //   try {
+  //     const AID = localStorage.getItem('AID');
+  //     const data: any = await this.backendService.getDocument(
+  //       'stockOutwardEntry',
+  //       id
+  //     );
+  //     const observables = data.parts.map((item: any) => {
+  //       const sid = item.sid;
+  //       const docRef = doc(
+  //         this.db,
+  //         `accounts/${AID}/availableStock/${data.warehouse}/stockItems`,
+  //         sid
+  //       );
+  //       return getDoc(docRef);
+  //     });
+
+  //     const resolvedObservables = await Promise.all(observables);
+
+  //     const populatedData: any = { ...data };
+  //     resolvedObservables.forEach((issueDoc, index: number) => {
+  //       populatedData.parts[index] = {
+  //         ...populatedData.parts[index],
+  //         data: issueDoc.exists() ? issueDoc.data() : null,
+  //       };
+  //     });
+
+  //     return populatedData;
+  //   } catch (error: any) {
+  //     console.log('Error fetching documents:', error);
+  //     return null;
+  //   }
+  // }
   async getSidPopulateDocument(id: string): Promise<any | null> {
     try {
       const AID = localStorage.getItem('AID');
-      const data: any = await this.backendService.getDocument(
-        'stockOutwardEntry',
+
+      const docRef = doc(
+        this.db,
+        `accounts/${AID}/stockOutwardEntry`,
         id
       );
+
+      const snapshot = await getDoc(docRef);
+
+      if (!snapshot.exists()) return null;
+
+      const data: any = {
+        id: snapshot.id,
+        ...snapshot.data(),
+      };
+
       const observables = data.parts.map((item: any) => {
         const sid = item.sid;
-        const docRef = doc(
+
+        const sidRef = doc(
           this.db,
           `accounts/${AID}/availableStock/${data.warehouse}/stockItems`,
           sid
         );
-        return getDoc(docRef);
+
+        return getDoc(sidRef);
       });
 
-      const resolvedObservables = await Promise.all(observables);
+      const resolved = await Promise.all(observables);
 
-      const populatedData: any = { ...data };
-      resolvedObservables.forEach((issueDoc, index: number) => {
-        populatedData.parts[index] = {
-          ...populatedData.parts[index],
+      resolved.forEach((issueDoc, index) => {
+        data.parts[index] = {
+          ...data.parts[index],
           data: issueDoc.exists() ? issueDoc.data() : null,
         };
       });
 
-      return populatedData;
-    } catch (error: any) {
+      return data;
+
+    } catch (error) {
       console.log('Error fetching documents:', error);
       return null;
     }
@@ -639,61 +755,61 @@ export class StockOutwardEntryService {
   // }
 
   async deleteStockOutwardEntry(id: string, element: any) {
-  this.toasterService.showLoader('Deleting...');
-  const activityObj = {
-    module: 'inventory',
-    page: 'stockOutwardEntry',
-    action: 'delete',
-    title: element.refId,
-    documentId: id,
-  };
+    this.toasterService.showLoader('Deleting...');
+    const activityObj = {
+      module: 'inventory',
+      page: 'stockOutwardEntry',
+      action: 'delete',
+      title: element.refId,
+      documentId: id,
+    };
 
-  try {
-    const AID = localStorage.getItem('AID');
-    const collectionPath = `accounts/${AID}/stockOutwardEntry`;
-    const docSnapshot = await getDoc(doc(this.db, collectionPath, id));
+    try {
+      const AID = localStorage.getItem('AID');
+      const collectionPath = `accounts/${AID}/stockOutwardEntry`;
+      const docSnapshot = await getDoc(doc(this.db, collectionPath, id));
 
-    if (docSnapshot.exists()) {
-      const dataWithId: any = {
-        id: docSnapshot.id,
-        ...docSnapshot.data(),
-      };
-      console.log("dataWithId", dataWithId);
+      if (docSnapshot.exists()) {
+        const dataWithId: any = {
+          id: docSnapshot.id,
+          ...docSnapshot.data(),
+        };
+        console.log("dataWithId", dataWithId);
 
-      for (let i = 0; i < dataWithId?.parts?.length; i++) {
-        const part = dataWithId.parts[i];
-        if (part?.partSerialNumber && part?.partSerialNumberIds?.length > 0) {
-          for (const serialNumber of part.partSerialNumberIds) {
-            await this.backendService.updateSpecificKeyDocument(
-              'partStockSerialNumber',
-              serialNumber,
-              {
-                outwardEntryRefId: null,
-                vehicleId: null,
-              }
-            );
+        for (let i = 0; i < dataWithId?.parts?.length; i++) {
+          const part = dataWithId.parts[i];
+          if (part?.partSerialNumber && part?.partSerialNumberIds?.length > 0) {
+            for (const serialNumber of part.partSerialNumberIds) {
+              await this.backendService.updateSpecificKeyDocument(
+                'partStockSerialNumber',
+                serialNumber,
+                {
+                  outwardEntryRefId: null,
+                  vehicleId: null,
+                }
+              );
+            }
           }
         }
+
+        await this.addPartLedger(dataWithId, 'delete');
       }
 
-      await this.addPartLedger(dataWithId, 'delete');
+      await this.backendService.deleteDocumentNew('stockOutwardEntry', id, activityObj);
+      console.log('deleteStockOutwardEntry success');
+      this.toasterService.closeLoader();
+      this.toasterService.success('Stock Outward Entry Deleted');
+      return true;
+
+    } catch (error) {
+      console.error('deleteStockOutwardEntry error', error);
+      this.toasterService.showToasterWithAction(
+        'Stock Outward Entry Delete Failed',
+        'Ok'
+      );
+      return false;
     }
-
-    await this.backendService.deleteDocumentNew('stockOutwardEntry', id, activityObj);
-    console.log('deleteStockOutwardEntry success');
-    this.toasterService.closeLoader();
-    this.toasterService.success('Stock Outward Entry Deleted');
-    return true;
-
-  } catch (error) {
-    console.error('deleteStockOutwardEntry error', error);
-    this.toasterService.showToasterWithAction(
-      'Stock Outward Entry Delete Failed',
-      'Ok'
-    );
-    return false;
   }
-}
 
 
   getPartsBreakUpById(partId: string, warehouseId: any) {

@@ -10,7 +10,7 @@ import { MatPaginator } from '@angular/material/paginator';
 import { MatSort } from '@angular/material/sort';
 import * as moment from 'moment';
 import { DocumentData, Timestamp } from '@angular/fire/firestore';
-
+import { EmployeeMasterService } from 'src/app/modules/employee-master/employee-master.service';
 import { VehicleMaster } from 'src/app/shared/interfaces/vehicle-master';
 import { DocumentService } from '../document.service';
 import { DocumentSchedule, GroupDocumentData } from 'src/app/shared/interfaces/document-schedule';
@@ -93,6 +93,7 @@ export class DocumentCalendarComponent implements OnInit, OnDestroy, AfterViewIn
   vehicleMake: any[] = [];
   vehicleModel: any[] = [];
   documentRenewal: any = [];
+  drivingLicenseId: string | null = null;
 
   // Table config
   dataSource = new MatTableDataSource<DocumentSchedule>([]);
@@ -128,11 +129,20 @@ export class DocumentCalendarComponent implements OnInit, OnDestroy, AfterViewIn
     {
       columnDef: 'vehicle',
       header: 'Vehicle',
-      cell: (element: DocumentSchedule) => {
+      cell: (element: any) => {
+
+        // ✅ DRIVER DOCUMENT
+        if (element.isDriver) {
+          return element.vehicleNumberPlate; // driver name
+        }
+      
+        // ✅ VEHICLE DOCUMENT
         const matchingVehicle = this.allVehicles.find(
           (x: any) => x.id === element.vehicleId
         );
+      
         return matchingVehicle ? matchingVehicle.numberPlate : '';
+      
       },
       sortable: true,
       filterable: true,
@@ -215,7 +225,8 @@ export class DocumentCalendarComponent implements OnInit, OnDestroy, AfterViewIn
     public documentMasterService: DocumentMasterService,
     public vehicleService: VehicleRegisterService,
     private backendService: BackendService,
-    private rolesBasedAuthService: RolesBasedAuthService
+    private rolesBasedAuthService: RolesBasedAuthService,
+    private employeeMasterService: EmployeeMasterService 
   ) {
     this.getAccessRoles();
     this.documentService.getAllDocumentMaster().subscribe((data: any) => {
@@ -275,7 +286,7 @@ export class DocumentCalendarComponent implements OnInit, OnDestroy, AfterViewIn
       const data: any = await this.rolesBasedAuthService.getRolesBasedAuthorization(
         this.authService.userSubject.getValue()?.uid as string,
         'Document',
-        ''
+        'Calendar'
       );
 
       const flattenedArray = data.reduce((acc: any, obj: any) => {
@@ -329,14 +340,16 @@ export class DocumentCalendarComponent implements OnInit, OnDestroy, AfterViewIn
           el.style.fontWeight = customStyles.fontWeight;
           el.style.fontSize = customStyles.fontSize;
         }
+        const isDriver = event.event.extendedProps['isDriver'];
+        const label = isDriver ? 'Driver' : 'Vehicle';
 
         tippy(event.el, {
           allowHTML: true,
           content: `
-              <span><strong>Vehicle: </strong> ${event.event.extendedProps['vehicles']}</span>  
+              <span><strong>${label}: </strong> ${event.event.extendedProps['vehicles']}</span>
               <br/>
               <span><strong>Title: </strong> ${event.event.extendedProps['titles']}</span>
-              `,
+            `,
         });
 
       },
@@ -585,48 +598,85 @@ export class DocumentCalendarComponent implements OnInit, OnDestroy, AfterViewIn
 
   // Fetch And Returns Events
   fetchEventFromDocuments(callback: Function): void {
-    new Promise<any[]>((resolve, reject) => {
-      this.documentService.getVehicles().subscribe({
-        next: vehicles => resolve(vehicles),
-        error: err => {
-          resolve([]);
-        },
-      });
-    }).then(vehicles => {
+
+    this.documentService.getVehicles().pipe(take(1)).subscribe((vehicles: any[]) => {
+  
       vehicles.forEach((item: any) => {
         const makeData = this.vehicleMake.find((make: any) => make.id === item.makeListId);
         item['make'] = makeData ? makeData.value : null;
-
+  
         const modelData = this.vehicleModel.find((model: any) => model.id === item.modelListId);
         item['model'] = modelData ? modelData.value : null;
       });
+  
       this.allVehicles = vehicles;
-      this.documentService
-        .getAllDocumentSchedules()
-        .subscribe({
-          next: docs => {
-            docs.push(...this.documentRenewal);
-            console.log("docs", docs);
-            // let data = docs.filter(document =>
-            //   this.userVehicles.some((vehicle: any) => vehicle['id'] === document.vehicleId)
-            // );
-            // console.log("data852", data);
+  
+      this.documentService.getAllDocumentSchedules().pipe(take(1)).subscribe((docs: any[]) => {
+  
+        docs.push(...this.documentRenewal);
+  
+        // 🔵 FETCH DRIVERS
+        this.employeeMasterService.getAllEmployeeMaster('both', 'driver')
+          .pipe(take(1))
+          .subscribe((drivers: any[]) => {
+            
+        const drivingLicenseDoc = this.documentMasterData?.find(
+          (x: any) => x.title?.toUpperCase() === 'LICENSE'
+        );
+            drivers
+              .filter(x => x.type === 'driver' && x.status?.toLowerCase() ==='active')
+              .forEach(driver => {
+  
+                if (!driver.validTill) return;
+  
+                const expiryDate =
+                  driver.validTill instanceof Timestamp
+                    ? driver.validTill.toDate()
+                    : new Date(driver.validTill);
+  
+                   
+                    
+                    docs.push({
+                      docMasterId: drivingLicenseDoc?.id,
+                      vehicleId: null,
+                      vehicleNumberPlate: driver.name,
+                      nextRenewal: Timestamp.fromDate(expiryDate),
+                      receiptDate: null,
+                      status: this.checkStatusOfDocument(Timestamp.fromDate(expiryDate)),
+                      isDriver: true,
+                      type: drivingLicenseDoc?.type,
+                      // ✅ ADD THESE
+                      driverImg: driver.profileImg,
+                      licenceNo: driver.licenceNo
+                    });
+  
+              });
+  
+            console.log("FINAL DOCS (VEHICLE + DRIVER)", docs);
+  
             this.allDocumentScheduleData = docs.map(doc => ({
               ...doc,
-              vehicleNumberPlate: doc.vehicleId ?
-                this.allVehicles.find(vehicle => vehicle.id === doc.vehicleId)?.numberPlate
-                : doc.vehicleId,
+              vehicleNumberPlate: doc.vehicleId
+                ? this.allVehicles.find(vehicle => vehicle.id === doc.vehicleId)?.numberPlate
+                : doc.vehicleNumberPlate,
             }));
-            this.countOfExpiredDocuments = docs.filter(x => this.checkStatusOfDocument(x.nextRenewal) == 'Expired').length;
-            // this.countOfExpiredDocuments = docs.filter(x => this.checkStatusOfDocument(x.nextRenewal) == 'Expired').length;
-            this.countOfDueDocuments = docs.filter(x => this.checkStatusOfDocument(x.nextRenewal) == 'Pending').length;
-            // this.countOfDueDocuments = docs.filter(x => this.checkStatusOfDocument(x.nextRenewal) == 'Pending').length;
-            console.log("countOfDueDocuments", this.countOfDueDocuments);
+  
+            this.countOfExpiredDocuments =
+              docs.filter(x => this.checkStatusOfDocument(x.nextRenewal) === 'Expired').length;
+  
+            this.countOfDueDocuments =
+              docs.filter(x => this.checkStatusOfDocument(x.nextRenewal) === 'Pending').length;
+  
             this.filterCalendar();
+  
             callback(this.events);
-          },
-        });
+  
+          });
+  
+      });
+  
     });
+  
   }
 
   // Get documents on day
@@ -784,8 +834,9 @@ export class DocumentCalendarComponent implements OnInit, OnDestroy, AfterViewIn
 
     // filter by document title
     if (this.selectedDocumentTitle && this.selectedDocumentTitle.length > 0) {
-      this.filteredDocuments = this.filteredDocuments.filter(x => this.selectedDocumentTitle.includes(x.title));
-    }
+      this.filteredDocuments = this.filteredDocuments.filter(x =>
+        this.selectedDocumentTitle.includes(x.docMasterId)
+      );    }
 
     // filter by document type
     if (this.selectedTypes && this.selectedTypes.length > 0) {
@@ -800,8 +851,8 @@ export class DocumentCalendarComponent implements OnInit, OnDestroy, AfterViewIn
 
     // filter by search bar
     if (this.searchValue) {
-      this.filteredDocuments = this.filteredDocuments.filter(x =>
-        x.title.toLowerCase().includes(this.searchValue.toLowerCase()) ||
+      this.filteredDocuments = this.filteredDocuments.filter(x =>this.allDocumentTitles
+        .find(d => d.id === x.docMasterId)?.title?.toLowerCase().includes(this.searchValue.toLowerCase())||
         x.type.toLowerCase().includes(this.searchValue.toLowerCase()) ||
         x.vehicleNumberPlate.toLowerCase().includes(this.searchValue.toLowerCase())
       );
@@ -1002,21 +1053,29 @@ export class DocumentCalendarComponent implements OnInit, OnDestroy, AfterViewIn
 
 
             docsArray.forEach((x: any) => {
-              let title: any = x.docMasterId ?
-                this.allDocumentTitles.find((title: { id: string; }) => title.id === x.docMasterId)?.title :
-                x.docMasterId;
-              titles.add(title);
 
-              if (x.vehicleId) {
+              let title: any = x.docMasterId ?
+                this.allDocumentTitles.find((title: { id: string }) => title.id === x.docMasterId)?.title :
+                x.docMasterId;
+            
+              titles.add(title);
+            
+              // ✅ DRIVER
+              if (x.isDriver) {
+                vehicles.add(x.vehicleNumberPlate); // driver name
+              }
+            
+              // ✅ VEHICLE
+              else if (x.vehicleId) {
                 const vehicle = this.allVehicles.find(vehicle => vehicle.id === x.vehicleId);
+            
                 if (vehicle) {
                   vehicles.add(`${vehicle.numberPlate} ${vehicle.make}-${vehicle.model}`);
                 } else {
                   vehicles.add(x.vehicleId);
                 }
-              } else {
-                vehicles.add(x.vehicleId);
               }
+            
             });
             const normalizedStatus = docStatus?.trim()?.toUpperCase()
             console.log("normalizedStatus 779", normalizedStatus);
@@ -1551,7 +1610,7 @@ export class DocumentCalendarComponent implements OnInit, OnDestroy, AfterViewIn
 
     // filter by document title
     if (this.selectedDocumentTitle && this.selectedDocumentTitle.length > 0) {
-      this.filteredDocuments = this.filteredDocuments.filter(x => this.selectedDocumentTitle.includes(x.title));
+      this.filteredDocuments = this.filteredDocuments.filter(x => this.selectedDocumentTitle.includes(x.docMasterId));
     }
 
     // filter by document type
@@ -1841,27 +1900,90 @@ export class DocumentCalendarComponent implements OnInit, OnDestroy, AfterViewIn
   }
 
   // Changing document schedule to renewal data for view details
-  changeDocumentData(enterAnimationDuration: string,
-    exitAnimationDuration: string, action: string, document: DocumentSchedule, hasAuthortiyToUpdate: any = null) {
+  changeDocumentData(
+    enterAnimationDuration: string,
+    exitAnimationDuration: string,
+    action: string,
+    document: DocumentSchedule,
+    hasAuthortiyToUpdate: any = null
+  ) {
+  
     if (action == 'create') {
       hasAuthortiyToUpdate = true;
     }
+  
     if (action === 'view') {
+  
+      // DRIVER
+      if (document.isDriver) {
+  
+        this.openCreateFormDialog(
+          enterAnimationDuration,
+          exitAnimationDuration,
+          action,
+          document
+        );
+  
+        return;
+      }
+  
+      // VEHICLE
       this.documentService
-        .getDocumentRenewalByVehicleIdAndDocumentMasterId(document.vehicleId, document.docMasterId)
+        .getDocumentRenewalByVehicleIdAndDocumentMasterId(
+          document.vehicleId,
+          document.docMasterId
+        )
         .subscribe((data: DocumentData[]) => {
+  
           if (data.length > 0) {
+  
             const renewalData = data[data.length - 1] as DocumentRenewalModel;
-            this.openCreateFormDialog(enterAnimationDuration, exitAnimationDuration, action, renewalData);
+  
+            this.openCreateFormDialog(
+              enterAnimationDuration,
+              exitAnimationDuration,
+              action,
+              renewalData
+            );
+  
+          } else {
+  
+            this.openCreateFormDialog(
+              enterAnimationDuration,
+              exitAnimationDuration,
+              action,
+              document
+            );
+  
           }
+  
         });
+  
     }
     else if (action === 'edit' && hasAuthortiyToUpdate == null) {
-      this.openCreateFormDialog(enterAnimationDuration, exitAnimationDuration, action, document, hasAuthortiyToUpdate, 'editDocument');
+  
+      this.openCreateFormDialog(
+        enterAnimationDuration,
+        exitAnimationDuration,
+        action,
+        document,
+        hasAuthortiyToUpdate,
+        'editDocument'
+      );
+  
     }
     else {
-      this.openCreateFormDialog(enterAnimationDuration, exitAnimationDuration, action, document, hasAuthortiyToUpdate);
+  
+      this.openCreateFormDialog(
+        enterAnimationDuration,
+        exitAnimationDuration,
+        action,
+        document,
+        hasAuthortiyToUpdate
+      );
+  
     }
+  
   }
 
   // Open Renew Now and View Details Renewal Form Popup
@@ -1881,7 +2003,13 @@ export class DocumentCalendarComponent implements OnInit, OnDestroy, AfterViewIn
       docMasterId: document?.docMasterId,
       id: document?.id,
       documentData: document,
-      hasAuthortiyToUpdate: hasAuthortiyToUpdate
+      hasAuthortiyToUpdate: hasAuthortiyToUpdate,
+    
+      // DRIVER SUPPORT
+      isDriver: document?.isDriver,
+      driverName: document?.numberPlate,
+      driverPhoto: document?.driverImg,   // ✅ USE driverImg
+      licenceNo: document?.licenceNo
     };
 
     const dialogRef = this.dialog.open(

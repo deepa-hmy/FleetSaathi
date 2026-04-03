@@ -6,7 +6,7 @@
     </button>
   </div>
 <div class="row" style="padding: 5px;">
-  <div class="col-6" [ngClass]="{ 'text-center': data.action === 'view' || action === 'edit'}"
+  <div class="col-6" [ngClass]="{ 'text-center': data.action === 'view' || action === 'edit','col-6':data.action === 'view' || action === 'edit','col-12':data.action==='create'}"
   >
     
 
@@ -117,7 +117,7 @@
         <!-- <button (click)="saveAxle()">Save axle</button> -->
     <ng-template #not_found>No matching axle configuration found </ng-template>
   </div>
-  <div class="col-lg-3 col-md-3 col-sm-3">
+  <div class="col-lg-3 col-md-3 col-sm-3" *ngIf="action!='create'">
     <div >
       <h5>Axel Configuration</h5>
       <div class="mat-elevation-z8" style="width:100%">

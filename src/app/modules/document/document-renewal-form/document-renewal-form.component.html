@@ -9,9 +9,11 @@
             <i class="flaticon-close"></i>
         </button>
     </div>
-
+    <!-- <div *ngIf="validationService.showLoader" class="loader-container no print">
+        <app-progress-loader-bar [loaderMessage]="'Loading...'"></app-progress-loader-bar>
+    </div> -->
     <!-- Form -->
-    <form *ngIf="!showLoader; else loader" [formGroup]="docRenewalForm" (ngSubmit)="handleSubmit()">
+    <form *ngIf="!validationService.showLoader" [formGroup]="docRenewalForm" (ngSubmit)="handleSubmit()">
         <!-- Row 1 -->
         <div class="row d-flex justify-content-center">
             <!-- Vehicle Selection -->
@@ -115,11 +117,36 @@
                             </mat-card-content>
                         </mat-card>
                     </div> -->
-                    <app-vehicle-card [action]="action" [selectedVehicle]="selectedVehicle"
+                    <app-vehicle-card [action]="action" [moduleType]="'document'" [selectedVehicle]="selectedVehicle"
                         (vehicleSelected)="selectVehicle($event)" (vehicleDeselected)="deSelectVehicle($event)"
                         (filterApplied)="onFilterApplied($event)" (inputFocus)="onInputFocus($event)"
-                        (inputBlur)="onInputBlur($event)">
+                        (inputBlur)="onInputBlur($event)" (invalidVehicle)="handleInvalidVehicle()"
+                        [enforceSelection]="true">
                     </app-vehicle-card>
+
+                    <!-- DRIVER -->
+                    <div *ngIf="data.isDriver">
+                        <mat-card class="mb-25 tagus-card">
+                          <mat-card-content>
+                      
+                            <div class="d-flex align-items-center">
+                      
+                              <img
+                                [src]="data.documentData?.driverImg || 'assets/images/default-user.png'"
+                                style="width:60px;height:60px;border-radius:8px;margin-right:12px;"
+                              />
+                      
+                              <div>
+                                <p>
+                                    <span class="fw-bold">{{ data.documentData?.vehicleNumberPlate }}</span>                                </p>
+                                    <span> {{ data.documentData?.licenceNo }} </span>
+                              </div>
+                      
+                            </div>
+                      
+                          </mat-card-content>
+                        </mat-card>
+                      </div>
                 </div>
             </div>
 

@@ -16,10 +16,11 @@ import { RenewalFrequencyAnalysisReportComponent } from './renewal-frequency-ana
 import { TripReportsComponent } from './trip-reports/trip-reports.component';
 import { TripCostAnalysisReportsComponent } from './trip-cost-analysis-reports/trip-cost-analysis-reports.component';
 import { DynamicReportComponent } from './dynamic-report/dynamic-report.component';
+import { MaintenanceCostAnalysisReportComponent } from './maintenance-cost-analysis-report/maintenance-cost-analysis-report.component'; 
 
 @NgModule({
   declarations: [ReportComponent, MaintenanceHistoryReportComponent,
-    MaintenanceSummaryReportComponent, MaintenanceCostComponent,DocumentExpirationReportComponent,
+    MaintenanceSummaryReportComponent, MaintenanceCostComponent,MaintenanceCostAnalysisReportComponent,DocumentExpirationReportComponent,
     DocumentRenewalcostAnalysisReportComponent,RenewalFrequencyAnalysisReportComponent,  TripReportsComponent, TripCostAnalysisReportsComponent, DynamicReportComponent],
 
   imports: [

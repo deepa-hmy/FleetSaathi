@@ -41,6 +41,7 @@ import { NotificationService } from 'src/app/shared/components/notification/noti
 import { VehicleMaster } from 'src/app/shared/interfaces/vehicle-master';
 import { BackendService } from 'src/app/shared/services/backend.service';
 import { ValidationService } from 'src/app/shared/services/validation.service';
+import { MatCheckboxChange } from '@angular/material/checkbox';
 
 export function tenDigitValidator(): ValidatorFn {
   return (control: AbstractControl): { [key: string]: any } | null => {
@@ -205,6 +206,11 @@ export class TripScheduleFormComponent implements OnInit {
   endTripOdometerTitle: string;
   tripStartOdometerReading: FormControl;
   tripEndOdometerReading: FormControl;
+  accessCode:any=null;
+  deviceId:any=null;
+  accessCodeId:any=null;
+  showGenerateAccessCode:boolean=false;
+  isGeneratedAccessCode:boolean=false;
   @ViewChild('firstInput') firstInput: ElementRef;
   constructor(
     private fb: FormBuilder,
@@ -327,9 +333,17 @@ export class TripScheduleFormComponent implements OnInit {
       fuelEntryId: null,
       tripPlannedId: null,
       pauseDate: null,
+
       pauseTime: null,
       resumeDate: null,
       resumeTime: null,
+      remarks:'',
+      endReason:'',
+      pauseReason:'',  
+      accessCode:null,
+      isGeneratedAccessCode:[false],
+      accessCodeId:null
+    
 
     }, { validator: this.dateLessThan('startDate', 'startTime', 'endDate', 'endTime') });
     //set validation as per trip type 
@@ -525,10 +539,30 @@ export class TripScheduleFormComponent implements OnInit {
     if (this.data.action === 'edit' || this.data.action === 'view') {
       this.action = 'edit';
 
+      //access code 
+      this.tripScheduleForm.controls['isGeneratedAccessCode'].setValue(this.data?.tripScheduleData?.isGeneratedAccessCode ??false);
+      this.isGeneratedAccessCode=true;
+      let accessCodeData:any= await this.empMasterService.getAccessCodeByTripId(this.data?.tripScheduleData?.tripId);
+         //assign access code
+      if(accessCodeData){        
+        this.tripScheduleForm.controls['accessCode'].setValue(accessCodeData?.accessCode??null);
+        this.accessCode=accessCodeData?.accessCode??null  
+        this.deviceId  =accessCodeData?.deviceId;
+        this.tripScheduleForm.controls['accessCodeId'].setValue(accessCodeData?.id??null);
+        this.showGenerateAccessCode=true; 
+      }else{
+        this.deviceId=null;
+        this.tripScheduleForm.controls['accessCode'].setValue(null);  
+        this.accessCode  =null;
+        this.tripScheduleForm.controls['accessCodeId'].setValue(null); 
+        this.showGenerateAccessCode=false; 
+      } 
+
       let addVehicle = this.allVehicle.find((x: any) => x.id == this.data?.tripScheduleData?.vehicleId)
       this.AvailableVehicles.push(addVehicle)
       this.vehicleList.push(addVehicle)
-      this.selectVehicle(addVehicle);//added for select vehicle related Data.
+      await this.selectVehicle(addVehicle);//added for select vehicle related Data.
+    
 
       let addEmployee = this.tempEmpList.find((x: any) => x.id == this.data?.tripScheduleData?.driverId)
       console.log("addEmployee", addEmployee)
@@ -646,7 +680,7 @@ export class TripScheduleFormComponent implements OnInit {
             this.selectedVehicleId = this.tripScheduleForm.value.vehicleId;
           }
         }
-      });
+      });  
     }
     // else if (this.data.action === 'view') {
     //   const stopsArray = this.routeDetails.get('stops') as FormArray;
@@ -767,9 +801,10 @@ export class TripScheduleFormComponent implements OnInit {
       if (this.tripType === 'tripPlanned') {
         const form = control as FormGroup;
         const startDate = new Date(form.get(startDateField)?.value);
-        const startTime = form.get(startTimeField)?.value.split(':');
+        const startTime = (form.get(startTimeField)?.value || '').split(':');
         const endDate = new Date(form.get(endDateField)?.value);
-        const endTime = form.get(endTimeField)?.value.split(':');
+        const endTime = (form.get(endTimeField)?.value || '').split(':');
+        // const endTime = form.get(endTimeField)?.value?.split(':');
         startDate.setHours(startTime[0], startTime[1]);
         endDate.setHours(endTime[0], endTime[1]);
         return endDate < startDate ? { dateInvalid: true } : null;
@@ -1244,7 +1279,10 @@ export class TripScheduleFormComponent implements OnInit {
               // console.log("vehicle data new", vehicleData);
               // this.vehicleService
               //   .updateVehicleMaster(vehicleData.id, <VehicleMaster>vehicleData, vehicleData, oldVehicleData)
-              let updateData = { 'vehicleStatus': 'onTrip' };
+               //update vehicle current trip and driver id
+              let updateData = { 'vehicleStatus': 'onTrip',
+                                 'currentTripId':id ?? null,
+                                 'currentDriverId': this.tripScheduleForm.value.driverId ?? null};
               await this.backendService.updateSpecificKeyDocument('vehicleMaster', vehicleData.id, updateData)
                 .then(() => {
                   this.showLoader = false;
@@ -1257,6 +1295,21 @@ export class TripScheduleFormComponent implements OnInit {
                 })
                 .catch(() => {
                   this.showLoader = false;
+                });
+
+                //update driver cuurent trip and vehicle               
+                let updateDriverData = { 
+                'currentTripId': id ?? null,
+                'currentVehicleId': vehicleData.id ?? null
+              };
+              await this.backendService.updateSpecificKeyDocument('employeeMaster', driverData.id, updateDriverData)
+                .then(() => {
+                  this.showLoader = false;
+                  console.log("Driver status updated");
+                })
+                .catch(() => {
+                  this.showLoader = false;
+                  console.log("Error occured while update driver data ");
                 });
 
 
@@ -1371,6 +1424,10 @@ export class TripScheduleFormComponent implements OnInit {
     this.selectedVehicleId = null;
     this.odometerReadingControl.setValue('');
     this.tripScheduleForm.patchValue({ odometerReading: '' })
+    this.accessCode=null;
+    this.showGenerateAccessCode=false;
+    this.tripScheduleForm.controls['accessCode'].setValue(null); 
+    this.tripScheduleForm.controls['isGeneratedAccessCode'].setValue(false);  
   }
   getNextScheduleDate(frequencyType: any, frequencyDay: any, frequencyDate: any) {
     const today = moment();
@@ -1460,7 +1517,7 @@ export class TripScheduleFormComponent implements OnInit {
 
     console.log("matchedDriver", matchedDriver);
 
-    if (matchedDriver?.length > 0) {
+    if (matchedDriver?.length > 0 ) {
       this.tripScheduleForm.patchValue({
         driverId: matchedDriver?.[0]?.['name'],
       });
@@ -1480,6 +1537,22 @@ export class TripScheduleFormComponent implements OnInit {
     }
     this.selectedVehicleId = this.selectedVehicle?.id
     this.odometerReadingControl.setValue('');
+    let ownershipType= this.selectedVehicle?.ownershipType ??null;
+    if (this.action === "create") {
+      if ((this.tripScheduleForm.controls['isGeneratedAccessCode']?.value === false ||
+        this.tripScheduleForm.controls['isGeneratedAccessCode']?.value === undefined)
+        && (ownershipType?.toLowerCase().trim() !== "owned" && ownershipType?.toLowerCase().trim() !== "attached")) {
+        this.accessCode = await this.empMasterService.getUniqueAccessCode('TEMPORARY');
+        console.log(this.accessCode,'accessCode');
+        //this.tripScheduleForm.controls['accessCode'].setValue(this.accessCode);       
+        this.showGenerateAccessCode = true;
+
+      } else {
+        this.accessCode = null;
+        this.tripScheduleForm.controls['accessCode'].setValue(null);
+        this.showGenerateAccessCode = false;
+      }
+    }   
   }
 
   onFilterApplied(flag: string) {
@@ -2417,5 +2490,88 @@ export class TripScheduleFormComponent implements OnInit {
       return false;
     }
   }
+
+
+
+
+  
+  // generateAccessCode(event: MatCheckboxChange) {
+  //   if (event.checked === true) {
+
+  //     this.tripScheduleForm.controls['isGeneratedAccessCode'].setValue(event.checked);
+
+  //   } else {
+  //     this.accessCode = null;
+  //     this.tripScheduleForm.controls['isGeneratedAccessCode'].setValue(false);
+  //   }
+  // }
+
+  generateAccessCode() {
+    //show confirmation dialog
+    const enterAnimationDuration = '225ms';
+    const exitAnimationDuration = '225ms';
+    const consfirmDialogRef = this.dialog.open(ConfirmationDialogComponent, {
+      width: '350px',
+      enterAnimationDuration,
+      exitAnimationDuration,
+      data: {
+        title: 'Generate Access Code?',
+        message: `Do you want to generate access code ${this.tripScheduleForm.value.title}?`,
+        confirmButtonText: 'Yes',
+        cancelButtonText: 'NO',
+      },
+    });
+    consfirmDialogRef.afterClosed().subscribe(async result => {
+      console.log("result", result);
+
+      if (result) { 
+        this.tripScheduleForm.controls['accessCode'].setValue(this.accessCode);
+        //this.tripScheduleForm.controls['accessCode'].setValue(this.accessCode); 
+        this.tripScheduleForm.controls['isGeneratedAccessCode'].setValue(true); 
+      }   else{
+        this.tripScheduleForm.controls['accessCode'].setValue(null); 
+        this.tripScheduleForm.controls['isGeneratedAccessCode'].setValue(false); 
+      }    
+    });
+  }  
+
+  unlinkedDevice(){ 
+   
+      //show confirmation dialog
+      const enterAnimationDuration = '225ms';
+      const exitAnimationDuration = '225ms';
+      const consfirmDialogRef = this.dialog.open(ConfirmationDialogComponent, {
+        width: '350px',
+        enterAnimationDuration,
+        exitAnimationDuration,
+        data: {
+          title: 'Unmapped Device?',
+          message: `Do you want to unmapped device for ${this.tripScheduleForm.value.title}?`,
+          confirmButtonText: 'Yes',
+          cancelButtonText: 'NO',
+        },
+      });
+      consfirmDialogRef.afterClosed().subscribe(async result => {
+        console.log("result", result);
+
+        if (result) {
+          let isUnmapedDeviceId=result;      
+          let accessCodeId= this.tripScheduleForm.controls['accessCodeId']?.value??null;
+          if(isUnmapedDeviceId===true && accessCodeId!=null){
+            await this.backendService.updateSpecificKey('accessCode',accessCodeId,{deviceId:null}).then((res:any) => {
+             if(res){
+              this.deviceId=null;
+              this.toasterService.success('Unlinked device successfully');
+             
+             }else{
+              this.toasterService.success('Failed to unlikned  device');
+             }
+             
+            })        
+            }
+  
+        }       
+      });
+    }  
   //#endregion
 }

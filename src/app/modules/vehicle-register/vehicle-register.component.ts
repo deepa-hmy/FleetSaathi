@@ -70,9 +70,80 @@ export class VehicleRegisterComponent implements OnInit, AfterViewInit {
   axleConfig: vehicleAxleConfiguration[];
   vehicleInfo: any[];
   draggedItem: vehicleAxleConfiguration[];
-  selectedVehicleData:any=[]
+  selectedVehicleData: any = [];
+  allVehicles: any[] = [];   // original data
+  selectedOwnershipType: 'OWNED' | 'ATTACHED' = 'OWNED';
+  tabState: any;
+
+  //=
+  onTabChange(event: any) {
+
+    // SAVE old tab state
+    this.saveCurrentTabState();
+
+    // SWITCH tab
+    this.selectedOwnershipType =
+      event.index === 0 ? 'OWNED' : 'ATTACHED';
+
+    // RESTORE new tab state
+    const state = this.tabState[this.selectedOwnershipType];
+    if (!state) return;
+    this.filters = { ...state.filters };
+
+    this.activeFilters = [...state.activeFilters];
+
+    this.searchValue = state.searchValue;
+
+    this.displayedColumns = [...state.displayedColumns];
+
+    this.columnFilteringEnabled =
+      state.columnFilteringEnabled;   // ✅ IMPORTANT FIX
 
 
+    // APPLY datasource
+    this.applyOwnershipTabFilter();
+    if (this.searchValue) {
+      this.applySearch();
+    }
+    setTimeout(() => {
+      this.dataSource.paginator = this.paginator;
+      this.dataSource.sort = this.sort;
+    })
+  }
+
+
+  createEmptyTabState() {
+
+    return {
+
+      filters: {},
+
+      activeFilters: [],
+
+      searchValue: '',
+
+      displayedColumns: [...this.defaultColumns],
+      columnFilteringEnabled: false
+    };
+
+  }
+
+  saveCurrentTabState() {
+
+    this.tabState[this.selectedOwnershipType] = {
+      filters: { ...this.filters },
+      activeFilters: [...this.activeFilters],
+      searchValue: this.searchValue,
+      displayedColumns: [...this.displayedColumns],
+      columnFilteringEnabled: this.columnFilteringEnabled
+    };
+
+  }
+
+
+
+
+  //=
   drop(event: CdkDragDrop<string[]>) {
     moveItemInArray(
       this.displayedColumns,
@@ -99,6 +170,7 @@ export class VehicleRegisterComponent implements OnInit, AfterViewInit {
     dialogConfig.disableClose = true;
     dialogConfig.data = {
       action: 'create',
+      ownershipType: this.selectedOwnershipType === 'OWNED' ? 'OWNED' : 'ATTACHED',
       canDelete: this.getAccessRole.canDelete,
       vehicleModel: this.vehicleModel,
       locations: this.locations,
@@ -665,7 +737,17 @@ export class VehicleRegisterComponent implements OnInit, AfterViewInit {
   //set table columns
   displayedColumns: string[] = [];
 
-  dataSource = new MatTableDataSource<VehicleMaster>();
+  // dataSource = new MatTableDataSource<VehicleMaster>();
+  //=
+  ownedDataSource = new MatTableDataSource<VehicleMaster>();
+  externalDataSource = new MatTableDataSource<VehicleMaster>();
+
+  get dataSource(): MatTableDataSource<VehicleMaster> {
+    return this.selectedOwnershipType === 'OWNED'
+      ? this.ownedDataSource
+      : this.externalDataSource;
+  }
+  //=
 
   // filters: { [column: string]: string } = {};
   filters: { [key: string]: string[] } = {};
@@ -697,7 +779,7 @@ export class VehicleRegisterComponent implements OnInit, AfterViewInit {
     private rolesBasedAuthService: RolesBasedAuthService,
     private authService: AuthService,
     private locationMasterService: LocationMasterService,
-    private tyreMountUnmountservice:TyreMountUnmountService,
+    private tyreMountUnmountservice: TyreMountUnmountService,
     @Inject(DOCUMENT) private document: Document
   ) {
     this.scrollStrategy = this.scrollStrategyOptions.noop();
@@ -725,6 +807,14 @@ export class VehicleRegisterComponent implements OnInit, AfterViewInit {
   }
 
   ngOnInit() {
+    this.displayedColumns = [...this.defaultColumns]
+    this.tabState = {
+
+      OWNED: this.createEmptyTabState(),
+
+      ATTACHED: this.createEmptyTabState()
+
+    };
     this.initializeData();
     this.displayedColumns = this.defaultColumns.slice();
     this.vehicleService?.getAccounts()?.subscribe(data => {
@@ -745,8 +835,11 @@ export class VehicleRegisterComponent implements OnInit, AfterViewInit {
   }
 
   ngAfterViewInit() {
-    this.dataSource.paginator = this.paginator;
-    this.dataSource.sort = this.sort;
+    setTimeout(() => {
+      this.dataSource.paginator = this.paginator;
+      this.dataSource.sort = this.sort;
+    })
+
     // this.vehicleService.getAllVehicleMaster().subscribe(data => {
     // this.vehicleService?.getAllVehicleMasterOfLoggedInUser().pipe(take(1))?.subscribe(data => {
     //   console.log("Vehicle Master", data);
@@ -792,14 +885,112 @@ export class VehicleRegisterComponent implements OnInit, AfterViewInit {
 
         console.log("Vehicle Master", itemArray);
         // Assign the transformed data
-        this.originalData = itemArray as VehicleMaster[];
-        this.dataSource.data = itemArray as VehicleMaster[];
+        // this.originalData = itemArray as VehicleMaster[];
+        // this.dataSource.data = itemArray as VehicleMaster[];
 
-        // Apply filters after data processing
-        this.applyFilters();
+        // // Apply filters after data processing
+        // this.applyFilters();
+        this.allVehicles = itemArray as VehicleMaster[];   // store master data
+
+        // 🔥 ADD THIS BLOCK (Idle logic)
+        this.allVehicles.forEach(vehicle => {
+
+          if (vehicle.vehicleStatus === 'onTrip') {
+            // do nothing
+          }
+          else if (vehicle.vehicleStatus === 'In-service') {
+            // do nothing
+          }
+          else {
+            vehicle.vehicleStatus = 'Idle';
+          }
+
+        });
+
+        this.applyOwnershipTabFilter();
       });
     }
   }
+
+  applyOwnershipTabFilter() {
+
+    const owned =
+      this.allVehicles.filter(
+        v => v.ownershipType === 'OWNED'
+      );
+
+    const external =
+      this.allVehicles.filter(
+        v =>
+          v.ownershipType === 'RENTED' ||
+          v.ownershipType === 'ATTACHED'
+      );
+
+    // ✅ DO NOT recreate datasource
+    this.ownedDataSource.data = [...owned];
+
+    this.externalDataSource.data = [...external];
+
+    // assign paginator only active datasource
+    this.dataSource.paginator = this.paginator;
+    this.dataSource.sort = this.sort;
+
+    this.originalData =
+      this.selectedOwnershipType === 'OWNED'
+        ? [...owned]
+        : [...external];
+
+    // ✅ IMPORTANT: reapply filters
+    this.reapplyFilters();
+
+  }
+
+
+
+  reapplyFilters() {
+
+    if (!this.columnFilteringEnabled) return;
+
+    const state =
+      this.tabState[this.selectedOwnershipType];
+
+    if (!state) return;
+
+    this.filters = { ...state.filters };
+
+    this.activeFilters =
+      [...state.activeFilters];
+
+    if (this.activeFilters.length > 0) {
+
+      this.dataSource.filterPredicate =
+        (data: any, filter: string) => {
+
+          const filters =
+            JSON.parse(filter);
+
+          return filters.every(
+            (f: any) =>
+              f.values.some(
+                (v: string) =>
+                  data[f.column]
+                    ?.toString()
+                    .toLowerCase()
+                    .includes(v.toLowerCase())
+              )
+          );
+
+        };
+
+      this.dataSource.filter =
+        JSON.stringify(this.activeFilters);
+
+    }
+
+  }
+
+
+
 
 
   initializeData() {
@@ -912,9 +1103,65 @@ export class VehicleRegisterComponent implements OnInit, AfterViewInit {
 
       this.dataSource.data = filteredAndSearchedData;
     } else {
-      this.dataSource.data = this.originalData;
+      this.dataSource.data = [...this.originalData];
     }
+    this.saveCurrentTabState();
+
   }
+
+  //=
+
+  // applySearch() {
+
+  //   const searchValue =
+  //     this.searchValue.trim().toLowerCase();
+
+  //   let baseData: VehicleMaster[];
+
+  //   // agar column filter active hai to filteredData use karo
+  //   if (
+  //     this.columnFilteringEnabled &&
+  //     this.activeFilters.length > 0
+  //   ) {
+
+  //     baseData = this.dataSource.filteredData;
+
+  //   }
+  //   else {
+
+  //     baseData = [...this.originalData];
+
+  //   }
+
+  //   // agar search empty hai → original show karo
+  //   if (!searchValue) {
+
+  //     this.dataSource.data = [...this.originalData];
+
+  //   }
+  //   else {
+
+  //     const searchedData =
+  //       baseData.filter(data =>
+  //         Object.values(data).some(value =>
+  //           value
+  //             ?.toString()
+  //             .toLowerCase()
+  //             .includes(searchValue)
+  //         )
+  //       );
+
+  //     this.dataSource.data = [...searchedData];
+  //     this.dataSource.data = [...this.originalData];
+
+  //   }
+
+  //   // ✅ SAVE tab specific search state
+  //   this.tabState[this.selectedOwnershipType]
+  //     .searchValue = this.searchValue;
+
+  // }
+  //=
 
   getNameByIdData(data: any, def: any) {
     // if (def == 'VehicleMaster') {
@@ -973,6 +1220,11 @@ export class VehicleRegisterComponent implements OnInit, AfterViewInit {
         inputElement.value = '';
       }
     }
+    this.tabState[this.selectedOwnershipType].filters =
+      { ...this.filters };
+
+    this.tabState[this.selectedOwnershipType].activeFilters =
+      [...this.activeFilters];
   }
 
   removeFilter(column: string, value: string) {
@@ -987,20 +1239,55 @@ export class VehicleRegisterComponent implements OnInit, AfterViewInit {
     }
 
     this.applyFilters();
+    this.tabState[this.selectedOwnershipType].filters =
+      { ...this.filters };
+
+    this.tabState[this.selectedOwnershipType].activeFilters =
+      [...this.activeFilters];
   }
 
+  // resetFilters() {
+  //   this.filters = {};
+  //   this.applyFilters();
+  //   const inputElements = document.getElementsByClassName(
+  //     'filter-input'
+  //   ) as HTMLCollectionOf<HTMLInputElement>;
+  //   for (let i = 0; i < inputElements.length; i++) {
+  //     inputElements[i].value = '';
+  //   }
+  // }
+  //=
   resetFilters() {
+
     this.filters = {};
-    this.applyFilters();
-    const inputElements = document.getElementsByClassName(
-      'filter-input'
-    ) as HTMLCollectionOf<HTMLInputElement>;
+    this.activeFilters = [];
+    const ds = this.dataSource;
+    ds.filter = '';
+    ds.filterPredicate = () => true;
+
+    ds.data = [...this.originalData];
+
+    const inputElements =
+      document.getElementsByClassName('filter-input');
+
     for (let i = 0; i < inputElements.length; i++) {
-      inputElements[i].value = '';
+
+      const input =
+        inputElements[i] as HTMLInputElement;
+
+      input.value = '';
+
     }
+
+    this.saveCurrentTabState();
+
   }
+  //=
 
   applyFilters() {
+    const ds = this.dataSource;
+    ds.filter = '';
+    ds.filterPredicate = () => true;
     const activeFilters = Object.entries(this.filters).reduce(
       (acc, [column, values]) => {
         if (values.length > 0) {
@@ -1014,13 +1301,13 @@ export class VehicleRegisterComponent implements OnInit, AfterViewInit {
     this.activeFilters = activeFilters;
 
     if (activeFilters.length === 0) {
-      this.dataSource.filter = '';
-      this.dataSource.data = this.originalData;
+      ds.filter = '';
+      ds.data = this.originalData;
       this.applySearch();
       return;
     }
 
-    this.dataSource.filterPredicate = (data: any, filter: string) => {
+    ds.filterPredicate = (data: any, filter: string) => {
       const filters = JSON.parse(filter) as {
         column: string;
         values: string[];
@@ -1045,7 +1332,7 @@ export class VehicleRegisterComponent implements OnInit, AfterViewInit {
       return true;
     };
 
-    this.dataSource.filter = JSON.stringify(activeFilters);
+    ds.filter = JSON.stringify(activeFilters);
     // this.vtmService.testQuery();
     // this.vtmService.createFilterQuery(this.filters);
 
@@ -1056,27 +1343,63 @@ export class VehicleRegisterComponent implements OnInit, AfterViewInit {
     if (!searchValue || searchValue === '') {
       this.applySearch();
     }
+    this.saveCurrentTabState();
   }
 
   toggleColumnFiltering() {
     this.resetFilters();
     this.columnFilteringEnabled = !this.columnFilteringEnabled;
+    this.saveCurrentTabState();
   }
 
-  selectColumn($event: MouseEvent, col: string) {
-    // prevent menu from closing
-    $event.stopPropagation();
-    $event.preventDefault();
-    // toggle selected state on clicked column
-    const index = this.displayedColumns.indexOf(col);
+  // selectColumn($event: MouseEvent, col: string) {
+  //   // prevent menu from closing
+  //   $event.stopPropagation();
+  //   $event.preventDefault();
+  //   // toggle selected state on clicked column
+  //   const index = this.displayedColumns.indexOf(col);
+  //   if (index > -1) {
+  //     // only splice array when item is found
+  //     this.displayedColumns.splice(index, 1); // 2nd parameter means remove one item only
+  //   } else {
+  //     this.displayedColumns.splice(this.displayedColumns.length - 1, 0, col);
+  //     // this.displayedColumns.push(col);
+  //   }
+  //   this.saveCurrentTabState();
+  // }
+  //=
+  selectColumn(event: MouseEvent, col: string) {
+
+    event.stopPropagation();
+
+    event.preventDefault();
+
+    const index =
+      this.displayedColumns.indexOf(col);
+
     if (index > -1) {
-      // only splice array when item is found
-      this.displayedColumns.splice(index, 1); // 2nd parameter means remove one item only
-    } else {
-      this.displayedColumns.splice(this.displayedColumns.length - 1, 0, col);
-      // this.displayedColumns.push(col);
+
+      this.displayedColumns.splice(index, 1);
+
     }
+    else {
+
+      // insert before action column
+      this.displayedColumns.splice(
+        this.displayedColumns.length - 1,
+        0,
+        col
+      );
+
+    }
+
+    // ✅ SAVE tab specific column state
+    this.tabState[this.selectedOwnershipType]
+      .displayedColumns =
+      [...this.displayedColumns];
+
   }
+  //=
 
   // deleteRecord(id: string, name: string) {
   //   //show confirmation dialog
@@ -1292,17 +1615,17 @@ export class VehicleRegisterComponent implements OnInit, AfterViewInit {
     });
   }
 
-  async selectedModel(element:any) {
+  async selectedModel(element: any) {
     const selectedVM = element;
     if (selectedVM) {
       this.selectedVehicleData = selectedVM;
-     // console.log("this.vehicleInfo[123]", this.selectedVehicleData);
+      // console.log("this.vehicleInfo[123]", this.selectedVehicleData);
       this.vtmService
         .getVehicleTypeMaster(this.selectedVehicleData.vehicleTypeMaster)
         .then((vtm: any | null) => {
           this.selectedVehicleData = [this.selectedVehicleData, vtm];
           this.tyreMountUnmountservice.vehicleInfos = this.selectedVehicleData;
-         // console.log("this.selectedVehicleData", this.selectedVehicleData);
+          // console.log("this.selectedVehicleData", this.selectedVehicleData);
           this.getVehicleAxleConfiguration(selectedVM!.id);
         });
 
@@ -1324,46 +1647,46 @@ export class VehicleRegisterComponent implements OnInit, AfterViewInit {
           this.tyreMountUnmountservice.setEditTimeConfig(this.draggedItem);
         }
         this.tyreMountUnmountservice.getAxleTyreConfigForVehicle();
-      console.log('axelTyrePosition',this.tyreMountUnmountservice.AxleTyresPosition);
+        console.log('axelTyrePosition', this.tyreMountUnmountservice.AxleTyresPosition);
 
       });
   }
 
 
 
- async showVehicleConfig(element:any){
-   await this.selectedModel(element)
-      const dialogConfig = new MatDialogConfig();
-      // dialogConfig.scrollStrategy = this.scrollStrategy;
-      dialogConfig.width = '80vw';
-      dialogConfig.height = '70vh';
-      dialogConfig.maxWidth = '80vw';
-      dialogConfig.maxHeight = '80vh';
-      dialogConfig.enterAnimationDuration = '200ms';
-      dialogConfig.exitAnimationDuration =  '100ms';
-      dialogConfig.disableClose = true;
-      dialogConfig.data = {
-        action: 'edit',
-        mountingType: '',
-        axleConfig:this.axleConfig,
-        draggedItem: this.draggedItem,
-        unmountSuccess: false,
-        vehicleInfo: element,
-        doEditTimeConfig: true,
-      };
-  
-      console.log("dialogConfig.data", dialogConfig.data);
-  
-  
-      const dialogRef = this.dialog.open(
-        TyreAxleConfigurationComponent,
-        dialogConfig
-      );
-  
-      dialogRef.afterClosed().subscribe(result => {
-        console.log(`Vehicle Tyre Config Dialog result: ${result}`);
-      });
-    
+  async showVehicleConfig(element: any) {
+    await this.selectedModel(element)
+    const dialogConfig = new MatDialogConfig();
+    // dialogConfig.scrollStrategy = this.scrollStrategy;
+    dialogConfig.width = '80vw';
+    dialogConfig.height = '70vh';
+    dialogConfig.maxWidth = '80vw';
+    dialogConfig.maxHeight = '80vh';
+    dialogConfig.enterAnimationDuration = '200ms';
+    dialogConfig.exitAnimationDuration = '100ms';
+    dialogConfig.disableClose = true;
+    dialogConfig.data = {
+      action: 'edit',
+      mountingType: '',
+      axleConfig: this.axleConfig,
+      draggedItem: this.draggedItem,
+      unmountSuccess: false,
+      vehicleInfo: element,
+      doEditTimeConfig: true,
+    };
+
+    console.log("dialogConfig.data", dialogConfig.data);
+
+
+    const dialogRef = this.dialog.open(
+      TyreAxleConfigurationComponent,
+      dialogConfig
+    );
+
+    dialogRef.afterClosed().subscribe(result => {
+      console.log(`Vehicle Tyre Config Dialog result: ${result}`);
+    });
+
   }
 }
 

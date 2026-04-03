@@ -41,7 +41,7 @@ export class AxleConfigurationRotationComponent {
   //   '5X18',
   //   '6X22',
   // ];
-
+  configApplied = false;
   tyreMount = 'assets/img/tyre/mount.png';
   tyreUnmount = 'assets/img/tyre/unmount.png';
   tyreAxle = 'assets/img/tyre/tyre-axle.png';
@@ -50,7 +50,7 @@ export class AxleConfigurationRotationComponent {
   tyreEntry:any;
 
   constructor(
-    private changeDetectorRefs: ChangeDetectorRef,
+    public changeDetectorRefs: ChangeDetectorRef,
     private tyreMountUnmountService: TyreMountUnmountService,
     private vtmService:VehicleTypeMasterService,
     private tyreEntryService:TyreEntryService, 
@@ -58,6 +58,7 @@ export class AxleConfigurationRotationComponent {
        this.vtmService.axleConfigurations$.subscribe((data:any) => {
         this.configuredAxleConfig = data;
         console.log(`axleConfiguration :`, this.configuredAxleConfig);
+        this.tryApplyConfig();
       });
       this.tyreEntryService.getAllTyreEntry().subscribe(data => {
         this.tyreEntry = data as TyreEntry[];
@@ -407,6 +408,27 @@ export class AxleConfigurationRotationComponent {
     }
     this.computeSplitPositions();
   }
+
+  tryApplyConfig() {
+    if (this.configApplied) return;
+  
+    // 🔥 support BOTH sources
+    const config =
+      this.vehicleInfo?.[1]?.axleConfiguration || this.axleConfig;
+  
+    if (!config || !this.configuredAxleConfig?.length) return;
+  
+    this.changeConfig(config);
+  
+    if (this.draggedItem?.length) {
+      this.setEditTimeConfig(this.draggedItem);
+    }
+  
+    this.changeDetectorRefs.detectChanges();
+  
+    this.configApplied = true;
+  }
+
   computeSplitPositions(): void {
     this.LHSTyres.forEach(item => {
       if (item.tyres && item.tyres.length > 0) {

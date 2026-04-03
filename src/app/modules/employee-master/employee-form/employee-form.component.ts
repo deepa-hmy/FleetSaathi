@@ -104,6 +104,8 @@ export class EmployeeFormComponent {
   designationcontrol: FormControl;
   cityControl: FormControl;
   departmentcontrol: FormControl;
+  accessCode:any=null;
+  deviceId:any=null;
   @Output() messageEvent = new EventEmitter<string>();
   constructor(
     private fb: FormBuilder,
@@ -228,7 +230,10 @@ export class EmployeeFormComponent {
       kinRelation: [null, Validators.compose([Validators.maxLength(50)])],
       kinContact: [null, Validators.compose([Validators.pattern(/^\d{10,}$/)])],
       createLoginAccount: [false,],
-      uid: ['']
+      uid: [''],
+      accessCode:[null],
+      accessCodeId:[null],
+      isGeneratedAccessCode:[false]
     });
     this.departmentcontrol = this.employeeForm.get('departmentId') as FormControl; // Assign department control
     this.designationcontrol = this.employeeForm.get('designationId') as FormControl;
@@ -361,6 +366,7 @@ export class EmployeeFormComponent {
     this.desiOptions = await firstValueFrom(this.employeeMasterService.getEmployeeDesignation());
     this.locationData = await firstValueFrom(this.locationMasterService.getAllLocationMaster("Active"));
     this.options = await firstValueFrom(this.locationMasterService.getCityStateLists());
+  
     // )
     // locationMaster: firstValueFrom(this.locationMasterService.locationMaster$),
     this.allDesiOptions = [...this.desiOptions]
@@ -374,22 +380,32 @@ export class EmployeeFormComponent {
 
     if (this.data.action === 'edit') {
       this.action = 'edit';
-      this.handlePatchData()
+     await this.handlePatchData()
     }
     else if (this.data.action === 'view') {
       this.action = 'view';
       this.enableCreateButton = false;
       this.employeeForm.disable();
-      this.handlePatchData()
+     await this.handlePatchData()
     } else {
       this.action = 'create';
     }
+   
+    if(this.employeeForm.controls['isGeneratedAccessCode']?.value===false ||
+    this.employeeForm.controls['isGeneratedAccessCode']?.value===undefined){
+    this.accessCode=await this.employeeMasterService.getUniqueAccessCode('PERSISTANT');
+   // this.employeeForm.controls['accessCode'].setValue( this.accessCode);
+    
+  }else{
+    this.accessCode=this.employeeForm.controls['accessCode'].value??null;
   }
 
-  handlePatchData() {
-    this.employeeMasterService
+  }
+
+  async handlePatchData() {
+   await  this.employeeMasterService
       .getEmployeeMaster(this.data.id)
-      .then((cm: DocumentData | null) => {
+      .then(async(cm: DocumentData | null) => {
         if (!cm) {
           this.toasterService.error('Employee data not found');
           return;
@@ -435,6 +451,19 @@ export class EmployeeFormComponent {
           this.employeeForm.controls['locationId'].setValue(locationDataId); // Use setValue to update
           // });
         }
+        this.employeeForm.controls['isGeneratedAccessCode']?.setValue(formData?.isGeneratedAccessCode??false);
+        let accessCodeData:any= await this.employeeMasterService.getAccessCodeByUserId(formData?.uid);
+        if(accessCodeData){        
+          this.employeeForm.controls['accessCode']?.setValue(accessCodeData?.accessCode??null); 
+          this.deviceId  =accessCodeData?.deviceId;        
+          this.employeeForm.controls['accessCodeId']?.setValue(accessCodeData?.id??null); 
+        }else{
+          this.deviceId=null;
+          this.employeeForm.controls['accessCode']?.setValue(null);  
+          this.deviceId  =accessCodeData?.deviceId;
+          this.employeeForm.controls['accessCodeId']?.setValue(null); 
+        } 
+
 
         if (this.employeeForm.value.resignDate !== null)
            this.displayResignDate = true;
@@ -1200,6 +1229,86 @@ export class EmployeeFormComponent {
     );
     this.employeeForm.patchValue({ state1: obj.state, state2: obj.state });
   }
+
+  // generateAccessCode(event: MatCheckboxChange) {
+  //   if (event.checked === true) {
+  //      this.employeeForm.controls['accessCode'].setValue(this.accessCode); 
+  //      this.employeeForm.controls['isGeneratedAccessCode'].setValue(event.checked);      
+     
+  //   }else{
+  //     this.employeeForm.controls['accessCode'].setValue(null); 
+  //     this.employeeForm.controls['isGeneratedAccessCode'].setValue(false);         
+  //   }
+  // }
+
+  generateAccessCode() {
+    //show confirmation dialog
+    const enterAnimationDuration = '225ms';
+    const exitAnimationDuration = '225ms';
+    const consfirmDialogRef = this.dialog.open(ConfirmationDialogComponent, {
+      width: '350px',
+      enterAnimationDuration,
+      exitAnimationDuration,
+      data: {
+        title: 'Generate Access Code?',
+        message: `Do you want to generate access code for ${this.employeeForm.value.name}?`,
+        confirmButtonText: 'Yes',
+        cancelButtonText: 'NO',
+      },
+    });
+    consfirmDialogRef.afterClosed().subscribe(async result => {
+      console.log("result", result);
+
+      if (result) {
+        this.employeeForm.controls['accessCode'].setValue(this.accessCode); 
+      this.employeeForm.controls['isGeneratedAccessCode'].setValue(true); 
+      }   else{
+        this.employeeForm.controls['accessCode'].setValue(null); 
+        this.employeeForm.controls['isGeneratedAccessCode'].setValue(false); 
+      }    
+    });
+  }  
+
+  unlinkedDevice() {
+    //show confirmation dialog
+    const enterAnimationDuration = '225ms';
+    const exitAnimationDuration = '225ms';
+    const consfirmDialogRef = this.dialog.open(ConfirmationDialogComponent, {
+      width: '350px',
+      enterAnimationDuration,
+      exitAnimationDuration,
+      data: {
+        title: 'Unmapped Device?',
+        message: `Do you want to unmapped device for ${this.employeeForm.value.name}?`,
+        confirmButtonText: 'Yes',
+        cancelButtonText: 'NO',
+      },
+    });
+    consfirmDialogRef.afterClosed().subscribe(async result => {
+      console.log("result", result);
+
+      if (result) {
+        let isUnmapedDeviceId=result;      
+        let accessCodeId=  this.employeeForm.controls['accessCodeId'].value??null;
+        if(isUnmapedDeviceId===true && accessCodeId!=null){
+          await this.backendService.updateSpecificKey('accessCode',accessCodeId,{deviceId:null}).then((res:any) => {
+           if(res){
+            this.deviceId=null;
+            this.toasterService.success('Unlinked device successfully');
+         
+           }else{
+            this.toasterService.success('Failed to unlikned  device');
+           }
+           
+          })        
+          }
+
+      }
+    
+    });
+  }   
+     
+
 
 
 }

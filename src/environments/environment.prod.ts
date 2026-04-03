@@ -1,4 +1,6 @@
 // Copy values of environment.ts here for when you want to run the app locally.
+import { gpstracktechVendorConfig } from './environment.vendor.shared';
+
 export const environment = {
   firebase: {
     apiKey: "AIzaSyCDvxf1UZbSYHMTNf4hd8Id11QoqU1lmtQ",
@@ -17,6 +19,7 @@ export const environment = {
  // apiUrl: 'http://localhost:5004/api',
  apiUrl: 'https://fs-gps.fleetsaathi.com/api',
   wsUrl: 'ws://localhost:5004',
+  realTimeSocketEnabled: false,
 
   // WebSocket configuration
   socketConfig: {
@@ -42,6 +45,8 @@ export const environment = {
   //   messagingSenderId: "401036926997",
   //   appId: "1:401036926997:web:eac7dc9a5ded8650c7ae1c"
   // },
-  hlsServer: '/jt1078',
-  production: false,
+  production: true,
+
+  /** Bundled in client — use backend proxy in production if the key must stay secret. */
+  ...gpstracktechVendorConfig,
 };

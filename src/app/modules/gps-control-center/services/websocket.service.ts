@@ -30,17 +30,21 @@ export class SocketService {
   private messages = new Subject<SocketMessage>();
   
   private reconnectAttempts = 0;
-  private maxReconnectAttempts = 10;
+  private maxReconnectAttempts = 5;
   private reconnectDelay = 2000;
+  private gaveUpReconnecting = false;
+  private connectionErrorLogged = false;
   
   constructor() {
-    this.initializeSocket();
+    // Lazy init: socket is created only when reconnect() is called (e.g. when Control Center is opened).
+    // This avoids connection errors and console noise when the real-time server (port 5004) is not running.
   }
   
   private initializeSocket(): void {
+    if (this.socket) return;
     try {
-      console.log('Initializing WebSocket connection...');
-      
+      this.gaveUpReconnecting = false;
+      this.connectionErrorLogged = false;
       this.socket = io(environment.wsUrl, {
         reconnection: true,
         reconnectionAttempts: this.maxReconnectAttempts,
@@ -48,11 +52,9 @@ export class SocketService {
         timeout: 10000,
         transports: ['websocket', 'polling']
       });
-      
       this.setupSocketListeners();
-      
     } catch (error) {
-      console.error('Failed to initialize WebSocket:', error);
+      console.warn('WebSocket init failed (real-time server may be offline):', (error as Error).message);
     }
   }
   
@@ -69,8 +71,14 @@ export class SocketService {
     
     // Connection error
     this.socket.on('connect_error', (error) => {
-      console.error('❌ WebSocket connection error:', error);
       this.connectionStatus.next(false);
+      if (!this.connectionErrorLogged) {
+        this.connectionErrorLogged = true;
+        console.warn(
+          'Real-time server unavailable (' + environment.wsUrl + '). ' +
+          'Control Center live updates will be off. Start the backend on port 5004 if needed.'
+        );
+      }
       this.handleReconnection();
     });
     
@@ -85,15 +93,14 @@ export class SocketService {
       }
     });
     
-    // Reconnection attempt
+    // Reconnection attempt (no log spam)
     this.socket.on('reconnect_attempt', (attempt) => {
       this.reconnectAttempts = attempt;
-      console.log(`🔄 Reconnection attempt ${attempt + 1}/${this.maxReconnectAttempts}`);
     });
     
     // Reconnection failed
     this.socket.on('reconnect_failed', () => {
-      console.error('❌ WebSocket reconnection failed');
+      this.gaveUpReconnecting = true;
       this.connectionStatus.next(false);
     });
     
@@ -154,16 +161,12 @@ export class SocketService {
   }
   
   private handleReconnection(): void {
-    if (this.reconnectAttempts >= this.maxReconnectAttempts) {
-      console.error('Max reconnection attempts reached');
+    if (this.gaveUpReconnecting || (this.reconnectAttempts >= this.maxReconnectAttempts)) {
       return;
     }
-    
     const delay = this.reconnectDelay * (this.reconnectAttempts + 1);
-    console.log(`⏳ Reconnecting in ${delay}ms...`);
-    
     setTimeout(() => {
-      if (this.socket && !this.socket.connected) {
+      if (this.socket && !this.socket.connected && !this.gaveUpReconnecting) {
         this.socket.connect();
       }
     }, delay);
@@ -238,13 +241,19 @@ export class SocketService {
   }
   
   /**
-   * Reconnect manually
+   * Connect or reconnect. Call this when Control Center needs real-time updates.
+   * Socket is created only if environment.realTimeSocketEnabled is true (avoids 5004 errors when backend is not running).
    */
   reconnect(): void {
-    if (this.socket) {
-      this.socket.connect();
-    } else {
+    if ((environment as any).realTimeSocketEnabled !== true) {
+      return;
+    }
+    if (!this.socket) {
       this.initializeSocket();
+    } else if (!this.socket.connected && !this.gaveUpReconnecting) {
+      this.reconnectAttempts = 0;
+      this.connectionErrorLogged = false;
+      this.socket.connect();
     }
   }
   

@@ -41,6 +41,9 @@
               </ng-container>
             </mat-autocomplete>
           </div>
+          <div *ngIf="partsForm.get('part')?.hasError('invalidPart') && partsForm.get('part')?.touched">
+            <span class="text-red">Invalid Category. Please Choose from the options</span>
+          </div>
         </div>
 
       </div>
@@ -248,11 +251,11 @@
         <div class="form-field-wrap">
           <label class="employe-label" for="">Serial Numbers <span class="text-red">*</span></label>
           <div class="input-control"
-            [ngClass]="{ 'disabled-input': partsForm.get('qtyReceived')?.value === serialNumbers?.length }">
+            [ngClass]="{ 'disabled-input': partsForm.get('qtyReceived')?.value === serialNumbers.length }">
             <input matInput [required]="partsForm.get('inWarranty')?.value === true"
               placeholder="Add new serial number..." [matChipInputFor]="chipGrid"
               [matChipInputSeparatorKeyCodes]="separatorKeysCodes" [matChipInputAddOnBlur]="addOnBlur"
-              (matChipInputTokenEnd)="add($event)"/>
+              (matChipInputTokenEnd)="add($event)" />
           </div>
           <div *ngIf="checkQtyAndSerialNumber()">
             <span class="text-red">Serial numbers and quantity should be equal</span>

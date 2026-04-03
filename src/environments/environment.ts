@@ -1,4 +1,6 @@
 // Copy values of environment.ts here for when you want to run the app locally.
+import { gpstracktechVendorConfig } from './environment.vendor.shared';
+
 export const environment: any = {
   firebase: {
     apiKey: "AIzaSyCDvxf1UZbSYHMTNf4hd8Id11QoqU1lmtQ",
@@ -17,6 +19,8 @@ export const environment: any = {
  // apiUrl: 'http://localhost:5004/api',
   apiUrl: 'https://fs-gps.fleetsaathi.com/api',
   wsUrl: 'ws://localhost:5004',
+  /** Set to true when the real-time backend (Socket.io on port 5004) is running. Avoids connection errors in dev. */
+  realTimeSocketEnabled: false,
 
   // WebSocket configuration
   socketConfig: {
@@ -43,6 +47,19 @@ export const environment: any = {
   //   messagingSenderId: "401036926997",
   //   appId: "1:401036926997:web:eac7dc9a5ded8650c7ae1c"
   // },
-  hlsServer: '/jt1078',
   production: false,
+
+  /** Hugging Face API token for FleetSaathi model (viditshah36/FleetSaathi). Optional fallback when Firebase aiChat is not configured (e.g. local dev). Production should use Firebase config (firebase functions:config:set hf.apikey="hf_..."). */
+  huggingFaceApiKey: '',
+
+  /** AI chatbot HTTP endpoint with CORS (use from localhost to avoid CORS). Deploy aiChatHttp and set this to e.g. https://us-central1-fs-test-14f54.cloudfunctions.net/aiChatHttp */
+  aiChatHttpUrl: 'https://us-central1-fs-test-14f54.cloudfunctions.net/aiChatHttp',
+
+  /** AI chatbot: your FleetSaathi Navigator Space. Gradio 6 uses /gradio_api prefix; endpoint from Space is fleet_saathi_bot. */
+  gradioSpaceUrl: 'https://viditshah36-fleetsaathi.hf.space/gradio_api',
+  /** Gradio API name — must match Space (e.g. fleet_saathi_bot for Gradio 6, or "navigate" if you set api_name in app.py). */
+  gradioApiName: 'fleet_saathi_bot',
+
+  /** GPSTrackTech vendor — see `environment.vendor.shared.ts` (also used when `ng serve` swaps in `environment.development.ts`). */
+  ...gpstracktechVendorConfig,
 };

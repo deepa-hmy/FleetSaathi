@@ -1,33 +1,29 @@
 <div class="create-dialog-box scrollable-dialog">
-  <div class="d-flex align-items-center justify-content-space-between mb-25">
+  <div class="d-flex gap-3 align-items-center mt-20 mb-20 reportTitle gap15">
+    <img src="../../../assets/img/icon/arrow-left.png" class="cursor-pointer" width="28" height="28" alt="Back"
+      (click)="goBack()" matTooltip="Back" />
+    <ng-container>
+      <img [src]="reportNewService.markAsFav 
+          ? '../../../assets/img/icon/icons8-fillstar-50.png'
+          : '../../../assets/img/icon/icons8-star-50.png'" class="cursor-pointer" width="30px" height="30px" alt=""
+        (click)="toggleFavourite()" matTooltip="Mark as Favourite" matTooltipPosition="below"
+        matTooltipShowDelay="300" />
+    </ng-container>
     <h4 class="mb-0">Fleet Maintenance History Report</h4>
   </div>
   <div class="row">
     <div class="col-lg-6 col-md-6 col-sm-1">
-      <div
-        class="form-field-wrap"
-        *ngIf="
+      <div class="form-field-wrap" *ngIf="
           selectedVehicle === undefined || selectedVehicle === 'undefined'
         ">
-        <label class="employe-label"
-          >Search vehicle<span class="text-red">*</span></label
-        >
+        <label class="employe-label">Search vehicle<span class="text-red">*</span></label>
         <div class="input-control">
           <i><span class="material-symbols-outlined">search</span></i>
-          <input
-            (keyup)="applyFilter($event, 'filterValue1')"
-            #firstInput
-            type="text"
-            placeholder="Select vehicle"
-            matInput
-            #filterValue1
-            (focus)="onInputFocus('filterValue1')"
-            (blur)="onInputBlur('filterValue1')" />
+          <input (keyup)="applyFilter($event, 'filterValue1')" #firstInput type="text" placeholder="Select vehicle"
+            matInput #filterValue1 (focus)="onInputFocus('filterValue1')" (blur)="onInputBlur('filterValue1')" />
         </div>
       </div>
-      <mat-card
-        class="mb-25 tagus-card"
-        *ngIf="
+      <mat-card class="mb-25 tagus-card" *ngIf="
           selectedVehicle === undefined || selectedVehicle === 'undefined'
         ">
         <mat-card-content>
@@ -36,15 +32,12 @@
               <tbody>
                 <tr *ngFor="let element of tempVehicleList" class="clickable">
                   <td (click)="selectVehicle(element)">
-                    <a
-                      class="d-flex align-items-center main-color product-info">
-                      <img
-                        src="{{
+                    <a class="d-flex align-items-center main-color product-info">
+                      <img src="{{
                           element.vehicleImg
                             ? element.vehicleImg
                             : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'
-                        }}"
-                        alt="vehicle" />
+                        }}" alt="vehicle" />
                       <div class="title">
                         <span>{{ element.numberPlate }}</span>
                         {{ element.yearOfManufacture }} - {{ element.make }} -
@@ -52,16 +45,14 @@
                       </div>
                     </a>
                   </td>
-                  <td (click)="selectVehicle(element)">Sudan</td>
+                  <td (click)="selectVehicle(element)">{{ element.vehicleTypeMasterCategory || 'SUDAN' }}</td>
                 </tr>
               </tbody>
             </table>
           </div>
         </mat-card-content>
       </mat-card>
-      <mat-card
-        class="mb-25 tagus-card"
-        *ngIf="
+      <mat-card class="mb-25 tagus-card" *ngIf="
           selectedVehicle !== undefined && selectedVehicle !== 'undefined'
         ">
         <mat-card-content>
@@ -70,15 +61,12 @@
               <tbody>
                 <tr class="">
                   <td>
-                    <a
-                      class="d-flex align-items-center main-color product-info img-icon">
-                      <img
-                        src="{{
+                    <a class="d-flex align-items-center main-color product-info img-icon">
+                      <img src="{{
                           selectedVehicle?.vehicleImg
                             ? selectedVehicle?.vehicleImg
                             : 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSL-3juKVrVg1ZiT8c7WQhVmvfGhhTMQOqpAg&usqp=CAU'
-                        }}"
-                        alt="product" />
+                        }}" alt="product" />
                       <div class="title option-list">
                         <span>{{ selectedVehicle?.numberPlate }}</span>
                         <p class="text-size">
@@ -92,9 +80,7 @@
                   <td>Sudan</td>
                   <td>
                     <div class="action-icons">
-                      <i
-                        class="ri-close-fill"
-                        (click)="deSelectVehicle(selectedVehicle)"></i>
+                      <i class="ri-close-fill" (click)="deSelectVehicle(selectedVehicle)"></i>
                     </div>
                   </td>
                 </tr>
@@ -108,41 +94,105 @@
       <mat-form-field appearance="fill" class="example-full-width">
         <mat-label>Enter a date range</mat-label>
         <mat-date-range-input [rangePicker]="picker">
-          <input
-            matStartDate
-            placeholder="Start date"
-            [(ngModel)]="startDate" />
+          <input matStartDate placeholder="Start date" [(ngModel)]="startDate" />
           <input matEndDate placeholder="End date" [(ngModel)]="endDate" />
         </mat-date-range-input>
         <mat-hint class="mt-5">DD/MM/YYYY – DD/MM/YYYY</mat-hint>
-        <mat-datepicker-toggle
-          matIconSuffix
-          [for]="picker"></mat-datepicker-toggle>
+        <mat-datepicker-toggle matIconSuffix [for]="picker"></mat-datepicker-toggle>
         <mat-date-range-picker #picker></mat-date-range-picker>
       </mat-form-field>
     </div>
-    <div class="col-lg-2 col-md-2 col-sm-1">
-      <div class="d-flex align-items-center employe-create-btn">
+
+    <!-- <div class="col-lg-2 col-md-2 col-sm-1 d-flex align-items-center gap-2" >
+      <div class="employe-create-btn">
         <a
-          mat-flat-button
-          [disabled]="
-            selectedVehicle === undefined || selectedVehicle === 'undefined'
-          "
-          class="default-btn tagus small text-nowrap"
-          (click)="exportAsPDF()">
+          mat-flat-button class="default-btn tagus small text-nowrap"(click)="exportAsPDF('GenerateReport')"
+          matTooltip="Generate report" matTooltipPosition="below"  matTooltipShowDelay="300"
+          [disabled]="selectedVehicle === undefined || selectedVehicle === 'undefined' ">
           Generate Report
         </a>
       </div>
+      <div class="employe-create-btn">
+        <a mat-flat-button class="default-btn tagus small text-nowrap" (click)="exportAsPDF('GeneratePDF')" 
+          matTooltip="Generate PDF report" matTooltipPosition="below" matTooltipShowDelay="300"
+          [disabled]="selectedVehicle === undefined || selectedVehicle === 'undefined' ">
+          Print Report
+        </a>
+      </div>
+    </div> -->
+    <div *ngIf="selectedVehicle" class="col-lg-2 col-md-4 col-sm-12 d-flex flex-wrap gap-2 align-items-center">
+
+      <a mat-flat-button class="default-btn tagus small text-nowrap" (click)="exportAsPDF('GenerateReport')"
+        matTooltip="Generate report">
+        Generate Report
+      </a>
+
+      <a mat-flat-button class="default-btn tagus small text-nowrap" (click)="exportAsPDF('GeneratePDF')"
+        matTooltip="Generate PDF report">
+        Print Report
+      </a>
+
     </div>
   </div>
+  <hr>
   <div class="row">
-    <div class="pdf-viewer" *ngIf="pdfBlobUrl">
+    <div class="col-12 report-container" *ngIf="reportData">
+
+      <!-- Vehicle Info Header -->
+      <div class="d-flex justify-content-between mb-3">
+        <div>
+          <h3>Vehicle Information</h3>
+          License Plate Number: {{ reportData?.vehicle?.numberPlate }}<br>
+          Make & Model: {{ reportData?.vehicle?.make }} - {{ reportData?.vehicle?.model }}<br>
+          Odometer Reading: {{ reportData?.vehicle?.odometerReading }} km<br>
+          Owner's Name: {{ reportData?.vehicle?.ownerName }}
+        </div>
+        <div class="text-end">
+          Report Date: {{ currentDate | date:'dd/MM/yyyy' }}<br>
+          Maintenance Period: {{ reportData?.duration?.startDate }} - {{ reportData?.duration?.endDate }}
+        </div>
+      </div>
+
+      <!-- Data Table -->
+      <div class="table-wrapper">
+        <table class="report-table">
+          <thead>
+            <tr>
+             <th *ngFor="let col of reportData?.columns; let i = index"
+            [style.width.%]="reportData?.columnWidths[i]">
+             {{ col.header }}
+             </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let row of reportData?.data">
+               <td *ngFor="let col of reportData?.columns; let i = index"
+                [style.width.%]="reportData?.columnWidths[i]"
+                [ngClass]="{'text-end': isRightAligned(col.columnDef)}">
+                 {{ formatCell(row[col.columnDef], col.columnDef) }}
+               </td>
+            </tr>
+          </tbody>
+          <tfoot>
+            <tr class="fw-bold">
+              <td [attr.colspan]="reportData?.columns.length - 4" class="text-end">Total</td>
+              <td *ngFor="let col of lastColumns()" class="text-end">
+                {{ calculateColumnTotal(col.columnDef) }}
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+
+    </div>
+
+    <!-- <div class="pdf-viewer" *ngIf="pdfBlobUrl">
       <iframe
         [src]="pdfBlobUrl"
         width="100%"
         height="100%"
         frameborder="0"></iframe>
-    </div>
+    </div> -->
   </div>
 </div>
 

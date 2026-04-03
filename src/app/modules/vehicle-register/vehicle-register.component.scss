@@ -1,0 +1,13 @@
+.vehicle-tabs-wrapper {
+  width: 100%;
+  padding: 0 10px;
+  margin-bottom: 1rem;
+}
+
+.vehicle-tabs ::ng-deep .mat-mdc-tab-group {
+  margin-bottom: 10px;
+}
+
+.vehicle-tabs ::ng-deep .mat-mdc-tab {
+  font-weight: 500;
+}

@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { collection, collectionChanges, doc, DocumentData, documentId, DocumentReference, Firestore, getDoc, getDocs, limit, orderBy, query, Timestamp, updateDoc, where } from '@angular/fire/firestore';
-import { Observable, firstValueFrom, map } from 'rxjs';
+import { Observable, firstValueFrom, map, tap } from 'rxjs';
 import { BackendService } from 'src/app/shared/services/backend.service';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
 import { UserRolesAssociation } from '../../interfaces/user-roles-association';
@@ -24,6 +24,8 @@ import { PartMaterialMaster } from '../../interfaces/part-master';
 import { ServiceItemMasterService } from 'src/app/modules/service-item-master/service-item-master.service';
 import { ServiceCategoryMasterService } from 'src/app/modules/service-category-master/service-category-master.service';
 import { LabourJobMasterService } from '@app/modules/labour-job-master/labour-job-master.service';
+import { TyreMountUnmountService } from '@app/modules/tyre/tyre-mount-unmount/tyre-mount-unmount.service';
+import { OdometerService } from '@app/shared/services/odometer.service';
 export interface ValidationConfig {
   label?: string;
   fieldName?: string;
@@ -118,7 +120,12 @@ export class BulkImportService {
   unitOfMeasurementData: any = [];
   allVehicleMasterData: any = [];
   labourJobMaster: any = [];
-
+  axleConfig: any=[];
+  selectedVehicleData: any;
+  UnmountTyreData: any[];
+  vehicleAxleCache : Map<string, any> = new Map();
+  vehicleAxelConfigData:any=[];
+  draggedItem: any[];
 
   constructor(
     private backendService: BackendService,
@@ -138,6 +145,8 @@ export class BulkImportService {
     public categoryMasterService: ServiceCategoryMasterService,
     public docService: DocAllocationService,
     public labourJobMasterService: LabourJobMasterService,
+    public tyreMountUnmountservice:TyreMountUnmountService,
+    public odometerService:OdometerService,
   ) {
 
   }
@@ -145,6 +154,22 @@ export class BulkImportService {
     this.validationRules$ = this.backendService.getRootCollection(pageName);
     return this.validationRules$;
 
+  }
+
+  async loadVehicleConfigData() {
+    try {
+      const [
+        vehicleAxelConfigData,
+      ] =
+        await Promise.all([
+          firstValueFrom(this.tyreMountUnmountservice.getAllVehicleAxleConfiguration())
+
+        ]);
+      this.vehicleAxelConfigData=vehicleAxelConfigData;
+
+    } catch (error) {
+      console.error('Error during initialization:', error);
+    }
   }
 
   async Initialize() {
@@ -186,7 +211,8 @@ export class BulkImportService {
         serviceItemMaster,
         maintenanceSchedule,
         allVehicleMaster,
-        labourJobMaster
+        labourJobMaster,
+       
       ] =
         await Promise.all([
           firstValueFrom(this.vtmService.vehicleMakes$),
@@ -216,7 +242,7 @@ export class BulkImportService {
           firstValueFrom(this.documentService.getAllDocumentMaster()),
           firstValueFrom(this.documentMasterService.getAllDocumentTypes()),
           firstValueFrom(this.documentService.getAllDocumentSchedules()),
-          firstValueFrom(this.partService.getAllPartMaterialMaster('Active')),
+          firstValueFrom(this.partService.getAllPartMaterialMaster('both')),
           firstValueFrom(this.inventoryService.getAllMake()),
           firstValueFrom(this.inventoryService.getAllModels()),
           firstValueFrom(this.partService.unitsOfMeasurement$),
@@ -225,7 +251,7 @@ export class BulkImportService {
           firstValueFrom(this.backendService.getCollection('maintenanceSchedule')),
           firstValueFrom(this.vehicleService.getAllVehicleMaster()),
           firstValueFrom(this.labourJobMasterService.getAllLabourJobMaster("both"))
-
+        
         ]);
 
       this.vehicleMake = vehicleMakes;
@@ -263,17 +289,64 @@ export class BulkImportService {
       this.serviceItemMaster = serviceItemMaster;
       this.maintenanceSchedule = maintenanceSchedule;
       this.allVehicleMasterData = allVehicleMaster;
-      this.labourJobMaster = labourJobMaster;
-
-
-
+      this.labourJobMaster = labourJobMaster;    
+      
 
     } catch (error) {
       console.error('Error during initialization:', error);
     }
   }
 
+  //get axel config data at initialize for all vehicles
 
+  prepareVehicleAxleData() {
+    this.vehicleAxleCache.clear();
+  
+    for (const vehicle of this.vehicleMasterData) {
+      const vehicleId = vehicle.id;
+  
+      const vehicleConfig =
+        this.vehicleAxelConfigData?.filter(
+          (x: any) => x.vehicleId === vehicleId
+        ) || [];
+  
+      const vtm = this.vehicleTypeMaster.find(
+        (res: any) => res.id === vehicle.vehicleTypeMaster
+      );
+  
+      //  MUST reset ALL service state
+      this.tyreMountUnmountservice.clearAllTyreState();
+  
+      // Set vehicle info
+      this.tyreMountUnmountservice.vehicleInfos = [vehicle, vtm]; //set vehicle and vehicle type
+      this.selectedVehicleData= this.tyreMountUnmountservice.vehicleInfos ;
+      this.tyreMountUnmountservice.configuredAxleConfig = this.axleConfigurations;//set all axel config 
+      //  Build base axle structure
+      if (this.selectedVehicleData?.length >= 2) {
+        this.tyreMountUnmountservice.changeConfig(
+          this.selectedVehicleData[1].axleConfiguration //set vehicle config default
+        );
+      }
+  
+      // Apply mount / unmount data
+      const draggedItems = [...vehicleConfig];
+      this.tyreMountUnmountservice.draggedItems= [...vehicleConfig];
+      this.tyreMountUnmountservice.setEditTimeConfig(this.tyreMountUnmountservice.draggedItems);
+  
+      //  Build axle-position output
+      const axleConfig =
+        this.tyreMountUnmountservice.getAxleTyreConfigForVehicle();
+       
+      //  CLONE & cache as per vehicle
+      this.vehicleAxleCache.set(vehicleId, [...axleConfig]);
+    }
+  }
+  
+  
+  
+  
+
+  
 
   async loadCollectionData() {
     try {
@@ -324,6 +397,7 @@ export class BulkImportService {
     let allSuccess = true;
     const savePromises: Promise<boolean>[] = [];
     const modelUpdates: { collection: string, id: string, data: any }[] = [];
+    const tyreResults: { row: any, savedId: string }[] = [];
     if (pageName === 'stockInwardEntry') {
       collectionName = 'stockInwardEntry';
 
@@ -434,7 +508,7 @@ export class BulkImportService {
           case 'vehicleMaster':
             collectionName = 'vehicleMaster';
             importData['status'] = importData['status'] ?? 'Active';
-            importData['vehicleStatus'] = importData['vehicleStatus'] ?? 'Idle';
+            importData['vehicleStatus'] =  'Idle';
             importData['vehicleImg'] = "assets/img/vehicleImage.jpg";
             importData['ownershipType'] = importData['ownershipType']?.toString().toUpperCase();
             importData['numberPlate'] = importData['numberPlate']?.replace(/\s/g, '')?.toString().toUpperCase();
@@ -557,12 +631,18 @@ export class BulkImportService {
             } else {
               excelData['status'] = 'Active';
             }
-            excelData['periodsInTime'] = excelData['periodsInTime'] === 'days' ? 'Days'
-              : excelData['periodsInTime'] === 'months'
+            excelData['periodsInTime'] = excelData['periodsInTime']?.toString().toLowerCase().trim() === 'days' ? 'Days'
+              : excelData['periodsInTime']?.toString().toLowerCase().trim()=== 'months'
                 ? 'Months'
-                : excelData['periodsInTime'] === 'years'
+                : excelData['periodsInTime']?.toString().toLowerCase().trim() === 'years'
                   ? 'Years'
                   : null;
+            excelData['priority'] =   excelData['priority']?.toString().toLowerCase().trim() === 'high' ? 'High'
+                  : excelData['priority']?.toString().toLowerCase().trim() === 'low'
+                    ? 'Low'
+                    : excelData['priority']?.toString().toLowerCase().trim()  === 'medium'
+                      ? 'Medium'
+                      : null ;
             excelData['lastPerformedDate'] = excelData['lastPerformedDate']
               ? this.convertToTimestamp(excelData['lastPerformedDate'])
               : null;
@@ -577,7 +657,7 @@ export class BulkImportService {
             if (
               lastDate &&
               excelData['frequencyInTime'] &&
-              excelData['periodsInTime']
+              excelData['periodsInTime'] 
             ) {
 
 
@@ -587,7 +667,7 @@ export class BulkImportService {
               );
             }
 
-            excelData['nextDueDate'] = nextDueDate
+            excelData['nextDueDate'] =  excelData['nextDueDate'] ?  this.convertToTimestamp(excelData['nextDueDate']) : nextDueDate
               ? this.convertToTimestamp(nextDueDate.toDate())
               : null;
             //console.log(excelData);
@@ -596,9 +676,8 @@ export class BulkImportService {
               selectedItems: [{
                 frequencyInKm: excelData['frequencyInKm'] ?? null,
                 frequencyInTime: excelData['frequencyInTime'] ?? null,
-                frequencyInTimeType:
-                  excelData['periodsInTime']? excelData['periodsInTime'].toString().toLowerCase(): null,
-                itemName: excelData['itemName'] || excelData['serviceItemId'],
+                frequencyInTimeType:excelData['periodsInTime']?? null,
+                itemName: excelData['itemName'] ,
                 lastPerformedDate: excelData['lastPerformedDate'] ?? null,
                 lastPerformedKms: excelData['lastPerformedKms'] ?? null,
                 nextDueDate: excelData['nextDueDate'] ?? null,
@@ -606,11 +685,11 @@ export class BulkImportService {
                 priorityLevel: excelData['priority'] ?? null,
 
               }],
-              selectedVehicle: excelData['selectedVehicle'] || excelData['vehicleId']
+              selectedVehicle: excelData['selectedVehicle'] 
             }
             const vehicleNo =
               this.allVehicleMasterData.find(
-                (v: any) => v.id === excelData['selectedVehicle'] || excelData['vehicleId']
+                (v: any) => v.id === excelData['selectedVehicle'] 
               )?.numberPlate ?? 'Maintenance';
 
 
@@ -697,8 +776,19 @@ export class BulkImportService {
             importData['purchaseDate'] = importData['purchaseDate'] ? this.convertToTimestamp(importData['purchaseDate']) : null;
             importData['tyreId'] = importData['tyreId'].toString();
             importData['isRFIDAssign'] = false;
+            if(importData['locationType']?.toString().toLowerCase().trim()==='vehicle'){
+             
+              const mountData: any = {
+                axle: importData['axel']??'',
+                position: importData['position']??'',
+                status: 'mount',
+                tyreId: ''
+              }
+              importData['axleTyresPosition']=[mountData];
+            }
+           
+            delete importData['axel'];  delete importData['position'];
             delete importData['entryType'];
-
             //  if (row['modelId_Exist'] === false) {
             modelUpdates.push({
               collection: 'tyreModals',
@@ -890,9 +980,16 @@ export class BulkImportService {
 
         savePromises.push(
           this.bulkImportSave(importData, activityObj, collectionName)
-            .then(success => {
-              if (!success) allSuccess = false;
-              return success;
+            .then(savedId => {
+              //save id for later use
+              if (savedId && pageName === 'tyreEntry') {
+                tyreResults.push({
+                  row: importData,
+                  savedId
+                });
+              }
+              if (!savedId) allSuccess = false;
+              return !!savedId;
             })
             .catch(err => {
               console.error("Save failed:", err);
@@ -900,10 +997,12 @@ export class BulkImportService {
               return false;
             })
         );
+        
       }
     }
 
     await Promise.all(savePromises);
+
 
     //  Perform batch update for all modelIds (vehicleModel / tyreModals)
     for (const update of modelUpdates) {
@@ -914,6 +1013,64 @@ export class BulkImportService {
         allSuccess = false;
       }
     }
+
+    const mountPromises = tyreResults
+    .filter(res => res.row.locationType.toString().toLowerCase().trim() === 'vehicle')
+    .map(res => {
+      const { row, savedId } = res;
+      let obj1 :any = {
+        vehicleId: row.tyreLocation ?? '',
+        tyreId: savedId,
+        axle: row.axleTyresPosition?.[0]?.axle  ?? '',
+        treadPosition: row.axleTyresPosition?.[0]?.position ?? '',
+        status: 'mount',
+        locationId: 'treadPosition',
+        unmountLocationType: '',
+        unmountReason: '',
+        currentTime: this.convertToUnixTimestamp(new Date())
+      };
+      const tyreMountUnmountEntryObj = {
+        axleConfiguration: [obj1],
+        tyreStatus: 'mount',
+        mountUnmountDate: new Date(),
+        notes: '',
+        technician: '',
+        mileage: 0,
+        labourCost: 0,
+        vehicleId: row.tyreLocation ?? '',
+        tyreId: savedId,          //  Firestore ID
+        vehicle: row.tyreLocation ?? '',
+        tyre: savedId,
+        treadPosition:  '',
+        id: ''
+      };
+  
+      return this.tyreMountUnmountservice.createTyreMountUnmount(tyreMountUnmountEntryObj)
+        .then(() => {
+          const tyreHistory = {
+            activity: {
+              moduleName: 'Tyre',
+              pageName: 'Tyre Mount UnMount',
+              action: 'create',
+              date: tyreMountUnmountEntryObj.mountUnmountDate,
+              AxlePosition: row.axleTyresPosition?.[0]?.axle  ?? '',             
+              treadPosition: row.treadPosition ?? null,
+              deadAxleKMs: 0,
+              driveAxleKMs: 0,
+              timestamp: new Date(),
+            },
+            vehicleId: row.tyreLocation ?? null,
+            tyreId: savedId,
+          };
+  
+          return this.odometerService.manageVehicleTyreRunning(
+            tyreHistory,
+            'MountRecord'
+          );
+        });
+    });
+  
+  await Promise.all(mountPromises);
 
     return allSuccess;
   }
@@ -1057,7 +1214,6 @@ export class BulkImportService {
     }
     else if (fieldType.collectionRef === 'serviceItemMaster' && value) {
       const itemName = value.toString().trim().toUpperCase();
-
       documentId =
         this.serviceItemMaster
           ?.find(
@@ -1229,59 +1385,81 @@ export class BulkImportService {
   }
 
 
-  async bulkImportSave(formData: any, activityObj: any, collectionName: string) {
-    // console.log('ImportData', formData);
-
+  async bulkImportSave(
+    formData: any,
+    activityObj: any,
+    collectionName: string
+  ): Promise<string | null> {
+  
     if (collectionName === "stockInwardEntry") {
-      const data = await this.docService.docAllocation('stockInward', formData.refDate);
+      const data = await this.docService.docAllocation(
+        'stockInward',
+        formData.refDate
+      );
       formData.refId = data;
-
+  
       if (formData?.parts) {
         formData.parts = await this.inventoryService.checkAvailableStock(formData);
-        // console.log("formData.parts", formData.parts);
       }
     }
+  
     Object.keys(formData).forEach(
       key => formData[key] === undefined && delete formData[key]
     );
-
-    return this.backendService.addDocumentNew(collectionName, formData, activityObj)
-      .then(async (documentReference: DocumentReference) => {
-        console.log('Data Import Success', documentReference);
-        if (collectionName === "stockInwardEntry") {
-          try {
-            const docSnapshot = await getDoc(documentReference);
-            if (docSnapshot.exists()) {
-              const dataWithId: any = {
-                id: docSnapshot.id,
-                ...docSnapshot.data(),
-              };
-
-              await this.inventoryService.addPartStockSerialNumberWithoutCondition(
-                dataWithId?.parts,
-                dataWithId?.warehouse,
-                'create'
-              );
-              await this.inventoryService.addPartLedger(dataWithId, 'create');
-              await this.inventoryService.updatePOPartsFlag(formData.parts, []);
-            }
-          } catch (error) {
-            console.error('Error in post-save processing:', error);
+  
+    try {
+      const documentReference: DocumentReference =
+        await this.backendService.addDocumentNew(
+          collectionName,
+          formData,
+          activityObj
+        );
+  
+      // ---------- POST SAVE (ONLY FOR STOCK INWARD) ----------
+      if (collectionName === "stockInwardEntry") {
+        try {
+          const docSnapshot = await getDoc(documentReference);
+          if (docSnapshot.exists()) {
+            const dataWithId: any = {
+              id: docSnapshot.id,
+              ...docSnapshot.data(),
+            };
+  
+            await this.inventoryService.addPartStockSerialNumberWithoutCondition(
+              dataWithId?.parts,
+              dataWithId?.warehouse,
+              'create'
+            );
+            await this.inventoryService.addPartLedger(dataWithId, 'create');
+            await this.inventoryService.updatePOPartsFlag(formData.parts, []);
           }
+        } catch (error) {
+          console.error('Error in post-save processing:', error);
         }
-        return true;
-      })
-      .catch(error => {
-        console.error('Error while importing data:', error);
-        this.toasterService.showToasterWithAction('Data Import Failed', 'Ok');
-        return false;
-      });
+      }
+  
+      //  IMPORTANT: RETURN SAVED DOCUMENT ID
+      return documentReference.id;
+  
+    } catch (error) {
+      console.error('Error while importing data:', error);
+      this.toasterService.showToasterWithAction(
+        'Data Import Failed',
+        'Ok'
+      );
+      return null;
+    }
   }
+  
 
 
 
 
-
+  convertToUnixTimestamp(date: Date): { seconds: number, nanoseconds: number } {
+    const seconds = Math.floor(date.getTime() / 1000);
+    const nanoseconds = date.getMilliseconds() * 1_000_000;
+    return { seconds, nanoseconds };
+  }
   update(pageName: any) {
 
 
@@ -2550,27 +2728,27 @@ export class BulkImportService {
 
       "GST": {
         fieldName: "gstPercentage",
-        dataType: "number"
+      
       },
 
       "Allow for warranty": {
         fieldName: "warranty",
-        dataType: "boolean"
+       
       },
 
       "Warranty Period": {
         fieldName: "warrantyPeriod",
-        dataType: "number"
+      
       },
 
       "Maintain stock": {
         fieldName: "stockMaintain",
-        dataType: "boolean"
+       
       },
 
       "Minimum Stock Quantity": {
         fieldName: "minStock",
-        dataType: "number"
+       
       },
 
       "Status": {
@@ -2595,17 +2773,17 @@ export class BulkImportService {
 
       "Fault": {
         fieldName: "fault",
-        dataType: "boolean"
+       
       },
 
       "Service": {
         fieldName: "service",
-        dataType: "boolean"
+       
       },
 
       "Inspection": {
         fieldName: "inspection",
-        dataType: "boolean"
+      
       },
 
       "Status": {
@@ -2695,7 +2873,7 @@ export class BulkImportService {
 
       "Last Performed Kms": {
         fieldName: "lastPerformedKms",
-        dataType: "number"
+       
       },
 
       "Frequency (in Time)": {
@@ -2714,7 +2892,7 @@ export class BulkImportService {
 
       "Frequency (in Km)": {
         fieldName: "frequencyInKm",
-        dataType: "number"
+       
       },
 
       "Next Due Date": {
@@ -2723,7 +2901,7 @@ export class BulkImportService {
 
       "Next Due Kms": {
         fieldName: "nextDueKms",
-        dataType: "number"
+      
       },
 
       "Priority Level": {

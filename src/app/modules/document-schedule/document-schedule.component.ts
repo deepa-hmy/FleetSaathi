@@ -261,8 +261,8 @@ export class DocumentScheduleComponent
 
     const roleUserList = Array.from(
       new Map(
-        roleUserAssociation?.filter(x => roleList?.map((y: any) => y.userIdOrRoleId).includes(x?.['RoleID']))
-          .map(x => [x?.['UserID'], x])
+        roleUserAssociation?.filter(x => roleList?.map((y: any) => y.userIdOrRoleId).includes(x?.['roleId']))
+          .map(x => [x?.['userId'], x])
       ).values()
     );
 
@@ -272,14 +272,14 @@ export class DocumentScheduleComponent
     // This Part Send Notification By User
     const userList = Array.from(
       new Map(
-        notificationRecipientUsers
+        notificationRecipientUsers ?? []
           .filter((x: any) => x.notificationId === notificationId)
           .map((x: any) => [x.userIdOrRoleId, x]) // Map by userIdOrRoleId
       ).values()
     );
     console.log("userList", userList);
 
-    const existingUserIds = new Set(roleUserList.map(x => x?.['UserID']));
+    const existingUserIds = new Set(roleUserList.map(x => x?.['userId']));
     const filteredUserList = userList.filter((x: any) => !existingUserIds.has(x.userIdOrRoleId));
     console.log("filteredUserList", filteredUserList);
     // const userRecipient = [...roleUserList, ...filteredUserList];
@@ -302,8 +302,8 @@ export class DocumentScheduleComponent
 
     if (roleList && roleUserList) {
       roleUserList.forEach((x: any) => {
-        const roleId = x?.['RoleID'];
-        const userId = x?.['UserID']
+        const roleId = x?.['roleId'];
+        const userId = x?.['userId']
         roleList.forEach((y: any) => {
           if (y.userIdOrRoleId === roleId) {
             let data = {
@@ -471,7 +471,7 @@ export class DocumentScheduleComponent
       const data: any = await this.rolesBasedAuthService.getRolesBasedAuthorization(
         this.authService.userSubject.getValue()?.uid as string,
         'Document',
-        ''
+        'Schedule'
       );
 
       const flattenedArray = data.reduce((acc: any, obj: any) => {

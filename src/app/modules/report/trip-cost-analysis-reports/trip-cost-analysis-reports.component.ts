@@ -3,7 +3,7 @@ import { MAT_MOMENT_DATE_ADAPTER_OPTIONS, MomentDateAdapter } from '@angular/mat
 import { DateAdapter, MAT_DATE_FORMATS, MAT_DATE_LOCALE } from '@angular/material/core';
 import { DomSanitizer } from '@angular/platform-browser';
 
-
+import { Location } from '@angular/common';
 import { ReportService } from 'src/app/shared/services/report.service';
 import { ValidationService } from 'src/app/shared/services/validation.service';
 import { ReportsService } from '../report.service';
@@ -11,6 +11,7 @@ import { ToasterService } from 'src/app/shared/services/toaster.service';
 import * as moment from 'moment';
 import { TripReportsService } from 'src/app/shared/services/trip-reports.service';
 import { MY_FORMATS } from '../../employee-master/employee-master.component';
+import { FormBuilder, FormGroup } from '@angular/forms';
 
 @Component({
   selector: 'app-trip-cost-analysis-reports',
@@ -34,7 +35,9 @@ export class TripCostAnalysisReportsComponent {
   companyDetails: any;
   reportData: any; 
   selectedDate: any;
- 
+  markAsFav: boolean = false;
+  reportForm: FormGroup;
+  
   constructor(
     public reportNewService: ReportsService,
     public sharedReportService: ReportService,
@@ -42,8 +45,8 @@ export class TripCostAnalysisReportsComponent {
     private sanitizer: DomSanitizer,  
     public validationServices: ValidationService,
     public toasterServices: ToasterService,
-    private tripReportService:TripReportsService
-
+    private tripReportService:TripReportsService,
+    private location: Location,
   ) {
     this.validationServices.showLoader = false;
     const currentDate = new Date();
@@ -58,7 +61,10 @@ export class TripCostAnalysisReportsComponent {
     this.endDate = endDate;
 
   }
-
+  goBack(){
+    this.location.back()
+  }
+  
   async ngOnInit() {
     try {
       this.validationServices.showLoader = false;
@@ -69,18 +75,66 @@ export class TripCostAnalysisReportsComponent {
     }
   }
 
+  async toggleFavourite() {
+    const userId = this.reportNewService.loggedingUserId;
+    const report = this.reportNewService.currentReport;
+  
+    if (!report || !report.id) {
+      this.toasterServices.error('Report not loaded');
+      return;
+    }
+  
+    // 🔐 GUARDED FIELDS (NEVER LOST AGAIN)
+    report.reportModuleName ??= report.selectedModuleName;
+    report.isCommonView ??= true;
+    report.type ??= 'system';
+  
+    report.specificLoggedingUser = report.specificLoggedingUser || [];
+  
+    const index = report.specificLoggedingUser.indexOf(userId);
+    if (index > -1) {
+      report.specificLoggedingUser.splice(index, 1);
+      report.markAsFav = false;
+    } else {
+      report.specificLoggedingUser.push(userId);
+      report.markAsFav = true;
+    }
+  
+    const success = await this.reportNewService['updateReport'](
+      report.id,
+      report,        // 🔥 FULL OBJECT ONLY
+      'favorite'
+    );
+  
+    if (success) {
+      // 🔁 sync UI everywhere
+      this.reportNewService.markAsFav = report.markAsFav;
+      this.markAsFav = report.markAsFav;
+  
+      this.reportForm.patchValue(
+        { markAsFav: report.markAsFav },
+        { emitEvent: false }
+      );
+  
+      // 🔄 refresh list
+      await this.reportNewService['getTableDataForAllReports']();
+      await this.reportNewService['triggerOnInit']();
+    }
+  }
 
 
-
-  exportAsPDF() {
+  exportAsPDF(type:any) {
     this.validationServices.showLoader = true
     console.log('generate pdf', this.startDate, this.endDate);
-    this.generatePDF();
+    this.generatePDF(type);
 
   }
 
-  async generatePDF() {
-    const reportData =  await this.tripReportService.getTripCostAnalysisReport(this.startDate, this.endDate);
+  async generatePDF(type:any) {
+    const reportData = await this.tripReportService.getTripCostAnalysisReport(
+      moment(this.startDate).toDate(),
+      moment(this.endDate).toDate()
+    );  
     console.log('reportData', reportData);
     if(!reportData){
       this.validationServices.showLoader=false;
@@ -100,7 +154,7 @@ export class TripCostAnalysisReportsComponent {
       preparedBy: localStorage.getItem('loginUserName'),
     };
     obj['data'] = reportData;
-  
+  if(type==="GeneratePDF"){
     // console.log('obj', obj);   
     this.sharedReportService.exportAsPDF(obj).subscribe({
       next: data => {
@@ -112,10 +166,13 @@ export class TripCostAnalysisReportsComponent {
             type: 'application/pdf',
           });
           const url = window.URL.createObjectURL(blob);
-          const scale = 1.2;
-          const pdfUrlWithScale = `${url}#zoom=${scale * 100}`;
-          this.pdfBlobUrl =
-            this.sanitizer.bypassSecurityTrustResourceUrl(pdfUrlWithScale);
+          window.open(url, '_blank');
+          const a = document.createElement('a');
+          a.href = url;
+          // const scale = 1.2;
+          // const pdfUrlWithScale = `${url}#zoom=${scale * 100}`;
+          // this.pdfBlobUrl =
+          //   this.sanitizer.bypassSecurityTrustResourceUrl(pdfUrlWithScale);
           this.cdRef.detectChanges();
           this.validationServices.showLoader = false
         } catch (error) {
@@ -125,6 +182,12 @@ export class TripCostAnalysisReportsComponent {
         }
       },
     });
+  }else{
+
+    this.reportData=obj;
+    this.validationServices.showLoader=false;
+   
+  }
   }
 
   
@@ -141,6 +204,33 @@ export class TripCostAnalysisReportsComponent {
 
     }
 
+  }
+
+  formatCurrency(amount: number): string {
+    return new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency: "INR"
+    }).format(amount);
+  }
+
+  getTotalDistance() {
+    return this.reportData?.data?.tripDetails.reduce((sum:any, t:any) => sum + t.distance, 0);
+  }
+
+  getTotalFuel() {
+    return this.reportData?.data?.tripDetails.reduce((sum:any, t:any) => sum + t.fuelCost, 0);
+  }
+
+  getTotalToll() {
+    return this.reportData?.data?.tripDetails.reduce((sum:any, t:any) => sum + t.tollCost, 0);
+  }
+
+  getTotalOtherExpenses() {
+    return this.reportData?.data?.tripDetails.reduce((sum:any, t:any) => sum + t.otherExpenses, 0);
+  }
+
+  getTotalCost() {
+    return this.reportData?.data?.tripDetails.reduce((sum:any, t:any) => sum + t.totalCost, 0);
   }
 
 }

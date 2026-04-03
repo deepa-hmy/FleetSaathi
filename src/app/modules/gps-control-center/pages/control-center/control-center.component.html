@@ -229,7 +229,7 @@
 
       <!-- Map -->
       <section class="map-section" style="height: 600px; width: 100%;">
-        <app-map-viewer #mapViewer></app-map-viewer>
+        <app-map-viewer #mapViewer ></app-map-viewer>
       </section>
 
       <!-- Right Drawer -->
@@ -275,11 +275,15 @@
                   {{ formatFuelLevel(selection.data?.fuelLevel) }}
                 </span>
               </div>
+              <div class="detail">Last Updated: 
+              
+                <span> {{ formateDate(selection.data?.lastUpdated) }}</span>
+              </div>
             </ng-container>
 
             <ng-container *ngSwitchCase="'driver'">
               <div class="detail">Name: <strong>{{ selection.data?.name }}</strong></div>
-              <div class="detail">ID: {{ selection.data?.employeeId }}</div>
+              <div class="detail">ID: {{ selection.data?.id }}</div>
               <div class="detail">Status: 
                 <!-- Updated Driver Status -->
                 <span class="status status-indicator driver-status pill" 

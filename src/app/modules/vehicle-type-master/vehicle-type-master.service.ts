@@ -69,6 +69,7 @@ export class VehicleTypeMasterService {
   emissionStandards$: Observable<DocumentData[]>;
   axleConfigurations$: Observable<DocumentData[]>;
   vehicleTypeMaster$: Observable<DocumentData[]>;
+  tyreSizes$: Observable<DocumentData[]>;
   // private vehicleTypeMaster$: BehaviorSubject<DocumentData[]> = new BehaviorSubject<DocumentData[]>([]);
 
 
@@ -92,6 +93,7 @@ export class VehicleTypeMasterService {
     this.getEmissionStandards();
     this.getAxleConfigurations();
     this.getAllVehicleTypeMaster();
+    this.getTyreSizes();
   }
 
   //vehicleModels
@@ -144,6 +146,12 @@ export class VehicleTypeMasterService {
     // });
 
   }
+
+  getTyreSizes() {
+  const queries = [orderBy("sizeCode", "asc")];
+  this.tyreSizes$ = this.backendService.getCollection('tyreSize', queries);
+  return this.tyreSizes$;
+}
 
   //vehicleModels
   /**

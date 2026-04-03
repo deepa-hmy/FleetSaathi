@@ -136,7 +136,7 @@ import { SharedDashboardComponent } from './components/dashboard/shared-dashboar
 import { RolesComponent } from './modules/authorization/roles/roles.component';
 import { ImportExportComponent } from './modules/import-export/import-export.component';
 import { ChangePasswordComponent } from './modules/authentication/change-password/change-password.component';
-
+import { MaintenanceCostAnalysisReportComponent } from './modules/report/maintenance-cost-analysis-report/maintenance-cost-analysis-report.component';
 //TODO: '' path should go to a loading component
 const routes: Routes = [
   { path: '', component: AppComponent },
@@ -150,7 +150,7 @@ const routes: Routes = [
     component: ProfileComponent,
     canActivate: [AuthGuard],
   },
-  { path: 'change-password', component: ChangePasswordComponent, canActivate: [AuthGuard],},
+  { path: 'change-password', component: ChangePasswordComponent, canActivate: [AuthGuard], },
 
   // {
   //   path:'shareddashboard',
@@ -301,6 +301,14 @@ const routes: Routes = [
       import('./modules/dashboard/issue-dashboard/issue-dashboard.module').then(
         m => m.IssueDashboardModule
       ),
+    canActivate: [AuthGuard],
+  },
+  {
+    path: 'management-dashboard',
+    loadChildren: () =>
+      import(
+        './modules/dashboard/management-dashboard/management-dashboard.module'
+      ).then(m => m.ManagementDashboardModule),
     canActivate: [AuthGuard],
   },
   {
@@ -558,6 +566,11 @@ const routes: Routes = [
     canActivate: [AuthGuard],
   },
   {
+    path: 'maintenance-cost-analysis-report',
+    component: MaintenanceCostAnalysisReportComponent,
+    canActivate: [AuthGuard],
+  },
+  {
     path: 'inventory',
     loadChildren: () =>
       // import('./modules/inventory/inventory.module').then(
@@ -741,14 +754,14 @@ const routes: Routes = [
   { path: 'fasttag-transaction', loadChildren: () => import('./modules/fasttag-transaction/fasttag-transaction.module').then(m => m.FasttagTransactionModule) },
   { path: 'fasttag-recharge', loadChildren: () => import('./modules/fasttag-recharge/fasttag-recharge.module').then(m => m.FasttagRechargeModule) },
   { path: 'fasttag-statement-upload', loadChildren: () => import('./modules/fasttag-statement-upload/fasttag-statement-upload.module').then(m => m.FasttagStatementUploadModule) },
-  
+
   // GPS Control Center route
   {
     path: 'gps',
     loadChildren: () => import('./modules/gps-control-center/gps-control-center.module')
       .then(m => m.GpsControlCenterModule)
   },
-  
+
   // {
   //   path: 'import-export',
   //   loadChildren: () =>
@@ -763,7 +776,7 @@ const routes: Routes = [
 
 @NgModule({
   imports: [
-    RouterModule.forRoot(routes, { scrollPositionRestoration: 'enabled' ,onSameUrlNavigation: 'reload' }),
+    RouterModule.forRoot(routes, { scrollPositionRestoration: 'enabled', onSameUrlNavigation: 'reload' }),
   ],
   exports: [RouterModule],
 })

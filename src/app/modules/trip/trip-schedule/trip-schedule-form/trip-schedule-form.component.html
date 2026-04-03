@@ -36,6 +36,42 @@
       </div>
     </div>
 
+    <div *ngIf="showGenerateAccessCode">        
+      <!-- Checkbox + Access Code -->
+      <div class="d-flex align-items-center gap-2" >
+        <!-- <mat-checkbox 
+          formControlName="isGeneratedAccessCode"
+          (change)="generateAccessCode($event)"
+           [ngClass]="isGeneratedAccessCode ? 'disable-check':''"       
+          > 
+       
+        </mat-checkbox>   Generate AccessCode :
+
+        <strong>
+          {{ accessCode }}
+        </strong> -->
+        <a class="link" *ngIf="!tripScheduleForm.get('isGeneratedAccessCode')?.value && !tripScheduleForm.get('accessCode')?.value" (click)="generateAccessCode()">
+         Generate AccessCode
+         </a>        
+
+      <span *ngIf="tripScheduleForm.get('isGeneratedAccessCode')?.value==='true'"> Access Code : <strong>
+        {{ tripScheduleForm.get('accessCode')?.value }}
+      </strong></span>
+      </div>
+      <!-- Device ID + Unmapped Checkbox -->
+      <div class="d-flex align-items-center gap-3 mt-1">
+        <span *ngIf="tripScheduleForm.get('isGeneratedAccessCode')?.value === true">
+          Device ID :
+          <strong>
+            {{ deviceId || 'N/A' }}
+          </strong>
+        </span>
+        <a class="link" *ngIf="deviceId!=null|| deviceId!=undefined" (click)="unlinkedDevice()">Unlinked Device</a>
+     
+      </div>
+
+    </div>
+
     <mat-divider></mat-divider>
     <div class="container general-information m-10">
       <div class="general-information-header">

@@ -265,7 +265,7 @@ export class TyreEntryComponent implements OnInit {
       const data: any =
         await this.rolesBasedAuthService.getRolesBasedAuthorization(
           this.authService.userSubject.getValue()?.uid as string,
-          'tyre',
+          'Tyre',
           'Tyre entry',
         );
       this.accessRoles = data[0];

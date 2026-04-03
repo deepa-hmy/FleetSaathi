@@ -34,7 +34,7 @@
   </mat-card-header>
   <mat-card-content>
     <div class="chart revenueStatusChart">
-      <apx-chart
+      <apx-chart *ngIf="chartOptions?.chart?.type && chartOptions?.series?.length"
         [series]="chartOptions.series!"
         [chart]="chartOptions.chart!"
         [xaxis]="chartOptions.xaxis!"

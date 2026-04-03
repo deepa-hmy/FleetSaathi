@@ -21,6 +21,7 @@ import { VendorMasterRoutingModule } from 'src/app/modules/vendor-master/vendor-
 import { BackendService } from '../../services/backend.service';
 import { where } from '@angular/fire/firestore';
 import * as moment from 'moment';
+import { TyreMountUnmountService } from '@app/modules/tyre/tyre-mount-unmount/tyre-mount-unmount.service';
 
 
 interface ValidationRule {
@@ -95,9 +96,9 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
   private customFieldCache: Map<string, any> = new Map();
   private processingCustomFields: Map<string, Promise<any>> = new Map();
   showLoader: boolean = false;
-  stockInwardColoums = ["Warranty Period", "Duration", "Serial Numbers", "Start Date", "End Date", "UOM"];
-
+  stockInwardColumns = ["Warranty Period", "Duration", "Serial Numbers", "Start Date", "End Date", "UOM"];
   dateColumns = ['start date', 'end date', 'birth date', 'join date'];
+  tyreEntryColumns = ['Axel', 'Position'];
   constructor(
     private fb: FormBuilder,
     public toasterService: ToasterService,
@@ -113,8 +114,9 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
     private httpClient: HttpClient,
     public vtmService: VehicleTypeMasterService,
     private validationService: ValidationService,
+    private tyreMountUnmountService: TyreMountUnmountService
   ) {
-    console.log("data", this.data);
+    // console.log("data", this.data);
 
     //getValidation Rules
 
@@ -144,7 +146,7 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
 
   }
   async ngOnInit() {
-    ////   to update any field in validation collection---this required only when the any changes in field 
+    ////   to update any field in validation collection---this required only when the any changes in field
     // // also in bulk import service add pages and values as per requirement
     // this.bulkimportService.updateValidation(this.data.pageName + "Validations").then((success: any) => {
     //   if (success) {
@@ -155,6 +157,10 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
     //     console.log("Error while updating")
     //   });
     await this.bulkimportService.Initialize();
+    if (this.data.pageName === "tyreEntry") {
+      await this.bulkimportService.loadVehicleConfigData();
+      await this.bulkimportService.prepareVehicleAxleData();
+    }
     this.dataSource.sort = this.sort;
     this.dataSource.paginator = this.paginator;
     // this.finalImportDataSource.paginator=this.paginator2;
@@ -182,7 +188,7 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
       for (var i = 0; i != data.length; ++i) arr[i] = String.fromCharCode(data[i]);
       var bstr = arr.join("");
       var workbook = XLSX.read(bstr, { type: "binary", cellDates: true });
-      //template 
+      //template
       var first_sheet_name = workbook.SheetNames[0];
       // console.log( first_sheet_name);  
       var worksheet = workbook.Sheets[first_sheet_name];
@@ -197,13 +203,13 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
         this.filelist = jsonData.slice(1).map((row: any) => {
           let result: any = {};
           this.headers.forEach((header: any, index: any) => {
-            // Replace empty fields with null or undefined 
+            // Replace empty fields with null or undefined
             result[header] = row[index] === "" ? null : row[index];
           });
           return result;
         });
       }
-      //   console.log("excel Data",this.filelist); 
+      //   console.log("excel Data",this.filelist);
       let displaycolumns = [];
       // console.log("headers", this.headers);
 
@@ -307,12 +313,17 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
 
       // If the column exists in valrules and is required, add it to displaycolumns
       //for stock inward entry inWarrnty columns as per flag
-      if (this.data.pageName === "stockInwardEntry") {
+
+      //for tyreEntry axle , position columns required base on location type
+      if (this.data.pageName === "stockInwardEntry" || this.data.pageName === "tyreEntry") {
         if (validationRule && validationRule.required) {
           displaycolumns.push(column);
 
         }
-        else if (this.stockInwardColoums.includes(column)) {
+        else if (this.stockInwardColumns.includes(column)) {
+          displaycolumns.push(column);
+        }
+        else if (this.tyreEntryColumns.includes(column)) {
           displaycolumns.push(column);
         }
 
@@ -336,7 +347,7 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
       // console.log("this.filelist", this.filelist);
       // console.log("this.exceldata", this.exceldata);
 
-      //load Excel data 
+      //load Excel data
       if (this.files.length > 0) {
         this.applyValidation();
         // this.exceldata= this.filelist;
@@ -363,10 +374,10 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
 
   private isValidPattern(value: any, pattern: any): boolean {
     //vehicle valid No:MH12AB1238
-    //vehicle Invalid No:MH ,MH12 etc 
+    //vehicle Invalid No:MH ,MH12 etc
 
     const cleanedValue = String(value).trim();
-    const correctedPattern = pattern.replace(/\\\\/g, '\\'); // Fix extra escaping     
+    const correctedPattern = pattern.replace(/\\\\/g, '\\'); // Fix extra escaping    
     const regex = new RegExp(correctedPattern);
     //console.log(value,pattern)
     return regex.test(cleanedValue);
@@ -382,16 +393,29 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
   }
 
   private isValidDate(value: any): boolean {
+    if (value instanceof Date) {
+      return !isNaN(value.getTime());
+    }
+
+    if (typeof value !== 'string') {
+      return false;
+    }
+
     const dateregex = /^\d{2}-\d{2}-\d{4}$/;
     if (!dateregex.test(value)) {
       return false;
     }
-    ///console.log(value.split('-').map(Number))
+
     const [day, month, year] = value.split('-').map(Number);
     const date = new Date(year, month - 1, day);
-    return date.getFullYear() === year && date.getMonth() === month - 1 && date.getDate() === day;
 
+    return (
+      date.getFullYear() === year &&
+      date.getMonth() === month - 1 &&
+      date.getDate() === day
+    );
   }
+
   //check valid number field
   private isValidNumber(value: any): boolean {
     return !isNaN(Number(value));
@@ -399,7 +423,7 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
   }
 
   //for the emp birth date and join date  diff 18 used this condition ..
-  //use this function for this type on conditions 
+  //use this function for this type on conditions
   private isValidCondition(validationRulecondition: any, value: any, disCol: any, row: any, dataType: any): boolean {
     // console.log(validationRulecondition);
 
@@ -570,6 +594,8 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
           return checkValidity(value.trim(), this.bulkimportService.empData, "name");
         case 'serviceCategoryMaster':
           return checkValidity(value.trim(), this.bulkimportService.serviceCategoryMaster, "categoryName");
+        case 'serviceItemMaster':
+          return checkValidity(value.trim(), this.bulkimportService.serviceItemMaster, "itemName");
         // case 'partMaterialMaster':
         //   return checkValidity(value.trim(), this.bulkimportService.partMasterData, "partName");
         default:
@@ -582,26 +608,26 @@ export class BulkImportComponent implements OnInit, AfterViewInit {
       switch (disCol) {
 
         //labour job master
-        case 'Job Name': {          
+        case 'Job Name': {
 
-             const labourMasterData = this.bulkimportService.labourJobMaster;
-        console.log(labourMasterData,"labourMasterData");
+          const labourMasterData = this.bulkimportService.labourJobMaster;
+          // console.log(labourMasterData,"labourMasterData");
           const isUniqueInLabourMasterData = !labourMasterData.some((item: any) => item['jobName']?.toString().trim() === value);
           let NumberPlateInRow: any;
           let isUniqueInFileList: boolean = true;
 
           const matchingRowsInFile = this.exceldata?.filter((file: any) => file['Job Name']?.toString() === value);
-         
+
           if (matchingRowsInFile?.length > 1) {
             isUniqueInFileList = false;
-          }       
+          }
 
 
           const isUnique = isUniqueInLabourMasterData && isUniqueInFileList;
-console.log(isUnique,"isUniqueLabourJobMaster")
+          // console.log(isUnique,"isUniqueLabourJobMaster")
           return isUnique;
         }
-        break;
+          break;
         case 'Licence Plate Number': {
           const vehicleMasterData = this.bulkimportService.vehicleMasterData;
           // Filter out active vehicles and ensure 'numberPlate' is defined
@@ -867,8 +893,15 @@ console.log(isUnique,"isUniqueLabourJobMaster")
       }
     }
     else if (disCol === "Location Type") {
-      tyreLocationTypeData = this.bulkimportService.tyreLoationType.find(res => res.value.toLowerCase() === value.toLowerCase()) ?? [];
-      if (Array.isArray(tyreLocationTypeData)) {
+      // tyreLocationTypeData = this.bulkimportService.tyreLoationType.find(res => res.value.toLowerCase() === value.toLowerCase()) ?? [];
+      // if (Array.isArray(tyreLocationTypeData)) {
+      //   isValid = false;
+      // }
+      const tyreLocationTypeData = this.bulkimportService.tyreLoationType.find(
+        res => res.value.toLowerCase().trim() === value.toLowerCase().trim()
+      );
+
+      if (!tyreLocationTypeData) {
         isValid = false;
       }
     }
@@ -947,11 +980,11 @@ console.log(isUnique,"isUniqueLabourJobMaster")
     // console.log("value: any, disCol: any, element: any", value, disCol, element)
     let hasError = false; // Custom validation logic
     let hasErrorForPage = false;
-    const errorMessage = [];
+    let errorMessage: string[] = [];
     let dataType: 'string' | 'email' | 'date' | 'number' | 'Array';
 
     const isInWarranty = element['In Warranty'] === true || element['In Warranty']?.toString().toLowerCase() === 'true';
-
+    const isTyreLocationVehicle = element['Location Type']?.toString().toLowerCase() === 'vehicle' ? true : false;
 
     for (const [key, rule] of Object.entries(this.valrules)) {
       const validationRule = rule as ValidationRule;
@@ -959,9 +992,11 @@ console.log(isUnique,"isUniqueLabourJobMaster")
 
       if (disCol === key) {
         dataType = validationRule.dataType;
-        const isStockInwardField = this.stockInwardColoums.includes(key) && key != "UOM";
+        const isStockInwardField = this.stockInwardColumns.includes(key) && key != "UOM";
+        const isTyreEntryField = this.tyreEntryColumns.includes(key) && key != 'Axel';
         const isRequired = (
           (this.valrules?.id === 'stockInwardEntryValidations' && isInWarranty && isStockInwardField)
+          || (this.valrules?.id === 'tyreEntryValidations' && isTyreEntryField && isTyreLocationVehicle)
           || validationRule.required
         );
         if (isRequired && (value === null || value === undefined || value === '')) {
@@ -1052,14 +1087,71 @@ console.log(isUnique,"isUniqueLabourJobMaster")
         }
 
 
-        if (this.valrules?.id === "tyreEntryValidations" && key === "Location Type") {
-          let type = element[key];
-          let make = element['Make'];
-          let model = element['Model'];
-          if (type !== "vehicle" && type !== 'warehouse') {
-            errorMessage.push("Invalid Location type");
+        if (this.valrules?.id === "tyreEntryValidations" && key) {
+          let type = element['Location Type'];
+          // if (type !== "vehicle" && type !== 'warehouse' && key==="Location Type") {
+          //   errorMessage.push("Invalid Location type");
 
+          // }
+          const normalizedType = type?.toString().toLowerCase().trim();
+
+          if (normalizedType !== "vehicle" && normalizedType !== "warehouse") {
+            errorMessage.push("Invalid Location type");
           }
+          // validate axel position
+          let VehicleNo = element['Tyre Location']?.toString().toUpperCase().trim();
+          let axel = element['Axel']?.toString().toUpperCase().trim() ?? '';
+          let position = element['Position']?.toString().toUpperCase().trim() ?? '';
+          let tyre = element['Tyre Id'];
+          if ((key === 'Position' || key === 'Axel') && type?.toString().toLowerCase().trim() === 'vehicle') {
+            const vehicleId = this.bulkimportService.vehicleMasterData
+              .find((v: any) =>
+                v.numberPlate?.toUpperCase().trim() === VehicleNo
+              )?.id;
+
+            const axleList = this.bulkimportService.vehicleAxleCache.get(vehicleId) || [];
+            console.log(axleList);
+            const normalize = (v: any) =>
+              (v ?? '').toString().toUpperCase().trim();
+
+            const matchingAxles = axleList?.filter(
+              (x: any) =>
+                normalize(x.axle) === normalize(axel) &&
+                normalize(x.position) === normalize(position)
+            );
+            // Case 1: Axle position exists AND status is "mount"      
+            const isMounted = matchingAxles?.some((x: any) => x.status === 'mount');
+
+            if (isMounted) {
+              const axelPosition = axel ? `${axel} - ${position}` : position;
+              errorMessage.push(
+                `${tyre} cannot be mounted at Axel Position ${axelPosition} for vehicle no ${VehicleNo}`
+              );
+            } else {
+              // Case 2: Only check if not already mounted
+              const hasUnmount = matchingAxles?.some((x: any) => x.status === 'unmount');
+
+              if (!hasUnmount) {
+                const axelPosition = axel ? `${axel} - ${position}` : position;
+                errorMessage.push(
+                  `Not a valid axle position: ${axelPosition} for vehicle no ${VehicleNo}`
+                );
+              }
+            }
+            const matchingRowsInFile = this.exceldata?.filter((file: any) =>
+              file['Axel']?.toString().toUpperCase().trim() === axel &&
+              file['Position']?.toString().toUpperCase().trim() === position &&
+              file['Tyre Location']?.toString().toUpperCase().trim() === VehicleNo
+
+            );
+
+            const isDuplicateInFile = matchingRowsInFile && matchingRowsInFile.length > 1;
+
+            if (isDuplicateInFile) {
+              errorMessage.push(`Duplicate Axel Position for same vehicle ${VehicleNo}`);
+            }
+          }
+
         }
         //for tyre size
         if (this.valrules?.id === "tyreSizeEntryValidation" && key) {
@@ -1136,7 +1228,7 @@ console.log(isUnique,"isUniqueLabourJobMaster")
 
         }
 
-        // part material add unit of measurement required 
+        // part material add unit of measurement required
         if (this.valrules?.id === "stockInwardEntryValidations" && key === "UOM") {
           if (element['Part']) {
             const isValid = this.bulkimportService.checkInvalidData(element['Part'],
@@ -1189,13 +1281,10 @@ console.log(isUnique,"isUniqueLabourJobMaster")
         // PART MATERIAL – Duplicate (Part Name + UOM)
         if (
           this.valrules?.id === "partMaterialValidations" &&
-          (disCol === "Part Material Name" || disCol === "Unit of measurement")
+          (key === "Part Material Name" || key === "Unit of measurement")
         ) {
-          const partName = element['Part Material Name']
-            ?.toString().trim().toUpperCase();
-
-          const uom = element['Unit of measurement']
-            ?.toString().trim().toUpperCase();
+          const partName = element['Part Material Name'] ? element['Part Material Name']?.toString().toLowerCase().trim() : '';
+          const uom = element['Unit of measurement'] ? element['Unit of measurement']?.toString().toLowerCase().trim() : '';
 
           if (!partName || !uom) {
             return { isError: false, errorMessage: [] };
@@ -1291,7 +1380,7 @@ console.log(isUnique,"isUniqueLabourJobMaster")
     }
 
     // console.log("errorMessage", errorMessage);
-    // IMP : check validation errors and if any row filed have error then return that error 
+    // IMP : check validation errors and if any row filed have error then return that error
     if (errorMessage.length > 0) {
       return { isError: !hasError, errorMessage };
 
@@ -1365,6 +1454,25 @@ console.log(isUnique,"isUniqueLabourJobMaster")
           transformedItem['Start Date'] = new Date();
         }
 
+        //only for part material master unit of measurement :'PCS'
+        if (
+          ((transformedItem['Unit of measurement'] === undefined || transformedItem['Unit of measurement'] === null) ||
+            transformedItem['Unit of measurement'] === '') &&
+          this.data.pageName === "partMaterial") {
+          transformedItem['Unit of measurement'] = 'PCS';
+
+        }
+
+        //document schedule if last renewed date not given then take current date
+        if (
+          ((transformedItem['Last renewed Date'] === undefined || transformedItem['Last renewed Date'] === null ||
+            transformedItem['Last renewed Date']?.toString()?.toLowerCase().trim() === "null") ||
+            transformedItem['Last renewed Date'] === '') &&
+          this.data.pageName === "documentSchedule") {
+          transformedItem['Last renewed Date'] = new Date();
+
+        }
+
         acc.push(transformedItem);
       }
       return acc;
@@ -1428,7 +1536,7 @@ console.log(isUnique,"isUniqueLabourJobMaster")
         // console.log(column)
         // this.isEditing(index,column);
         const key = `${actualIndex}-${column}`;
-        //console.log("start1",key,this.isEditKey[key]);     
+        //console.log("start1",key,this.isEditKey[key]);    
         this.isEditKey[key] = true;
 
       }
@@ -1451,7 +1559,7 @@ console.log(isUnique,"isUniqueLabourJobMaster")
 
     const actualIndex = this.getGlobalIndex(index);
     const key = `${actualIndex}-${column}`;
-    //console.log("start1",key,this.isEditKey[key]); 
+    //console.log("start1",key,this.isEditKey[key]);
     if (this.data.pageName === "tyreSize") {
       if (column === "Size code") {
         return this.isEditKey.hasOwnProperty(key) ? false : false;
@@ -1482,7 +1590,7 @@ console.log(isUnique,"isUniqueLabourJobMaster")
       }
 
       if (this.data.pageName === "stockInwardEntry" && column === "Start Date" && (element['In Warranty'].toString().trim()?.toLowerCase() === "true")) {
-        // this.filelist[actualIndex]['Start Date'] = element['Start Date']?? new Date();       
+        // this.filelist[actualIndex]['Start Date'] = element['Start Date']?? new Date();      
         let start = element['Start Date'];
         if (!start) {
           this.filelist[actualIndex]['Start Date'] = new Date();
@@ -1650,7 +1758,7 @@ console.log(isUnique,"isUniqueLabourJobMaster")
         validationFieldType = validationRule?.fieldType;
       }
 
-      // Handle array type     
+      // Handle array type    
       if (validationRule?.dataType === "Array") {
         // console.log("validationRule?.dataType === array");
         if (validationRule?.saveAsId === true) {
@@ -1675,7 +1783,7 @@ console.log(isUnique,"isUniqueLabourJobMaster")
         const collection = validationRule.fieldType.collectionRef;
         const valueKey = value?.toString().trim().toUpperCase();
         let cacheKey = '';
-        // if() pending add condtion for vehicle model 
+        // if() pending add condtion for vehicle model
         cacheKey = `${collection}:${valueKey}`;
 
         // Check cache

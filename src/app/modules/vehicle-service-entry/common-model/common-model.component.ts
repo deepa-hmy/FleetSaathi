@@ -74,7 +74,7 @@ export class CommonModelComponent {
   selection1 = new SelectionModel<any>(true, []);
   selectedElements: any = [];
   selectedElements2: any = [];
-  columnsToDisplay = ['checkbox', 'itemName', 'priority', 'lastPerformedDate', 'lastPerformedKms', 'nextDueKms', 'nextDueDate', 'remaningDays'];
+  columnsToDisplay = ['checkbox', 'itemName', 'priority', 'lastPerformedDate', 'lastPerformedKms', 'nextDueKms', 'nextDueDate', 'remaningDays', 'remainingKms'];
   columnsToIssueEntryDisplay = [
     'checkbox',
     'referenceId',
@@ -129,6 +129,7 @@ export class CommonModelComponent {
   labourDataSource: any = [];
   partDataSource: any = [];
   searchValue: any;
+  serviceItemSearch: string = '';
   categoryData: any[] = [];
   faultData: any[] = [];
   empList: any = [];
@@ -138,9 +139,11 @@ export class CommonModelComponent {
   itemDataList: any
   latestData: any
   dialogConfig = new MatDialogConfig();
-  partTypesMaster: any = [{name:'New Purchased',type:'Purchased'}, {name:'From Alloted',type:'Issued'}, {name:'From Inventory',type:'From Inventory'}];
+  partTypesMaster: any = [{ name: 'New Purchased', type: 'Purchased' }, { name: 'From Alloted', type: 'Issued' }];
+  //  {name:'From Inventory',type:'From Inventory'}];
   serviceInformation: FormGroup;
   @ViewChild('firstInput') firstInput!: ElementRef;
+  maintenanceServiceEntryData: any = [];
 
   constructor(
     public partMasterService: PartMasterService,
@@ -158,6 +161,8 @@ export class CommonModelComponent {
     private vehicleServiceEntryService: VehicleServiceEntryService,
     @Inject(MAT_DIALOG_DATA) public data: any
   ) {
+    console.log("Dialog Data :", this.data);
+console.log("Odometer Received:", this.data?.odometerReading);
     // this.serviceProviderData = [...data?.serviceData];
     // this.originalServiceProviderData = [this.serviceProviderData];
     if (data?.parentFormData) {
@@ -172,9 +177,9 @@ export class CommonModelComponent {
     console.log("this.data", data);
     console.log('data in common model', data);
     this.selectPartMaster = this.data?.selectPartToggle;
-    if (this.selectPartMaster == 'From Inventory') {
-      this.warehouseId = this.data.warehouseId;
-    }
+    // if (this.selectPartMaster == 'From Inventory') {
+    //   this.warehouseId = this.data.warehouseId;
+    // }
     this.serviceInformation = this.fb.group({
       serviceProvider: [null, Validators.compose([Validators.required])],
       contactName: [null, Validators.compose([])],
@@ -192,11 +197,13 @@ export class CommonModelComponent {
     if (this.data && !this.data.vehicleId) {
       console.log('There is no vehicle selected');
     } else {
+      const maintenanceServiceEntryData = await this.vehicleServiceEntryService.getMaintenanceEntryByVehicleId(this.data.vehicleId)
+      console.log(maintenanceServiceEntryData);
+      this.maintenanceServiceEntryData = maintenanceServiceEntryData;
       if (this.data && this.data.module === 'maintenanceSchedule') {
         await this.getMaintenanceScheduleData();
         await this.getServiceItemData();
-
-        if (this.maintenanceServiceData?.serviceList?.length > 0) {
+        if (this.data?.data?.length && this.data?.action === 'edit' && this.maintenanceServiceData?.serviceList?.length > 0) {
           // Collect all itemNames from ALL serviceList[].selectedObjs[]
           const exclude = new Set(
             this.maintenanceServiceData.serviceList
@@ -241,14 +248,47 @@ export class CommonModelComponent {
   }
 
   async ngOnInit() {
+    this.selectedElements = [];
+    this.selectedElements2 = [];
+    this.selection.clear();
+    this.selection1.clear();
     this.itemDataList = await firstValueFrom(this.serviceItemMasterService.getAllItemMaster('Active'))
     console.log('itemDataList', this.itemDataList);
     await this.getData();
-    if (this.selectPartMaster == 'From Inventory' && this.data.action == 'edit') {
-      this.getLocationWiseData(this.warehouseId);
-    }
+    // if (this.selectPartMaster == 'From Inventory' && this.data.action == 'edit') {
+    //   this.getLocationWiseData(this.warehouseId);
+    // }
   }
 
+  getRemainingKms(element: any) {
+
+    const dueKm = Number(element?.nextDueKms) || 0;
+    const currentOdo = Number(this.data?.vehicle?.odometerReading) || 0;
+    const lastPerformedKm = Number(element?.lastPerformedKms) || 0;
+
+    console.log("Due KM:", dueKm);
+    console.log("Current Odometer:", currentOdo);
+    console.log("Last Performed KM:", lastPerformedKm);
+
+    return currentOdo > 0
+      ? dueKm - currentOdo
+      : dueKm - lastPerformedKm;
+  }
+  getRemainingKmColor(element: any) {
+
+    const remainingKm = this.getRemainingKms(element);
+
+    if (remainingKm < 0) {
+      return 'text-danger';
+    }
+    else if (remainingKm < 2000) {
+      return 'text-warning';
+    }
+    else {
+      return 'text-success';
+    }
+
+  }
   onServiceProviderChange(event: any) {
     // console.log('event', event);
     // const newData = this.data.data ? this.data.data : [];
@@ -472,93 +512,165 @@ export class CommonModelComponent {
   // }
 
 
-  async getMaintenanceScheduleData() {
-    let data = await firstValueFrom(this.maintenanceScheduleService.getMaintenanceScheduleWithVehicleId(this.data.vehicleId, "Active"))
-    console.log('Raw data from API:', data);
-    // data?.map((item: any) => {
-    //   item?.selectedItems.map((childItem: any) => {
-    //     const itemName = this.itemDataList?.find((x: any) => x?.id === childItem?.itemName);
-    //     childItem['itemValue'] = itemName?.itemName;
-    //     childItem.lastPerformedDate = childItem.lastPerformedDate instanceof Timestamp ? childItem.lastPerformedDate.toDate() : childItem.lastPerformedDate;
-    //     childItem.nextDueDate = childItem.nextDueDate instanceof Timestamp ? childItem.nextDueDate.toDate() : childItem.nextDueDate;
+  // async getMaintenanceScheduleData() {
+  //   this.itemData = [];
+  //   this.originalItemData = [];
 
-    //     const nextDueDateMillis =
-    //       childItem.nextDueDate && childItem.nextDueDate.seconds * 1000;
-    //     const daysDifference = Math.floor(
-    //       (nextDueDateMillis - Date.now()) / (1000 * 60 * 60 * 24)
-    //     );
+  //   let data = await firstValueFrom(this.maintenanceScheduleService.getMaintenanceScheduleWithVehicleId(this.data.vehicleId, "Active"))
+  //   console.log('Raw data from API:', data);
+  //   // data?.map((item: any) => {
+  //   //   item?.selectedItems.map((childItem: any) => {
+  //   //     const itemName = this.itemDataList?.find((x: any) => x?.id === childItem?.itemName);
+  //   //     childItem['itemValue'] = itemName?.itemName;
+  //   //     childItem.lastPerformedDate = childItem.lastPerformedDate instanceof Timestamp ? childItem.lastPerformedDate.toDate() : childItem.lastPerformedDate;
+  //   //     childItem.nextDueDate = childItem.nextDueDate instanceof Timestamp ? childItem.nextDueDate.toDate() : childItem.nextDueDate;
 
-    //     const condition1 = daysDifference < 60;
-    //     // const condition2 =
-    //     //   childItem.nextDueKms &&
-    //     //   this.data.odometerReading &&
-    //     //   Math.abs(this.data.odometerReading - childItem.nextDueKms) < 2000;
-    //     const condition3 =
-    //       this.data.data && this.data.data?.length ? this.data.data : [];
+  //   //     const nextDueDateMillis =
+  //   //       childItem.nextDueDate && childItem.nextDueDate.seconds * 1000;
+  //   //     const daysDifference = Math.floor(
+  //   //       (nextDueDateMillis - Date.now()) / (1000 * 60 * 60 * 24)
+  //   //     );
 
-    //     if (
-    //       (condition1) &&
-    //       !condition3.some((item: any) => item.id === childItem.id)
-    //     ) {
-    //       childItem['id'] = item.id;
-    //       this.itemData.push(childItem);
-    //     }
-    //   });
-    // });
-    data?.map((item: any) => {
-      item?.selectedItems.map((childItem: any) => {
-        const itemName = this.itemDataList?.find(
-          (x: any) => x?.id === childItem?.itemName
-        );
-        childItem['itemValue'] = itemName?.itemName;
+  //   //     const condition1 = daysDifference < 60;
+  //   //     // const condition2 =
+  //   //     //   childItem.nextDueKms &&
+  //   //     //   this.data.odometerReading &&
+  //   //     //   Math.abs(this.data.odometerReading - childItem.nextDueKms) < 2000;
+  //   //     const condition3 =
+  //   //       this.data.data && this.data.data?.length ? this.data.data : [];
 
-        // Normalize Firestore Timestamp → JS Date
-        if (childItem.lastPerformedDate) {
-          childItem.lastPerformedDate =
-            childItem.lastPerformedDate instanceof Timestamp
-              ? childItem.lastPerformedDate.toDate()
-              : new Date(childItem.lastPerformedDate.seconds * 1000);
-        }
+  //   //     if (
+  //   //       (condition1) &&
+  //   //       !condition3.some((item: any) => item.id === childItem.id)
+  //   //     ) {
+  //   //       childItem['id'] = item.id;
+  //   //       this.itemData.push(childItem);
+  //   //     }
+  //   //   });
+  //   // });
+  //   data?.map((item: any) => {
+  //     item?.selectedItems.map((childItem: any) => {
+  //       const itemName = this.itemDataList?.find(
+  //         (x: any) => x?.id === childItem?.itemName
+  //       );
+  //       childItem['itemValue'] = itemName?.itemName;
 
-        if (childItem.nextDueDate) {
-          childItem.nextDueDate =
-            childItem.nextDueDate instanceof Timestamp
-              ? childItem.nextDueDate.toDate()
-              : new Date(childItem.nextDueDate.seconds * 1000);
-        }
+  //       // Normalize Firestore Timestamp → JS Date
+  //       if (childItem.lastPerformedDate) {
+  //         childItem.lastPerformedDate =
+  //           childItem.lastPerformedDate instanceof Timestamp
+  //             ? childItem.lastPerformedDate.toDate()
+  //             : new Date(childItem.lastPerformedDate.seconds * 1000);
+  //       }
 
-        // ✅ Safe day difference calculation
-        let daysDifference: number | null = null;
-        if (childItem.nextDueDate instanceof Date && !isNaN(childItem.nextDueDate.getTime())) {
-          const today = new Date();
-          daysDifference = Math.floor(
-            (childItem.nextDueDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)
-          );
-        }
+  //       if (childItem.nextDueDate) {
+  //         childItem.nextDueDate =
+  //           childItem.nextDueDate instanceof Timestamp
+  //             ? childItem.nextDueDate.toDate()
+  //             : new Date(childItem.nextDueDate.seconds * 1000);
+  //       }
 
-        const condition1 = daysDifference !== null && daysDifference < 60;
+  //       // ✅ Safe day difference calculation
+  //       let daysDifference: number | null = null;
+  //       if (childItem.nextDueDate instanceof Date && !isNaN(childItem.nextDueDate.getTime())) {
+  //         const today = new Date();
+  //         daysDifference = Math.floor(
+  //           (childItem.nextDueDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)
+  //         );
+  //       }
 
-        const condition3 =
-          this.data.data && this.data.data?.length ? this.data.data : [];
+  //       const condition1 = daysDifference !== null && daysDifference < 60;
 
-        if (condition1 && !condition3.some((d: any) => d.id === childItem.id)) {
-          childItem['id'] = item.id;
-          this.itemData.push(childItem);
-        }
-      });
+  //       const condition3 =
+  //         this.data.data && this.data.data?.length ? this.data.data : [];
+
+  //       if (condition1 && !condition3.some((d: any) => d.id === childItem.id)) {
+  //         childItem['id'] = item.id;
+  //         this.itemData.push(childItem);
+  //       }
+  //     });
+  //   });
+
+  //   // Sort the final itemData
+  //   this.itemData = this.itemData.sort((a: any, b: any) =>
+  //     a?.itemValue?.localeCompare(b?.itemValue)
+  //   );
+
+  //   // deep clone 
+  //   this.originalItemData = JSON.parse(JSON.stringify(this.itemData));
+  //   // Final log of the complete processed itemData
+  //   console.log('Final itemData:', this.itemData);
+  // }
+
+async getMaintenanceScheduleData() {
+
+  this.itemData = [];
+  this.originalItemData = [];
+
+  const data = await firstValueFrom(
+    this.maintenanceScheduleService.getMaintenanceScheduleWithVehicleId(
+      this.data.vehicleId,
+      "Active"
+    )
+  );
+
+  console.log("Raw data from API:", data);
+
+  data?.forEach((item: any) => {
+
+    item?.selectedItems?.forEach((childItem: any) => {
+
+      const itemName = this.itemDataList?.find(
+        (x: any) => x?.id === childItem?.itemName
+      );
+
+      childItem["itemValue"] = itemName?.itemName;
+
+      // Convert Timestamp → Date
+      if (childItem.lastPerformedDate) {
+        childItem.lastPerformedDate =
+          childItem.lastPerformedDate instanceof Timestamp
+            ? childItem.lastPerformedDate.toDate()
+            : new Date(childItem.lastPerformedDate.seconds * 1000);
+      }
+
+      if (childItem.nextDueDate) {
+        childItem.nextDueDate =
+          childItem.nextDueDate instanceof Timestamp
+            ? childItem.nextDueDate.toDate()
+            : new Date(childItem.nextDueDate.seconds * 1000);
+      }
+
+      // assign parent schedule id
+      childItem["id"] = item.id;
+
+      // prevent duplicates
+      const alreadyAdded =
+        this.data?.data?.some(
+          (d: any) =>
+            d?.itemName === childItem?.itemName &&
+            d?.id === item?.id
+        ) ?? false;
+
+      if (!alreadyAdded) {
+        this.itemData.push(childItem);
+      }
+
     });
 
-    // Sort the final itemData
-    this.itemData = this.itemData.sort((a: any, b: any) =>
-      a?.itemValue?.localeCompare(b?.itemValue)
-    );
+  });
 
-    // deep clone 
-    this.originalItemData = JSON.parse(JSON.stringify(this.itemData));
-    // Final log of the complete processed itemData
-    console.log('Final itemData:', this.itemData);
-  }
+  // sort by due date
+  this.itemData.sort(
+    (a: any, b: any) =>
+      new Date(a.nextDueDate).getTime() -
+      new Date(b.nextDueDate).getTime()
+  );
 
+  this.originalItemData = JSON.parse(JSON.stringify(this.itemData));
+
+  console.log("Final itemData:", this.itemData);
+}
 
   getLabourJobData() {
     this.labourJobMasterService.getAllLabourJobMaster("Active").subscribe(data => {
@@ -634,11 +746,34 @@ export class CommonModelComponent {
     }
     // console.log("this.availableStockData", this.availableStockData)
     let issueditemData = await firstValueFrom(this.partMasterService.getStockIssueByVehicle(this.data?.vehicleId));
-    console.log("issueditemData", issueditemData)
+    console.log("issueditemData", issueditemData);
+
+    const serviceEntryDoneForStockOutward: any = [];
+    this.maintenanceServiceEntryData?.forEach((item: any) => {
+      if (item?.serviceList?.length > 0) {
+        for (let i = 0; i < item.serviceList?.length; i++) {
+          const selectedObjs = item.serviceList[i]?.selectedObjs || [];
+          for (let j = 0; j < selectedObjs.length; j++) {
+            const partDetails = selectedObjs[j]?.partDetails || [];
+            for (let k = 0; k < partDetails.length; k++) {
+              const part = partDetails[k];
+              if (part.soeRefId !== null && part.soeRefId !== undefined) {
+                serviceEntryDoneForStockOutward.push(part.soeRefId);
+              }
+            }
+
+          }
+        }
+
+      }
+    });
+
     let uniqueId = 0;
     const updateissueditemData = issueditemData.flatMap((item: any) => {
+      //check if stock owtward part alreasy assign in service if assign then dont allow to add again       
+
       return item?.parts
-        ?.filter((part: any) => part?.issuedQty > 0)
+        ?.filter((part: any) => part?.issuedQty > 0 && !serviceEntryDoneForStockOutward.includes(item.id))
         ?.map((part: any) => {
           const matchSidData = this.availableStockData?.find((x: any) => x.id === part?.sid);
           if (!matchSidData) return [];
@@ -706,10 +841,10 @@ export class CommonModelComponent {
       this.itemData = this.issueditemData;
       this.originalData = this.issueditemData;
     }
-    if (partType == 'From Inventory') {
-      this.itemData = null;
-      this.originalData = null;
-    }
+    // if (partType == 'From Inventory') {
+    //   this.itemData = null;
+    //   this.originalData = null;
+    // }
     // You can now use `this.selectedType` as needed
   }
 
@@ -1381,7 +1516,29 @@ export class CommonModelComponent {
       fields.some((field) => String(item?.[field] ?? '').toLowerCase().includes(searchTerm))
     );
   }
+  applyServiceItemSearch() {
+    if (!this.serviceItemSearch?.trim()) {
+      this.itemData = JSON.parse(JSON.stringify(this.originalItemData));
+      this.serviceItemData = JSON.parse(JSON.stringify(this.originalServiceItemData));
+      return;
+    }
 
+    const searchTerm = this.serviceItemSearch.toLowerCase();
+
+    // For Scheduled Services
+    if (this.selectedRole === 'scheduled') {
+      this.itemData = this.originalItemData?.filter((item: any) =>
+        item?.itemValue?.toLowerCase()?.includes(searchTerm)
+      );
+    }
+
+    // For Unscheduled Services
+    if (this.selectedRole === 'unscheduled') {
+      this.serviceItemData = this.originalServiceItemData?.filter((item: any) =>
+        item?.itemName?.toLowerCase()?.includes(searchTerm)
+      );
+    }
+  }
   toJsDate(date: any) {
     console.log("toJsDate date", date);
     if (date instanceof Timestamp) return date.toDate();

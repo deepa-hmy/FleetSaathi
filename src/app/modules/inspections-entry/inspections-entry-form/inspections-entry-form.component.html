@@ -7,21 +7,25 @@
       <i class="flaticon-close"></i>
     </button>
   </div>
-  <form *ngIf="!showLoader; else loader" [formGroup]="inspectionEntryForm" (ngSubmit)="submitForm()">
-    <div class="row">
-      <div class="col-lg-12 col-md-12 col-sm-1 text-center" style="padding-bottom: 25px">
-        <div class="tagus-form-group">
-          <mat-radio-group aria-label="Inspection Type" formControlName="formType"
-            [disabled]="action === 'edit' || action === 'view'" (change)="changeFormType($event)">
-            <mat-radio-button value="schedule">Schedule</mat-radio-button>
-            <mat-radio-button value="unschedule">Unschedule</mat-radio-button>
-          </mat-radio-group>
+  <form *ngIf="!validationService.showLoader" [formGroup]="inspectionEntryForm" (ngSubmit)="submitForm()">
+    <!-- <div *ngIf="validationService.showLoader" class="loader-container no print">
+      <app-progress-loader-bar [loaderMessage]="'Loading...'"></app-progress-loader-bar>
+    </div> -->
+    <div *ngIf="!validationService.showLoader">
+      <div class="row">
+        <div class="col-lg-12 col-md-12 col-sm-1 text-center" style="padding-bottom: 25px">
+          <div class="tagus-form-group">
+            <mat-radio-group aria-label="Inspection Type" formControlName="formType"
+              [disabled]="action === 'edit' || action === 'view'" (change)="changeFormType($event)">
+              <mat-radio-button value="schedule">Schedule</mat-radio-button>
+              <mat-radio-button value="unschedule">Unschedule</mat-radio-button>
+            </mat-radio-group>
+          </div>
         </div>
       </div>
-    </div>
-    <div class="row" *ngIf="inspectionEntryForm.get('formType')?.value">
-      <div class="col-lg-6 col-md-6 col-sm-1">
-        <!-- <div
+      <div class="row" *ngIf="inspectionEntryForm.get('formType')?.value">
+        <div class="col-lg-6 col-md-6 col-sm-1">
+          <!-- <div
           class="form-field-wrap"
           *ngIf="
             selectedVehicle === undefined || selectedVehicle === 'undefined'
@@ -121,36 +125,37 @@
             </div>
           </mat-card-content>
         </mat-card> -->
-        <app-vehicle-card [action]="action" [selectedVehicle]="selectedVehicle"
-          (vehicleSelected)="selectVehicle($event)" (vehicleDeselected)="deSelectVehicle($event)"
-          (filterApplied)="onFilterApplied($event)" (inputFocus)="onInputFocus($event)"
-          (inputBlur)="onInputBlur($event)">
-        </app-vehicle-card>
-      </div>
-      <div class="col-lg-6 col-md-6 col-sm-1">
-        <div class="form-field-wrap">
-          <label class="employe-label">Inspection Date<span class="text-red">*</span></label>
-          <div class="input-control">
-            <i><span class="material-symbols-outlined">date_range</span></i>
-            <input formControlName="inspectionDate" [matDatepicker]="dp" placeholder="dd/mm/yyyy" (click)="dp.open()" />
-            <mat-datepicker #dp panelClass="example-month-picker"></mat-datepicker>
-          </div>
-          <div *ngIf="
+          <app-vehicle-card [action]="action" [selectedVehicle]="selectedVehicle"
+            (vehicleSelected)="selectVehicle($event)" (vehicleDeselected)="deSelectVehicle($event)"
+            (filterApplied)="onFilterApplied($event)" (inputFocus)="onInputFocus($event)"
+            (inputBlur)="onInputBlur($event)">
+          </app-vehicle-card>
+        </div>
+        <div class="col-lg-6 col-md-6 col-sm-1">
+          <div class="form-field-wrap">
+            <label class="employe-label">Inspection Date<span class="text-red">*</span></label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">date_range</span></i>
+              <input formControlName="inspectionDate" [matDatepicker]="dp" placeholder="dd/mm/yyyy"
+                (click)="dp.open()" />
+              <mat-datepicker #dp panelClass="example-month-picker"></mat-datepicker>
+            </div>
+            <div *ngIf="
               inspectionEntryForm.get('inspectionDate')?.hasError('required') &&
               inspectionEntryForm.get('inspectionDate')?.touched
             ">
-            <span class="text-red">Inspection date is required</span>
-          </div>
-          <div *ngIf="
+              <span class="text-red">Inspection date is required</span>
+            </div>
+            <div *ngIf="
               inspectionEntryForm.get('inspectionDate')?.hasError('invalidDate') &&
               inspectionEntryForm.get('inspectionDate')?.touched
             ">
-            <span class="text-red">Inspection date is invalid</span>
+              <span class="text-red">Inspection date is invalid</span>
+            </div>
           </div>
         </div>
-      </div>
-      <div class="col-lg-4 col-md-4 col-sm-1">
-        <!-- <div class="form-field-wrap">
+        <div class="col-lg-4 col-md-4 col-sm-1">
+          <!-- <div class="form-field-wrap">
           <label class="employe-label">Inspector Name<span class="text-red">*</span></label>
           <div class="input-control">
             <i><span class="material-symbols-outlined">ev_station</span></i>
@@ -168,32 +173,32 @@
           </div>
         </div> -->
 
-        <div class="form-field-wrap">
-          <label class="employe-label">Inspector Name<span class="text-red">*</span></label>
-          <div class="input-control">
-            <i><span class="material-symbols-outlined">ev_station</span></i>
-            <input type="text" placeholder="Select inspector Name" matInput formControlName="inspector"
-              [matAutocomplete]="auto5" #autoInput5 (input)="onInspectorInput($event)" />
-            <mat-autocomplete #auto5="matAutocomplete" (optionSelected)="onOptionSelected($event, 'inspector')">
-              <mat-option *ngFor="let item of driverList" [value]="item['id']">
-                {{ item['name'] }}
-              </mat-option>
-            </mat-autocomplete>
-          </div>
-          <div
-            *ngIf="checkInvalidCategory((inspectionEntryForm.controls['inspector']?.value)?.toLowerCase(),driverList)">
-            <span class="text-red">'Invalid Size. Please choose from the options.</span>
-          </div>
-          <mat-error *ngIf="
+          <div class="form-field-wrap">
+            <label class="employe-label">Inspector Name<span class="text-red">*</span></label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">ev_station</span></i>
+              <input type="text" placeholder="Select inspector Name" matInput formControlName="inspector"
+                [matAutocomplete]="auto5" #autoInput5 (input)="onInspectorInput($event)" />
+              <mat-autocomplete #auto5="matAutocomplete" (optionSelected)="onOptionSelected($event, 'inspector')">
+                <mat-option *ngFor="let item of driverList" [value]="item['id']">
+                  {{ item['name'] }}
+                </mat-option>
+              </mat-autocomplete>
+            </div>
+            <div
+              *ngIf="checkInvalidCategory((inspectionEntryForm.controls['inspector']?.value)?.toLowerCase(),driverList)">
+              <span class="text-red">'Invalid Size. Please choose from the options.</span>
+            </div>
+            <mat-error *ngIf="
                 this.inspectionEntryForm.get('inspector')?.hasError('required') &&
                 this.inspectionEntryForm.get('inspector')?.touched
               ">
-            {{ 'inspector is Required' }}</mat-error>
-        </div>
+              {{ 'inspector is Required' }}</mat-error>
+          </div>
 
-      </div>
-      <div class="col-lg-4 col-md-4 col-sm-1">
-        <!-- <div class="form-field-wrap">
+        </div>
+        <div class="col-lg-4 col-md-4 col-sm-1">
+          <!-- <div class="form-field-wrap">
           <label class="employe-label">Odometer Reading (Kms)
             <span class="text-red">*</span>
           </label>
@@ -208,7 +213,7 @@
             <span class="text-red">Odometer reading is required</span>
           </div>
         </div> -->
-        <!-- <app-odometer [vehicleList]="tempVehicleList" [form]="inspectionEntryForm" [vehicleNo]="selectedVehicle.id"
+          <!-- <app-odometer [vehicleList]="tempVehicleList" [form]="inspectionEntryForm" [vehicleNo]="selectedVehicle.id"
           [fuelDate]="inspectionEntryForm.controls['inspectionDate'].value" [control]="odometerReadingControl"></app-odometer>
         <div *ngIf="
             inspectionEntryForm.controls['odometerReading'].hasError('required') &&
@@ -217,12 +222,12 @@
           <span class="text-red">Odometer reading is required</span>
         </div> -->
 
-        <app-odometer [vehicleList]="vehicleData" [ngClass]="!selectedVehicle ? 'disabled-input':''" [form]=""
-          [vehicleNo]="this.selectedVehicle?.id" [fuelDate]="inspectionEntryForm.controls['inspectionDate'].value"
-          [control]="odometerReadingControl"></app-odometer>
-      </div>
-      <div class="col-lg-4 col-md-4 col-sm-1" *ngIf="action !== 'view'">
-        <!-- <div class="form-field-wrap">
+          <app-odometer [vehicleList]="vehicleData" [ngClass]="!selectedVehicle ? 'disabled-input':''" [form]=""
+            [vehicleNo]="this.selectedVehicle?.id" [fuelDate]="inspectionEntryForm.controls['inspectionDate'].value"
+            [control]="odometerReadingControl"></app-odometer>
+        </div>
+        <div class="col-lg-4 col-md-4 col-sm-1" *ngIf="action !== 'view'">
+          <!-- <div class="form-field-wrap">
           <label class="employe-label">Apply Template <span class="text-red">*</span></label>
           <div class="input-control">
             <i><span class="material-symbols-outlined">ev_station</span></i>
@@ -234,175 +239,175 @@
             </mat-select>
           </div>
         </div> -->
-        <div class="form-field-wrap">
-          <label class="employe-label">Apply Template <span class="text-red">*</span></label>
-          <div class="input-control">
-            <i><span class="material-symbols-outlined">ev_station</span></i>
-            <input type="text" placeholder="Select inspection template" matInput formControlName="template"
-              [matAutocomplete]="auto6" #autoInput6 />
-            <mat-autocomplete #auto6="matAutocomplete" (optionSelected)="onOptionSelected($event, 'template')">
-              <mat-option *ngFor="let item of templatesList" [value]="item['id']">
-                {{ item?.['templateName'] }}
-              </mat-option>
-            </mat-autocomplete>
-          </div>
-          <div
-            *ngIf="checkInvalidCategory((inspectionEntryForm.controls['template']?.value)?.toLowerCase(),templatesList)">
-            <span class="text-red">'Invalid Templates. Please choose from the options.</span>
-          </div>
-          <mat-error *ngIf="
+          <div class="form-field-wrap">
+            <label class="employe-label">Apply Template <span class="text-red">*</span></label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">ev_station</span></i>
+              <input type="text" placeholder="Select inspection template" matInput formControlName="template"
+                [matAutocomplete]="auto6" #autoInput6 />
+              <mat-autocomplete #auto6="matAutocomplete" (optionSelected)="onOptionSelected($event, 'template')">
+                <mat-option *ngFor="let item of templatesList" [value]="item['id']">
+                  {{ item?.['templateName'] }}
+                </mat-option>
+              </mat-autocomplete>
+            </div>
+            <div
+              *ngIf="checkInvalidCategory((inspectionEntryForm.controls['template']?.value)?.toLowerCase(),templatesList)">
+              <span class="text-red">'Invalid Templates. Please choose from the options.</span>
+            </div>
+            <mat-error *ngIf="
                 this.inspectionEntryForm.get('template')?.hasError('required') &&
                 this.inspectionEntryForm.get('template')?.touched
               ">
-            {{ 'template is Required' }}</mat-error>
-        </div>
-      </div>
-      <div class="col-lg-12 col-md-12 col-sm-1 d-flex justify-content-between align-items-center"
-        style="padding-bottom: 25px">
-        <div class="col-lg-6 col-md-6 col-sm-1 text-start">
-          <h5>Inspection Checklist</h5>
-        </div>
-        <div class="col-lg-6 col-md-6 col-sm-1 text-end"
-          *ngIf="(action === 'create' || action === 'edit') && inspectionEntryForm?.get('formType')!.value === 'unschedule'">
-          <button type="button" class="gray" (click)="addNewEntry()">
-            <i class="ri-add-line"></i> Add inspection item
-          </button>
-        </div>
-      </div>
-      <div style="padding: 20px" class="col col-sm-12 col-md-12">
-        <table mat-table [dataSource]="fuelItemList" matSort cdkDropList cdkDropListOrientation="horizontal"
-          (cdkDropListDropped)="drop($event)">
-          <!-- Category -->
-          <ng-container matColumnDef="category">
-            <th mat-header-cell *matHeaderCellDef>
-              {{ columnConfigs[0].header }}
-            </th>
-            <td mat-cell *matCellDef="let element">
-              {{ element?.category ? getCategory(element?.category) : '-' }}
-            </td>
-            <td mat-footer-cell *matFooterCellDef></td>
-          </ng-container>
-
-          <!-- Item -->
-          <ng-container matColumnDef="item">
-            <th mat-header-cell *matHeaderCellDef>
-              {{ columnConfigs[1].header }}
-            </th>
-            <td mat-cell *matCellDef="let element">
-              {{ element?.item ? getItems(element?.item) : '-' }}
-            </td>
-            <td mat-footer-cell *matFooterCellDef></td>
-          </ng-container>
-
-          <!-- Status -->
-          <ng-container matColumnDef="status">
-            <th mat-header-cell *matHeaderCellDef>
-              {{ columnConfigs[2].header }}
-            </th>
-            <td mat-cell *matCellDef="let element">
-              <div class="tagus-form-group">
-                <mat-radio-group #status aria-label="Select an option"
-                  [disabled]="action !== 'create' && action !== 'edit'" [value]="element.status"
-                  (change)="onStatusChange($event, element)">
-                  <mat-radio-button value="pass">Pass</mat-radio-button>
-                  <mat-radio-button value="fail">Fail</mat-radio-button>
-                  <mat-radio-button value="na">N/A</mat-radio-button>
-                </mat-radio-group>
-              </div>
-            </td>
-            <td mat-footer-cell *matFooterCellDef></td>
-          </ng-container>
-
-          <!-- Comment -->
-          <ng-container matColumnDef="comment">
-            <th mat-header-cell *matHeaderCellDef>
-              {{ columnConfigs[3].header }}
-            </th>
-            <td mat-cell *matCellDef="let element">
-              <div class="input-control" style="width: 100%; margin: 0">
-                <input #comment matInput [disabled]="action !== 'create' && action !== 'edit'"
-                  [value]="element.comment || ''" (input)="element.comment = comment.value"
-                  [required]="element.isComment" placeholder="Enter Comment" />
-                <span *ngIf="element.isComment" style="color: red">*</span>
-              </div>
-            </td>
-            <td mat-footer-cell *matFooterCellDef></td>
-          </ng-container>
-
-          <!-- File -->
-          <ng-container matColumnDef="file">
-            <th mat-header-cell *matHeaderCellDef>
-              {{ columnConfigs[4].header }}
-            </th>
-            <td mat-cell *matCellDef="let element; let i = index">
-              <i [style.color]="element.file ? 'green' : ''" (click)="triggerFileUpload(i)"><span
-                  class="material-symbols-outlined">upload</span></i>
-              <span *ngIf="element.isFile" style="color: red">*</span>
-            </td>
-            <td mat-footer-cell *matFooterCellDef></td>
-          </ng-container>
-
-          <!-- Action Column -->
-          <ng-container matColumnDef="actions">
-            <th mat-header-cell *matHeaderCellDef aria-label="row actions">
-              &nbsp;
-            </th>
-            <td mat-cell *matCellDef="let element; let i = index">
-              <div class="action-icons" *ngIf="action === 'create' || action === 'edit'">
-                <i class="ri-delete-bin-line" (click)="deleteItem(element, i)"></i>
-              </div>
-            </td>
-            <td mat-footer-cell *matFooterCellDef></td>
-          </ng-container>
-
-          <tr mat-header-row *matHeaderRowDef="displayedColumns" class="header-sticky"></tr>
-          <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
-          <tr mat-footer-row *matFooterRowDef="displayedColumns; sticky: true"></tr>
-        </table>
-      </div>
-      <div class="col-lg-6 col-md-6 col-sm-1 d-flex align-items-center justify-content-center">
-        <label class="employe-label">
-          <h6>Total no. of Faults : {{ getTotalNoOfFaults() }}</h6>
-        </label>
-      </div>
-      <div class="col-lg-6 col-md-6 col-sm-1">
-        <div class="form-field-wrap">
-          <label class="employe-label">Inspection Result <span class="text-red">*</span> </label>
-          <div class="input-control">
-            <i><span class="material-symbols-outlined">ev_station</span></i>
-            <mat-select required placeholder="Select inspection result" formControlName="result"
-              (selectionChange)="onResultChange($event)">
-              <mat-option value="completed">Completed</mat-option>
-              <mat-option value="repairNeeded">Repair Needed</mat-option>
-            </mat-select>
+              {{ 'template is Required' }}</mat-error>
           </div>
         </div>
-      </div>
-      <div style="padding: 20px" class="col col-sm-12 col-md-12" *ngIf="
+        <div class="col-lg-12 col-md-12 col-sm-1 d-flex justify-content-between align-items-center"
+          style="padding-bottom: 25px">
+          <div class="col-lg-6 col-md-6 col-sm-1 text-start">
+            <h5>Inspection Checklist</h5>
+          </div>
+          <div class="col-lg-6 col-md-6 col-sm-1 text-end"
+            *ngIf="(action === 'create' || action === 'edit') && inspectionEntryForm.get('formType')!.value === 'unschedule'">
+            <button type="button" class="gray" (click)="addNewEntry()">
+              <i class="ri-add-line"></i> Add inspection item
+            </button>
+          </div>
+        </div>
+        <div style="padding: 20px" class="col col-sm-12 col-md-12">
+          <table mat-table [dataSource]="fuelItemList" matSort cdkDropList cdkDropListOrientation="horizontal"
+            (cdkDropListDropped)="drop($event)">
+            <!-- Category -->
+            <ng-container matColumnDef="category">
+              <th mat-header-cell *matHeaderCellDef>
+                {{ columnConfigs[0].header }}
+              </th>
+              <td mat-cell *matCellDef="let element">
+                {{ element?.category ? getCategory(element?.category) : '-' }}
+              </td>
+              <td mat-footer-cell *matFooterCellDef></td>
+            </ng-container>
+
+            <!-- Item -->
+            <ng-container matColumnDef="item">
+              <th mat-header-cell *matHeaderCellDef>
+                {{ columnConfigs[1].header }}
+              </th>
+              <td mat-cell *matCellDef="let element">
+                {{ element?.item ? getItems(element?.item) : '-' }}
+              </td>
+              <td mat-footer-cell *matFooterCellDef></td>
+            </ng-container>
+
+            <!-- Status -->
+            <ng-container matColumnDef="status">
+              <th mat-header-cell *matHeaderCellDef>
+                {{ columnConfigs[2].header }}
+              </th>
+              <td mat-cell *matCellDef="let element">
+                <div class="tagus-form-group">
+                  <mat-radio-group #status aria-label="Select an option"
+                    [disabled]="action !== 'create' && action !== 'edit'" [value]="element.status"
+                    (change)="onStatusChange($event, element)">
+                    <mat-radio-button value="pass">Pass</mat-radio-button>
+                    <mat-radio-button value="fail">Fail</mat-radio-button>
+                    <mat-radio-button value="na">N/A</mat-radio-button>
+                  </mat-radio-group>
+                </div>
+              </td>
+              <td mat-footer-cell *matFooterCellDef></td>
+            </ng-container>
+
+            <!-- Comment -->
+            <ng-container matColumnDef="comment">
+              <th mat-header-cell *matHeaderCellDef>
+                {{ columnConfigs[3].header }}
+              </th>
+              <td mat-cell *matCellDef="let element">
+                <div class="input-control" style="width: 100%; margin: 0">
+                  <input #comment matInput [disabled]="action !== 'create' && action !== 'edit'"
+                    [value]="element.comment || ''" (input)="element.comment = comment.value"
+                    [required]="element.isComment" placeholder="Enter Comment" />
+                  <span *ngIf="element.isComment" style="color: red">*</span>
+                </div>
+              </td>
+              <td mat-footer-cell *matFooterCellDef></td>
+            </ng-container>
+
+            <!-- File -->
+            <ng-container matColumnDef="file">
+              <th mat-header-cell *matHeaderCellDef>
+                {{ columnConfigs[4].header }}
+              </th>
+              <td mat-cell *matCellDef="let element; let i = index">
+                <i [style.color]="element.file ? 'green' : ''" (click)="triggerFileUpload(i)"><span
+                    class="material-symbols-outlined">upload</span></i>
+                <span *ngIf="element.isFile" style="color: red">*</span>
+              </td>
+              <td mat-footer-cell *matFooterCellDef></td>
+            </ng-container>
+
+            <!-- Action Column -->
+            <ng-container matColumnDef="actions">
+              <th mat-header-cell *matHeaderCellDef aria-label="row actions">
+                &nbsp;
+              </th>
+              <td mat-cell *matCellDef="let element; let i = index">
+                <div class="action-icons" *ngIf="action === 'create' || action === 'edit'">
+                  <i class="ri-delete-bin-line" (click)="deleteItem(element, i)"></i>
+                </div>
+              </td>
+              <td mat-footer-cell *matFooterCellDef></td>
+            </ng-container>
+
+            <tr mat-header-row *matHeaderRowDef="displayedColumns" class="header-sticky"></tr>
+            <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+            <tr mat-footer-row *matFooterRowDef="displayedColumns; sticky: true"></tr>
+          </table>
+        </div>
+        <div class="col-lg-6 col-md-6 col-sm-1 d-flex align-items-center justify-content-center">
+          <label class="employe-label">
+            <h6>Total no. of Faults : {{ getTotalNoOfFaults() }}</h6>
+          </label>
+        </div>
+        <div class="col-lg-6 col-md-6 col-sm-1">
+          <div class="form-field-wrap">
+            <label class="employe-label">Inspection Result <span class="text-red">*</span> </label>
+            <div class="input-control">
+              <i><span class="material-symbols-outlined">ev_station</span></i>
+              <mat-select required placeholder="Select inspection result" formControlName="result"
+                (selectionChange)="onResultChange($event)">
+                <mat-option value="completed">Completed</mat-option>
+                <mat-option value="repairNeeded">Repair Needed</mat-option>
+              </mat-select>
+            </div>
+          </div>
+        </div>
+        <div style="padding: 20px" class="col col-sm-12 col-md-12" *ngIf="
           faultItemList &&
           faultItemList.length &&
           inspectionEntryForm.get('result')?.value === 'repairNeeded'
         ">
-        <table mat-table [dataSource]="faultItemList" matSort cdkDropList cdkDropListOrientation="horizontal"
-          (cdkDropListDropped)="drop($event)">
-          <!-- Category -->
-          <ng-container matColumnDef="category">
-            <th mat-header-cell *matHeaderCellDef>
-              {{ columnConfigs2[0].header }}
-            </th>
-            <td mat-cell *matCellDef="let element">
-              {{ element?.category ? getCategory(element?.category) : '-' }}
-            </td>
-            <td mat-footer-cell *matFooterCellDef></td>
-          </ng-container>
+          <table mat-table [dataSource]="faultItemList" matSort cdkDropList cdkDropListOrientation="horizontal"
+            (cdkDropListDropped)="drop($event)">
+            <!-- Category -->
+            <ng-container matColumnDef="category">
+              <th mat-header-cell *matHeaderCellDef>
+                {{ columnConfigs2[0].header }}
+              </th>
+              <td mat-cell *matCellDef="let element">
+                {{ element?.category ? getCategory(element?.category) : '-' }}
+              </td>
+              <td mat-footer-cell *matFooterCellDef></td>
+            </ng-container>
 
-          <!-- Fuel Item -->
-          <ng-container matColumnDef="faultItem">
-            <th mat-header-cell *matHeaderCellDef>
-              {{ columnConfigs2[1].header }}
-            </th>
-            <td mat-cell *matCellDef="let element">
-              <!-- <div class="input-control without-icon" *ngIf="action !== 'view'">
+            <!-- Fuel Item -->
+            <ng-container matColumnDef="faultItem">
+              <th mat-header-cell *matHeaderCellDef>
+                {{ columnConfigs2[1].header }}
+              </th>
+              <td mat-cell *matCellDef="let element">
+                <!-- <div class="input-control without-icon" *ngIf="action !== 'view'">
                 <mat-select placeholder="Select fault item" #item
                   (selectionChange)="onFaultChange($event, 'item', element)" [value]="element.faultItem.item">
                   <mat-option value="fault1">Fault1</mat-option>
@@ -411,127 +416,127 @@
                 </mat-select>
               </div> -->
 
-              <div class="form-field-wrap" [ngClass]="{'disabled-input': action == 'view'}">
-                <!-- <label class="employe-label" for="">Fault </label> -->
-                <label class="employe-label required-field" for="">
-                  Fault <span style="color: red">*</span>
-                </label>
+                <div class="form-field-wrap" [ngClass]="{'disabled-input': action == 'view'}">
+                  <!-- <label class="employe-label" for="">Fault </label> -->
+                  <label class="employe-label required-field" for="">
+                    Fault <span style="color: red">*</span>
+                  </label>
 
-                <!-- <ng-container *ngIf="faultData"> -->
-                <app-add-manage-option [departmentOptions]="element.filteredFaultOptions" [iconName]="'location_city'"
-                  [addOptionText]="'Fault Type'" [addOptionButtonText1]="'Add fault type'"
-                  [addOptionButtonText2]="'Manage fault type'" [collectionNameOption]="'faultItems'"
-                  [categoryId]="element?.category" [canDelete]="true" [changeControl]="'faultType'"
-                  (optionId)="onFaultSelected($event,element)" (inputValue)="getInputValue($event, element)"
-                  (optionCreated)="onNewFaultAdded($event)"
-                  (optionSelected)="onNewFaultAdded($event)"
-                  [control]="element?.faultTypeControl">
-                </app-add-manage-option>
+                  <!-- <ng-container *ngIf="faultData"> -->
+                  <app-add-manage-option [departmentOptions]="element.filteredFaultOptions" [iconName]="'location_city'"
+                    [addOptionText]="'Fault Type'" [addOptionButtonText1]="'Add fault type'"
+                    [addOptionButtonText2]="'Manage fault type'" [collectionNameOption]="'faultItems'"
+                    [categoryId]="element?.category" [canDelete]="true" [changeControl]="'faultType'"
+                    (optionId)="onFaultSelected($event,element)" (inputValue)="getInputValue($event, element)"
+                    (optionCreated)="onNewFaultAdded($event)" (optionSelected)="onNewFaultAdded($event)"
+                    [control]="element?.faultTypeControl">
+                  </app-add-manage-option>
 
-                <!-- </ng-container> -->
-              </div>
+                  <!-- </ng-container> -->
+                </div>
 
-              <!-- <div *ngIf="action === 'view'">
+                <!-- <div *ngIf="action === 'view'">
                 {{ element?.faultItem?.item ?? '-' }}
               </div> -->
-            </td>
-            <td mat-footer-cell *matFooterCellDef></td>
-          </ng-container>
+              </td>
+              <td mat-footer-cell *matFooterCellDef></td>
+            </ng-container>
 
-          <!-- Description -->
-          <ng-container matColumnDef="description" style="width: 100%; margin: 0">
-            <th mat-header-cell *matHeaderCellDef>
-              {{ columnConfigs2[2].header }}
-            </th>
-            <td mat-cell *matCellDef="let element">
-              {{
-              (element?.item ? getItems(element?.item) : '(no item)') +
-              (element?.comment ? ' - ' + element?.comment : '')
-              }}
-            </td>
+            <!-- Description -->
+            <ng-container matColumnDef="description" style="width: 100%; margin: 0">
+              <th mat-header-cell *matHeaderCellDef>
+                {{ columnConfigs2[2].header }}
+              </th>
+              <td mat-cell *matCellDef="let element">
+                {{
+                (element?.item ? getItems(element?.item) : '(no item)') +
+                (element?.comment ? ' - ' + element?.comment : '')
+                }}
+              </td>
 
-            <td mat-footer-cell *matFooterCellDef></td>
-          </ng-container>
+              <td mat-footer-cell *matFooterCellDef></td>
+            </ng-container>
 
-          <!-- Priority Level -->
-          <ng-container matColumnDef="priorityLevel">
-            <th mat-header-cell *matHeaderCellDef>
-              {{ columnConfigs2[3].header }}
-            </th>
-            <td mat-cell *matCellDef="let element">
-              <div class="input-control without-icon" *ngIf="action !== 'view'">
-                <mat-select #priorityLevel [value]="element?.faultItem?.priorityLevel" (selectionChange)="
+            <!-- Priority Level -->
+            <ng-container matColumnDef="priorityLevel">
+              <th mat-header-cell *matHeaderCellDef>
+                {{ columnConfigs2[3].header }}
+              </th>
+              <td mat-cell *matCellDef="let element">
+                <div class="input-control without-icon" *ngIf="action !== 'view'">
+                  <mat-select #priorityLevel [value]="element?.faultItem?.priorityLevel" (selectionChange)="
                     onFaultChange($event, 'priorityLevel', element)
                   ">
-                  <mat-option value="Low">Low</mat-option>
-                  <mat-option value="Medium">Medium</mat-option>
-                  <mat-option value="High">High</mat-option>
-                </mat-select>
-              </div>
-              <div *ngIf="action === 'view'">
-                {{ element?.faultItem?.priorityLevel ?? '-' }}
-              </div>
-            </td>
-            <td mat-footer-cell *matFooterCellDef></td>
-          </ng-container>
+                    <mat-option value="Low">Low</mat-option>
+                    <mat-option value="Medium">Medium</mat-option>
+                    <mat-option value="High">High</mat-option>
+                  </mat-select>
+                </div>
+                <div *ngIf="action === 'view'">
+                  {{ element?.faultItem?.priorityLevel ?? '-' }}
+                </div>
+              </td>
+              <td mat-footer-cell *matFooterCellDef></td>
+            </ng-container>
 
-          <tr mat-header-row *matHeaderRowDef="displayColumns" class="header-sticky"></tr>
-          <tr mat-row *matRowDef="let row; columns: displayColumns"></tr>
-          <tr mat-footer-row *matFooterRowDef="displayColumns; sticky: true"></tr>
-        </table>
-      </div>
-      <div class="col-lg-12 col-md-12 col-sm-1">
-        <div class="tagus-form-group">
-          <mat-label>Status: </mat-label>
-          <mat-radio-group aria-label="Select an option" formControlName="status">
-            <mat-radio-button value="Active">Active</mat-radio-button>
-            <mat-radio-button value="Inactive">Inactive</mat-radio-button>
-          </mat-radio-group>
+            <tr mat-header-row *matHeaderRowDef="displayColumns" class="header-sticky"></tr>
+            <tr mat-row *matRowDef="let row; columns: displayColumns"></tr>
+            <tr mat-footer-row *matFooterRowDef="displayColumns; sticky: true"></tr>
+          </table>
         </div>
-      </div>
-      <div class="text-end">
-        <!-- <button type="button" class="blue mx-2" (click)="downloadAsPDF()"
+        <div class="col-lg-12 col-md-12 col-sm-1">
+          <div class="tagus-form-group">
+            <mat-label>Status: </mat-label>
+            <mat-radio-group aria-label="Select an option" formControlName="status">
+              <mat-radio-button value="Active">Active</mat-radio-button>
+              <mat-radio-button value="Inactive">Inactive</mat-radio-button>
+            </mat-radio-group>
+          </div>
+        </div>
+        <div class="text-end">
+          <!-- <button type="button" class="blue mx-2" (click)="downloadAsPDF()"
           *ngIf="action === 'edit' || action === 'view'">
           <i class="ri-printer-line"></i> Print
         </button> -->
-        <button type="button" class="blue mx-2" (click)="downloadAsPDF()"
-          *ngIf="inspectionChecklistValidity() && inspectionEntryForm.valid">
-          <i class="ri-printer-line"></i> Print
-        </button>
-        <button type="button" class="gray" (click)="triggerFileUploads()"
-          *ngIf="action === 'create' || action === 'edit'">
-          <i class="ri-upload-2-fill"></i> Upload Files
-        </button>
-        <button type="button" class="gray" (click)="triggerFileUploads()" *ngIf="action === 'view'">
-          <i class="ri-upload-2-fill"></i> View Files
-        </button>
-        <button type="button" class="gray" (click)="close()" *ngIf="action === 'create' || action === 'edit'">
-          <i class="ri-close-fill"></i> Cancel
-        </button>
-        <button type="submit" *ngIf="
+          <button type="button" class="blue mx-2" (click)="downloadAsPDF()"
+            *ngIf="inspectionChecklistValidity() && inspectionEntryForm.valid">
+            <i class="ri-printer-line"></i> Print
+          </button>
+          <button type="button" class="gray" (click)="triggerFileUploads()"
+            *ngIf="action === 'create' || action === 'edit'">
+            <i class="ri-upload-2-fill"></i> Upload Files
+          </button>
+          <button type="button" class="gray" (click)="triggerFileUploads()" *ngIf="action === 'view'">
+            <i class="ri-upload-2-fill"></i> View Files
+          </button>
+          <button type="button" class="gray" (click)="close()" *ngIf="action === 'create' || action === 'edit'">
+            <i class="ri-close-fill"></i> Cancel
+          </button>
+          <button type="submit" *ngIf="
             action === 'create' &&
             inspectionChecklistValidity() &&
             inspectionEntryForm.valid
           ">
-          <i class="ri-add-fill"></i> Create
-        </button>
-        <button type="submit" [disabled]="!inspectionEntryForm.valid" *ngIf="
+            <i class="ri-add-fill"></i> Create
+          </button>
+          <button type="submit" [disabled]="!inspectionEntryForm.valid" *ngIf="
             action === 'edit' &&
             inspectionChecklistValidity() &&
             inspectionEntryForm.valid
           ">
-          <i class="ri-edit-fill"></i> Update
-        </button>
-        <!-- <button type="submit" [disabled]="!inspectionEntryForm.valid || !isFaultItemsValid()" *ngIf="
-    action === 'edit' &&
-    inspectionChecklistValidity() &&
-    inspectionEntryForm.valid &&
-    isFaultItemsValid()
-    ">
+            <i class="ri-edit-fill"></i> Update
+          </button>
+          <!-- <button type="submit" [disabled]="!inspectionEntryForm.valid || !isFaultItemsValid()" *ngIf="
+      action === 'edit' &&
+      inspectionChecklistValidity() &&
+      inspectionEntryForm.valid &&
+      isFaultItemsValid()
+      ">
           <i class="ri-edit-fill"></i> Update
         </button> -->
 
 
+        </div>
       </div>
     </div>
   </form>

@@ -427,7 +427,7 @@ import { EcommerceTotalordersComponent } from './components/dashboard/ecommerce/
 import { NewFileManagerComponent } from './shared/components/file-manager/file-manager.component';
 import { UploadService } from './shared/services/upload.service';
 import { AngularFireDatabaseModule } from '@angular/fire/compat/database';
-import { TagsComponent } from './shared/components/tags/tags.component';
+import { TagsModule } from './shared/components/tags/tags.module';
 import { IssueDashboardComponent } from './modules/dashboard/issue-dashboard/issue-dashboard.component';
 import { IssueCountsComponent } from './modules/dashboard/common/counts/counts.component';
 import { IssueResolvedByComponent } from './modules/dashboard/common/resolved-by/resolved-by.component';
@@ -450,6 +450,7 @@ import { DynamicSidebarComponent } from './components/common/dynamic-sidebar/dyn
 import { InspectionItemMasterFormComponent } from './modules/inspection-item-master/inspection-item-master-form/inspection-item-master-form.component';
 // import { InspectionEntryModule } from './modules/inspection-entry/inspection-entry.module';
 import { VehicleDashboardComponent } from './modules/dashboard/vehicle-dashboard/vehicle-dashboard.component';
+import { ManagementDashboardComponent } from './modules/dashboard/management-dashboard/management-dashboard.component';
 import { AverageComponent } from './modules/dashboard/common/average/average.component';
 import { SimpleCardComponent } from './modules/dashboard/common/simple-card/simple-card.component';
 import { LocationComponent } from './modules/dashboard/common/location/location.component';
@@ -483,10 +484,13 @@ import { NgxSpinnerModule } from 'ngx-spinner'; // For loading indicators
 
 // GPS Control Center Module
 import { GpsControlCenterModule } from './modules/gps-control-center/gps-control-center.module'
+import { VideoDialogModule } from './shared/components/video-dialog/video-dialog.module';
+import { AiChatbotComponent } from './shared/components/ai-chatbot/ai-chatbot.component';
 
 @NgModule({
   declarations: [
     AppComponent,
+    AiChatbotComponent,
     DashboardComponent,
     AppsComponent,
     EcommerceComponent,
@@ -833,12 +837,12 @@ import { GpsControlCenterModule } from './modules/gps-control-center/gps-control
     EcommerceStatsComponent,
     // VendorMasterFormComponent,
     NewFileManagerComponent,
-    TagsComponent,
     IssueDashboardComponent,
     MaintenanceDashboardComponent,
     TripDashboardComponent,
     ServiceDashboardComponent,
     VehicleDashboardComponent,
+    ManagementDashboardComponent,
     FuelDashboardComponent,
     IssueCountsComponent,
     DocumentDashboardComponent,
@@ -955,6 +959,8 @@ import { GpsControlCenterModule } from './modules/gps-control-center/gps-control
     provideStorage(() => getStorage()),
     CommonModule,
     ImportExportModule,
+    VideoDialogModule,
+    TagsModule,
      // GPS Control Center Module
       GpsControlCenterModule,
   ],

@@ -1,0 +1,95 @@
+.dashcam-video {
+  .cursor-pointer {
+    cursor: pointer;
+  }
+
+  &--dialog {
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: var(
+      --borderBoxShadow,
+      rgba(0, 0, 0, 0.05) 0px 6px 24px 0px,
+      rgba(0, 0, 0, 0.08) 0px 0px 0px 1px
+    );
+    border: 1px solid rgba(117, 127, 239, 0.2);
+    background: #fff;
+  }
+}
+
+.dashcam-video__body--dialog {
+  padding: 0 0 8px !important;
+}
+
+.dashcam-video__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  background: rgba(117, 127, 239, 0.06);
+  border: 1px solid rgba(117, 127, 239, 0.12);
+}
+
+.dashcam-video__bar-hint {
+  margin-left: auto;
+}
+
+.dashcam-video__section-title {
+  font-family: var(--headingFontFamily, 'Raleway', sans-serif);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--paragraphColor, #5b5b98);
+  margin: 0 0 8px;
+}
+
+.dashcam-video__iframe-wrap {
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(117, 127, 239, 0.2);
+  background: #0f0f12;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+}
+
+.dashcam-video__iframe {
+  display: block;
+  width: 100%;
+  height: min(52vh, 520px);
+  min-height: 280px;
+  border: 0;
+  vertical-align: top;
+}
+
+.dashcam-video__mock-video {
+  max-height: min(52vh, 520px);
+}
+
+.dashcam-query-details {
+  margin-top: 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(117, 127, 239, 0.15);
+  background: rgba(117, 127, 239, 0.04);
+  padding: 0;
+
+  &__summary {
+    padding: 10px 14px;
+    cursor: pointer;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--blackColor, #260944);
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+  }
+
+  &__body {
+    padding: 0 14px 14px;
+    border-top: 1px solid rgba(117, 127, 239, 0.1);
+  }
+}

@@ -48,9 +48,9 @@ import { TyreEntry } from 'src/app/shared/interfaces/tyre/tyre-entry';
 })
 export class TyreInspectionComponent {
 
- 
+
   searchValue = '';
-  accessRoles: RolesBasedAuthorization;
+  accessRoles?: RolesBasedAuthorization;
 
   //set table columns
   displayedColumns: string[] = [];
@@ -59,42 +59,48 @@ export class TyreInspectionComponent {
   dataSource = new MatTableDataSource<TyreInspection>(ELEMENT_DATA);
   //list of all columns
   allColumns: string[] = [
-    'inspectionType',
-    'tyreSN',
+    // 'inspectionType',
+    // 'tyreSN',
     'brand',
     'model',
     'size',
-    'vehicle',
-    'make',
-    'year',
-    'inspectorName',
+    'tyre',
+    // 'vehicle',
+    // 'make',
+    // 'year',
+    // 'inspectorName',
     'inspectionDate',
-    'tyrePosition',
+    'serviceProvider',
+    'cost',
+    // 'tyrePosition',
     'treadDepth',
     'inflationPressure',
-    'wearPatterns',
+    // 'wearPatterns',
     'notes',
-    'tyrePhoto'
+    // 'tyrePhoto'
   ];
 
   //set table columns
   defaultColumns: string[] = [
-    'inspectionType',
-    'tyreSN',
+    // 'inspectionType',
+    // 'tyreSN',
     'brand',
     'model',
     'size',
-    'vehicle',
-    'make',
-    'year',
-    'inspectorName',
+    'tyre',
+    // 'vehicle',
+    // 'make',
+    // 'year',
+    // 'inspectorName',
     'inspectionDate',
-    'tyrePosition',
+    'serviceProvider',
+    'cost',
+    // 'tyrePosition',
     'treadDepth',
     'inflationPressure',
-    'wearPatterns',
+    // 'wearPatterns',
     'notes',
-    'tyrePhoto',
+    // 'tyrePhoto',
     'action',
   ];
 
@@ -110,6 +116,8 @@ export class TyreInspectionComponent {
   vehicleMaster: VehicleMaster[] = [];
   vendorMaster: VendorMaster[] = [];
   tyreEntry: TyreEntry[] = [];
+  tyreBrands: any[] = [];
+  tyreModels: any[] = [];
 
   drop(event: CdkDragDrop<string[]>) {
     moveItemInArray(
@@ -144,11 +152,13 @@ export class TyreInspectionComponent {
     this.getVendorMaster();
     this.getVehicleMaster();
     this.getTyreEntries();
+    this.getTyreBrands();
+    this.getTyreModels();
   }
 
   async getAccessRoles() {
     try {
-      console.log('Checking role auth for user id: ' +this.authService.userSubject.getValue()?.uid );
+      console.log('Checking role auth for user id: ' + this.authService.userSubject.getValue()?.uid);
       const data: any =
         await this.rolesBasedAuthService.getRolesBasedAuthorization(
           this.authService.userSubject.getValue()?.uid as string,
@@ -156,7 +166,7 @@ export class TyreInspectionComponent {
           'Tyre Inspection'
         );
 
-        console.log('Access level: ' + data);
+      console.log('Access level: ' + data);
       // const flattenedArray = data.reduce((acc: any, obj: any) => {
       //   const newObj: any = {};
       //   for (const key in obj) {
@@ -199,6 +209,22 @@ export class TyreInspectionComponent {
       this.tyreEntry = data as TyreEntry[];
     });
   }
+  getTyreBrands() {
+    this.tyreEntryService.getTyreBrands().subscribe((data: any[]) => {
+      this.tyreBrands = data || [];
+      console.log('✅ Tyre Brands Loaded:', this.tyreBrands.length);
+      this.dataSource.data = [...this.dataSource.data];
+    });
+  }
+  getTyreModels() {
+    this.tyreEntryService.getModelsFromTyreEntry().subscribe((data: any[]) => {
+      this.tyreModels = data || [];
+      console.log('✅ Tyre Models Loaded:', this.tyreModels.length);
+      this.dataSource.data = [...this.dataSource.data];
+    });
+  }
+
+
 
   sampleColumnConfig: ColumnConfig = {
     columnDef: 'tyreSN',
@@ -210,26 +236,33 @@ export class TyreInspectionComponent {
   };
 
   columnConfigs: ColumnConfig[] = [
-    {
-      columnDef: 'inspectionType',
-      header: 'Inspection Type',
-      cell: (element: any) => `${element.inspectionType}`,
-      sortable: true,
-      filterable: true,
-      width: '100px',
-    },
-    {
-      columnDef: 'tyreSN',
-      header: 'Tyre SN',
-      cell: (element: any) => `${element.tyreSN}`,
-      sortable: true,
-      filterable: true,
-      width: '100px',
-    },
+    // {
+    //   columnDef: 'inspectionType',
+    //   header: 'Inspection Type',
+    //   cell: (element: any) => `${element.inspectionType}`,
+    //   sortable: true,
+    //   filterable: true,
+    //   width: '100px',
+    // },
+    // {
+    //   columnDef: 'tyreSN',
+    //   header: 'Tyre SN',
+    //   cell: (element: any) => `${element.tyreSN}`,
+    //   sortable: true,
+    //   filterable: true,
+    //   width: '100px',
+    // },
     {
       columnDef: 'brand',
       header: 'Brand',
-      cell: (element: TyreInspection) => `${element.brand}`,
+      cell: (element: TyreInspection) => {
+        const brand = this.tyreBrands.find(
+          (item: any) => item.id === element.brand
+        );
+
+        return brand?.value || element.brand || '-';
+      },
+
       sortable: true,
       filterable: true,
       width: '100px',
@@ -237,7 +270,13 @@ export class TyreInspectionComponent {
     {
       columnDef: 'model',
       header: 'Model',
-      cell: (element: TyreInspection) => `${element.model}`,
+      cell: (element: TyreInspection) => {
+        const model = this.tyreModels.find(
+          (item: any) => item.id === element.model
+        );
+
+        return model?.value || element.model || '-';
+      },
       sortable: true,
       filterable: true,
       width: '100px',
@@ -249,61 +288,98 @@ export class TyreInspectionComponent {
         const size = this.tyreSizeData.find(
           (item: any) => item.id === element.size
         );
-        return size ? size.sizeCode : '';
+        return size?.sizeCode || element.size || '';
       },
       sortable: true,
       filterable: true,
       width: '100px',
     },
     {
-      columnDef: 'vehicle',
-      header: 'Vehicle',
-      cell: (element: TyreInspection) => `${element.vehicle}`,
+      columnDef: 'tyre',
+      header: 'Tyre',
+      cell: (element: TyreInspection) => `${element.tyre}`,
       sortable: true,
       filterable: true,
-      width: '100px',
+      width: '120px',
     },
     {
-      columnDef: 'make',
-      header: 'Make',
-      cell: (element: TyreInspection) => `${element.make}`,
+      columnDef: 'serviceProvider',
+      header: 'Service Provider',
+      cell: (element: TyreInspection) => `${element.serviceProvider}`,
       sortable: true,
       filterable: true,
-      width: '100px',
+      width: '150px',
     },
     {
-      columnDef: 'year',
-      header: 'Year',
-      cell: (element: TyreInspection) => `${element.year}`,
+      columnDef: 'cost',
+      header: 'Cost',
+      cell: (element: TyreInspection) => `${element.cost ?? '-'}`,
       sortable: true,
       filterable: true,
       width: '100px',
     },
-    {
-      columnDef: 'inspectorName',
-      header: 'Inspector Name',
-      cell: (element: TyreInspection) => `${element.inspectorName}`,
-      sortable: true,
-      filterable: true,
-      width: '100px',
-    },
+    // {
+    //   columnDef: 'vehicle',
+    //   header: 'Vehicle',
+    //   cell: (element: TyreInspection) => `${element.vehicle}`,
+    //   sortable: true,
+    //   filterable: true,
+    //   width: '100px',
+    // },
+    // {
+    //   columnDef: 'make',
+    //   header: 'Make',
+    //   cell: (element: TyreInspection) => `${element.make}`,
+    //   sortable: true,
+    //   filterable: true,
+    //   width: '100px',
+    // },
+    // {
+    //   columnDef: 'year',
+    //   header: 'Year',
+    //   cell: (element: TyreInspection) => `${element.year}`,
+    //   sortable: true,
+    //   filterable: true,
+    //   width: '100px',
+    // },
+    // {
+    //   columnDef: 'inspectorName',
+    //   header: 'Inspector Name',
+    //   cell: (element: TyreInspection) => `${element.inspectorName}`,
+    //   sortable: true,
+    //   filterable: true,
+    //   width: '100px',
+    // },
     {
       columnDef: 'inspectionDate',
       header: 'Inspection Date',
-      cell: (element: TyreInspection) =>
-        `${formatDate(element.inspectionDate, 'dd/MM/yyyy', 'en-US')}`,
+      cell: (element: TyreInspection) => {
+        const rawDate = element.inspectionDate;
+
+        const date =
+          rawDate &&
+            typeof rawDate === 'object' &&
+            (rawDate as any).toDate
+            ? (rawDate as any).toDate()
+            : rawDate;
+
+
+        return date
+          ? formatDate(date, 'dd/MM/yyyy', 'en-US')
+          : '-';
+      },
       sortable: true,
       filterable: true,
       width: '100px',
     },
-    {
-      columnDef: 'tyrePosition',
-      header: 'Tyre Position',
-      cell: (element: TyreInspection) => `${element.tyrePosition}`,
-      sortable: true,
-      filterable: true,
-      width: '100px',
-    },
+    // {
+    //   columnDef: 'tyrePosition',
+    //   header: 'Tyre Position',
+    //   cell: (element: TyreInspection) => `${element.tyrePosition}`,
+    //   sortable: true,
+    //   filterable: true,
+    //   width: '100px',
+    // },
     {
       columnDef: 'treadDepth',
       header: 'Tread Depth',
@@ -320,14 +396,14 @@ export class TyreInspectionComponent {
       filterable: true,
       width: '100px',
     },
-    {
-      columnDef: 'wearPatterns',
-      header: 'Wear Patterns',
-      cell: (element: TyreInspection) => `${element.wearPatterns}`,
-      sortable: true,
-      filterable: true,
-      width: '100px',
-    },
+    // {
+    //   columnDef: 'wearPatterns',
+    //   header: 'Wear Patterns',
+    //   cell: (element: TyreInspection) => `${element.wearPatterns}`,
+    //   sortable: true,
+    //   filterable: true,
+    //   width: '100px',
+    // },
     {
       columnDef: 'notes',
       header: 'Notes',
@@ -336,14 +412,14 @@ export class TyreInspectionComponent {
       filterable: true,
       width: '100px',
     },
-    {
-      columnDef: 'tyrePhoto',
-      header: 'Tyre Photo',
-      cell: (element: TyreInspection) => `${element.tyrePhoto}`,
-      sortable: true,
-      filterable: true,
-      width: '100px',
-    },
+    // {
+    //   columnDef: 'tyrePhoto',
+    //   header: 'Tyre Photo',
+    //   cell: (element: TyreInspection) => `${element.tyrePhoto}`,
+    //   sortable: true,
+    //   filterable: true,
+    //   width: '100px',
+    // },
   ];
 
   ngAfterViewInit() {
@@ -424,7 +500,8 @@ export class TyreInspectionComponent {
       action: 'create',
       vendorMaster: this.vendorMaster,
       vehicleMaster: this.vehicleMaster,
-      tyreEntry: this.tyreEntry
+      tyreEntry: this.tyreEntry,
+      tyreSizeData: this.tyreSizeData
     };
 
     const dialogRef = this.dialog.open(TyreInspectionFormComponent, dialogConfig);
@@ -505,7 +582,10 @@ export class TyreInspectionComponent {
         let found = false;
 
         for (const value of values) {
-          if (data[column].toLowerCase().includes(value.toLowerCase())) {
+          if (
+            data[column] &&
+            data[column].toString().toLowerCase().includes(value.toLowerCase())
+          ) {
             found = true;
             break;
           }
@@ -589,9 +669,9 @@ export class TyreInspectionComponent {
       id: docId,
       vendorMaster: this.vendorMaster,
       vehicleMaster: this.vehicleMaster,
-      tyreEntry: this.tyreEntry
+      tyreEntry: this.tyreEntry,
+      tyreSizeData: this.tyreSizeData
     };
-
     const dialogRef = this.dialog.open(TyreInspectionFormComponent, dialogConfig);
 
     dialogRef.afterClosed().subscribe(result => {
@@ -633,14 +713,14 @@ export class TyreInspectionComponent {
     });
   }
 
-  convertTimestamp(tyreEntries: any): any {
+  convertTimestamp(tyreEntries: any[]): void {
     tyreEntries.forEach((element: any) => {
-      if (element!['purchaseDate']) {
-        element!['purchaseDate'] = element!['purchaseDate'].toDate();
-        element!['purchaseDate'] = this.datePipe.transform(
-          element!['purchaseDate'],
-          'yyyy-MM-dd'
-        );
+      if (
+        element.inspectionDate &&
+        typeof element.inspectionDate === 'object' &&
+        'toDate' in element.inspectionDate
+      ) {
+        element.inspectionDate = element.inspectionDate.toDate();
       }
     });
   }

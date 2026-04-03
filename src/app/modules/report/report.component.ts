@@ -49,8 +49,8 @@ import { DateAdapter, MAT_DATE_FORMATS, MAT_DATE_LOCALE } from '@angular/materia
 import { MY_FORMATS } from '../employee-master/employee-master.component';
 import { BackendService } from 'src/app/shared/services/backend.service';
 import { ValidationService } from 'src/app/shared/services/validation.service';
-
-
+import { Location } from '@angular/common';
+import { Router } from '@angular/router';
 (pdfMake as any).vfs = pdfFonts.pdfMake.vfs;
 
 @Component({
@@ -72,7 +72,33 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('autoInput2') autoInput2: ElementRef;
   @ViewChild('autoInput3') autoInput3: ElementRef;
   private triggerSubscription: Subscription;
+  ownershipFilter = 'OWNED';
+  private getStandardDate(item: any): number {
+    const possibleDates = [
+      item?.dateReported,
+      item?.receiptDate,
+      item?.nextRenewal,
+      item?.outwardDate,
+      item?.inwardDate,
+      item?.fromPeriod,
+      item?.toPeriod
+    ];
 
+    for (let date of possibleDates) {
+      if (!date) continue;
+
+      if (date instanceof Timestamp) {
+        return date.toDate().getTime();
+      }
+
+      const parsed = new Date(date);
+      if (!isNaN(parsed.getTime())) {
+        return parsed.getTime();
+      }
+    }
+
+    return 0;
+  }
   columnConfigs: any = [];
   // allColumnData: any = this.moduleList[0].allColumns;
   searchValue = '';
@@ -129,9 +155,10 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
   categoryItems: any = [];
   categoryData: any = [];
   faultData: any = [];
-
+  currentModule: string = '';
 
   constructor(
+    private router: Router,
     public dialog: MatDialog,
     public reportNewService: ReportNewService,
     public reportService: ReportsService,
@@ -147,6 +174,7 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
     public categoryMasterService: ServiceCategoryMasterService,
     public serviceItemMasterService: ServiceItemMasterService,
     public validationService: ValidationService,
+    private location: Location,
   ) {
     this.backendService.hideHeader = false;
     this.loginUserId = this.authService.userSubject.getValue()?.uid;
@@ -157,20 +185,52 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
     // const i = this.reportService?.moduleList?.findIndex(
     //   (res: any) => res.reportModuleName === this.reportService.reportModuleName//check as per System Report Name 
     // );
-    const i = this.reportService?.moduleList?.findIndex(
-      (res: any) => res.name === this.reportService.reportName//check as per System Report Name 
+    console.log("ModuleList:", this.reportService.moduleList);
+    console.log("SelectedModuleName:", this.reportService.selectedModuleName);
+
+    this.reportService.selectedModuleName = this.reportService.reportName;
+
+    // 🔥 DEBUG: check actual values
+    console.log("ModuleList Names:",
+      this.reportService.moduleList.map((m: any) => m.name)
     );
+    console.log("SelectedModuleName:", this.reportService.selectedModuleName);
+
+    // ✅ FIX: safe comparison (case + spaces handled)
+    const i = this.reportService?.moduleList?.findIndex(
+      (res: any) =>
+        res.name?.toLowerCase().trim() ===
+        this.reportService.selectedModuleName?.toLowerCase().trim()
+    );
+
+    // 🚨 If still not found → show exact issue
+    if (i === -1) {
+      console.error("❌ Module NOT FOUND");
+      console.error("Looking for:", this.reportService.selectedModuleName);
+      console.error("Available:", this.reportService.moduleList.map((m: any) => m.name));
+    }
+
     console.log("reportService.moduleList.findIndex", i);
     // Initialize column definitions using reduce
-    this.columnDefinitions = this.reportService.moduleList[
-      i
-    ]?.allColumns.reduce<ColumnDefinitions>(
-      (acc, col) => {
-        acc[col.columnDef] = col;
-        return acc;
-      },
-      {} as ColumnDefinitions // Ensure the initial value is of type ColumnDefinitions
-    );
+    if (i === -1 || !this.reportService.moduleList[i]) {
+      console.error(" moduleList[i] not found");
+      this.columnDefinitions = {};
+      this.reportService.selectedModuleName = this.reportService.selectedModuleName?.trim();
+    } else {
+      this.columnDefinitions = this.reportService.moduleList?.[i]?.allColumns?.reduce<ColumnDefinitions>(
+        (acc, col) => {
+          acc[col.columnDef] = col;
+          return acc;
+        },
+        {} as ColumnDefinitions
+      );
+    }
+    //   (acc, col) => {
+    //     acc[col.columnDef] = col;
+    //     return acc;
+    //   },
+    //   {} as ColumnDefinitions // Ensure the initial value is of type ColumnDefinitions
+    // );
     console.log("this.columnDefinitions", this.columnDefinitions);
 
     this.reportService.activeFilters ?? [];
@@ -238,16 +298,51 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
   //   }
   // }
   async ngOnInit() {
+    if (this.reportService.reportName === 'Maintenance Cost Analysis') {
+      this.router.navigate(['/maintenance-cost-analysis-report']);
+      console.log("FINAL selectedModuleName:", this.reportService.selectedModuleName);
+      console.log("FINAL reportName:", this.reportService.reportName);
+      // return;
+
+    }
     this.filteredLocationData = [...this.reportService.locationData]; // initialize full list
     this.getAccessRoles();
-    this.reportService.getVehiclesDetails();
-    this.reportService.getEmployeeDetails();
+    this.reportService['getVehiclesDetails']();
+    this.reportService['getEmployeeDetails']();
     this.reportService.Initialize();
     this.reportService.getServiceProviderData();
+    //==
+    this.reportService.fuelStationList =
+      this.reportService.fuelStationList?.filter(
+        (f: any) => f.vendorName !== 'All'
+      ) || [];
+    this.currentModule = this.reportService.selectedModuleName;
+    // 2️⃣ Set default UI value
+    this.selectedFuelStation = 'All';
+    this.reportService.externalActiveFilters =
+      (this.reportService.externalActiveFilters || []).filter(
+        f => f.column !== 'Fuel Station'
+      );
+    // 3️⃣ Prepare dropdown list (All always on top)
+    this.tempFuelStationList = [...this.reportService.fuelStationList];
+    //==
+    this.initializeComponent();
 
-    this.triggerSubscription = this.reportService.triggerOnInit$.subscribe(() => {
-      this.initializeComponent();
-    });
+    // this.triggerSubscription = this.reportService.triggerOnInit$.subscribe(() => {
+
+    //   setTimeout(() => {
+    //     console.log("🔥 TRIGGER FIRED");
+
+    //     if (!this.reportForm) {
+    //       console.warn("❌ Form NOT initialized");
+    //       this.initializeComponent(); // 🔥 force init
+    //     }
+
+    //     console.log("🔥 FORCE CALLING getTableData from trigger");
+    //     this.getTableData();
+
+    //   }, 300);
+    // });
 
     const [itemMasterData, categoryMasterData, faultData] = await Promise.all([
       firstValueFrom(this.serviceItemMasterService.getAllItemMaster()),
@@ -257,7 +352,7 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
     this.categoryItems = itemMasterData;
     this.categoryData = categoryMasterData;
     this.faultData = faultData;
-    this.tempFuelStationList = this.reportService.fuelStationList;
+    // this.tempFuelStationList = this.reportService.fuelStationList;
 
     //  Set default date range if not already set
     if (
@@ -267,47 +362,63 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
       const today = new Date();
       let startDate = new Date();
       let endDate = new Date();
-    
+
       if (
-        this.reportService.selectedModuleName === 'Upcoming Document Expiry' ||
-        this.reportService.selectedModuleName === 'Renewal Register'||
         this.reportService.showUpComingDate === true
       ) {
-        // Start = today
         startDate = new Date(today);
-    
-        // End = today + 30 days
+
         endDate = new Date(today);
-        endDate.setDate(endDate.getDate() + 30);
-      } else {
+        endDate.setMonth(endDate.getMonth() + 1);
+      } else if (
+        this.reportService.selectedModuleName === 'Renewal Register') {
+        startDate = new Date(today);
+        startDate.setMonth(startDate.getMonth() - 1);
+
+        endDate = new Date(today);
+      }
+      else {
         // Start = today - 30 days
         startDate = new Date(today);
         startDate.setDate(startDate.getDate() - 30);
-    
+
         // End = today
         endDate = new Date(today);
       }
-    
+
       // Save into service
       this.reportService.selectedDate = {
         startDate: moment(startDate).format('DD/MM/YYYY'),
         endDate: moment(endDate).format('DD/MM/YYYY'),
       };
     }
-    
+
     //  Patch date into form
+    if (!this.reportForm) {
+      this.initializeComponent();
+    } else {
+      console.log("✅ Form already initialized");
+    }
     this.reportForm.patchValue({
       selectedDate: {
         startDate: this.reportService.selectedDate.startDate,
         endDate: this.reportService.selectedDate.endDate,
       },
     });
-    
+    if (this.reportService.selectedModuleName === 'Stock Inward Register' || this.reportService.selectedModuleName === 'Stock Inward Register (Detailed)') {
+      this.initializeComponent();
+      await this.getTableData();
+    }
 
     console.log(" Auto-loaded date range:", this.reportForm.value.selectedDate);
 
     //  Now fetch data automatically
-    await this.getTableData();
+    //==
+    // this.reportService.externalActiveFilters =
+    //   this.reportService.externalActiveFilters.filter(
+    //     (f: any) => f.column !== 'Fuel Station'
+    //   );//==
+    // await this.getTableData();
 
     //  Apply external filters if any
     if (this.reportService.externalActiveFilters && this.reportService.externalActiveFilters.length > 0) {
@@ -325,14 +436,31 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
         }
       });
     }
+
+  }
+  async prepareReportData() {
+    console.log("🔥 BUTTON CLICKED - prepareReportData");
+    await this.getTableData();
+  }
+  goBack() {
+    this.location.back()
   }
 
+  applyOwnershipFilter() {
+    let data = [...this.originalData];
 
-  ngOnDestroy() {
-    if (this.triggerSubscription) {
-      this.triggerSubscription.unsubscribe();
+    if (
+      this.reportService.selectedModuleName === 'Vehicle Document' ||
+      this.reportService.selectedModuleName === 'Upcoming Document Expiry' ||
+      this.reportService.selectedModuleName === 'Missing / Expired Document'
+    ) {
+      data = this.reportService.getDocumentOwnershipFilteredData(
+        this.originalData,
+        this.ownershipFilter
+      );
     }
-    this.backendService.hideHeader = true;
+    console.log('DATA!', this.dataSource.data);
+    this.dataSource.data = data;
   }
 
   async getAccessRoles() {
@@ -354,49 +482,133 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
       //console.log('Error while fetching data:', error);
     }
   }
+  async toggleFavourite() {
+    const userId = this.reportService.loggedingUserId;
+    const report = this.reportService.currentReport;
+
+    if (!report || !report.id) {
+      this.toasterService.error('Report not loaded');
+      return;
+    }
+
+    // 🔐 GUARDED FIELDS (NEVER LOST AGAIN)
+    report.reportModuleName ??= report.selectedModuleName;
+    report.isCommonView ??= true;
+    report.type ??= 'system';
+
+    report.specificLoggedingUser = report.specificLoggedingUser || [];
+
+    const index = report.specificLoggedingUser.indexOf(userId);
+    if (index > -1) {
+      report.specificLoggedingUser.splice(index, 1);
+      report.markAsFav = false;
+    } else {
+      report.specificLoggedingUser.push(userId);
+      report.markAsFav = true;
+    }
+
+    // update backend
+    const success = await this.reportService['updateReport'](
+      report.id,
+      report,
+      'favorite'
+    );
+
+    if (success) {
+
+      // update local UI
+      this.markAsFav = report.markAsFav;
+      this.reportService.markAsFav = report.markAsFav;
+
+      // 🔥 HARD REFRESH LIST DATA FROM SERVICE
+      const data = await this.reportService.getTableDataForAllReports();
+
+      this.reportService.data = data.map((r: any) => ({
+        ...r,
+        markAsFav: r.specificLoggedingUser?.includes(
+          this.reportService.loggedingUserId
+        ) ?? false
+      }));
+
+      await this.reportService.triggerOnInit();
+    }
+
+  }
+
+  ngOnDestroy() {
+    if (this.triggerSubscription) {
+      this.triggerSubscription.unsubscribe();
+    }
+    this.backendService.hideHeader = true;
+  }
+
+  // async getAccessRoles() {
+  //   try {
+  //     const data: any =
+  //       await this.rolesBasedAuthService.getRolesBasedAuthorization(
+  //         this.authService.userSubject.getValue()?.uid as string,
+  //         'Report',
+  //         this.reportService?.selectedModuleName //Page Name
+  //       );
+
+
+  //     const flattenedArray = data.reduce((result: any, currentObject: any) => {
+  //       return { ...result, ...currentObject };
+  //     }, {});
+
+  //     this.accessRoles = flattenedArray;
+  //   } catch (error) {
+  //     //console.log('Error while fetching data:', error);
+  //   }
+  // }
 
   initializeComponent() {
 
-    
-  const today = new Date();
-  let startDate: Date;
-  let endDate: Date;
- 
-  const isUpcoming =
-    this.reportService.selectedModuleName === 'Upcoming Document Expiry' ||
-    this.reportService.selectedModuleName === 'Renewal Register' ||
-    this.reportService.showUpComingDate === true;
 
-  if (isUpcoming) {
-    // start = today
-    // end = today + 30
-    startDate = new Date();
-    endDate = new Date();
-    endDate.setDate(endDate.getDate() + 30);
-  } else {
-    // start = today - 30
-    // end = today
-    startDate = new Date();
-    startDate.setDate(startDate.getDate() - 30);
+    const today = new Date();
+    let startDate: Date;
+    let endDate: Date;
 
-    endDate = new Date();
-  }
+    const isUpcoming =
+      this.reportService.showUpComingDate === true;
 
-  // Save dates for component use
-  this.startDate = new Date(startDate);
-  this.endDate = new Date(endDate);
+    if (isUpcoming) {
+      // start = today
+      // end = today + 30
+      startDate = new Date(today);
+
+      endDate = new Date(today);
+      endDate.setMonth(endDate.getMonth() + 1);
+    } else if (
+      this.reportService.selectedModuleName === 'Renewal Register') {
+      startDate = new Date(today);
+      startDate.setMonth(startDate.getMonth() - 1);
+
+      endDate = new Date(today);
+    } else {
+      // start = today - 30
+      // end = today
+      startDate = new Date();
+      startDate.setDate(startDate.getDate() - 30);
+
+      endDate = new Date();
+    }
+
+    // Save dates for component use
+    this.startDate = new Date(startDate);
+    this.endDate = new Date(endDate);
 
 
-  this.reportForm = this.fb.group({
-    selectedDate: [
-      {
-        startDate: moment(startDate).format('DD/MM/YYYY'),
-        endDate: moment(endDate).format('DD/MM/YYYY'),
-      },
-    ],
-    markAsFav: [this.reportService.markAsFav],
-  }); 
-  
+    this.reportForm = this.fb.group({
+      selectedDate: [
+        {
+          startDate: moment(startDate).format('DD/MM/YYYY'),
+          endDate: moment(endDate).format('DD/MM/YYYY'),
+        },
+      ],
+      markAsFav: [this.reportService.markAsFav],
+    });
+
     if (
       this.reportService?.reportType !== 'system' &&
       this.reportService.selectedDate?.startDate &&
@@ -408,28 +620,35 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
           endDate: this.reportService.selectedDate.endDate,
         },
       });
-  
+
       this.startDate = moment(this.reportService.selectedDate.startDate);
-      this.endDate   = moment(this.reportService.selectedDate.endDate);
+      this.endDate = moment(this.reportService.selectedDate.endDate);
     }
-  
+
     // Mark as favorite
     this.markAsFav = this.reportService.markAsFav;
 
     const columns = this.reportService.moduleList.find(
       (res: any) => res.name == this.reportService.selectedModuleName
     );
-  
     if (columns) {
-      this.columnConfigs = columns?.allColumns.filter((res: any) =>
-        this.reportService?.selectedColumns.includes(res?.columnDef)
+      const defaultColumns = columns.selectedColumns || [];
+      const savedColumns = this.reportService.selectedColumns || [];
+
+      // this.reportService.selectedColumns = [
+      //   ...new Set([...savedColumns, ...defaultColumns])
+      // ];
+      this.reportService.selectedColumns = defaultColumns;
+      this.reportService.allColumnData = columns.allColumns;
+      this.columnConfigs = this.reportService.selectedColumns.map((col: any) =>
+        columns.allColumns.find((c: any) => c.columnDef === col)
       );
-  
+      this.displayedColumns = this.reportService.selectedColumns;
       this.getGroupByColumnsList(columns?.allColumns);
-    }  
-  
+    }
+
     if (this.userSub) this.userSub.unsubscribe();
-  
+
     this.userSub = this.reportService
       .getAllDocument('users')
       .subscribe((data: any) => {
@@ -438,35 +657,36 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
         }, 100);
       });
   }
-  
+
+
+  // console.log('ngAfterViewInit called');
+  // this.dataSource.sort = this.empTbSortWithObject;
+  // this.dataSource.sortingDataAccessor = (
+  //   item,
+  //   property
+  // ) => {
+  //   console.log("called", item, property);
+  //   switch (property) {
+  //     case 'Expiry Date':
+  //       // return new Date(item.FillUpDate);
+  //       return this.parseDateFromString(item?.lastRenewed);
+  //     default:
+  //       return item[property];
+  //   }
+  // };
+
+  // this.empTbSortWithObject.disableClear = true;
+  // this.dataSource.sortingDataAccessor = (row:any, columnName: string): string => {
+  //   console.log("called sortingDataAccessor", row, columnName);
+  //   console.log(row, columnName);
+  //   if (columnName == "project.name") return row.project.name;
+  //   var columnValue = row[columnName as keyof any] as string;
+  //   return columnValue;
+  // }
   ngAfterViewInit() {
-    // console.log('ngAfterViewInit called');
-    // this.dataSource.sort = this.empTbSortWithObject;
-    // this.dataSource.sortingDataAccessor = (
-    //   item,
-    //   property
-    // ) => {
-    //   console.log("called", item, property);
-    //   switch (property) {
-    //     case 'Expiry Date':
-    //       // return new Date(item.FillUpDate);
-    //       return this.parseDateFromString(item?.lastRenewed);
-    //     default:
-    //       return item[property];
-    //   }
-    // };
-
-    // this.empTbSortWithObject.disableClear = true;
-    // this.dataSource.sortingDataAccessor = (row:any, columnName: string): string => {
-    //   console.log("called sortingDataAccessor", row, columnName);
-    //   console.log(row, columnName);
-    //   if (columnName == "project.name") return row.project.name;
-    //   var columnValue = row[columnName as keyof any] as string;
-    //   return columnValue;
-    // }
-
-    this.getTableData();
-
+    setTimeout(() => {
+      console.log("FORCE CALL from ngAfterViewInit");
+    }, 500); // delay increased
   }
 
   parseDateFromString(date: string | Date): number {
@@ -536,8 +756,8 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
       this.reportService.selectedColumns.includes(res.columnDef)
     );
 
-    this.columnConfigs = this.reportService.allColumnData.filter((res: any) =>
-      this.reportService.selectedColumns.includes(res.columnDef)
+    this.columnConfigs = this.reportService.selectedColumns.map((col: any) =>
+      this.reportService.allColumnData.find((c: any) => c.columnDef === col)
     );
     this.getGroupByColumnsList(this.reportService.allColumnData);
     this.displayedColumns = this.reportService.selectedColumns;
@@ -550,8 +770,8 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
     const columns: any = this.reportService.moduleList.find(
       (res: any) => res.collectionName === this.reportService.selectModule && res.name === this.reportService.selectedModuleName
     );
-    this.columnConfigs = columns?.allColumns.filter((res: any) =>
-      this.reportService.selectedColumns.includes(res.columnDef)
+    this.columnConfigs = this.reportService.selectedColumns.map((col: any) =>
+      columns.allColumns.find((c: any) => c.columnDef === col)
     );
     this.getGroupByColumnsList(columns?.allColumns);
     //   this.groupbyColumnsList = columns?.allColumns.filter((res: any) =>
@@ -670,6 +890,12 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
 
 
   getGroupByColumnsList(columns: any) {
+
+    // ensure Owner Name is allowed for grouping
+    if (!this.reportService.groupByListColumns?.includes('Owner Name')) {
+      this.reportService.groupByListColumns.push('Owner Name');
+    }
+
     if (this.reportService?.groupByListColumns && this.reportService?.groupByListColumns.length > 0) {
       this.groupbyColumnsList = columns?.filter((res: any) =>
         this.reportService?.selectedColumns.includes(res?.columnDef)
@@ -680,9 +906,7 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
         this.reportService?.selectedColumns.includes(res?.columnDef)
       );
     }
-
   }
-
 
 
 
@@ -794,10 +1018,12 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
       // //console.log('filteredData', filteredData);
 
       const filteredAndSearchedData = filteredData.filter(data =>
-        Object.values(data).some((value: any) => {
+        this.columnConfigs.some((column: any) => {
+          const value = column.cell ? column.cell(data) : data[column.columnDef];
           if (value) {
             return value.toString().toLowerCase().includes(searchValue);
           }
+          return false;
         })
       );
 
@@ -816,7 +1042,10 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
-  exportAsExcel(event: any = null) {
+  async exportAsExcel(event: any = null) {
+    console.log("DATA SOURCE", this.dataSource.data);
+    if (!this.dataSource.data?.length) return;
+
     this.reportService.exportAsExcel(this.dataSource.data);
     // const ws: XLSX.WorkSheet = XLSX.utils.table_to_sheet(
     //   this.table.nativeElement,
@@ -833,7 +1062,10 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
 
   }
 
-  exportAsPDF() {
+  async exportAsPDF() {
+    await this.prepareReportData();
+
+    if (!this.dataSource.data?.length) return;
     this.reportService.exportAsPDF(this.dataSource.data, 'landscape');
     // const ws: XLSX.WorkSheet = XLSX.utils.table_to_sheet(
     //   this.table.nativeElement,
@@ -889,182 +1121,207 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
 
 
 
-  getTableData() {
-    // //console.log(this.dataSource.data);
+  async getTableData(): Promise<void> {
+    console.log(" FUNCTION ENTERED getTableData");
+    console.log(" REPORT NAME:", this.reportService.selectedModuleName);
+    console.log(" DATE RANGE:", this.reportForm?.value?.selectedDate);
     this.dataSource = new MatTableDataSource<any>([]);
     this.dataSource.paginator = this.paginator;
     this.dataSource.sort = this.sort;
-    if (this.dataSub) this.dataSub?.unsubscribe();
-    this.dataSub = this.reportService
-      .getReportsData(this.reportService.selectModule, this.reportService.selectedModuleName, this.
-        reportForm.value.selectedDate.startDate, this.reportForm.value.selectedDate.endDate)
-      .subscribe(
-        (data: any) => {
-          console.log("getReportsData", data);
-          let reportData = [];
-          if (this.reportService.selectedModuleName === 'Upcoming Document Expiry') {
-            reportData = this.reportService.getUpcomingDocumentExpiryReport(
-              this.reportService.selectedModuleName,
-              this.reportService.selectModule,
-              data
-            );
-            console.log("getReportsData", data);
+
+    try {
+      if (!this.reportForm) {
+        console.warn(" Form not ready → initializing");
+        this.initializeComponent();
+      }
+
+      if (!this.reportForm?.value?.selectedDate) {
+        console.warn("selectedDate missing → setting default");
+        this.reportForm.patchValue({
+          selectedDate: {
+            startDate: moment().subtract(30, 'days').format('DD/MM/YYYY'),
+            endDate: moment().format('DD/MM/YYYY')
           }
-          // else if (this.reportService.selectedModuleName === 'Renewal Register') {
-          //   const filtered = this.reportService.getDocumentRenewalRegisteReport(
-          //     this.reportService.selectedModuleName,
-          //     this.reportService.selectModule,
-          //     data
-          //   );
-          //   console.log("Filtered Renewal Register Report:", filtered);
-          //   this.originalData = filtered;
-          //   this.dataSource.data = filtered;
+        });
+      }
 
-          //   if (this.reportService.activeFilters.length > 0) {
-          //     this.dataSource.filter = JSON.stringify(this.reportService.activeFilters);
-          //     this.dataSource.data = this.dataSource.filteredData;
-          //   }
+      console.log(" FORCING getTableData execution");
 
-          //   if (this.reportService.groupbyColumn != '') {
-          //     this.filterGroup(this.reportService.groupbyColumn);
-          //   }
+      const startDate = this.reportForm?.value?.selectedDate?.startDate;
+      const endDate = this.reportForm?.value?.selectedDate?.endDate;
 
-          //   return; // important to stop further execution
-          // }
-
-          reportData = data;
-          if (this.reportService.selectedModuleName == "Missing / Expired Document" || this.reportService.selectedModuleName == "Vehicle Document") {
-            reportData = data?.sort(
-              (a: any, b: any) => {
-                const dateA = a?.nextRenewal instanceof Timestamp ? a?.nextRenewal.toDate() : a?.nextRenewal;
-                const dateB = b?.nextRenewal instanceof Timestamp ? b?.nextRenewal.toDate() : b?.nextRenewal;
-                return dateA - dateB; // Sort in ascending order (latest first)
-              });
-          }
-          this.originalData = reportData;
-          // this.dataSource.data= [];      
-          this.dataSource.data = reportData;
-
-          if (reportData) {
-            this.reportService.preloadCellValues(reportData);
-          }
-
-          console.log("reportData 715", reportData);
-          console.log("this.reportService.activeFilters.length > 0", this.reportService.activeFilters.length > 0);
-
-          if (this.reportService.selectedModuleName == "Warehouse-wise Stock Movement Report") {
-            this.reportService.externalActiveFilters.push({
-              column: 'warehouse',
-              values: [this.locationName]
-            });
-          }
-
-          // if (this.reportService.selectedModuleName == "Warehouse-wise Stock Movement Report") {
-          //   this.reportService.externalActiveFilters.push({
-          //     column: 'warehouse',
-          //     values: [this.locationName],
-          //   });
-          // }
-
-
-          if (this.reportService.externalActiveFilters && this.reportService.externalActiveFilters.length > 0) {
-            // this.generateReportById(warehouseId: any)
-            // this.reportService.externalActiveFilters.push({
-            //   column: 'warehouse',
-            //   values: [this.locationName]
-            // });
-            this.reportService.externalActiveFilters.forEach((item: any) => {
-              if (item.column == "warehouse" && item.values?.[0] != 'All') {
-                this.locationName = item.values?.[0];
-                console.log("this.locationName", this.locationName);
-                let filterData = this.reportService.locationData?.find((item: any) => item.locationName == this.locationName);
-                console.log("filterData.id warehouse", filterData.id)
-                this.generateReportById(filterData.id);
-              }
-            })
-          }
-
-
-          ///check Active Filters
-          if (this.reportService.activeFilters.length > 0) {
-
-            let filterData = this.dataSource.filterPredicate = (data: any, filter: string) => {
-              const filters = JSON.parse(filter) as {
-                column: string;
-                values: string[];
-              }[];
-
-              if (this.reportService.selectedFilter == 'or') {
-                return filters.some(filterItem => {
-                  const { column, values } = filterItem;
-                  return values.some(value =>
-                    data[column]?.toLowerCase().includes(value.trim().toLowerCase())
-
-                  );
-                });
-              } else {
-                for (const filterItem of filters) {
-                  const { column, values } = filterItem;
-                  let found = false;
-
-                  for (const value of values) {
-                    if (
-                      data[column]?.toLowerCase().includes(value.trim().toLowerCase())
-
-                    ) {
-                      found = true;
-                      break;
-                    }
-                  }
-                  if (!found) {
-                    return false;
-                  }
-                }
-              }
-
-              // If all filters pass, return true (AND operation)
-              return true;
-            };
-
-            this.dataSource.filter = JSON.stringify(
-              this.reportService.activeFilters
-            );
-            //add filterd data to the datasource
-            this.dataSource.data = this.dataSource.filteredData;
-            const searchValue = this.searchValue?.trim()?.toLowerCase();
-            if (!searchValue && searchValue === '') {
-              this.applySearch();
-            }
-          }
-
-          if (this.reportService.groupbyColumn != '') {
-            this.filterGroup(this.reportService.groupbyColumn);
-          }
-
-          this.dataSource.sortingDataAccessor = (
-            item,
-            property
-          ) => {
-            switch (property) {
-              case 'Expiry Date':
-                return new Date(item?.['nextRenewal']);
-              case 'Receipt Date':
-                return new Date(item?.['Receipt Date']);
-              case 'From Period':
-                return new Date(item?.['From Period']);
-              case 'To Period':
-                return new Date(item?.['To Period']);
-              default:
-                return item[property]; // :white_check_mark: fallback if none matched
-            }
-          };
-          //console.log(this.dataSource.data);
-
-        },
-        error => {
-          //console.log('error');
-        }
+      console.log(" Calling API with:",
+        this.reportService.selectModule,
+        this.reportService.selectedModuleName,
+        startDate,
+        endDate
       );
+      console.log(" COLLECTION NAME USED:", this.reportService.selectModule);
+      console.log(" MODULE NAME USED:", this.reportService.selectedModuleName);
+      const data: any = await firstValueFrom(
+        this.reportService.getReportsData(
+          this.reportService.selectModule,
+          this.reportService.selectedModuleName,
+          startDate,
+          endDate
+        )
+      ).catch(() => []);
+      console.log(" FINAL DATA:", data);
+      console.log(" TOTAL RECORDS FROM BACKEND:", data?.length);
+      console.log("DATA LENGTH:", data?.length);
+      if (!data || data.length === 0) {
+        console.warn(" NO DATA FROM BACKEND → issue is NOT frontend");
+      }
+      let reportData: any[] = data || [];
+
+
+      reportData = reportData.sort((a: any, b: any) => {
+        return this.getStandardDate(a) - this.getStandardDate(b);
+      });
+
+
+      if (
+        this.reportService.selectedModuleName === 'Vehicle Document' ||
+        this.reportService.selectedModuleName === 'Upcoming Document Expiry' ||
+        this.reportService.selectedModuleName === 'Missing / Expired Document'
+      ) {
+        this.originalData = [...reportData];
+        this.dataSource.data = [...reportData];;
+        this.applyOwnershipFilter();
+      }
+
+
+      this.originalData = reportData;
+      if (this.reportService.selectedModuleName === 'Missing / Expired Document') {
+        this.dataSource.sort = null;
+      }
+      if (this.reportService.selectedModuleName === 'Upcoming Document Expiry') {
+        this.dataSource.data = this.reportService.getUpcomingDocumentExpiryReport(
+          this.reportService.selectedModuleName,
+          this.reportService.selectModule,
+          reportData,
+          startDate,
+          endDate
+        );
+      } else {
+        console.log(" REPORT DATA BEFORE MAPPING:", reportData);
+        this.dataSource.data = (reportData || []).map((item: any) => {
+
+          Object.keys(item).forEach((key) => {
+            const value = item[key];
+            console.log("ITEM:", item);
+            console.log("KEY:", key);
+            console.log("VALUE:", value);
+            if (Array.isArray(value)) {
+              item[key] = value.map((v: any) => {
+                if (v && typeof v === 'object') {
+                  return v?.itemName || v?.name || v?.vendorName || v?.value || '';
+                }
+                return v || '';
+              }).join(', ');
+            }
+            else if (value && typeof value === 'object') {
+              item[key] =
+                value?.itemName ||
+                value?.name ||
+                value?.vendorName ||
+                value?.value ||
+                '';
+            }
+
+            else {
+              item[key] = value || '';
+            }
+          });
+
+          return item;
+        });
+      }
+
+      if (reportData.length) {
+        try {
+          this.reportService.preloadCellValues(reportData);
+        } catch (e) {
+          console.error(" preloadCellValues crash:", e);
+
+        }
+      }
+
+      if (this.reportService.activeFilters.length > 0) {
+
+        this.dataSource.filterPredicate = (data: any, filter: string) => {
+
+          const filters = JSON.parse(filter) as {
+            column: string;
+            values: string[];
+          }[];
+
+          if (this.reportService.selectedFilter === 'or') {
+            return filters.some(filterItem =>
+              filterItem.values.some(value =>
+                data[filterItem.column]
+                  ?.toString()
+                  .toLowerCase()
+                  .includes(value.toLowerCase())
+              )
+            );
+          } else {
+            return filters.every(filterItem =>
+              filterItem.values.some(value =>
+                data[filterItem.column]
+                  ?.toString()
+                  .toLowerCase()
+                  .includes(value.toLowerCase())
+              )
+            );
+          }
+        };
+
+        this.dataSource.filter = JSON.stringify(
+          this.reportService.activeFilters
+        );
+
+        this.dataSource.data = this.dataSource.filteredData;
+      }
+
+      if (this.reportService.groupbyColumn) {
+        this.filterGroup(this.reportService.groupbyColumn);
+      }
+
+
+      this.dataSource.sortingDataAccessor = (item: any, property: string) => {
+
+        const value = item?.[property];
+
+        if (value === null || value === undefined) return '';
+
+        if (typeof value === 'object') {
+          return (
+            value?.itemName ||
+            value?.name ||
+            value?.vendorName ||
+            value?.value ||
+            ''
+          );
+        }
+        if (value instanceof Timestamp) {
+          return value.toDate().getTime();
+        }
+
+        if (value instanceof Date) {
+          return value.getTime();
+        }
+
+        if (!isNaN(Date.parse(value))) {
+          return new Date(value).getTime();
+        }
+
+        return value;
+      };
+    } catch (error) {
+      console.error('Error loading report data:', error);
+    }
+
   }
 
   getPageSizeOptions(): number[] {
@@ -1288,16 +1545,16 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
     obj.printReport = this.reportService.printReport ?? true;
     obj.isShowSelectColumns = this.reportService.isShowSelectColumns ?? true;
     obj.externalActiveFilters = this.reportService.externalActiveFilters ?? [];
-    obj.showUpComingDate=this.reportService.showUpComingDate??false;
+    obj.showUpComingDate = this.reportService.showUpComingDate ?? false;
     //console.log('obj', obj);
 
     if (this.reportService.reportType == 'system') {
       // obj.id = this.generateUniqueId();
       obj.id = this.reportService.reportId;
       //console.log(obj);
-      this.reportService
-        .saveCustomReport(obj)
-        .then(success => {
+      //console.log(obj);
+      this.reportService['saveCustomReport'](obj)
+        .then((success: any) => {
           this.showLoader = false;
           if (success) {
             // this.resetForm();
@@ -1309,9 +1566,8 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
         });
     } else {
       obj.id = this.reportService.reportId;
-      this.reportService
-        .updateReport(this.reportService.reportId, obj, 'save')
-        .then(success => {
+      this.reportService['updateReport'](this.reportService.reportId, obj, 'save')
+        .then((success: any) => {
           this.showLoader = false;
           if (success) {
             // this.dataSource.data = this.originalData;
@@ -1344,45 +1600,83 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
     this.applyFilters();
   }
 
-  printReport() {
+  async printReport() {
+
     this.validationService.showLoader = true;
-    let docreportData: any = {};
-    if (this.reportService.selectedModuleName === 'Renewal Register') {
-      let data = this.dataSource.data;
-      let cloneReportData = JSON.parse(JSON.stringify(data));
-      console.log("cloneReportData", cloneReportData);
 
-      // Step 1: Get unique titles from the array
-      const uniqueTitles = [...new Set(data.map((item: any) => item.docMasterId))];
-      console.log("uniqueTitles", uniqueTitles);
+    setTimeout(() => {
 
-      // Step 2: Map over unique titles to generate the new array
-      const result = uniqueTitles.map(title => {
-        // Step 3: Filter the data to get all items for this title
-        const filteredData = cloneReportData.filter((item: any) => item.docMasterId === title);
+      if (!this.dataSource.data || this.dataSource.data.length === 0) {
+        this.validationService.showLoader = false;
+        return;
+      }
 
-        // Step 4: Calculate the total renewal cost and count
-        const totalRenewalCost = filteredData.reduce((sum: any, item: any) => sum + item.renewalCost, 0);
+      if (this.reportService.selectedModuleName === 'Renewal Register') {
 
-        return {
-          docId: title,
-          count: filteredData.length,
-          totalRenewalCost: totalRenewalCost
+        let data = [...this.originalData];
+        let cloneReportData = JSON.parse(JSON.stringify(data));
+
+        const uniqueTitles = [...new Set(data.map((item: any) => item.docMasterId))];
+
+        const result = uniqueTitles.map(title => {
+          const filteredData = cloneReportData.filter(
+            (item: any) => item.docMasterId === title
+          );
+
+          const totalRenewalCost = filteredData.reduce(
+            (sum: any, item: any) => sum + item.renewalCost,
+            0
+          );
+
+          return {
+            docId: title,
+            count: filteredData.length,
+            totalRenewalCost: totalRenewalCost
+          };
+        });
+
+        result.forEach((item: any) => {
+          let documentName = this.reportService.documentMaster.find(
+            (x: any) => x.id === item.docId
+          )?.title ?? '';
+          item['documentName'] = documentName;
+        });
+
+        const docreportData = {
+          documentRenewaCount: result,
+          documentRenewaData: cloneReportData
         };
-      });
-      result.forEach((item: any) => {
-        let documentName = this.reportService.documentMaster.find(
-          (x: any) => x.id === item.docId
-        )?.title ?? '';
-        item['documentName'] = documentName;
-      })
-      docreportData['documentRenewaCount'] = result;
-      docreportData['documentRenewaData'] = cloneReportData;
-      this.reportService.printPdf(docreportData, this.reportForm.value.selectedDate.startDate, this.reportForm.value.selectedDate.endDate);
-    }
-    else {
-      this.reportService.printPdf(this.dataSource.data, this.reportForm.value.selectedDate.startDate, this.reportForm.value.selectedDate.endDate);
-    }
+
+        this.reportService.printPdf(
+          docreportData,
+          this.reportForm?.value?.selectedDate?.startDate,
+          this.reportForm?.value?.selectedDate?.endDate
+        );
+
+      } else {
+
+        let printData = [...this.dataSource.data];
+        if (
+          this.reportService.selectedModuleName === 'Vehicle Document' ||
+          this.reportService.selectedModuleName === 'Upcoming Document Expiry' ||
+          this.reportService.selectedModuleName === 'Missing / Expired Document'
+        ) {
+          printData = this.reportService.getDocumentOwnershipFilteredData(
+            printData,
+            this.ownershipFilter);
+        }
+
+        this.reportService.printPdf(
+          printData,
+          this.reportForm?.value?.selectedDate?.startDate,
+          this.reportForm?.value?.selectedDate?.endDate
+        );
+
+      }
+
+
+    }, 50);
+
   }
 
   datesUpdated(event: any) {
@@ -1399,7 +1693,7 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
 
     }
 
-    this.getTableData();
+    // this.getTableData();
     // const selectedDate = this.reportForm.get('selectedDate')?.value;
     // // const tempData = this.originalData;
     // // //console.log('original', this.originalData);
@@ -1475,8 +1769,8 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
     });
   }
 
-  refreshClick() {
-    this.ngOnInit();
+  async refreshClick() {
+    this.prepareReportData();
   }
 
   fullscreen() {
@@ -1580,16 +1874,15 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
     obj.printReport = this.reportService.printReport ?? true;
     obj.isShowSelectColumns = this.reportService.isShowSelectColumns ?? true;
     obj.externalActiveFilters = this.reportService.externalActiveFilters ?? [];
-    obj.showUpComingDate=this.reportService.showUpComingDate??false;
+    obj.showUpComingDate = this.reportService.showUpComingDate ?? false;
 
 
-    this.reportService
-      .updateReport(this.reportService.reportId, obj, 'restore')
-      .then(success => {
+    this.reportService['updateReport'](this.reportService.reportId, obj, 'restore')
+      .then((success: any) => {
         this.showLoader = false;
         if (success) {
           this.initializeComponent();
-          this.getTableData();
+          // this.getTableData();
 
         }
       })
@@ -1702,10 +1995,20 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
     console.log("Sort event:", event);
     const dataCopy = [...this.dataSource.data]; // clone original data
     const isAsc = event.direction === 'asc';
-    const activeColumn = this.columnDefinitions[event.active];
+    const activeColumn = this.columnDefinitions?.[event.active];
+
     const sortedData = dataCopy.sort((a: any, b: any) => {
-      const valueA = activeColumn.cell(a);
-      const valueB = activeColumn.cell(b);
+
+      const valueA = activeColumn?.cell ? activeColumn.cell(a) : a?.[event.active];
+      const valueB = activeColumn?.cell ? activeColumn.cell(b) : b?.[event.active];
+      // 🔥 HANDLE OBJECT (ID ISSUE FIX)
+      const finalA = typeof valueA === 'object'
+        ? valueA?.itemName || valueA?.name || ''
+        : valueA;
+
+      const finalB = typeof valueB === 'object'
+        ? valueB?.itemName || valueB?.name || ''
+        : valueB;
       if (event.active.toLowerCase().includes('date') || event.active.toLowerCase().includes('from period') || event.active.toLowerCase().includes('to period')) {
         console.log("inside the condition of includes", typeof valueA, typeof valueB);
         let dateA: Date;
@@ -1742,18 +2045,30 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
     console.log("dataSource", this.dataSource.data)
     // Refresh the table
   }
-
   parseDate(dateStr: string): Date {
-    if (!dateStr) return new Date(0); // fallback
-    const [day, month, year] = dateStr.split('/');
-    return new Date(+year, +month - 1, +day);
-  }
 
+    if (!dateStr) return new Date(0);
 
-  parseDateString(dateStr: string): Date {
-    if (!dateStr) return new Date(0); // handle empty/null
-    const [day, month, year] = dateStr.split('/');
-    return new Date(+year, +month - 1, +day); // JS Date: year, month (0-indexed), day
+    const [datePart, timePart, meridian] = dateStr.split(' ');
+
+    const [day, month, year] = datePart.split('/').map(Number);
+
+    let hours = 0;
+    let minutes = 0;
+
+    if (timePart) {
+      [hours, minutes] = timePart.split(':').map(Number);
+
+      if (meridian?.toLowerCase() === 'pm' && hours !== 12) {
+        hours += 12;
+      }
+
+      if (meridian?.toLowerCase() === 'am' && hours === 12) {
+        hours = 0;
+      }
+    }
+
+    return new Date(year, month - 1, day, hours, minutes);
   }
 
 
@@ -1876,14 +2191,28 @@ export class ReportComponent implements OnInit, AfterViewInit, OnDestroy {
 
   }
 
-  findFuelStation(value: string | null) {
+  // findFuelStation(value: string | null) {
 
-    if (value && (value.toLowerCase() != 'all')) {
-      this.tempFuelStationList = this.reportService.fuelStationList.filter((option: any) => option.vendorName.toLowerCase().includes(value.toLowerCase()));
-    } else {
-      this.tempFuelStationList = this.reportService.fuelStationList;
+  //   if (value && (value.toLowerCase() != 'all')) {
+  //     this.tempFuelStationList = this.reportService.fuelStationList.filter((option: any) => option.vendorName.toLowerCase().includes(value.toLowerCase()));
+  //   } else {
+  //     this.tempFuelStationList = this.reportService.fuelStationList;
+  //   }
+  // }
+  findFuelStation(value: string | null) {
+    if (!value || value.toLowerCase() === 'all') {
+      // 🔑 reset list but DO NOT touch "All"
+      this.tempFuelStationList = [...this.reportService.fuelStationList];
+      return;
     }
+
+    this.tempFuelStationList =
+      this.reportService.fuelStationList.filter((option: any) =>
+        option.vendorName.toLowerCase().includes(value.toLowerCase())
+      );
   }
+
+
 
   // onEndDateChange(event: any, type: any) {
   //   if (event.value !== null) {

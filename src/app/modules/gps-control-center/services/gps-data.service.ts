@@ -8,6 +8,8 @@ import { Trip, TripStatus } from '../models/trip.model';
 import { Vehicle, VehicleType, VehicleStatus, VehicleLocation, FuelType } from '../models/vehicle.model';
 import { Driver, DriverStatus, DriverLocation, LicenseType } from '../models/driver.model';
 import { object } from '@angular/fire/database';
+import { BackendService } from '@app/shared/services/backend.service';
+import { DocumentData } from '@angular/fire/firestore';
 
 export interface ApiResponse<T> {
   success: boolean;
@@ -38,9 +40,17 @@ export class GpsDataService {
   private activeTrips$: Observable<Trip[]> | null = null;
   private allVehicles$: Observable<Vehicle[]> | null = null;
   private allDrivers$: Observable<Driver[]> | null = null;
+  allGPSDevices$:Observable<DocumentData[]>
   
-  constructor(private http: HttpClient) {
+  constructor(private http: HttpClient,private backendService:BackendService) {
     console.log('GPS Data Service initialized with API URL:', this.apiUrl);
+  }
+
+
+
+  getAllGPSDevices(){
+   return this.allGPSDevices$=this.backendService.getCollection('gps_devices');
+
   }
   
   // ===================== TRIPS =====================
@@ -52,9 +62,10 @@ export class GpsDataService {
     if (!refresh && this.activeTrips$) {
       return this.activeTrips$;
     }
-    
-    this.activeTrips$ = this.http.get<ApiResponse<Trip[]>>(`${this.apiUrl}/gps/trips/active`).pipe(
-      map(response => {
+    const AID= localStorage.getItem('AID');
+    const isSampleMode=this.backendService.isSampleMode.value.isSampleMode;
+    this.activeTrips$ = this.http.get<ApiResponse<Trip[]>>(`${this.apiUrl}/gps/trips/active?AID=${AID}&isSampleMode=${isSampleMode}`).pipe(
+      map(response => { 
         if (response.success) {
           // Update cache
           response.data.forEach(trip => {
@@ -71,7 +82,7 @@ export class GpsDataService {
       catchError(error => {
         console.error('Error fetching active trips:', error);
         // Return demo data if API fails
-        return this.getDemoTrips();
+        return [];
       }),
       shareReplay(1)
     );
@@ -206,8 +217,8 @@ export class GpsDataService {
     if (!refresh && this.allDrivers$) {
       return this.allDrivers$;
     }
-    
-    this.allDrivers$ = this.http.get<ApiResponse<Driver[]>>(`${this.apiUrl}/gps/drivers`).pipe(
+    const AID= localStorage.getItem('AID');
+    this.allDrivers$ = this.http.get<ApiResponse<Driver[]>>(`${this.apiUrl}/gps/drivers?AID=${AID}`).pipe(
       map(response => {
         if (response.success) {
           // Update cache
@@ -225,7 +236,8 @@ export class GpsDataService {
       catchError(error => {
         console.error('Error fetching drivers:', error);
         // Return demo data if API fails
-        return this.getDemoDrivers();
+        return of([] as Driver[]);
+        //getDemoDrivers
       }),
       shareReplay(1)
     );

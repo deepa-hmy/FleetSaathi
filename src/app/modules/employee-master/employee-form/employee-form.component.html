@@ -836,21 +836,74 @@
     </div>
   </div>
   <div class="row">
-    <ng-template *ngIf="showCreateLogin == true; else elseBlock">
-      <div class="col-lg-12 col-md-12 col-sm-1">
-        <h1 class="text-blue">User Is Created With Email</h1>
-      </div>
-    </ng-template>
-    <ng-template #elseBlock>
-      <div class="col-lg-12 col-md-12 col-sm-1">
-        <div class="tagus-form-group">
-          <i><span class="material-symbols-outlined">store</span></i>
-          <mat-checkbox class="example-margin" formControlName="createLoginAccount"
-            (change)="isBackendUserCreated($event)">Create login
-            account?</mat-checkbox>
+    <div class="col-6">
+      <ng-template *ngIf="showCreateLogin == true; else elseBlock">
+        <div class="col-lg-12 col-md-12 col-sm-1">
+          <h1 class="text-blue">User Is Created With Email</h1>
         </div>
-      </div>
-    </ng-template>
+      </ng-template>
+      <ng-template #elseBlock>
+        <div class="col-lg-12 col-md-12 col-sm-1">
+          <div class="tagus-form-group">
+            <i><span class="material-symbols-outlined">store</span></i>
+            <mat-checkbox class="example-margin" formControlName="createLoginAccount"
+              (change)="isBackendUserCreated($event)">Create login
+              account?</mat-checkbox>
+          </div>
+        </div>
+      </ng-template>
+    </div>
+    <div class="col-6">      
+        <div class="col-lg-12 col-md-12 col-sm-12">
+          <div class="tagus-form-group d-flex align-items-start gap-3">
+        
+            <i>
+              <span class="material-symbols-outlined">store</span>
+            </i>
+        
+            <!-- Right Side Content -->
+            <div>
+        
+              <!-- Checkbox + Access Code -->
+              <div class="d-flex align-items-center gap-2">
+                <a class="link" *ngIf="!employeeForm.get('isGeneratedAccessCode')?.value && employeeForm.get('status')?.value==='Active' 
+                &&  employeeForm.get('createLoginAccount')?.value && !employeeForm.get('accessCode')?.value" (click)="generateAccessCode()"
+                [ngClass]="employeeForm.get('isGeneratedAccessCode')?.value === true && 
+                action!=='create' ? 'disable-check':''" >
+                 Generate AccessCode
+                 </a>        
+     
+              <span *ngIf="employeeForm.get('isGeneratedAccessCode')?.value === true"> Access Code : <strong>
+                {{ employeeForm.get('accessCode')?.value }}
+              </strong></span>
+              </div>
+        
+              <!-- Device ID + Unmapped Checkbox -->
+              <div class="d-flex align-items-center gap-3 mt-1">
+                <span *ngIf="employeeForm.get('isGeneratedAccessCode')?.value === true">
+                  Device ID :
+                  <strong>
+                    {{ deviceId || 'N/A' }}
+                  </strong>
+                </span>
+                <a  class="link" *ngIf="deviceId!=null|| deviceId!=undefined" (click)="unlinkedDevice()">Unlinked Device</a>
+        
+                <!-- <mat-checkbox *ngIf="deviceId!=null|| deviceId!=undefined" formControlName="isUnmapedDeviceId"  (change)="unmappedDevice($event)">
+                  Unmapped Device ID
+                </mat-checkbox> -->
+              </div>
+        
+            </div>
+        
+          </div>
+        </div>
+        
+        
+        
+     
+    </div>
+ 
+
   </div>
   <div class="status-update">
     <div class="tagus-form-group">

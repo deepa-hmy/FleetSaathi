@@ -134,15 +134,15 @@ export class DocumentScheduleEntryFormComponent implements OnInit, OnDestroy {
           this.allDocumentTitles = res;
           this.originalDocumentTitles = res;
           if (this.action == 'create') {
-            this.documentScheduleService.getDocMasterIdOfDocumentScheduleByVehicleId(this.vehicleId, 'both').subscribe({
-              next: (data) => {
+            this.documentScheduleService.getDocMasterIdOfDocumentScheduleByVehicleId(this.vehicleId, 'both').subscribe(
+              data => {
                 let scheduleData = data as DocumentSchedule[];
                 this.allDocumentTitles = this.allDocumentTitles.filter(item => !scheduleData.some(scheduleDataItem => scheduleDataItem.docMasterId === item.id));
                 console.log("getAllDocumentMaster", data);
                 console.log("getDocMasterIdOfDocumentSchedule", res);
                 console.log("allDocumentTitles", this.allDocumentTitles);
               }
-            });
+            );
           }
         },
       });
@@ -229,7 +229,20 @@ export class DocumentScheduleEntryFormComponent implements OnInit, OnDestroy {
               this.scheduleData = doc as DocumentSchedule
               this.selectedDocument = this.allDocumentTitles.find((x: { id: any; }) => x.id == this.scheduleData.docMasterId)
               console.log("docForm", doc);
-              this.docScheduleForm.patchValue(doc as any);
+              // this.docScheduleForm.patchValue(doc as any);
+              //==
+              const existingFiles = doc?.['document'] ?? [];
+
+              const uniqueFiles = Array.from(
+                new Map(existingFiles.map((f:any) => [f.name, f])).values()
+              );
+
+              this.docScheduleForm.patchValue({
+                ...doc,
+                document: uniqueFiles,
+                documentName: uniqueFiles
+              });
+              //==
               const docId = this.docScheduleForm.controls['docMasterId'].value
               const docValue = this.allDocTitles.find((x) => x.id === docId)
               this.docScheduleForm.controls['docMasterId'].setValue(docValue.title)
@@ -250,6 +263,7 @@ export class DocumentScheduleEntryFormComponent implements OnInit, OnDestroy {
 
           if (docControl) {
             docControl.valueChanges.subscribe(value => {
+              if (!value || typeof value !== 'string') return;
               // this.documentMasterService.getAllDocumentMaster("Active").subscribe(data => {
               this.documentScheduleService.getDocMasterIdOfDocumentScheduleByVehicleId(this.vehicleId, 'both').subscribe({
                 next: (scheduleData) => {
@@ -263,7 +277,12 @@ export class DocumentScheduleEntryFormComponent implements OnInit, OnDestroy {
 
                   console.log("docs", docs);
 
-                  this.allDocumentTitles = this.filterOptions(docs, value, 'docs');
+                  // this.allDocumentTitles = this.filterOptions(docs, value, 'docs');
+                  if (this.action === 'create') {
+                    if (!docs.some(x => x.title === value)) {
+                      this.allDocumentTitles = this.filterOptions(docs, value, 'docs');
+                    }
+                  }
                 }
                 // console.log("filter  this.allDocumentTitles", this.allDocumentTitles);
 
@@ -433,7 +452,8 @@ export class DocumentScheduleEntryFormComponent implements OnInit, OnDestroy {
   selectDocument(element: any) {
     this.selectedDocument = element;
     this.docScheduleForm.patchValue({
-      docMasterId: this.selectedDocument.id,
+      // docMasterId: this.selectedDocument.id,
+      docMasterId: this.selectedDocument.title
     });
     this.tempDocumentTitlesList = [];
     this.filterValue2.nativeElement.value = '';
@@ -508,29 +528,60 @@ export class DocumentScheduleEntryFormComponent implements OnInit, OnDestroy {
   }
 
   // Submit Form
+  // async handleSubmit() {
+  //   const values = this.docScheduleForm.value;
+  //   const docValue = this.docScheduleForm.controls['docMasterId'].value
+  //   const doc = this.originalDocumentTitles.find((x) => x['title'] === docValue)
+  //   console.log("document", doc, this.allDocumentTitles);
+
+  //   // this.docScheduleForm.controls['docMasterId'].setValue(doc?.['id'])
+
+  //   const typeValue = this.docScheduleForm.controls['type'].value
+  //   const type = this.documentTypes.find((x) => x.value === typeValue)
+  //   console.log("type", type);
+
+  //   this.docScheduleForm.controls['type'].setValue(type?.id)
+  //   console.log('FORM', values);
+  //   this.convertMomentToDate(this.docScheduleForm.value);
+  //   // this.checkDocumentIsExists();
+  //   if (doc) {
+  //     this.docScheduleForm.controls['docMasterId'].setValue(doc['id'])
+  //   }
+  //   if (this.action === 'create') {
+  //     this.createDocumentSchedule();
+  //   }
+  //   else {
+  //     this.updateDocumentSchedule();
+  //   }
+  // }
+
   async handleSubmit() {
-    const values = this.docScheduleForm.value;
-    const docValue = this.docScheduleForm.controls['docMasterId'].value
-    const doc = this.originalDocumentTitles.find((x) => x['title'] === docValue)
-    console.log("document", doc, this.allDocumentTitles);
 
-    this.docScheduleForm.controls['docMasterId'].setValue(doc?.['id'])
+    const raw = this.docScheduleForm.getRawValue();
 
-    const typeValue = this.docScheduleForm.controls['type'].value
-    const type = this.documentTypes.find((x) => x.value === typeValue)
-    console.log("type", type);
+    const doc = this.originalDocumentTitles.find(
+      x => x['title'] === raw.docMasterId
+    );
 
-    this.docScheduleForm.controls['type'].setValue(type?.id)
-    console.log('FORM', values);
-    this.convertMomentToDate(this.docScheduleForm.value);
-    // this.checkDocumentIsExists();
+    const type = this.documentTypes.find(
+      x => x.value === raw.type
+    );
+
+    const formData = {
+      ...raw,
+      docMasterId: doc?.['id'] ?? raw.docMasterId,
+      type: type?.['id'] ?? raw.type,
+    };
+
+    this.convertMomentToDate(formData);
+
     if (this.action === 'create') {
-      this.createDocumentSchedule();
-    }
-    else {
-      this.updateDocumentSchedule();
+      this.createDocumentSchedule(formData);
+    } else {
+      this.updateDocumentSchedule(formData);
     }
   }
+
 
 
 
@@ -633,57 +684,86 @@ export class DocumentScheduleEntryFormComponent implements OnInit, OnDestroy {
   }
 
   // Create Document Schedule
-  createDocumentSchedule() {
-    const logDesc = this.docScheduleForm.get('title')?.value + ' document for vehicle (' + this.data.vehicle.numberPlate + ') created.';
-    let formData = { ...this.docScheduleForm.value, type: this.docScheduleForm.get('type')?.value, nextRenewal: this.docScheduleForm.get('nextRenewal')?.value, docStatus: this.docScheduleForm.get('docStatus')?.value }
+  // createDocumentSchedule() {
+  //   const logDesc = this.docScheduleForm.get('title')?.value + ' document for vehicle (' + this.data.vehicle.numberPlate + ') created.';
+  //   let formData = { ...this.docScheduleForm.value, type: this.docScheduleForm.get('type')?.value, nextRenewal: this.docScheduleForm.get('nextRenewal')?.value, docStatus: this.docScheduleForm.get('docStatus')?.value }
+  //   this.documentScheduleService
+  //     .createDocumentSchedule(<DocumentSchedule>formData,
+  //       logDesc
+  //     )
+  //     .then(success => {
+  //       this.showLoader = false;
+  //       if (success) {
+  //         this.resetForm();
+  //         this.dialogRef.close();
+  //       }
+  //     })
+  //     .catch(() => {
+  //       this.showLoader = false;
+  //     });
+  // }
+
+  createDocumentSchedule(formData: any) {
+
+    const logDesc =
+      formData.title + ' document for vehicle (' +
+      this.data.vehicle.numberPlate + ') created.';
+
     this.documentScheduleService
-      .createDocumentSchedule(<DocumentSchedule>formData,
-        logDesc
-      )
+      .createDocumentSchedule(formData, logDesc)
       .then(success => {
-        this.showLoader = false;
         if (success) {
-          this.resetForm();
-          this.dialogRef.close();
+          this.dialogRef.close('created');
         }
-      })
-      .catch(() => {
-        this.showLoader = false;
       });
   }
-
   // Update Document Schedule
-  updateDocumentSchedule() {
-    const logDesc = this.docScheduleForm.get('title')?.value + ' document for vehicle (' + this.data.vehicle.numberPlate + ') updated.';
-    if (this.docScheduleForm.get('vehicleId')?.value != null) {
-      this.convertMomentToDate(this.docScheduleForm.value)
+  // updateDocumentSchedule() {
+  //   const logDesc = this.docScheduleForm.get('title')?.value + ' document for vehicle (' + this.data.vehicle.numberPlate + ') updated.';
+  //   if (this.docScheduleForm.get('vehicleId')?.value != null) {
+  //     this.convertMomentToDate(this.docScheduleForm.value)
 
-      console.log("formdata", this.docScheduleForm.value);
-      let formData = {
-        ...this.docScheduleForm.value,
-        type: this.docScheduleForm.get('type')?.value,
-        nextRenewal: this.docScheduleForm.get('nextRenewal')?.value,
-        docStatus: this.docScheduleForm.get('docStatus')?.value
-      }
-      this.documentScheduleService
-        .updateDocumentSchedule(
-          this.data.id,
-          <DocumentSchedule>formData,
-          logDesc
-        )
-        .then(success => {
-          this.showLoader = false;
-          if (success) {
-            this.resetForm();
-            this.dialogRef.close();
-          }
-        })
-        .catch(() => {
-          this.showLoader = false;
-        });
-    }
+  //     console.log("formdata", this.docScheduleForm.value);
+  //     let formData = {
+  //       // ...this.docScheduleForm.value,
+  //       ...this.docScheduleForm.getRawValue(),
+  //       type: this.docScheduleForm.get('type')?.value,
+  //       nextRenewal: this.docScheduleForm.get('nextRenewal')?.value,
+  //       docStatus: this.docScheduleForm.get('docStatus')?.value
+  //     }
+  //     this.documentScheduleService
+  //       .updateDocumentSchedule(
+  //         this.data.id,
+  //         <DocumentSchedule>formData,
+  //         logDesc
+  //       )
+  //       .then(success => {
+  //         this.showLoader = false;
+  //         if (success) {
+  //           this.resetForm();
+  //           this.dialogRef.close();
+  //         }
+  //       })
+  //       .catch(() => {
+  //         this.showLoader = false;
+  //       });
+  //   }
+  // }
+
+  updateDocumentSchedule(formData: any) {
+
+    const logDesc =
+      formData.title + ' document for vehicle (' +
+      this.data.vehicle.numberPlate + ') updated.';
+
+    this.documentScheduleService
+      .updateDocumentSchedule(this.data.id, formData, logDesc)
+      .then(success => {
+        if (success) {
+          this.dialogRef.close('updated');
+        }
+      });
   }
-
   // Format Dates
   formatDates(doc: any) {
     if (doc!['lastRenewed']) {
@@ -737,8 +817,8 @@ export class DocumentScheduleEntryFormComponent implements OnInit, OnDestroy {
     enterAnimationDuration: string,
     exitAnimationDuration: string
   ): void {
-    console.log("this.vehicle", this.vehicle);
-    let titleId = this.allDocumentTitles.find((x: any) => x.title == this.docScheduleForm.getRawValue()?.docMasterId)?.id;
+    console.log("this.vehicle", this.vehicle);//allDocumentTitles
+    let titleId = this.originalDocumentTitles.find((x: any) => x.title == this.docScheduleForm.getRawValue()?.docMasterId)?.['id'];
     console.log("this.docScheduleForm.value.vehicleId", this.docScheduleForm.value?.vehicleId);
     console.log("this.docScheduleForm.value.docMasterId", this.docScheduleForm.getRawValue()?.docMasterId);
     console.log("titleId", titleId);
@@ -768,14 +848,17 @@ export class DocumentScheduleEntryFormComponent implements OnInit, OnDestroy {
     dialogConfig.disableClose = true;
     dialogConfig.data = {
       object: {
-        document: this.docScheduleForm.getRawValue()?.docMasterId,
+        // document: this.docScheduleForm.getRawValue()?.docMasterId,
+        //==
+        document: this.docScheduleForm.getRawValue()?.document ?? [],
+        //==
         others: this.docScheduleForm.getRawValue()?.others,
         [this.documentName]: this.docScheduleForm.value.documentName,
       },
       data: {
         module: 'document',
         page: 'documentScheduleForm',
-        fileName:fileName,
+        fileName: fileName,
         vehicleId: this.docScheduleForm.value.vehicleId,
         documentId: titleId,
         action: this.action,
@@ -789,10 +872,30 @@ export class DocumentScheduleEntryFormComponent implements OnInit, OnDestroy {
     };
     const dialogRef = this.dialog.open(NewFileManagerComponent, dialogConfig);
     dialogRef.afterClosed().subscribe(result => {
+      console.log("UPLOAD RESULT FULL:", result);
+      // this.docScheduleForm.patchValue({
+      //   documentName: result[this.documentName] ?? [],   //  fine, but form must have "documentName"
+      //   others: result?.others ?? [],
+      // });
+
+      //==
+      if (!result) return;
+
+      // const files = result[this.documentName] ?? [];
+      const files =
+        result[this.documentName] ||
+        result.files ||
+        result.document ||
+        [];
+      const uniqueFiles = Array.from(
+        new Map(files.map((f: any) => [f.name, f])).values()
+      );
       this.docScheduleForm.patchValue({
-        documentName: result[this.documentName] ?? [],   //  fine, but form must have "documentName"
-        others: result?.others ?? [],
+        document: uniqueFiles,
+        documentName: uniqueFiles,
+        others: result?.others ?? []
       });
+      //==
     });
   }
 

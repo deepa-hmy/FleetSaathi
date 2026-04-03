@@ -38,6 +38,7 @@ import { POService } from 'src/app/shared/services/po.service';
 import { MatTab } from '@angular/material/tabs';
 import { filter } from 'lodash';
 import { firstValueFrom } from 'rxjs';
+import { Timestamp } from 'firebase/firestore';
 
 @Component({
   selector: 'app-stock-inward-entry',
@@ -54,9 +55,46 @@ import { firstValueFrom } from 'rxjs';
   ],
 })
 export class StockInwardEntryComponent implements OnInit {
+  displaySupplierName(vendor: any): string {
+    return vendor ? vendor.vendorName : '';
+  }
+  displayEmployeeName(emp: any): string {
+    return emp ? emp.name : '';
+  }
+
+  filterEmployees(search: any) {
+
+    if (!search) {
+      this.filteredEmpList = this.empList;
+      return;
+    }
+
+    const searchText =
+      typeof search === 'string' ? search.toLowerCase() : search?.name?.toLowerCase();
+
+    this.filteredEmpList = this.empList.filter(emp =>
+      emp.name.toLowerCase().includes(searchText)
+    );
+  }
+  filterSuppliers(search: any) {
+
+    if (!search) {
+      this.filteredSupplierList = this.supplierList;
+      return;
+    }
+
+    const searchText =
+      typeof search === 'string' ? search.toLowerCase() : search?.vendorName?.toLowerCase();
+
+    this.filteredSupplierList = this.supplierList.filter(s =>
+      s.vendorName.toLowerCase().includes(searchText)
+    );
+  }
+
+
   today = new Date();
   action: string;
-  currentDataFormValue : any;
+  currentDataFormValue: any;
   showLoader = false;
   stockInwardForm: FormGroup;
   hasChange: boolean;
@@ -66,6 +104,8 @@ export class StockInwardEntryComponent implements OnInit {
   supplierList: any[] = [];
   deletedParts: any[] = [];
   partData: any[] = [];
+  filteredEmpList: any[] = [];
+  filteredSupplierList: any[] = [];
   displayedColumns: string[] = [
     'part',
     'make',
@@ -84,7 +124,7 @@ export class StockInwardEntryComponent implements OnInit {
   formData: any;
   columnConfigs: ColumnConfig[] = [];
   dataSource = new MatTableDataSource<any>();
-  POList :any=[];
+  POList: any = [];
   @ViewChild(MatInput, { static: false }) firstInput: MatInput;
   constructor(
     private fb: FormBuilder,
@@ -97,7 +137,7 @@ export class StockInwardEntryComponent implements OnInit {
     public partService: PartMasterService,
     public cdRef: ChangeDetectorRef,
     public dialog: MatDialog,
-    public POService:POService,
+    public POService: POService,
     @Inject(MAT_DIALOG_DATA) public data: any
   ) {
     console.log('this.data', data);
@@ -119,10 +159,10 @@ export class StockInwardEntryComponent implements OnInit {
       partyRefDate: [new Date(), Validators.compose([Validators.required])],
       receivingByBranch: [null, Validators.compose([])],
       remarks: [null, Validators.compose([])],
-      isPOChecked:[false],
-      PO:[null]
+      isPOChecked: [false],
+      PO: [null]
     });
-
+  
     this.columnConfigs = [
       {
         columnDef: 'part',
@@ -170,7 +210,7 @@ export class StockInwardEntryComponent implements OnInit {
       {
         columnDef: 'totalValue',
         header: 'Total',
-        cell: (element: any) => `${element.totalValue}`,
+        cell: (element: any) => `${Number(element.totalValue).toFixed(2)}`,
         sortable: true,
         filterable: true,
         width: '100px',
@@ -191,8 +231,8 @@ export class StockInwardEntryComponent implements OnInit {
         filterable: true,
         width: '100px',
       },
-      
- {
+
+      {
         columnDef: 'Inward Type',
         header: 'inwardType',
         cell: (element: any) => (element.inwardType ? 'Yes' : 'No'),
@@ -200,7 +240,7 @@ export class StockInwardEntryComponent implements OnInit {
         filterable: true,
         width: '100px',
       },
-       {
+      {
         columnDef: 'supplier Name',
         header: 'supplier Name',
         cell: (element: any) => (element.supplierName ? 'Yes' : 'No'),
@@ -208,11 +248,10 @@ export class StockInwardEntryComponent implements OnInit {
         filterable: true,
         width: '100px',
       },
-
     ];
   }
 
-  applyValidationAsPerInwardType(type:any){
+  applyValidationAsPerInwardType(type: any) {
     if (type === 'supplierInward') {
       this.stockInwardForm.controls['supplierName'].setValidators(Validators.required);
       this.stockInwardForm.controls['partyRefNumber'].setValidators(Validators.required);
@@ -222,7 +261,7 @@ export class StockInwardEntryComponent implements OnInit {
       this.stockInwardForm.controls['partyRefNumber'].setValidators(null);
       this.stockInwardForm.controls['partyRefDate'].setValidators(null);
     }
-  
+
     // Force validation update
     this.stockInwardForm.controls['supplierName'].updateValueAndValidity();
     this.stockInwardForm.controls['partyRefNumber'].updateValueAndValidity();
@@ -231,7 +270,7 @@ export class StockInwardEntryComponent implements OnInit {
 
   onOptionSelected(event: any) {
     console.log("supplierInward onOptionSelected", event?.value);
-  
+
     if (event?.value === 'supplierInward') {
       this.stockInwardForm.controls['supplierName'].setValidators(Validators.required);
       this.stockInwardForm.controls['partyRefNumber'].setValidators(Validators.required);
@@ -241,7 +280,7 @@ export class StockInwardEntryComponent implements OnInit {
       this.stockInwardForm.controls['partyRefNumber'].setValidators(null);
       this.stockInwardForm.controls['partyRefDate'].setValidators(null);
     }
-  
+
     // Force validation update
     this.stockInwardForm.controls['supplierName'].updateValueAndValidity();
     this.stockInwardForm.controls['partyRefNumber'].updateValueAndValidity();
@@ -254,7 +293,7 @@ export class StockInwardEntryComponent implements OnInit {
     // let filterreceivingByBranch = this.stockTransferList.find((item:any) => item.id == value)
     // console.log("filterreceivingByBranch", filterreceivingByBranch);
   }
-  
+
 
   getTotalValue(column: any) {
     return this.dataSource.data.reduce(
@@ -264,79 +303,8 @@ export class StockInwardEntryComponent implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
-    if (this.data.action === 'edit') {
-      this.action = 'edit';
-      this.inventoryService
-        .getSidPopulateDocument(this.data.id)
-        .then(async (data: any) => {
-          this.currentDataFormValue = structuredClone(data); // store current data
-          if (!data) {
-            this.toasterService.error('Record not found');
-            return;
-          }
-          const val = data;
-          this.formatDates(val);
-          if(data.isPOChecked){          
-            this.POList =await firstValueFrom(this.POService.getPOEntryDataByID(data?.PO))??[];
-            console.log(this.POList)
-          }
-          this.stockInwardForm.patchValue({ ...val });
-          this.formData = this.stockInwardForm.value;
-          this.stockInwardForm.get('warehouse')?.clearValidators();
-          this.stockInwardForm.get('warehouse')?.updateValueAndValidity();
-          this.stockInwardForm.get('warehouse')?.disable();
-          this.stockInwardForm.get('inwardType')?.clearValidators();
-          this.stockInwardForm.get('inwardType')?.updateValueAndValidity();
-          this.stockInwardForm.get('inwardType')?.disable();        
-          if(data.isPOChecked){
-            this.stockInwardForm.get('PO')?.updateValueAndValidity();
-             this.stockInwardForm.get('PO')?.disable();
-            this.stockInwardForm.get('isPOChecked')?.disable();     
-            this.stockInwardForm.get('supplierName')?.disable();   
-          }
-          this.getSidData(data.parts);        
-          this.applyValidationAsPerInwardType(this.stockInwardForm.get('inwardType')?.value);
-          this.cdRef.detectChanges();
-          this.hasChange = false;
-          // if (!this.stockInwardForm.valid) {
-          //   const invalid = [];
-          //   const controls = this.stockInwardForm.controls;
-          //   for (const name in controls) {
-          //     if (controls[name].invalid) {
-          //       invalid.push(name);
-          //     }
-          //   }
-           
-          
-          //   console.log('invalid controls', invalid);
-          // }
-        });
-    } else if (this.data.action === 'view') {
-      this.action = 'view';
-      this.inventoryService
-        .getSidPopulateDocument(this.data.id)
-        .then(async (data: any) => {
-          if (!data) {
-            this.toasterService.error('Record not found');
-            return;
-          }
-          const val = data;
-          this.formatDates(val);
-          this.stockInwardForm.patchValue({ ...val });
-          if(data.isPOChecked){          
-            this.POList =await firstValueFrom(this.POService.getPOEntryDataByID(data?.PO))??[];
-            console.log(this.POList)
-          }
-          this.stockInwardForm.disable();
-          this.getSidData(data.parts);
-          this.applyValidationAsPerInwardType(this.stockInwardForm.get('inwardType')?.value);
-        //  console.log('view',data.parts);
-          this.cdRef.detectChanges();
-          this.hasChange = false;
-        });
-    } else {
-      this.action = 'create';
-    }
+
+    // Load all master data FIRST
     await Promise.all([
       this.geWarehousetLocation(),
       this.getEmployees(),
@@ -346,130 +314,225 @@ export class StockInwardEntryComponent implements OnInit {
       this.getModelData(),
       this.getStockTransferData(),
     ]);
-    this.stockInwardForm.get('supplierName')?.valueChanges.subscribe(supplierId => {
-if(this.action==='create'){
-      if (supplierId && this.stockInwardForm.get('isPOChecked')?.value) {
-        this.getPOBySupplier(supplierId);
-    
-      } 
-      const existingData=this.dataSource?.data??[];
-      const filteredData = existingData.filter((res: any) => !res?.POId);
-      this.partData=filteredData;
-      this.dataSource = new MatTableDataSource(filteredData);    
-      this.stockInwardForm.patchValue({ PO: null });
-}
+
+    // Setup autocomplete filtering safely
+    this.stockInwardForm.get('receivedBy')?.valueChanges.subscribe(value => {
+      const searchText =
+        typeof value === 'string' ? value : value?.name;
+      this.filterEmployees(searchText);
     });
 
-    // this.stockInwardForm.get('PO')?.valueChanges.subscribe(selectedPO => {
-    //   if (selectedPO && this.stockInwardForm.get('PO')?.value) {
-    //  const selectedPOData=this.POList.find((res:any)=>res.id===selectedPO);
-    //   if(selectedPOData && Array.isArray(selectedPOData.parts)){      
-    //    // console.log(this.dataSource.data)
-    //    const poPartsDataWithPOEntryID=selectedPOData.parts.filter(
-    //     (item:any)=>item.isStockInEntryDone!==true
-    //    ).map((res:any)=>({
-    //     ...res,POId:selectedPO
+    this.stockInwardForm.get('supplierName')?.valueChanges.subscribe(value => {
+      const searchText =
+        typeof value === 'string' ? value : value?.vendorName;
+      this.filterSuppliers(searchText);
+    });
 
-    //   }));
-    //     const existingData = this.dataSource?.data??[];
-    //      const newPartsData=poPartsDataWithPOEntryID.filter((part:any)=>{
-    //       return !existingData.some(res=>res.POId===selectedPO 
-    //         && part.poPartsEntryId=== res.poPartsEntryId 
-    //          ) 
-    //      }
-    //      );
-    //      if(newPartsData.length === 0){ 
-    //       this.toasterService.showToaster('All parts from this PO already added');
-    //       return;
-    //     }       
-    //       let POItemData = [...existingData, ...newPartsData];
-    //       console.log(POItemData,'POItemData')
-    //       this.dataSource = new MatTableDataSource(POItemData);
-    //       this.partData= POItemData ;       
+    // ===== EDIT MODE =====
+    if (this.data.action === 'edit') {
 
-          
-     
-    //     this.cdRef.detectChanges();
-    //   }
-      
-     
-     
-    //   }
-    // });
+      this.action = 'edit';
+
+      const data: any = await this.inventoryService.getSidPopulateDocument(this.data.id);
+
+      this.currentDataFormValue = structuredClone(data);
+
+      if (!data) {
+        this.toasterService.error('Record not found');
+        return;
+      }
+
+      this.formatDates(data);
+
+      if (data.isPOChecked) {
+        this.POList =
+          await firstValueFrom(this.POService.getPOEntryDataByID(data?.PO)) ?? [];
+      }
+
+      // 🔥 Convert IDs → full objects
+      const employeeObj = this.empList.find(e => e.id === data.receivedBy);
+      const supplierObj = this.supplierList.find(s => s.id === data.supplierName);
+
+      this.stockInwardForm.patchValue({
+        ...data,
+        receivedBy: employeeObj || null,
+        supplierName: supplierObj || null
+      });
+
+      this.formData = this.stockInwardForm.value;
+
+      this.stockInwardForm.get('warehouse')?.disable();
+      this.stockInwardForm.get('inwardType')?.disable();
+
+      if (data.isPOChecked) {
+        this.stockInwardForm.get('PO')?.disable();
+        this.stockInwardForm.get('isPOChecked')?.disable();
+        this.stockInwardForm.get('supplierName')?.disable();
+      }
+
+      this.getSidData(data.parts);
+      this.applyValidationAsPerInwardType(
+        this.stockInwardForm.get('inwardType')?.value
+      );
+
+      this.cdRef.detectChanges();
+      this.hasChange = false;
+    }
+
+    // ===== VIEW MODE =====
+    else if (this.data.action === 'view') {
+
+      this.action = 'view';
+
+      const data: any = await this.inventoryService.getSidPopulateDocument(this.data.id);
+
+      if (!data) {
+        this.toasterService.error('Record not found');
+        return;
+      }
+
+      this.formatDates(data);
+
+      if (data.isPOChecked) {
+        this.POList =
+          await firstValueFrom(this.POService.getPOEntryDataByID(data?.PO)) ?? [];
+      }
+
+      const employeeObj = this.empList.find(e => e.id === data.receivedBy);
+      const supplierObj = this.supplierList.find(s => s.id === data.supplierName);
+
+      this.stockInwardForm.patchValue({
+        ...data,
+        receivedBy: employeeObj || null,
+        supplierName: supplierObj || null
+      });
+
+      this.stockInwardForm.disable();
+
+      this.getSidData(data.parts);
+      this.applyValidationAsPerInwardType(
+        this.stockInwardForm.get('inwardType')?.value
+      );
+
+      this.cdRef.detectChanges();
+      this.hasChange = false;
+    }
+
+    // ===== CREATE MODE =====
+    else {
+      this.action = 'create';
+    }
+
+    // ===== Supplier change logic =====
+    this.stockInwardForm.get('supplierName')?.valueChanges.subscribe(supplier => {
+
+      if (this.action === 'create') {
+
+        if (supplier?.id && this.stockInwardForm.get('isPOChecked')?.value) {
+          this.getPOBySupplier(supplier.id);
+        }
+
+        const existingData = this.dataSource?.data ?? [];
+        const filteredData = existingData.filter((res: any) => !res?.POId);
+
+        this.partData = filteredData;
+        this.dataSource = new MatTableDataSource(filteredData);
+        this.stockInwardForm.patchValue({ PO: null });
+      }
+    });
+
+    // ===== PO change logic =====
     this.stockInwardForm.get('PO')?.valueChanges.subscribe(selectedPO => {
-      if(this.action==='create'){
-      if (selectedPO) {
-        const selectedPOData = this.POList.find((res: any) => res.id === selectedPO);
-    
+
+      if (this.action === 'create' && selectedPO) {
+
+        const selectedPOData =
+          this.POList.find((res: any) => res.id === selectedPO);
+
         if (selectedPOData && Array.isArray(selectedPOData.parts)) {
-          // Get only parts not already entered
+
           const poPartsDataWithPOEntryID = selectedPOData.parts
             .filter((item: any) => item.isStockInEntryDone !== true)
             .map((res: any) => ({
               ...res,
               POId: selectedPO
             }));
-    
-          // Keep only manually added parts (parts without POId)
+
           const existingData = this.dataSource?.data ?? [];
           const manualParts = existingData.filter((res: any) => !res?.POId);
-    
-          // Filter out PO parts that are already added (avoid duplicates)
+
           const newPartsData = poPartsDataWithPOEntryID.filter((part: any) => {
             return !existingData.some(res =>
               res?.POId === selectedPO &&
               part?.poPartsEntryId === res?.poPartsEntryId
             );
           });
-    
+
           if (newPartsData.length === 0) {
             this.toasterService.showToaster('All parts from this PO already added');
             return;
           }
-    
-          // Merge manual parts with the new PO parts
+
           const POItemData = [...manualParts, ...newPartsData];
-          console.log(POItemData, 'POItemData');
-    
+
           this.dataSource = new MatTableDataSource(POItemData);
           this.partData = POItemData;
-    
+
           this.cdRef.detectChanges();
         }
       }
-    }
     });
- 
+
   }
 
+  async loadViewData() {
+
+    const data: any = await this.inventoryService.getSidPopulateDocument(this.data.id);
+
+    this.formatDates(data);
+
+    const employeeObj = this.empList.find(e => e.id === data.receivedBy);
+    const supplierObj = this.supplierList.find(s => s.id === data.supplierName);
+
+    this.stockInwardForm.patchValue({
+      ...data,
+      receivedBy: employeeObj || null,
+      supplierName: supplierObj || null
+    });
+
+    this.getSidData(data.parts);
+    this.stockInwardForm.disable();
+
+    this.cdRef.detectChanges();
+    this.hasChange = false;
+  }
   getSidData(data: any) {
     this.partData = data;
     this.dataSource.data = this.partData;
     this.cdRef.detectChanges();
   }
-
   formatDates(element: any) {
-    if (element!['inwardDate']) {
-      element!['inwardDate'] = element!['inwardDate'].toDate();
+    if (element?.inwardDate?.toDate) {
+      element.inwardDate = element.inwardDate.toDate();
     }
-    if (element!['refDate']) {
-      element!['refDate'] = element!['refDate'].toDate();
+    if (element?.refDate?.toDate) {
+      element.refDate = element.refDate.toDate();
     }
-    if (element!['partyRefDate']) {
-      element!['partyRefDate'] = element!['partyRefDate'].toDate();
+    if (element?.partyRefDate?.toDate) {
+      element.partyRefDate = element.partyRefDate.toDate();
     }
   }
-//   formatDates(element: any) {
-//   if (element && element.inwardDate?.toDate) {
-//     element.inwardDate = element.inwardDate.toDate();
-//   }
-//   if (element && element.refDate?.toDate) {
-//     element.refDate = element.refDate.toDate();
-//   }
-//   if (element && element.partyRefDate?.toDate) {
-//     element.partyRefDate = element.partyRefDate.toDate();
-//   }
-// }
+  //   formatDates(element: any) {
+  //   if (element && element.inwardDate?.toDate) {
+  //     element.inwardDate = element.inwardDate.toDate();
+  //   }
+  //   if (element && element.refDate?.toDate) {
+  //     element.refDate = element.refDate.toDate();
+  //   }
+  //   if (element && element.partyRefDate?.toDate) {
+  //     element.partyRefDate = element.partyRefDate.toDate();
+  //   }
+  // }
 
 
 
@@ -494,7 +557,7 @@ if(this.action==='create'){
   getPartData() {
     this.partService.getAllPartMaterialMaster().subscribe(data => {
       this.partList = data;
-      
+
     });
   }
 
@@ -525,15 +588,17 @@ if(this.action==='create'){
   getEmployees() {
     this.employeeMasterService.getAllEmployeeMaster().subscribe(async data => {
       this.empList = await data.filter(x => x['type'] === 'employee');
+      this.filteredEmpList = this.empList;
     });
   }
 
   async getVendorData() {
     this.supplierList =
       await this.vendorMasterService.getServiceCenterVendorMaster('parts');
-      this.supplierList.sort((a:any, b:any) =>
+    this.supplierList.sort((a: any, b: any) =>
       a.vendorName.localeCompare(b.vendorName)
     );
+    this.filteredSupplierList = this.supplierList;
   }
 
   // eslint-disable-next-line @angular-eslint/use-lifecycle-interface
@@ -657,10 +722,10 @@ if(this.action==='create'){
     const dialogRef = this.dialog.open(AddEditPartsComponent, dialogConfig);
     dialogRef.afterClosed().subscribe(result => {
       if (result && result.data && flag === 'create') {
-        console.log("result.data",result.data);
+        console.log("result.data", result.data);
         this.partData.push(result.data);
         this.dataSource.data = this.partData;
-        console.log("this.dataSource.data",this.dataSource.data);
+        console.log("this.dataSource.data", this.dataSource.data);
       } else if (result && result.data && flag === 'edit') {
         this.partData[index] = result.data;
         this.dataSource.data = this.partData;
@@ -677,10 +742,42 @@ if(this.action==='create'){
   }
 
   create() {
+ 
+    
+    if (
+      this.stockInwardForm.value.partyRefDate &&
+      !(this.stockInwardForm.value.partyRefDate instanceof Date)
+    )
+      this.stockInwardForm.value.partyRefDate = Timestamp.fromDate(
+        this.stockInwardForm.value.partyRefDate.toDate()
+      );
+    if (
+      this.stockInwardForm.value.refDate &&
+      !(this.stockInwardForm.value.refDate instanceof Date)
+    )
+      this.stockInwardForm.value.refDate = Timestamp.fromDate(
+        this.stockInwardForm.value.refDate.toDate()
+      );
+      if (
+        this.stockInwardForm.value.inwardDate &&
+        !(this.stockInwardForm.value.inwardDate instanceof Date)
+      )
+        this.stockInwardForm.value.inwardDate = Timestamp.fromDate(
+          this.stockInwardForm.value.inwardDate.toDate()
+        );
+          
     const data = this.stockInwardForm.value;
+
+    if (data.receivedBy?.id) {
+      data.receivedBy = data.receivedBy.id;
+    }
+
+    if (data.supplierName?.id) {
+      data.supplierName = data.supplierName.id;
+    }
     // console.log("this.partData",this.partData);
     data['parts'] = this.partData;
-    console.log("this.stockInwardForm.value",data);
+    console.log("this.stockInwardForm.value", data);
     this.inventoryService
       .createInwardEntry(data)
       .then(success => {
@@ -697,12 +794,20 @@ if(this.action==='create'){
 
   update() {
     const data = this.stockInwardForm.value;
+
+    if (data.receivedBy?.id) {
+      data.receivedBy = data.receivedBy.id;
+    }
+
+    if (data.supplierName?.id) {
+      data.supplierName = data.supplierName.id;
+    }
     data['parts'] = this.partData;
     data['deletedParts'] = this.deletedParts;
     data['warehouse'] = this.formData.warehouse;
     data['inwardType'] = this.formData.inwardType;
     this.inventoryService
-      .updateInwardEntry(this.data.id, data,this.currentDataFormValue)
+      .updateInwardEntry(this.data.id, data, this.currentDataFormValue)
       .then(success => {
         this.showLoader = false;
         if (success) {
@@ -719,30 +824,30 @@ if(this.action==='create'){
 
   onPOCheckedChange() {
     if (this.stockInwardForm.get('isPOChecked')?.value) {
-      const supplierName = this.stockInwardForm.get('supplierName')?.value;
-      this.getPOBySupplier(supplierName);
 
-    } else {     
-      // PO checkbox is unchecked
-      const existingData=this.dataSource?.data??[];
+      const supplier = this.stockInwardForm.get('supplierName')?.value;
+
+      if (supplier?.id) {
+        this.getPOBySupplier(supplier.id);
+      }
+
+    } else {
+      const existingData = this.dataSource?.data ?? [];
       const filteredData = existingData.filter((res: any) => !res?.POId);
-      this.partData=filteredData;
+      this.partData = filteredData;
       this.dataSource = new MatTableDataSource(filteredData);
-      // Clear PO field
       this.stockInwardForm.patchValue({ PO: null });
-
     }
+  }
 
-    }
 
-
-    getPOBySupplier(supplierId: any) {
-      this.POService.getPOEntryDataBySupplierId(supplierId).then((res: any) => {
-        if (res) {
-          this.POList = res;
-        } else {
-          this.toasterService.showToaster('No PO found');
-        }
-      })
-    }
+  getPOBySupplier(supplierId: any) {
+    this.POService.getPOEntryDataBySupplierId(supplierId).then((res: any) => {
+      if (res) {
+        this.POList = res;
+      } else {
+        this.toasterService.showToaster('No PO found');
+      }
+    })
+  }
 }

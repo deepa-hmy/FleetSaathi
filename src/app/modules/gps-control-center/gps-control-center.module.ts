@@ -13,6 +13,7 @@ import { MatListModule } from '@angular/material/list';
 import { MatBadgeModule } from '@angular/material/badge';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTabsModule } from '@angular/material/tabs';
+import { MatDialogModule } from '@angular/material/dialog';
 
 // Components - FIXED: Use correct relative paths
 import { ControlCenterComponent } from './pages/control-center/control-center.component';
@@ -22,6 +23,7 @@ import { VehiclesListComponent } from './components/vehicles-list/vehicles-list.
 import { DriversListComponent } from './components/drivers-list/drivers-list.component';
 import { MapControlsComponent } from './components/map-controls/map-controls.component';
 import { VideoDialogComponent } from './components/video-dialog/video-dialog.component';
+import { FilterService } from './services/filter.service';
 
 // Create the routes
 const routes: Routes = [
@@ -38,7 +40,8 @@ const routes: Routes = [
     TripsListComponent,
     VehiclesListComponent,
     DriversListComponent,
-    MapControlsComponent,VideoDialogComponent
+    MapControlsComponent,
+    VideoDialogComponent
   ],
   imports: [
     CommonModule,
@@ -54,7 +57,8 @@ const routes: Routes = [
     MatBadgeModule,
     MatProgressSpinnerModule,
     MatTabsModule,
-    
+    MatDialogModule,
+
     RouterModule.forChild(routes)
   ],
   exports: [
@@ -64,6 +68,7 @@ const routes: Routes = [
     VehiclesListComponent,
     DriversListComponent,
     MapControlsComponent
-  ]
+  ],
+  providers: [FilterService]
 })
 export class GpsControlCenterModule { }

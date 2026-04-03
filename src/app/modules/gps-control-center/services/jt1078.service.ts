@@ -16,14 +16,20 @@ export interface JTDevice {
   providedIn: 'root'
 })
 export class Jt1078Service {
-  private API_BASE = environment?.hlsServer || 'http://173.212.240.245:9302';
-  // Explicit external control host (used for start/stop video/audio calls)
-  // During development we want these control calls to hit the real host directly
-  private readonly EXTERNAL_API_BASE = 'http://173.212.240.245:9302';
+  private static readonly DEFAULT_HLS_BASE =
+    String((environment as { hlsServer?: string }).hlsServer || '').trim() || 'https://fs-dashcam.fleetsaathi.com';
+  private API_BASE = environment?.hlsServer || Jt1078Service.DEFAULT_HLS_BASE;
+  // Explicit external control host (used for start/stop video/audio calls). Prefer HTTPS domain.
+  private readonly EXTERNAL_API_BASE = (environment as any)?.hlsServer || Jt1078Service.DEFAULT_HLS_BASE;
   // Default device id fallback (used when deviceId is not provided)
   private readonly DEFAULT_DEVICE_ID = '846062404842';
 
   constructor(private http: HttpClient) {}
+
+  /** API/Socket base URL for video server (used by video dialog for WebRTC). */
+  getApiBase(): string {
+    return this.EXTERNAL_API_BASE;
+  }
 
   constructorLog() {
     // Log the effective API base at runtime to help debug CORS/proxy issues
@@ -37,16 +43,14 @@ export class Jt1078Service {
 
   /**
    * Start video for the fixed device (846062404842).
-   * NOTE: For now we ignore the passed deviceId because DB does not yet store it.
+   * Default: Cabin (ch2) only. Pass channels to request Road (ch1) and/or Cabin (ch2).
    */
-  startVideo(_deviceId?: string): Observable<any> {
+  startVideo(_deviceId?: string, channels: number[] = [2]): Observable<any> {
     const id = this.DEFAULT_DEVICE_ID;
-    // Control endpoints hit the external host directly (bypass local proxy)
-    // Request both channels 1 and 2 for dual camera setup
     return this.http.post(`${this.EXTERNAL_API_BASE}/video/${id}/start`, {
       dataType: 0,  // 0 = audio+video, 1 = video only
       streamType: 0, // 0 = main stream, 1 = sub stream
-      channels: [1, 2] // Explicitly request both channels
+      channels
     });
   }
 

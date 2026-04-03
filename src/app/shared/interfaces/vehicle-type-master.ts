@@ -28,6 +28,7 @@ export interface VehicleTypeMaster {
   heightUnit?: string;
   axleConfiguration: string;
   driverAxle?: Array<''>;
+  tyreSize?: any;
   spareCount?: number;
   status: string | "Active",
 }

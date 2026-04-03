@@ -71,13 +71,16 @@ export class VehicleServiceEntryComponent {
   categoryData: any = [];
   destroy$: Subject<boolean> = new Subject<boolean>();
   selectedPeriodExpired = 'All';
-  timePeriodsExpired = ['All', 'Last Week', 'Last Month', 'Last Quater'];
-  timePeriodsUpcomingDue = ['Next Week', 'Next Month', 'Next Quater'];
-  timePeriodsCompleted = ['Last Week', 'Last Month', 'Last Quater'];
+  // timePeriodsExpired = ['All', 'Last Week', 'Last Month', 'Last Quater'];
+  timePeriodsExpired = ['All', 'Last Week', 'Last Month', 'Last Quarter'];
+  timePeriodsUpcomingDue = ['Next Week', 'Next Month', 'Next Quarter'];
+  timePeriodsCompleted = ['Last Week', 'Last Month', 'Last Quarter'];
   selectedPeriodUpcomingDue = 'Next Month';
   selectedPeriodCompleted = 'Last Month';
   filteredRenewalDocumentsLength: number = 0;
   selectedRole: string = 'card';
+
+  activeVehicleIds: Set<string> = new Set();
 
 
 
@@ -278,7 +281,9 @@ export class VehicleServiceEntryComponent {
     forkJoin({
       vehicleMakes: firstValueFrom(this.vehicleRegisterService.vehicleMakes()),
       vehicleModels: firstValueFrom(this.vehicleRegisterService.vehicleModels()),
-      vehicles: firstValueFrom(this.vehicleServiceEntryService.getVehicles().pipe(takeUntil(this.destroy$))),
+      // vehicles: firstValueFrom(this.vehicleServiceEntryService.getVehicles().pipe(takeUntil(this.destroy$))),
+
+      vehicles: firstValueFrom(this.backendService.getAllVehicleMasterOfLoggedInUser("Active")),
       data1: this.locationMasterService.getGarageLocationMaster('Garage'),
       data2: this.vendorMasterService.getServiceCenterVendorMaster('serviceCenter')
     }).subscribe(
@@ -286,6 +291,23 @@ export class VehicleServiceEntryComponent {
         this.vehicleMake = results.vehicleMakes;
         this.vehicleModel = results.vehicleModels;
         this.allVehicles = results.vehicles
+        // this.allVehicles = [...(results.vehicles ?? [])];
+
+        //===
+        // vehilce make,model mapping
+        this.allVehicles = (this.allVehicles ?? []).map((v: any) => {
+          const makeObj = (this.vehicleMake ?? []).find((m: any) => m.id === v?.makeListId);
+          const modelObj = (this.vehicleModel ?? []).find((m: any) => m.id === v?.modelListId);
+
+          return {
+            ...v,
+            make: v?.make || makeObj?.value || "-",
+            model: v?.model || modelObj?.value || "-",
+          };
+        });
+
+        this.activeVehicleIds = new Set((this.allVehicles ?? []).map((v: any) => v.id));
+        //===
 
         const tempArray = [...results.data1, ...results.data2];
         this.serviceProviderData = tempArray.sort((a: any, b: any) =>
@@ -305,6 +327,19 @@ export class VehicleServiceEntryComponent {
       }
     );
   }
+
+  //==
+  onRoleChange() {
+    if (this.selectedRole === 'list') {
+      setTimeout(() => {
+        this.dataSource.paginator = this.paginator;
+        this.dataSource.sort = this.sort;
+        this.paginator.firstPage();
+      });
+    }
+  }
+
+  //==
 
   ngAfterViewInit() {
     this.dataSource.paginator = this.paginator;
@@ -351,14 +386,22 @@ export class VehicleServiceEntryComponent {
         }));
         console.log("allServiceScheduleData", this.allServiceScheduleData)
         this.processData();
+        console.log("Total Scheduled Records:", this.allServiceScheduleData?.length || 0);
         // this.processDataRenewal()
       },
     });
 
-
+    //await
     await this.vehicleServiceEntryService.vehicleServiceEntry$.subscribe((data: any) => {
 
       let source = data
+      //==
+      // let source = (data ?? []).filter((item: any) => {
+      //   //  Only entries whose selectedVehicle exists in active vehicles list
+      //   return item?.selectedVehicle && this.activeVehicleIds.has(item.selectedVehicle);
+      // });
+      //==
+
       // this.maintenanceServiceData = data.map((service: any) => ({
       //   ...service,
       //   serviceList: service?.serviceList?.filter((item: any) => item.itemType === "Schedule"),
@@ -374,9 +417,11 @@ export class VehicleServiceEntryComponent {
           : '-';
       });
 
-      this.maintenanceServiceData = data;
+      // this.maintenanceServiceData = data;
+      this.maintenanceServiceData = source;
       this.originalData = source as VehicleServiceEntry[];
       this.dataSource.data = source as VehicleServiceEntry[];
+
       console.log("getAllVehicleServiceEntry", this.dataSource.data);
       this.applyFilters();
 
@@ -466,102 +511,125 @@ export class VehicleServiceEntryComponent {
   }
 
   getFilteredDocuments(selectedPeriod: string, documentListtype: string) {
-    // this.serviceCardInfo = this.allServiceScheduleData; // after processData then get the  serviceCardInfo
-    console.log("this.serviceCardInfo", this.serviceCardInfo);
-    console.log("selectedPeriod", selectedPeriod);
 
     const currentDate = new Date();
-    const futureDate = new Date(); ``
-    const pastDate = new Date();
-
+    const currentDateOnly = new Date();
+    currentDateOnly.setHours(0, 0, 0, 0);
+  
+    const futureDate = new Date(currentDateOnly);
+    const pastDate = new Date(currentDateOnly);
+  
+    // =========================
+    // SET DATE RANGE
+    // =========================
+  
     if (documentListtype === 'PENDING') {
-
-      // Determine the periodStart based on the selected period
       switch (selectedPeriod) {
         case 'Next Week':
-          futureDate.setDate(currentDate.getDate() + 7);
+          futureDate.setDate(currentDateOnly.getDate() + 7);
           break;
         case 'Next Month':
-          futureDate.setDate(currentDate.getDate() + 30);
+          futureDate.setDate(currentDateOnly.getDate() + 30);
           break;
         case 'Next Quarter':
-          futureDate.setDate(currentDate.getDate() + 90);
+          futureDate.setDate(currentDateOnly.getDate() + 90);
           break;
         default:
-          futureDate.setDate(currentDate.getDate() + 30);
+          futureDate.setDate(currentDateOnly.getDate() + 30);
       }
-
-      this.filterServiceScheduleData = this.serviceCardInfo.filter((x: any) => {
-
-
-        const nextRenewal = x?.dueDate instanceof Timestamp ? x?.dueDate?.toDate() : x?.dueDate;
-        const nextRenewalOnly = new Date(nextRenewal?.setHours(0, 0, 0, 0));
-        const currentDateOnly = new Date(currentDate?.setHours(0, 0, 0, 0));
-        // let nextRenewalDiff = (x?.nextDueKms ?? 0) - (x?.lateOdometerReading ?? 0);
-        // console.log("nextRenewalDiff", nextRenewalDiff)
-        return nextRenewalOnly && nextRenewalOnly >= currentDateOnly && nextRenewal <= futureDate;
-        // || nextRenewalDiff < 2000
-      })
-
-        .sort((a: any, b: any) => {
-          const dateA = a.dueDate instanceof Timestamp ? a?.dueDate?.toDate() : a?.dueDate;
-          const dateB = b.dueDate instanceof Timestamp ? b?.dueDate?.toDate() : b?.dueDate;
-          // Sort by receiptDate in descending order
-          if (dateA > dateB) {
-            return -1;
-          }
-          if (dateA < dateB) {
-            return 1;
-          }
-          return 0;
-        });
-
-      console.log("filterDocumentScheduleData", this.filterServiceScheduleData);
-      // this.filteredRenewalDocumentsLength = this.filterDocumentRenewalData.length;
-      return this.filterServiceScheduleData;
-    }
-    else {
+    } else {
       switch (selectedPeriod) {
         case 'Last Week':
-          pastDate.setDate(currentDate.getDate() - 7);
+          pastDate.setDate(currentDateOnly.getDate() - 7);
           break;
         case 'Last Month':
-          pastDate.setDate(currentDate.getDate() - 30);
+          pastDate.setDate(currentDateOnly.getDate() - 30);
           break;
         case 'Last Quarter':
-          pastDate.setDate(currentDate.getDate() - 90);
+          pastDate.setDate(currentDateOnly.getDate() - 90);
           break;
         default:
-          this.filterDocumentScheduleDataForExpired = this.serviceCardInfo.filter((x: any) => {
-            const nextRenewal = x?.dueDate instanceof Timestamp ? x?.dueDate?.toDate() : x?.dueDate;
-            const nextRenewalOnly = new Date(nextRenewal?.setHours(0, 0, 0, 0));
-            const currentDateOnly = new Date(currentDate?.setHours(0, 0, 0, 0));
-            return nextRenewalOnly && nextRenewalOnly <= currentDateOnly;
-          })
-          // this.filteredRenewalDocumentsLength = this.filterDocumentRenewalData.length;
-          return;
+          pastDate.setDate(currentDateOnly.getDate() - 30);
       }
+    }
+  
+    // =========================
+    // UPCOMING (PENDING)
+    // =========================
+  
+    if (documentListtype === 'PENDING') {
+  
+      this.filterServiceScheduleData = this.serviceCardInfo
+        .filter((x: any) => {
+  
+          const nextRenewal = x?.dueDate instanceof Timestamp
+            ? x?.dueDate.toDate()
+            : x?.dueDate;
+  
+          if (!nextRenewal) return false;
+  
+          const nextRenewalOnly = new Date(nextRenewal);
+          nextRenewalOnly.setHours(0, 0, 0, 0);
+  
+          // 🚨 EXPIRED CHECK
+          const isExpiredByDate = nextRenewalOnly < currentDateOnly;
+  
+          // ❌ REMOVE expired from upcoming
+          if (isExpiredByDate) return false;
+  
+          // ✅ DATE RANGE
+          const dateUpcoming =
+            nextRenewalOnly >= currentDateOnly &&
+            nextRenewalOnly <= futureDate;
+  
+          return dateUpcoming;
+        })
+        .sort((a: any, b: any) => {
+          const dateA = a.dueDate instanceof Timestamp ? a.dueDate.toDate() : a.dueDate;
+          const dateB = b.dueDate instanceof Timestamp ? b.dueDate.toDate() : b.dueDate;
+          return dateA - dateB;
+        });
+  
+      return this.filterServiceScheduleData;
+    }
+  
+    // =========================
+    // EXPIRED
+    // =========================
+  
+    else {
+  
+      this.filterDocumentScheduleDataForExpired = this.serviceCardInfo
+        .filter((x: any) => {
+  
+          const nextRenewal = x?.dueDate instanceof Timestamp
+            ? x?.dueDate.toDate()
+            : x?.dueDate;
+  
+          if (!nextRenewal) return false;
+  
+          const nextRenewalOnly = new Date(nextRenewal);
+          nextRenewalOnly.setHours(0, 0, 0, 0);
+  
+          // ✅ EXPIRED CHECK
+          const isExpiredByDate = nextRenewalOnly < currentDateOnly;
+  
+          if (!isExpiredByDate) return false;
 
-      this.filterDocumentScheduleDataForExpired = this.serviceCardInfo.filter((x: any) => {
-        const nextRenewal = x?.dueDate instanceof Timestamp ? x?.dueDate?.toDate() : x?.dueDate;
-        const nextRenewalOnly = new Date(nextRenewal?.setHours(0, 0, 0, 0));
-        const currentDateOnly = new Date(currentDate?.setHours(0, 0, 0, 0));
-        return nextRenewalOnly && nextRenewalOnly <= currentDateOnly && nextRenewal >= pastDate;
-        // || x?.nextDueKms < x?.lastodometerReading
-      }).sort((a: any, b: any) => {
-        const dateA = a?.dueDate instanceof Timestamp ? a?.dueDate?.toDate() : a?.dueDate;
-        const dateB = b?.dueDate instanceof Timestamp ? b?.dueDate?.toDate() : b?.dueDate;
-        if (dateA > dateB) {
-          return -1;
-        }
-        if (dateA < dateB) {
-          return 1;
-        }
-        return 0;
-      });
+          // ✅ IF ALL → show ALL expired
+          if (selectedPeriod === 'All') {
+            return true;
+          }
 
-      console.log("filterDocumentScheduleDataForExpired", this.filterDocumentScheduleDataForExpired);
-      // this.filteredRenewalDocumentsLength = this.filterDocumentRenewalData.length;
+          // ✅ ELSE apply filter
+          return nextRenewalOnly >= pastDate && nextRenewalOnly < currentDateOnly;
+        })
+        .sort((a: any, b: any) => {
+          const dateA = a.dueDate instanceof Timestamp ? a.dueDate.toDate() : a.dueDate;
+          const dateB = b.dueDate instanceof Timestamp ? b.dueDate.toDate() : b.dueDate;
+          return dateA - dateB;
+        });
+  
       return this.filterDocumentScheduleDataForExpired;
     }
   }
@@ -615,18 +683,14 @@ export class VehicleServiceEntryComponent {
           const dateA = a.serviceDate instanceof Timestamp ? a?.serviceDate?.toDate() : a?.serviceDate;
           const dateB = b.serviceDate instanceof Timestamp ? b?.serviceDate?.toDate() : b?.serviceDate;
           // Sort by receiptDate in descending order
-          if (dateA > dateB) {
-            return -1;
-          }
-          if (dateA < dateB) {
-            return 1;
-          }
-          return 0;
+          
+          return dateA - dateB;
         });
 
       // Update the length of the filtered documents
       console.log("filterDocumentRenewalData", this.filterMaintenanceData);
       this.filteredRenewalDocumentsLength = this.filterMaintenanceData.length;
+      console.log("Completed Services Count:", this.filteredRenewalDocumentsLength);
       // Return the filtered and sorted data
       // return this.filterDocumentRenewalData;
     }
@@ -685,7 +749,7 @@ export class VehicleServiceEntryComponent {
         };
         if (await isOdometerMatch) {
           console.log("delete the tyre activity, delete from odoemter history recalculate LastOdometer,TotalRunning, DriveRunning, DeadRunning by subtracting the Drive/Dead running of the activity");
-          await this.vehicleServiceEntryService.deleteVehicleIssueEntry(id, selectedVehicle,isOdometerMatch);
+          await this.vehicleServiceEntryService.deleteVehicleIssueEntry(id, selectedVehicle, isOdometerMatch);
           await this.deleteMainSchedule(data)
           await this.validationService.deleteAndRecalculate(selectedVehicle, activityObj);
 
@@ -695,7 +759,7 @@ export class VehicleServiceEntryComponent {
           console.log("else deleteVehicleIssueEntry")
           this.vehicleServiceEntryService.deleteVehicleIssueEntry(
             id,
-            selectedVehicle,isOdometerMatch
+            selectedVehicle, isOdometerMatch
           );
           await this.deleteMainSchedule(data)
 
@@ -834,7 +898,7 @@ export class VehicleServiceEntryComponent {
   empList: any = [];
   originalData: VehicleServiceEntry[] = [];
   @ViewChild(MatPaginator) paginator: MatPaginator;
-  @ViewChild(MatSort) sort: MatSort;
+  @ViewChild(MatSort) sort!: MatSort;
   @ViewChild('dataTable', { read: ElementRef }) table: ElementRef;
 
   // async getServiceProviderData() {
@@ -971,6 +1035,7 @@ export class VehicleServiceEntryComponent {
   ): void {
     const dialogConfig = new MatDialogConfig();
     dialogConfig.maxWidth = '90vw';
+    dialogConfig.width = '90vw';
     dialogConfig.maxHeight = '100vh';
     dialogConfig.height = '100vh';
     dialogConfig.enterAnimationDuration = enterAnimationDuration;
@@ -1095,9 +1160,11 @@ export class VehicleServiceEntryComponent {
         })
       );
       this.dataSource.data = filteredAndSearchedData;
+
     } else {
       this.dataSource.data = this.originalData;
     }
+
   }
 
   applyFilterOnEnter(event: KeyboardEvent, column: string) {
@@ -1269,6 +1336,7 @@ export class VehicleServiceEntryComponent {
     //if mobile then open router link instead of dialog
     const dialogConfig = new MatDialogConfig();
     dialogConfig.maxWidth = '80vw';
+    dialogConfig.width = '80vw';
     dialogConfig.maxHeight = '100vh';
     dialogConfig.height = '100vh';
     dialogConfig.enterAnimationDuration = '250ms';
@@ -1298,17 +1366,49 @@ export class VehicleServiceEntryComponent {
       if (vehicleInfo) {
         if (data.selectedVehicle != null && data.id != null) {
           console.log("on condition");
+          // this.serviceCardInfo.push({
+          //   serviceItemName: data?.selectedItems?.[0]?.itemName,
+          //   vehicleImg: vehicleInfo?.vehicleImg,
+          //   numberPlate: vehicleInfo?.numberPlate,
+          //   lastodometerReading: vehicleInfo?.odometerReading,
+          //   dueDate: data?.selectedItems?.[0]?.nextDueDate?.toDate(),
+          //   nextDueKms: data?.selectedItems?.[0]?.nextDueKms ?? 0,
+          //   lastPerformedKms: data?.selectedItems?.[0]?.lastPerformedKms ?? 0,
+          //   docId: data?.id,
+          //   vehicleId: data?.selectedVehicle,
+          //   status: data?.status,
+          //   documentData: data
+          // });
+          // const dueDate = data?.selectedItems?.[0]?.nextDueDate?.toDate();
+          const rawDate = data?.selectedItems?.[0]?.nextDueDate;
+
+          const dueDate =
+            rawDate instanceof Timestamp
+              ? rawDate.toDate()
+              : rawDate;
+          const nextDueKms = data?.selectedItems?.[0]?.nextDueKms ?? 0;
+          const currentKms = vehicleInfo?.odometerReading ?? 0;
+
+          const today = new Date();
+
+          const kmExpired = currentKms >= nextDueKms;
+          const dateExpired = dueDate ? new Date(dueDate) <= today : false;
+
           this.serviceCardInfo.push({
             serviceItemName: data?.selectedItems?.[0]?.itemName,
             vehicleImg: vehicleInfo?.vehicleImg,
             numberPlate: vehicleInfo?.numberPlate,
-            lastodometerReading: vehicleInfo?.odometerReading,
-            dueDate: data?.selectedItems?.[0]?.nextDueDate?.toDate(),
-            nextDueKms: data?.selectedItems?.[0]?.nextDueKms ?? 0,
+            lastodometerReading: currentKms,
+            dueDate: dueDate,
+            nextDueKms: nextDueKms,
             lastPerformedKms: data?.selectedItems?.[0]?.lastPerformedKms ?? 0,
             docId: data?.id,
             vehicleId: data?.selectedVehicle,
             status: data?.status,
+
+            kmExpired: kmExpired,
+            dateExpired: dateExpired,
+
             documentData: data
           });
         }
@@ -1325,14 +1425,15 @@ export class VehicleServiceEntryComponent {
     // filter by search bar
     if (this?.searchValue) {
       this.serviceCardInfo = this.serviceCardInfo.filter((x: any) =>
-        x.nextDueKms?.includes(this?.searchValue) ||
+        x.nextDueKms?.toString().includes(this?.searchValue) ||
         x?.numberPlate?.toLowerCase().includes(this?.searchValue?.toLowerCase()) ||
         x.serviceItemName?.toLowerCase().includes(this?.searchValue?.toLowerCase()));
     }
 
 
     this.getFilteredDocuments(this.selectedPeriodUpcomingDue, 'PENDING')
-    this.getFilteredDocuments(this.selectedPeriodUpcomingDue, 'EXPIRED')
+    // this.getFilteredDocuments(this.selectedPeriodUpcomingDue, 'EXPIRED')
+    this.getFilteredDocuments(this.selectedPeriodExpired, 'EXPIRED')
   }
 
 
@@ -1346,6 +1447,8 @@ export class VehicleServiceEntryComponent {
 
   processDataRenewal() {
     let data = this.maintenanceServiceData;
+    // ===== BEFORE COUNT LOG =====
+    console.log("Total Maintenance Entries:", data?.length || 0);
     console.log("maintenanceServiceData", data);
 
     this.maintenanceServiceCard = [];
@@ -1393,6 +1496,28 @@ export class VehicleServiceEntryComponent {
     });
 
     console.log("maintenanceServiceCard", this.maintenanceServiceCard);
+    // Scheduled services = total records in maintenanceSchedule
+    const scheduledCount = this.allServiceScheduleData?.length || 0;
+
+    // Unscheduled = service entries minus scheduled vehicles
+    const unscheduledCount = this.maintenanceServiceData?.length - scheduledCount;
+
+    console.log("Scheduled Services Count (From maintenanceSchedule):", scheduledCount);
+    console.log("Unscheduled Services Count:", unscheduledCount);
+    // ===== AFTER COUNT LOG =====
+
+    // // Scheduled services (has Schedule itemType)
+    // const scheduledCount = data.filter((x: any) =>
+    //   x?.serviceList?.some((item: any) => item?.itemType === "Schedule")
+    // ).length;
+
+    // // Unscheduled services (no Schedule itemType)
+    // const unscheduledCount = data.filter((x: any) =>
+    //   !x?.serviceList?.some((item: any) => item?.itemType === "Schedule")
+    // ).length;
+
+    // console.log("Scheduled Services Count:", scheduledCount);
+    // console.log("Unscheduled Services Count:", unscheduledCount);
     console.log("this?.searchValue", this?.searchValue);
 
 
@@ -1410,7 +1535,7 @@ export class VehicleServiceEntryComponent {
       this.maintenanceServiceCard = this.maintenanceServiceCard.filter((x: any) =>
         x?.odometerReading == this?.searchValue ||
         x?.numberPlate.toLowerCase()?.includes(this?.searchValue?.toLowerCase()) ||
-        x?.serviceProvider.toLowerCase()?.includes(this?.searchValue?.toLowerCase()));
+        x?.serviceProvider?.toLowerCase()?.includes(this?.searchValue?.toLowerCase()));
     }
 
     if (this.maintenanceServiceCard) {

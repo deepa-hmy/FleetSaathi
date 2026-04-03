@@ -39,7 +39,13 @@ export interface TripSchedule {
   pauseTime: any;
   resumeDate: Date | Timestamp | any ;
   resumeTime:any;
-  fuelEntryId:any;}
+  fuelEntryId:any;
+  // ---optional for ref---
+  accessCode?:number|null;
+  accessCodeId?:any;
+  deviceId:any;
+  // -------
+  isGeneratedAccessCode:boolean;}
 
 export interface CargoDataModel {
   consignorName: string,

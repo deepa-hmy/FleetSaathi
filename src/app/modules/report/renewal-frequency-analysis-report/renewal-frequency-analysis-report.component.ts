@@ -17,6 +17,8 @@ import { MY_FORMATS } from '../../employee-master/employee-master.component';
 import { ToasterService } from 'src/app/shared/services/toaster.service';
 import { ValidationService } from 'src/app/shared/services/validation.service';
 import { BackendService } from 'src/app/shared/services/backend.service';
+import { Location } from '@angular/common';
+import { FormBuilder, FormGroup } from '@angular/forms';
 @Component({
   selector: 'app-renewal-frequency-analysis-report',
   templateUrl: './renewal-frequency-analysis-report.component.html',
@@ -51,8 +53,11 @@ export class RenewalFrequencyAnalysisReportComponent {
   selectedDate: any;
   documentRenewalData: any;
   documentType: any = [];
+  markAsFav: boolean = false;
+  reportForm: FormGroup
 
-
+ 
+  
 
   constructor(
     public reportNewService: ReportsService,
@@ -67,6 +72,8 @@ export class RenewalFrequencyAnalysisReportComponent {
     public toasterServices: ToasterService,
     private documentReportService: DocumentReportService,
     private backendService: BackendService,
+    public reportService: ReportsService,
+    private location: Location
   ) {
     const currentDate = new Date();
     const endDate = new Date(currentDate);
@@ -80,10 +87,9 @@ export class RenewalFrequencyAnalysisReportComponent {
     this.endDate = endDate;
 
   }
-
-
-
-
+  goBack(){
+    this.location.back()
+  }
   async ngOnInit() {
     try {
 
@@ -115,6 +121,27 @@ export class RenewalFrequencyAnalysisReportComponent {
 
   }
 
+
+  async generateReport(){    
+    const reportData = await this.documentReportService.getDocumentRenewalFrequencyAnlysisReportData(this.startDate, this.endDate);
+    console.log('reportData', reportData);
+    const company = this.sharedReportService?.companyDetails[0];
+    const obj: any = {
+      header: 'Renewal Frequency Analysis',
+      layout: 'portrait',
+      companyName: company?.companyName ?? null,
+      companyLogo: company?.companyLogo ?? 'test',
+      tempalate: 'renewal-frequency-analysis',
+      duration: {
+        startDate: moment(this.startDate).format('DD/MM/YYYY'),
+        endDate: moment(this.endDate).format('DD/MM/YYYY'),
+      },
+      preparedBy: localStorage.getItem('loginUserName'),
+    };
+    obj['data'] = reportData;
+    this.reportData=obj;
+  }
+
   async generatePDF() {
     const reportData = await this.documentReportService.getDocumentRenewalFrequencyAnlysisReportData(this.startDate, this.endDate);
     console.log('reportData', reportData);
@@ -143,10 +170,13 @@ export class RenewalFrequencyAnalysisReportComponent {
             type: 'application/pdf',
           });
           const url = window.URL.createObjectURL(blob);
-          const scale = 1.2;
-          const pdfUrlWithScale = `${url}#zoom=${scale * 100}`;
-          this.pdfBlobUrl =
-            this.sanitizer.bypassSecurityTrustResourceUrl(pdfUrlWithScale);
+          // const scale = 1.2;
+          // const pdfUrlWithScale = `${url}#zoom=${scale * 100}`;
+          // this.pdfBlobUrl =
+          //   this.sanitizer.bypassSecurityTrustResourceUrl(pdfUrlWithScale);
+          window.open(url, '_blank');
+          const a = document.createElement('a');
+          a.href = url;
           this.cdRef.detectChanges();
           this.validationServices.showLoader = false
         } catch (error) {
@@ -157,7 +187,52 @@ export class RenewalFrequencyAnalysisReportComponent {
       },
     });
   }
-
+async toggleFavourite() {
+    const userId = this.reportService.loggedingUserId;
+    const report = this.reportService.currentReport;
+  
+    if (!report || !report.id) {
+      this.toasterServices.error('Report not loaded');
+      return;
+    }
+  
+    // 🔐 GUARDED FIELDS (NEVER LOST AGAIN)
+    report.reportModuleName ??= report.selectedModuleName;
+    report.isCommonView ??= true;
+    report.type ??= 'system';
+  
+    report.specificLoggedingUser = report.specificLoggedingUser || [];
+  
+    const index = report.specificLoggedingUser.indexOf(userId);
+    if (index > -1) {
+      report.specificLoggedingUser.splice(index, 1);
+      report.markAsFav = false;
+    } else {
+      report.specificLoggedingUser.push(userId);
+      report.markAsFav = true;
+    }
+  
+    const success = await this.reportService['updateReport'](
+      report.id,
+      report,        // 🔥 FULL OBJECT ONLY
+      'favorite'
+    );
+  
+    if (success) {
+      // 🔁 sync UI everywhere
+      this.reportService.markAsFav = report.markAsFav;
+      this.markAsFav = report.markAsFav;
+  
+      this.reportForm.patchValue(
+        { markAsFav: report.markAsFav },
+        { emitEvent: false }
+      );
+  
+      // 🔄 refresh list
+      await this.reportService.getTableDataForAllReports();
+      await this.reportService.triggerOnInit();
+    }
+  }
   onEndDateChange(event: any, type: any) {
     if (event.value !== null) {
       this.endDate = moment(event.value).toDate();

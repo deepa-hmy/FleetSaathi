@@ -2,9 +2,9 @@
   <mat-card-header class="border-bottom">
     <h5 class="mb-0">
       {{
-        dashboard === 'service'
-          ? 'Completed/Pending Services'
-          : 'New/Solved Faults'
+      dashboard === 'service'
+      ? 'Completed/Pending Services'
+      : 'New/Solved Faults'
       }}
     </h5>
     <!-- <button
@@ -42,18 +42,10 @@
     <div class="row align-items-center">
       <div class="col-lg-8">
         <div class="chart ticketsStatusChart">
-          <apx-chart
-            [series]="chartOptions.series!"
-            [chart]="chartOptions.chart!"
-            [dataLabels]="chartOptions.dataLabels!"
-            [stroke]="chartOptions.stroke!"
-            [colors]="chartOptions.colors!"
-            [title]="chartOptions.title!"
-            [grid]="chartOptions.grid!"
-            [tooltip]="chartOptions.tooltip!"
-            [plotOptions]="chartOptions.plotOptions!"
-            [yaxis]="chartOptions.yaxis!"
-            [legend]="chartOptions.legend!"
+          <apx-chart [series]="chartOptions.series!" [chart]="chartOptions.chart!"
+            [dataLabels]="chartOptions.dataLabels!" [stroke]="chartOptions.stroke!" [colors]="chartOptions.colors!"
+            [title]="chartOptions.title!" [grid]="chartOptions.grid!" [tooltip]="chartOptions.tooltip!"
+            [plotOptions]="chartOptions.plotOptions!" [yaxis]="chartOptions.yaxis!" [legend]="chartOptions.legend!"
             [xaxis]="chartOptions.xaxis!"></apx-chart>
         </div>
       </div>
@@ -62,27 +54,24 @@
           <div class="d-flex align-items-center justify-content-space-between">
             <span class="gray-color">
               {{
-                dashboard === 'service' ? 'Completed Services' : 'New Issues'
+              dashboard === 'service' ? 'Completed Services' : 'New Issues'
               }}
             </span>
           </div>
           <h4 class="fw-semibold">{{ totalNewCount }}</h4>
-          <mat-progress-bar
-            mode="determinate"
-            value="{{ totalNewCount }}"></mat-progress-bar>
+          <mat-progress-bar mode="determinate" value="{{ totalNewCount }}"></mat-progress-bar>
         </div>
         <div class="box">
           <div class="d-flex align-items-center justify-content-space-between">
             <span class="gray-color">
               {{
-                dashboard === 'service' ? 'Pending Services' : 'Closed Issues'
+              dashboard === 'service' ? 'Pending Services' : 'Closed Issues'
               }}
             </span>
           </div>
-          <h4 class="fw-semibold">{{ -totalClosedCount }}</h4>
-          <mat-progress-bar
-            mode="determinate"
-            value="{{ -totalClosedCount }}"></mat-progress-bar>
+          <h4 class="fw-semibold">{{ totalClosedCount }}</h4>
+          <mat-progress-bar mode="determinate" [value]="totalClosedCount">
+          </mat-progress-bar>
         </div>
       </div>
     </div>

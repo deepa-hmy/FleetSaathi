@@ -46,13 +46,13 @@ export class IssueTotalComponent implements OnChanges {
   public chartOptions: Partial<ChartOptions>;
   buttonText = 'This Year';
   @Input() title: any;
-  @Input() yearCount: any;
-  @Input() yearCost: any;
-  @Input() monthCount: any;
-  @Input() weekCount: any;
-  @Input() categories: any;
-  @Input() tyreData: any;
-  @Input() tyreCatData: any;
+  @Input() yearCount: any[] = [];
+  @Input() yearCost: any[] = [];
+  @Input() monthCount: any[] = [];
+  @Input() weekCount: any[] = [];
+  @Input() categories: any[] = [];
+  @Input() tyreData: any[] = [];
+  @Input() tyreCatData: any[] = [];
   @Output() catogoryCostData = new EventEmitter<any>();
   selectedOption = 'thisYear';
   selectedValue: string = 'All';
@@ -317,19 +317,19 @@ export class IssueTotalComponent implements OnChanges {
         ...this.chartOptions,
         series: [
           {
-            name: 'Total Documents',
-            data: this.yearCount,
+            name: 'Total:',
+            data: Array.isArray(this.yearCount) ? this.yearCount : [],
           },
         ],
         xaxis: {
           ...this.chartOptions.xaxis,
-          categories: this.categories,
+          categories: Array.isArray(this.categories) ? this.categories : [],
         },
         tooltip: {
           enabled: true,
           y: {
             formatter: (value, { dataPointIndex }) => {
-              const cost = this.yearCost[dataPointIndex] || 0;
+             const cost = (this.yearCost || [])[dataPointIndex] || 0;
               return `Documents: ${value} | Cost: ₹${cost}`;
             }
           }
@@ -341,24 +341,24 @@ export class IssueTotalComponent implements OnChanges {
       const seriesData: any[] = [];
       const tooltipData: any[] = [];
 
-      this.tyreData.forEach((tyre: any) => {
+     (this.tyreData || []).forEach((tyre: any) => {
         tyre.data.forEach((entry: any) => {
           let seriesEntry = seriesData.find(s => s.name === entry.brand);
-      
+
           if (seriesEntry) {
             const sizeIndex = this.tyreCatData.indexOf(tyre.size);
             seriesEntry.data[sizeIndex] = entry.count;
           } else {
-            const newSeriesData = Array(this.tyreCatData.length).fill(0); // Fill empty slots
+           const newSeriesData = Array((this.tyreCatData || []).length).fill(0);
             const sizeIndex = this.tyreCatData.indexOf(tyre.size);
             newSeriesData[sizeIndex] = entry.count;
-      
+
             seriesData.push({
               name: entry.brand,
               data: newSeriesData
             });
           }
-      
+
           tooltipData.push({
             size: tyre.size,
             brand: entry.brand,
@@ -370,7 +370,7 @@ export class IssueTotalComponent implements OnChanges {
       this.chartOptions = {
         series: seriesData,
         xaxis: {
-          categories: this.tyreCatData,
+         categories: Array.isArray(this.tyreCatData) ? this.tyreCatData : [],
         },
         plotOptions: {
           bar: {
@@ -392,7 +392,7 @@ export class IssueTotalComponent implements OnChanges {
             const data = tooltipData.find(
               (d) => d.size === size && d.brand === brand
             );
-      
+
             return data
               ? `<div class="custom-tooltip">
                    <strong>${data.brand}</strong><br/>
@@ -412,12 +412,12 @@ export class IssueTotalComponent implements OnChanges {
         series: [
           {
             name: 'Total:',
-            data: this.yearCount,
+            data: Array.isArray(this.yearCount) ? this.yearCount : [],
           },
         ],
         xaxis: {
           ...this.chartOptions.xaxis,
-          categories: this.categories,
+          categories: Array.isArray(this.categories) ? this.categories : [],
         },
       };
     }
