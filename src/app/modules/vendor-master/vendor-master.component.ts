@@ -20,7 +20,7 @@ import { VendorMasterService } from './vendor-master.service';
 import { ActivityLogDetailComponent } from 'src/app/shared/components/activitylog/activitylog-detail/activitylog-detail.component';
 import { RolesBasedAuthService } from 'src/app/shared/components/roles-based-auth/roles-based-auth.service';
 import { AuthService } from 'src/app/shared/services/auth.service';
-(pdfMake as any).vfs = pdfFonts.pdfMake.vfs;
+(pdfMake as any).vfs = (pdfFonts as any).pdfMake.vfs;
 @Component({
   selector: 'app-vendor-master',
   templateUrl: './vendor-master.component.html',
