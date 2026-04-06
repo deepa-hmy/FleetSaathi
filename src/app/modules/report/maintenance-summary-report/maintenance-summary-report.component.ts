@@ -13,7 +13,7 @@ import {
 import { ServiceItemMasterService } from '../../service-item-master/service-item-master.service';
 import { ServiceCategoryMasterService } from '../../service-category-master/service-category-master.service';
 import { ReportService } from 'src/app/shared/services/report.service';
-import * as moment from 'moment';
+import moment from 'moment';
 import { DomSanitizer } from '@angular/platform-browser';
 import { VehicleTypeMasterService } from '../../vehicle-type-master/vehicle-type-master.service';
 import { VehicleRegisterService } from '../../vehicle-register/vehicle-register.service';

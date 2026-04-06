@@ -39,7 +39,7 @@ import {
   DateAdapter,
 } from '@angular/material/core';
 import { ServiceIssuesDetailsComponent } from '../service-issues-details/service-issues-details.component';
-import * as moment from 'moment';
+import moment from 'moment';
 import { firstValueFrom } from 'rxjs';
 import { ValidationService } from 'src/app/shared/services/validation.service';
 import { MaintenanceScheduleService } from '../../maintenance-schedule/maintenance-schedule.service';

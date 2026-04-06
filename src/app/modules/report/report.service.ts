@@ -14,7 +14,7 @@ import { HttpClient } from '@angular/common/http';
 import html2canvas from 'html2canvas';
 import { AuthService } from 'src/app/shared/services/auth.service';
 import { User } from '@angular/fire/auth/firebase';
-import * as moment from 'moment';
+import moment from 'moment';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { EmployeeMaster } from 'src/app/shared/interfaces/employee-master';

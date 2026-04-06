@@ -237,7 +237,16 @@ export class MaintenanceCostAnalysisReportComponent implements OnInit {
             let daysDiff = 999;
 
             if (serviceDate && !isNaN(new Date(serviceDate).getTime())) {
-                daysDiff = this.getDaysDiff(serviceDate);
+                const nextServiceDate = new Date(serviceDate);
+
+                // ✅ dynamic interval (future ready)
+                const intervalDays = item?.serviceIntervalDays || 30;
+
+                nextServiceDate.setDate(nextServiceDate.getDate() + intervalDays);
+             
+                // ✅ calculate based on next due date
+                daysDiff = this.getDaysDiff(nextServiceDate);
+                   console.log("daysDiff:", daysDiff);
             }
 
             const serviceType = selectedObjs
@@ -257,7 +266,7 @@ export class MaintenanceCostAnalysisReportComponent implements OnInit {
                         console.log("❗ MISSING SERVICE ID:", actualId);
                     }
 
-                   return mappedName || name || 'Unknown';
+                    return mappedName || name || 'Unknown';
                 })
                 .join(', ');
             console.log("FINAL SERVICE TYPE:", serviceType);
@@ -268,8 +277,14 @@ export class MaintenanceCostAnalysisReportComponent implements OnInit {
 
             console.log("VEHICLE DRIVER ID:", vehicleDriverId);
 
-            const daysOverdue = daysDiff < 0 ? Math.abs(daysDiff) + " days" : "-";
+            const daysOverdue =
+                daysDiff < 0
+                    ? Math.abs(daysDiff) + " days"
+                    : "Due in " + daysDiff + " days";
+            const lastKm = item?.odometerReading || 0;
+            const intervalKm = item?.serviceIntervalKm || 0;
 
+            const nextServiceKm = lastKm + intervalKm;
             const row = {
 
                 vehicleNo: vehicle?.vehicleNo || '-',
@@ -284,7 +299,8 @@ export class MaintenanceCostAnalysisReportComponent implements OnInit {
                 lastOdometer: item?.odometerReading || '-',
                 currentOdometer: item?.odometerReading || '-',
 
-                serviceDueKm: item?.odometerReading || '-',
+                serviceDueKm: nextServiceKm,
+
                 daysOverdue: daysOverdue,
 
                 serviceType,
@@ -388,14 +404,20 @@ export class MaintenanceCostAnalysisReportComponent implements OnInit {
                     let daysDiff = 999;
 
                     if (serviceDate && !isNaN(new Date(serviceDate).getTime())) {
-                        daysDiff = this.getDaysDiff(serviceDate);
+                        const nextServiceDate = new Date(serviceDate);
+
+                        const intervalDays = item?.serviceIntervalDays || 30;
+
+                        nextServiceDate.setDate(nextServiceDate.getDate() + intervalDays);
+
+                        daysDiff = this.getDaysDiff(nextServiceDate);
                     }
                     console.log("Breakdown Date:", serviceDate);
                     console.log("Breakdown daysDiff:", daysDiff);
                     let priority = '';
 
                     if (daysDiff < 0) {
-                        priority = 'Critical'; // overdue treated critical
+                        priority = 'Overdue'; // overdue treated critical
                     }
                     else if (daysDiff <= 3) {
                         priority = 'Critical';
