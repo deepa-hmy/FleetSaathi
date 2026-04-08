@@ -172,24 +172,21 @@ export class MaintenanceSummaryReportComponent {
   }
 
   exportAsPDF(type: any) {
-    this.validationServices.showLoader = true
-    console.log('generate pdf', this.startDate, this.endDate);
+    this.validationServices.showLoader = true;
+
+    // ✅ If UI already generated report → reuse it
+    if (this.reportData && type === 'GeneratePDF') {
+      this.generatePDF(type);
+      return;
+    }
+
+    // ✅ Otherwise generate once (same logic as UI)
     this.reportNewService
       .getIssueEntryData(this.startDate, this.endDate)
       .then(data => {
-        data.forEach((d: any, i: number) => {
-          console.log(
-            `ENTRY ${i}`,
-            'vehicle:', d.selectedVehicle,
-            'services:', d.serviceList?.length
-          );
-        });
 
-        console.log('data', data);
         const data1 = data.filter((res: any) => {
-          // Find the vehicle object in vehicleList by matching selectedVehicle
           const vehicle = this.vehicleList.find((vehicle: any) => vehicle.id === res.selectedVehicle);
-
           return vehicle && vehicle.status === 'Active';
         });
 
@@ -204,12 +201,10 @@ export class MaintenanceSummaryReportComponent {
       })
       .then(() => {
         this.generatePDF(type);
-
       })
       .catch(error => {
         console.log('error', error);
-        this.validationServices.showLoader = false
-        this.toasterServices.error('Error generating pdf...');
+        this.validationServices.showLoader = false;
       });
   }
 

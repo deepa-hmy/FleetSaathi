@@ -57,7 +57,7 @@ export class ReportsService {
   private reportsData$: Observable<any[]>;
   htmlToPdfmake = require('html-to-pdfmake');
   allColumnData: any[];
-  selectedColumns: any[];
+  selectedColumns: any[] = [];
   defaultColumns: any[];
   activeFilters: any[];// for the table filter and search 
   externalActiveFilters: any[];//for the  external filters like in fuel summary report  payment mode,and fuel station
@@ -436,14 +436,18 @@ export class ReportsService {
       // this.dateFilterField = 'nextDueDate';
     }
 
-    const start = new Date();
+    // const start = new Date();
 
-    const end = new Date();
-    end.setMonth(end.getMonth() + 1);
-    console.log("🔥 START:", start);
-    console.log("🔥 END:", end);
+    // const end = new Date();
+    // end.setMonth(end.getMonth() + 1);
+    const start = startDate ? new Date(startDate) : new Date();
+    const end = endDate ? new Date(endDate) : new Date();
+    console.log(" START (FROM UI):", start);
+    console.log(" END (FROM UI):", end);
+    // console.log(" START:", start);
+    // console.log(" END:", end);
 
-    console.log("🔥 FIELD USED:", this.dateFilterField);
+    console.log(" FIELD USED:", this.dateFilterField);
     const startTimestamp = Timestamp.fromDate(start);
     const endTimestamp = Timestamp.fromDate(end);
 
@@ -456,21 +460,35 @@ export class ReportsService {
           let filteredDocuments = documents;
           filteredDocuments = documents.filter((doc: any) => {
 
-            const rawDate = doc?.selectedItems?.[0]?.nextDueDate;
+            // FIX: Completely skip filtering for Summary Report
+            if (selectedModuleName === 'Maintenance Summary Report') {
+              return true;
+            }
+
+            let rawDate;
+
+            if (selectedModuleName === 'Maintenance Cost Analysis') {
+              rawDate = doc?.serviceDate;
+            } else if (selectedModuleName === 'Upcoming Service Due Report') {
+              rawDate = doc?.selectedItems?.[0]?.nextDueDate;
+            } else {
+              rawDate = doc?.[this.dateFilterField];
+            }
+
+            // EXTRA SAFETY (VERY IMPORTANT)
+            if (!rawDate) {
+              return false;
+            }
 
             const d = rawDate?.toDate
               ? rawDate.toDate()
               : new Date(rawDate);
 
-            const dateUpcoming = d >= start && d <= end;
+            if (isNaN(d.getTime())) {
+              return false;
+            }
 
-            const kmUpcoming =
-              doc?.lastodometerReading >= (doc?.nextDueKms - 2000) &&
-              doc?.lastodometerReading < doc?.nextDueKms;
-            console.log("DOC:", doc);
-            console.log("RAW DATE:", rawDate);
-            console.log("FINAL DATE:", d);
-            return dateUpcoming || kmUpcoming;
+            return d >= start && d <= end;
           });
           const documentMaster = await firstValueFrom(
             this.documentMasterService.getAllDocumentMaster()
@@ -518,6 +536,9 @@ export class ReportsService {
           // ];
           console.log("DRIVER AFTER MERGE", filteredDocuments.filter(x => x.isDriver));
           console.log("filteredDocuments", filteredDocuments);
+          if (selectedModuleName === 'Maintenance Summary Report') {
+            return filteredDocuments;
+          }
           console.log("✅ FINAL COUNT:", filteredDocuments.length);
           console.log("✅ SAMPLE:", filteredDocuments[0]);
           console.log("SAMPLE DOCUMENT", filteredDocuments[0]);
@@ -1017,6 +1038,35 @@ export class ReportsService {
   }
 
   getTableData(exportOption: ExportOption, startDate: any, endDate: any) {
+    // 🔥 FIX: HANDLE SUMMARY REPORT SEPARATELY
+    if (this.selectedModuleName === 'Maintenance Summary Report') {
+
+      this.reportIssueEntryService
+        .getAllReportIssueEntryForReports()
+        .subscribe((data: any) => {
+
+          // ✅ CONVERT RAW DATA → SUMMARY DATA (LIKE UI)
+          let reportData = this['prepareMaintenanceSummary'](data);
+
+          console.log("✅ SUMMARY EXPORT DATA:", reportData);
+
+          if (!reportData || reportData.length === 0) {
+            this.toasterService.showToaster('Data Not Available...');
+            return;
+          }
+
+          reportData = this.preloadCellValues(reportData);
+
+          if (exportOption === ExportOption.EXCEL) {
+            this.exportAsExcel(reportData);
+          } else if (exportOption === ExportOption.PDF) {
+            this.exportAsPDF(reportData, 'landscape');
+          }
+
+        });
+
+      return; // 🔥 VERY IMPORTANT (stop further execution)
+    }
     this.getReportsData(this.selectModule, this.selectedModuleName, startDate, endDate).subscribe(
       (data: any) => {
         let reportData = [];
@@ -1060,7 +1110,33 @@ export class ReportsService {
       }
     );
   }
+  // ✅ ADD THIS FUNCTION HERE (NEW)
+  prepareMaintenanceSummary(data: any[]): any[] {
 
+    const summaryMap: any = {};
+
+    data.forEach((item: any) => {
+
+      const category = item?.serviceType || 'Others';
+
+      if (!summaryMap[category]) {
+        summaryMap[category] = {
+          serviceType: category,
+          numberOfServices: 0,
+          totalPartsCost: 0,
+          totalLabourCost: 0,
+          totalCost: 0
+        };
+      }
+
+      summaryMap[category].numberOfServices += 1;
+      summaryMap[category].totalPartsCost += Number(item.partsCost || 0);
+      summaryMap[category].totalLabourCost += Number(item.labourCost || 0);
+      summaryMap[category].totalCost += Number(item.totalCost || 0);
+    });
+
+    return Object.values(summaryMap);
+  }
   getReportData(exportOption: ExportOption, startDate: any, endDate: any): Observable<any> {
     return new Observable(obs => {
       this.getReportsData(this.selectModule, this.selectedModuleName, startDate, endDate).subscribe(
@@ -1185,7 +1261,29 @@ export class ReportsService {
   exportAsExcel(data: any[]) {
 
     if (!data || !data.length) return;
+    // ✅ FIX: HANDLE MAINTENANCE SUMMARY SEPARATELY
+    if (this.selectedModuleName === 'Maintenance Summary Report') {
+      console.log("🔥 EXPORT RAW DATA:", data);
+      const formattedData = data.map((item: any) => ({
+        'Service Category': item.category,
+        'Number of Services': item.count,
+        'Total Parts Cost': item.totalPartCost,
+        'Total Labour Cost': item.totalLabourCost,
+        'Total Cost': item.total
+      }));
 
+      console.log("✅ FINAL EXCEL DATA:", formattedData);
+
+      const ws: XLSX.WorkSheet = XLSX.utils.json_to_sheet(formattedData);
+      const wb: XLSX.WorkBook = XLSX.utils.book_new();
+      console.log("🔥 RAW SUMMARY DATA:", data);
+      console.log("🔥 AFTER FORMAT:", formattedData);
+      XLSX.utils.book_append_sheet(wb, ws, 'Summary');
+
+      XLSX.writeFile(wb, 'Maintenance Summary Report.xlsx');
+
+      return; 
+    }
     const module = this.moduleList.find(
       (m: any) => m.name === this.selectedModuleName
     );
@@ -1199,26 +1297,42 @@ export class ReportsService {
       },
       {}
     );
-
+    if (!this.selectedColumns || this.selectedColumns.length === 0) {
+      this.selectedColumns = module.selectedColumns || [];
+      console.log("✅ Using default module columns:", this.selectedColumns);
+    }
     const selectedRowData = data.map((row: any) => {
       const obj: any = {};
 
+      if (!Array.isArray(this.selectedColumns)) {
+        this.selectedColumns = Object.keys(this.selectedColumns || {});
+      }
+
       this.selectedColumns.forEach((col: string) => {
+
+        let value;
+        const key = Object.keys(row).find(
+          k => k.toLowerCase() === col.toLowerCase()
+        );
         if (columnDefinitions[col]) {
-
-          let value = columnDefinitions[col].cell(row);
-
-          if (
-            value === undefined ||
-            value === null ||
-            value === 'undefined' ||
-            value === 'null'
-          ) {
-            value = '';
-          }
-
-          obj[col] = value;
+          value = columnDefinitions[col].cell(row);
         }
+        else if (key) {
+          value = row[key];
+        }
+        else {
+          value = '';
+        }
+        if (
+          value === undefined ||
+          value === null ||
+          value === 'undefined' ||
+          value === 'null'
+        ) {
+          value = '';
+        }
+
+        obj[col] = value;
       });
 
       return obj;
@@ -2101,6 +2215,45 @@ export class ReportsService {
           cell: (element: any) => element.paymentStatus || ''
         }
       ],
+    },
+    {
+      name: 'Maintenance Summary Report',
+      collectionName: 'vehicleIssueEntry',
+      selectedColumns: [
+        'serviceType',
+        'numberOfServices',
+        'totalPartsCost',
+        'totalLabourCost',
+        'totalCost'
+      ],
+
+      allColumns: [
+        {
+          columnDef: 'serviceType',
+          header: 'Service Category',
+          cell: (e: any) => e.serviceType
+        },
+        {
+          columnDef: 'numberOfServices',
+          header: 'No. of Services',
+          cell: (e: any) => e.numberOfServices
+        },
+        {
+          columnDef: 'totalPartsCost',
+          header: 'Total Parts Cost',
+          cell: (e: any) => e.totalPartsCost
+        },
+        {
+          columnDef: 'totalLabourCost',
+          header: 'Total Labour Cost',
+          cell: (e: any) => e.totalLabourCost
+        },
+        {
+          columnDef: 'totalCost',
+          header: 'Total Cost',
+          cell: (e: any) => e.totalCost
+        }
+      ]
     },
     {
       name: 'Missing / Expired Document',

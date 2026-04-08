@@ -18,13 +18,13 @@ import { BackendService } from '../../services/backend.service';
 import { moveItemInArray } from '@angular/cdk/drag-drop';
 import { NavigationEnd, Router } from '@angular/router';
 import { elements } from 'chart.js';
-import * as XLSX from 'xlsx';
+import * as XLSX from 'xlsx-js-style';
 import {
   ColumnDefinitions,
   ExportOption,
   ReportsService,
 } from '../../../modules/report/report.service';
-import * as moment from 'moment';
+import moment from 'moment';
 import { RolesBasedAuthService } from '../roles-based-auth/roles-based-auth.service';
 import { AuthService } from '../../services/auth.service';
 import { ReportNewService } from 'src/app/modules/report/report-new.service';
@@ -461,8 +461,10 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
     let endDate: any;
 
     if (this.reportService.reportType === 'system') {
-      startDate = formatDate(this.startDate, 'dd/MM/yyyy', "en-US");
-      endDate = formatDate(this.endDate, 'dd/MM/yyyy', "en-US");
+      // startDate = formatDate(this.startDate, 'dd/MM/yyyy', "en-US");
+      // endDate = formatDate(this.endDate, 'dd/MM/yyyy', "en-US");
+      startDate = this.startDate;
+      endDate = this.endDate;
     } else {
       startDate = data?.selectedDate?.startDate;
       endDate = data?.selectedDate?.endDate;
@@ -480,22 +482,120 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
       this.reportService.selectedColumns = ['Title', 'Vehicle', 'Year', 'Make', 'Model', 'Category', 'Expiry Date', 'Days Remaining'];
       this.reportService.selectedColumns = ['Title', 'Vehicle', 'Year', 'Make', 'Model', 'Category', 'Expiry Date', 'Days Remaining'];
     }
+    if (this.reportService.selectedModuleName === 'Maintenance Summary Report') {
+
+      const report = await this.maintenanceReport.getMaintenaceSummaryReport(
+        new Date(startDate),
+        new Date(endDate)
+      );
+
+      console.log("🔥 FULL REPORT:", report);
+
+      const breakdown = (report?.breakdown || []).map((item: any) => ({
+        category: item.category,
+        count: item.count,
+        totalPartCost: item.totalPartCost,
+        totalLabourCost: item.totalLabourCost,
+        total: item.total
+      }));
+
+      const totalRow = {
+        category: 'Total',
+        count: breakdown.reduce((s: any, i: { count: any; }) => s + i.count, 0),
+        totalPartCost: breakdown.reduce((s: any, i: { totalPartCost: any; }) => s + i.totalPartCost, 0),
+        totalLabourCost: breakdown.reduce((s: any, i: { totalLabourCost: any; }) => s + i.totalLabourCost, 0),
+        total: breakdown.reduce((s: any, i: { total: any; }) => s + i.total, 0)
+      };
+      const finalData = [...breakdown, totalRow];
+      const trends = (report?.trends || []).map((item: any) => ({
+        category: item.category || '',
+        avgCost: item.avgCost || 0,
+        mostFrequentService: item.frequentService || '',
+        highestCostService: item.highestCostingService || ''
+      }));
+
+      const vehicles = (report?.vehicleBreakDown || []).map((item: any) => ({
+        vehicleType: item.category || '',  
+        totalCost: item.totalCost || 0
+      }));
+
+      console.log(" FINAL EXCEL DATA:", finalData);
+      console.log("TRENDS:", trends);
+      console.log("VEHICLES:", vehicles);
+
+      const wb: XLSX.WorkBook = XLSX.utils.book_new();
+      const ws: XLSX.WorkSheet = XLSX.utils.aoa_to_sheet([]);
+
+      // ========== 1️⃣ BREAKDOWN ==========
+      XLSX.utils.sheet_add_aoa(ws, [['MAINTENANCE ACTIVITY BREAKDOWN']], { origin: 'A1' });
+      ws['A1'].s = { font: { bold: true, sz: 14 } };
+      XLSX.utils.sheet_add_json(ws, finalData, {
+        origin: 'A3',
+        skipHeader: false
+      });
+      Object.keys(ws).forEach(cell => {
+        if (cell.startsWith('C') || cell.startsWith('D') || cell.startsWith('E')) {
+          if (ws[cell] && typeof ws[cell].v === 'number') {
+            ws[cell].z = '₹#,##0.00';
+          }
+        }
+      });
+      // ========== 2️⃣ TRENDS ==========
+      const trendsStartRow = finalData.length + 6;
+
+      XLSX.utils.sheet_add_aoa(ws, [['FLEET MAINTENANCE TRENDS']], {
+        origin: `A${trendsStartRow}`
+      });
+      ws[`A${trendsStartRow}`].s = { font: { bold: true, sz: 14 } };
+      const formattedTrends = trends.map((item: any) => ({
+        "Service Category": item.category,
+        "Average Cost": item.avgCost,
+        "Most Frequent Service": item.mostFrequentService,
+        "Highest Cost Service": item.highestCostService
+      }));
+
+      XLSX.utils.sheet_add_json(ws, formattedTrends, {
+        origin: `A${trendsStartRow + 2}`,
+        skipHeader: false
+      });
+      // ========== 3️⃣ VEHICLE ==========
+      const vehicleStartRow = trendsStartRow + trends.length + 6;
+
+      XLSX.utils.sheet_add_aoa(ws, [['COST BREAKDOWN BY VEHICLE TYPE']], {
+        origin: `A${vehicleStartRow}`
+      });
+      ws[`A${vehicleStartRow}`].s = { font: { bold: true, sz: 14 } };
+      const formattedVehicles = vehicles.map((item: any) => ({
+        "Vehicle Type": item.vehicleType,
+        "Total Cost": item.totalCost
+      }));
+      XLSX.utils.sheet_add_json(ws, formattedVehicles, {
+        origin: `A${vehicleStartRow + 2}`,
+        skipHeader: false
+      });
+
+
+      XLSX.utils.book_append_sheet(wb, ws, 'Summary');
+
+      XLSX.writeFile(wb, 'Maintenance Summary Report.xlsx');
+
+      return;
+    }
     this.reportService['getReportData'](
       exportOption,
       startDate ?? '',
       endDate ?? ''
-    ).subscribe((res: any) => {
-
+    ).subscribe(async (res: any) => {
 
       let finalData = res || [];
 
-      // ✅ APPLY FILTER (same as report page)
       if (this.reportService.selectedModuleName === 'Upcoming Service Due Report') {
         finalData = this.reportService['getUpcomingMaintenanceData'](finalData, 'Next Quarter');
         finalData = finalData.map((item: any, index: number) => ({
           ...item,
           srNo: index + 1
         }));
+
         const module = this.reportService['moduleList']?.find(
           (m: any) => m.name === 'Upcoming Service Due Report'
         );
@@ -506,10 +606,8 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
               ? module.selectedColumns
               : module.allColumns?.map((c: any) => c.columnDef);
         }
-
-        console.log("✅ EXPORT DATA:", finalData);
-        console.log("✅ EXPORT COLUMNS:", this.reportService.selectedColumns);
       }
+
       if (
         this.reportService.selectedModuleName === 'Vehicle Document' ||
         this.reportService.selectedModuleName === 'Upcoming Document Expiry' ||
@@ -521,14 +619,17 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
         );
       }
 
-      // ✅ EXPORT
-      // ✅ EXPORT
+      if (!finalData || finalData.length === 0) {
+        console.warn("No data available for export");
+        this.toasterServices.showToaster("No data available");
+        return;
+      }
+
       this.reportService['exportAsExcel'](finalData);
 
     });
   }
 
-  
   async printReport(elements: any) {
     console.log("elements====", elements);
 
@@ -545,15 +646,15 @@ export class ReportListingPageComponent implements OnChanges, AfterViewInit, OnI
     const normalize = (d: any) => {
       if (!d) return null;
       if (d instanceof Date) return d;
-    
+
       if (typeof d === 'string') {
         const [dd, mm, yyyy] = d.split('/');
         return new Date(+yyyy, +mm - 1, +dd);
       }
-    
+
       return d;
     };
-    
+
     startDate = normalize(startDate);
     endDate = normalize(endDate);
     if (this.reportService.reportType === 'system') {
